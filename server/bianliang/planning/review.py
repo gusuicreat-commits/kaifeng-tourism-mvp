@@ -33,7 +33,10 @@ class Review:
         return self.facts.get(kind, {}).get(str(identity))
 
     def check_interval(self, row, activity):
-        day = self.problem.day
+        day = next(day for day in self.problem.trip_days if day.date == (activity.date or self.problem.day.date))
+        self.day = day.date
+        if row.date is not None and row.date != self.day:
+            self.issue("activity_date", row)
         if row.start >= row.end or row.start < day.window_start or row.end > day.window_end:
             self.issue("day_window", row)
         if row.start < activity.earliest_start or row.end > activity.latest_end:
@@ -141,19 +144,51 @@ class Review:
                     if row.activity_id in self.activities and self.activities[row.activity_id].kind == "session"]
         if len(sessions) != len(set(sessions)):
             self.issue("session_repeated")
+        for options in self.problem.required_options:
+            if sum(identity in self.rows for identity in options) != 1:
+                self.issue("commitment_not_scheduled", options=options)
+        for activity in self.problem.activities:
+            if not activity.optional and activity.activity_id not in self.rows:
+                self.issue("required_activity_missing", activity_id=activity.activity_id)
+        for commitment in self.snapshot.get("commitments", []):
+            if commitment["kind"] not in ("booked_session", "booked_activity"):
+                continue
+            matching = [row for row in self.schedule if (activity := self.activities.get(row.activity_id))
+                        and activity.item_id == commitment["item_id"]]
+            if len(matching) != 1:
+                self.issue("commitment_not_scheduled", commitment_id=commitment["commitment_id"])
+                continue
+            row = matching[0]
+            activity = self.activities[row.activity_id]
+            if (str(activity.date or self.problem.day.date) != commitment["date"]
+                    or (commitment["kind"] == "booked_session" and self.details[row.activity_id].get("session_id") != commitment["session_id"])):
+                self.issue("commitment_mismatch", row)
 
     def check_route(self):
+        for day in self.problem.trip_days:
+            self.check_day_route(day)
+        for identity in self.rests:
+            if identity not in self.rows:
+                self.issue("rest_missing", rest_id=identity)
+
+    def check_day_route(self, day):
+        dated = {identity for identity, activity in self.activities.items()
+                 if (activity.date or self.problem.day.date) == day.date}
+        dated.update(identity for identity, rest in self.rests.items() if (rest.date or self.problem.day.date) == day.date)
         top = sorted([row for row in self.schedule if row.activity_id in self.rests or
                       (row.activity_id in self.activities and self.activities[row.activity_id].parent_activity_id is None)],
                      key=lambda row: (row.start, row.end, row.activity_id))
-        estimates = {(transfer.from_loc, transfer.to_loc): transfer.minutes for transfer in self.problem.transfers}
-        previous_end, location = self.problem.day.window_start, self.problem.day.start.loc_id
+        top = [row for row in top if row.activity_id in dated]
+        estimates = {(transfer.from_loc, transfer.to_loc): transfer.minutes for transfer in self.problem.transfers
+                     if (transfer.date or self.problem.day.date) == day.date}
+        previous_end, location = day.window_start, day.start.loc_id
         for row in top:
             if row.start < previous_end:
                 self.issue("top_level_overlap", row)
             if row.activity_id in self.rests:
                 rest = self.rests[row.activity_id]
-                if row.start < rest.window_start or row.end > rest.window_end or row.end - row.start != rest.duration_min:
+                if (row.start < max(rest.window_start, day.window_start) or row.end > min(rest.window_end, day.window_end)
+                        or row.end - row.start != rest.duration_min or (row.date and row.date != day.date)):
                     self.issue("rest_window", row)
             else:
                 activity = self.activities[row.activity_id]
@@ -162,12 +197,9 @@ class Review:
                     self.issue("transfer_interval", row, from_loc=location, to_loc=activity.loc_id)
                 location = activity.loc_id
             previous_end = row.end
-        transfer = 0 if location == self.problem.day.end.loc_id else estimates.get((location, self.problem.day.end.loc_id))
-        if transfer is None or previous_end + transfer > self.problem.day.window_end:
-            self.issue("end_transfer", from_loc=location, to_loc=self.problem.day.end.loc_id)
-        for identity in self.rests:
-            if identity not in self.rows:
-                self.issue("rest_missing", rest_id=identity)
+        transfer = 0 if location == day.end.loc_id else estimates.get((location, day.end.loc_id))
+        if transfer is None or previous_end + transfer > day.window_end:
+            self.issue("end_transfer", from_loc=location, to_loc=day.end.loc_id, date=str(day.date))
 
     def check_diet(self, row, activity):
         vendor_id = self.details[row.activity_id].get("vendor_id")
@@ -193,12 +225,12 @@ class Review:
             covered = []
             for row in self.schedule:
                 activity = self.activities.get(row.activity_id)
-                if activity is None:
+                if activity is None or (activity.date or self.problem.day.date) != meal.date:
                     continue
                 vendor = self.fact("vendor", self.details[row.activity_id].get("vendor_id"))
                 if vendor is None or not serves_meal(vendor["meal_periods"], meal.meal):
                     continue
-                if activity.kind == "food" and not any(sub["date"] == self.day.isoformat() and sub["meal"] == meal.meal
+                if activity.kind == "food" and not any(sub["date"] == meal.date.isoformat() and sub["meal"] == meal.meal
                                                        and sub["item_id"] == activity.item_id
                                                        for sub in authorization.get("snack_substitutions", [])):
                     continue
@@ -215,19 +247,20 @@ class Review:
         return result
 
     def check_costs_and_walking(self):
-        unknown = [row.activity_id for row in self.schedule if row.activity_id in self.activities
-                   and not self.activities[row.activity_id].cost.known]
+        from bianliang.expenses.calculation import calculate
+        from bianliang.planning.costs import candidate_costs
+        from bianliang.planning.presentation import candidate_days
+
         budget = value(self.document, "budget")
         if budget and self.document["budget"].get("strength") == "hard":
-            # Transfer prices are also unknown in S5; recorded spending cannot complete a future estimate.
-            if unknown or "local_transport" in budget["categories"]:
-                self.issue("budget_incomplete", unknown_items=unknown)
-            else:
-                amount = sum(self.activities[row.activity_id].cost.amount_minor or 0 for row in self.schedule
-                             if row.activity_id in self.activities)
-                cap = budget["amount_minor"] * (value(self.document, "party")["size"] if budget["per"] == "person" else 1)
-                if amount > cap:
-                    self.issue("budget_exceeded", known_minor=amount, cap_minor=cap)
+            costs = candidate_costs(self.snapshot, candidate_days(self.snapshot, self.schedule))
+            checked = calculate(self.document, (self.snapshot.get("expense_context") or {}).get("records", []), costs)
+            if not checked["complete"]:
+                self.issue("budget_incomplete", unknown_items=[row for row in costs["items"] if not row["known"]],
+                           unknown_outstanding=checked["unknown_outstanding"])
+            if checked["budget_exceeded"]:
+                self.issue("budget_exceeded", known_minor=checked["estimated_total_minor"],
+                           cap_minor=checked["cap_minor"], remaining_minor=checked["remaining_minor"])
         if value(self.document, "walking_limit") and self.document["walking_limit"].get("strength") == "hard":
             self.issue("walking_unverified")
 

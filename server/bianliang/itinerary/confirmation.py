@@ -8,6 +8,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from bianliang.itinerary.errors import ItineraryError
+from bianliang.content.models import TicketCoverage
 from bianliang.content.maintenance.records import PUBLICATION_LOCK
 from bianliang.itinerary.models import ConfirmationReceipt, ItineraryVersion
 from bianliang.itinerary.schemas import ConfirmationView, ConfirmItinerary
@@ -20,7 +21,7 @@ from bianliang.workspace.api import transaction
 from bianliang.workspace.models import Trip
 from bianliang.workspace.service import get_trip
 
-CONTENT_FIELDS = ("day", "interest_outcomes", "coverage", "meals", "costs", "assumptions")
+CONTENT_FIELDS = ("day", "days", "weather", "interest_outcomes", "coverage", "meals", "costs", "assumptions")
 
 
 def fingerprint(body: ConfirmItinerary) -> str:
@@ -40,13 +41,21 @@ def existing_receipt(session, trip_id, body):
 
 
 def fact_references(snapshot):
-    return [{"type": kind, "id": identity, "revision": row["revision"]}
+    return [{"type": kind, "id": identity, "revision": row["revision"],
+             **({"key": [row["ticket_product_id"], row["covered_type"], row["covered_id"]]} if kind == "ticket_coverage" else {})}
             for kind, rows in sorted(snapshot["facts"].items()) for identity, row in sorted(rows.items())
             if "revision" in row]
 
 
 def check_freshness(session, refs):
     changes = []
+    for ref in refs:
+        if ref["type"] != "ticket_coverage":
+            continue
+        current = session.get(TicketCoverage, tuple(ref["key"]), populate_existing=True)
+        if current is None or current.revision != ref["revision"]:
+            changes.append({"type": "ticket_coverage", "id": ref["id"], "expected_revision": ref["revision"],
+                            "current_revision": current.revision if current else None})
     for kind, (model, identity) in TABLES.items():
         expected = {ref["id"]: ref["revision"] for ref in refs if ref["type"] == kind}
         if not expected:
@@ -79,7 +88,8 @@ def precheck(session, trip_id, owner, body):
     check_status(candidate)
     snapshot = session.get(PlanningInputSnapshot, candidate.input_snapshot_id)
     try:
-        schedule = [{key: row[key] for key in ("activity_id", "start", "end")} for row in candidate.day["activities"]]
+        schedule = [{key: row[key] for key in ("activity_id", "start", "end", "date") if key in row}
+                    for day in candidate.days or [candidate.day] for row in day["activities"]]
         checked = review(snapshot.fact_snapshot, schedule)
     except (ValidationError, KeyError, TypeError, ValueError):
         checked = {"confirmable": False, "issues": [{"code": "invalid_candidate_snapshot"}]}
@@ -93,7 +103,8 @@ def precheck(session, trip_id, owner, body):
 def check_versions(trip, snapshot, body):
     if (trip.current_interest_snapshot_id != snapshot.interest_snapshot_id
             or trip.requirement_revision != snapshot.requirement_revision_no
-            or trip.expense_revision != snapshot.expense_revision):
+            or trip.expense_revision != snapshot.expense_revision
+            or trip.lodging_revision != snapshot.lodging_revision):
         raise ItineraryError(409, "inputs_changed", kind="version_conflict")
     if not (trip.current_itinerary_version_id == body.expected_base_itinerary_version_id == snapshot.base_itinerary_version_id):
         raise ItineraryError(409, "base_version_conflict", kind="version_conflict")

@@ -1,4 +1,4 @@
-from datetime import date as CalendarDate
+from datetime import date as CalendarDate, timedelta
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -54,6 +54,9 @@ class Cost(ContractModel):
     amount_minor: Annotated[int, Field(strict=True, ge=0)] | None = None
     unit: str = "unknown"
     known: bool = False
+    reason: str | None = None
+    quantity: int = 1
+    covered_by: str | None = None
 
     @model_validator(mode="after")
     def known_amount(self):
@@ -64,6 +67,7 @@ class Cost(ContractModel):
 
 class Activity(ContractModel):
     activity_id: str
+    date: CalendarDate | None = None
     kind: Literal["park_visit", "session", "visit", "food", "meal"]
     item_id: str | None
     satisfies_items: list[str]
@@ -101,6 +105,7 @@ class Activity(ContractModel):
 
 
 class Transfer(ContractModel):
+    date: CalendarDate | None = None
     from_loc: str
     to_loc: str
     minutes: Annotated[int, Field(strict=True, ge=0)]
@@ -119,6 +124,7 @@ class MealNeed(ContractModel):
 
 class Rest(ContractModel):
     rest_id: str
+    date: CalendarDate | None = None
     window_start: Minute
     window_end: Minute
     duration_min: Duration
@@ -130,6 +136,7 @@ class PlannerInput(ContractModel):
     policy_version: str
     budget: Budget
     day: Day
+    days: list[Day] = Field(default_factory=list, max_length=3)
     interests: list[Interest]
     activities: list[Activity]
     transfers: list[Transfer]
@@ -139,9 +146,14 @@ class PlannerInput(ContractModel):
     play_eat_focus: Literal["play", "eat", "balanced"] = "balanced"
     participating_groups: list[Group]
     coverage_exceptions: list[Any] = Field(default_factory=list, max_length=0)
+    required_options: list[list[str]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def references(self):
+        days = self.days or [self.day]
+        if days[0] != self.day or any(right.date != left.date + timedelta(days=1) for left, right in zip(days, days[1:])):
+            raise ValueError("days_must_be_consecutive")
+        dates = {day.date for day in days}
         ids = [activity.activity_id for activity in self.activities] + [rest.rest_id for rest in self.rests]
         items = {item.item_id for item in self.interests}
         needs = {meal.need_id for meal in self.meal_needs}
@@ -155,16 +167,29 @@ class PlannerInput(ContractModel):
                 parent = activities.get(activity.parent_activity_id)
                 if parent is None or parent.kind != "park_visit":
                     raise ValueError("invalid_session_parent")
-        if any(meal.date != self.day.date for meal in self.meal_needs):
+                if (parent.date or self.day.date) != (activity.date or self.day.date):
+                    raise ValueError("session_parent_date")
+        if any((row.date or self.day.date) not in dates for row in [*self.activities, *self.rests, *self.transfers]):
+            raise ValueError("object_date_outside_trip")
+        if len(days) > 1 and any(row.date is None for row in [*self.activities, *self.rests, *self.transfers]):
+            raise ValueError("multiday_requires_object_dates")
+        if any(not options or not set(options) <= activities.keys() for options in self.required_options):
+            raise ValueError("invalid_required_options")
+        if any(meal.date not in dates for meal in self.meal_needs):
             raise ValueError("meal_date_mismatch")
-        pairs = [(transfer.from_loc, transfer.to_loc) for transfer in self.transfers]
+        pairs = [(transfer.date, transfer.from_loc, transfer.to_loc) for transfer in self.transfers]
         if len(pairs) != len(set(pairs)):
             raise ValueError("duplicate_transfer")
         return self
 
+    @property
+    def trip_days(self):
+        return self.days or [self.day]
+
 
 class ScheduledActivity(ContractModel):
     activity_id: str
+    date: CalendarDate | None = None
     start: Minute
     end: Minute
 

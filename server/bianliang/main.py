@@ -22,6 +22,7 @@ from bianliang.providers.api import router as providers_router
 from bianliang.requirements.api import router as requirements_router, requirement_error_handler
 from bianliang.requirements.errors import RequirementError
 from bianliang.workspace.api import router as workspace_router, workspace_error_handler
+from bianliang.workspace.lodging_api import router as lodging_router
 from bianliang.workspace.errors import WorkspaceError
 
 def health(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
@@ -37,7 +38,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Bianliang API", version="2.0")
     for router in (content_router, workspace_router, requirements_router, expenses_router, jobs_router,
                    planning_router, providers_router, itinerary_router, maintenance_router,
-                   assistant_router, speech_router):
+                   assistant_router, speech_router, lodging_router):
         app.include_router(router)
     app.add_exception_handler(WorkspaceError, workspace_error_handler)
     app.add_exception_handler(RequirementError, requirement_error_handler)

@@ -1,4 +1,4 @@
-# 新后端（S1–S8、S11）
+# 新后端（S1–S9、S11）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -78,7 +78,7 @@ PATCH 对最终同名项逐项校验，先采用 dates，再校验依赖日期�
 
 更正直接指向原 payment，后续更正继续指向该 payment，以最大费用版本为准；省略的覆盖对象、日期、支付范围及尚欠沿用最近有效值，显式 null 可清除可空值。退款必须另写记录且累计不能超过更正后的支付额；更正也不能使支付额低于累计退款。退款按对应 payment 的有效类别核算，避免退款记录的类别造成漏扣。条件改变、删站或跳过均不推断退款。迁移 `0003_requirements_expenses` 用触发器禁止修改和删除条件修订及费用记录。
 
-本阶段没有候选费用，estimated_pending 固定为 unknown/no_candidate，complete 与 can_claim_within_hard_budget 始终为 false；已记录支出不代表完整的历史消费。会话、住宿承诺、必要进入授权、首次覆盖例外及候选失效留给后续任务。
+未指定候选时，estimated_pending 为 unknown/no_candidate。S9 增加可选 candidate_id，以当前有效候选核算待支付估价、缺价与全程预计金额；complete 需要计入类别无缺价且没有未知尚欠，预算完整且未超额才能声明在预算内。已记录支出不代表完整的历史消费。
 
 ## 持久规划任务（S4）
 
@@ -108,19 +108,42 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 ## 单日规划（S5）
 
-迁移 `0005_planning` 增加候选和冲突报告。worker 默认注册 `initial` 处理器；其他类型尚未开放，多日任务以 `failed / capability_not_supported / multi_day` 结束，不记为业务无解。`GET /api/v2/candidates/{candidate_id}` 和 `GET /api/v2/conflict-reports/{report_id}` 沿用 `X-BL-Owner`，归属不符与不存在统一返回 404。候选的 `confirmable` 同时核对保存状态、复核结果和 `is_current_input`，读取不修改历史复核。
+迁移 `0005_planning` 增加候选和冲突报告。worker 默认注册 `initial` 处理器，S11 开放 `resume_after_facts`；S9 支持连续 1–3 天。`GET /api/v2/candidates/{candidate_id}` 和 `GET /api/v2/conflict-reports/{report_id}` 沿用 `X-BL-Owner`，归属不符与不存在统一返回 404。候选的 `confirmable` 同时核对保存状态、复核结果和 `is_current_input`，读取不修改历史复核。
 
 条件新增非关键字段 `visit_durations`（按 item_id 保存用户确认的 10–600 分钟）及 `entry_authorizations`（place_id、date、for_item_id 三者匹配）。缺少确认时长、必要进入授权或补餐参数时不采用猜测值。资料缺口与用户信息缺口均经 S2 保存；阻塞用户信息优先返回 `need_user_info`，同时附资料缺口，不制造草案。want 的缺口不阻止其他目标排程，候补不自动使用。
 
-独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s5-1`、策略 `s5-v3`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
+独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s9-1`、策略 `s9-v1`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
 
 非关键条件 `session_preferences` 按节目 item_id 保存 `{date:"YYYY-MM-DD"|null,window:{start:"HH:MM",end:"HH:MM"}}`，支持 hard/soft；目标须为已存在的节目，日期已确定时须落在旅行日期内，未确定时可先保存。hard 仅生成开始时间落在窗口内（含 start、不含 end）的场次选项；无选项沿用缺资料/冲突分支。soft 保留窗口外选项并加 `session_window_miss` 罚分，权重 `POLICY.session_window_miss_penalty=500`，独立复核另查硬窗口。有前提的同节目换场使用 `session_exists` 组与一条条件变更提议；前提满足且用户接受后才写条件修订，不改节目兴趣。
 
 时间窗 end 支持 `24:00`，表示当天结束，规划转换为 1440 分钟；start 仍只接受 `00:00`–`23:59`。此规则也适用于关联前提的 window_end。
 
-未配置高德密钥时默认 `UnavailableTransferProvider`，缺少估时会返回 `need_facts`；配置后使用下述 S8 高德适配器。`FixtureTransferProvider` 只供合成测试。S5 的活动费用仍保留 unknown；交通快照包含各方式费用依据，但不据此推断整套行程符合硬预算。票务、多日和住宿排程尚未完成。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
+未配置高德密钥时默认 `UnavailableTransferProvider`，缺少估时会返回 `need_facts`；配置后使用下述 S8 高德适配器。`FixtureTransferProvider` 只供合成测试。S9 按票种覆盖、价格人群、交通计价单位和住宿报价核算；无规则或缺价仍为 unknown，详见下文。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
 
 资料与查询依据一次写入 `fact_snapshot`；租约重试复用它。`ctx.checkpoint(write)` 在租约检查后保存准备结果，`ctx.save_on_success(write)` 将候选或报告保存推迟到最终输入及租约复核事务，取消、失效和迟到结果不会发布业务行。候选内容不可改删，仅 status 可变；冲突报告不可改删。新候选取代旧 draft/confirmable。替代引擎错误遗漏 must 时保存 draft、追加 review_rejected 事件，该项去向也用 `review_rejected / engine_omitted_must`，以免将未证明的错误称为冲突或软偏好取舍。
+
+## 多日、住宿与预算（S9）
+
+迁移 `0011_multiday` 接 `0009_assistant`，增加 `overnight_choices`、`trip_commitments` 和 `lodging_revision`；创建任务时冻结住宿、承诺内容及修订号。住宿或承诺写入、删除均增加修订，并使依赖旧输入的任务和候选失效。旅行读取返回 `overnights`、`commitments`；确认也重新校验该版本。
+
+全部入口沿用 `/api/v2`、`X-BL-Owner`：
+
+| 方法与路径 | 请求与结果 |
+| --- | --- |
+| `GET /trips/{id}/hotel-options?night=YYYY-MM-DD&adults=2&max_price=200` | S8 飞猪候选与快照；最后一天和越界夜晚返回 422；候选逐条 `booked=false`，不写选择 |
+| `PUT /trips/{id}/overnights/{night}` | `{expected_lodging_revision,kind,place,quote?,provider_snapshot_id?,check_in_time?,check_out_time?,provenance}`；kind 为 hotel_candidate/user_booked/custom_location；仅 user_booked 保存 booked=true |
+| `DELETE /trips/{id}/overnights/{night}?expected_lodging_revision=n` | 删除该晚选择，递增修订 |
+| `PUT /trips/{id}/commitments/{commitment_id}` | `{expected_lodging_revision,kind,item_id,date,session_id?,ticket_product_id?,provenance}`；预约场次须与实际日期、节目相符，票种必须存在 |
+| `DELETE /trips/{id}/commitments/{commitment_id}?expected_lodging_revision=n` | 删除承诺，递增修订 |
+| `GET /trips/{id}/budget-summary?candidate_id=uuid` | 候选须属于本旅行且输入有效；返回 estimated_pending 的已知额、未知项及 estimated_total_minor |
+
+2 天需要 1 晚、3 天需要 2 晚；缺少选择返回 need_user_info/overnights 及 nights。每日起终点从相邻住宿推导，首日/末日仍用旅行起终点，时间窗按日 overrides 优先。开放、场次、餐次和休息均按实际日期生成。所有日期在同一个 CP-SAT 模型中求解，每天一条 AddCircuit，must 整趟恰好一次、want 至多一次；预约锁定具体日期与场次。只有联合模型 INFEASIBLE 才返回 proven_conflict，限时没有结果为 not_found_yet，不增加第 4 天。
+
+候选增加 `days` 和逐日 `weather`；`day` 保留首日兼容。正式版本保存全部日期，行程页和进度入口覆盖这些活动。天气沿用 S8 快照，缺失或超范围写明原因，仅供展示解释，不取消必去。
+
+`costs` 返回 `{items,known_total_minor,unknown_count,by_category}`。票种按所选场次覆盖数、已知价格排序；已持票覆盖对象为零并标明“已持票”，通票包含的节目用 covered_by 记录，另售票单列，同一日同票种不重复收费。价格使用有来源且适用日期的 price_rules；分人群但缺 breakdown 时保留 unknown/party_breakdown_needed 并返回提示，不默认成人。公交按人、打车按车每段一次；住宿只采用明确的 room_night 报价，飞猪展示起价不自动转为间夜报价。
+
+费用记录按 covered_item_id 或住宿 covered_dates/category 冲抵估价，标 covered_by_expense_id；已付金额与明确尚欠只计一次，删站不退款。预算汇总和独立复核共用 calculation：total 核算已付、尚欠和预计待付，remaining 持续使用服务端保存的费用基准。计入类别缺价或尚欠未知时硬预算保留草案；已知金额超额为 budget_exceeded。此阶段仅做离线适配器替身与临时 PostgreSQL 验证，不代表真实多日旅游资料已验收。
 
 ## 正式行程与进度（S6）
 
@@ -137,7 +160,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 | `POST /trips/{trip_id}/progress-events` | `{activity_id,kind,occurred_at,expected_progress_version,idempotency_key,provenance,corrects_event_id?,corrected_kind?,location?,note?}`；新增返回事件及 201，重复键返回原事件及 200 |
 | `GET /trips/{trip_id}/progress-events` | 按 `recorded_at` 排列的事件数组 |
 
-确认先在不持旅行行锁的预检中重跑冻结事实复核，并检查事实对象的 revision；变化返回 `facts_changed`，不会刷新后静默提交。写入事务锁旅行行、再次核对兴趣/条件/费用、正式基准及进度；对应冲突为 `inputs_changed`、`base_version_conflict`、`progress_changed`，均附 `kind:"version_conflict"`。该事务保存完整候选内容、原引擎/策略/契约版本及事实引用，推进正式版本、写回执并使旧任务失效。其他写入口及模型文案均不能发布正式版本。
+确认先在不持旅行行锁的预检中重跑冻结事实复核，并检查事实对象的 revision；变化返回 `facts_changed`，不会刷新后静默提交。写入事务锁旅行行、再次核对兴趣/条件/费用/住宿承诺修订、正式基准及进度；对应冲突为 `inputs_changed`、`base_version_conflict`、`progress_changed`，均附 `kind:"version_conflict"`。该事务保存完整候选内容、原引擎/策略/契约版本及事实引用，推进正式版本、写回执并使旧任务失效。其他写入口及模型文案均不能发布正式版本。
 
 进度只接受进行中的旅行和历史正式版出现过的活动；状态按 pending < arrived < in_progress < completed 严格前进，允许跳过中间步骤，started 事件对应 in_progress。pending、arrived、in_progress 均可 skipped；completed/skipped 后只接受 correction，同状态重复或倒退返回 422 `progress_transition_invalid`。直接 completed 的状态时间取该事件的 occurred_at，不补写 arrived/started 事件。correction 引用同旅行同活动的原事件，用 corrected_kind 替换有效动作，`void` 作废；重算后的完整序列仍须合法，原事件保留。发生时间须携带时区，记录顺序由服务端时间确定。进度成功使 progress_version 加一并失效旧任务，不自动出发/结束，不修改素材和兴趣。
 
@@ -197,7 +220,7 @@ cd server
 
 迁移链为 `0008_itinerary` → `0010_maintenance` → `0009_assistant`。`0010_maintenance` 新增草稿表，补齐目录项、票务覆盖及证据行的 revision/publish_status，并让 `content_revisions` 以 `origin=maintenance` 保存 before_snapshot、发布后 snapshot 及 change_set_id。停用目标会停用对应目录项；旧候选/正式版本的冻结依据保留，历史修订可通过内容服务读取，旧候选确认会因 revision 变化返回 facts_changed。
 
-发布提交后的重检只检查对象、日期与字段相关的 open 缺口，不调用外部服务或创建规划任务。日期场次、营业时段、供应关系的判断与 S5 共用，必须有可用来源；允许发布缺结束时间的场次，但这类记录仍不能补齐排程缺口。未满足时在 resolution 记录 checked、原因及发布对象版本，满足时记 resolved。价格缺口仍要求非空金额、币种、计价单位和有效来源；完整票务、预算算法仍属 S9。
+发布提交后的重检只检查对象、日期与字段相关的 open 缺口，不调用外部服务或创建规划任务。日期场次、营业时段、供应关系的判断与 S5 共用，必须有可用来源；允许发布缺结束时间的场次，但这类记录仍不能补齐排程缺口。未满足时在 resolution 记录 checked、原因及发布对象版本，满足时记 resolved。价格缺口仍要求非空金额、币种、计价单位和有效来源；票务与预算核算见 S9。
 
 旅行视图增加 `facts_resume:{state,resolved,open_blocking,job_id}`，仅统计最新一个 need_facts 任务的缺口；部分解决为 partial，全部阻塞项解决为 ready，界面可显示“资料已补齐，可继续生成”。点击时提交 `POST /api/v2/trips/{id}/planning-jobs`，body 为 `{kind:"resume_after_facts",idempotency_key,resume_of_job_id}`。服务核对最新兴趣、条件、正式基准与进度，仍缺用户决定返回 422 及 reasons，否则新建输入快照和任务并通过 retry_of_job_id 保留关系。执行时重新冻结有效事实；旧任务中已不适用的缺口标为 not_applicable，旧候选不恢复。仍需预览和明确确认才能发布正式行程。
 

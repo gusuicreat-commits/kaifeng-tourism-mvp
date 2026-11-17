@@ -142,6 +142,7 @@ def get_snapshot(session: Session, trip_id: UUID, owner_ref: str, snapshot_id: U
 
 
 def trip_view(session: Session, trip: Trip) -> schemas.TripView:
+    from bianliang.workspace.lodging import choices, commitments, columns
     from bianliang.jobs.service import latest_job_view
     from bianliang.requirements.service import requirement_summary
     from bianliang.workspace.fact_gaps import facts_resume
@@ -163,6 +164,8 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
         needs_interest_confirmation=needs_interest_confirmation(trip, snapshot),
         requirements=requirement_summary(session, trip).model_dump(), expense_revision=trip.expense_revision,
         progress_version=trip.progress_version,
+        lodging_revision=trip.lodging_revision, overnights=[columns(row) for row in choices(session, trip.trip_id)],
+        commitments=[columns(row) for row in commitments(session, trip.trip_id)],
         basket=basket, current_interest_snapshot=snapshot, open_fact_gaps=open_gaps,
         current_itinerary_version_id=trip.current_itinerary_version_id,
         latest_job=latest_job_view(session, trip),

@@ -108,6 +108,7 @@ class Preparation:
         return duration["minutes"]
 
     def add(self, activity, **detail):
+        activity.date = self.day
         self.activities.append(activity)
         self.details[activity.activity_id] = detail
 
@@ -411,7 +412,7 @@ class Preparation:
                     self.gap("transfer", estimate.reason, object_type="location_pair", object_id=f"{origin}->{destination}",
                              from_loc=origin, to_loc=destination, source_ref=estimate.source_ref)
                 else:
-                    self.transfers.append(Transfer(from_loc=origin, to_loc=destination, minutes=estimate.minutes,
+                    self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=estimate.minutes,
                                                    mode=estimate.mode, source_ref=estimate.source_ref))
 
     def build(self):
@@ -447,7 +448,9 @@ class Preparation:
         if rest.get("needed") and not rest["windows"]:
             self.gap("rest", "rest_window_missing", kind="user_info")
         if rest.get("needed"):
-            self.rests = [Rest(rest_id=f"rest:{index}", window_start=clock_minute(window["start"]),
+            dates = value(self.document, "dates")
+            prefix = f"rest:{self.day}" if dates["start_date"] != dates["end_date"] else "rest"
+            self.rests = [Rest(rest_id=f"{prefix}:{index}", date=self.day, window_start=clock_minute(window["start"]),
                                window_end=clock_minute(window["end"]), duration_min=window["duration_min"])
                           for index, window in enumerate(rest["windows"])]
             self.assumptions.append({"code": "rest_time_only", "detail": "休息只预留时间，不代表有座椅等设施。"})
@@ -463,29 +466,37 @@ class Preparation:
                 self.assumptions.append({"code": "soft_diet_note", "field": field, "detail": "饮食软偏好未作为硬筛选条件。"})
         blocking = [gap for gap in self.gaps if gap["requirement"] == "blocking"]
         status = "need_user_info" if any(gap["kind"] == "user_info" for gap in blocking) else "need_facts" if blocking else None
+        windows = value(self.document, "day_windows")
+        window = windows.get("overrides", {}).get(self.day.isoformat(), windows["default"])
+        trip_day = Day(date=self.day, window_start=clock_minute(window["start"]), window_end=clock_minute(window["end"]),
+                       start=start, end=end) if start and end else None
         problem = None
         if status is None:
-            windows = value(self.document, "day_windows")
-            window = windows.get("overrides", {}).get(self.day.isoformat(), windows["default"])
             problem = PlannerInput(
                 input_snapshot_id=self.snapshot_id, policy_version=POLICY.policy_version,
                 budget={"max_seconds": POLICY.max_seconds, "workers": POLICY.workers},
-                day=Day(date=self.day, window_start=clock_minute(window["start"]), window_end=clock_minute(window["end"]),
-                        start=start, end=end), interests=self.interests, activities=self.activities, transfers=self.transfers,
+                day=trip_day, interests=self.interests, activities=self.activities, transfers=self.transfers,
                 meal_needs=self.meal_needs, rests=self.rests, participating_groups=self.groups,
                 pace=value(self.document, "pace", "balanced"), play_eat_focus=value(self.document, "play_eat_focus", "balanced"),
             )
         return {
-            "snapshot_version": "s5-1", "date": self.day.isoformat(), "entries": self.entries,
+            "snapshot_version": "s9-1", "date": self.day.isoformat(), "entries": self.entries,
+            "trip_day": trip_day.model_dump(mode="json") if trip_day else None,
+            "meal_needs": [row.model_dump(mode="json") for row in self.meal_needs],
+            "rests": [row.model_dump(mode="json") for row in self.rests],
             "document": self.document, "participating_groups": self.groups, "facts": self.facts.used,
             "activities": [a.model_dump(mode="json") for a in self.activities], "activity_details": self.details,
             "locations": {identity: loc.model_dump() for identity, loc in self.locations.items()},
-            "transfers": [t.model_dump() for t in self.transfers], "gaps": self.gaps,
+            "transfers": [t.model_dump(mode="json") for t in self.transfers], "gaps": self.gaps,
             "needs": [gap for gap in self.gaps if gap["kind"] == "user_info"], "outcomes": self.outcomes,
             "assumptions": self.assumptions, "business_result": status,
             "planner_input": problem.model_dump(mode="json") if problem else None,
         }
 
 
-def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict, provider: TransferProvider) -> dict:
-    return Preparation(snapshot_id, entries, document, groups, day, facts, provider).build()
+def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict,
+            provider: TransferProvider, *, lodging=None, expense_context=None, weather=None) -> dict:
+    from .multiday import prepare_trip
+
+    return prepare_trip(snapshot_id, entries, document, groups, day, facts, provider,
+                        lodging=lodging or {}, expense_context=expense_context, weather=weather)

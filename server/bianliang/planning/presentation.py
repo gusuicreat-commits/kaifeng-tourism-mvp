@@ -1,0 +1,42 @@
+from bianliang.planner.contract import ScheduledActivity
+
+
+def candidate_days(snapshot, schedule):
+    activities = {row["activity_id"]: row for row in snapshot["activities"]}
+    rests = {row["rest_id"]: row for row in snapshot["planner_input"]["rests"]}
+    days = snapshot["planner_input"].get("days") or [snapshot["planner_input"]["day"]]
+    result = []
+    for day in days:
+        rows = []
+        for scheduled in sorted((ScheduledActivity.model_validate(row) for row in schedule),
+                                key=lambda row: (row.start, -row.end, row.activity_id)):
+            activity = activities.get(scheduled.activity_id)
+            rest = rests.get(scheduled.activity_id)
+            target_date = (activity or rest or {}).get("date") or str(scheduled.date or snapshot["date"])
+            if target_date != day["date"]:
+                continue
+            if activity is None:
+                rows.append({**scheduled.model_dump(mode="json"), "date": day["date"],
+                             "kind": "rest" if rest else "unknown", "title": "休息" if rest else scheduled.activity_id,
+                             "item_id": None, "place": None, "origin": "system", "satisfies_items": [],
+                             "satisfies_meals": [], "selected_vendor": None, "parent_activity_id": None,
+                             "cost": {"amount_minor": 0, "unit": "item", "known": True}, "evidence": []})
+                continue
+            detail = snapshot["activity_details"][scheduled.activity_id]
+            rows.append({**activity, **scheduled.model_dump(mode="json"), "date": day["date"], "title": detail["title"],
+                         "place": snapshot["locations"].get(activity["loc_id"]),
+                         "selected_vendor": detail.get("selected_vendor"), "entry_only": activity["entry_only"]})
+        transfers = {(row["from_loc"], row["to_loc"]): row for row in snapshot["transfers"]
+                     if (row.get("date") or snapshot["date"]) == day["date"]}
+        legs, location, previous = [], day["start"]["loc_id"], None
+        for row in [row for row in rows if row.get("parent_activity_id") is None and row["kind"] not in ("rest", "unknown")]:
+            destination = row["loc_id"]
+            if location != destination:
+                legs.append({"from_activity_id": previous, "to_activity_id": row["activity_id"],
+                             "estimate": transfers.get((location, destination))})
+            location, previous = destination, row["activity_id"]
+        destination = day["end"]["loc_id"]
+        if location != destination:
+            legs.append({"from_activity_id": previous, "to_activity_id": None, "estimate": transfers.get((location, destination))})
+        result.append({"date": day["date"], "activities": rows, "transfers": legs, "start": day["start"], "end": day["end"]})
+    return result

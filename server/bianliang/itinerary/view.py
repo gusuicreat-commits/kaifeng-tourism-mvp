@@ -51,15 +51,17 @@ def itinerary_view(session, trip_id, owner, now, version_no=None):
         raise ItineraryError(404, "itinerary_not_found")
     events = events_for_trip(session, trip_id)
     states = progress_by_activity(events)
-    day = deepcopy(version.content["day"])
-    for activity in day["activities"]:
-        activity["progress"] = states.get(activity["activity_id"], activity_progress([]))
+    days = deepcopy(version.content.get("days") or [version.content["day"]])
+    for day in days:
+        for activity in day["activities"]:
+            activity["progress"] = states.get(activity["activity_id"], activity_progress([]))
+    day = days[0]
     return {
         "itinerary_version_id": version.itinerary_version_id, "version_no": version.version_no,
         "lifecycle": trip.lifecycle, "progress_version": trip.progress_version, "created_at": version.created_at,
         "day": day["activities"], "date": day["date"], "transfers": day["transfers"],
-        **{key: deepcopy(value) for key, value in version.content.items() if key != "day"},
-        "affected": affected_activities(day, events, states, now),
+        **{key: deepcopy(value) for key, value in version.content.items() if key not in ("day", "days")}, "days": days,
+        "affected": [affected for day in days for affected in affected_activities(day, events, states, now)],
         "versions": [{"itinerary_version_id": row.itinerary_version_id, "version_no": row.version_no,
                       "created_at": row.created_at} for row in versions],
     }

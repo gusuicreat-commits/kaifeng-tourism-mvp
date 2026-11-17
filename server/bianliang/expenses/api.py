@@ -21,5 +21,5 @@ def get_expenses(trip_id: UUID, owner_ref: OwnerRef, session: DatabaseSession):
 
 
 @router.get("/{trip_id}/budget-summary", response_model=schemas.BudgetSummary)
-def get_budget_summary(trip_id: UUID, owner_ref: OwnerRef, session: DatabaseSession):
-    return service.budget_summary(session, get_trip(session, trip_id, owner_ref))
+def get_budget_summary(trip_id: UUID, owner_ref: OwnerRef, session: DatabaseSession, candidate_id: UUID | None = None):
+    return service.budget_summary(session, get_trip(session, trip_id, owner_ref), candidate_id)

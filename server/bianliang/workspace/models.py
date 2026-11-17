@@ -17,6 +17,7 @@ class Trip(Timestamps, Base):
         CheckConstraint("basket_revision >= 0", name="ck_trip_basket_revision"),
         CheckConstraint("requirement_revision >= 0 AND expense_revision >= 0", name="ck_trip_input_revisions"),
         CheckConstraint("progress_version >= 0", name="ck_trip_progress_version"),
+        CheckConstraint("lodging_revision >= 0", name="ck_trips_lodging_revision"),
     )
 
     trip_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -26,6 +27,7 @@ class Trip(Timestamps, Base):
     basket_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     requirement_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     expense_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    lodging_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     progress_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     lifecycle_start_key: Mapped[str | None] = mapped_column(Text)
     lifecycle_finish_key: Mapped[str | None] = mapped_column(Text)

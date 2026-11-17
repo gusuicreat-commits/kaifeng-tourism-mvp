@@ -54,8 +54,8 @@ def test_worker_publishes_frozen_inputs_candidate_and_coverage_without_changing_
     assert not saved.coverage["eat"]["participating"] and saved.coverage["eat"]["covered_items"] == []
     assert saved.interest_outcomes[-1]["status"] == "backup_not_used"
     assert len(saved.interest_outcomes) == len(selections)
-    assert saved.engine_version == ENGINE_VERSION and saved.policy_version == "s5-v3" and saved.contract_version == "1"
-    assert saved.costs["known_minor"] == 0 and saved.costs["unknown_items"]
+    assert saved.engine_version == ENGINE_VERSION and saved.policy_version == "s9-v1" and saved.contract_version == "1"
+    assert saved.costs["known_total_minor"] == 0 and saved.costs["unknown_count"]
     assert any(row["origin"] == "system" and row["kind"] == "meal" for row in saved.day["activities"])
     assert saved.meals[0]["satisfied"]
     with planning_sessions() as session:
@@ -157,14 +157,13 @@ def test_alternative_engine_omitting_must_is_saved_as_draft_with_review_event(pl
     assert any(event["detail"].get("reason") == "review_rejected" for event in view["events"])
 
 
-def test_multi_day_is_a_nonretryable_task_failure(planning_sessions):
+def test_multi_day_without_overnight_returns_missing_user_info(planning_sessions):
     with planning_sessions.begin() as session:
         job = enqueue(session, [("place:park", "must")], document(dates={"start_date": "2026-11-17", "end_date": "2026-11-18"}))
     worker(planning_sessions, engine=never_solve).run_once()
     view = outcome(planning_sessions, job.job_id)
-    assert view["status"] == "failed" and view["business_result"] is None and view["result_ref"] is None
-    assert view["error"]["code"] == "capability_not_supported" and view["error"]["detail"] == "multi_day"
-    assert view["error"]["retryable"] is False
+    assert view["status"] == "succeeded" and view["business_result"] == "need_user_info"
+    assert any(need["field"] == "overnights" and need["nights"] == ["2026-11-17"] for need in view["result_ref"]["needs"])
 
 
 def test_new_candidate_supersedes_old_and_api_rechecks_current_inputs(planning_sessions, client, db_session):

@@ -436,8 +436,8 @@ def test_worker_cli_once_runs_in_independent_process(jobs_workspace):
     url = sessions.kw["bind"].url.render_as_string(hide_password=False)
     run_command(["-m", "bianliang.jobs.worker", "--once", "--worker-id", "cli", "--lease-seconds", "2", "--poll-seconds", "0.1"], url)
     result = view(sessions, job_id)
-    assert result["status"] == "failed" and result["error"]["code"] == "capability_not_supported"
-    assert result["error"]["detail"] == "multi_day"
+    assert result["status"] == "succeeded" and result["business_result"] == "need_user_info"
+    assert any(need["field"] == "overnights" for need in result["result_ref"]["needs"])
 
 
 @pytest.mark.parametrize("stop_signal", [signal.SIGTERM, signal.SIGINT])

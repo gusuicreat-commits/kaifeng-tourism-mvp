@@ -37,7 +37,8 @@ def summarize(state):
     if digest.get("candidate"):
         row = digest["candidate"]
         digest["candidate"] = {key: row[key] for key in ("candidate_id", "status", "confirmable", "is_current_input", "coverage", "costs")}
-        digest["candidate"]["activities"] = activity_summary(row["day"])
+        digest["candidate"]["activities"] = [activity for day in row.get("days") or [row["day"]]
+                                               for activity in activity_summary(day)]
     if digest.get("job"):
         row = digest["job"]
         digest["job"] = {key: row[key] for key in ("job_id", "status", "business_result", "is_current_input", "result_ref")}

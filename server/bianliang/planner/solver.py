@@ -23,16 +23,20 @@ class Model:
         self.intervals: dict[str, Interval] = {}
         self.assumptions: dict[int, tuple[str, str]] = {}
         self.objective = []
+        self.days = {day.date: day for day in problem.trip_days}
+        self.object_dates = {row.activity_id: row.date or problem.day.date for row in problem.activities}
+        self.object_dates.update({row.rest_id: row.date or problem.day.date for row in problem.rests})
 
     def interval(self, identity, duration, earliest, latest, fixed_start=None, fixed_end=None, variable=False):
         cp = self.cp
+        day = self.days[self.object_dates[identity]]
         present = cp.new_bool_var(f"selected:{identity}")
         start = cp.new_int_var(0, 1440, f"start:{identity}")
         end = cp.new_int_var(0, 1440, f"end:{identity}")
         size = cp.new_int_var(duration, 1440 if variable else duration, f"duration:{identity}")
         interval = cp.new_optional_interval_var(start, size, end, present, identity)
-        cp.add(start >= max(earliest, self.problem.day.window_start)).only_enforce_if(present)
-        cp.add(end <= min(latest, self.problem.day.window_end)).only_enforce_if(present)
+        cp.add(start >= max(earliest, day.window_start)).only_enforce_if(present)
+        cp.add(end <= min(latest, day.window_end)).only_enforce_if(present)
         if fixed_start is not None:
             cp.add(start == fixed_start).only_enforce_if(present)
             cp.add(end == fixed_end).only_enforce_if(present)
@@ -55,6 +59,8 @@ class Model:
             )
             if activity.last_entry is not None:
                 cp.add(interval.start <= activity.last_entry).only_enforce_if(interval.present)
+            if not activity.optional:
+                cp.add(interval.present == 1)
         for rest in self.problem.rests:
             interval = self.interval(rest.rest_id, rest.duration_min, rest.window_start, rest.window_end)
             cp.add(interval.present == 1).only_enforce_if(self.assumption("rest", rest.rest_id))
@@ -67,6 +73,9 @@ class Model:
                 cp.add(sum(options) <= (0 if interest.priority == "backup" else 1))
             if interest.priority == "want":
                 self.objective.append(interest_score(interest, self.problem.play_eat_focus) * sum(options))
+        for index, options in enumerate(self.problem.required_options):
+            cp.add(sum(self.intervals[identity].present for identity in options) == 1).only_enforce_if(
+                self.assumption("commitment", str(index)))
         self.nested_sessions()
         self.meals()
 
@@ -122,6 +131,8 @@ class Model:
             for activity in self.problem.activities:
                 if meal.need_id not in activity.satisfies_meals:
                     continue
+                if self.object_dates[activity.activity_id] != meal.date:
+                    continue
                 interval = self.intervals[activity.activity_id]
                 checks = [interval.present]
                 for expression, inverse, name in ((interval.start >= meal.window_start, interval.start < meal.window_start, "after"),
@@ -142,19 +153,31 @@ class Model:
                 cp.add(self.intervals[activity.activity_id].present <= sum(covers_by_activity[activity.activity_id]))
 
     def route(self):
-        cp, day = self.cp, self.problem.day
-        top = [a for a in self.problem.activities if a.parent_activity_id is None]
+        for day in self.problem.trip_days:
+            self.day_route(day)
+        for activity in self.problem.activities:
+            if "session_window_miss" in activity.policy_penalties:
+                self.objective.append(-POLICY.session_window_miss_penalty * self.intervals[activity.activity_id].present)
+        self.cp.maximize(sum(self.objective))
+
+    def day_route(self, day):
+        cp = self.cp
+        top = [a for a in self.problem.activities if a.parent_activity_id is None
+               and self.object_dates[a.activity_id] == day.date]
         location_ids = sorted({day.start.loc_id, day.end.loc_id} | {a.loc_id for a in top})
         loc_index = {identity: index for index, identity in enumerate(location_ids)}
         locations = [loc_index[day.start.loc_id], loc_index[day.end.loc_id]] + [loc_index[a.loc_id] for a in top]
         intervals = [None, None] + [self.intervals[a.activity_id] for a in top]
         is_rest = [False] * len(locations)
         for rest in self.problem.rests:
+            if self.object_dates[rest.rest_id] != day.date:
+                continue
             locations.append(cp.new_int_var(0, len(location_ids) - 1, f"rest_location:{rest.rest_id}"))
             intervals.append(self.intervals[rest.rest_id])
             is_rest.append(True)
         cp.add_no_overlap([interval.interval for interval in intervals[2:]])
-        transfers = {(t.from_loc, t.to_loc): t.minutes for t in self.problem.transfers}
+        transfers = {(t.from_loc, t.to_loc): t.minutes for t in self.problem.transfers
+                     if (t.date or self.problem.day.date) == day.date}
         arcs = [(1, 0, cp.new_constant(1))]
         for index in range(2, len(intervals)):
             arcs.append((index, index, ~intervals[index].present))
@@ -187,10 +210,6 @@ class Model:
             if activity.origin == "system":
                 score = -POLICY.system_station_penalty
             self.objective.append(score * self.intervals[activity.activity_id].present)
-        for activity in self.problem.activities:
-            if "session_window_miss" in activity.policy_penalties:
-                self.objective.append(-POLICY.session_window_miss_penalty * self.intervals[activity.activity_id].present)
-        cp.maximize(sum(self.objective))
 
     def arc_travel(self, source, target, locations, is_rest, location_ids, transfers):
         if is_rest[target]:
@@ -224,7 +243,8 @@ class Model:
                 "scope": "本次条件与候选范围", "core_is_minimal": False,
                 "must_min_duration_sum": sum(independent_minima.values()),
                 "independent_min_durations": independent_minima,
-                "available_window_min": self.problem.day.window_end - self.problem.day.window_start,
+                "available_window_min": sum(day.window_end - day.window_start for day in self.problem.trip_days),
+                "joint_days": len(self.problem.trip_days), "all_day_assignments": True,
                 "nested_sessions_not_added": True,
                 "diagnosis": "sufficient_assumption_core" if core else "combination_infeasible_cause_undiagnosed",
             },
@@ -247,9 +267,10 @@ def solve(problem: PlannerInput) -> PlannerResult:
     elapsed = monotonic() - started
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         schedule = sorted([
-            ScheduledActivity(activity_id=identity, start=solver.value(interval.start), end=solver.value(interval.end))
+            ScheduledActivity(activity_id=identity, date=model.object_dates[identity],
+                              start=solver.value(interval.start), end=solver.value(interval.end))
             for identity, interval in model.intervals.items() if solver.boolean_value(interval.present)
-        ], key=lambda row: (row.start, -row.end, row.activity_id))
+        ], key=lambda row: (row.date, row.start, -row.end, row.activity_id))
         return PlannerResult(
             **metadata, status="feasible", stop_reason="optimal" if status == cp_model.OPTIMAL else "time_limit_feasible",
             solve_seconds=elapsed, objective=solver.objective_value, schedule=schedule,

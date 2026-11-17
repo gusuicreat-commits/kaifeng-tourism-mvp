@@ -53,8 +53,11 @@ class ExpenseView(BaseModel):
 
 
 class EstimatedPending(BaseModel):
-    state: Literal["unknown"] = "unknown"
-    reason: Literal["no_candidate"] = "no_candidate"
+    state: Literal["known", "unknown"] = "unknown"
+    reason: str | None = "no_candidate"
+    known_total_minor: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    unknown_count: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    items: list[dict[str, Any]] = Field(default_factory=list, exclude_if=lambda value: not value)
 
 
 class BudgetSummary(BaseModel):
@@ -71,8 +74,9 @@ class BudgetSummary(BaseModel):
     unknown_outstanding: list[UUID]
     estimated_pending: EstimatedPending = Field(default_factory=EstimatedPending)
     remaining_minor: int | None
-    complete: Literal[False] = False
-    can_claim_within_hard_budget: Literal[False] = False
+    estimated_total_minor: int | None = None
+    complete: bool = False
+    can_claim_within_hard_budget: bool = False
     notes: list[str]
 
 
