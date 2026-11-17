@@ -11,7 +11,7 @@ from bianliang.providers.snapshots import SnapshotStore
 
 def make_handler(*, provider=None, engine=solve):
     def initial(ctx):
-        if ctx.job.kind != "initial":
+        if ctx.job.kind not in ("initial", "resume_after_facts"):
             raise UnsupportedCapability(ctx.job.kind)
         if provider is not None:
             return plan(ctx, provider, engine)

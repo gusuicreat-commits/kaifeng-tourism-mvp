@@ -3,7 +3,8 @@ from collections import Counter
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import POLICY
-from bianliang.planning.prepare import dated_minute, diet_issues, value
+from bianliang.planning.availability import dated_minute
+from bianliang.planning.prepare import diet_issues, value
 
 
 class Review:

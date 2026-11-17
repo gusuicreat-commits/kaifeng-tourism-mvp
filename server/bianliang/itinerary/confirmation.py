@@ -4,10 +4,11 @@ import json
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from bianliang.itinerary.errors import ItineraryError
+from bianliang.content.maintenance.records import PUBLICATION_LOCK
 from bianliang.itinerary.models import ConfirmationReceipt, ItineraryVersion
 from bianliang.itinerary.schemas import ConfirmationView, ConfirmItinerary
 from bianliang.jobs.models import PlanningInputSnapshot
@@ -51,7 +52,10 @@ def check_freshness(session, refs):
         if not expected:
             continue
         column = getattr(model, identity)
-        current = dict(session.execute(select(column, model.revision).where(column.in_(expected))).all())
+        identities = [int(value) if column.type.python_type is int else value for value in expected]
+        current = {str(key): revision for key, revision in session.execute(
+            select(column, model.revision).where(column.in_(identities)),
+        )}
         changes.extend({"type": kind, "id": identity, "expected_revision": revision,
                         "current_revision": current.get(identity)}
                        for identity, revision in expected.items() if current.get(identity) != revision)
@@ -148,6 +152,8 @@ def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary)
         if prior is not None:
             return prior, False
         check_versions(trip, snapshot, body)
+        session.execute(text("SELECT pg_advisory_xact_lock_shared(:key)"), {"key": PUBLICATION_LOCK})
+        check_freshness(session, refs)
         session.refresh(candidate)
         check_status(candidate)
         return publish(session, trip, candidate, snapshot, refs, body), True

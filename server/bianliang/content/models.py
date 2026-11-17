@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
@@ -32,6 +33,14 @@ class Timestamps:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class PublishedRevision:
+    publish_status: Mapped[str] = mapped_column(
+        Text, CheckConstraint("publish_status IN ('draft', 'published', 'withdrawn')"),
+        default="published", server_default="published",
+    )
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
 
 class FactColumns(Timestamps):
@@ -216,7 +225,7 @@ class TicketProduct(FactColumns, Base):
     description: Mapped[str | None] = mapped_column(Text)
 
 
-class TicketCoverage(Base):
+class TicketCoverage(PublishedRevision, Base):
     __tablename__ = "ticket_coverages"
     __table_args__ = (CheckConstraint("covered_type IN ('place', 'program', 'session')"),)
 
@@ -279,7 +288,7 @@ class RouteEdge(Base):
     attrs: Mapped[dict[str, Any]] = mapped_column(JSONB)
 
 
-class FactEvidence(Base):
+class FactEvidence(PublishedRevision, Base):
     __tablename__ = "fact_evidence"
     __table_args__ = (
         Index("uq_fact_evidence_reference", "object_type", "object_id", "source_id", func.coalesce(text("field"), ""), unique=True),
@@ -302,7 +311,9 @@ class ContentRevision(Base):
     object_id: Mapped[str] = mapped_column(Text)
     revision: Mapped[int] = mapped_column(Integer)
     snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    origin: Mapped[str] = mapped_column(Text, CheckConstraint("origin IN ('legacy_import', 'legacy_revision')"))
+    before_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    change_set_id: Mapped[UUID | None] = mapped_column(ForeignKey("content_change_sets.change_set_id"), index=True)
+    origin: Mapped[str] = mapped_column(Text, CheckConstraint("origin IN ('legacy_import', 'legacy_revision', 'maintenance')"))
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -338,3 +349,4 @@ class CatalogItem(Timestamps, Base):
     )
     legacy_object_kind: Mapped[str | None] = mapped_column(Text)
     legacy_object_id: Mapped[str | None] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")

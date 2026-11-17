@@ -12,6 +12,7 @@ TABLES = {
     "vendor": (m.Vendor, "vendor_id"), "supply": (m.FoodSupply, "supply_id"),
     "opening_rule": (m.OpeningRule, "rule_id"), "catalog": (m.CatalogItem, "item_id"),
     "source": (m.Source, "source_id"), "evidence": (m.FactEvidence, "evidence_id"),
+    "price_rule": (m.PriceRule, "price_rule_id"), "ticket_product": (m.TicketProduct, "ticket_product_id"),
 }
 
 
@@ -56,7 +57,8 @@ class Facts:
                    "planning_status": row.get("planning_status"), "validation_status": row.get("validation_status")}]
         legacy_kinds = {"session": "show_session", "opening_rule": "open_rule"}
         for evidence in self.find("evidence", object_id=str(identity)):
-            if evidence["object_type"] not in (kind, legacy_kinds.get(kind)):
+            aliases = {"supply": "food_supply"}
+            if evidence["object_type"] not in (kind, legacy_kinds.get(kind), aliases.get(kind)) or not usable(evidence):
                 continue
             source = self.get("source", evidence["source_id"])
             result.append({"source_id": evidence["source_id"], "revision": source["revision"] if source else None,

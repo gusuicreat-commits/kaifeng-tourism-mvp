@@ -57,6 +57,7 @@ def test_create_and_read_empty_trip(client, db_session, body):
         ], "open_questions": []}, "expense_revision": 0, "progress_version": 0,
         "basket": {"play": {"must": [], "want": [], "backup": []}, "eat": {"must": [], "want": [], "backup": []}},
         "current_interest_snapshot": None, "open_fact_gaps": 0, "current_itinerary_version_id": None, "latest_job": None,
+        "facts_resume": {"state": "none", "resolved": 0, "open_blocking": 0, "job_id": None},
     }
     stored = db_session.get(Trip, UUID(trip["trip_id"]))
     assert stored.owner_ref == OWNER["X-BL-Owner"]

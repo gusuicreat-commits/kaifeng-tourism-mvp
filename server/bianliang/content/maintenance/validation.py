@@ -1,0 +1,231 @@
+from collections import Counter
+from datetime import datetime
+import re
+from zoneinfo import ZoneInfo
+
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from bianliang.content.maintenance.records import MODELS, canonical, identity, record_schema, snapshot
+
+SHANGHAI = ZoneInfo("Asia/Shanghai")
+UNKNOWN = re.compile(r"unknown|未知|不详|待定|未公布|未提供|待核实|暂无", re.I)
+REFERENCES = {
+    "place": {"parent_place_id": "place", "superseded_by": "place"},
+    "program": {"place_id": "place"},
+    "show_session": {"program_id": "program", "stage_place_id": "place"},
+    "opening_rule": {"place_id": "place"}, "vendor": {"place_id": "place"},
+    "food_supply": {"food_id": "food", "vendor_id": "vendor"},
+    "ticket_product": {"place_id": "place"},
+    "ticket_coverage": {"ticket_product_id": "ticket_product"},
+    "place_entrance": {"place_id": "place", "entrance_place_id": "place"},
+    "catalog_item": {"place_id": "place", "program_id": "program", "food_id": "food", "vendor_id": "vendor"},
+    "fact_evidence": {"source_id": "source"},
+}
+
+
+def issue(code, field=None, **detail):
+    return {"code": code, **({"field": field} if field else {}), **detail}
+
+
+class Validation:
+    def __init__(self, session, change_set, changes):
+        self.session, self.change_set, self.changes = session, change_set, changes
+        self.current = {kind: {identity(kind, snapshot(row)): snapshot(row) for row in session.scalars(select(model))}
+                        for kind, model in MODELS.items()}
+        self.effective = {kind: dict(rows) for kind, rows in self.current.items()}
+        self.parsed, self.results = {}, {}
+
+    def structure(self, change):
+        errors = []
+        current = self.current[change.object_type].get(change.object_id)
+        if not change.object_id:
+            errors.append(issue("object_id_required"))
+        if change.operation == "create":
+            if current:
+                errors.append(issue("object_already_exists"))
+            if change.base_revision is not None:
+                errors.append(issue("base_revision_not_allowed"))
+        else:
+            if current is None:
+                errors.append(issue("object_not_found"))
+            if change.base_revision is None:
+                errors.append(issue("base_revision_required"))
+        if change.operation == "withdraw":
+            if current:
+                self.parsed[change.change_id] = {**current, **change.payload, "publish_status": "withdrawn"}
+                extra = set(change.payload) - ({"superseded_by"} if change.object_type == "place" else set())
+                if extra:
+                    errors.append(issue("withdraw_fields_not_allowed", fields=sorted(extra)))
+                successor = change.payload.get("superseded_by")
+                if successor is not None and not isinstance(successor, str):
+                    errors.append(issue("invalid_structure", "superseded_by"))
+            return errors
+        try:
+            parsed = record_schema(change.object_type).model_validate(change.payload).model_dump(mode="json")
+        except ValidationError as error:
+            return errors + [issue("invalid_structure", errors=error.errors(include_url=False, include_context=False, include_input=False))]
+        if identity(change.object_type, parsed) != change.object_id:
+            errors.append(issue("object_id_mismatch"))
+        self.parsed[change.change_id] = parsed
+        return errors
+
+    def related(self, kind, payload):
+        refs = [(target, payload.get(field), field) for field, target in REFERENCES.get(kind, {}).items()]
+        if kind in ("price_rule", "fact_evidence"):
+            refs.append((canonical(payload["object_type"]), payload["object_id"], "object_id"))
+        elif kind == "ticket_coverage":
+            refs.append((canonical(payload["covered_type"]), payload["covered_id"], "covered_id"))
+        return refs
+
+    def references(self, kind, payload):
+        errors = []
+        for target, object_id, field in self.related(kind, payload):
+            if object_id is None:
+                continue
+            if target not in MODELS or str(object_id) not in self.effective[target]:
+                errors.append(issue("reference_not_found", field, object_type=target, object_id=str(object_id)))
+        if kind == "catalog_item":
+            targets = [key for key in ("place", "program", "food", "vendor") if payload.get(key + "_id") is not None]
+            if targets != [payload["item_type"]]:
+                errors.append(issue("catalog_target_mismatch"))
+            target = self.effective[payload["item_type"]].get(payload.get(payload["item_type"] + "_id"))
+            if payload["publish_status"] == "published" and target and target["publish_status"] != "published":
+                errors.append(issue("catalog_target_not_published"))
+        if kind == "place":
+            for field in ("parent_place_id", "superseded_by"):
+                seen, next_id = {payload["place_id"]}, payload.get(field)
+                while next_id:
+                    if next_id in seen:
+                        errors.append(issue("cyclic_reference", field))
+                        break
+                    seen.add(next_id)
+                    next_id = self.effective["place"].get(next_id, {}).get(field)
+        return errors
+
+    def dates(self, kind, payload):
+        errors = []
+        lower, upper = payload.get("effective_from"), payload.get("effective_to")
+        if lower and upper and datetime.fromisoformat(upper) <= datetime.fromisoformat(lower):
+            errors.append(issue("end_must_follow_start", "effective_to"))
+        if kind not in ("show_session", "opening_rule"):
+            return errors
+        start_key, end_key = ("starts_at", "ends_at") if kind == "show_session" else ("opens_at", "closes_at")
+        day = payload.get("business_date")
+        start, end = payload.get(start_key), payload.get(end_key)
+        if (kind == "show_session" or start or end) and not day:
+            errors.append(issue("business_date_required", "business_date"))
+        if start and datetime.fromisoformat(start).astimezone(SHANGHAI).date().isoformat() != day:
+            errors.append(issue("local_date_mismatch", start_key))
+        if start and end and datetime.fromisoformat(end) <= datetime.fromisoformat(start):
+            errors.append(issue("end_must_follow_start", end_key))
+        deadline = payload.get("admission_deadline") if kind == "show_session" else payload.get("last_entry_at")
+        if deadline:
+            limit = start if kind == "show_session" else end
+            if day and datetime.fromisoformat(deadline).astimezone(SHANGHAI).date().isoformat() != day:
+                errors.append(issue("local_date_mismatch", "admission_deadline" if kind == "show_session" else "last_entry_at"))
+            if limit and datetime.fromisoformat(deadline) > datetime.fromisoformat(limit):
+                errors.append(issue("admission_after_activity"))
+        return errors
+
+    def sources(self, change, payload):
+        if change.object_type == "source":
+            return [], []
+        if change.object_type == "fact_evidence":
+            ids, notes = [payload["source_id"]], [payload.get("note") or ""]
+        else:
+            ids, notes = list(payload.get("source_ids") or []), []
+            for evidence in self.effective["fact_evidence"].values():
+                if (canonical(evidence["object_type"]) == change.object_type and evidence["object_id"] == change.object_id
+                        and evidence["publish_status"] == "published"):
+                    ids.append(evidence["source_id"])
+                    notes.append(evidence.get("note") or "")
+            if change.object_type == "catalog_item":
+                target = payload["item_type"]
+                target_id = payload.get(target + "_id")
+                target_payload = self.effective[target].get(target_id, {})
+                ids.extend(target_payload.get("source_ids") or [])
+                ids.extend(e["source_id"] for e in self.effective["fact_evidence"].values()
+                           if canonical(e["object_type"]) == target and e["object_id"] == target_id and e["publish_status"] == "published")
+        errors = [] if ids else [issue("source_required")]
+        for source_id in sorted(set(ids)):
+            source = self.effective["source"].get(source_id)
+            if not source or source["publish_status"] != "published":
+                errors.append(issue("source_not_found", "source_ids", source_id=source_id))
+            elif source:
+                notes.extend(str(source.get(field) or "") for field in ("name", "locator", "planning_note"))
+        return errors, notes
+
+    def unknown_values(self, kind, payload, notes):
+        errors = []
+        required_text = {column.key for column in MODELS[kind].__table__.primary_key.columns}
+        required_text.update(field for field in ("name", "title", "object_type", "object_id", "covered_id") if field in payload)
+        for field in required_text:
+            if isinstance(payload.get(field), str) and not payload[field].strip():
+                errors.append(issue("empty_required_field", field))
+        if payload.get("validation_status") == "verified":
+            missing = [field for field in ("verification_method", "verified_at", "reviewer") if not payload.get(field)]
+            if missing:
+                errors.append(issue("verification_metadata_required", fields=missing))
+        hints = [str(payload.get(key) or "") for key in ("raw_text", "evidence_note", "planning_note", "price_band_text")]
+        hints += notes + [self.change_set.source_note]
+        unresolved = payload.get("unresolved_refs", {})
+        if kind == "price_rule" and payload.get("amount_minor") == 0 and any(UNKNOWN.search(note) for note in hints):
+            errors.append(issue("unknown_is_not_zero", "amount_minor"))
+        for field, raw in unresolved.items():
+            if UNKNOWN.search(str(raw)) and (payload.get(field) is False or payload.get(field) == 0):
+                errors.append(issue("unknown_value_overwritten", field))
+        if kind == "opening_rule" and payload.get("ticket_required") is False:
+            if any(UNKNOWN.search(note) and re.search(r"ticket|门票|收费", note, re.I) for note in hints):
+                errors.append(issue("unknown_is_not_false", "ticket_required"))
+        if payload.get("amount_minor") is not None and payload["amount_minor"] < 0:
+            errors.append(issue("negative_price", "amount_minor"))
+        if payload.get("suggested_stay_min") is not None and payload["suggested_stay_min"] <= 0:
+            errors.append(issue("invalid_duration", "suggested_stay_min"))
+        for field, bound in (("latitude", 90), ("longitude", 180)):
+            if payload.get(field) is not None and abs(payload[field]) > bound:
+                errors.append(issue("coordinate_out_of_range", field))
+        return errors
+
+    def duplicate_sessions(self, change, payload):
+        if change.object_type != "show_session" or change.operation == "withdraw":
+            return []
+        duplicates = [row["session_id"] for row in self.effective["show_session"].values()
+                      if row["session_id"] != change.object_id and row["publish_status"] == "published"
+                      and row["program_id"] == payload["program_id"] and row["business_date"] == payload["business_date"]
+                      and datetime.fromisoformat(row["starts_at"]) == datetime.fromisoformat(payload["starts_at"])]
+        return [issue("possible_duplicate_session", session_ids=sorted(duplicates))] if duplicates else []
+
+    def run(self):
+        counts = Counter((change.object_type, change.object_id) for change in self.changes)
+        for change in self.changes:
+            errors = self.structure(change)
+            if counts[change.object_type, change.object_id] > 1:
+                errors.append(issue("multiple_changes_for_object"))
+            self.results[change.change_id] = {"errors": errors, "warnings": []}
+            if change.change_id in self.parsed:
+                self.effective[change.object_type][change.object_id] = self.parsed[change.change_id]
+        for change in self.changes:
+            result = self.results[change.change_id]
+            if result["errors"]:
+                continue
+            payload = self.parsed[change.change_id]
+            result["errors"].extend(self.references(change.object_type, payload))
+            if change.operation != "withdraw":
+                errors, notes = self.sources(change, payload)
+                result["errors"].extend(errors + self.dates(change.object_type, payload) + self.unknown_values(change.object_type, payload, notes))
+                result["warnings"] = self.duplicate_sessions(change, payload)
+                if change.object_type == "fact_evidence":
+                    key = lambda row: (canonical(row["object_type"]), row["object_id"], row["source_id"], row.get("field") or "")
+                    if any(key(row) == key(payload) and str(row["evidence_id"]) != change.object_id
+                           for row in self.effective["fact_evidence"].values()):
+                        result["errors"].append(issue("duplicate_evidence"))
+        for change in self.changes:
+            change.validation = self.results[change.change_id]
+        self.change_set.status = "draft" if any(result["errors"] for result in self.results.values()) else "validated"
+        self.session.flush()
+        return self.parsed
+
+
+def validate(session, change_set, changes):
+    return Validation(session, change_set, changes).run()

@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, pool
 
 from bianliang.config import Settings
 from bianliang.content import models  # noqa: F401
+from bianliang.content.maintenance import models as maintenance_models  # noqa: F401
 from bianliang.db import Base
 from bianliang.expenses import models as expense_models  # noqa: F401
 from bianliang.jobs import models as job_models  # noqa: F401

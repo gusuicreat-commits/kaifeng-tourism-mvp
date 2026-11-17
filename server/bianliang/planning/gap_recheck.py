@@ -1,0 +1,202 @@
+from datetime import date
+from uuid import UUID
+
+from sqlalchemy import select
+
+from bianliang.content.maintenance.records import canonical
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.planning.availability import available_prices
+from bianliang.planning.facts import Facts, load_facts
+from bianliang.planning.prepare import prepare, value
+from bianliang.planning.transfers import Estimate, Gap
+from bianliang.workspace.models import FactGap, InterestSnapshot
+
+SESSION_FIELDS = {"sessions", "session_end", "session_time"}
+PRICE_FIELDS = {"price", "prices", "price_rules", "amount_minor", "ticket_price", "food_price"}
+
+
+def family(field):
+    return "sessions" if field in SESSION_FIELDS else "price" if field in PRICE_FIELDS else field
+
+
+class FrozenTransfers:
+    def __init__(self, frozen):
+        self.estimates = {(row["from_loc"], row["to_loc"]): row for row in frozen.get("transfers", [])}
+
+    def estimate(self, origin, destination, modes, day):
+        row = self.estimates.get((origin.loc_id, destination.loc_id))
+        if row and row["mode"] in modes:
+            return Estimate(row["minutes"], row["mode"], row["source_ref"])
+        return Gap("transfer_not_rechecked")
+
+
+def prepare_current(session, trip, *, snapshot_id="resume-preflight"):
+    from bianliang.requirements.service import current_document
+
+    interests = session.get(InterestSnapshot, trip.current_interest_snapshot_id)
+    document = current_document(session, trip)
+    dates = value(document, "dates")
+    return prepare(snapshot_id, interests.entries, document, interests.participating_groups,
+                   date.fromisoformat(dates["start_date"]), load_facts(session), FrozenTransfers({}))
+
+
+def target_key(gap, rows):
+    kind, object_id = canonical(gap.object_type), gap.object_id
+    if object_id in rows["catalog"]:
+        return "catalog_item", object_id
+    return kind, object_id
+
+
+def linked_targets(kind, object_id, row, rows):
+    targets = {(kind, str(object_id))}
+    if kind == "catalog_item":
+        target = row.get("item_type")
+        targets.add((target, row.get(str(target) + "_id")))
+    if kind == "show_session":
+        targets.add(("program", row.get("program_id")))
+    elif kind in ("opening_rule", "place_entrance", "vendor"):
+        targets.add(("place", row.get("place_id")))
+    elif kind == "food_supply":
+        targets.update({("food", row.get("food_id")), ("vendor", row.get("vendor_id"))})
+    elif kind in ("price_rule", "fact_evidence"):
+        targets.add((canonical(row.get("object_type")), row.get("object_id")))
+    elif kind == "ticket_coverage":
+        targets.add((canonical(row.get("covered_type")), row.get("covered_id")))
+    elif kind == "source":
+        for evidence in rows["evidence"].values():
+            if evidence["source_id"] == object_id:
+                target = canonical(evidence["object_type"])
+                if target in ("source", "fact_evidence"):
+                    targets.add((target, evidence["object_id"]))
+                    continue
+                key = {"show_session": "session", "food_supply": "supply", "catalog_item": "catalog"}.get(target, target)
+                fact = rows.get(key, {}).get(evidence["object_id"], {})
+                targets.update(linked_targets(target, evidence["object_id"], fact, rows))
+    if kind == "fact_evidence":
+        target, target_id = canonical(row.get("object_type")), row.get("object_id")
+        key = {"show_session": "session", "food_supply": "supply", "catalog_item": "catalog"}.get(target, target)
+        if target not in ("source", "fact_evidence"):
+            targets.update(linked_targets(target, target_id, rows.get(key, {}).get(target_id, {}), rows))
+    places = {object_id for target, object_id in targets if target == "place"}
+    if places:
+        for program in rows["program"].values():
+            next_id, seen = program["place_id"], set()
+            while next_id and next_id not in seen:
+                seen.add(next_id)
+                if next_id in places:
+                    targets.add(("program", program["program_id"]))
+                    break
+                next_id = rows["place"].get(next_id, {}).get("parent_place_id")
+        targets.update(("vendor", vendor["vendor_id"]) for vendor in rows["vendor"].values() if vendor["place_id"] in places)
+    vendors = {object_id for target, object_id in targets if target == "vendor"}
+    targets.update(("food", supply["food_id"]) for supply in rows["supply"].values() if supply["vendor_id"] in vendors)
+    targets.update(("catalog_item", item["item_id"]) for item in rows["catalog"].values()
+                   if (item["item_type"], item.get(item["item_type"] + "_id")) in targets)
+    return targets
+
+
+def relevant(gap, published_objects, rows):
+    key = target_key(gap, rows)
+    for event in published_objects:
+        kind = event["object_type"]
+        for row in (event.get("before"), event.get("after")):
+            if not row:
+                continue
+            dated_row = row
+            if kind == "fact_evidence":
+                target = canonical(row["object_type"])
+                key = {"show_session": "session", "food_supply": "supply", "catalog_item": "catalog"}.get(target, target)
+                dated_row = rows.get(key, {}).get(row["object_id"], row)
+                if target == "show_session" and family(gap.field) != "sessions":
+                    continue
+                if target == "opening_rule" and gap.field != "opening_rules":
+                    continue
+            if dated_row.get("business_date") and gap.target_date and dated_row["business_date"] != gap.target_date.isoformat():
+                continue
+            if kind == "show_session" and family(gap.field) != "sessions":
+                continue
+            if kind == "opening_rule" and gap.field != "opening_rules":
+                continue
+            if kind == "food_supply" and gap.field not in ("supply", "opening_rules", "diet_unverified"):
+                continue
+            if kind == "price_rule" and family(gap.field) != "price":
+                continue
+            if key in linked_targets(kind, event["object_id"], row, rows):
+                return True
+    return False
+
+
+def original_gap(snapshot, gap):
+    return next((row for row in snapshot.fact_snapshot.get("gaps", []) if row.get("gap_id") == str(gap.gap_id)),
+                {"field": gap.field, "object_type": gap.object_type, "object_id": gap.object_id})
+
+
+def matching_gaps(prepared, old):
+    return [row for row in prepared["gaps"] if family(row["field"]) == family(old["field"])
+            and (row.get("item_id") == old["item_id"] if old.get("item_id") else
+                 (canonical(row["object_type"]), row["object_id"]) == (canonical(old["object_type"]), old["object_id"]))]
+
+
+def check_gap(session, gap, rows, prepared_cache):
+    if family(gap.field) == "price" and gap.target_date:
+        kind, object_id = gap.object_type, gap.object_id
+        if object_id in rows["catalog"]:
+            item = rows["catalog"][object_id]
+            kind, object_id = item["item_type"], item[item["item_type"] + "_id"]
+        prices = available_prices(Facts(rows), kind, object_id, gap.target_date)
+        return bool(prices), [] if prices else ["dated_price_with_source_required"]
+    try:
+        job_id = UUID(gap.job_ref)
+    except (TypeError, ValueError):
+        return False, ["planning_input_required"]
+    job = session.get(PlanningJob, job_id)
+    if job is None or job.trip_id != gap.trip_id:
+        return False, ["planning_input_required"]
+    snapshot = session.get(PlanningInputSnapshot, job.input_snapshot_id)
+    if job_id not in prepared_cache:
+        frozen = snapshot.fact_snapshot
+        if not frozen:
+            return False, ["fact_snapshot_required"]
+        prepared_cache[job_id] = prepare(str(snapshot.input_snapshot_id), frozen["entries"], snapshot.requirement_document,
+                                       frozen["participating_groups"], date.fromisoformat(frozen["date"]), rows, FrozenTransfers(frozen))
+    prepared = prepared_cache[job_id]
+    old = original_gap(snapshot, gap)
+    pending = matching_gaps(prepared, old)
+    if old.get("item_id"):
+        available = any(old["item_id"] in activity["satisfies_items"] for activity in prepared["activities"])
+        if available and gap.field in SESSION_FIELDS | {"opening_rules", "supply", "diet_unverified", "location", "catalog"}:
+            return True, []
+        if not available:
+            pending = [row for row in prepared["gaps"] if row.get("item_id") == old["item_id"]] or pending
+    if gap.field not in SESSION_FIELDS | {"opening_rules", "supply", "diet_unverified", "location", "catalog", "meal_vendor"}:
+        return False, ["field_not_rechecked"]
+    return not pending, sorted({row["reason"] for row in pending})
+
+
+def recheck_gaps(session, published_objects, *, change_set_id):
+    rows, prepared = load_facts(session), {}
+    checked = resolved = 0
+    for gap in session.scalars(select(FactGap).where(FactGap.status == "open")
+                               .order_by(FactGap.trip_id, FactGap.gap_id).with_for_update()):
+        if not relevant(gap, published_objects, rows):
+            continue
+        available, reasons = check_gap(session, gap, rows, prepared)
+        checked += 1
+        gap.resolution = {"checked": True, "change_set_id": str(change_set_id), "available": available,
+                          "reasons": reasons, "objects": [{key: event[key] for key in ("object_type", "object_id", "revision")}
+                                                          for event in published_objects]}
+        if available:
+            gap.status = "resolved"
+            resolved += 1
+    session.flush()
+    return {"checked": checked, "resolved": resolved}
+
+
+def retire_inapplicable_gaps(session, original, prepared, new_job_id):
+    snapshot = session.get(PlanningInputSnapshot, original.input_snapshot_id)
+    for gap in session.scalars(select(FactGap).where(FactGap.trip_id == original.trip_id, FactGap.job_ref == str(original.job_id))):
+        old = original_gap(snapshot, gap)
+        if ((gap.target_date and gap.target_date.isoformat() != prepared["date"])
+                or not matching_gaps(prepared, old)):
+            gap.status = "not_applicable"
+            gap.resolution = {**(gap.resolution or {}), "superseded_by_job_id": str(new_job_id), "reason": "not_in_current_task"}

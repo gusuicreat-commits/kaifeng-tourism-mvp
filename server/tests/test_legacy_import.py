@@ -268,8 +268,8 @@ def test_real_legacy_snapshot_import(db_session, tmp_path):
     assert report["media"]["read"] == attached + report["media"]["unattached"]
     assert report["media"]["unattached"] == len(report["media"]["issues"])
     assert all(issue["reason"] in ("unmatched_target", "missing_path") for issue in report["media"]["issues"])
-    # Title-only grouping has 153 program groups; absent and known places stay separate.
-    assert Counter(group["item_type"] for group in report["possible_duplicates"]) == {"program": 2, "food": 10}
+    # S11 also reports titles that match after removing parenthetical qualifiers.
+    assert Counter(group["item_type"] for group in report["possible_duplicates"]) == {"program": 22, "food": 10, "place": 2, "vendor": 2}
     for kind, expected in {"source": 683, "place": 467, "program": 787, "open_rule": 1195,
                            "food": 40, "vendor": 32, "entrance": 25, "highlight": 48, "facility": 26}.items():
         assert db_session.scalar(select(func.count()).select_from(importer.MODELS[kind])) == expected
