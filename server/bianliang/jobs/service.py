@@ -1,0 +1,164 @@
+from copy import deepcopy
+from datetime import UTC, datetime
+from uuid import UUID, uuid4
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from bianliang.jobs import schemas
+from bianliang.jobs.errors import JobError
+from bianliang.jobs.models import JobEvent, PlanningInputSnapshot, PlanningJob
+from bianliang.jobs.state import ACTIVE, transition
+from bianliang.requirements.service import current_document, missing_fields
+from bianliang.workspace.models import InterestSnapshot, Trip
+from bianliang.workspace.service import get_trip
+
+
+def is_current_input(snapshot: PlanningInputSnapshot, trip: Trip) -> bool:
+    return (
+        snapshot.interest_snapshot_id == trip.current_interest_snapshot_id
+        and snapshot.requirement_revision_no == trip.requirement_revision
+        and snapshot.expense_revision == trip.expense_revision
+    )
+
+
+def get_job(session: Session, job_id: UUID, owner_ref: str, *, lock: bool = False) -> PlanningJob:
+    statement = select(PlanningJob).join(Trip).where(PlanningJob.job_id == job_id, Trip.owner_ref == owner_ref)
+    if lock:
+        statement = statement.with_for_update(of=PlanningJob)
+    job = session.scalar(statement.execution_options(populate_existing=True))
+    if job is None:
+        raise JobError(404, "job_not_found")
+    return job
+
+
+def _lock_owned_job(session: Session, job_id: UUID, owner_ref: str) -> tuple[PlanningJob, Trip]:
+    job = get_job(session, job_id, owner_ref)
+    # Input writers also lock trips before jobs.
+    trip = get_trip(session, job.trip_id, owner_ref, lock=True)
+    return get_job(session, job_id, owner_ref, lock=True), trip
+
+
+def invalidate_stale_jobs(session: Session, trip_id: UUID, reason: str) -> None:
+    trip = session.scalar(select(Trip).where(Trip.trip_id == trip_id).with_for_update()
+                          .execution_options(populate_existing=True))
+    rows = session.execute(
+        select(PlanningJob, PlanningInputSnapshot)
+        .join(PlanningInputSnapshot, PlanningJob.input_snapshot_id == PlanningInputSnapshot.input_snapshot_id)
+        .where(PlanningJob.trip_id == trip_id, PlanningJob.status.in_(ACTIVE))
+        .order_by(PlanningJob.created_at, PlanningJob.job_id).with_for_update(of=PlanningJob)
+        .execution_options(populate_existing=True)
+    ).all()
+    for job, snapshot in rows:
+        if is_current_input(snapshot, trip):
+            continue
+        job.invalidated_reason = reason
+        if job.status == "queued":
+            transition(job, "invalidated", reason=reason)
+        else:
+            job.cancel_requested_at = job.cancel_requested_at or datetime.now(UTC)
+    session.flush()
+
+
+def _check_inputs(session: Session, trip: Trip, document: dict) -> None:
+    reasons = []
+    snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
+    if snapshot is None or snapshot.basket_revision != trip.basket_revision:
+        reasons.append({"code": "interests_not_confirmed"})
+    missing = missing_fields(document)
+    if missing:
+        reasons.append({"code": "missing_key_requirements", "fields": missing})
+    if reasons:
+        raise JobError(422, "planning_prerequisites_failed", reasons=reasons)
+
+
+def create_job(
+    session: Session, trip_id: UUID, owner_ref: str, body: schemas.CreateJob, *, retry_of_job_id: UUID | None = None,
+) -> tuple[PlanningJob, bool]:
+    if body.kind != "initial":
+        raise JobError(422, "kind_not_supported_yet")
+    trip = get_trip(session, trip_id, owner_ref, lock=True)
+    existing = session.scalar(select(PlanningJob).where(
+        PlanningJob.trip_id == trip_id, PlanningJob.idempotency_key == body.idempotency_key,
+    ))
+    if existing is not None:
+        return existing, False
+    document = current_document(session, trip)
+    _check_inputs(session, trip, document)
+    active = session.execute(
+        select(PlanningJob, PlanningInputSnapshot)
+        .join(PlanningInputSnapshot, PlanningJob.input_snapshot_id == PlanningInputSnapshot.input_snapshot_id)
+        .where(PlanningJob.trip_id == trip_id, PlanningJob.status.in_(ACTIVE))
+        .order_by(PlanningJob.created_at, PlanningJob.job_id)
+    ).all()
+    for job, snapshot in active:
+        if is_current_input(snapshot, trip):
+            return job, False
+    invalidate_stale_jobs(session, trip_id, "inputs_changed")
+    snapshot = PlanningInputSnapshot(
+        trip_id=trip_id, interest_snapshot_id=trip.current_interest_snapshot_id,
+        requirement_revision_no=trip.requirement_revision, requirement_document=deepcopy(document),
+        expense_revision=trip.expense_revision, base_itinerary_version_id=trip.current_itinerary_version_id,
+    )
+    session.add(snapshot)
+    session.flush()
+    job = PlanningJob(
+        job_id=uuid4(), trip_id=trip_id, input_snapshot_id=snapshot.input_snapshot_id, kind=body.kind,
+        scope=deepcopy(body.scope), objective=body.objective, idempotency_key=body.idempotency_key,
+        retry_of_job_id=retry_of_job_id, created_at=datetime.now(UTC),
+    )
+    session.add(job)
+    transition(job, "queued", reason="created")
+    session.flush()
+    return job, True
+
+
+def cancel_job(session: Session, job_id: UUID, owner_ref: str) -> tuple[PlanningJob, int]:
+    job, _ = _lock_owned_job(session, job_id, owner_ref)
+    if job.status not in ACTIVE:
+        return job, 200
+    job.cancel_requested_at = job.cancel_requested_at or datetime.now(UTC)
+    if job.status == "queued":
+        transition(job, "cancelled", reason="user_cancelled")
+        status_code = 200
+    else:
+        status_code = 202
+    session.flush()
+    return job, status_code
+
+
+def retry_job(session: Session, job_id: UUID, owner_ref: str, body: schemas.RetryJob) -> tuple[PlanningJob, bool]:
+    original, _ = _lock_owned_job(session, job_id, owner_ref)
+    if original.status not in {"failed", "cancelled", "invalidated"}:
+        raise JobError(409, "job_not_retryable")
+    return create_job(session, original.trip_id, owner_ref, schemas.CreateJob(
+        kind=original.kind, idempotency_key=body.idempotency_key, scope=original.scope, objective=original.objective,
+    ), retry_of_job_id=original.job_id)
+
+
+def job_view(session: Session, job: PlanningJob) -> schemas.JobView:
+    snapshot = session.get(PlanningInputSnapshot, job.input_snapshot_id)
+    trip = session.get(Trip, job.trip_id)
+    events = list(session.scalars(select(JobEvent).where(JobEvent.job_id == job.job_id)
+                                  .order_by(JobEvent.event_id.desc()).limit(20)))
+    return schemas.JobView(
+        job_id=job.job_id, trip_id=job.trip_id, kind=job.kind, status=job.status,
+        business_result=job.business_result, result_ref=job.result_ref, error=job.error,
+        cancel_requested=job.cancel_requested_at is not None, invalidated_reason=job.invalidated_reason,
+        retry_of_job_id=job.retry_of_job_id, attempt=job.attempt, input=snapshot,
+        is_current_input=is_current_input(snapshot, trip), events=list(reversed(events)),
+    )
+
+
+def latest_job_view(session: Session, trip: Trip) -> dict | None:
+    row = session.execute(
+        select(PlanningJob, PlanningInputSnapshot)
+        .join(PlanningInputSnapshot, PlanningJob.input_snapshot_id == PlanningInputSnapshot.input_snapshot_id)
+        .where(PlanningJob.trip_id == trip.trip_id)
+        .order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1)
+    ).first()
+    if row is None:
+        return None
+    job, snapshot = row
+    return {"job_id": job.job_id, "status": job.status, "business_result": job.business_result,
+            "is_current_input": is_current_input(snapshot, trip)}

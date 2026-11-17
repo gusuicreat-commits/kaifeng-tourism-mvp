@@ -223,6 +223,10 @@ def apply_changes(
     if question is not None and all(document[name]["state"] != "unset" for name in question.fields):
         question.status, question.answered_revision = "answered", trip.requirement_revision
     session.flush()
+    if changed:
+        from bianliang.jobs.service import invalidate_stale_jobs
+
+        invalidate_stale_jobs(session, trip.trip_id, "inputs_changed")
     return schemas.PatchResult(
         revision=trip.requirement_revision, applied=applied, rejected=rejected, fields=document,
         needs_recheck=needs_recheck(document), missing_key_requirements=missing_fields(document),
