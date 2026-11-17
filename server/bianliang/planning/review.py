@@ -139,7 +139,14 @@ class Review:
             self.issue("no_participating_interests")
         if groups != set(self.snapshot["participating_groups"]):
             self.issue("participating_groups_mismatch")
-        for group in sorted(groups) if not self.snapshot.get("replan") else []:
+        exceptions = self.snapshot.get("coverage_exceptions", [])
+        if [row.model_dump() for row in self.problem.coverage_exceptions] != exceptions:
+            self.issue("coverage_exceptions_mismatch")
+        exempt = {row["group"] for row in exceptions if row["status"] == "active"
+                  and row["interest_snapshot_id"] == self.snapshot.get("interest_snapshot_id")}
+        if exempt and not any(selected[entry["item_id"]] and entry["priority"] in ("must", "want") for entry in self.snapshot["entries"]):
+            self.issue("no_interest_covered")
+        for group in sorted(groups - exempt):
             if not any(selected[entry["item_id"]] and entry["interest_group"] == group and entry["priority"] in ("must", "want")
                        for entry in self.snapshot["entries"]):
                 self.issue("group_not_covered", group=group)

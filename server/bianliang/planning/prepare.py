@@ -413,7 +413,8 @@ class Preparation:
                              from_loc=origin, to_loc=destination, source_ref=estimate.source_ref)
                 else:
                     self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=estimate.minutes,
-                                                   mode=estimate.mode, source_ref=estimate.source_ref))
+                                                   mode=estimate.mode, source_ref=estimate.source_ref,
+                                                   walking_m=walking_distance(estimate.mode, estimate.source_ref)))
 
     def build(self):
         assigned = value(self.document, "day_assignments", {})
@@ -500,8 +501,29 @@ class Preparation:
 
 
 def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict,
-            provider: TransferProvider, *, lodging=None, expense_context=None, weather=None, replan=None) -> dict:
+            provider: TransferProvider, *, lodging=None, expense_context=None, weather=None, replan=None,
+            coverage_exceptions=(), interest_snapshot_id=None) -> dict:
     from .multiday import prepare_trip
 
-    return prepare_trip(snapshot_id, entries, document, groups, day, facts, provider,
-                        lodging=lodging or {}, expense_context=expense_context, weather=weather, replan=replan)
+    snapshot = prepare_trip(snapshot_id, entries, document, groups, day, facts, provider,
+                            lodging=lodging or {}, expense_context=expense_context, weather=weather, replan=replan)
+    snapshot["coverage_exceptions"] = list(coverage_exceptions)
+    snapshot["interest_snapshot_id"] = interest_snapshot_id
+    if snapshot["planner_input"]:
+        snapshot["planner_input"].update(coverage_exceptions=list(coverage_exceptions), interest_snapshot_id=interest_snapshot_id,
+            reduce_walking_dates=replan["scope"]["dates"] if replan and replan["scope"].get("walking") == "reduce" else [])
+    return snapshot
+
+
+def walking_distance(mode, source):
+    explicit = source.get("walking_m")
+    if type(explicit) is int and explicit >= 0:
+        return explicit
+    if mode in ("taxi", "drive", "bike"):
+        return 0
+    if mode != "walk":
+        return None
+    meters = source.get("distance_m")
+    if meters is None:
+        meters = (source.get("modes") or {}).get(mode, {}).get("distance_m")
+    return meters if type(meters) is int and meters >= 0 else None

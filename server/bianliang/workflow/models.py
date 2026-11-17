@@ -72,7 +72,7 @@ class AgentTurn(Base):
 class ChangeProposal(Timestamps, Base):
     __tablename__ = "change_proposals"
     __table_args__ = (
-        CheckConstraint("kind IN ('add_interest', 'change_priority', 'adopt_backup', 'remove_interest', 'relax_requirement', 'conflict_adjustment')", name="ck_proposal_kind"),
+        CheckConstraint("kind IN ('add_interest', 'change_priority', 'adopt_backup', 'remove_interest', 'relax_requirement', 'conflict_adjustment', 'coverage_exception')", name="ck_proposal_kind"),
         CheckConstraint("validation_status IN ('unverified', 'direction_only', 'verified_feasible', 'still_conflict', 'needs_facts', 'needs_user_info', 'not_found_yet')", name="ck_proposal_validation"),
         CheckConstraint("premise_status IN ('not_needed', 'pending', 'satisfied', 'failed')", name="ck_proposal_premise"),
         CheckConstraint("status IN ('open', 'accepted', 'rejected', 'expired')", name="ck_proposal_status"),

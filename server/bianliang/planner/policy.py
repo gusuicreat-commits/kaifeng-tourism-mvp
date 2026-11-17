@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 from .contract import Interest
 
-POLICY_VERSION = "s9-v1"
-ENGINE_VERSION = "cpsat-s9-1"
+POLICY_VERSION = "s13-v1"
+ENGINE_VERSION = "cpsat-s13-1"
 
 
 @dataclass(frozen=True)
@@ -27,6 +27,7 @@ class PlanningPolicy:
     station_penalty: int = 1
     system_station_penalty: int = 10
     travel_minute_penalty: int = 1
+    walking_meter_penalty: int = 1
     session_window_miss_penalty: int = 500
 
 

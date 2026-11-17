@@ -4,6 +4,7 @@ from datetime import date
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from bianliang.planner.contract import StayExtension
 
 
 class Contract(BaseModel):
@@ -87,6 +88,26 @@ class Clarification(Contract):
     text: str
 
 
+class ReplanRequest(Contract):
+    dates: list[str] = Field(default_factory=list, max_length=3)
+    day_refs: list[Annotated[str, Field(pattern=r"^(today|tomorrow|day:[1-3])$")]] = Field(default_factory=list, max_length=3)
+    stay_extension: StayExtension | None = None
+    walking: Literal["reduce"] | None = None
+    quote: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def single_date_source(self):
+        if self.dates and self.day_refs:
+            raise ValueError("choose_dates_or_day_refs")
+        return self
+
+
+class CoverageExceptionRequest(Contract):
+    group: Literal["play", "eat"]
+    source_job_id: str
+    quote: str = Field(min_length=1)
+
+
 class AgentResult(Contract):
     intents: list[Intent] = Field(default_factory=list)
     answer: Answer | None = None
@@ -96,6 +117,8 @@ class AgentResult(Contract):
     questions: list[QuestionRequest] = Field(default_factory=list)
     clarifications: list[Clarification] = Field(default_factory=list)
     planning_request: bool = False
+    replan_request: ReplanRequest | None = None
+    coverage_exception: CoverageExceptionRequest | None = None
 
 
 ITEM_TYPES = {"intents": Intent, "requirement_changes": RequirementChange, "interest_changes": InterestChange,

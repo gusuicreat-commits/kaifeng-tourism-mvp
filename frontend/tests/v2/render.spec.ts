@@ -165,6 +165,7 @@ test('candidate and itinerary pages pass their respective transfer lists to the 
   try {
     travel.state.candidate = {
       candidate_id: 'with-transfer', job_id: 'preview', status: 'confirmed',
+      trip_id: travel.state.trip.trip_id, is_current_input: true,
       day: { date: '2026-11-20', activities: transferActivities, transfers: [transferLeg()] },
     }
     travel.state.itinerary = {
@@ -231,6 +232,41 @@ test('job rendering keeps all five business results distinct', async () => {
     expect(html).toContain(title)
     if (result === 'need_user_info') expect(html).toContain('/trip/requirements#visit_durations')
     if (result === 'need_facts') expect(html).toContain('2026-11-20')
+  }
+})
+
+test('coverage acceptance requires the current trip snapshot without invalid snapshot props', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CoverageException.vue')).default
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/:pathMatch(.*)*', component: { render: () => null } },
+  ] })
+  await router.push('/')
+  const saved = { trip: travel.state.trip, snapshot: travel.state.snapshot }
+  const trip = saved.trip
+  try {
+    travel.state.snapshot = { snapshot_id: 'previous-snapshot' }
+    for (const [currentTrip, disabled] of [
+      [null, true],
+      [{ ...trip, current_interest_snapshot: null }, true],
+      [{ ...trip, current_interest_snapshot: {} }, true],
+      [{ ...trip, current_interest_snapshot: { snapshot_id: '' } }, true],
+      [{ ...trip, trip_id: 'other-trip', current_interest_snapshot: { snapshot_id: 'other-snapshot' } }, true],
+      [{ ...trip, current_interest_snapshot: { snapshot_id: 'current-snapshot' } }, false],
+    ]) {
+      travel.state.trip = currentTrip
+      const warnings: string[] = []
+      const app = createSSRApp(component, {
+        offers: [{ group: 'play', allowed: true }],
+        tripId: trip.trip_id, jobId: 'coverage', current: true,
+      }).use(router)
+      app.config.warnHandler = (message) => warnings.push(message)
+      const html = await renderToString(app)
+      expect(/<button[^>]*\bdisabled\b/.test(html)).toBe(disabled)
+      expect(html.includes('请刷新后再试')).toBe(disabled)
+      expect(warnings.filter((message) => message.includes('Invalid prop'))).toEqual([])
+    }
+  } finally {
+    Object.assign(travel.state, saved)
   }
 })
 

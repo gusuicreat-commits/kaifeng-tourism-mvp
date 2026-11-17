@@ -295,4 +295,8 @@ def answer_question(session: Session, question_id: UUID, owner_ref: str, body: s
     session.refresh(question)
     if question.status != "open":
         raise RequirementError(409, "question_not_open", status=question.status)
+    if question.card.get("purpose") in ("replan_location", "replan_dates"):
+        from bianliang.workflow.replan_questions import answer_replan_question
+
+        return answer_replan_question(session, trip, question, owner_ref, body)
     return apply_changes(session, trip, body.expected_revision, body.answers, question=question)

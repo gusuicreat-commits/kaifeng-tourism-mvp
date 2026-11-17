@@ -16,6 +16,7 @@ class PlanningInputSnapshot(Base):
         CheckConstraint("requirement_revision_no >= 0 AND expense_revision >= 0", name="ck_planning_input_revisions"),
         CheckConstraint("jsonb_typeof(fact_snapshot) = 'object'", name="ck_planning_fact_snapshot"),
         CheckConstraint("lodging_revision >= 0", name="ck_planning_input_snapshots_lodging_revision"),
+        CheckConstraint("coverage_revision >= 0", name="ck_planning_input_snapshots_coverage_revision"),
     )
 
     input_snapshot_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -25,6 +26,7 @@ class PlanningInputSnapshot(Base):
     requirement_document: Mapped[dict[str, Any]] = mapped_column(JSONB)
     expense_revision: Mapped[int] = mapped_column(Integer)
     lodging_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    coverage_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     lodging_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     base_itinerary_version_id: Mapped[UUID | None] = mapped_column(Uuid)
     progress_version: Mapped[int | None] = mapped_column(Integer)

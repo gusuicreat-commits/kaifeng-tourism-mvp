@@ -74,7 +74,7 @@ def test_contract_pydantic_round_trip_and_versions():
     response = solve(request)
     assert PlannerResult.model_validate_json(response.model_dump_json()) == response
     assert response.contract_version == "1" and response.engine_version == ENGINE_VERSION
-    assert response.policy_version == "s9-v1" and response.stop_reason == "optimal"
+    assert response.policy_version == "s13-v1" and response.stop_reason == "optimal"
 
 
 @pytest.mark.parametrize("change", [

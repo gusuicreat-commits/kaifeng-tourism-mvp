@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { travel } from '../store'
+import CoverageException from '../components/CoverageException.vue'
 import { errorMessage } from '../client'
 import { fieldLabel, requirementLink } from '../utils'
 import type { Job, Json } from '../types'
@@ -119,6 +120,8 @@ void poll()
         </button>
       </section>
       <template v-else-if="job.status === 'succeeded'">
+        <CoverageException :offers="job.result_ref?.coverage_exception_offers || []" :trip-id="job.trip_id"
+          :job-id="job.job_id" :current="job.is_current_input" />
         <section
           v-if="job.business_result === 'need_user_info'"
           class="v2-panel"

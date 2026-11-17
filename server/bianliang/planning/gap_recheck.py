@@ -35,6 +35,7 @@ def prepare_current(session, trip, *, snapshot_id="resume-preflight", replan_sco
     from bianliang.requirements.service import current_document
     from bianliang.workspace.lodging import choices, commitments, columns
     from bianliang.planning.facts import json_value
+    from bianliang.workspace.coverage import active_exceptions
 
     interests = session.get(InterestSnapshot, trip.current_interest_snapshot_id)
     document = current_document(session, trip)
@@ -49,7 +50,8 @@ def prepare_current(session, trip, *, snapshot_id="resume-preflight", replan_sco
                    lodging={"overnights": [{key: json_value(val) for key, val in columns(row).items()}
                                             for row in choices(session, trip.trip_id)],
                             "commitments": [{key: json_value(val) for key, val in columns(row).items()}
-                                            for row in commitments(session, trip.trip_id)]}, replan=replan)
+                                            for row in commitments(session, trip.trip_id)]}, replan=replan,
+                   coverage_exceptions=active_exceptions(session, trip), interest_snapshot_id=str(trip.current_interest_snapshot_id))
 
 
 def target_key(gap, rows):
@@ -172,6 +174,8 @@ def check_gap(session, gap, rows, prepared_cache):
         prepared_cache[job_id] = prepare(str(snapshot.input_snapshot_id), frozen["entries"], snapshot.requirement_document,
                                        frozen["participating_groups"], date.fromisoformat(frozen["date"]), rows, FrozenTransfers(frozen),
                                        lodging=snapshot.lodging_snapshot, expense_context=frozen.get("expense_context"),
+                                       coverage_exceptions=snapshot.context.get("coverage_exceptions", []),
+                                       interest_snapshot_id=str(snapshot.interest_snapshot_id),
                                        replan=snapshot.context.get("replan"))
     prepared = prepared_cache[job_id]
     old = original_gap(snapshot, gap)

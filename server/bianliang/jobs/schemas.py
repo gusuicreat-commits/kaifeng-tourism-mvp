@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bianliang.workspace.schemas import RequestBody
+from bianliang.planner.contract import StayExtension
 
 JobKind = Literal["initial", "alternative", "replan", "resume_after_facts", "trial"]
 JobStatus = Literal["queued", "preparing", "solving", "reviewing", "succeeded", "failed", "cancelled", "invalidated"]
@@ -18,11 +19,14 @@ class CreateJob(RequestBody):
     scope: dict[str, Any] = Field(default_factory=dict)
     objective: str | None = None
     resume_of_job_id: UUID | None = None
+    stay_extensions: list[StayExtension] = Field(default_factory=list, max_length=1)
 
     @model_validator(mode="after")
     def check_resume_reference(self):
         if (self.kind == "resume_after_facts") != (self.resume_of_job_id is not None):
             raise ValueError("resume_of_job_id is required only for resume_after_facts")
+        if self.stay_extensions and self.kind not in ("replan", "alternative"):
+            raise ValueError("stay_extensions_require_replan")
         return self
 
 
@@ -38,6 +42,7 @@ class JobInputView(BaseModel):
     requirement_revision_no: int
     expense_revision: int
     lodging_revision: int
+    coverage_revision: int
     base_itinerary_version_id: UUID | None
     progress_version: int | None
     replan_scope: dict[str, Any]

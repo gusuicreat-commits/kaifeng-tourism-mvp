@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PlanDays from '../components/PlanDays.vue'
 import PlanDetails from '../components/PlanDetails.vue'
+import CoverageException from '../components/CoverageException.vue'
 import { travel } from '../store'
 import { planDays } from '../tripDetails'
 import type { Job } from '../types'
@@ -63,6 +64,8 @@ void load().catch((error) => {
       <p v-else-if="candidate.status !== 'confirmable'" class="v2-notice">
         {{ candidate.status === 'confirmed' ? '此方案已确认' : '此方案已被替代' }}
       </p>
+      <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
+        :job-id="candidate.job_id" :current="candidate.is_current_input" />
       <PlanDays :days="days" :weather="candidate.weather" /><PlanDetails
         :plan="candidate"
         :activities="activities"

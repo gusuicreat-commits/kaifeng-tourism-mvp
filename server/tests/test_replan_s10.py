@@ -438,7 +438,7 @@ def test_trial_timeout_is_not_a_conflict_or_success_label(planning_sessions):
     from bianliang.planner.contract import PlannerResult
 
     _, _, proposals = conflict(planning_sessions)
-    proposal = next(row for row in proposals if row.trial_job_id)
+    proposal = next(row for row in proposals if row.trial_job_id and row.payload["adjustment"] == "extend_window")
     def timeout(problem):
         return PlannerResult(input_snapshot_id=problem.input_snapshot_id, engine_version="fixture", policy_version=problem.policy_version,
             status="not_found_yet", stop_reason="time_limit_no_solution", solve_seconds=5)

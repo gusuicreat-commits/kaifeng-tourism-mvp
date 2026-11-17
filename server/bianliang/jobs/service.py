@@ -20,6 +20,7 @@ def is_current_input(snapshot: PlanningInputSnapshot, trip: Trip) -> bool:
         and snapshot.requirement_revision_no == trip.requirement_revision
         and snapshot.expense_revision == trip.expense_revision
         and snapshot.lodging_revision == trip.lodging_revision
+        and snapshot.coverage_revision == trip.coverage_revision
         and snapshot.base_itinerary_version_id == trip.current_itinerary_version_id
         and snapshot.progress_version == trip.progress_version
         and (not snapshot.replan_scope or snapshot.replan_scope == trip.replan_scope)
@@ -94,7 +95,7 @@ def _resume_inputs(session, trip, owner_ref, original_job_id):
 
 def create_job(
     session: Session, trip_id: UUID, owner_ref: str, body: schemas.CreateJob, *, retry_of_job_id: UUID | None = None,
-    accepted_adjustment: bool = False,
+    accepted_adjustment: bool = False, today=None,
 ) -> tuple[PlanningJob, bool]:
     if body.kind not in ("initial", "resume_after_facts", "replan", "alternative"):
         raise JobError(422, "kind_not_supported_yet")
@@ -114,7 +115,9 @@ def create_job(
 
         if trip.current_itinerary_version_id is None or trip.lifecycle not in ("confirmed", "in_progress"):
             raise JobError(422, "no_itinerary")
-        scope = validate_scope(body.scope, document)
+        scope = validate_scope(body.scope, document, today=today)
+        if body.stay_extensions:
+            scope["stay_extensions"] = [row.model_dump() for row in body.stay_extensions]
         context["replan"] = freeze_context(session, trip, scope)
         trip.replan_scope = scope
         session.flush()
@@ -151,6 +154,7 @@ def create_job(
             return job, False
     invalidate_stale_jobs(session, trip_id, "inputs_changed")
     from bianliang.workspace.lodging import choices, commitments, columns
+    from bianliang.workspace.coverage import active_exceptions
     from bianliang.planning.facts import json_value
 
     lodging = {"overnights": [{key: json_value(val) for key, val in columns(row).items()}
@@ -163,7 +167,8 @@ def create_job(
         expense_revision=trip.expense_revision, base_itinerary_version_id=trip.current_itinerary_version_id,
         progress_version=trip.progress_version,
         lodging_revision=trip.lodging_revision, lodging_snapshot=lodging,
-        replan_scope=scope, context=context,
+        coverage_revision=trip.coverage_revision,
+        replan_scope=scope, context={**context, "coverage_exceptions": active_exceptions(session, trip)},
     )
     session.add(snapshot)
     session.flush()

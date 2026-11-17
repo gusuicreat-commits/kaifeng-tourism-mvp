@@ -147,6 +147,10 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
             if not quoted(change.quote, text):
                 rejected.append({"kind": kind, "index": index, "reason": "quote_not_in_message", **target})
                 continue
+            if (kind == "requirement_changes" and change.field == "walking_limit"
+                    and outcome.result.replan_request and outcome.result.replan_request.walking == "reduce"):
+                rejected.append({"kind": kind, "index": index, "field": change.field, "reason": "scoped_walking_only"})
+                continue
             try:
                 if kind == "interest_changes":
                     proposal_kind = {"add": "add_interest", "remove": "remove_interest"}.get(change.action, change.action)
@@ -234,13 +238,17 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
             rejected.append({"kind": "planning_request", **error.body})
 
 
-def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities):
+def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities, *, context=None, now=None):
     applied, rejected = [], list(outcome.rejected)
     if trip is None:
         return applied, rejected
     trip = get_trip(session, trip.trip_id, owner, lock=True)
     grouped, groups, originals = group_layout(outcome, rejected)
     direct, candidates, budget_questions = check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities)
+    if outcome.result.replan_request:
+        from bianliang.workflow.replanning import filter_time_changes
+
+        direct = filter_time_changes(session, trip, outcome.result.replan_request, direct, context or {}, now, rejected)
     if direct:
         try:
             patch = requirements.apply_changes(session, trip, trip.requirement_revision, direct)
@@ -255,6 +263,24 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         question.card = card
         question.conversation_ref = conversation_id
         applied.append({"kind": "question", "question_id": str(question.question_id)})
-    apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, outcome.result, applied, rejected)
+    result = outcome.result
+    if result.replan_request:
+        from bianliang.workflow.replanning import apply_replan
+
+        time_requested = any(row.field == "day_windows" for row in result.requirement_changes)
+        time_saved = any(row["kind"] == "requirement" and row["field"] == "day_windows" for row in applied)
+        if trip.current_itinerary_version_id is None:
+            rejected.append({"kind": "replan_request", "detail": "no_itinerary"})
+        elif time_requested and not time_saved:
+            rejected.append({"kind": "replan_request", "detail": "replan_changes_not_saved"})
+        else:
+            apply_replan(session, trip, owner, conversation_id, turn_id, text, result.replan_request,
+                         context or {}, outcome.tool_calls, applied, rejected, now=now)
+    if result.coverage_exception:
+        from bianliang.workflow.coverage import propose_exception
+
+        propose_exception(session, trip, turn_id, text, result.coverage_exception, applied, rejected)
+    if not result.replan_request:
+        apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected)
     session.flush()
     return applied, rejected

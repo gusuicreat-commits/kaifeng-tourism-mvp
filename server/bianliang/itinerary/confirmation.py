@@ -111,6 +111,7 @@ def check_versions(trip, snapshot, body):
     if (trip.current_interest_snapshot_id != snapshot.interest_snapshot_id
             or trip.requirement_revision != snapshot.requirement_revision_no
             or trip.expense_revision != snapshot.expense_revision
+            or trip.coverage_revision != snapshot.coverage_revision
             or trip.lodging_revision != snapshot.lodging_revision):
         raise ItineraryError(409, "inputs_changed", kind="version_conflict")
     if not (trip.current_itinerary_version_id == body.expected_base_itinerary_version_id == snapshot.base_itinerary_version_id):

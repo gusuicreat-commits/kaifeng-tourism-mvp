@@ -65,6 +65,7 @@ export interface PageContext {
 }
 export type OutcomeKind =
   | 'saved'
+  | 'replanning'
   | 'proposal'
   | 'question'
   | 'not_applied'
@@ -132,6 +133,7 @@ export interface Job {
     conflict_report_id?: string
     needs?: Gap[]
     gaps?: Gap[]
+    coverage_exception_offers?: Json[]
   } | null
   error: { code: string; detail?: string } | null
   events: Json[]

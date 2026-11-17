@@ -31,7 +31,11 @@ def get_candidate(candidate_id: UUID, owner: OwnerRef, session: DatabaseSession)
     snapshot = session.get(PlanningInputSnapshot, candidate.input_snapshot_id)
     trip = session.get(Trip, candidate.trip_id)
     current = is_current_input(snapshot, trip)
+    offers = [row["coverage_exception_offer"] for row in candidate.coverage.values() if row.get("coverage_exception_offer")]
     return {**columns(candidate), "is_current_input": current,
+            "coverage_exception_offers": offers,
+            "coverage_exception_offer": offers[0] if len(offers) == 1 else None,
+            "interest_snapshot_id": snapshot.interest_snapshot_id,
             "confirmable": current and candidate.status == "confirmable" and candidate.review["confirmable"]}
 
 

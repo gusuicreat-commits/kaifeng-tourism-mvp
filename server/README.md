@@ -1,4 +1,4 @@
-# 新后端（S1–S11）
+# 新后端（S1–S13）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -128,7 +128,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 条件新增非关键字段 `visit_durations`（按 item_id 保存用户确认的 10–600 分钟）及 `entry_authorizations`（place_id、date、for_item_id 三者匹配）。缺少确认时长、必要进入授权或补餐参数时不采用猜测值。资料缺口与用户信息缺口均经 S2 保存；阻塞用户信息优先返回 `need_user_info`，同时附资料缺口，不制造草案。want 的缺口不阻止其他目标排程，候补不自动使用。
 
-独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s9-1`、策略 `s9-v1`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
+独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s13-1`、策略 `s13-v1`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
 
 非关键条件 `session_preferences` 按节目 item_id 保存 `{date:"YYYY-MM-DD"|null,window:{start:"HH:MM",end:"HH:MM"}}`，支持 hard/soft；目标须为已存在的节目，日期已确定时须落在旅行日期内，未确定时可先保存。hard 仅生成开始时间落在窗口内（含 start、不含 end）的场次选项；无选项沿用缺资料/冲突分支。soft 保留窗口外选项并加 `session_window_miss` 罚分，权重 `POLICY.session_window_miss_penalty=500`，独立复核另查硬窗口。有前提的同节目换场使用 `session_exists` 组与一条条件变更提议；前提满足且用户接受后才写条件修订，不改节目兴趣。
 
@@ -193,6 +193,14 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 已证明冲突时，`GET /api/v2/conflict-reports/{id}` 返回确定性调整提议和验证状态。策略默认每类最多 3 条、合计最多 10 条，每份报告最多 6 个隔离 `trial` 任务；试算复用冻结事实和交通依据，沿用引擎时限，不修改条件、素材或兴趣快照。试算候选始终为 `draft`，不可确认；缺硬预算费用时只能标为缺资料。试算不会覆盖工作区的实际规划任务。
 
 接受仍走提议确认接口，可携带 `combine_with`；组合返回“组合未单独验证”。业务服务核对报告的输入、进度、住宿、事实和锚点后，原子应用明确差异并自动创建新的规划任务，正式路线仍需另行确认。增加一天后须补该晚住宿，已有三天不提供增加第四天。引擎通过 `planner.capabilities()` 声明支持能力，缺少本次模式或硬条件时以 `capability_not_supported` 失败。
+
+## 对话重排与覆盖例外（S13）
+
+AgentResult 的 `replan_request` 支持 `dates` 或 `day_refs`（`today` / `tomorrow` / `day:N`）、`stay_extension` 和 `walking="reduce"`，均须当前原话依据。Workflow 按上海时区与旅行日期换算范围，以服务器时钟和进行中活动地点、最新进度位置确定今天的锚点；缺位置只发问题卡。卡片回答只补重排范围或锚点，不覆盖旅行日期或总起点。时间修改须先保存所选日期的 `day_windows.overrides`，再按 turn_id 幂等创建任务。`stay_extensions` 冻结在任务输入 `context.replan`；少走路只优化所选日期，距离未知时保留未知，公里数变化见 `candidate.diff.walking_change`。
+
+`POST /api/v2/trips/{id}/coverage-exceptions` 接受 `{group, interest_snapshot_id, source_job_id, idempotency_key, provenance}`。来源任务须明确报告该组未覆盖，兴趣快照须为当前版本；仍有 must 时返回 `422 must_items_remain` 和 `blocking_must_items`。成功只记录例外，不启动任务；相同键返回原记录。任务冻结 active 且匹配当前兴趣的例外，独立复核只跳过对应组的最低覆盖，所有 must 仍须满足。兴趣变动后旧例外不再适用；覆盖修订变化会使旧任务、候选和确认请求失效。
+
+候选与任务结果附 `coverage_exception_offer` / `coverage_exception_offers`；前端明确接受后显示“已记录，可重新生成”，再点击生成新任务。小汴梁的 `coverage_exception` 只形成提议，接受仍走提议按钮；“可以”不接受提议或确认候选。迁移为 `0013_scoped_replan`，新浏览器用例 `frontend/tests/v2/coverage-exception.spec.ts` 留给 Claude 本机执行。
 
 ## 外部查询（S8）
 

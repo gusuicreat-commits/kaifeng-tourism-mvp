@@ -179,6 +179,9 @@ class Model:
         cp.add_no_overlap([interval.interval for interval in intervals[2:]])
         transfers = {(t.from_loc, t.to_loc): t.minutes for t in self.problem.transfers
                      if (t.date or self.problem.day.date) == day.date}
+        scoped_transfers = [t for t in self.problem.transfers if (t.date or self.problem.day.date) == day.date]
+        walking = {(t.from_loc, t.to_loc): t.walking_m for t in scoped_transfers}
+        walking_known = all(t.walking_m is not None for t in scoped_transfers)
         arcs = [(1, 0, cp.new_constant(1))]
         for index in range(2, len(intervals)):
             arcs.append((index, index, ~intervals[index].present))
@@ -200,6 +203,12 @@ class Model:
                 cp.add(cost == travel).only_enforce_if(arc)
                 cp.add(cost == 0).only_enforce_if(~arc)
                 self.objective.append(-POLICY.travel_minute_penalty * cost)
+                if day.date in self.problem.reduce_walking_dates and walking_known:
+                    distance = self.arc_travel(source, target, locations, is_rest, location_ids, walking)
+                    meters = cp.new_int_var(0, 100_000_000, f"walking:{day.date}:{source}:{target}")
+                    cp.add(meters == distance).only_enforce_if(arc)
+                    cp.add(meters == 0).only_enforce_if(~arc)
+                    self.objective.append(-POLICY.walking_meter_penalty * meters)
         cp.add_circuit(arcs)
         for activity in top:
             score = -POLICY.station_penalty
