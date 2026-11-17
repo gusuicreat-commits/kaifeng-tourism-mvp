@@ -1,0 +1,156 @@
+from copy import deepcopy
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from bianliang.content.models import CatalogItem
+from bianliang.workspace import schemas
+from bianliang.workspace.errors import WorkspaceError
+from bianliang.workspace.models import BasketItem, FactGap, InterestSnapshot, Trip
+
+GROUPS = ("play", "eat")
+PRIORITY_LABELS = {
+    "play": {"must": "必去", "want": "想去", "backup": "候补"},
+    "eat": {"must": "必吃", "want": "想吃", "backup": "候补"},
+}
+ITEM_GROUPS = {"place": "play", "program": "play", "food": "eat", "vendor": "eat"}
+
+
+def create_trip(session: Session, owner_ref: str, city: str) -> Trip:
+    trip = Trip(owner_ref=owner_ref, city=city)
+    session.add(trip)
+    session.flush()
+    return trip
+
+
+def get_trip(session: Session, trip_id: UUID, owner_ref: str, *, lock: bool = False) -> Trip:
+    statement = select(Trip).where(Trip.trip_id == trip_id, Trip.owner_ref == owner_ref)
+    if lock:
+        statement = statement.with_for_update()
+    trip = session.scalar(statement.execution_options(populate_existing=True))
+    if trip is None:
+        raise WorkspaceError(404, "trip_not_found")
+    return trip
+
+
+def _check_revision(trip: Trip, expected_revision: int) -> None:
+    if trip.basket_revision != expected_revision:
+        raise WorkspaceError(409, "revision_conflict", current_revision=trip.basket_revision)
+
+
+def _active_item(session: Session, trip_id: UUID, item_id: str) -> BasketItem | None:
+    return session.scalar(select(BasketItem).where(
+        BasketItem.trip_id == trip_id, BasketItem.item_id == item_id, BasketItem.removed_at.is_(None),
+    ))
+
+
+def _active_items(session: Session, trip_id: UUID):
+    return session.execute(
+        select(BasketItem, CatalogItem).join(CatalogItem, BasketItem.item_id == CatalogItem.item_id)
+        .where(BasketItem.trip_id == trip_id, BasketItem.removed_at.is_(None))
+        .order_by(BasketItem.rank.asc().nullslast(), BasketItem.added_revision)
+    ).all()
+
+
+def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body: schemas.BasketItemWrite) -> Trip:
+    trip = get_trip(session, trip_id, owner_ref, lock=True)
+    _check_revision(trip, body.expected_revision)
+    item = _active_item(session, trip_id, item_id)
+    changes = body.model_dump(exclude_unset=True, exclude={"expected_revision"})
+    next_revision = trip.basket_revision + 1
+    if item is None:
+        catalog = session.scalar(select(CatalogItem).where(
+            CatalogItem.item_id == item_id, CatalogItem.publish_status == "published",
+        ))
+        if catalog is None:
+            raise WorkspaceError(422, "catalog_item_unavailable")
+        item = BasketItem(
+            trip_id=trip_id, item_id=item_id, interest_group=ITEM_GROUPS[catalog.item_type],
+            priority=body.priority, rank=body.rank, note=body.note, expression=dict(body.expression),
+            added_revision=next_revision, updated_revision=next_revision,
+        )
+        session.add(item)
+    else:
+        if "priority" in changes and changes["priority"] != item.priority and "rank" not in changes:
+            changes["rank"] = None
+        if all(getattr(item, key) == value for key, value in changes.items()):
+            return trip
+        for key, value in changes.items():
+            setattr(item, key, value)
+        item.updated_revision = next_revision
+    trip.basket_revision = next_revision
+    session.flush()
+    return trip
+
+
+def remove_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, expected_revision: int) -> Trip:
+    trip = get_trip(session, trip_id, owner_ref, lock=True)
+    _check_revision(trip, expected_revision)
+    item = _active_item(session, trip_id, item_id)
+    if item is None:
+        raise WorkspaceError(404, "basket_item_not_found")
+    trip.basket_revision += 1
+    item.removed_at = datetime.now(UTC)
+    item.removed_revision = item.updated_revision = trip.basket_revision
+    session.flush()
+    return trip
+
+
+def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_revision: int) -> tuple[InterestSnapshot, Trip]:
+    trip = get_trip(session, trip_id, owner_ref, lock=True)
+    _check_revision(trip, expected_revision)
+    snapshot = session.scalar(select(InterestSnapshot).where(
+        InterestSnapshot.trip_id == trip_id, InterestSnapshot.basket_revision == trip.basket_revision,
+    ))
+    if snapshot is None:
+        entries = [
+            {"item_id": item.item_id, "item_type": catalog.item_type, "interest_group": item.interest_group,
+             "priority": item.priority, "rank": item.rank, "title": catalog.title, "expression": deepcopy(item.expression)}
+            for item, catalog in _active_items(session, trip_id)
+        ]
+        participating = [group for group in GROUPS if any(
+            entry["interest_group"] == group and entry["priority"] in ("must", "want") for entry in entries
+        )]
+        if not participating:
+            raise WorkspaceError(422, "no_participating_interests")
+        snapshot = InterestSnapshot(
+            trip_id=trip_id, basket_revision=trip.basket_revision, entries=entries, participating_groups=participating,
+        )
+        session.add(snapshot)
+        session.flush()
+    trip.current_interest_snapshot_id = snapshot.snapshot_id
+    session.flush()
+    return snapshot, trip
+
+
+def get_snapshot(session: Session, trip_id: UUID, owner_ref: str, snapshot_id: UUID) -> InterestSnapshot:
+    get_trip(session, trip_id, owner_ref)
+    snapshot = session.scalar(select(InterestSnapshot).where(
+        InterestSnapshot.snapshot_id == snapshot_id, InterestSnapshot.trip_id == trip_id,
+    ))
+    if snapshot is None:
+        raise WorkspaceError(404, "snapshot_not_found")
+    return snapshot
+
+
+def trip_view(session: Session, trip: Trip) -> schemas.TripView:
+    basket = {group: {priority: [] for priority in ("must", "want", "backup")} for group in GROUPS}
+    for item, catalog in _active_items(session, trip.trip_id):
+        basket[item.interest_group][item.priority].append({
+            "item_id": item.item_id, "item_type": catalog.item_type, "title": catalog.title,
+            "priority": item.priority, "priority_label": PRIORITY_LABELS[item.interest_group][item.priority],
+            "rank": item.rank, "note": item.note, "expression": item.expression,
+            "added_revision": item.added_revision, "updated_revision": item.updated_revision,
+        })
+    snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
+    open_gaps = session.scalar(select(func.count()).select_from(FactGap).where(
+        FactGap.trip_id == trip.trip_id, FactGap.status == "open",
+    ))
+    return schemas.TripView(
+        trip_id=trip.trip_id, city=trip.city, lifecycle=trip.lifecycle, basket_revision=trip.basket_revision,
+        needs_interest_confirmation=snapshot is None or snapshot.basket_revision != trip.basket_revision,
+        basket=basket, current_interest_snapshot=snapshot, open_fact_gaps=open_gaps,
+        current_itinerary_version_id=trip.current_itinerary_version_id,
+    )

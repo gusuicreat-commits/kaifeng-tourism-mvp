@@ -1,0 +1,105 @@
+from datetime import datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+from typing_extensions import TypedDict
+
+from bianliang.content.schemas import ItemType
+
+InterestGroup = Literal["play", "eat"]
+Priority = Literal["must", "want", "backup"]
+Revision = Annotated[int, Field(ge=0, strict=True)]
+Rank = Annotated[int, Field(ge=1, strict=True)]
+
+
+class Expression(TypedDict, total=False):
+    __pydantic_config__ = ConfigDict(extra="forbid")
+
+    channel: Literal["card", "text", "voice"]
+    quote: str
+
+
+class RequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CreateTrip(RequestBody):
+    city: Literal["kaifeng"] = "kaifeng"
+
+
+class BasketItemWrite(RequestBody):
+    expected_revision: Revision
+    priority: Priority = "want"
+    rank: Rank | None = None
+    note: str | None = None
+    expression: Expression = Field(default_factory=dict)
+
+
+class ConfirmInterests(RequestBody):
+    expected_revision: Revision
+
+
+class BasketItemView(BaseModel):
+    item_id: str
+    item_type: ItemType
+    title: str
+    priority: Priority
+    priority_label: str
+    rank: int | None
+    note: str | None
+    expression: dict[str, Any]
+    added_revision: int
+    updated_revision: int
+
+
+class BasketGroup(BaseModel):
+    must: list[BasketItemView] = Field(default_factory=list)
+    want: list[BasketItemView] = Field(default_factory=list)
+    backup: list[BasketItemView] = Field(default_factory=list)
+
+
+class BasketView(BaseModel):
+    play: BasketGroup
+    eat: BasketGroup
+
+
+class SnapshotRef(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    snapshot_id: UUID
+    basket_revision: int
+    created_at: datetime
+
+
+class SnapshotEntry(BaseModel):
+    item_id: str
+    item_type: ItemType
+    interest_group: InterestGroup
+    priority: Priority
+    rank: int | None
+    title: str
+    expression: dict[str, Any]
+
+
+class SnapshotView(SnapshotRef):
+    trip_id: UUID
+    entries: list[SnapshotEntry]
+    participating_groups: list[InterestGroup]
+
+
+class TripView(BaseModel):
+    trip_id: UUID
+    city: str
+    lifecycle: Literal["draft", "confirmed", "in_progress", "finished"]
+    basket_revision: int
+    needs_interest_confirmation: bool
+    basket: BasketView
+    current_interest_snapshot: SnapshotRef | None
+    open_fact_gaps: int
+    current_itinerary_version_id: UUID | None
+
+
+class InterestConfirmationView(BaseModel):
+    snapshot: SnapshotView
+    trip: TripView

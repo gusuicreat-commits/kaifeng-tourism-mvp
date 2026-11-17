@@ -1,0 +1,95 @@
+from datetime import date, datetime
+from typing import Any
+from uuid import UUID, uuid4
+
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Text, UniqueConstraint, Uuid, func, text
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from bianliang.content.models import Timestamps
+from bianliang.db import Base
+
+
+class Trip(Timestamps, Base):
+    __tablename__ = "trips"
+    __table_args__ = (
+        CheckConstraint("lifecycle IN ('draft', 'confirmed', 'in_progress', 'finished')", name="ck_trip_lifecycle"),
+        CheckConstraint("basket_revision >= 0", name="ck_trip_basket_revision"),
+    )
+
+    trip_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    owner_ref: Mapped[str] = mapped_column(Text, index=True)
+    city: Mapped[str] = mapped_column(Text, default="kaifeng", server_default="kaifeng")
+    lifecycle: Mapped[str] = mapped_column(Text, default="draft", server_default="draft")
+    basket_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    current_interest_snapshot_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("interest_snapshots.snapshot_id", name="fk_trips_current_interest_snapshot", use_alter=True),
+        index=True,
+    )
+    current_itinerary_version_id: Mapped[UUID | None] = mapped_column(Uuid)
+
+
+class BasketItem(Timestamps, Base):
+    __tablename__ = "basket_items"
+    __table_args__ = (
+        CheckConstraint("interest_group IN ('play', 'eat')", name="ck_basket_interest_group"),
+        CheckConstraint("priority IN ('must', 'want', 'backup')", name="ck_basket_priority"),
+        CheckConstraint("rank IS NULL OR rank >= 1", name="ck_basket_rank"),
+        CheckConstraint("added_revision >= 1 AND updated_revision >= added_revision", name="ck_basket_revisions"),
+        CheckConstraint(
+            "(removed_at IS NULL AND removed_revision IS NULL) OR "
+            "(removed_at IS NOT NULL AND removed_revision IS NOT NULL AND removed_revision >= updated_revision)",
+            name="ck_basket_removal",
+        ),
+        Index("uq_basket_active_item", "trip_id", "item_id", unique=True, postgresql_where=text("removed_at IS NULL")),
+    )
+
+    basket_item_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    trip_id: Mapped[UUID] = mapped_column(ForeignKey("trips.trip_id"))
+    item_id: Mapped[str] = mapped_column(ForeignKey("catalog_items.item_id"), index=True)
+    interest_group: Mapped[str] = mapped_column(Text)
+    priority: Mapped[str] = mapped_column(Text)
+    rank: Mapped[int | None] = mapped_column(Integer)
+    expression: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    note: Mapped[str | None] = mapped_column(Text)
+    added_revision: Mapped[int] = mapped_column(Integer)
+    updated_revision: Mapped[int] = mapped_column(Integer)
+    removed_revision: Mapped[int | None] = mapped_column(Integer)
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class InterestSnapshot(Base):
+    __tablename__ = "interest_snapshots"
+    __table_args__ = (
+        UniqueConstraint("trip_id", "basket_revision", name="uq_interest_snapshot_revision"),
+        CheckConstraint("basket_revision >= 0", name="ck_snapshot_basket_revision"),
+    )
+
+    snapshot_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    trip_id: Mapped[UUID] = mapped_column(ForeignKey("trips.trip_id"))
+    basket_revision: Mapped[int] = mapped_column(Integer)
+    entries: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    participating_groups: Mapped[list[str]] = mapped_column(ARRAY(Text))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class FactGap(Timestamps, Base):
+    __tablename__ = "fact_gaps"
+    __table_args__ = (
+        CheckConstraint("requirement IN ('blocking', 'advisory')", name="ck_fact_gap_requirement"),
+        CheckConstraint("status IN ('open', 'resolved', 'not_applicable')", name="ck_fact_gap_status"),
+        Index("ix_fact_gaps_trip_status", "trip_id", "status"),
+    )
+
+    gap_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    trip_id: Mapped[UUID] = mapped_column(ForeignKey("trips.trip_id"))
+    job_ref: Mapped[str | None] = mapped_column(Text)
+    input_ref: Mapped[str | None] = mapped_column(Text)
+    object_type: Mapped[str] = mapped_column(Text)
+    object_id: Mapped[str] = mapped_column(Text)
+    target_date: Mapped[date | None] = mapped_column(Date)
+    field: Mapped[str] = mapped_column(Text)
+    reason: Mapped[str] = mapped_column(Text)
+    requirement: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, default="open", server_default="open")
+    resolution: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
