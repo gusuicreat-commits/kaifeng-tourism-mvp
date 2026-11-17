@@ -143,6 +143,7 @@ def get_snapshot(session: Session, trip_id: UUID, owner_ref: str, snapshot_id: U
 def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     from bianliang.jobs.service import latest_job_view
     from bianliang.requirements.service import requirement_summary
+    from bianliang.workspace.fact_gaps import facts_resume
 
     basket = {group: {priority: [] for priority in ("must", "want", "backup")} for group in GROUPS}
     for item, catalog in _active_items(session, trip.trip_id):
@@ -164,4 +165,5 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
         basket=basket, current_interest_snapshot=snapshot, open_fact_gaps=open_gaps,
         current_itinerary_version_id=trip.current_itinerary_version_id,
         latest_job=latest_job_view(session, trip),
+        facts_resume=facts_resume(session, trip.trip_id),
     )

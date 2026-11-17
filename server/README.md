@@ -1,4 +1,4 @@
-# 新后端（S1–S6、S8）
+# 新后端（S1–S6、S8、S11）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -32,7 +32,7 @@ cd server
 
 媒体先按原编号匹配，再尝试 `pl_` → `pl_wb_`、`hl_` → `hl_wb_`。地点媒体归到本地点或最近的目录上级，后者保留 `attached_via=parent_place` 和原始模板编号 `original_target`；看点媒体存入 `place_highlights.media`，在景区详情的 `highlights[].media` 返回。媒体和列表封面完整保留版权、发布、核验状态、用途限制及来源等字段；按整数 `order`（空值在后）、`media_id` 排序。未挂接索引逐条报告 `unmatched_target` 或 `missing_path`。
 
-`possible_duplicates` 按类型、规范化标题、事实记录中的 `place_id` 分组，每组列出 `item_id` 和各自的 `source_ids`；只报告，不合并或删除。标题只去首尾空白、将全角 ASCII 和空格转为半角、去掉《》；地点缺失不推断为已知地点，不从菜品供应关系推断所属地点。命令行打印总组数及各类型组数。
+`possible_duplicates` 按类型、规范化标题、事实记录中的 `place_id` 分组，每组列出 `item_id` 和各自的 `source_ids`；只报告，不合并或删除。标题去首尾空白、将全角 ASCII 和空格转为半角、去掉《》；另将同类型标题去掉全角/半角括号及其中内容后相同的条目列为疑似。地点缺失不推断为已知地点，不从菜品供应关系推断所属地点。导入报告与维护查询共用分组规则；命令行打印总组数及各类型组数。
 
 ## 旅行工作区（S2）
 
@@ -88,7 +88,7 @@ PATCH 对最终同名项逐项校验，先采用 dates，再校验依赖日期�
 
 | 方法与路径 | 请求与用途 |
 | --- | --- |
-| `POST /trips/{trip_id}/planning-jobs` | `{kind:"initial", idempotency_key, scope?, objective?}`；新建返回 `201 {job}`，同键或当前输入相同的进行中任务返回 `200 {job}`；其他 kind 返回 `422 kind_not_supported_yet` |
+| `POST /trips/{trip_id}/planning-jobs` | `{kind:"initial", idempotency_key, scope?, objective?}`；新建返回 `201 {job}`，同键或当前输入相同的进行中任务返回 `200 {job}`；S11 增加 `resume_after_facts`，见下文；其他 kind 返回 `422 kind_not_supported_yet` |
 | `GET /planning-jobs/{job_id}` | 直接返回任务视图，含冻结版本、is_current_input 和按时间顺序排列的最近 20 条事件；查询不生成任务 |
 | `POST /planning-jobs/{job_id}/cancel` | 返回 `{job}`；queued 直接取消，已领取的设置取消请求并返回 202，终态原样返回 200 |
 | `POST /planning-jobs/{job_id}/retry` | `{idempotency_key}`；仅 failed/cancelled/invalidated 可重试，重新核对并冻结当前输入，保留 retry_of_job_id；进行中或 succeeded 返回 409 |
@@ -169,6 +169,33 @@ cd server
 ```
 
 命令读取库中“清明上河园”和“开封府”的实际坐标，分别查询步行、公交、开封北站 POI、今日天气及明日入住/后日离店/2 人酒店。只打印 provider、capability、status、from_cache、数字摘要和 reason（优先 error.code，其次 data.reason，无原因时为 `-`）；未配置的项继续下一项。无坐标明确返回缺口，不补造测试坐标。真实密钥权限、上游当前响应及真实业务适用性仍须本命令联调验收。
+
+## 资料维护与补齐续接（S11）
+
+维护入口使用独立的 `X-BL-Maintainer` 请求头，与进程环境中的 `BL_MAINTAINER_TOKEN` 做常量时间比较；未配置或空值时全部返回 `503 maintenance_disabled`，缺头或不匹配返回 `401 maintainer_required`。这是 Q23 认证暂缓期间的开发期占位，不是正式账号认证。它不提供游客旅行归属，不能代替 `X-BL-Owner`。令牌不写入变更集、响应或日志，`created_by` 固定记录 `development-maintainer`。
+
+以下路径均带 `/api/v2/admin/catalog` 前缀：
+
+| 方法与路径 | 用途 |
+| --- | --- |
+| `POST /imports` | 上传一个或多个按对象类型分开的 CSV/JSON 文件，返回 draft 变更集 |
+| `GET /change-sets`、`GET /change-sets/{id}` | 查询变更集；详情含每条 validation 和 diff |
+| `POST /change-sets/{id}/validate` | 保存逐条错误及警告；存在错误保持 draft，仅警告或无问题为 validated |
+| `POST /revisions/{change_set_id}/publish` | 只发布 validated；所有内容与修订在同一事务写入，提交后单独重检缺口 |
+| `GET /possible-duplicates` | 返回疑似重复分组，不修改资料 |
+| `POST /merge` | `{keep: item_id, retire: [item_id], note}`，生成 draft 停用变更集，仍须 validate/publish |
+
+上传支持原始请求体：`Content-Type: text/csv` 或 `application/json`，同时传查询参数 `object_type`，可选 `title`、`source_note`。JSON 是记录数组，或 `{records:[...]}`。多文件用 `multipart/form-data` 的 `files`（单文件也支持 `file`），文件名为对象类型或表名，例如 `places.csv`、`show_session.json`；单类型也可用表单/查询参数 `object_type`。编码为 UTF-8，可带 BOM。CSV 的数组、JSON 对象用 JSON 文本，布尔值用 `true/false`，空单元格或 `null` 保留为空值，数值按对应表字段解析。
+
+支持 `place/program/show_session/opening_rule/food/vendor/food_supply/price_rule/ticket_product/ticket_coverage/place_entrance/catalog_item/source/fact_evidence`。记录字段与表列对应；create/update 都是完整记录的语义，必填字段须提供，允许后补的字段留 null 或默认值，update 不采用局部 PATCH 语义。`revision/publish_status/created_at/updated_at` 由发布服务管理，不靠输入推进版本。每条事实可用附加字段 `source_ids:[source_id]`，也可引用已有或同批新增的 `fact_evidence`；来源必须存在或同批新建。source 本身不嵌套引用来源，fact_evidence 自带 source_id，目录项可沿用目标的来源。发布自动建立缺少的来源关联和目录项，不将 unverified 改成 verified。
+
+每条记录可加 `operation:create|update|withdraw`（默认 create）与 `base_revision`；也可用 `{operation, object_id, base_revision, payload:{...}}`。update/withdraw 必须提供对象当前 base_revision，否则不能发布；发生冲突返回 `409 revision_conflict` 与 objects，整批回滚。withdraw 的 payload 通常为 `{}`，地点合并可含 `superseded_by`；它只停用，不删除。ticket_coverage 的 object_id 是三项主键的紧凑 JSON 数组字符串，例如 `["ticket","program","show"]`；普通记录可自动由主键计算。fact_evidence 的 object_id 是 evidence_id 的十进制字符串。
+
+迁移 `0010_maintenance` 暂接 `0008_itinerary`，合并 S7 时须接到 0009。它新增草稿表，补齐目录项、票务覆盖及证据行的 revision/publish_status，并让 `content_revisions` 以 `origin=maintenance` 保存 before_snapshot、发布后 snapshot 及 change_set_id。停用目标会停用对应目录项；旧候选/正式版本的冻结依据保留，历史修订可通过内容服务读取，旧候选确认会因 revision 变化返回 facts_changed。
+
+发布提交后的重检只检查对象、日期与字段相关的 open 缺口，不调用外部服务或创建规划任务。日期场次、营业时段、供应关系的判断与 S5 共用，必须有可用来源；允许发布缺结束时间的场次，但这类记录仍不能补齐排程缺口。未满足时在 resolution 记录 checked、原因及发布对象版本，满足时记 resolved。价格缺口仍要求非空金额、币种、计价单位和有效来源；完整票务、预算算法仍属 S9。
+
+旅行视图增加 `facts_resume:{state,resolved,open_blocking,job_id}`，仅统计最新一个 need_facts 任务的缺口；部分解决为 partial，全部阻塞项解决为 ready，界面可显示“资料已补齐，可继续生成”。点击时提交 `POST /api/v2/trips/{id}/planning-jobs`，body 为 `{kind:"resume_after_facts",idempotency_key,resume_of_job_id}`。服务核对最新兴趣、条件、正式基准与进度，仍缺用户决定返回 422 及 reasons，否则新建输入快照和任务并通过 retry_of_job_id 保留关系。执行时重新冻结有效事实；旧任务中已不适用的缺口标为 not_applicable，旧候选不恢复。仍需预览和明确确认才能发布正式行程。
 
 ## v2 前端（F1）
 

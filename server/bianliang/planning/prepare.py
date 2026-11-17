@@ -1,15 +1,14 @@
 from copy import deepcopy
-from datetime import date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
+from datetime import date
 
 from bianliang.planner.contract import Activity, Day, Interest, Location, MealNeed, PlannerInput, Rest, Transfer
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import MEAL_SUGGESTIONS, POLICY
 from bianliang.planning.facts import Facts, usable
+from bianliang.planning.availability import available_supply, opening_window, session_window
 from bianliang.planning.transfers import Gap, TransferProvider
 from bianliang.providers.coordinates import distance_m, gcj02_point
 
-SHANGHAI = ZoneInfo("Asia/Shanghai")
 SPICINESS = {"none": 0, "mild": 1, "hot": 2}
 
 
@@ -21,17 +20,6 @@ def value(document, field, default=None):
 def clock_minute(clock):
     hour, minute = map(int, clock.split(":"))
     return hour * 60 + minute
-
-
-def dated_minute(timestamp, day, *, closing=False):
-    if timestamp is None:
-        return None
-    instant = datetime.fromisoformat(timestamp).astimezone(SHANGHAI)
-    if closing and instant.date() == day + timedelta(days=1) and instant.time() == time(0):
-        return 1440
-    if instant.date() != day or instant.second or instant.microsecond:
-        return None
-    return instant.hour * 60 + instant.minute
 
 
 def diet_issues(document, vendor):
@@ -96,14 +84,9 @@ class Preparation:
     def opening_rules(self, place_id):
         result = []
         for rule in self.facts.find("opening_rule", place_id=place_id, business_date=self.day.isoformat()):
-            if not usable(rule):
-                continue
-            opens = dated_minute(rule["opens_at"], self.day)
-            closes = dated_minute(rule["closes_at"], self.day, closing=True)
-            last = dated_minute(rule["last_entry_at"], self.day)
-            if opens is None or closes is None or opens >= closes or (rule["last_entry_at"] is not None and last is None):
-                continue
-            result.append((rule, opens, closes, last))
+            window = opening_window(self.facts, rule, self.day)
+            if window is not None:
+                result.append((rule, *window))
         return result
 
     def duration(self, entry):
@@ -196,12 +179,12 @@ class Preparation:
                         and catalog["item_type"] == "place" and catalog["place_id"] == park["place_id"]]
         available = 0
         for session in sessions:
-            start = dated_minute(session["starts_at"], self.day)
-            end = dated_minute(session["ends_at"], self.day, closing=True)
-            if start is None or end is None or end <= start:
+            window = session_window(self.facts, session, self.day)
+            if window is None:
                 self.gap("session_end" if session["ends_at"] is None else "session_time", "session_unusable",
                          entry=entry, object_type="session", object_id=session["session_id"], blocking=False)
                 continue
+            start, end = window
             available += 1
             parents = []
             if park:
@@ -289,7 +272,7 @@ class Preparation:
         if item["item_type"] == "vendor":
             self.vendor_options(entry, [(item["vendor_id"], None)])
             return
-        supplies = [row for row in self.facts.find("supply", food_id=item["food_id"]) if usable(row)]
+        supplies = [row for row in self.facts.find("supply", food_id=item["food_id"]) if available_supply(self.facts, row, self.day)]
         if not supplies:
             self.gap("supply", "supply_missing", entry=entry)
             self.duration(entry)

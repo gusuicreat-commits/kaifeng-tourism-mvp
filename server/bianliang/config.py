@@ -16,6 +16,7 @@ class Settings(BaseModel):
         )
     )
     timezone: Literal["Asia/Shanghai"] = "Asia/Shanghai"
+    maintainer_token: SecretStr = Field(default_factory=lambda: SecretStr(os.environ.get("BL_MAINTAINER_TOKEN", "")), repr=False)
     amap_web_service_key: SecretStr = Field(default_factory=lambda: SecretStr(os.environ.get("AMAP_WEB_SERVICE_KEY", "")), repr=False)
     qweather_api_key: SecretStr = Field(default_factory=lambda: SecretStr(os.environ.get("QWEATHER_API_KEY", "")), repr=False)
     qweather_api_host: str = Field(default_factory=lambda: os.environ.get("QWEATHER_API_HOST", ""), validate_default=True)

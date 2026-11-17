@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bianliang.workspace.schemas import RequestBody
 
@@ -17,6 +17,13 @@ class CreateJob(RequestBody):
     idempotency_key: IdempotencyKey
     scope: dict[str, Any] = Field(default_factory=dict)
     objective: str | None = None
+    resume_of_job_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def check_resume_reference(self):
+        if (self.kind == "resume_after_facts") != (self.resume_of_job_id is not None):
+            raise ValueError("resume_of_job_id is required only for resume_after_facts")
+        return self
 
 
 class RetryJob(RequestBody):

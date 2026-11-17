@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 
 from bianliang.config import Settings
 from bianliang.content import models as content_models  # noqa: F401
+from bianliang.content.maintenance import models as maintenance_models  # noqa: F401
 from bianliang.db import Base
 from bianliang.expenses import models as expense_models  # noqa: F401
 from bianliang.jobs import models as job_models  # noqa: F401
@@ -28,7 +29,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0008_itinerary"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0010_maintenance"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1

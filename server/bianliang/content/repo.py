@@ -15,6 +15,7 @@ FACT_TYPES = {
     m.PlaceEntrance: "entrance", m.PlaceHighlight: "highlight", m.PlaceFacility: "facility",
     m.ShowSession: "show_session", m.FoodSupply: "supply", m.OpeningRule: "open_rule",
 }
+EVIDENCE_ALIASES = {"food_supply": "supply", "opening_rule": "open_rule", "place_entrance": "entrance"}
 
 
 def fact_key(fact: Any) -> tuple[str, str]:
@@ -27,15 +28,18 @@ def evidence_map(session: Session, facts: list[Any]) -> dict[tuple[str, str], li
     result: dict[tuple[str, str], list[dict[str, Any]]] = {}
     if not keys:
         return result
+    keys.update((alias, object_id) for alias, original in EVIDENCE_ALIASES.items()
+                for kind, object_id in list(keys) if kind == original)
     query = (
         select(m.FactEvidence.object_type, m.FactEvidence.object_id, m.Source)
         .join(m.Source, m.Source.source_id == m.FactEvidence.source_id)
         .where(tuple_(m.FactEvidence.object_type, m.FactEvidence.object_id).in_(keys))
+        .where(m.FactEvidence.publish_status == "published", m.Source.publish_status == "published")
         .order_by(m.Source.source_id)
     )
     seen = set()
     for kind, object_id, source in session.execute(query):
-        key = (kind, object_id)
+        key = (EVIDENCE_ALIASES.get(kind, kind), object_id)
         if (*key, source.source_id) in seen:
             continue
         seen.add((*key, source.source_id))
@@ -86,6 +90,12 @@ def list_catalog(session: Session, item_type: str | None, q: str | None, limit: 
         .outerjoin(m.Vendor, m.Vendor.vendor_id == m.CatalogItem.vendor_id)
         .outerjoin(m.Place, m.Place.place_id == func.coalesce(m.CatalogItem.place_id, m.Program.place_id, m.Vendor.place_id))
         .where(m.CatalogItem.publish_status == "published")
+        .where(or_(
+            (m.CatalogItem.item_type == "place") & (m.Place.publish_status == "published"),
+            (m.CatalogItem.item_type == "program") & (m.Program.publish_status == "published"),
+            (m.CatalogItem.item_type == "food") & (m.Food.publish_status == "published"),
+            (m.CatalogItem.item_type == "vendor") & (m.Vendor.publish_status == "published"),
+        ))
     )
     if item_type:
         query = query.where(m.CatalogItem.item_type == item_type)
@@ -197,6 +207,8 @@ def get_catalog_item(session: Session, item_id: str, business_date: date) -> dic
     if item is None:
         return None
     fact = session.get(TARGETS[item.item_type], getattr(item, f"{item.item_type}_id"))
+    if fact is None or fact.publish_status != "published":
+        return None
     place = session.get(m.Place, fact.place_id) if getattr(fact, "place_id", None) else None
     sources = evidence_map(session, [fact, place])
     if item.item_type == "place":

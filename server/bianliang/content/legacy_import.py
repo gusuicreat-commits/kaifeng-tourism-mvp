@@ -15,6 +15,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
+from bianliang.content.duplicates import duplicate_groups
 from bianliang.db import SessionLocal
 from bianliang.planner.meals import MEAL_PERIODS
 
@@ -61,10 +62,6 @@ MEDIA_FIELDS = {
     "rights_status": "rightsStatus", "publication_status": "publicationStatus",
     "validation_status": "validationStatus", "usage_scope": "usageScope", "notes": "notes",
 }
-TITLE_TRANSLATION = str.maketrans({
-    **{chr(code): chr(code - 0xFEE0) for code in range(0xFF01, 0xFF5F)},
-    "\u3000": " ", "《": "", "》": "",
-})
 
 
 def nullable(value: Any) -> Any:
@@ -290,20 +287,10 @@ def collect_possible_duplicates(plan: ImportPlan, old_rows: list[sqlite3.Row]) -
              for row in plan.rows[kind]}
     sources = {f"{old['kind']}:{old['id']}": json.loads(old["record_json"]).get("source_ids") or []
                for old in old_rows}
-    groups: dict[tuple[str, str, str | None], list[dict[str, Any]]] = defaultdict(list)
-    for item in plan.rows["catalog_item"]:
-        item_id = item["item_id"]
-        title = item["title"].translate(TITLE_TRANSLATION).strip()
-        key = (item["item_type"], title, facts[item_id].get("place_id"))
-        groups[key].append({"item_id": item_id, "source_ids": sorted(sources[item_id])})
-    for (item_type, title, place_id), items in sorted(
-        groups.items(), key=lambda entry: (entry[0][0], entry[0][1], entry[0][2] or "")
-    ):
-        if len(items) > 1:
-            plan.report["possible_duplicates"].append({
-                "item_type": item_type, "normalized_title": title, "place_id": place_id,
-                "items": sorted(items, key=lambda item: item["item_id"]),
-            })
+    plan.report["possible_duplicates"] = duplicate_groups([
+        {**item, "place_id": facts[item["item_id"]].get("place_id"), "source_ids": sources[item["item_id"]]}
+        for item in plan.rows["catalog_item"]
+    ])
 
 
 def media_object_id(object_id: str | None, rows: dict[str, Any], prefix: str) -> str | None:

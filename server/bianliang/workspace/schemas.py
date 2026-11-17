@@ -95,6 +95,13 @@ class LatestJobView(BaseModel):
     is_current_input: bool
 
 
+class FactsResume(BaseModel):
+    state: Literal["none", "partial", "ready"] = "none"
+    resolved: int = 0
+    open_blocking: int = 0
+    job_id: UUID | None = None
+
+
 class TripView(BaseModel):
     trip_id: UUID
     city: str
@@ -109,6 +116,7 @@ class TripView(BaseModel):
     open_fact_gaps: int
     current_itinerary_version_id: UUID | None
     latest_job: LatestJobView | None = None
+    facts_resume: FactsResume = Field(default_factory=FactsResume)
 
 
 class InterestConfirmationView(BaseModel):

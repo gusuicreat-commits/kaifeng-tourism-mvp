@@ -7,7 +7,7 @@ from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.handlers import HandlerRegistry
 from bianliang.jobs.worker import Worker
 from bianliang.planner.solver import solve
-from bianliang.planning.facts import load_facts
+from bianliang.planning.facts import TABLES, load_facts
 from bianliang.planning.handler import make_handler
 from bianliang.planning.prepare import prepare
 from bianliang.planning.transfers import FixtureTransferProvider
@@ -35,6 +35,14 @@ class PlanningCatalog:
         row = model(**COMMON, **values)
         self.session.add(row)
         self.session.flush()
+        if model is not m.Source:
+            if self.session.get(m.Source, "planning-fixture") is None:
+                self.session.add(m.Source(source_id="planning-fixture", name="Synthetic planning source", source_type="fixture", **COMMON))
+                self.session.flush()
+            kind = next(kind for kind, (table, _) in TABLES.items() if table is model)
+            object_id = str(getattr(row, next(iter(model.__table__.primary_key.columns)).key))
+            self.session.add(m.FactEvidence(object_type=kind, object_id=object_id, source_id="planning-fixture"))
+            self.session.flush()
         return row
 
     def place(self, identity, kind="scenic", parent=None, *, catalog=True):

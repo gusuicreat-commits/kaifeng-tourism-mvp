@@ -74,19 +74,40 @@ def _check_inputs(session: Session, trip: Trip, document: dict) -> None:
         raise JobError(422, "planning_prerequisites_failed", reasons=reasons)
 
 
+def _resume_inputs(session, trip, owner_ref, original_job_id):
+    from bianliang.planning.gap_recheck import prepare_current
+
+    original = get_job(session, original_job_id, owner_ref)
+    latest = session.scalar(select(PlanningJob.job_id).where(
+        PlanningJob.trip_id == trip.trip_id, PlanningJob.status == "succeeded", PlanningJob.business_result == "need_facts",
+    ).order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1))
+    if original.trip_id != trip.trip_id or latest != original.job_id:
+        raise JobError(422, "resume_job_not_latest_need_facts")
+    prepared = prepare_current(session, trip)
+    if prepared["needs"]:
+        raise JobError(422, "planning_prerequisites_failed", reasons=[{"code": "missing_user_decisions", "needs": prepared["needs"]}])
+    return original, prepared
+
+
 def create_job(
     session: Session, trip_id: UUID, owner_ref: str, body: schemas.CreateJob, *, retry_of_job_id: UUID | None = None,
 ) -> tuple[PlanningJob, bool]:
-    if body.kind != "initial":
+    if body.kind not in ("initial", "resume_after_facts"):
         raise JobError(422, "kind_not_supported_yet")
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     existing = session.scalar(select(PlanningJob).where(
         PlanningJob.trip_id == trip_id, PlanningJob.idempotency_key == body.idempotency_key,
     ))
     if existing is not None:
+        if body.kind == "resume_after_facts" and (existing.kind != body.kind or existing.retry_of_job_id != (retry_of_job_id or body.resume_of_job_id)):
+            raise JobError(409, "idempotency_key_reused")
         return existing, False
     document = current_document(session, trip)
     _check_inputs(session, trip, document)
+    original, prepared = None, None
+    if body.kind == "resume_after_facts":
+        original, prepared = _resume_inputs(session, trip, owner_ref, body.resume_of_job_id)
+        retry_of_job_id = retry_of_job_id or original.job_id
     active = session.execute(
         select(PlanningJob, PlanningInputSnapshot)
         .join(PlanningInputSnapshot, PlanningJob.input_snapshot_id == PlanningInputSnapshot.input_snapshot_id)
@@ -95,6 +116,8 @@ def create_job(
     ).all()
     for job, snapshot in active:
         if is_current_input(snapshot, trip):
+            if original is not None and (job.kind != body.kind or job.retry_of_job_id != retry_of_job_id):
+                raise JobError(409, "planning_job_active")
             return job, False
     invalidate_stale_jobs(session, trip_id, "inputs_changed")
     snapshot = PlanningInputSnapshot(
@@ -107,12 +130,18 @@ def create_job(
     session.flush()
     job = PlanningJob(
         job_id=uuid4(), trip_id=trip_id, input_snapshot_id=snapshot.input_snapshot_id, kind=body.kind,
-        scope=deepcopy(body.scope), objective=body.objective, idempotency_key=body.idempotency_key,
+        scope=deepcopy(body.scope or (original.scope if original else {})),
+        objective=body.objective if body.objective is not None else original.objective if original else None,
+        idempotency_key=body.idempotency_key,
         retry_of_job_id=retry_of_job_id, created_at=datetime.now(UTC),
     )
     session.add(job)
     transition(job, "queued", reason="created")
     session.flush()
+    if original is not None:
+        from bianliang.planning.gap_recheck import retire_inapplicable_gaps
+
+        retire_inapplicable_gaps(session, original, prepared, job.job_id)
     return job, True
 
 
@@ -135,8 +164,12 @@ def retry_job(session: Session, job_id: UUID, owner_ref: str, body: schemas.Retr
     unfinished = original.status == "succeeded" and original.business_result == "not_found_yet"
     if original.status not in {"failed", "cancelled", "invalidated"} and not unfinished:
         raise JobError(409, "job_not_retryable")
+    resume = original
+    while resume.kind == "resume_after_facts" and resume.business_result != "need_facts" and resume.retry_of_job_id:
+        resume = get_job(session, resume.retry_of_job_id, owner_ref)
     return create_job(session, original.trip_id, owner_ref, schemas.CreateJob(
         kind=original.kind, idempotency_key=body.idempotency_key, scope=original.scope, objective=original.objective,
+        resume_of_job_id=resume.job_id if original.kind == "resume_after_facts" else None,
     ), retry_of_job_id=original.job_id)
 
 

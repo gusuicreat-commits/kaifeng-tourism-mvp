@@ -54,3 +54,23 @@ def list_open_gaps(session: Session, trip_id: UUID) -> list[FactGap]:
     return list(session.scalars(select(FactGap).where(
         FactGap.trip_id == trip_id, FactGap.status == "open",
     ).order_by(FactGap.created_at, FactGap.gap_id)))
+
+
+def facts_resume(session: Session, trip_id: UUID) -> dict:
+    from bianliang.jobs.models import PlanningJob
+
+    job = session.scalar(select(PlanningJob).where(
+        PlanningJob.trip_id == trip_id, PlanningJob.status == "succeeded", PlanningJob.business_result == "need_facts",
+    ).order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1))
+    result = {"state": "none", "resolved": 0, "open_blocking": 0, "job_id": job.job_id if job else None}
+    if job is None:
+        return result
+    gaps = list(session.scalars(select(FactGap).where(FactGap.trip_id == trip_id, FactGap.job_ref == str(job.job_id))))
+    blocking = [gap for gap in gaps if gap.requirement == "blocking" and gap.status != "not_applicable"]
+    result["resolved"] = sum(gap.status == "resolved" for gap in gaps)
+    result["open_blocking"] = sum(gap.status == "open" for gap in blocking)
+    if blocking and not result["open_blocking"]:
+        result["state"] = "ready"
+    elif result["resolved"]:
+        result["state"] = "partial"
+    return result
