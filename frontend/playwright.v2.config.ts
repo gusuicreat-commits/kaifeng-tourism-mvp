@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test'
 import { browserLaunchOptions } from './playwright.runtime'
+const frontendPort = Number(process.env.BL_TEST_FRONTEND_PORT || 5178)
+const frontendURL = `http://127.0.0.1:${frontendPort}`
 
 export default defineConfig({
   testDir: './tests/v2',
@@ -11,7 +13,7 @@ export default defineConfig({
   reporter: [['list']],
   outputDir: './test-results/v2-runs',
   use: {
-    baseURL: 'http://127.0.0.1:5178',
+    baseURL: frontendURL,
     headless: true,
     launchOptions: browserLaunchOptions,
     trace: 'retain-on-failure',
@@ -23,15 +25,15 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: '../.venv/bin/python tests/v2/run_server.py',
+      command: 'BL_TEST_SCRIPTED_MODEL=1 ../.venv/bin/python tests/v2/run_server.py',
       url: 'http://127.0.0.1:8127/api/v2/health',
       reuseExistingServer: false,
       timeout: 90000,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 15000 },
     },
     {
-      command: 'BACKEND_V2_PORT=8127 npm run dev:v2',
-      url: 'http://127.0.0.1:5178',
+      command: `BACKEND_V2_PORT=8127 npm run dev:v2 -- --port ${frontendPort}`,
+      url: frontendURL,
       reuseExistingServer: false,
       timeout: 30000,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 10000 },

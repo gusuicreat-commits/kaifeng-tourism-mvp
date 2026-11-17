@@ -120,12 +120,13 @@ def confirmation_buttons(trip_id, latest, proposals):
 
 def message_response(session, conversation, message, turn_id, latest, proposals, outcome, applied, rejected):
     answer = answer_for(session, outcome, rejected)
+    visible_answer = answer["text"] if answer else None
     lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
                           final=outcome.stop_reason == "final", intents=outcome.result.intents)
     display = "\n\n".join(part for part in ((answer or {}).get("text", ""), "\n".join(row["text"] for row in lines)) if part)
     return jsonable_encoder({"conversation_id": conversation.conversation_id, "message_id": message.message_id,
         "trip_id": conversation.trip_id, "stage": latest["stage"], "answer": answer,
-        "outcome_lines": lines, "display_text": display,
+        "visible_answer": visible_answer, "outcome_lines": lines, "display_text": display,
         "applied": applied, "rejected": rejected, "proposals": proposals, "questions": latest["questions"],
         "job": latest["job"], "candidate": latest["candidate"],
         "itinerary_version_id": latest["versions"].get("itinerary_version_id"),
@@ -192,7 +193,9 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     conversation, existing = load_event(session, owner, body)
     if existing:
         turn = session.scalar(select(AgentTurn).where(AgentTurn.message_id == existing.message_id))
-        return deepcopy(turn.applied["response"])
+        response = deepcopy(turn.applied["response"])
+        response.setdefault("visible_answer", visible_answer_text(response))
+        return response
     conversation, message, trip = attach_conversation(session, owner, body, conversation)
     state = read_state(session, conversation.trip_id, owner)
     names = allowed_tools(state["stage"])
@@ -227,13 +230,28 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     return response
 
 
+def visible_answer_text(response):
+    return response.get("visible_answer", (response.get("answer") or {}).get("text"))
+
+
+def history_message(message, applied):
+    result = {key: getattr(message, key) for key in ("message_id", "role", "channel", "content", "turn_id", "created_at")}
+    if message.role == "assistant":
+        response = (applied or {}).get("response", {})
+        result["visible_answer"] = visible_answer_text(response)
+        if "outcome_lines" in response:
+            result["outcome_lines"] = response["outcome_lines"]
+    return result
+
+
 def conversation_view(session, identity, owner):
     conversation = get_conversation(session, identity, owner)
-    messages = list(session.scalars(select(Message).where(Message.conversation_id == identity)
-                                    .order_by(Message.created_at, Message.message_id)))
+    messages = session.execute(select(Message, AgentTurn.applied)
+        .outerjoin(AgentTurn, Message.turn_id == AgentTurn.turn_id)
+        .where(Message.conversation_id == identity).order_by(Message.created_at, Message.message_id)).all()
     run = session.scalar(select(WorkflowRun).where(WorkflowRun.conversation_id == identity))
     state = read_state(session, conversation.trip_id, owner)
     return jsonable_encoder({"conversation_id": identity, "trip_id": conversation.trip_id,
-        "messages": [{key: getattr(row, key) for key in ("message_id", "role", "channel", "content", "turn_id", "created_at")} for row in messages],
+        "messages": [history_message(message, applied) for message, applied in messages],
         "run": {"run_id": run.run_id, "stage": state["stage"], "versions": state["versions"],
                 "waiting_for": waiting_refs(state, open_proposals(session, conversation.trip_id))} if run else None})

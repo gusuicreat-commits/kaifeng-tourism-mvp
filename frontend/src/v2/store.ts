@@ -2,10 +2,16 @@ import { reactive } from 'vue'
 import { ApiError, createClient } from './client'
 import type {
   BasketItem,
+  AssistantInput,
+  AssistantResponse,
+  ChatMessage,
   Candidate,
   Itinerary,
   Job,
   Json,
+  OutcomeLine,
+  PageContext,
+  Question,
   Requirements,
   Snapshot,
   Trip,
@@ -53,16 +59,33 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     busy: false,
     error: '',
     notice: '',
+    conversationId: persistence.get('bl-v2-conversation'),
+    messages: [] as ChatMessage[],
+    assistantResponse: null as AssistantResponse | null,
+    questions: [] as Question[],
+    answerRejections: [] as Json[],
+    dismissedProposals: [] as string[],
+    assistantSending: false,
+    assistantError: '',
+    assistantRetry: null as AssistantInput | null,
+    assistantDraft: '',
+    pageContext: { route: '/assistant' } as PageContext,
   })
   persistence.set('bl-v2-owner', state.owner)
   let tripId = persistence.get('bl-v2-trip')
   let loading: Promise<void> | null = null
+  let conversationLoading: Promise<void> | null = null
   const request = createClient({
     owner: () => state.owner,
     fetcher,
     onConflict: async (error) => {
       await refresh()
-      state.notice = '内容已在别处更新，已刷新'
+      state.notice =
+        error.code === 'proposal_stale'
+          ? '内容已变化，请重新让小汴梁核对'
+          : error.code === 'premise_not_satisfied'
+            ? ''
+            : '内容已在别处更新，已刷新'
       if (error.data.kind === 'version_conflict') state.error = '版本已变化，请重新预览'
     },
   })
@@ -74,6 +97,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     ])
     state.trip = trip
     state.requirements = requirements
+    state.questions = (requirements.open_questions || []).filter(
+      (question) => question.status === 'open',
+    )
     state.snapshot = trip.current_interest_snapshot
       ? await request<Snapshot>(
           `/trips/${tripId}/interests/snapshots/${trip.current_interest_snapshot.snapshot_id}`,
@@ -100,6 +126,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
           if (!(error instanceof ApiError && error.code === 'trip_not_found')) throw error
           tripId = null
           persistence.remove('bl-v2-trip')
+          clearConversation()
         }
       }
       const trip = await request<Trip>('/trips', 'POST', {})
@@ -234,6 +261,144 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     })
     await refresh()
   }
+  function clearConversation() {
+    state.conversationId = null
+    persistence.remove('bl-v2-conversation')
+    state.messages = []
+    state.assistantResponse = null
+    state.questions = []
+    state.answerRejections = []
+    state.dismissedProposals = []
+    state.assistantError = ''
+    state.assistantRetry = null
+    state.assistantDraft = ''
+  }
+  async function loadConversation() {
+    if (!state.conversationId || state.messages.length) return
+    if (conversationLoading) return conversationLoading
+    conversationLoading = (async () => {
+      try {
+        const result = await request<{
+          messages: {
+            message_id: string
+            role: 'user' | 'assistant'
+            content: string
+            visible_answer?: string | null
+            outcome_lines?: OutcomeLine[]
+          }[]
+        }>(`/assistant/conversations/${state.conversationId}`)
+        state.messages = result.messages.map((message) => ({
+          id: message.message_id,
+          role: message.role,
+          text: message.content,
+          visible_answer: message.visible_answer,
+          outcome_lines: message.outcome_lines,
+        }))
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'conversation_not_found')
+          clearConversation()
+        else throw error
+      }
+    })()
+    try {
+      await conversationLoading
+    } finally {
+      conversationLoading = null
+    }
+  }
+  async function sendAssistant(input: AssistantInput) {
+    if (state.busy || state.assistantSending || !input.text.trim()) return
+    state.assistantSending = state.busy = true
+    state.assistantError = ''
+    state.assistantRetry = null
+    state.answerRejections = []
+    state.notice = ''
+    state.error = ''
+    try {
+      await ensureTrip()
+      await loadConversation()
+      const eventId = crypto.randomUUID()
+      state.messages.push({ id: eventId, role: 'user', text: input.text })
+      state.assistantDraft = ''
+      const response = await request<AssistantResponse>('/assistant/messages', 'POST', {
+        ...input,
+        event_id: eventId,
+        trip_id: state.trip!.trip_id,
+        ...(state.conversationId ? { conversation_id: state.conversationId } : {}),
+      })
+      state.conversationId = response.conversation_id
+      persistence.set('bl-v2-conversation', response.conversation_id)
+      state.assistantResponse = response
+      state.messages.push({
+        id: response.message_id,
+        role: 'assistant',
+        text: response.display_text,
+        visible_answer: response.visible_answer,
+        outcome_lines: response.outcome_lines,
+        ...(response.stop_reason !== 'final' ? { retry: input } : {}),
+        unavailable: response.stop_reason === 'model_error',
+      })
+      try {
+        await refresh()
+      } catch {
+        state.error = '回答已收到，旅行内容刷新失败，请重新打开对话'
+      }
+      return response
+    } catch (error) {
+      state.assistantError =
+        error instanceof ApiError && (error.status === 503 || error.code === 'model_error')
+          ? '小汴梁暂时不可用，可以先用页面操作'
+          : error instanceof Error
+            ? error.message
+            : '消息未能发送，请重试'
+      state.assistantRetry = input
+    } finally {
+      state.assistantSending = state.busy = false
+    }
+  }
+  async function acceptProposal(id: string) {
+    await ensureTrip()
+    const result = await request<{ accepted_proposal_ids: string[] }>(
+      `/trips/${tripId}/proposals/${id}/confirm`,
+      'POST',
+      {
+        idempotency_key: crypto.randomUUID(),
+        expected_basket_revision: state.trip!.basket_revision,
+        expected_interest_snapshot_id: state.trip!.current_interest_snapshot?.snapshot_id || null,
+        expected_requirement_revision: state.requirements!.revision,
+      },
+    )
+    if (state.assistantResponse) {
+      for (const proposal of state.assistantResponse.proposals) {
+        if (result.accepted_proposal_ids.includes(proposal.proposal_id))
+          proposal.status = 'accepted'
+      }
+    }
+    await refresh()
+    state.notice = '提议已接受，旅行内容已更新'
+  }
+  async function answerQuestion(id: string, answers: Json[]) {
+    state.answerRejections = []
+    let result: Requirements & { applied: Json[]; rejected: Json[] }
+    try {
+      result = await request<typeof result>(`/questions/${id}/answers`, 'POST', {
+        expected_revision: state.requirements!.revision,
+        answers,
+      })
+    } catch (error) {
+      if (error instanceof ApiError) state.answerRejections = error.data.rejected || []
+      throw error
+    }
+    state.answerRejections = result.rejected
+    await refresh()
+    state.notice = result.rejected.length ? '部分条件已保存，请检查未采用原因' : '出行条件已保存'
+    return result
+  }
+  async function transcribe(audio: Blob) {
+    const body = new FormData()
+    body.append('file', audio, 'recording.wav')
+    return request<{ text: string }>('/speech/transcriptions', 'POST', body)
+  }
   function resetIdentity() {
     if (state.busy || loading) return
     state.owner = `dev-${crypto.randomUUID()}`
@@ -246,6 +411,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     state.job = null
     state.candidate = null
     state.itinerary = null
+    clearConversation()
+    state.pageContext = { route: '/assistant' }
     state.error = ''
     state.notice = '已切换临时身份'
   }
@@ -267,6 +434,11 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     lifecycle,
     recordProgress,
     resetIdentity,
+    loadConversation,
+    sendAssistant,
+    acceptProposal,
+    answerQuestion,
+    transcribe,
   }
 }
 export const travel = createTravelStore()

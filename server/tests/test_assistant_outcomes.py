@@ -12,6 +12,7 @@ from bianliang.assistant.contract import parse_result
 from bianliang.content.models import CatalogItem
 from bianliang.requirements import service as requirements
 from bianliang.requirements.fields import FIELD_REGISTRY
+from bianliang.workflow import service as workflow
 from bianliang.workflow.models import ChangeProposal, Message
 from bianliang.workflow.outcomes import FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, proposal_text
 from bianliang.workspace.models import Trip
@@ -20,6 +21,7 @@ from tests.itinerary_helpers import confirm, s6_candidate
 from tests.s3_helpers import BUDGET
 from tests.test_assistant_workflow import trip_with_interests
 from tests.test_requirements import VALUES
+from tests.test_workspace import OWNER
 
 
 def test_templates_cover_every_registered_field_and_persisted_proposal_kind():
@@ -67,6 +69,7 @@ def test_interest_proposals_use_real_outcomes_and_hide_model_claim(client, db_se
         "interest_changes": [interest(action, item, "调整", priority=priority)]}, text="调整", trip=trip.trip_id)
     assert response["proposals"][0]["kind"] == kind
     assert response["answer"] is None and claim not in response["display_text"]
+    assert response["visible_answer"] is None
     assert "需要你点击接受" in response["display_text"]
     assert [row["kind"] for row in response["outcome_lines"]] == ["proposal"]
     assert response["display_text"] == "\n".join(row["text"] for row in response["outcome_lines"])
@@ -105,7 +108,38 @@ def test_basis_none_and_intent_control_text_visibility(client, kind, clarificati
     assert not response["rejected"]
     assert ("请说明你的想法。" in response["display_text"]) == shown
     assert bool(response["answer"]) == shown
+    assert response["visible_answer"] == ("请说明你的想法。" if shown else None)
     assert any(row["kind"] == "confirmation_required" for row in response["outcome_lines"]) == (kind == "feedback")
+    history = client.get(f"/api/v2/assistant/conversations/{response['conversation_id']}", headers=OWNER)
+    assert history.status_code == 200
+    assistant = history.json()["messages"][-1]
+    assert assistant["visible_answer"] == response["visible_answer"]
+    assert assistant["outcome_lines"] == response["outcome_lines"]
+    assert assistant["content"] == response["display_text"]
+
+
+@pytest.mark.parametrize("shown", [True, False])
+def test_existing_turn_history_and_replay_use_saved_filtered_answer(client, monkeypatch, shown):
+    message_response = workflow.message_response
+
+    def legacy_response(*args):
+        response = message_response(*args)
+        response.pop("visible_answer")
+        return response
+
+    monkeypatch.setattr(workflow, "message_response", legacy_response)
+    intents = [{"kind": "requirement_update"}] + ([{"kind": "question"}] if shown else [])
+    response, _ = send(client, {"intents": intents, "answer": {"text": "请继续提问。", "basis": "none"},
+        "requirement_changes": [req("party", {"size": 2}, "两位")]}, text="两位", event="legacy-event")
+    expected = "请继续提问。" if shown else None
+    replay, model = send(client, {}, event="legacy-event", conversation=response["conversation_id"])
+    assert not model.calls
+    assert replay == {**response, "visible_answer": expected}
+    history = client.get(f"/api/v2/assistant/conversations/{response['conversation_id']}", headers=OWNER).json()
+    assistant = history["messages"][-1]
+    assert assistant["visible_answer"] == expected
+    assert assistant["outcome_lines"] == response["outcome_lines"]
+    assert assistant["content"] == response["display_text"]
 
 
 @pytest.mark.parametrize("route_state", ["candidate", "invalidated", "formal"])
@@ -132,6 +166,7 @@ def test_confirmation_notice_uses_current_route_state(client, db_session, s6_can
 def test_tools_basis_requires_nonempty_valid_evidence(client, answer):
     response, _ = send(client, {"intents": [{"kind": "question"}], "answer": answer})
     assert response["answer"] is None
+    assert response["visible_answer"] is None
     assert response["rejected"] == [{"kind": "answer", "reason": "invalid_evidence"}]
     assert "查询依据不足" in response["display_text"] and "invalid_evidence" not in response["display_text"]
 
@@ -154,9 +189,15 @@ def test_query_plus_change_displays_facts_and_receipts_and_persists_display(clie
          "requirement_changes": [req("party", {"size": 3}, "三位")],
          "interest_changes": [interest(quote="加进去")]}])
     assert response["display_text"] == "查询资料尚未核验。\n\n" + "\n".join(row["text"] for row in response["outcome_lines"])
+    assert response["visible_answer"] == "查询资料尚未核验。"
     assert "人数：3 人" in response["display_text"] and "需要你点击接受" in response["display_text"]
     saved = db_session.scalar(select(Message).where(Message.turn_id == UUID(response["turn_id"]), Message.role == "assistant"))
     assert saved.content == response["display_text"]
+    history = client.get(f"/api/v2/assistant/conversations/{response['conversation_id']}", headers=OWNER).json()
+    assistant = history["messages"][-1]
+    assert assistant["visible_answer"] == response["visible_answer"]
+    assert assistant["outcome_lines"] == response["outcome_lines"]
+    assert assistant["content"] == response["display_text"]
 
 
 def test_invalid_requirement_reports_chinese_reason(client):

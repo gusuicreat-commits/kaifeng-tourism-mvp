@@ -56,6 +56,7 @@ export const FIELD_LABELS: Record<string, string> = {
   crowd_preferences: '人群偏好',
   visit_durations: '停留时长',
   entry_authorizations: '必要进入授权',
+  session_preferences: '场次偏好',
   opening_rules: '开放时间',
   sessions: '场次',
   show_sessions: '场次',

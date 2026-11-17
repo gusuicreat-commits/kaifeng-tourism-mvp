@@ -175,9 +175,11 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   await page.getByRole('link', { name: '地图', exact: true }).click()
   await expect(page.getByRole('heading', { name: '地图将在后续版本接入' })).toBeVisible()
   await screenshot(page, info, 'map')
-  await page.getByRole('link', { name: '对话功能升级中', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '对话功能升级中' })).toBeVisible()
+  const mobile = page.viewportSize()!.width <= 768
+  await page.locator(mobile ? '.v2-mobile-chat-entry' : '.xiaobianliang-launcher').click()
+  await expect(page.getByRole('heading', { name: '小汴梁', exact: true })).toBeVisible()
   await screenshot(page, info, 'assistant')
+  await page.getByRole('button', { name: mobile ? '返回页面' : '关闭对话' }).click()
   await page.getByRole('link', { name: '我的', exact: true }).click()
   await screenshot(page, info, 'me')
   const owner = await page.locator('.v2-owner').textContent()

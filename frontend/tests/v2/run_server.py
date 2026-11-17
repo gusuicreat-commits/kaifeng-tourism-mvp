@@ -1,4 +1,6 @@
-"""Disposable PostgreSQL and offline server processes for F1 browser acceptance."""
+"""Disposable PostgreSQL and offline server processes for v2 browser acceptance."""
+from datetime import datetime
+import json
 import os
 from pathlib import Path
 import secrets
@@ -6,6 +8,7 @@ import signal
 import subprocess
 import sys
 import threading
+from zoneinfo import ZoneInfo
 
 import psycopg
 from psycopg import sql
@@ -19,12 +22,61 @@ def offline_environment():
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     for key in ("AMAP_WEB_SERVICE_KEY", "QWEATHER_API_KEY", "FLYAI_API_KEY", "FLYAI_CLI_PATH"):
         env[key] = ""
+    for key in ("TOURISM_LLM_API_KEY", "TOURISM_LLM_BASE_URL", "TOURISM_LLM_MODEL", "DASHSCOPE_API_KEY"):
+        env[key] = ""
     env.update(QWEATHER_ENABLED="false", FLYAI_ENABLED="false")
     return env
 
 
 def reject_network(*args, **kwargs):
-    raise AssertionError("F1 browser acceptance cannot call external services")
+    raise AssertionError("v2 browser acceptance cannot call external services")
+
+
+class TextScriptedModel:
+    model_name = "f2-scripted"
+
+    async def complete(self, messages, tools, *, json_object=False):
+        from bianliang.assistant.client import ModelError, ModelReply, ToolCall
+        from bianliang.assistant.contract import AgentResult
+
+        context = json.loads(messages[1]["content"])
+        text = context["current_message"]
+        if text == "测试模型不可用":
+            raise ModelError("offline_test")
+        calls = [json.loads(message["content"]) for message in messages if message["role"] == "tool"]
+        if "开放时间" in text:
+            if not calls:
+                page = context.get("page_context") or {}
+                return ModelReply(tool_calls=[ToolCall("catalog_detail", {
+                    "item_id": page["item_id"], "date": page.get("date", "2026-10-27"),
+                })])
+            data = calls[0]["data"]
+            rules = data.get("opening", {}).get("items", [])
+            clock = lambda value: datetime.fromisoformat(value).astimezone(ZoneInfo("Asia/Shanghai")).strftime("%H:%M")
+            answer = "；".join(f"{clock(row['opens_at'])}—{clock(row['closes_at'])}" for row in rules if row.get("opens_at") and row.get("closes_at")) or "开放时间资料待补"
+            result = {"intents": [{"kind": "question"}], "answer": {
+                "text": f"{data['title']} 2026-10-27 开放时间：\n{answer}。资料适用性以页面核验状态为准。",
+                "evidence": [0],
+            }}
+        elif text == "两个人，坐公交":
+            result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
+                {"field": "party", "state": "value", "value": {"size": 2}, "quote": "两个人"},
+                {"field": "transport_modes", "state": "value", "value": ["transit"], "quote": "公交"},
+            ]}
+        elif text == "把候补改为想去":
+            backup = next(row for row in context["basket"] if row["priority"] == "backup")
+            result = {"intents": [{"kind": "interest_change"}], "interest_changes": [
+                {"action": "adopt_backup", "item_id": backup["item_id"], "priority": "want", "quote": text},
+            ]}
+        elif text == "预算三百元":
+            result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
+                {"field": "budget", "state": "value", "value": {"amount_minor": 30000, "currency": "CNY"}, "quote": text},
+            ]}
+        elif text == "可以":
+            result = {"intents": [{"kind": "feedback"}]}
+        else:
+            result = {"intents": [{"kind": "smalltalk"}], "answer": {"text": "可以继续用页面操作，或告诉我你的旅行想法。", "basis": "none"}}
+        return ModelReply(final=AgentResult.model_validate(result).model_dump(mode="json"))
 
 
 def child(role):
@@ -32,9 +84,14 @@ def child(role):
     import httpx
 
     httpx.HTTPTransport.handle_request = reject_network
+    httpx.AsyncHTTPTransport.handle_async_request = reject_network
     if role == "--api":
         import uvicorn
-        uvicorn.run("bianliang.main:app", host="127.0.0.1", port=8127, access_log=False)
+        from bianliang.main import app
+        if os.environ.get("BL_TEST_SCRIPTED_MODEL") == "1":
+            from bianliang.workflow.api import get_model_client
+            app.dependency_overrides[get_model_client] = TextScriptedModel
+        uvicorn.run(app, host="127.0.0.1", port=8127, access_log=False)
     else:
         from bianliang.jobs.worker import Worker
         worker = Worker(poll_seconds=0.2)

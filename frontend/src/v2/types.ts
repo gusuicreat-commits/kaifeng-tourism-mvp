@@ -53,6 +53,63 @@ export interface Requirements {
   fields: Record<string, FieldValue>
   missing_key_requirements: string[]
   needs_recheck: { field: string; reason: string }[]
+  open_questions?: Question[]
+}
+export interface PageContext {
+  route: string
+  item_id?: string
+  date?: string
+}
+export type OutcomeKind =
+  | 'saved'
+  | 'proposal'
+  | 'question'
+  | 'not_applied'
+  | 'confirmation_required'
+export interface OutcomeLine {
+  kind: OutcomeKind
+  text: string
+}
+export interface Question {
+  question_id: string
+  fields: string[]
+  card: Json
+  status: 'open' | 'answered' | 'superseded' | 'cancelled'
+}
+export interface Proposal {
+  proposal_id: string
+  trip_id: string
+  status: string
+  payload: Json
+  premise_status: string
+}
+export interface AssistantResponse {
+  conversation_id: string
+  message_id: string
+  display_text: string
+  visible_answer: string | null
+  outcome_lines: OutcomeLine[]
+  proposals: Proposal[]
+  questions: Question[]
+  confirmation_buttons: { kind: string; candidate_id?: string }[]
+  job: Job | null
+  candidate: Candidate | null
+  resume: { pending_question_ids: string[]; latest_job_status: string | null }
+  stop_reason: string
+}
+export interface AssistantInput {
+  text: string
+  channel: 'text' | 'voice'
+  page_context: PageContext
+}
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  visible_answer?: string | null
+  outcome_lines?: OutcomeLine[]
+  retry?: AssistantInput
+  unavailable?: boolean
 }
 export interface Gap extends Json {
   field: string
