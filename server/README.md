@@ -26,6 +26,22 @@ cd server
 
 测试自动创建随机后缀的 `bianliang_test_*` 临时 PostgreSQL 库，通过迁移建表，逐测试回滚，结束删除临时库。完整测试包括 `realdata`；只有本地旧库不存在时才跳过该项。测试不修改 `bianliang_dev`、旧 SQLite 或媒体文件。
 
+## 验收
+
+从仓库根目录执行：
+
+```sh
+cd server
+# 全部测试（含 acceptance），并显示最慢的 10 项
+../.venv/bin/python -m pytest -q -p no:cacheprovider --durations=10
+# 只跑故障、并发与场景清单校验
+../.venv/bin/python -m pytest -q -p no:cacheprovider tests/acceptance
+```
+
+草案 §10 的逐行对照位于 [tests/acceptance/scenarios.md](tests/acceptance/scenarios.md)，引用既有专项测试及新增验收测试。当前草案实际有 **54 行**（任务说明写作 52 行）；清单测试按原文、顺序和 pytest 实际收集到的函数逐项校验，不省略末尾的资料发布与继续生成场景。`partial` 的未覆盖范围和原因写在对应行。
+
+验收只连接本机 PostgreSQL 临时库，从空库执行 Alembic 迁移；子进程退出、连接释放后删除临时库。进程测试启动真实 uvicorn 与 worker，发送 SIGKILL 后检查恢复、租约接手和幂等回执。业务资料、交通与模型使用测试替身；外部故障使用 `httpx.MockTransport`，飞猪通过 CLI runner 替身传递上游故障。测试不调用真实模型或外部服务，模型理解质量另由 Claude 用真实模型留出验证。
+
 导入保留原始资料快照、历史修订、核验状态、未知值和缺失引用；跳过的资料也保留快照。普通营业文字和排期不展开成日期事实。媒体只保存能确定对应关系的索引，不检查文件是否存在；旧前端展示绑定优先于同地点的提供方 POI 绑定，其余未挂接绑定列入报告。门店名称取关联地点名称，缺少名称时仅用原始 ID 显示。旧示意路网标为 `is_simulated=true`、`is_demo=true`、`candidate/unverified`，模拟客流不导入。
 
 门店餐段在导入时将早餐、午餐、晚餐、夜宵分别规范为 `breakfast`、`lunch`、`dinner`、`late_night`；已有英文枚举保持原值。未知标签原样保存在 `meal_periods_raw`，导入报告的 `unmapped_meal_periods` 按原值统计出现次数，不推断对应餐次。条件授权仍只接受前三餐。已有导入库需先执行迁移 `0007_vendor_meal_periods`，再重新导入旧资料以更新餐段；迁移本身只新增列。
