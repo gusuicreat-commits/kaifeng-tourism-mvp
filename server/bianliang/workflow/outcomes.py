@@ -163,7 +163,8 @@ def stopped_text(session, outcome):
                 item = session.get(CatalogItem, identity if ":" in identity else "place:" + identity)
                 objects.append(item.title if item else identity)
         queries.append(TOOL_NAMES.get(row["name"], "未识别的查询工具") + ("（" + "、".join(objects) + "）" if objects else ""))
-    return f"这次没能查到结论（{STOP_REASONS[outcome.stop_reason]}），已查询：{'；'.join(queries) or '暂无查询记录'}。可以换个说法或指定日期再问。"
+    next_step = "模型服务暂时不可用，请稍后重试。" if outcome.stop_reason == "model_error" else "可以换个说法或指定日期再问。"
+    return f"这次没能查到结论（{STOP_REASONS[outcome.stop_reason]}），已查询：{'；'.join(queries) or '暂无查询记录'}。{next_step}"
 
 
 def outcome_lines(session, latest, applied, proposals, rejected, clarifications, *, final=True, intents=()):
