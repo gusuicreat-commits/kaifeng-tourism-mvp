@@ -1,0 +1,32 @@
+from datetime import date as Date, datetime
+from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+
+from bianliang.content import repo, schemas
+from bianliang.db import get_session
+
+router = APIRouter(prefix="/api/v2/catalog", tags=["catalog"])
+DatabaseSession = Annotated[Session, Depends(get_session)]
+
+
+@router.get("", response_model=schemas.CatalogPage)
+def catalog(
+    session: DatabaseSession,
+    type: schemas.ItemType | Literal[""] | None = None,
+    q: str | None = None,
+    limit: Annotated[int, Query(ge=1)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> dict:
+    return repo.list_catalog(session, type, q, limit, offset)
+
+
+@router.get("/{item_id}", response_model=schemas.CatalogDetail)
+def catalog_detail(session: DatabaseSession, item_id: str, date: Date | None = None) -> dict:
+    business_date = date or datetime.now(ZoneInfo("Asia/Shanghai")).date()
+    detail = repo.get_catalog_item(session, item_id, business_date)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="catalog_item_not_found")
+    return detail

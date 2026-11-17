@@ -1,0 +1,66 @@
+import pytest
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.exc import IntegrityError
+
+from bianliang.config import Settings
+from bianliang.db import Base
+from tests.conftest import run_command
+
+
+def test_migration_round_trip_from_empty_database(database_factory):
+    with database_factory() as url:
+        engine = create_engine(url)
+        try:
+            assert inspect(engine).get_table_names() == []
+            run_command(["-m", "alembic", "upgrade", "head"], url)
+            assert set(inspect(engine).get_table_names()) == set(Base.metadata.tables) | {"alembic_version"}
+            run_command(["-m", "alembic", "check"], url)
+            run_command(["-m", "alembic", "downgrade", "base"], url)
+            assert inspect(engine).get_table_names() == ["alembic_version"]
+            run_command(["-m", "alembic", "upgrade", "head"], url)
+            run_command(["-m", "alembic", "upgrade", "head"], url)
+            with engine.connect() as conn:
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0001_content"
+        finally:
+            engine.dispose()
+
+
+def test_database_constraints_defaults_and_foreign_key_indexes(db_session, imported_data):
+    db_session.execute(text("""INSERT INTO place_highlights
+        (highlight_id, place_id, name, planning_status, validation_status, rights_status, business_status)
+        VALUES ('empty_media', 'p1', 'No media', 'reference', 'unverified', 'internal_only', 'active')"""))
+    assert db_session.scalar(text("SELECT media FROM place_highlights WHERE highlight_id='empty_media'")) == []
+    db_session.execute(text("""INSERT INTO price_rules
+        (price_rule_id, object_type, object_id, planning_status, validation_status, rights_status, business_status)
+        VALUES ('price', 'place', 'p1', 'reference', 'unverified', 'internal_only', 'active')"""))
+    price = db_session.execute(text("SELECT amount_minor, currency, publish_status, revision, unresolved_refs, is_demo FROM price_rules")).one()
+    assert tuple(price) == (None, "CNY", "published", 1, {}, False)
+    for statement in (
+        "INSERT INTO catalog_items (item_id,item_type,title) VALUES ('bad','place','missing target')",
+        "INSERT INTO catalog_items (item_id,item_type,title,place_id,food_id) VALUES ('bad','place','two targets','p1','f1')",
+        "INSERT INTO catalog_items (item_id,item_type,title,place_id) VALUES ('bad','food','wrong target','p1')",
+        "UPDATE catalog_items SET publish_status='invalid' WHERE item_id='place:p1'",
+        "UPDATE vendors SET spiciness='unknown' WHERE vendor_id='v1'",
+        "UPDATE places SET publish_status='invalid' WHERE place_id='p1'",
+        "INSERT INTO fact_evidence (object_type,object_id,source_id,field) VALUES ('place','p1','src',NULL)",
+        "INSERT INTO fact_evidence (object_type,object_id,source_id,field) VALUES ('place','p1','src','')",
+        "INSERT INTO content_revisions (object_type,object_id,revision,snapshot,origin) VALUES ('place','p1',2,'{}','legacy_import')",
+        "UPDATE content_revisions SET origin='invalid'",
+        "UPDATE place_highlights SET media=NULL WHERE highlight_id='hi'",
+    ):
+        with pytest.raises(IntegrityError), db_session.begin_nested():
+            db_session.execute(text(statement))
+    inspector = inspect(db_session.connection())
+    for table in Base.metadata.tables.values():
+        indexed = [index["column_names"] for index in inspector.get_indexes(table.name)]
+        for foreign_key in inspector.get_foreign_keys(table.name):
+            columns = foreign_key["constrained_columns"]
+            assert any(names[:len(columns)] == columns for names in indexed), (table.name, columns)
+
+
+def test_settings_reads_only_environment_and_fixes_timezone(monkeypatch):
+    monkeypatch.delenv("BL_DATABASE_URL", raising=False)
+    assert Settings().database_url == "postgresql+psycopg://bianliang@127.0.0.1:5433/bianliang_dev"
+    monkeypatch.setenv("BL_DATABASE_URL", "postgresql+psycopg://bianliang@127.0.0.1:5433/custom")
+    assert Settings().database_url.endswith("/custom")
+    assert Settings().timezone == "Asia/Shanghai"
