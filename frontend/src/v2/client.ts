@@ -63,6 +63,16 @@ export const ERROR_MESSAGES: Record<string, string> = {
   identity_changed: '身份已更换，请查看当前旅行',
   transport_error: '无法连接服务，请稍后重试',
   invalid_response: '服务返回异常，请稍后重试',
+  proposal_stale: '内容已变化，请重新让小汴梁核对',
+  premise_not_satisfied: '提议的前提尚未成立或资料不足，请让小汴梁重新核对',
+  proposal_not_open: '这项提议已处理，请让小汴梁重新核对',
+  question_not_open: '这道问题已更新，请按当前卡片继续',
+  model_error: '小汴梁暂时不可用，可以先用页面操作',
+  http_503: '小汴梁暂时不可用，可以先用页面操作',
+  speech_not_configured: '语音识别未配置',
+  speech_failed: '语音识别暂时不可用，请输入文字',
+  conversation_not_found: '没有找到这段对话，请重新发送',
+  conversation_trip_mismatch: '这段对话不属于当前旅行，请重新打开对话',
 }
 export function errorMessage(code: string): string {
   return ERROR_MESSAGES[code] ?? `操作未完成（代码 ${code}）`
@@ -89,14 +99,17 @@ export function createClient(options: ClientOptions) {
   ): Promise<T> {
     let response: Response
     const owner = options.owner()
+    const multipart = typeof FormData !== 'undefined' && body instanceof FormData
     try {
       response = await (options.fetcher ?? fetch)(`/api/v2${path}`, {
         method,
         headers: {
           'X-BL-Owner': owner,
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          ...(body === undefined || multipart ? {} : { 'Content-Type': 'application/json' }),
         },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        ...(body === undefined
+          ? {}
+          : { body: multipart ? (body as FormData) : JSON.stringify(body) }),
       })
     } catch {
       throw new ApiError(0, 'transport_error')

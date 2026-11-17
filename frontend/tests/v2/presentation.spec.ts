@@ -22,8 +22,10 @@ test('mobile home fills the content width and the assistant remains reachable wi
     await expect(launcher).toBeHidden()
   } else await expect(launcher).toBeVisible()
   await page.getByRole('link', { name: '地图', exact: true }).click()
-  await page.getByRole('link', { name: '对话功能升级中', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '对话功能升级中', exact: true })).toBeVisible()
+  await page.locator(mobile ? '.v2-mobile-chat-entry' : '.xiaobianliang-launcher').click()
+  await expect(page.getByRole('heading', { name: '小汴梁', exact: true })).toBeVisible()
+  if (mobile) await expect(page).toHaveURL(/\/assistant$/)
+  else await expect(page.getByRole('dialog', { name: '小汴梁对话面板' })).toBeVisible()
 })
 
 test('HTTPS covers load as images and missing or failed media show a type placeholder', async ({ page }) => {

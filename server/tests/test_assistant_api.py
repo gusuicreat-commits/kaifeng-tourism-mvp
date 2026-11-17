@@ -72,6 +72,7 @@ def test_nonfinal_preserves_workspace_and_returns_queries(client, db_session, pl
     before = trip.basket_revision, trip.requirement_revision, trip.current_interest_snapshot_id
     result, _ = send(client, trip=trip.trip_id, script=[ModelReply(tool_calls=[ToolCall("catalog_search", {"q": "park"})]), ModelError("offline"), ModelError("offline")])
     assert result["stop_reason"] == "model_error" and result["answer"]["queries"][0]["data"]["items"]
+    assert result["visible_answer"] == result["answer"]["text"]
     assert result["applied"] == [] and before == (trip.basket_revision, trip.requirement_revision, trip.current_interest_snapshot_id)
 
 

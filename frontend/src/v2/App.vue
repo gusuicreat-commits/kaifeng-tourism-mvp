@@ -1,9 +1,37 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Compass, Map, CalendarDays, MapPinned, UserRound, ShoppingBasket } from 'lucide-vue-next'
+import {
+  Compass,
+  Map,
+  CalendarDays,
+  MapPinned,
+  UserRound,
+  ShoppingBasket,
+  MessageCircle,
+} from 'lucide-vue-next'
+import AssistantChat from './components/AssistantChat.vue'
 import { travel } from './store'
 const route = useRoute()
+const assistantOpen = ref(false),
+  launcher = ref<HTMLButtonElement | null>(null)
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.path !== '/assistant')
+      travel.state.pageContext = {
+        route: route.path,
+        ...(route.params.item_id ? { item_id: String(route.params.item_id) } : {}),
+        ...(route.query.date ? { date: String(route.query.date) } : {}),
+      }
+    else assistantOpen.value = false
+  },
+  { immediate: true },
+)
+function closeAssistant() {
+  assistantOpen.value = false
+  void nextTick(() => launcher.value?.focus())
+}
 const count = computed(() =>
   travel.state.trip
     ? Object.values(travel.state.trip.basket).reduce(
@@ -20,7 +48,7 @@ function reconnect() {
 }
 </script>
 <template>
-  <div class="app-shell v2-shell">
+  <div class="app-shell v2-shell" :class="{ 'v2-assistant-route': route.path === '/assistant' }">
     <header class="site-header">
       <div class="header-inner">
         <RouterLink to="/" class="brand" aria-label="汴梁游记首页"
@@ -28,6 +56,9 @@ function reconnect() {
           ><strong>汴梁游记<span>BIAN LIANG JOURNAL</span></strong></RouterLink
         >
         <div class="header-actions">
+          <RouterLink to="/assistant" class="v2-mobile-chat-entry" aria-label="问小汴梁"
+            ><MessageCircle :size="21"
+          /></RouterLink>
           <nav aria-label="主导航">
             <RouterLink
               to="/"
@@ -58,8 +89,24 @@ function reconnect() {
       </p>
     </div>
     <main><RouterView :key="route.path" /></main>
-    <RouterLink to="/assistant" class="xiaobianliang-launcher"
-      ><span class="xiaobianliang-seal" aria-hidden="true">汴</span>对话功能升级中</RouterLink
+    <button
+      v-if="route.path !== '/assistant' && !assistantOpen"
+      ref="launcher"
+      class="xiaobianliang-launcher"
+      aria-controls="v2-assistant-panel"
+      :aria-expanded="assistantOpen"
+      @click="assistantOpen = true"
     >
+      <span class="xiaobianliang-seal" aria-hidden="true">汴</span>问小汴梁
+    </button>
+    <aside
+      v-if="assistantOpen"
+      id="v2-assistant-panel"
+      class="v2-assistant-panel"
+      role="dialog"
+      aria-label="小汴梁对话面板"
+    >
+      <AssistantChat @close="closeAssistant" />
+    </aside>
   </div>
 </template>

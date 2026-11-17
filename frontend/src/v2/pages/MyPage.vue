@@ -21,7 +21,7 @@ import { travel } from '../store'
         v-if="travel.state.trip?.latest_job"
         :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
         >恢复上次任务 →</RouterLink
-      ><RouterLink to="/assistant">对话功能升级中 →</RouterLink>
+      ><RouterLink to="/assistant">问小汴梁 →</RouterLink>
     </section>
   </div>
 </template>

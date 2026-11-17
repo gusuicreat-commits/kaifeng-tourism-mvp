@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Cover from '../components/Cover.vue'
 import { travel } from '../store'
 import { dateTime, localDate, timeOf, TYPE_LABELS } from '../utils'
 import type { Json, Priority } from '../types'
 const route = useRoute(),
+  router = useRouter(),
   detail = ref<Json | null>(null),
   error = ref(''),
   busy = ref(false)
@@ -38,6 +39,12 @@ async function load() {
   }
 }
 watch(date, () => {
+  travel.state.pageContext = {
+    route: route.path,
+    item_id: String(route.params.item_id),
+    date: date.value,
+  }
+  void router.replace({ query: { ...route.query, date: date.value } })
   if (initialized) void load()
 })
 async function initialize() {
@@ -45,6 +52,12 @@ async function initialize() {
   if (!route.query.date)
     date.value = travel.state.requirements?.fields.dates?.value?.start_date || localDate()
   initialized = true
+  travel.state.pageContext = {
+    route: route.path,
+    item_id: String(route.params.item_id),
+    date: date.value,
+  }
+  await router.replace({ query: { ...route.query, date: date.value } })
   await load()
 }
 void initialize().catch((e) => {

@@ -396,9 +396,104 @@ test('assistant seal is decorative and the map keeps a non-floating mobile entry
   })
   await router.push('/guide')
   const html = await renderToString(createSSRApp(component).use(router))
-  expect(html).toContain('<span class="xiaobianliang-seal" aria-hidden="true">汴</span>对话功能升级中')
+  expect(html).toContain('aria-label="问小汴梁"')
+  expect(html).toContain('<span class="xiaobianliang-seal" aria-hidden="true">汴</span>问小汴梁')
   const map = await render('Placeholder', '/guide')
   expect(map).toContain('class="text-link v2-mobile-assistant-entry"')
-  expect(map).toContain('>对话功能升级中</a>')
-  expect(await render('Placeholder', '/assistant')).not.toContain('v2-mobile-assistant-entry')
+  expect(map).toContain('>问小汴梁</a>')
+  expect(await render('Assistant', '/assistant')).toContain('aria-label="小汴梁对话"')
+})
+
+test('assistant renders only the visible answer and each receipt once with current questions and preview links', async () => {
+  const previous = {
+    messages: travel.state.messages,
+    assistantResponse: travel.state.assistantResponse,
+    questions: travel.state.questions,
+    answerRejections: travel.state.answerRejections,
+  }
+  try {
+    travel.state.messages = [
+      {
+        id: 'message',
+        role: 'assistant',
+        text: '保留原文\n第二行\n\n实际已保存\n实际待确认\n实际未采用\n请到方案页确认',
+        visible_answer: '保留原文\n第二行',
+        outcome_lines: [
+          { kind: 'saved', text: '实际已保存' },
+          { kind: 'proposal', text: '实际待确认' },
+          { kind: 'not_applied', text: '实际未采用' },
+          { kind: 'confirmation_required', text: '请到方案页确认' },
+        ],
+        retry: { text: '原问题', channel: 'text', page_context: { route: '/' } },
+      },
+    ]
+    travel.state.assistantResponse = {
+      proposals: [],
+      confirmation_buttons: [{ kind: 'candidate', candidate_id: 'preview' }],
+      candidate: null,
+      job: null,
+    }
+    travel.state.questions = [
+      {
+        question_id: 'budget-question',
+        fields: ['budget'],
+        status: 'open',
+        card: {
+          title: '预算口径待确认',
+          prefill: { amount_minor: 30000, currency: 'CNY' },
+          missing_parts: ['per', 'period', 'mode'],
+        },
+      },
+    ]
+    travel.state.answerRejections = [{ field: 'party', reason: 'invalid_value' }]
+    const html = await render('Assistant', '/assistant')
+    expect(html).toContain('保留原文\n第二行')
+    expect(html).toContain('v2-outcome-saved')
+    expect(html).toContain('v2-outcome-proposal')
+    expect(html).toContain('v2-outcome-not-applied')
+    expect(html).toContain('v2-outcome-hint')
+    for (const text of ['保留原文\n第二行', '实际已保存', '实际待确认', '实际未采用', '请到方案页确认'])
+      expect(html.split(text)).toHaveLength(2)
+    expect(html).toMatch(/>\s*重试\s*<\/button>/)
+    expect(html).toContain('href="/trip/candidates/preview"')
+    expect(html).not.toMatch(/<button[^>]*>\s*确认这个方案\s*<\/button>/)
+    expect(html).toContain('预算口径待确认')
+    expect(html).toContain('value="300"')
+    expect(html).toContain('人数口径')
+    expect(html).toContain('日期口径')
+    expect(html).toContain('金额口径')
+    expect(html).toContain('人数：填写内容不符合要求')
+    expect(html).toContain('浏览器不支持录音，请输入文字')
+  } finally {
+    Object.assign(travel.state, previous)
+  }
+})
+
+test('assistant hides absent answer bodies and falls back only when outcomes are missing', async () => {
+  const messages = travel.state.messages
+  const assistantResponse = travel.state.assistantResponse
+  try {
+    travel.state.assistantResponse = null
+    for (const visible_answer of [null, '', undefined]) {
+      travel.state.messages = [{
+        id: 'message', role: 'assistant', text: '兼容文本\n人数：2 人', visible_answer,
+        outcome_lines: [{ kind: 'saved', text: '人数：2 人' }],
+      }]
+      const html = await render('Assistant', '/assistant')
+      expect(html).not.toContain('data-testid="assistant-text"')
+      expect(html).not.toContain('兼容文本')
+      expect(html.split('人数：2 人')).toHaveLength(2)
+    }
+    travel.state.messages = [{
+      id: 'message', role: 'assistant', text: '空卡片不回退', visible_answer: null, outcome_lines: [],
+    }]
+    const empty = await render('Assistant', '/assistant')
+    expect(empty).not.toContain('data-testid="assistant-text"')
+    expect(empty).not.toContain('空卡片不回退')
+    travel.state.messages = [{ id: 'legacy', role: 'assistant', text: '旧版文本\n原样保留' }]
+    expect(await render('Assistant', '/assistant')).toContain('旧版文本\n原样保留')
+  } finally {
+    travel.state.messages = messages
+    travel.state.assistantResponse = assistantResponse
+  }
 })

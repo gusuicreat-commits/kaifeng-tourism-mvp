@@ -27,7 +27,7 @@ const router = createRouter({
     { path: '/trip', redirect: '/trip/itinerary' },
     { path: '/city-trip/:id?', redirect: '/trip/itinerary' },
     { path: '/me', component: () => import('./pages/MyPage.vue') },
-    { path: '/assistant', component: placeholder },
+    { path: '/assistant', component: () => import('./pages/Assistant.vue') },
     { path: '/guide', component: placeholder },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

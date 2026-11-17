@@ -14,6 +14,7 @@ export const VARIABLE_STRENGTH = new Set([
   'spiciness',
   'dietary_exclusions',
   'budget',
+  'session_preferences',
 ])
 export const SOFT_FIELDS = new Set([
   'pace',
