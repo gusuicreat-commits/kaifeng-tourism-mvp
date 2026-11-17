@@ -11,6 +11,7 @@ class Provenance(RequestBody):
     channel: Literal["card", "text", "voice"]
     quote: str | None = None
     question_id: UUID | None = None
+    proposal_id: UUID | None = None
 
 
 class FieldChange(RequestBody):
@@ -49,7 +50,7 @@ class QuestionView(BaseModel):
 
     question_id: UUID
     trip_id: UUID
-    conversation_ref: str | None
+    conversation_ref: UUID | None
     fields: list[str]
     card: dict[str, Any]
     asked_at_revision: int

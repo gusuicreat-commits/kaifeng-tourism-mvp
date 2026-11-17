@@ -1,0 +1,239 @@
+from copy import deepcopy
+from datetime import UTC, datetime
+from hashlib import sha256
+import json
+from uuid import UUID, uuid4
+
+from fastapi import HTTPException
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import select, text
+
+from bianliang.assistant.agent import run_agent
+from bianliang.assistant.tools import ReadTools, tool_schemas
+from bianliang.workspace.service import create_trip, get_trip
+from bianliang.workflow.apply import apply_result
+from bianliang.workflow.grounding import grounded_items
+from bianliang.workflow.models import AgentTurn, Conversation, Message, WorkflowRun
+from bianliang.workflow.outcomes import outcome_lines, stopped_text
+from bianliang.workflow.proposals import open_proposals
+from bianliang.workflow.prevalidate import prevalidate_result
+from bianliang.workflow.requirement_hints import requirement_hints
+from bianliang.workflow.state import activity_summary, allowed_tools, local_today, read_state, version_refs
+
+
+def get_conversation(session, identity, owner, *, lock=False):
+    statement = select(Conversation).where(Conversation.conversation_id == identity, Conversation.owner_ref == owner)
+    if lock:
+        statement = statement.with_for_update()
+    conversation = session.scalar(statement.execution_options(populate_existing=True))
+    if conversation is None:
+        raise HTTPException(404, "conversation_not_found")
+    return conversation
+
+
+def summarize(state):
+    digest = deepcopy(state)
+    digest.pop("trip", None)
+    if digest.get("candidate"):
+        row = digest["candidate"]
+        digest["candidate"] = {key: row[key] for key in ("candidate_id", "status", "confirmable", "is_current_input", "coverage", "costs")}
+        digest["candidate"]["activities"] = activity_summary(row["day"])
+    if digest.get("job"):
+        row = digest["job"]
+        digest["job"] = {key: row[key] for key in ("job_id", "status", "business_result", "is_current_input", "result_ref")}
+    return digest
+
+
+def answer_for(session, outcome, rejected):
+    if outcome.stop_reason != "final":
+        queries = [{"index": i, "tool": row["name"], "status": row["status"],
+                    "data": row["result"]["data"], "gaps": row["result"]["gaps"]} for i, row in enumerate(outcome.tool_calls)]
+        return {"text": stopped_text(session, outcome),
+                "evidence": list(range(len(queries))), "queries": queries, "unfinished": ["回答与变更核对"]}
+    answer = outcome.result.answer.model_dump() if outcome.result.answer else None
+    if answer:
+        invalid = [i for i in answer["evidence"] if type(i) is not int or not 0 <= i < len(outcome.tool_calls)]
+        if invalid or (answer["basis"] == "tools" and not answer["evidence"]):
+            rejected.append({"kind": "answer", "reason": "invalid_evidence"})
+            answer = None
+    intents = {intent.kind for intent in outcome.result.intents}
+    allowed = outcome.result.clarifications or "question" in intents or intents == {"smalltalk"}
+    return answer if allowed else None
+
+
+def load_event(session, owner, body):
+    # Initial retries arrive before the client has a conversation ID.
+    key = f"assistant:{owner}:{body.conversation_id or 'new'}:{body.event_id}"
+    session.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": key})
+    if body.conversation_id:
+        conversation = get_conversation(session, body.conversation_id, owner, lock=True)
+        existing = session.scalar(select(Message).where(Message.conversation_id == conversation.conversation_id,
+                                                        Message.event_id == body.event_id))
+    else:
+        existing = session.scalar(select(Message).join(Conversation).where(Conversation.owner_ref == owner,
+                    Message.event_id == body.event_id).order_by(Message.created_at).limit(1))
+        conversation = session.get(Conversation, existing.conversation_id) if existing else None
+    return conversation, existing
+
+
+def attach_conversation(session, owner, body, conversation):
+    trip = get_trip(session, body.trip_id, owner) if body.trip_id else None
+    if conversation is None:
+        conversation = Conversation(owner_ref=owner, trip_id=body.trip_id)
+        session.add(conversation)
+        session.flush()
+    elif trip:
+        if conversation.trip_id is not None and conversation.trip_id != trip.trip_id:
+            raise HTTPException(409, "conversation_trip_mismatch")
+        conversation.trip_id = trip.trip_id
+    if conversation.trip_id:
+        trip = get_trip(session, conversation.trip_id, owner)
+    message = Message(conversation_id=conversation.conversation_id, role="user", channel=body.channel,
+                      content=body.text, event_id=body.event_id)
+    session.add(message)
+    session.flush()
+    return conversation, message, trip
+
+
+def context_for(session, conversation, body, state, names):
+    recent = list(session.scalars(select(Message).where(Message.conversation_id == conversation.conversation_id)
+                                  .order_by(Message.created_at.desc(), Message.message_id.desc()).limit(6)))
+    return {**summarize(state), "page_context": body.page_context.model_dump() if body.page_context else None,
+            "today": str(local_today()), "current_message": body.text,
+            "recent_messages": [{"role": row.role, "content": row.content} for row in reversed(recent)],
+            "requirement_schema": requirement_hints(),
+            "allowed_tools": names}
+
+
+def confirmation_buttons(trip_id, latest, proposals):
+    buttons = [{"kind": "proposal", "proposal_id": row["proposal_id"],
+                "endpoint": f"/api/v2/trips/{trip_id}/proposals/{row['proposal_id']}/confirm",
+                "expected_versions": row["expected_versions"], "enabled": row["premise_status"] in ("not_needed", "satisfied")}
+               for row in proposals]
+    if latest["candidate"] and latest["candidate"]["confirmable"]:
+        buttons.append({"kind": "candidate", "candidate_id": latest["candidate"]["candidate_id"],
+                        "endpoint": f"/api/v2/trips/{trip_id}/itinerary/confirm",
+                        "expected_base_itinerary_version_id": latest["versions"]["itinerary_version_id"],
+                        "expected_progress_version": latest["versions"]["progress_version"]})
+    return buttons
+
+
+def message_response(session, conversation, message, turn_id, latest, proposals, outcome, applied, rejected):
+    answer = answer_for(session, outcome, rejected)
+    lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
+                          final=outcome.stop_reason == "final", intents=outcome.result.intents)
+    display = "\n\n".join(part for part in ((answer or {}).get("text", ""), "\n".join(row["text"] for row in lines)) if part)
+    return jsonable_encoder({"conversation_id": conversation.conversation_id, "message_id": message.message_id,
+        "trip_id": conversation.trip_id, "stage": latest["stage"], "answer": answer,
+        "outcome_lines": lines, "display_text": display,
+        "applied": applied, "rejected": rejected, "proposals": proposals, "questions": latest["questions"],
+        "job": latest["job"], "candidate": latest["candidate"],
+        "itinerary_version_id": latest["versions"].get("itinerary_version_id"),
+        "resume": {"pending_question_ids": [row["question_id"] for row in latest["questions"]],
+                   "latest_job_status": latest["job"]["status"] if latest["job"] else None},
+        "confirmation_buttons": confirmation_buttons(conversation.trip_id, latest, proposals),
+        "stop_reason": outcome.stop_reason, "turn_id": turn_id, "versions": latest["versions"]})
+
+
+def waiting_refs(state, proposals):
+    return {"question_ids": [row["question_id"] for row in state["questions"]],
+            "proposal_ids": [row["proposal_id"] for row in proposals],
+            "candidate_id": (state["candidate"] or {}).get("candidate_id"), "job_id": (state["job"] or {}).get("job_id")}
+
+
+def compact(value):
+    if isinstance(value, str):
+        return value[:300]
+    if isinstance(value, list):
+        return [compact(item) for item in value[:10]]
+    if isinstance(value, dict):
+        return {key: compact(item) for key, item in value.items() if key not in ("description", "raw_text", "schedule_text")}
+    return value
+
+
+def audit_calls(calls):
+    return [{**row, "result": compact(row["result"]),
+             "result_digest": sha256(json.dumps(row["result"], sort_keys=True, default=str).encode()).hexdigest()}
+            for row in calls]
+
+
+def persist_turn(session, run, conversation, message, context, outcome, client, response, latest):
+    run.trip_id, run.stage, run.versions = conversation.trip_id, latest["stage"], latest["versions"]
+    run.waiting_for = waiting_refs(latest, response["proposals"])
+    run.updated_at = conversation.updated_at = datetime.now(UTC)
+    turn_id = response["turn_id"]
+    turn = AgentTurn(turn_id=UUID(turn_id), run_id=run.run_id, message_id=message.message_id, stage=context["stage"],
+                     allowed_tools=context["allowed_tools"], context_digest=jsonable_encoder(context), tool_calls=audit_calls(outcome.tool_calls),
+                     result=outcome.raw_result, applied={"effects": response["applied"], "response": response}, rejected=response["rejected"],
+                     stop_reason=outcome.stop_reason, model_name=client.model_name, latency_ms=outcome.latency_ms,
+                     usage={**outcome.usage, **({"corrections": outcome.corrections} if outcome.corrections else {})})
+    session.add(turn)
+    session.flush()
+    message.turn_id = turn.turn_id
+    session.add(Message(conversation_id=conversation.conversation_id, role="assistant", channel="text", turn_id=turn.turn_id,
+                        content=response["display_text"]))
+    session.flush()
+
+
+def prepare_application(session, owner, conversation, trip, state, outcome):
+    if outcome.stop_reason != "final":
+        return trip
+    if trip is not None:
+        trip = get_trip(session, trip.trip_id, owner, lock=True)
+        if version_refs(trip) != state["versions"]:
+            outcome.stop_reason = "version_changed"
+    elif outcome.result.interest_changes or outcome.result.requirement_changes or outcome.result.questions or outcome.result.planning_request:
+        trip = create_trip(session, owner, "kaifeng")
+        conversation.trip_id = trip.trip_id
+    return trip
+
+
+async def send_message(session, owner, body, client, *, budgets=None, provider_query=None, diagnostics=None):
+    conversation, existing = load_event(session, owner, body)
+    if existing:
+        turn = session.scalar(select(AgentTurn).where(AgentTurn.message_id == existing.message_id))
+        return deepcopy(turn.applied["response"])
+    conversation, message, trip = attach_conversation(session, owner, body, conversation)
+    state = read_state(session, conversation.trip_id, owner)
+    names = allowed_tools(state["stage"])
+    run = session.scalar(select(WorkflowRun).where(WorkflowRun.conversation_id == conversation.conversation_id))
+    if run is None:
+        run = WorkflowRun(conversation_id=conversation.conversation_id, trip_id=conversation.trip_id,
+                          stage=state["stage"], waiting_for={}, versions=state["versions"])
+        session.add(run)
+        session.flush()
+    context = context_for(session, conversation, body, state, names)
+    tools = ReadTools(session, owner, conversation.trip_id, names, provider_query=provider_query)
+
+    def versions():
+        return version_refs(get_trip(session, conversation.trip_id, owner)) if conversation.trip_id else {}
+
+    outcome = await run_agent(client, context, tool_schemas(names), tools, versions,
+        prevalidate=lambda result: prevalidate_result(session, trip, body.text, body.channel, result, context), **(budgets or {}))
+    turn_id = uuid4()
+    trip = prepare_application(session, owner, conversation, trip, state, outcome)
+    if outcome.stop_reason == "final":
+        applied, rejected = apply_result(session, trip, owner, conversation.conversation_id, turn_id,
+                                         body.text, body.channel, outcome, grounded_items(context, outcome.tool_calls))
+    else:
+        applied, rejected = [], list(outcome.rejected)
+    latest = read_state(session, conversation.trip_id, owner)
+    proposals = open_proposals(session, conversation.trip_id)
+    response = message_response(session, conversation, message, turn_id, latest, proposals, outcome, applied, rejected)
+    persist_turn(session, run, conversation, message, context, outcome, client, response, latest)
+    if diagnostics is not None:
+        diagnostics.update(stage=context["stage"], model_calls=outcome.model_calls, tool_calls=outcome.tool_calls,
+                           raw_final_output=outcome.raw_final_output, agent_result=outcome.result.model_dump(mode="json"))
+    return response
+
+
+def conversation_view(session, identity, owner):
+    conversation = get_conversation(session, identity, owner)
+    messages = list(session.scalars(select(Message).where(Message.conversation_id == identity)
+                                    .order_by(Message.created_at, Message.message_id)))
+    run = session.scalar(select(WorkflowRun).where(WorkflowRun.conversation_id == identity))
+    state = read_state(session, conversation.trip_id, owner)
+    return jsonable_encoder({"conversation_id": identity, "trip_id": conversation.trip_id,
+        "messages": [{key: getattr(row, key) for key in ("message_id", "role", "channel", "content", "turn_id", "created_at")} for row in messages],
+        "run": {"run_id": run.run_id, "stage": state["stage"], "versions": state["versions"],
+                "waiting_for": waiting_refs(state, open_proposals(session, conversation.trip_id))} if run else None})

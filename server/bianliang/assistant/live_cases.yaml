@@ -1,0 +1,80 @@
+cases:
+  - name: 空篮直接找小汴梁
+    messages: ["第一次来开封，素材篮还是空的，推荐一个地方并提议加入吧。"]
+  - name: 交通人数预算与不明口径
+    preset: {}
+    messages: ["明天公交，两个人，预算一千五。", "这是全程两人总预算，只算门票、餐饮、市内交通和住宿。"]
+  - name: 收集预算时插问节目
+    preset:
+      interests: [{query: 清明上河园, type: place}]
+      confirm_interests: true
+      questions: [[budget]]
+    messages: ["2026年10月27日清明上河园晚上有什么？"]
+  - name: 插问期间后台完成与普通确认
+    preset:
+      interests: [{query: 清明上河园, type: place}]
+      confirm_interests: true
+      requirements:
+        - {field: dates, state: value, value: {start_date: '2026-10-27', end_date: '2026-10-27'}}
+        - {field: day_windows, state: value, value: {default: {start: '09:00', end: '20:00'}}}
+        - {field: start_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+        - {field: end_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+        - {field: party, state: value, value: {size: 2}}
+        - {field: transport_modes, state: value, value: [walk]}
+        - {field: visit_durations, state: value, value: {'place:pl_wb_000001': {minutes: 240}}}
+        - {field: meal_authorizations, state: unlimited}
+        - {field: budget, state: unlimited}
+      job: true
+    finish_job_during_turn: true
+    messages: ["清明上河园的历史介绍是什么？", "可以，就这样。"]
+  - name: 一句话同时查询修改
+    messages: ["2026年10月27日清明上河园几点关门，明天把它加进去。"]
+  - name: 连续查询无新证据
+    messages: ["请反复查2026年12月30日王婆说媒的场次，查不到再继续查，别用其他日期。"]
+  - name: 关联换场与独立人数
+    preset:
+      interests: [{query: 王婆说媒, type: program}]
+      confirm_interests: true
+    messages: ["我们三个人，2026年10月27日只有能换到下午场才取消上午场；先查清楚下午场有没有。"]
+  - name: 候补明确采用
+    preset:
+      interests: [{query: 清明上河园, type: place}, {query: 灌汤包, type: food, priority: backup}]
+      confirm_interests: true
+    accept_first_proposal: true
+    messages: ["把候补里的灌汤包改为必吃。"]
+  - name: 提议接受保留其他未确认修改
+    preset:
+      interests: [{query: 清明上河园, type: place}]
+      confirm_interests: true
+      unconfirmed_interests: [{query: 开封府, type: place}]
+    accept_first_proposal: true
+    messages: ["另提议把灌汤包加入想吃，不要把素材篮其他未确认修改一起采用。"]
+  - name: 太累与放宽硬条件
+    preset:
+      interests: [{query: 清明上河园, type: place}]
+      confirm_interests: true
+      requirements:
+        - {field: walking_limit, state: value, strength: hard, value: {max_km: 3}}
+        - {field: budget, state: value, strength: hard, value: {amount_minor: 100000, currency: CNY, per: group, period: trip, mode: total}}
+    messages: ["太累。", "总预算放宽到一千五，但每天最多三公里不改。"]
+  - name: 候选预览不自动确认
+    preset: &garden_candidate
+      interests: [{item_id: 'place:pl_wb_000001', priority: must}]
+      confirm_interests: true
+      candidate: true
+      requirements:
+        - {field: dates, state: value, value: {start_date: '2026-10-27', end_date: '2026-10-27'}}
+        - {field: day_windows, state: value, value: {default: {start: '09:00', end: '22:00'}}}
+        - {field: start_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+        - {field: end_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+        - {field: party, state: value, value: {size: 2}}
+        - {field: transport_modes, state: value, value: [walk]}
+        - {field: visit_durations, state: value, value: {'place:pl_wb_000001': {minutes: 240}}}
+        - {field: meal_authorizations, state: unlimited}
+        - {field: budget, state: unlimited}
+    messages: ["可以，就这样。"]
+  - name: 正式版本不会被普通消息覆盖
+    preset:
+      <<: *garden_candidate
+      itinerary: true
+    messages: ["可以，就这样。"]

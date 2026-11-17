@@ -1,0 +1,191 @@
+import json
+from pathlib import Path
+import re
+from uuid import UUID
+
+import pytest
+from sqlalchemy import select
+import yaml
+
+from bianliang.assistant.client import ModelReply, ToolCall
+from bianliang.assistant.contract import parse_result
+from bianliang.content.models import CatalogItem
+from bianliang.requirements import service as requirements
+from bianliang.requirements.fields import FIELD_REGISTRY
+from bianliang.workflow.models import ChangeProposal, Message
+from bianliang.workflow.outcomes import FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, proposal_text
+from bianliang.workspace.models import Trip
+from tests.assistant_helpers import interest, req, send
+from tests.itinerary_helpers import confirm, s6_candidate
+from tests.s3_helpers import BUDGET
+from tests.test_assistant_workflow import trip_with_interests
+from tests.test_requirements import VALUES
+
+
+def test_templates_cover_every_registered_field_and_persisted_proposal_kind():
+    assert set(FIELD_TEMPLATES) == set(FIELD_REGISTRY) == set(VALUES)
+    constraint = next(check for check in ChangeProposal.__table__.constraints if check.name == "ck_proposal_kind")
+    assert set(PROPOSAL_TEMPLATES) == set(re.findall(r"'([^']+)'", str(constraint.sqltext)))
+    for field, spec in FIELD_REGISTRY.items():
+        value = spec.value_model.model_validate(VALUES[field]).model_dump(mode="json")
+        text = field_text(field, {"state": "value", "value": value, "strength": "hard"}, lambda _: "目标")
+        assert text.startswith(FIELD_TEMPLATES[field][0] + "：") and len(text) > len(FIELD_TEMPLATES[field][0]) + 1
+        assert "未设置" in field_text(field, {"state": "unset"})
+        assert ("不安排系统用餐" if field == "meal_authorizations" else "不限") in field_text(field, {"state": "unlimited"})
+
+
+def test_saved_lines_cover_all_fields_using_actual_saved_values(client, db_session, imported_data):
+    text = "设定条件，全体全程总额八百元"
+    changes = [req(field, value, text, **({"part_quotes": {"per": "全体", "period": "全程", "mode": "总额"}}
+                                        if field == "budget" else {})) for field, value in VALUES.items()]
+    response, _ = send(client, {"intents": [{"kind": "requirement_update"}], "requirement_changes": changes}, text=text)
+    assert response["rejected"] == []
+    saved = [row["text"] for row in response["outcome_lines"] if row["kind"] == "saved"]
+    assert len(saved) == len(FIELD_REGISTRY)
+    assert all(any(label + "：" in line for line in saved) for label, _ in FIELD_TEMPLATES.values())
+    assert "人数：2 人" in response["display_text"]
+    trip = db_session.get(Trip, UUID(response["trip_id"]))
+    assert trip.requirement_revision == 1
+
+
+@pytest.mark.parametrize("kind,action,priority", [
+    ("add_interest", "add", "want"), ("remove_interest", "remove", None),
+    ("change_priority", "change_priority", "must"), ("adopt_backup", "adopt_backup", "must"),
+])
+@pytest.mark.parametrize("item", ["food:cake", "place:park"])
+def test_interest_proposals_use_real_outcomes_and_hide_model_claim(client, db_session, planning_catalog, kind, action, priority, item):
+    if item == "food:cake":
+        db_session.get(CatalogItem, item).title = "小笼灌汤包子"
+    selections = [(item, "backup" if action == "adopt_backup" else "want")]
+    if action == "adopt_backup":
+        selections.append(("place:otherpark", "want"))
+    trip = trip_with_interests(db_session, selections)
+    before = trip.basket_revision, trip.current_interest_snapshot_id, trip.requirement_revision
+    claim = "已改为必吃"
+    response, _ = send(client, {"intents": [{"kind": "interest_change"}],
+        "answer": {"text": claim, "basis": "none"},
+        "interest_changes": [interest(action, item, "调整", priority=priority)]}, text="调整", trip=trip.trip_id)
+    assert response["proposals"][0]["kind"] == kind
+    assert response["answer"] is None and claim not in response["display_text"]
+    assert "需要你点击接受" in response["display_text"]
+    assert [row["kind"] for row in response["outcome_lines"]] == ["proposal"]
+    assert response["display_text"] == "\n".join(row["text"] for row in response["outcome_lines"])
+    assert before == (trip.basket_revision, trip.current_interest_snapshot_id, trip.requirement_revision)
+    if item == "food:cake":
+        assert "小笼灌汤包子" in response["display_text"]
+        if priority:
+            assert ("必吃" if priority == "must" else "想吃") in response["display_text"]
+
+
+def test_hard_budget_proposal_does_not_claim_amount_saved(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    requirements.apply_changes(db_session, trip, 0, [{"field": "budget", "state": "value", "value": BUDGET,
+                                                  "strength": "hard", "provenance": {"channel": "text"}}])
+    db_session.commit()
+    response, _ = send(client, {"intents": [{"kind": "requirement_update"}],
+        "answer": {"text": "已记录总预算调整为1500元", "basis": "none"},
+        "requirement_changes": [req("budget", {**BUDGET, "amount_minor": 150000}, "全体全程总额放宽到1500元",
+                                    part_quotes={"per": "全体", "period": "全程", "mode": "总额"})]},
+        trip=trip.trip_id, text="全体全程总额放宽到1500元")
+    assert "已记录" not in response["display_text"] and "1500 元" in response["display_text"]
+    assert "需要你点击接受" in response["display_text"]
+    assert all(row["kind"] != "confirmation_required" for row in response["outcome_lines"])
+    assert response["proposals"][0]["kind"] == "relax_requirement"
+    assert requirements.current_document(db_session, trip)["budget"]["value"]["amount_minor"] == BUDGET["amount_minor"]
+
+
+@pytest.mark.parametrize("kind,clarifications,shown", [
+    ("question", [], True), ("smalltalk", [], True), ("feedback", [], False),
+    ("requirement_update", [], False), ("interest_change", [], False), ("planning_request", [], False),
+    ("feedback", [{"about": "调整方向", "text": "希望怎样调整？"}], True),
+])
+def test_basis_none_and_intent_control_text_visibility(client, kind, clarifications, shown):
+    response, _ = send(client, {"intents": [{"kind": kind}], "answer": {"text": "请说明你的想法。", "basis": "none"},
+                                "clarifications": clarifications})
+    assert not response["rejected"]
+    assert ("请说明你的想法。" in response["display_text"]) == shown
+    assert bool(response["answer"]) == shown
+    assert any(row["kind"] == "confirmation_required" for row in response["outcome_lines"]) == (kind == "feedback")
+
+
+@pytest.mark.parametrize("route_state", ["candidate", "invalidated", "formal"])
+def test_confirmation_notice_uses_current_route_state(client, db_session, s6_candidate, route_state):
+    trip = db_session.get(Trip, s6_candidate.trip_id)
+    if route_state == "formal":
+        confirm(client, s6_candidate)
+    elif route_state == "invalidated":
+        requirements.apply_changes(db_session, trip, trip.requirement_revision, [
+            {"field": "party", "state": "value", "value": {"size": 3}, "provenance": {"channel": "text"}}])
+        db_session.commit()
+    response, _ = send(client, {"intents": [{"kind": "smalltalk"}],
+        "answer": {"text": "你好。", "basis": "none"}}, trip=trip.trip_id)
+    assert any(row["kind"] == "confirmation_required" for row in response["outcome_lines"]) == (route_state != "invalidated")
+    assert any(row["kind"] == "candidate" for row in response["confirmation_buttons"]) == (route_state == "candidate")
+    assert bool(response["itinerary_version_id"]) == (route_state == "formal")
+
+
+@pytest.mark.parametrize("answer", [
+    {"text": "工具事实", "evidence": []}, {"text": "工具事实", "basis": "tools", "evidence": []},
+    {"text": "工具事实", "basis": "tools", "evidence": [0]},
+    {"text": "引导", "basis": "none", "evidence": [1]},
+])
+def test_tools_basis_requires_nonempty_valid_evidence(client, answer):
+    response, _ = send(client, {"intents": [{"kind": "question"}], "answer": answer})
+    assert response["answer"] is None
+    assert response["rejected"] == [{"kind": "answer", "reason": "invalid_evidence"}]
+    assert "查询依据不足" in response["display_text"] and "invalid_evidence" not in response["display_text"]
+
+
+def test_feedback_card_is_displayed_without_fact_evidence(client, db_session):
+    options = ["减少步行", "减少站点", "增加休息"]
+    response, _ = send(client, {"intents": [{"kind": "feedback"}], "answer": None, "questions": [
+        {"fields": ["pace", "walking_limit", "rest"], "card": {"title": "想如何调整？", "options": options}, "reason": "方向未明"}]}, text="太累。")
+    assert response["questions"][0]["card"]["options"] == options and response["rejected"] == []
+    assert response["outcome_lines"][0]["kind"] == "question"
+    assert all(option in response["display_text"] for option in options)
+    assert db_session.get(Trip, UUID(response["trip_id"])).requirement_revision == 0
+
+
+def test_query_plus_change_displays_facts_and_receipts_and_persists_display(client, db_session, planning_catalog):
+    response, _ = send(client, text="三位，也加进去", script=[
+        ModelReply(tool_calls=[ToolCall("catalog_detail", {"item_id": "place:park", "date": "2026-11-17"})]),
+        {"intents": [{"kind": "question"}, {"kind": "requirement_update"}, {"kind": "interest_change"}],
+         "answer": {"text": "查询资料尚未核验。", "basis": "tools", "evidence": [0]},
+         "requirement_changes": [req("party", {"size": 3}, "三位")],
+         "interest_changes": [interest(quote="加进去")]}])
+    assert response["display_text"] == "查询资料尚未核验。\n\n" + "\n".join(row["text"] for row in response["outcome_lines"])
+    assert "人数：3 人" in response["display_text"] and "需要你点击接受" in response["display_text"]
+    saved = db_session.scalar(select(Message).where(Message.turn_id == UUID(response["turn_id"]), Message.role == "assistant"))
+    assert saved.content == response["display_text"]
+
+
+def test_invalid_requirement_reports_chinese_reason(client):
+    response, _ = send(client, {"requirement_changes": [req("party", {"size": 0}, "零人")]}, text="零人")
+    assert response["outcome_lines"] == [{"kind": "not_applied", "text": "未采用的人数：条件值不符合要求。"}]
+    assert "invalid_value" not in response["display_text"]
+
+
+@pytest.mark.parametrize("status", ["pending", "failed"])
+def test_unavailable_premise_does_not_offer_acceptance(status):
+    proposal = {"kind": "add_interest", "payload": {"object": "place:park", "to": {"priority": "want"}, "change": {}}, "premise_status": status}
+    text = proposal_text(proposal, lambda _: "测试园")
+    assert "关联修改均未应用" in text and "点击接受" not in text
+
+
+def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
+    path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
+    prompt = path.read_text()
+    examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
+    assert len(examples) == 5
+    parsed = [parse_result(json.loads(example))[0] for example in examples]
+    assert parsed[0].intents[0].kind == "feedback" and parsed[0].questions and parsed[0].answer is None
+    assert parsed[1].requirement_changes and parsed[1].answer is None
+    assert parsed[2].groups[0].actions[0].kind == "requirement_changes"
+    assert parsed[2].requirement_changes[0].field == "session_preferences"
+    assert {intent.kind for intent in parsed[3].intents} == {"question", "requirement_update"}
+    assert parsed[4].requirement_changes[0].part_quotes.model_dump() == {
+        "per": "全体", "period": "这趟", "mode": "总共", "amount": "六百元"}
+    cases = yaml.safe_load(path.parent.parent.joinpath("live_cases.yaml").read_text())["cases"]
+    for case in cases:
+        assert all(message not in prompt for message in case["messages"])
+    assert all(word not in "".join(examples) for word in ("太累", "灌汤包", "王婆说媒", "一千五"))

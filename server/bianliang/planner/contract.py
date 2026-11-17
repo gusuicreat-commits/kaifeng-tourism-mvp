@@ -81,6 +81,7 @@ class Activity(ContractModel):
     cost: Cost = Field(default_factory=Cost)
     evidence: list[dict[str, Any]] = Field(default_factory=list)
     entry_only: bool = False
+    policy_penalties: list[Literal["session_window_miss"]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def fixed_interval(self):

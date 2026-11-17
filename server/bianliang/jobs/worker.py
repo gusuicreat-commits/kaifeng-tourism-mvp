@@ -148,14 +148,18 @@ class Worker:
         self.lease_seconds, self.poll_seconds = lease_seconds, poll_seconds
         self.stopping = Event()
 
-    def claim(self) -> Claim | None:
+    def claim(self, *, job_id: UUID | None = None) -> Claim | None:
         if self.stopping.is_set():
             return None
         with self.sessions.begin() as session:
-            job = session.scalar(select(PlanningJob).where(or_(
+            statement = select(PlanningJob).where(or_(
                 and_(PlanningJob.status == "queued", PlanningJob.not_before <= func.clock_timestamp()),
                 and_(PlanningJob.status.in_(RUNNING), PlanningJob.lease_expires_at < func.clock_timestamp()),
-            )).order_by(PlanningJob.created_at, PlanningJob.job_id).with_for_update(skip_locked=True).limit(1))
+            ))
+            if job_id is not None:
+                statement = statement.where(PlanningJob.job_id == job_id)
+            job = session.scalar(statement.order_by(PlanningJob.created_at, PlanningJob.job_id)
+                                 .with_for_update(skip_locked=True).limit(1))
             if job is None or self.stopping.is_set():
                 return None
             if job.status in RUNNING:
@@ -233,8 +237,8 @@ class Worker:
         except Exception:
             self._finish(claim, failure=_failure("handler_failed"))
 
-    def run_once(self) -> bool:
-        claim = self.claim()
+    def run_once(self, *, job_id: UUID | None = None) -> bool:
+        claim = self.claim(job_id=job_id)
         if claim is None:
             return False
         self.execute(claim)

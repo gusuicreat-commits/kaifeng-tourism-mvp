@@ -1,0 +1,264 @@
+import asyncio
+from contextlib import nullcontext
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from uuid import UUID
+
+import pytest
+from sqlalchemy import select
+import yaml
+
+from bianliang.assistant.client import ModelReply, ScriptedModelClient, ToolCall
+from bianliang.assistant import live_check
+from bianliang.content.legacy_import import import_legacy
+from bianliang.itinerary.models import ItineraryVersion
+from bianliang.jobs.errors import JobError
+from bianliang.jobs.models import PlanningJob
+from bianliang.planning.models import CandidatePlan
+from bianliang.requirements import service as requirements
+from bianliang.requirements.fields import FIELD_REGISTRY
+from bianliang.workflow.models import AgentTurn
+from bianliang.workspace.models import InterestSnapshot, Trip
+from tests.assistant_helpers import req
+from tests.planning_helpers import document, enqueue
+
+
+def test_live_dump_preserves_full_output_errors_and_token_details(planning_sessions, tmp_path, monkeypatch):
+    secret = "mock-dump-secret"
+    monkeypatch.setenv("TOURISM_LLM_API_KEY", secret)
+    raw = "前言\n```json\n" + json.dumps({
+        "intents": [{"kind": "question"}, {"kind": "requirement_update"}],
+        "answer": {"text": "完整回答" * 200 + secret, "evidence": [0]},
+        "requirement_changes": [req("party", {"size": 2}, "两人"),
+                                req("walking_limit", {"max_km": -1}, "少走"),
+                                {"field": "party", "state": "invalid", "quote": "两人"}],
+    }, ensure_ascii=False) + "\n```后文"
+    model = ScriptedModelClient([
+        ModelReply(tool_calls=[ToolCall("catalog_detail", {"item_id": "place:park", "date": "2026-11-17"})],
+                   usage={"total_tokens": 5}),
+        ModelReply(final=raw, usage={"total_tokens": 9, "completion_tokens_details": {"reasoning_tokens": 3}}),
+        ModelReply(final=raw),
+        "first invalid output", "last invalid output",
+    ])
+    asyncio.run(live_check.run_case(planning_sessions, {"name": "公开用例", "messages": ["两人少走", "继续"]}, model, dump_dir=tmp_path))
+    paths = sorted(tmp_path.glob("*.json"))
+    assert len(paths) == 2
+    first, last = [json.loads(path.read_text()) for path in paths]
+    assert first["case_name"] == "公开用例" and first["round"] == 1
+    assert first["input_stage"] == "browse" and first["stop_reason"] == "final"
+    assert first["raw_final_output"] == raw.replace(secret, "[REDACTED]")
+    assert first["model_calls"][1]["usage"]["completion_tokens_details"] == {"reasoning_tokens": 3}
+    assert first["model_calls"][2]["repair"] == "prevalidate"
+    assert all(row["latency_ms"] >= 0 for row in first["model_calls"])
+    assert first["tool_calls"][0]["name"] == "catalog_detail"
+    assert first["tool_calls"][0]["arguments"] == {"item_id": "place:park", "date": "2026-11-17"}
+    assert first["tool_calls"][0]["status"] == "ok"
+    assert any(row.get("field") == "party" for row in first["applied"])
+    s3 = next(row for row in first["rejected"] if "s3_reason" in row)
+    assert s3["reason"] == s3["s3_reason"] == "invalid_value"
+    malformed = next(row for row in first["rejected"] if row["reason"] == "malformed_item")
+    assert malformed["errors"] == [{"loc": ["state"], "type": "literal_error"}]
+    assert len(first["answer"]["text"]) > 80
+    assert first["agent_result"]["answer"]["text"] == first["answer"]["text"]
+    assert last["stop_reason"] == "invalid_output" and last["raw_final_output"] == "last invalid output"
+    assert len(last["model_calls"]) == 2 and last["model_calls"][1]["repair"]
+    assert last["applied"] == [] and "这次没能查到结论" in last["answer"]["text"]
+    assert secret not in "".join(path.read_text() for path in paths)
+    context = json.loads(model.calls[0]["messages"][1]["content"])
+    assert len(context["requirement_schema"].splitlines()) == len(FIELD_REGISTRY)
+    with planning_sessions() as session:
+        turns = list(session.scalars(select(AgentTurn).order_by(AgentTurn.created_at)))
+        assert first["rejected"] == turns[0].rejected
+        assert first["answer"]["text"] == turns[0].applied["response"]["answer"]["text"].replace(secret, "[REDACTED]")
+
+
+@pytest.mark.parametrize("stop", ["final", "time_budget", "no_progress"])
+def test_dump_uses_safe_distinct_filenames_and_redacts_all_fields(tmp_path, monkeypatch, stop):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "mock-speech-secret")
+    response = {"stage": "browse", "stop_reason": stop, "answer": {"text": "mock-speech-secret"},
+                "applied": [], "rejected": []}
+    diagnostics = {"raw_final_output": "mock-speech-secret", "model_calls": [{"usage": {}}],
+                   "tool_calls": [{"arguments": {"q": "mock-speech-secret"}}]}
+    paths = [live_check.dump_turn(tmp_path, name, 1, response, diagnostics)
+             for name in ("../相同/名字", "../相同:名字", "长" * 200)]
+    assert len(set(paths)) == 3 and all(path.parent == tmp_path for path in paths)
+    assert all("mock-speech-secret" not in path.read_text() for path in paths)
+
+
+def test_case_presets_preserve_priorities_and_registered_requirements(planning_sessions):
+    preset = {"interests": [{"query": "start", "type": "place", "priority": "must"},
+                            {"query": "end", "type": "place", "priority": "want"},
+                            {"query": "cake", "type": "food", "priority": "backup"}],
+              "confirm_interests": True,
+              "requirements": [req("crowd_preferences", {"avoid_crowds": True, "avoid_queues": False}, "预置"),
+                               req("dietary_exclusions", [{"text": "peanut", "tag": "allergy"}], "预置", strength="hard")]}
+    # Presets use the S3 contract rather than AgentResult quotes.
+    for raw in preset["requirements"]:
+        raw.pop("quote")
+    with planning_sessions.begin() as session:
+        trip_id = live_check.prepare_case(session, {"preset": preset})
+        trip = session.get(Trip, trip_id)
+        snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id)
+        assert {row["item_id"]: row["priority"] for row in snapshot.entries} == {
+            "place:start": "must", "place:end": "want", "food:cake": "backup"}
+        document = requirements.current_document(session, trip)
+        assert document["crowd_preferences"]["value"] == {"avoid_crowds": True, "avoid_queues": False}
+        assert document["dietary_exclusions"]["strength"] == "hard"
+
+
+def test_preset_rejected_requirement_does_not_silently_continue(planning_sessions):
+    case = {"preset": {"requirements": [
+        {"field": "party", "state": "value", "value": {"size": 2}},
+        {"field": "missing_field", "state": "unlimited"},
+    ]}, "messages": ["你好"]}
+    model = ScriptedModelClient([{}])
+    with pytest.raises(ValueError, match="preset_requirements_rejected"):
+        asyncio.run(live_check.run_case(planning_sessions, case, model))
+    assert not model.calls
+
+
+@pytest.mark.parametrize("itinerary", [False, True])
+def test_garden_candidate_and_itinerary_presets_use_worker_and_confirmation(db_session, planning_sessions, tmp_path, itinerary):
+    root = Path(__file__).resolve().parents[2]
+    import_legacy(root / "data/tourism.sqlite3", root / "frontend/src/data", apply=True, session=db_session)
+    db_session.commit()
+    cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
+    case = next(row for row in cases if row.get("preset", {}).get("itinerary", False) == itinerary
+                and row.get("preset", {}).get("candidate"))
+    model = ScriptedModelClient([{}])
+    asyncio.run(live_check.run_case(planning_sessions, case, model, dump_dir=tmp_path))
+    context = json.loads(model.calls[0]["messages"][1]["content"])
+    conditions = context["requirements"]["fields"]
+    assert conditions["dates"]["value"] == {"start_date": "2026-10-27", "end_date": "2026-10-27"}
+    assert all(conditions[key]["value"]["place_id"] == "pl_wb_000001" for key in ("start_point", "end_point"))
+    assert conditions["visit_durations"]["value"] == {"place:pl_wb_000001": {"minutes": 240}}
+    assert conditions["transport_modes"]["value"] == ["walk"]
+    assert conditions["day_windows"]["value"]["default"] == {"start": "09:00", "end": "22:00"}
+    assert all(conditions[key]["state"] == "unlimited" for key in ("meal_authorizations", "budget"))
+    assert context["job"]["status"] in ("succeeded", "invalidated")
+    if itinerary:
+        assert context["candidate"] is None
+        assert context["versions"]["lifecycle"] == "confirmed"
+    else:
+        assert context["candidate"]["status"] == "confirmable" and context["candidate"]["confirmable"]
+    assert bool(context.get("formal")) == itinerary
+    with planning_sessions() as session:
+        versions = list(session.scalars(select(ItineraryVersion)))
+        assert len(versions) == int(itinerary)
+        candidate = session.scalar(select(CandidatePlan))
+        park = next(row for row in candidate.day["activities"] if row["kind"] == "park_visit")
+        assert park["end"] - park["start"] >= 240
+    dumped = json.loads(next(tmp_path.glob("*.json")).read_text())
+    assert dumped["stop_reason"] == "final" and dumped["applied"] == []
+    assert dumped["preset"]["review"] == {"confirmable": True, "issues": []}
+    assert dumped["preset"]["business_result"] == "feasible" and dumped["preset"]["gaps"] is not None
+
+
+def test_candidate_preset_missing_conditions_stops_before_model(planning_sessions):
+    model = ScriptedModelClient([{}])
+    case = {"preset": {"candidate": True, "confirm_interests": True,
+                        "interests": [{"query": "otherpark", "type": "place"}],
+                        "requirements": []}, "messages": ["你好"]}
+    with pytest.raises(JobError, match="planning_prerequisites_failed"):
+        asyncio.run(live_check.run_case(planning_sessions, case, model))
+    assert model.calls == []
+    with planning_sessions() as session:
+        assert list(session.scalars(select(ItineraryVersion))) == []
+
+
+def test_preset_runs_its_own_job_with_other_cases_still_queued(planning_sessions):
+    with planning_sessions.begin() as session:
+        previous = enqueue(session, [("place:park", "must")])
+    endpoint = {"place_id": "otherpark", "label": "Other park", "coordinate_system": "unknown"}
+    conditions = document(start_point=endpoint, end_point=endpoint)
+    case = {"name": "candidate-with-queue", "preset": {"candidate": True, "confirm_interests": True,
+        "interests": [{"item_id": "place:otherpark", "priority": "must"}],
+        "requirements": [{"field": key, **value} for key, value in conditions.items() if value["state"] != "unset"]},
+        "messages": ["可以，就这样。"]}
+    model = ScriptedModelClient([{}])
+    asyncio.run(live_check.run_case(planning_sessions, case, model))
+    context = json.loads(model.calls[0]["messages"][1]["content"])
+    assert context["candidate"]["confirmable"]
+    with planning_sessions() as session:
+        assert session.get(PlanningJob, previous.job_id).status == "queued"
+
+
+def test_candidate_preset_missing_transfer_facts_is_not_promoted(planning_sessions, tmp_path):
+    model = ScriptedModelClient([{}])
+    changes = [{"field": name, **condition} for name, condition in document().items() if condition["state"] != "unset"]
+    case = {"preset": {"candidate": True, "confirm_interests": True,
+                        "interests": [{"query": "otherpark", "type": "place"}],
+                        "requirements": changes}, "messages": ["你好"]}
+    with pytest.raises(ValueError, match="preset_candidate_not_confirmable") as raised:
+        asyncio.run(live_check.run_case(planning_sessions, case, model))
+    payload = json.loads(live_check.dump_failure(tmp_path, "missing-facts", raised.value).read_text())
+    assert payload["preset"]["business_result"] == "need_facts" and payload["preset"]["review"] is None
+    assert any(gap["field"] == "transfer" for gap in payload["preset"]["gaps"])
+    assert model.calls == []
+    with planning_sessions() as session:
+        assert list(session.scalars(select(ItineraryVersion))) == []
+
+
+def test_cli_filters_case_names_before_running(tmp_path, monkeypatch):
+    path = tmp_path / "cases.yaml"
+    path.write_text(yaml.safe_dump({"cases": [{"name": "甲候选", "messages": ["一"]},
+                                            {"name": "乙问答", "messages": ["二"]},
+                                            {"name": "丙候选", "messages": ["三"]}]}))
+    monkeypatch.setattr("sys.argv", ["live_check", "--cases", str(path), "--only", "候选", "--dump-dir", str(tmp_path)])
+    for key in ("TOURISM_LLM_BASE_URL", "TOURISM_LLM_API_KEY", "TOURISM_LLM_MODEL"):
+        monkeypatch.setenv(key, "mock-config")
+    monkeypatch.setattr(live_check, "temporary_database", lambda: nullcontext(object()))
+    monkeypatch.setattr(live_check, "copy_public_catalog", lambda *args: None)
+    monkeypatch.setattr(live_check, "Settings", lambda: SimpleNamespace(database_url="unused"))
+    monkeypatch.setattr(live_check, "sessionmaker", lambda *args, **kwargs: object())
+    received = []
+    async def fake_run(sessions, case, client, *, dump_dir):
+        received.append((case["name"], dump_dir))
+    monkeypatch.setattr(live_check, "run_case", fake_run)
+    live_check.main()
+    assert received == [("甲候选", tmp_path), ("丙候选", tmp_path)]
+
+
+def test_cli_no_match_does_not_create_database(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "cases.yaml"
+    path.write_text('cases: [{name: only, messages: [hello]}]')
+    monkeypatch.setattr("sys.argv", ["live_check", "--cases", str(path), "--only", "不存在"])
+    with pytest.raises(SystemExit) as error:
+        live_check.main()
+    assert error.value.code == 2 and "no_cases_matched" in capsys.readouterr().err
+
+
+def test_cli_dumps_preset_exception_type_and_exact_location(planning_sessions, tmp_path, monkeypatch, capsys):
+    path = tmp_path / "cases.yaml"
+    case = {"name": "预置缺条件", "preset": {"candidate": True, "confirm_interests": True,
+        "interests": [{"query": "otherpark", "type": "place"}]}, "messages": ["你好"]}
+    path.write_text(yaml.safe_dump({"cases": [case]}))
+    monkeypatch.setattr("sys.argv", ["live_check", "--cases", str(path), "--dump-dir", str(tmp_path)])
+    for key in ("TOURISM_LLM_BASE_URL", "TOURISM_LLM_API_KEY", "TOURISM_LLM_MODEL"):
+        monkeypatch.setenv(key, "mock-preset-config")
+    monkeypatch.setattr(live_check, "temporary_database", lambda: nullcontext(object()))
+    monkeypatch.setattr(live_check, "copy_public_catalog", lambda *args: None)
+    monkeypatch.setattr(live_check, "Settings", lambda: SimpleNamespace(database_url="unused"))
+    monkeypatch.setattr(live_check, "sessionmaker", lambda *args, **kwargs: planning_sessions)
+    live_check.main()
+    assert "preset_or_check_failed" in capsys.readouterr().out
+    payload = json.loads(next(tmp_path.glob("*.json")).read_text())
+    assert payload["stop_reason"] == "preset_or_check_failed" and payload["round"] == 0
+    assert payload["error"]["type"] == "JobError" and payload["error"]["message"] == "planning_prerequisites_failed"
+    location = payload["error"]["locations"][-1]
+    assert location["file"].endswith("bianliang/jobs/service.py") and location["line"] > 0
+    assert location["function"] == "_check_inputs"
+
+
+def test_failure_dump_redacts_exception_and_preserves_location(tmp_path, monkeypatch):
+    monkeypatch.setenv("TOURISM_LLM_API_KEY", "mock-error-secret")
+    try:
+        raise ValueError("preset mock-error-secret")
+    except ValueError as error:
+        path = live_check.dump_failure(tmp_path, "候选预置失败", error)
+    payload = json.loads(path.read_text())
+    assert payload["error"]["type"] == "ValueError"
+    assert payload["error"]["message"] == "preset [REDACTED]"
+    assert payload["error"]["locations"][-1]["function"] == "test_failure_dump_redacts_exception_and_preserves_location"
+    assert "mock-error-secret" not in path.read_text()

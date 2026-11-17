@@ -1,0 +1,314 @@
+from datetime import date
+from uuid import UUID, uuid4
+
+import pytest
+from sqlalchemy import func, select, text as sql_text
+from sqlalchemy.exc import IntegrityError
+
+from bianliang.assistant.client import ModelReply, ToolCall
+from bianliang.content.models import CatalogItem
+from bianliang.jobs.models import PlanningJob
+from bianliang.requirements.models import Question, RequirementRevision
+from bianliang.requirements.service import ask_question, current_document
+from bianliang.workflow.models import AgentTurn, ChangeProposal, Message
+from bianliang.workspace import schemas, service as workspace
+from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
+from tests.assistant_helpers import accept, interest, req, search_catalog, send
+from tests.planning_helpers import enqueue, worker
+from tests.test_workspace import OWNER
+
+OWNER_REF = OWNER["X-BL-Owner"]
+
+
+def trip_with_interests(session, selections=None):
+    trip = workspace.create_trip(session, OWNER_REF, "kaifeng")
+    for identity, priority in selections or [("place:park", "want")]:
+        workspace.put_item(session, trip.trip_id, OWNER_REF, identity,
+            schemas.BasketItemWrite(expected_revision=trip.basket_revision, priority=priority))
+    workspace.confirm_interests(session, trip.trip_id, OWNER_REF, trip.basket_revision)
+    session.commit()
+    return trip
+
+
+@pytest.mark.parametrize("initial_trip", [False, True])
+def test_empty_basket_recommendation_only_proposes_then_accepts(client, db_session, planning_catalog, initial_trip):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng") if initial_trip else None
+    db_session.commit()
+    result, _ = send(client, script=[search_catalog("park"), {"interest_changes": [interest()]}],
+                     text="把它加进去", trip=trip.trip_id if trip else None)
+    assert result["proposals"][0]["kind"] == "add_interest"
+    assert db_session.scalar(select(func.count()).select_from(BasketItem)) == 0
+    turn = db_session.get(AgentTurn, UUID(result["turn_id"]))
+    assert turn.stage == ("interest" if initial_trip else "browse")
+    receipt = accept(client, result["proposals"][0])
+    assert receipt["snapshot"]["entries"][0]["item_id"] == "place:park"
+    assert not receipt["needs_interest_confirmation"]
+    assert db_session.get(Trip, UUID(result["trip_id"])).current_itinerary_version_id is None
+
+
+def test_many_conditions_quote_validation_and_item_tolerance(client, db_session):
+    result, _ = send(client, {"requirement_changes": [
+        req("transport_modes", ["transit"], "公交"), req("party", {"size": 2}, "两个人"),
+        req("budget", {"amount_minor": 150000}, "预算一千五"),
+        req("pace", "relaxed", "慢点走"), {"field": "rest", "state": "bad"}],
+        "questions": [{"fields": ["budget"], "card": {"title": "预算按人还是全体、每日还是全程、总额还是剩余？"}, "reason": "口径未明"}]},
+        text="明天公交，两个人，预算一千五", channel="voice")
+    trip = db_session.get(Trip, UUID(result["trip_id"]))
+    document = current_document(db_session, trip)
+    assert document["transport_modes"]["value"] == ["transit"]
+    assert document["party"]["value"]["size"] == 2
+    assert document["party"]["provenance"] == {"channel": "voice", "quote": "两个人"}
+    assert document["budget"]["state"] == "unset"
+    assert {r["reason"] for r in result["rejected"]} >= {"malformed_item", "quote_not_in_message"}
+    assert result["questions"][0]["fields"] == ["budget"]
+    assert result["questions"][0]["card"]["missing_parts"] == ["per", "period", "mode"]
+    assert trip.requirement_revision == 1
+
+
+def test_three_clear_conditions_and_date_applied_in_one_revision(client, db_session):
+    budget = {"amount_minor": 150000, "currency": "CNY", "per": "group", "period": "trip", "mode": "total"}
+    result, _ = send(client, {"requirement_changes": [req("transport_modes", ["transit"], "公交"),
+        req("party", {"size": 2}, "两个人"), req("budget", budget, "全程两人总共一千五",
+            part_quotes={"per": "两人", "period": "全程", "mode": "总共"}),
+        req("dates", {"start_date": "2026-11-19", "end_date": "2026-11-19"}, "明天")]},
+        text="明天公交，两个人，全程两人总共一千五")
+    trip = db_session.get(Trip, UUID(result["trip_id"]))
+    assert trip.requirement_revision == 1
+    assert len(result["applied"]) == 4 and not result["rejected"]
+
+
+def test_interruption_keeps_budget_question_and_job_current(client, db_session, planning_catalog):
+    job = enqueue(db_session, [("place:park", "want")])
+    trip = db_session.get(Trip, job.trip_id)
+    question = ask_question(db_session, trip.trip_id, ["spiciness"], {"title": "口味"})
+    db_session.commit()
+    before = (trip.requirement_revision, trip.current_interest_snapshot_id)
+    result, _ = send(client, script=[ModelReply(tool_calls=[ToolCall("catalog_detail", {"item_id": "place:park", "date": "2026-11-17"})]),
+        {"intents": [{"kind": "question"}], "answer": {"text": "当天营业资料见查询结果。", "evidence": [0]}}],
+        text="清明上河园晚上有什么", trip=trip.trip_id)
+    assert result["resume"]["pending_question_ids"] == [str(question.question_id)]
+    assert result["stage"] == "preparing" and result["job"]["is_current_input"]
+    assert (trip.requirement_revision, trip.current_interest_snapshot_id) == before
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 1
+    turn = db_session.get(AgentTurn, UUID(result["turn_id"]))
+    assert turn.tool_calls[0]["arguments"]["date"] == "2026-11-17" and turn.tool_calls[0]["status"] == "ok"
+
+
+def test_collect_budget_question_survives_date_specific_query(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    question = ask_question(db_session, trip.trip_id, ["budget"], {"title": "预算"})
+    db_session.commit()
+    result, _ = send(client, trip=trip.trip_id, text="晚上有什么节目", script=[
+        ModelReply(tool_calls=[ToolCall("catalog_detail", {"item_id": "program:show1", "date": "2026-11-18"})]),
+        {"intents": [{"kind": "question"}], "answer": {"text": "缺少这一天的场次。", "evidence": [0]}}])
+    assert result["stage"] == "collect" and result["resume"]["pending_question_ids"] == [str(question.question_id)]
+    assert trip.requirement_revision == 0
+    turn = db_session.get(AgentTurn, UUID(result["turn_id"]))
+    data = turn.tool_calls[0]["result"]["data"]
+    assert data["sessions"]["items"] == []
+    assert data["sessions"]["date"] == "2026-11-18"
+
+
+def test_background_finish_during_question_resumes_latest_candidate(client, db_session, planning_catalog, planning_sessions):
+    job = enqueue(db_session, [("place:park", "want")])
+    db_session.commit()
+
+    def finish(messages, tools):
+        assert worker(planning_sessions).run_once()
+        return {"answer": {"text": "查询结束。", "evidence": []}}
+
+    result, _ = send(client, script=[finish], trip=job.trip_id, text="你好")
+    assert result["stage"] == "candidate"
+    assert result["job"]["status"] == "succeeded" and result["candidate"]["confirmable"]
+
+
+def test_question_and_add_in_one_message(client, db_session, planning_catalog):
+    result, _ = send(client, text="那里几点关门，明天把它加进去", script=[
+        ModelReply(tool_calls=[ToolCall("catalog_detail", {"item_id": "place:park", "date": "2026-11-17"})]),
+        {"intents": [{"kind": "question"}, {"kind": "interest_change"}],
+         "answer": {"text": "查询资料记载当天20点关门，仍需注意核验范围。", "evidence": [0]},
+         "interest_changes": [interest(quote="明天把它加进去")]}])
+    assert result["answer"]["evidence"] == [0] and len(result["proposals"]) == 1
+    assert db_session.scalar(select(func.count()).select_from(BasketItem)) == 0
+
+
+def group_result(window="13:00", day="2026-11-17"):
+    return {"requirement_changes": [req("party", {"size": 3}, "三个人")],
+        "interest_changes": [interest("remove", "program:show1", "取消上午场"),
+                             interest("add", "program:show2", "换到下午场")],
+        "groups": [{"group_key": "switch", "premise": {"kind": "session_exists", "item_id": "program:show2", "date": day,
+                   "window_start": window, "window_end": "18:00"},
+                    "actions": [{"kind": "interest_changes", "index": 0}, {"kind": "interest_changes", "index": 1}]}]}
+
+
+@pytest.mark.parametrize("start,day,status", [("13:00", "2026-11-17", "failed"),
+                                               ("10:00", "2026-11-17", "satisfied"),
+                                               ("13:00", "2026-11-18", "pending")])
+def test_group_premise_independent_party_and_atomic_accept(client, db_session, planning_catalog, start, day, status):
+    trip = trip_with_interests(db_session, [("program:show1", "want")])
+    result, _ = send(client, script=[search_catalog("show2"), group_result(start, day)],
+                     trip=trip.trip_id, text="三个人，只有能换到下午场，才取消上午场")
+    assert current_document(db_session, trip)["party"]["value"]["size"] == 3
+    assert {p["premise_status"] for p in result["proposals"]} == {status}
+    assert len({p["group_id"] for p in result["proposals"]}) == 1
+    snapshot = db_session.get(InterestSnapshot, trip.current_interest_snapshot_id)
+    assert [e["item_id"] for e in snapshot.entries] == ["program:show1"]
+    if status == "satisfied":
+        receipt = accept(client, result["proposals"][0])
+        assert [e["item_id"] for e in receipt["snapshot"]["entries"]] == ["program:show2"]
+        assert len(receipt["accepted_proposal_ids"]) == 2
+        assert all(row.status == "accepted" for row in db_session.scalars(select(ChangeProposal)))
+    else:
+        accept(client, result["proposals"][0], status=409)
+        assert "关联修改" in result["display_text"]
+
+
+def test_malformed_group_does_not_release_cancel_action(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session, [("program:show1", "must")])
+    raw = group_result()
+    raw["groups"][0]["premise"]["kind"] = "unknown"
+    result, _ = send(client, raw, trip=trip.trip_id, text="三个人，只有能换到下午场，才取消上午场")
+    assert result["proposals"] == []
+    assert any(r["reason"] == "malformed_item" for r in result["rejected"])
+    assert trip.requirement_revision == 1
+
+
+@pytest.mark.parametrize("priority", [None, "must", "want", "backup"])
+def test_backup_requires_real_priority(client, db_session, planning_catalog, priority):
+    trip = trip_with_interests(db_session, [("place:park", "want"), ("food:cake", "backup")])
+    result, _ = send(client, {"interest_changes": [interest("adopt_backup", "food:cake", "采用糖糕", priority=priority)]},
+                     trip=trip.trip_id, text="采用糖糕")
+    if priority not in ("must", "want"):
+        assert not result["proposals"] and result["rejected"][0]["reason"] == "priority_required"
+    else:
+        receipt = accept(client, result["proposals"][0])
+        assert next(e for e in receipt["snapshot"]["entries"] if e["item_id"] == "food:cake")["priority"] == priority
+
+
+def test_accept_never_includes_unconfirmed_basket_changes_and_replays(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:otherpark", schemas.BasketItemWrite(expected_revision=trip.basket_revision))
+    db_session.commit()
+    result, _ = send(client, script=[search_catalog("cake"), {"interest_changes": [interest(item="food:cake")]}], text="加进去", trip=trip.trip_id)
+    proposal = result["proposals"][0]
+    receipt = accept(client, proposal, key="accept")
+    assert {e["item_id"] for e in receipt["snapshot"]["entries"]} == {"place:park", "food:cake"}
+    assert receipt["needs_interest_confirmation"]
+    count = db_session.scalar(select(func.count()).select_from(InterestSnapshot))
+    assert accept(client, proposal, key="accept") == receipt
+    assert db_session.scalar(select(func.count()).select_from(InterestSnapshot)) == count
+    assert accept(client, proposal, key="different", status=409)["detail"] == "proposal_not_open"
+    confirmed = workspace.confirm_interests(db_session, trip.trip_id, OWNER_REF, trip.basket_revision)[0]
+    assert {e["item_id"] for e in confirmed.entries} == {"place:park", "food:cake", "place:otherpark"}
+    assert not confirmed.is_partial
+
+
+def test_proposal_stale_and_owner_checks(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    result, _ = send(client, script=[search_catalog("cake"), {"interest_changes": [interest(item="food:cake")]}], text="加进去", trip=trip.trip_id)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:otherpark", schemas.BasketItemWrite(expected_revision=trip.basket_revision))
+    db_session.commit()
+    assert accept(client, result["proposals"][0], status=409)["detail"] == "proposal_stale"
+    response = client.get(f"/api/v2/assistant/conversations/{result['conversation_id']}", headers={"X-BL-Owner": "other"})
+    assert response.status_code == 404
+    assert client.post("/api/v2/assistant/messages", json={"event_id": "x", "text": "hi"}).status_code == 401
+
+
+def test_event_idempotence_and_append_only_turn(client, db_session, planning_catalog):
+    result, _ = send(client, script=[search_catalog("park"), {"interest_changes": [interest()]}], text="加进去", event="event1")
+    replay, model = send(client, {}, text="different", event="event1")
+    assert replay == result and len(model.calls) == 0
+    replay, model = send(client, {}, text="different", event="event1", conversation=result["conversation_id"])
+    assert replay == result and len(model.calls) == 0
+    assert db_session.scalar(select(func.count()).select_from(AgentTurn)) == 1
+    assert db_session.scalar(select(func.count()).select_from(Message)) == 2
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.execute(sql_text("UPDATE agent_turns SET stage='other'"))
+    view = client.get(f"/api/v2/assistant/conversations/{result['conversation_id']}", headers=OWNER).json()
+    assert len(view["messages"]) == 2 and view["run"]["stage"] == "interest"
+
+
+def test_fatigue_question_without_guessing_and_no_repeat_when_answered(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    raw = {"intents": [{"kind": "feedback"}], "questions": [{"fields": ["pace", "walking_limit", "rest"],
+        "card": {"title": "想怎么调整？", "options": ["减少步行", "减少站点", "增加休息"]}, "reason": "方向不清"}]}
+    result, _ = send(client, raw, text="太累", trip=trip.trip_id)
+    assert result["questions"][0]["card"]["options"] == ["减少步行", "减少站点", "增加休息"]
+    assert trip.requirement_revision == 0
+    repeat, _ = send(client, raw, text="太累", conversation=result["conversation_id"])
+    assert repeat["questions"][0]["question_id"] == result["questions"][0]["question_id"]
+    changed, _ = send(client, {"requirement_changes": [req("pace", "relaxed", "少排点")], "questions": raw["questions"]},
+                      text="少排点", conversation=result["conversation_id"])
+    assert trip.requirement_revision == 1
+    assert any(q["fields"] == ["walking_limit", "rest"] for q in changed["questions"])
+
+
+def test_planning_prerequisites_and_idempotent_active_job(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip.trip_id)
+    assert result["job"] is None and result["rejected"][0]["detail"] == "planning_prerequisites_failed"
+    job = enqueue(db_session, [], trip_id=trip.trip_id)
+    db_session.commit()
+    result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip.trip_id)
+    assert result["applied"][0] == {"kind": "job", "job_id": str(job.job_id), "created": False}
+
+
+def test_other_unconfirmed_note_remains_pending(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:park", schemas.BasketItemWrite(expected_revision=trip.basket_revision, note="待确认备注"))
+    db_session.commit()
+    result, _ = send(client, script=[search_catalog("cake"), {"interest_changes": [interest(item="food:cake")]}], text="加进去", trip=trip.trip_id)
+    assert accept(client, result["proposals"][0])["needs_interest_confirmation"]
+
+
+def test_malformed_first_action_keeps_original_group_indices(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session, [("program:show1", "want")])
+    raw = group_result("10:00")
+    raw["interest_changes"].insert(0, {"bad": True})
+    raw["groups"][0]["actions"] = [{"kind": "interest_changes", "index": 1}, {"kind": "interest_changes", "index": 2}]
+    result, _ = send(client, script=[search_catalog("show2"), raw, raw], text="三个人，只有能换到下午场，才取消上午场", trip=trip.trip_id)
+    assert len(result["proposals"]) == 2
+    assert len(accept(client, result["proposals"][0])["accepted_proposal_ids"]) == 2
+
+
+def test_group_with_invalid_action_does_not_create_partial_proposal(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session, [("program:show1", "want")])
+    raw = group_result("10:00")
+    raw["interest_changes"][1]["quote"] = "不在原话中"
+    result, _ = send(client, raw, text="三个人，只有能换到下午场，才取消上午场", trip=trip.trip_id)
+    assert not result["proposals"]
+    assert {row["reason"] for row in result["rejected"]} >= {"quote_not_in_message", "group_item_rejected"}
+
+
+def test_group_requirement_dependencies_accept_one_revision(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    raw = {"requirement_changes": [req("meal_authorizations", {"meals": [{"date": "2026-11-17", "meal": "lunch"}]}, "当天午餐"),
+            req("dates", {"start_date": "2026-11-17", "end_date": "2026-11-17"}, "十一月十七日")],
+        "groups": [{"group_key": "conditional", "premise": {"kind": "session_exists", "item_id": "program:show2", "date": "2026-11-17",
+                "window_start": "10:00", "window_end": "18:00"},
+                "actions": [{"kind": "requirement_changes", "index": 0}, {"kind": "requirement_changes", "index": 1}]}]}
+    result, _ = send(client, script=[search_catalog("show2"), raw], text="十一月十七日有节目才去，安排当天午餐", trip=trip.trip_id)
+    assert trip.requirement_revision == 0 and len(result["proposals"]) == 2
+    receipt = accept(client, result["proposals"][0])
+    assert receipt["requirement_revision"] == 1 and len(receipt["accepted_proposal_ids"]) == 2
+    assert current_document(db_session, trip)["meal_authorizations"]["value"]["meals"][0]["date"] == "2026-11-17"
+
+
+def test_proposal_accept_rechecks_changed_public_premise(client, db_session, planning_catalog):
+    from bianliang.content.models import ShowSession
+    trip = trip_with_interests(db_session, [("program:show1", "want")])
+    result, _ = send(client, script=[search_catalog("show2"), group_result("10:00")], text="三个人，只有能换到下午场，才取消上午场", trip=trip.trip_id)
+    session_row = db_session.scalar(select(ShowSession).where(ShowSession.program_id == "show2"))
+    session_row.business_status = "cancelled"
+    db_session.commit()
+    assert accept(client, result["proposals"][0], status=409)["detail"] == "premise_not_satisfied"
+    assert db_session.get(InterestSnapshot, trip.current_interest_snapshot_id).entries[0]["item_id"] == "program:show1"
+
+
+def test_unchanged_priority_preserves_unspecified_rank(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:park", schemas.BasketItemWrite(expected_revision=trip.basket_revision, rank=2))
+    workspace.confirm_interests(db_session, trip.trip_id, OWNER_REF, trip.basket_revision)
+    db_session.commit()
+    result, _ = send(client, {"interest_changes": [interest("change_priority", "place:park", "保留想去", priority="want")]}, text="保留想去", trip=trip.trip_id)
+    assert accept(client, result["proposals"][0])["snapshot"]["entries"][0]["rank"] == 2

@@ -1,0 +1,266 @@
+"""Opt-in real model checks in a disposable local database; never load .env."""
+import argparse
+import asyncio
+from contextlib import contextmanager
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+import traceback
+from uuid import UUID, uuid4
+
+import psycopg
+from fastapi.encoders import jsonable_encoder
+from psycopg import sql
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.sql.ddl import sort_tables
+import yaml
+
+from bianliang.assistant.client import OpenAICompatibleClient
+from bianliang.config import Settings
+from bianliang.content import models as content
+from bianliang.content.repo import list_catalog
+from bianliang.db import Base
+from bianliang.itinerary.confirmation import confirm
+from bianliang.itinerary.schemas import ConfirmItinerary
+from bianliang.jobs.schemas import CreateJob
+from bianliang.jobs.models import PlanningJob
+from bianliang.jobs.service import create_job
+from bianliang.jobs.worker import Worker
+from bianliang.providers.security import redactor
+from bianliang.requirements import service as requirements
+from bianliang.workspace import schemas, service as workspace
+from bianliang.workflow.proposals import confirm_proposal
+from bianliang.workflow.schemas import ConfirmProposal, SendMessage
+from bianliang.workflow.service import send_message
+from bianliang.workflow.state import read_state
+
+OWNER = "assistant-live-check"
+ROOT = Path(__file__).resolve().parents[3]
+
+
+class PresetCandidateError(ValueError):
+    def __init__(self, diagnostics):
+        super().__init__("preset_candidate_not_confirmable")
+        self.diagnostics = diagnostics
+
+
+@contextmanager
+def temporary_database():
+    name = "bianliang_assistant_check_" + secrets.token_hex(6)
+    with psycopg.connect("postgresql://bianliang@127.0.0.1:5433/postgres", autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+        engine = None
+        try:
+            url = f"postgresql+psycopg://bianliang@127.0.0.1:5433/{name}"
+            env = {**os.environ, "BL_DATABASE_URL": url, "PYTHONDONTWRITEBYTECODE": "1"}
+            subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT / "server", env=env,
+                           check=True, capture_output=True)
+            engine = create_engine(url)
+            yield engine
+        finally:
+            if engine is not None:
+                engine.dispose()
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+def copy_public_catalog(source_url, target):
+    source = create_engine(source_url)
+    if source.url.host != "127.0.0.1" or source.url.port != 5433:
+        source.dispose()
+        raise ValueError("local_catalog_required")
+    tables = {value.__table__ for value in vars(content).values() if isinstance(value, type)
+              and value is not Base and hasattr(value, "__tablename__")}
+    try:
+        with source.connect() as reader, target.begin() as writer:
+            reader.exec_driver_sql("SET TRANSACTION READ ONLY")
+            for table in sort_tables(tables):
+                rows = list(reader.execute(select(table)).mappings())
+                if rows:
+                    writer.execute(table.insert(), [dict(row) for row in rows])
+    finally:
+        source.dispose()
+
+
+def selected_item(session, spec):
+    if spec.get("item_id"):
+        item = session.get(content.CatalogItem, spec["item_id"])
+        if item is None or item.publish_status != "published":
+            raise ValueError("preset_catalog_item_missing")
+        return item.item_id
+    rows = list_catalog(session, spec.get("type"), spec["query"], 1, 0)["items"]
+    if not rows:
+        raise ValueError("preset_catalog_item_missing")
+    return rows[0]["item_id"]
+
+
+def prepare_case(session, case):
+    preset = case.get("preset")
+    if preset is None:
+        return None
+    trip = workspace.create_trip(session, OWNER, "kaifeng")
+    for spec in preset.get("interests", []):
+        workspace.put_item(session, trip.trip_id, OWNER, selected_item(session, spec), schemas.BasketItemWrite(
+            expected_revision=trip.basket_revision, priority=spec.get("priority", "want")))
+    if preset.get("confirm_interests"):
+        workspace.confirm_interests(session, trip.trip_id, OWNER, trip.basket_revision)
+    for spec in preset.get("unconfirmed_interests", []):
+        workspace.put_item(session, trip.trip_id, OWNER, selected_item(session, spec), schemas.BasketItemWrite(
+            expected_revision=trip.basket_revision, priority=spec.get("priority", "want")))
+    changes = [{**raw, "provenance": {"channel": "text", "quote": "联调预置条件"}} for raw in preset.get("requirements", [])]
+    if changes:
+        patched = requirements.apply_changes(session, trip, trip.requirement_revision, changes)
+        if patched.rejected:
+            raise ValueError("preset_requirements_rejected")
+    for fields in preset.get("questions", []):
+        requirements.ask_question(session, trip.trip_id, fields, {"title": "请补充条件"})
+    if preset.get("job") and not (preset.get("candidate") or preset.get("itinerary")):
+        create_job(session, trip.trip_id, OWNER, CreateJob(kind="initial", idempotency_key=uuid4().hex))
+    return trip.trip_id
+
+
+def prepare_plan(sessions, trip_id, *, itinerary=False):
+    with sessions.begin() as session:
+        job, _ = create_job(session, trip_id, OWNER, CreateJob(kind="initial", idempotency_key=uuid4().hex))
+    Worker(sessions, worker_id="assistant-preset").run_once(job_id=job.job_id)
+    with sessions() as session:
+        state = read_state(session, trip_id, OWNER)
+        candidate = state["candidate"]
+        job = state["job"] or {}
+        diagnostics = {"review": (candidate or {}).get("review"), "business_result": job.get("business_result"),
+                       "gaps": (job.get("result_ref") or {}).get("gaps", []), "job_status": job.get("status"),
+                       "job_error": job.get("error"), "candidate_id": (candidate or {}).get("candidate_id")}
+        if not candidate or not candidate["confirmable"]:
+            raise PresetCandidateError(diagnostics)
+        if itinerary:
+            confirm(session, trip_id, OWNER, ConfirmItinerary(candidate_id=UUID(candidate["candidate_id"]),
+                idempotency_key=uuid4().hex,
+                expected_base_itinerary_version_id=state["versions"]["itinerary_version_id"],
+                expected_progress_version=state["versions"]["progress_version"]))
+        return diagnostics
+
+
+def write_dump(directory, name, index, payload):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    for key in ("TOURISM_LLM_API_KEY", "AMAP_WEB_SERVICE_KEY", "QWEATHER_API_KEY", "FLYAI_API_KEY", "DASHSCOPE_API_KEY"):
+        redactor.register(os.environ.get(key, ""))
+    slug = re.sub(r"[^\w.-]+", "_", name).strip(".")
+    slug = slug.encode("utf-8")[:160].decode("utf-8", errors="ignore") or "case"
+    digest = sha256(name.encode("utf-8")).hexdigest()[:8]
+    path = directory / f"{slug}.{digest}.{index:02}.json"
+    path.write_text(json.dumps(redactor.clean(jsonable_encoder(payload)), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def dump_turn(directory, name, index, response, diagnostics):
+    payload = {"case_name": name, "round": index, "stage": response["stage"],
+               "input_stage": diagnostics.get("stage"), "stop_reason": response["stop_reason"],
+               **{key: diagnostics.get(key) for key in ("model_calls", "tool_calls", "raw_final_output", "agent_result")},
+               "preset": diagnostics.get("preset"),
+               **{key: response.get(key) for key in ("applied", "rejected", "answer", "outcome_lines", "display_text")}}
+    return write_dump(directory, name, index, payload)
+
+
+def dump_failure(directory, name, error):
+    frames = traceback.extract_tb(error.__traceback__)
+    locations = [{"file": frame.filename, "line": frame.lineno, "function": frame.name} for frame in frames]
+    return write_dump(directory, name, 0, {"case_name": name, "round": 0, "stage": "unavailable",
+        "stop_reason": "preset_or_check_failed", "error": {"type": type(error).__name__, "message": str(error),
+                                                            "locations": locations}, "preset": getattr(error, "diagnostics", None)})
+
+
+class FinishJobClient:
+    def __init__(self, client, sessions, trip_id):
+        self.client, self.sessions, self.done = client, sessions, False
+        self.model_name = client.model_name
+        with sessions() as session:
+            self.job_id = session.scalar(select(PlanningJob.job_id).where(PlanningJob.trip_id == trip_id)
+                                         .order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1))
+
+    async def complete(self, messages, tools, *, json_object=False):
+        reply = await self.client.complete(messages, tools, json_object=json_object)
+        if not self.done:
+            self.done = True
+            # Uses the real preparation/engine and configured adapters; missing facts remain missing.
+            if self.job_id is not None:
+                await asyncio.to_thread(Worker(self.sessions, worker_id="assistant-live").run_once, job_id=self.job_id)
+        return reply
+
+
+async def run_case(sessions, case, client, *, dump_dir=None):
+    with sessions.begin() as session:
+        trip_id = prepare_case(session, case)
+    preset = case.get("preset") or {}
+    preset_diagnostics = None
+    if preset.get("candidate") or preset.get("itinerary"):
+        preset_diagnostics = await asyncio.to_thread(prepare_plan, sessions, trip_id, itinerary=bool(preset.get("itinerary")))
+    conversation_id = None
+    if case.get("finish_job_during_turn"):
+        client = FinishJobClient(client, sessions, trip_id)
+    for index, message in enumerate(case["messages"], 1):
+        diagnostics = {"preset": preset_diagnostics}
+        with sessions.begin() as session:
+            trip = workspace.get_trip(session, trip_id, OWNER) if trip_id else None
+            previous = trip.current_itinerary_version_id if trip else None
+            response = await send_message(session, OWNER, SendMessage(conversation_id=conversation_id,
+                trip_id=trip_id, event_id=uuid4().hex, text=message), client, diagnostics=diagnostics)
+            trip_id = UUID(response["trip_id"]) if response["trip_id"] else None
+            conversation_id = UUID(response["conversation_id"])
+        if dump_dir is not None:
+            dump_turn(dump_dir, case["name"], index, response, diagnostics)
+        effects = ",".join(row["kind"] for row in response["applied"]) or "-"
+        rejected = ",".join(row.get("reason", row.get("detail", "unknown")) for row in response["rejected"]) or "-"
+        created = any(row.get("created") for row in response["applied"] if row["kind"] == "job")
+        changed = response["itinerary_version_id"] != (str(previous) if previous else None)
+        answer = response["display_text"].replace("\n", " ")[:80]
+        print(redactor.clean(f"{case['name']}/{index} | {response['stage']} | {response['stop_reason']} | {effects} | {rejected} | {created} | {changed} | {answer}"))
+        if case.get("accept_first_proposal") and response["proposals"]:
+            row = response["proposals"][0]
+            refs = row["expected_versions"]
+            with sessions.begin() as session:
+                confirm_proposal(session, trip_id, UUID(row["proposal_id"]), OWNER, ConfirmProposal(
+                    idempotency_key=uuid4().hex, expected_basket_revision=refs["basket_revision"],
+                    expected_interest_snapshot_id=refs["interest_snapshot_id"], expected_requirement_revision=refs["requirement_revision"]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cases", default="server/bianliang/assistant/live_cases.yaml")
+    parser.add_argument("--dump-dir", type=Path, help="Write one redacted JSON diagnostic file per case and round")
+    parser.add_argument("--only", help="Run only cases whose name contains this substring")
+    args = parser.parse_args()
+    path = Path(args.cases)
+    if not path.is_file():
+        path = ROOT / path
+    cases = yaml.safe_load(path.read_text(encoding="utf-8"))["cases"]
+    if args.only is not None:
+        cases = [case for case in cases if args.only in case["name"]]
+    if not cases:
+        parser.exit(2, "no_cases_matched\n")
+    client = OpenAICompatibleClient()
+    if not all(os.environ.get(name) for name in ("TOURISM_LLM_BASE_URL", "TOURISM_LLM_API_KEY", "TOURISM_LLM_MODEL")):
+        parser.exit(2, "model_not_configured\n")
+    source_url = Settings().database_url
+    try:
+        with temporary_database() as engine:
+            copy_public_catalog(source_url, engine)
+            sessions = sessionmaker(engine, expire_on_commit=False)
+            for case in cases:
+                try:
+                    asyncio.run(run_case(sessions, case, client, dump_dir=args.dump_dir))
+                except Exception as error:
+                    if args.dump_dir is not None:
+                        dump_failure(args.dump_dir, case["name"], error)
+                    print(f"{case['name']} | unavailable | preset_or_check_failed | - | - | False | False | 预置资料或联调执行不足，未视为通过")
+    except Exception:
+        parser.exit(1, "local_check_setup_failed\n")
+
+
+if __name__ == "__main__":
+    main()

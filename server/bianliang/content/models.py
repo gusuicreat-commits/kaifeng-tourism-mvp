@@ -350,3 +350,7 @@ class CatalogItem(Timestamps, Base):
     legacy_object_kind: Mapped[str | None] = mapped_column(Text)
     legacy_object_id: Mapped[str | None] = mapped_column(Text)
     revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+
+
+# Standalone workers use content mappers without importing the maintenance API.
+from bianliang.content.maintenance import models as maintenance_models  # noqa: E402,F401

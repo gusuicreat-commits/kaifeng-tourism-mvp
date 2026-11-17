@@ -5,7 +5,7 @@ from bianliang.planner.contract import Activity, Day, Interest, Location, MealNe
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import MEAL_SUGGESTIONS, POLICY
 from bianliang.planning.facts import Facts, usable
-from bianliang.planning.availability import available_supply, opening_window, session_window
+from bianliang.planning.availability import available_supply, dated_minute, opening_window, session_window
 from bianliang.planning.transfers import Gap, TransferProvider
 from bianliang.providers.coordinates import distance_m, gcj02_point
 
@@ -20,6 +20,17 @@ def value(document, field, default=None):
 def clock_minute(clock):
     hour, minute = map(int, clock.split(":"))
     return hour * 60 + minute
+
+
+def session_preference(document, item_id, day):
+    preference = value(document, "session_preferences", {}).get(item_id)
+    if preference and preference["date"] in (None, day.isoformat()):
+        return preference
+    return None
+
+
+def in_session_window(preference, start):
+    return start is not None and clock_minute(preference["window"]["start"]) <= start < clock_minute(preference["window"]["end"])
 
 
 def diet_issues(document, vendor):
@@ -173,6 +184,13 @@ class Preparation:
             dates = sorted({row["business_date"] for row in self.facts.find("session", program_id=item["program_id"])})
             self.gap("sessions", "no_sessions_on_date", entry=entry, nearest_known_dates=dates)
             return
+        preference = session_preference(self.document, entry["item_id"], self.day)
+        strength = self.document.get("session_preferences", {}).get("strength")
+        if preference and strength == "hard":
+            sessions = [row for row in sessions if in_session_window(preference, dated_minute(row["starts_at"], self.day))]
+            if not sessions:
+                self.gap("sessions", "no_sessions_in_window", entry=entry, window=preference["window"])
+                return
         park = self.ancestor_park(program["place_id"])
         park_entries = [candidate for candidate in self.entries if candidate["priority"] in ("must", "want")
                         if (catalog := self.facts.get("catalog", candidate["item_id"])) and park
@@ -213,6 +231,8 @@ class Preparation:
                     loc_id=self.location(session["stage_place_id"] or park["place_id"]),
                     parent_activity_id=parent.activity_id if parent else None, fixed_start=start, fixed_end=end,
                     earliest_start=start, latest_end=end, duration_min=end - start, origin="basket",
+                    policy_penalties=["session_window_miss"] if preference and strength == "soft"
+                    and not in_session_window(preference, start) else [],
                     evidence=self.facts.reference("program", program["program_id"]) + self.facts.reference("session", session["session_id"]),
                 ), title=item["title"], place_id=session["stage_place_id"] or park["place_id"], session_id=session["session_id"],
                     program_id=program["program_id"], parent_place_id=park["place_id"] if park else None)
