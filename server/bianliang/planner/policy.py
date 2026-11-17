@@ -2,8 +2,8 @@ from dataclasses import dataclass
 
 from .contract import Interest
 
-POLICY_VERSION = "s5-v3"
-ENGINE_VERSION = "cpsat-s5-1"
+POLICY_VERSION = "s9-v1"
+ENGINE_VERSION = "cpsat-s9-1"
 
 
 @dataclass(frozen=True)

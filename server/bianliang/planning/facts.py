@@ -1,5 +1,6 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,8 +18,10 @@ TABLES = {
 
 
 def json_value(value):
-    if isinstance(value, (date, datetime)):
+    if isinstance(value, (date, datetime, time)):
         return value.isoformat()
+    if isinstance(value, UUID):
+        return str(value)
     if isinstance(value, Decimal):
         return float(value)
     return value
@@ -26,12 +29,16 @@ def json_value(value):
 
 def load_facts(session: Session) -> dict:
     # No provider or solver runs in this read transaction.
-    return {
+    result = {
         kind: {str(getattr(row, identity)): {column.key: json_value(getattr(row, column.key))
                                           for column in model.__table__.columns}
                for row in session.scalars(select(model))}
         for kind, (model, identity) in TABLES.items()
     }
+    result["ticket_coverage"] = {f"{row.ticket_product_id}:{row.covered_type}:{row.covered_id}":
+                                 {column.key: json_value(getattr(row, column.key)) for column in m.TicketCoverage.__table__.columns}
+                                 for row in session.scalars(select(m.TicketCoverage))}
+    return result
 
 
 class Facts:

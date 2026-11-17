@@ -110,6 +110,9 @@ class TripView(BaseModel):
     needs_interest_confirmation: bool
     requirements: dict[str, Any]
     expense_revision: int
+    lodging_revision: int = 0
+    overnights: list[dict[str, Any]] = Field(default_factory=list)
+    commitments: list[dict[str, Any]] = Field(default_factory=list)
     progress_version: int
     basket: BasketView
     current_interest_snapshot: SnapshotRef | None

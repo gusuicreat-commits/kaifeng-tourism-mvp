@@ -9,7 +9,6 @@ from bianliang.content.models import CatalogItem
 from bianliang.expenses import schemas
 from bianliang.expenses.models import ExpenseRecord
 from bianliang.requirements.errors import RequirementError
-from bianliang.requirements.fields import DEFAULT_CATEGORIES
 from bianliang.requirements.service import current_document, dates_value, outside_dates
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.models import Trip
@@ -97,28 +96,38 @@ def _cap(document: dict) -> tuple[int | None, str | None]:
     return cap, None
 
 
-def budget_summary(session: Session, trip: Trip) -> schemas.BudgetSummary:
+def frozen_expenses(session, trip, revision=None):
+    from bianliang.planning.facts import json_value
+
+    return {"records": [{column.key: [json_value(val) for val in getattr(row, column.key)]
+                          if column.key == "covered_dates" else json_value(getattr(row, column.key))
+                          for column in ExpenseRecord.__table__.columns}
+                         for row in list_records(session, trip) if revision is None or row.expense_revision <= revision]}
+
+
+def budget_summary(session: Session, trip: Trip, candidate_id=None) -> schemas.BudgetSummary:
+    from bianliang.expenses.calculation import calculate
+
+    costs = None
+    if candidate_id is not None:
+        from bianliang.jobs.models import PlanningInputSnapshot
+        from bianliang.jobs.service import is_current_input
+        from bianliang.planning.models import CandidatePlan
+
+        candidate = session.get(CandidatePlan, candidate_id)
+        if candidate is None or candidate.trip_id != trip.trip_id:
+            raise WorkspaceError(404, "candidate_not_found")
+        if not is_current_input(session.get(PlanningInputSnapshot, candidate.input_snapshot_id), trip):
+            raise WorkspaceError(409, "candidate_not_current")
+        costs = candidate.costs
     document = current_document(session, trip)
-    budget = document["budget"]
-    value = budget["value"] if budget["state"] == "value" else None
-    categories = value["categories"] if value else DEFAULT_CATEGORIES.copy()
-    records = list_records(session, trip)
-    paid, excluded, outstanding, unknown = _totals(effective_payments(records), categories)
-    cap, reason = _cap(document)
-    remaining = None
-    if cap is not None:
-        remaining = cap - paid - outstanding
-        if value["mode"] == "remaining":
-            baseline_paid, _, baseline_outstanding, _ = _totals(
-                effective_payments(records, through=value["baseline_expense_revision"]), categories,
-            )
-            remaining = value["amount_minor"] - (paid - baseline_paid) - (outstanding - baseline_outstanding)
+    calculated = calculate(document, frozen_expenses(session, trip)["records"], costs)
+    calculated.pop("budget_exceeded")
     return schemas.BudgetSummary(
         as_of=datetime.now(UTC), requirement_revision=trip.requirement_revision, expense_revision=trip.expense_revision,
-        budget=budget, cap_minor=cap, cap_unknown_reason=reason, included_categories=categories,
-        paid_included_minor=paid, paid_excluded_by_category=excluded, known_outstanding_minor=outstanding,
-        unknown_outstanding=unknown, remaining_minor=remaining,
-        notes=["尚未生成候选方案，待支付费用未知。", "已支付历史仅反映已记录的费用。"],
+        **calculated,
+        notes=(["按当前估价核算，实际消费可能变化。"] if costs is not None else ["尚未生成候选方案，待支付费用未知。"])
+              + ["已支付历史仅反映已记录的费用。"],
     )
 
 

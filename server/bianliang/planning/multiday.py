@@ -1,0 +1,156 @@
+from copy import deepcopy
+from datetime import date, timedelta
+
+from bianliang.planner.contract import Interest, PlannerInput
+from bianliang.planner.policy import POLICY
+from bianliang.planning.prepare import Preparation, value
+
+
+def trip_dates(document):
+    dates = value(document, "dates")
+    start, end = (date.fromisoformat(dates[name]) for name in ("start_date", "end_date"))
+    count = (end - start).days + 1
+    if not 1 <= count <= 3:
+        raise ValueError("trip_must_span_one_to_three_days")
+    return [start + timedelta(days=index) for index in range(count)]
+
+
+def trip_gap(snapshot_id, day, field, reason, **details):
+    return {"date": str(day), "field": field, "reason": reason, "kind": "user_info", "object_type": "trip",
+            "object_id": snapshot_id, "requirement": "blocking", **details}
+
+
+def commitment_entries(entries, commitments, facts):
+    augmented = deepcopy(entries)
+    for commitment in commitments:
+        if commitment["kind"] not in ("booked_session", "booked_activity"):
+            continue
+        if not any(entry["item_id"] == commitment["item_id"] for entry in augmented):
+            item = facts.get("catalog", {}).get(commitment["item_id"])
+            if item:
+                augmented.append({"item_id": item["item_id"], "interest_group": "play" if item["item_type"] in ("place", "program") else "eat",
+                                  "priority": "must", "rank": None, "expression": {}, "commitment_only": True})
+    return augmented
+
+
+def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider):
+    parts = []
+    for index, current in enumerate(dates):
+        daily = deepcopy(document)
+        if index and str(dates[index - 1]) in nights:
+            daily["start_point"] = {"state": "value", "value": nights[str(dates[index - 1])]["place"], "strength": None}
+        if index < len(dates) - 1 and str(current) in nights:
+            daily["end_point"] = {"state": "value", "value": nights[str(current)]["place"], "strength": None}
+        part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider).build()
+        parts.append(part)
+    return parts
+
+
+def merge_parts(parts, snapshot_id, entries, document, lodging, expense_context):
+    first = parts[0]
+    snapshot = {**first, "input_snapshot_id": snapshot_id, "document": deepcopy(document), "entries": deepcopy(entries), "facts": {},
+                "activities": [], "activity_details": {}, "locations": {}, "transfers": [], "gaps": [],
+                "assumptions": [], "meal_needs": [], "rests": [], "outcomes": {}, "planner_input": None,
+                "days": [part["trip_day"] for part in parts], "overnights": lodging.get("overnights", []),
+                "commitments": lodging.get("commitments", []), "weather": [], "expense_context": expense_context}
+    for part in parts:
+        for kind, rows in part["facts"].items():
+            snapshot["facts"].setdefault(kind, {}).update(rows)
+        for name in ("activities", "transfers", "gaps", "meal_needs", "rests"):
+            snapshot[name].extend(part[name])
+        for name in ("activity_details", "locations", "outcomes"):
+            snapshot[name].update(part[name])
+        snapshot["assumptions"].extend({**row, "date": part["date"]} for row in part["assumptions"])
+    return snapshot
+
+
+def fixed_commitments(snapshot, snapshot_id):
+    required_options = []
+    for commitment in snapshot["commitments"]:
+        if commitment["kind"] not in ("booked_session", "booked_activity"):
+            continue
+        item_id = commitment["item_id"]
+        remove = set()
+        options = []
+        for activity in snapshot["activities"]:
+            if activity["item_id"] != item_id:
+                continue
+            detail = snapshot["activity_details"][activity["activity_id"]]
+            match = activity["date"] == commitment["date"]
+            if commitment["kind"] == "booked_session":
+                match = match and detail.get("session_id") == commitment["session_id"]
+            if match:
+                options.append(activity["activity_id"])
+            else:
+                remove.add(activity["activity_id"])
+        snapshot["activities"] = [row for row in snapshot["activities"] if row["activity_id"] not in remove]
+        if options:
+            required_options.append(options)
+        else:
+            gap = trip_gap(snapshot_id, commitment["date"], "commitments", "committed_activity_unavailable", item_id=item_id)
+            gap["kind"] = "facts"
+            snapshot["gaps"].append(gap)
+    return required_options
+
+
+def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *, lodging, expense_context, weather):
+    dates = trip_dates(document)
+    nights = {row["night_date"]: row for row in lodging.get("overnights", [])}
+    missing = [str(day) for day in dates[:-1] if str(day) not in nights]
+    augmented = commitment_entries(entries, lodging.get("commitments", []), facts)
+    parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider)
+    snapshot = merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
+    required_options = fixed_commitments(snapshot, snapshot_id)
+    usable_items = {item for row in snapshot["activities"] for item in row["satisfies_items"]}
+    for gap in snapshot["gaps"]:
+        if gap.get("item_id") in usable_items and gap["field"] != "commitments":
+            gap["requirement"] = "advisory"
+    for item in usable_items:
+        snapshot["outcomes"].pop(item, None)
+    if missing:
+        snapshot["gaps"].append(trip_gap(snapshot_id, dates[0], "overnights", "overnights_required", nights=missing))
+    from bianliang.planning.costs import prepare_costs
+
+    prepare_costs(snapshot, facts)
+    for current, part in zip(dates, parts):
+        weather_row = daily_weather(current, part, weather)
+        snapshot["weather"].append(weather_row)
+        if weather_row["status"] != "ok":
+            snapshot["assumptions"].append({"code": "weather_unavailable", "date": str(current),
+                                            "reason": weather_row["reason"], "detail": "天气资料不可用，未据此取消活动。"})
+    blocking = [row for row in snapshot["gaps"] if row["requirement"] == "blocking"]
+    status = "need_user_info" if any(row["kind"] == "user_info" for row in blocking) else "need_facts" if blocking else None
+    snapshot["business_result"] = status
+    snapshot["needs"] = [row for row in snapshot["gaps"] if row["kind"] == "user_info"]
+    if status is None:
+        interests = [Interest(item_id=entry["item_id"], item_type=facts.get("catalog", {}).get(entry["item_id"], {}).get(
+                              "item_type", entry["item_id"].split(":")[0]),
+                              group=entry["interest_group"], priority=entry["priority"], rank=entry.get("rank")) for entry in augmented]
+        snapshot["planner_input"] = PlannerInput(
+            input_snapshot_id=snapshot_id, policy_version=POLICY.policy_version,
+            budget={"max_seconds": POLICY.max_seconds, "workers": POLICY.workers},
+            day=snapshot["days"][0], days=snapshot["days"], interests=interests,
+            activities=snapshot["activities"], transfers=snapshot["transfers"],
+            rests=snapshot["rests"], meal_needs=snapshot["meal_needs"], participating_groups=groups,
+            pace=value(document, "pace", "balanced"), play_eat_focus=value(document, "play_eat_focus", "balanced"),
+            required_options=required_options,
+        ).model_dump(mode="json")
+    return snapshot
+
+
+def daily_weather(day, part, weather):
+    location = part["trip_day"]["start"] if part["trip_day"] else None
+    if not location or location.get("lat") is None or location.get("lon") is None:
+        park = next((row for row in part["activities"] if row["kind"] == "park_visit"
+                     and part["locations"][row["loc_id"]].get("lat") is not None), None)
+        location = part["locations"][park["loc_id"]] if park else location
+    if weather is None:
+        return {"date": str(day), "status": "unavailable", "reason": "provider_unavailable", "data": None}
+    from bianliang.providers.coordinates import gcj02_point
+
+    point = gcj02_point(location.get("lon"), location.get("lat"), location.get("coordinate_system")) if location else None
+    result = weather.qweather_daily(*point, day) if point else weather.coordinate_gap(None, day)
+    row = result.model_dump(mode="json")
+    row["date"] = str(day)
+    row["reason"] = result.reason or (result.error.code if result.error else None) or (result.status if result.status != "ok" else None)
+    return row

@@ -1,0 +1,254 @@
+from copy import deepcopy
+from datetime import timedelta
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import select
+
+from bianliang.content import models as content
+from bianliang.expenses import schemas as expense_schemas, service as expenses
+from bianliang.expenses.calculation import calculate
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.planner.contract import PlannerInput
+from bianliang.planner.solver import solve
+from bianliang.planning.costs import candidate_costs, transfer_cost
+from bianliang.planning.models import CandidatePlan
+from bianliang.planning.presentation import candidate_days
+from bianliang.planning.review import review
+from bianliang.planning.transfers import Estimate, FixtureTransferProvider
+from bianliang.requirements import schemas as requirement_schemas, service as requirements
+from bianliang.workspace.lodging import put_overnight
+from bianliang.workspace.lodging_schemas import OvernightWrite
+from bianliang.workspace.models import Trip
+from tests.planning_helpers import DAY, document, enqueue, prepared, worker
+from tests.s3_helpers import BUDGET, change
+from tests.test_lodging import lodging_body
+from tests.test_multiday import overnight, solved, trip_document, trip_prepared
+from tests.test_workspace import BASE, OWNER
+
+
+def price(catalog, identity, kind, object_id, amount, *, audience=None, unit="person"):
+    return catalog.add(content.PriceRule, price_rule_id=identity, object_type=kind, object_id=object_id,
+                       amount_minor=amount, audience=audience, unit=unit)
+
+
+def ticket(catalog, identity, targets, amount=None, *, audience=None):
+    catalog.add(content.TicketProduct, ticket_product_id=identity, name=identity, place_id="park")
+    for kind, object_id in targets:
+        catalog.session.add(content.TicketCoverage(ticket_product_id=identity, covered_type=kind, covered_id=object_id))
+    catalog.session.flush()
+    if amount is not None:
+        price(catalog, f"price:{identity}", "ticket_product", identity, amount, audience=audience)
+
+
+def priced(snapshot):
+    result = solved(snapshot)
+    costs = candidate_costs(snapshot, candidate_days(snapshot, result.schedule))
+    return {row["item_id"]: row for row in costs["items"] if row.get("item_id")}, costs
+
+
+def test_pass_covers_program_without_duplicate_charge_and_separate_ticket_remains(db_session, planning_catalog):
+    ticket(planning_catalog, "pass", [("place", "park"), ("program", "show1")], 10000)
+    ticket(planning_catalog, "show2-ticket", [("session", f"show:show2:{DAY}:11:00")], 3000)
+    snapshot = prepared(db_session, [("place:park", "must"), ("program:show1", "must"), ("program:show2", "must")])
+    items, costs = priced(snapshot)
+    assert items["place:park"]["amount_minor"] == 20000 and items["place:park"]["quantity"] == 2
+    assert items["program:show1"]["amount_minor"] == 0 and items["program:show1"]["covered_by"] == "pass"
+    assert items["program:show2"]["amount_minor"] == 6000 and items["program:show2"]["ticket_product_id"] == "show2-ticket"
+    assert costs["by_category"]["tickets"] == {"known_total_minor": 26000, "unknown_count": 0}
+    assert snapshot["facts"]["ticket_coverage"]
+
+
+def test_ticket_selection_uses_selected_sessions_then_price_and_unknown_last(db_session, planning_catalog):
+    ticket(planning_catalog, "basic", [("place", "park")], 100)
+    ticket(planning_catalog, "unknown-pass", [("place", "park"), ("program", "show1")])
+    ticket(planning_catalog, "expensive-pass", [("place", "park"), ("program", "show1")], 20000)
+    ticket(planning_catalog, "best-pass", [("place", "park"), ("program", "show1")], 10000)
+    selected = [("place:park", "must"), ("program:show1", "must")]
+    items, _ = priced(prepared(db_session, selected))
+    assert items["place:park"]["ticket_product_id"] == "best-pass"
+    # A pass covering an unselected session receives no coverage preference.
+    items, _ = priced(prepared(db_session, [("place:park", "must")]))
+    assert items["place:park"]["ticket_product_id"] == "basic"
+
+
+def test_ticket_coverage_revision_is_checked_before_confirmation(db_session, planning_catalog):
+    from bianliang.itinerary.confirmation import check_freshness, fact_references
+    from bianliang.itinerary.errors import ItineraryError
+
+    ticket(planning_catalog, "pass", [("place", "park"), ("program", "show1")], 10000)
+    snapshot = prepared(db_session, [("place:park", "must"), ("program:show1", "must")])
+    refs = fact_references(snapshot)
+    check_freshness(db_session, refs)
+    coverage = db_session.get(content.TicketCoverage, ("pass", "program", "show1"))
+    coverage.revision += 1
+    db_session.flush()
+    with pytest.raises(ItineraryError) as error:
+        check_freshness(db_session, refs)
+    assert error.value.body["detail"] == "facts_changed"
+
+
+def test_held_ticket_is_zero_with_label_and_coverage(db_session, planning_catalog):
+    ticket(planning_catalog, "held", [("place", "park"), ("program", "show1")], 10000)
+    commitment = {"kind": "held_ticket", "item_id": "place:park", "ticket_product_id": "held", "date": str(DAY)}
+    snapshot = trip_prepared(db_session, [("place:park", "must"), ("program:show1", "must")],
+                             document(), commitments=[commitment])
+    items, _ = priced(snapshot)
+    assert items["place:park"]["amount_minor"] == 0 and items["place:park"]["label"] == "已持票"
+    assert items["program:show1"]["amount_minor"] == 0
+
+
+def test_audience_prices_need_breakdown_and_do_not_default_to_adults(db_session, planning_catalog):
+    ticket(planning_catalog, "pass", [("place", "park")], 10000, audience="adult")
+    price(planning_catalog, "child", "ticket_product", "pass", 5000, audience="child")
+    snapshot = prepared(db_session, [("place:park", "must")])
+    items, _ = priced(snapshot)
+    assert not items["place:park"]["known"] and items["place:park"]["reason"] == "party_breakdown_needed"
+    assert any(row["reason"] == "party_breakdown_needed" for row in snapshot["needs"])
+    snapshot = prepared(db_session, [("place:park", "must")], document(party={"size": 2, "breakdown": {"adult": 1, "child": 1}}))
+    items, _ = priced(snapshot)
+    assert items["place:park"]["amount_minor"] == 15000 and items["place:park"]["known"]
+
+
+@pytest.mark.parametrize("mode,unit,amount,expected", [("taxi", "vehicle", 2000, 2000), ("transit", "person", 200, 600)])
+def test_transport_unit_is_applied_once_per_leg(mode, unit, amount, expected):
+    estimate = {"mode": mode, "source_ref": {"modes": {mode: {"cost": {"amount_minor": amount, "unit": unit, "known": True}}}}}
+    cost = transfer_cost(estimate, {"size": 3})
+    assert cost["amount_minor"] == expected and cost["quantity"] == (3 if unit == "person" else 1)
+
+
+def test_lodging_uses_room_night_and_unknown_quote_stays_unknown(db_session, planning_catalog):
+    snapshot = trip_prepared(db_session, [("place:park", "must")], trip_document(3),
+                             nights=[overnight(amount=40000), overnight(DAY + timedelta(days=1), amount=None)])
+    result = solved(snapshot)
+    costs = candidate_costs(snapshot, candidate_days(snapshot, result.schedule))
+    items = [row for row in costs["items"] if "night" in row]
+    assert len(items) == 2 and all(row["unit"] == "room_night" and row["quantity"] == 1 for row in items)
+    assert items[0]["amount_minor"] == 40000 and not items[1]["known"] and items[1]["amount_minor"] is None
+
+
+def record_payment(session, trip, amount, **kwargs):
+    return expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+        expected_expense_revision=trip.expense_revision, kind="payment", amount_minor=amount, category="lodging",
+        currency="CNY", payment_scope="full", provenance={"channel": "text"}, **kwargs)).expense.expense_id
+
+
+def known_walk_provider():
+    return FixtureTransferProvider(default_minutes=5, estimates={
+        pair: Estimate(5, "walk", {"cost": {"amount_minor": 0, "known": True, "unit": "person"}})
+        for pair in [("place:start", "place:park"), ("place:park", "place:end"), ("place:start", "place:end"),
+                     ("place:park", "place:start")]})
+
+
+def test_hotel_paid_400_cap_1600_pending_1000_total_1400_and_candidate_budget_api(planning_sessions, client, db_session):
+    from tests.planning_helpers import PlanningCatalog
+
+    with planning_sessions.begin() as session:
+        price(PlanningCatalog(session), "park-price", "place", "park", 50000)
+        doc = trip_document(budget={"state": "value", "strength": "hard", "value": {**BUDGET, "amount_minor": 160000}})
+        job = enqueue(session, [("place:park", "must")], doc)
+        trip = session.get(Trip, job.trip_id)
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body()))
+        paid = record_payment(session, trip, 40000, covered_dates=[DAY])
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    assert worker(planning_sessions, provider=known_walk_provider()).run_once()
+    with planning_sessions() as session:
+        candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+        assert candidate is not None and candidate.status == "confirmable"
+        hotel = next(row for row in candidate.costs["items"] if "night" in row)
+        assert hotel["amount_minor"] == 0 and hotel["covered_by_expense_id"] == str(paid)
+        summary = expenses.budget_summary(session, session.get(Trip, trip.trip_id), candidate.candidate_id)
+        assert summary.paid_included_minor == 40000 and summary.cap_minor == 160000
+        assert summary.estimated_pending.known_total_minor == 100000 and summary.estimated_total_minor == 140000
+        assert summary.complete and summary.can_claim_within_hard_budget
+    db_session.commit()
+    response = client.get(f"{BASE}/{trip.trip_id}/budget-summary", headers=OWNER, params={"candidate_id": str(candidate.candidate_id)})
+    assert response.status_code == 200 and response.json()["estimated_total_minor"] == 140000
+    assert client.get(f"{BASE}/{trip.trip_id}/budget-summary", headers={"X-BL-Owner": "other"},
+                      params={"candidate_id": str(candidate.candidate_id)}).status_code == 404
+    # A removed planned hotel cannot refund recorded spending.
+    with planning_sessions() as session:
+        frozen = session.get(PlanningInputSnapshot, job.input_snapshot_id).fact_snapshot
+        days = deepcopy(candidate.days)
+        removed = deepcopy(frozen)
+        removed["overnights"] = []
+        result = calculate(removed["document"], removed["expense_context"]["records"], candidate_costs(removed, days))
+        assert result["paid_included_minor"] == 40000 and result["remaining_minor"] == 120000
+
+
+def test_remaining_800_pay_100_then_replan_stays_700(planning_sessions):
+    with planning_sessions.begin() as session:
+        first = enqueue(session, [("place:park", "must")])
+        trip = session.get(Trip, first.trip_id)
+        record_payment(session, trip, 40000)
+        requirements.patch_requirements(session, trip.trip_id, OWNER["X-BL-Owner"], requirement_schemas.PatchRequirements(
+            expected_revision=trip.requirement_revision, changes=[change("budget", {**BUDGET, "mode": "remaining"})]))
+        assert expenses.budget_summary(session, trip).remaining_minor == 80000
+        record_payment(session, trip, 10000)
+        assert expenses.budget_summary(session, trip).remaining_minor == 70000
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    worker(planning_sessions).run_once()
+    with planning_sessions() as session:
+        trip = session.get(Trip, job.trip_id)
+        candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+        summary = expenses.budget_summary(session, trip, candidate.candidate_id)
+        assert summary.remaining_minor == 70000
+        assert summary.budget.value["baseline_expense_revision"] == 1
+
+
+def test_reported_expense_during_engine_solve_invalidates_result(planning_database):
+    with planning_database.begin() as session:
+        job = enqueue(session, [("place:park", "must")])
+
+    def pay_during_solve(problem):
+        with planning_database.begin() as session:
+            record_payment(session, session.get(Trip, job.trip_id), 10000)
+        return solve(problem)
+
+    worker(planning_database, engine=pay_during_solve).run_once()
+    with planning_database() as session:
+        assert session.get(PlanningJob, job.job_id).status == "invalidated"
+        assert session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id)) is None
+
+
+@pytest.mark.parametrize("amount,expected", [(None, "budget_incomplete"), (100000, "budget_exceeded")])
+def test_hard_budget_review_uses_all_days_paid_costs_and_unknowns(db_session, planning_catalog, amount, expected):
+    if amount is not None:
+        price(planning_catalog, "expensive", "place", "park", amount)
+    doc = trip_document(budget={"state": "value", "strength": "hard", "value": {**BUDGET, "amount_minor": 160000}})
+    snapshot = trip_prepared(db_session, [("place:park", "must")], doc, nights=[overnight()], provider=known_walk_provider())
+    result = solve(PlannerInput.model_validate(snapshot["planner_input"]))
+    assert result.status == "feasible"
+    issues = {row["code"] for row in review(snapshot, result.schedule)["issues"]}
+    assert expected in issues
+
+
+def test_partial_payment_unknown_outstanding_cannot_claim_complete(db_session, planning_catalog):
+    snapshot = prepared(db_session, [("place:park", "must")])
+    result = solved(snapshot)
+    payment_id = str(uuid4())
+    records = [{"expense_id": payment_id, "expense_revision": 1, "kind": "payment", "amount_minor": 1000,
+                "covered_dates": [], "covered_item_id": "place:park", "category": "tickets",
+                "payment_scope": "partial", "outstanding_minor": None}]
+    snapshot["expense_context"] = {"records": records}
+    costs = candidate_costs(snapshot, candidate_days(snapshot, result.schedule))
+    calculated = calculate(snapshot["document"], records, costs)
+    assert calculated["unknown_outstanding"] == [payment_id] and not calculated["complete"]
+
+
+def test_partial_payment_counts_explicit_outstanding_once_and_excludes_other_unknowns(db_session, planning_catalog):
+    price(planning_catalog, "park", "place", "park", 50000)
+    doc = document(budget={"state": "value", "strength": "hard",
+                           "value": {**BUDGET, "amount_minor": 160000, "categories": ["tickets"]}})
+    snapshot = prepared(db_session, [("place:park", "must")], doc)
+    result = solve(PlannerInput.model_validate(snapshot["planner_input"]))
+    records = [{"expense_id": str(uuid4()), "expense_revision": 1, "kind": "payment", "amount_minor": 40000,
+                "covered_dates": [], "covered_item_id": "place:park", "category": "tickets",
+                "payment_scope": "partial", "outstanding_minor": 60000}]
+    snapshot["expense_context"] = {"records": records}
+    costs = candidate_costs(snapshot, candidate_days(snapshot, result.schedule))
+    calculated = calculate(snapshot["document"], records, costs)
+    assert calculated["estimated_total_minor"] == 100000 and calculated["estimated_pending"]["known_total_minor"] == 0
+    assert calculated["known_outstanding_minor"] == 60000 and calculated["remaining_minor"] == 60000
+    assert calculated["complete"] and calculated["can_claim_within_hard_budget"]
+    assert review(snapshot, result.schedule)["confirmable"]

@@ -13,6 +13,7 @@ from bianliang.planning import models as planning_models  # noqa: F401
 from bianliang.providers import models as provider_models  # noqa: F401
 from bianliang.requirements import models as requirement_models  # noqa: F401
 from bianliang.workspace import models as workspace_models  # noqa: F401
+from bianliang.workspace import lodging_models  # noqa: F401
 
 
 def run_migrations_offline() -> None:

@@ -59,7 +59,7 @@ def progress_by_activity(events):
 def known_activity(session, trip_id, activity_id):
     return any(row["activity_id"] == activity_id
                for content in session.scalars(select(ItineraryVersion.content).where(ItineraryVersion.trip_id == trip_id))
-               for row in content["day"]["activities"])
+               for day in content.get("days") or [content["day"]] for row in day["activities"])
 
 
 def record(session: Session, trip_id: UUID, owner: str, body: ProgressWrite) -> tuple[ProgressEvent, bool]:

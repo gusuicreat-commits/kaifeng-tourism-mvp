@@ -16,7 +16,7 @@ from bianliang.workspace.models import BasketItem, InterestSnapshot
 from bianliang.workspace.service import get_trip, needs_interest_confirmation
 
 BASE_TOOLS = ("catalog_search", "catalog_detail", "sessions_on_date", "food_suppliers", "weather", "route_estimate", "hotel_search")
-ACTIVITY_FIELDS = ("activity_id", "item_id", "satisfies_items", "title", "kind", "start", "end")
+ACTIVITY_FIELDS = ("activity_id", "date", "item_id", "satisfies_items", "title", "kind", "start", "end")
 
 
 def activity_summary(day):
@@ -36,6 +36,7 @@ def version_refs(trip):
         return {}
     return jsonable_encoder({"basket_revision": trip.basket_revision, "interest_snapshot_id": trip.current_interest_snapshot_id,
                              "requirement_revision": trip.requirement_revision, "expense_revision": trip.expense_revision,
+                             "lodging_revision": trip.lodging_revision,
                              "itinerary_version_id": trip.current_itinerary_version_id, "progress_version": trip.progress_version,
                              "lifecycle": trip.lifecycle})
 
@@ -82,7 +83,8 @@ def read_state(session, trip_id, owner):
             "candidate": candidate,
             "formal": {"itinerary_version_id": str(version.itinerary_version_id), "version_no": version.version_no,
                        "date": version.content["day"]["date"],
-                       "activities": activity_summary(version.content["day"])} if version else None,
+                       "activities": [activity for day in version.content.get("days") or [version.content["day"]]
+                                      for activity in activity_summary(day)]} if version else None,
             "progress": progress}
 
 

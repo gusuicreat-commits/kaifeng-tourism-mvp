@@ -133,15 +133,17 @@ class AmapProvider:
 
 
 class AmapTransferProvider:
-    def __init__(self, amap: AmapProvider, *, departure_time: time, before_query=None):
+    def __init__(self, amap: AmapProvider, *, departure_time: time, before_query=None, departure_by_date=None):
         self.amap, self.departure_time = amap, departure_time
         self.before_query = before_query
+        self.departure_by_date = departure_by_date or {}
 
     def estimate(self, origin: Location, destination: Location, modes: list[str], day: date) -> Estimate | Gap:
+        departure = self.departure_by_date.get(str(day), self.departure_time)
         first = gcj02_point(origin.lon, origin.lat, origin.coordinate_system)
         second = gcj02_point(destination.lon, destination.lat, destination.coordinate_system)
         if first is None or second is None:
-            result = self.amap.route(first, second, "walk", day, self.departure_time)
+            result = self.amap.route(first, second, "walk", day, departure)
             return Gap("coordinate_unavailable", {"snapshot_id": str(result.snapshot_id)})
         estimates, failures = {}, []
         requested = list(dict.fromkeys(modes))
@@ -153,7 +155,7 @@ class AmapTransferProvider:
                 continue
             if self.before_query is not None:
                 self.before_query()
-            result = self.amap.route(first, second, mode, day, self.departure_time)
+            result = self.amap.route(first, second, mode, day, departure)
             if result.status != "ok":
                 affected = ["drive", "taxi"] if mode == "drive" and "taxi" in requested else [mode]
                 failures.extend({"mode": item, "status": result.status, "snapshot_id": str(result.snapshot_id)} for item in affected)
@@ -162,7 +164,7 @@ class AmapTransferProvider:
                 if item in requested:
                     estimates[item] = {**estimate, "source_ref": str(result.snapshot_id)}
         reference = {"provider": "amap", "modes": estimates, "failures": failures,
-                     "departure_time": self.departure_time.strftime("%H:%M"), "departure_basis": "day_window_start", "note": NOTE}
+                     "departure_time": departure.strftime("%H:%M"), "departure_basis": "day_window_start", "note": NOTE}
         if not estimates:
             return Gap("provider_unavailable", reference)
         mode = min(estimates, key=lambda item: (estimates[item]["minutes"], requested.index(item)))

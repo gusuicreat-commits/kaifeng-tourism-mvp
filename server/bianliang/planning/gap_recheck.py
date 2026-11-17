@@ -21,10 +21,11 @@ def family(field):
 
 class FrozenTransfers:
     def __init__(self, frozen):
-        self.estimates = {(row["from_loc"], row["to_loc"]): row for row in frozen.get("transfers", [])}
+        self.estimates = {(row.get("date") or frozen.get("date"), row["from_loc"], row["to_loc"]): row
+                          for row in frozen.get("transfers", [])}
 
     def estimate(self, origin, destination, modes, day):
-        row = self.estimates.get((origin.loc_id, destination.loc_id))
+        row = self.estimates.get((str(day), origin.loc_id, destination.loc_id))
         if row and row["mode"] in modes:
             return Estimate(row["minutes"], row["mode"], row["source_ref"])
         return Gap("transfer_not_rechecked")
@@ -32,12 +33,18 @@ class FrozenTransfers:
 
 def prepare_current(session, trip, *, snapshot_id="resume-preflight"):
     from bianliang.requirements.service import current_document
+    from bianliang.workspace.lodging import choices, commitments, columns
+    from bianliang.planning.facts import json_value
 
     interests = session.get(InterestSnapshot, trip.current_interest_snapshot_id)
     document = current_document(session, trip)
     dates = value(document, "dates")
     return prepare(snapshot_id, interests.entries, document, interests.participating_groups,
-                   date.fromisoformat(dates["start_date"]), load_facts(session), FrozenTransfers({}))
+                   date.fromisoformat(dates["start_date"]), load_facts(session), FrozenTransfers({}),
+                   lodging={"overnights": [{key: json_value(val) for key, val in columns(row).items()}
+                                            for row in choices(session, trip.trip_id)],
+                            "commitments": [{key: json_value(val) for key, val in columns(row).items()}
+                                            for row in commitments(session, trip.trip_id)]})
 
 
 def target_key(gap, rows):
@@ -158,7 +165,8 @@ def check_gap(session, gap, rows, prepared_cache):
         if not frozen:
             return False, ["fact_snapshot_required"]
         prepared_cache[job_id] = prepare(str(snapshot.input_snapshot_id), frozen["entries"], snapshot.requirement_document,
-                                       frozen["participating_groups"], date.fromisoformat(frozen["date"]), rows, FrozenTransfers(frozen))
+                                       frozen["participating_groups"], date.fromisoformat(frozen["date"]), rows, FrozenTransfers(frozen),
+                                       lodging=snapshot.lodging_snapshot, expense_context=frozen.get("expense_context"))
     prepared = prepared_cache[job_id]
     old = original_gap(snapshot, gap)
     pending = matching_gaps(prepared, old)
@@ -196,7 +204,8 @@ def retire_inapplicable_gaps(session, original, prepared, new_job_id):
     snapshot = session.get(PlanningInputSnapshot, original.input_snapshot_id)
     for gap in session.scalars(select(FactGap).where(FactGap.trip_id == original.trip_id, FactGap.job_ref == str(original.job_id))):
         old = original_gap(snapshot, gap)
-        if ((gap.target_date and gap.target_date.isoformat() != prepared["date"])
+        dates = {row["date"] for row in prepared.get("days", []) if row} or {prepared["date"]}
+        if ((gap.target_date and gap.target_date.isoformat() not in dates)
                 or not matching_gaps(prepared, old)):
             gap.status = "not_applicable"
             gap.resolution = {**(gap.resolution or {}), "superseded_by_job_id": str(new_job_id), "reason": "not_in_current_task"}

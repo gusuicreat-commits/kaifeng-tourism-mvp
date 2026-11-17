@@ -55,6 +55,7 @@ def test_create_and_read_empty_trip(client, db_session, body):
         "requirements": {"revision": 0, "missing_key_requirements": [
             "dates", "day_windows", "start_point", "end_point", "party", "transport_modes", "meal_authorizations", "budget",
         ], "open_questions": []}, "expense_revision": 0, "progress_version": 0,
+        "lodging_revision": 0, "overnights": [], "commitments": [],
         "basket": {"play": {"must": [], "want": [], "backup": []}, "eat": {"must": [], "want": [], "backup": []}},
         "current_interest_snapshot": None, "open_fact_gaps": 0, "current_itinerary_version_id": None, "latest_job": None,
         "facts_resume": {"state": "none", "resolved": 0, "open_blocking": 0, "job_id": None},

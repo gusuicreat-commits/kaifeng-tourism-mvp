@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Text, Uuid, func
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Text, Uuid, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,6 +22,8 @@ class CandidatePlan(Base):
     input_snapshot_id: Mapped[UUID] = mapped_column(ForeignKey("planning_input_snapshots.input_snapshot_id"), index=True)
     status: Mapped[str] = mapped_column(Text)
     day: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    days: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    weather: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
     interest_outcomes: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     coverage: Mapped[dict[str, Any]] = mapped_column(JSONB)
     meals: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
