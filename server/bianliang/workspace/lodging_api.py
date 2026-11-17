@@ -1,16 +1,22 @@
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Query
 
 from bianliang.providers.api import Providers
+from bianliang.requirements.errors import RequirementError
 from bianliang.workspace import lodging, lodging_schemas as schemas
 from bianliang.workspace.api import DatabaseSession, OwnerRef, transaction
 from bianliang.workspace.service import get_trip
 
 router = APIRouter(prefix="/api/v2/trips", tags=["lodging"])
+
+
+def current_date() -> date:
+    return datetime.now(ZoneInfo("Asia/Shanghai")).date()
 
 
 @router.get("/{trip_id}/hotel-options")
@@ -19,6 +25,8 @@ def hotel_options(trip_id: UUID, night: date, adults: Annotated[int, Query(ge=1,
                   max_price: Annotated[Decimal | None, Query(gt=0, max_digits=10, decimal_places=2)] = None):
     trip = get_trip(session, trip_id, owner)
     lodging.check_date(session, trip, night, night=True)
+    if night < current_date():
+        raise RequirementError(422, "night_in_past")
     result = service.flyai.flyai_hotel_search(night, night + timedelta(days=1), adults, max_price)
     session.commit()
     data = result.model_dump(mode="json")

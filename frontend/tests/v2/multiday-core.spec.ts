@@ -1,0 +1,142 @@
+import { test, expect } from '@playwright/test'
+import { formatMoney, moneyToMinor, unitLabel, weatherText, validateLodging, lodgingValues,
+  hotelValues, needsPartyBreakdown, planDays, priceReason, budgetBalance, budgetStatus } from '../../src/v2/tripDetails'
+import type { LodgingDraft } from '../../src/v2/tripDetails'
+import { createTravelStore, safeStorage } from '../../src/v2/store'
+
+test('money preserves explicit zero and unknown, and parses decimal yuan without rounding extra decimals', () => {
+  expect(formatMoney(0)).toBe('¥0.00')
+  expect(formatMoney(12345)).toBe('¥123.45')
+  expect(formatMoney(-50)).toBe('¥-0.50')
+  for (const missing of [undefined, null, NaN, Infinity, 0.5]) expect(formatMoney(missing)).toBe('未知')
+  for (const [value, minor] of [['0', 0], ['0.29', 29], ['200.5', 20050], [' 2.00 ', 200]] as const)
+    expect(moneyToMinor(value)).toBe(minor)
+  for (const value of ['', '1.001', '-1', 'NaN', '1e2', '100000000000000000000'])
+    expect(moneyToMinor(value)).toBeNull()
+})
+
+test('cost units and unknown-price reasons use Chinese without conflating per-person and per-vehicle charges', () => {
+  expect(unitLabel('person')).toBe('每人')
+  expect(unitLabel('ticket')).toBe('每人')
+  expect(unitLabel('vehicle')).toBe('每车')
+  expect(unitLabel('room_night')).toBe('每间夜')
+  expect(unitLabel('unknown')).toBe('计价单位未知')
+  expect(priceReason('lodging_quote_missing')).toContain('每间夜')
+  expect(priceReason('party_breakdown_needed')).toContain('成人 / 儿童 / 老人')
+})
+
+test('weather displays missing temperatures and every unavailable state without inventing clear weather', () => {
+  expect(weatherText({ date: '2026-10-27', status: 'ok', data: {
+    temp_min: 0, temp_max: '19', text_day: '多云', text_night: '晴',
+  } })).toBe('最低 0°C / 最高 19°C · 多云 / 晴')
+  expect(weatherText({ date: '', status: 'ok', data: { temp_min: null, temp_max: '' } })).toContain('最低 未知 / 最高 未知')
+  for (const reason of ['date_out_of_range', 'out_of_range'])
+    expect(weatherText({ date: '', status: 'out_of_range', reason })).toBe('该日期超出天气预报范围')
+  for (const [status, message] of [['not_configured', '尚未配置'], ['timeout', '超时'],
+    ['rate_limited', '繁忙'], ['invalid_response', '不完整'], ['upstream_error', '错误'], ['empty', '暂无']] as const)
+    expect(weatherText({ date: '', status })).toContain(message)
+  expect(weatherText({ date: '', status: 'empty', reason: 'coordinate_unavailable' })).toBe('缺少可用坐标')
+  expect(weatherText()).toBe('暂无对应资料')
+  expect(weatherText({ date: '', status: 'unavailable', data: { text_day: '晴' } })).not.toContain('晴')
+})
+
+const booked = (): LodgingDraft => ({ kind: 'user_booked', label: '我的酒店', mode: 'name',
+  placeId: '', lon: '', lat: '', coordinateSystem: 'unknown', price: '' })
+test('lodging validates names, paired coordinates, coordinate systems and optional room-night amounts', () => {
+  expect(validateLodging(booked())).toEqual([])
+  expect(lodgingValues(booked()).quote).toEqual({ amount_minor: null, known: false, unit: 'room_night' })
+  expect(validateLodging({ ...booked(), label: ' ' })).toContain('请填写住宿名称')
+  expect(validateLodging({ ...booked(), mode: 'place' })).toContain('请选择目录地点')
+  const coordinates: LodgingDraft = { ...booked(), kind: 'custom_location', mode: 'coordinates',
+    lon: 114.35, lat: 34.8, coordinateSystem: 'gcj02', price: '0' }
+  expect(validateLodging(coordinates)).toEqual([])
+  expect(lodgingValues(coordinates)).toMatchObject({
+    place: { lon: 114.35, lat: 34.8, coordinate_system: 'gcj02' },
+    quote: { known: true, amount_minor: 0, unit: 'room_night' },
+  })
+  expect(lodgingValues({ ...coordinates, mode: 'name' }).place).toMatchObject({ lon: 114.35, lat: 34.8, coordinate_system: 'gcj02' })
+  expect(validateLodging({ ...coordinates, lat: '' })).toContain('请同时填写经纬度')
+  expect(validateLodging({ ...coordinates, lon: 181 })).toContain('经纬度超出有效范围')
+  expect(validateLodging({ ...coordinates, lat: -91 })).toContain('经纬度超出有效范围')
+  expect(validateLodging({ ...coordinates, coordinateSystem: 'unknown' })).toContain('请选择坐标系')
+  expect(validateLodging({ ...booked(), price: '200.001' })).toContain('每晚价格须为非负金额，最多两位小数')
+  const catalog = lodgingValues({ ...booked(), mode: 'place', placeId: 'hotel', lon: 1, lat: 2, price: 200 })
+  expect(catalog.place).toEqual({ label: '我的酒店', place_id: 'hotel', coordinate_system: 'unknown' })
+  expect(catalog.quote.amount_minor).toBe(20000)
+})
+
+test('hotel display prices never become room-night quotations or booking receipts', () => {
+  const choice = hotelValues({ hotel_id: 'hotel', name: '候选酒店', address: null,
+    price_minor: 20000, price_display: '¥200起', location: null }, 'snapshot')
+  expect(choice).toMatchObject({ kind: 'hotel_candidate', provider_snapshot_id: 'snapshot',
+    place: { label: '候选酒店', coordinate_system: 'unknown' },
+    quote: { known: false, amount_minor: null, unit: 'room_night' } })
+  expect(choice).not.toHaveProperty('booked')
+})
+
+test('party breakdown prompts and day adapters use S9 data and preserve single-day compatibility', () => {
+  expect(needsPartyBreakdown({ costs: { items: [{ reason: 'party_breakdown_needed' }] } })).toBe(true)
+  expect(needsPartyBreakdown({ result_ref: { needs: [{ reason: 'party_breakdown_needed' }] } })).toBe(true)
+  expect(needsPartyBreakdown(undefined, { costs: { items: [] } })).toBe(false)
+  const days = [{ date: '2026-10-27', activities: [] }, { date: '2026-10-28', activities: [] }]
+  expect(planDays({ days, day: days[0] } as any)).toEqual(days)
+  expect(planDays({ day: days[0] } as any)).toEqual([days[0]])
+  expect(planDays({ date: '2026-10-27', day: [], transfers: [] } as any)).toEqual([{ ...days[0], transfers: [] }])
+})
+
+test('budget includes paid and outstanding once and never claims completeness from known amounts alone', () => {
+  const summary = { paid_included_minor: 20000, known_outstanding_minor: 5000, unknown_outstanding: [],
+    estimated_pending: { state: 'known', known_total_minor: 30000, unknown_count: 0 },
+    remaining_minor: 75000, complete: true, can_claim_within_hard_budget: true }
+  expect(budgetBalance(summary)).toBe(45000)
+  expect(budgetStatus(summary)).toBe('按当前已知估价，在预算内。')
+  expect(budgetStatus({ ...summary, complete: false })).toBe('费用不完整，无法判断是否在预算内')
+  const exceeded = { ...summary, remaining_minor: 20000, can_claim_within_hard_budget: false }
+  expect(budgetBalance(exceeded)).toBe(-10000)
+  expect(budgetStatus(exceeded)).toBe('已知费用超出预算。')
+  expect(budgetBalance({ ...summary, remaining_minor: null })).toBeNull()
+  expect(budgetStatus({ ...summary, remaining_minor: null, complete: false })).toContain('费用不完整')
+})
+
+test('lodging and expense writes freeze their own revisions; 409 refreshes without replaying a payment', async () => {
+  const persistence = safeStorage(() => { throw new Error('memory only') })
+  persistence.set('bl-v2-trip', 'trip')
+  const calls: { url: string; method: string; body: any }[] = []
+  let lodgingRevision = 3, expenseRevision = 4
+  let rejectExpense = false, staleBudget = false
+  const fetcher = (async (url, init) => {
+    const path = String(url), method = init?.method || 'GET'
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null
+    calls.push({ url: path, method, body })
+    if (path.includes('/budget-summary') && staleBudget)
+      return new Response(JSON.stringify({ detail: 'candidate_not_current' }), { status: 409 })
+    if (method === 'PUT') lodgingRevision++
+    if (method === 'DELETE') lodgingRevision++
+    if (method === 'POST') {
+      expenseRevision++
+      if (rejectExpense) return new Response(JSON.stringify({ detail: 'expense_revision_conflict' }), { status: 409 })
+    }
+    return new Response(JSON.stringify(path.endsWith('/requirements') ? { revision: 1, fields: {} } : {
+      trip_id: 'trip', current_interest_snapshot: null, current_itinerary_version_id: null, latest_job: null,
+      lodging_revision: lodgingRevision, expense_revision: expenseRevision, overnights: [],
+    }))
+  }) as typeof fetch
+  const store = createTravelStore(fetcher, persistence)
+  await store.ensureTrip()
+  await store.saveOvernight('2026-10-27', lodgingValues(booked()))
+  expect(calls.find((row) => row.method === 'PUT')?.body.expected_lodging_revision).toBe(3)
+  await store.saveOvernight('2026-10-27', null)
+  expect(calls.find((row) => row.method === 'DELETE')?.url).toContain('expected_lodging_revision=4')
+  await store.recordExpense({ kind: 'payment', amount_minor: 20000 })
+  expect(calls.find((row) => row.method === 'POST')?.body.expected_expense_revision).toBe(4)
+  expect(store.state.notice).toBe('已记录；已有方案可能需要重新生成')
+  staleBudget = true
+  await expect(store.budgetSummary('old')).rejects.toMatchObject({ status: 409 })
+  expect(store.state.notice).toBe('已记录；已有方案可能需要重新生成')
+  expect(calls.filter((row) => row.url.endsWith('/trips/trip'))).toHaveLength(4)
+  rejectExpense = true
+  await expect(store.recordExpense({ kind: 'payment', amount_minor: 20000 })).rejects.toMatchObject({ status: 409 })
+  expect(calls.filter((row) => row.method === 'POST')).toHaveLength(2)
+  expect(store.state.trip?.expense_revision).toBe(6)
+  expect(store.state.notice).toContain('费用已在别处更新，已刷新')
+})

@@ -2,11 +2,13 @@ import { reactive } from 'vue'
 import { ApiError, createClient } from './client'
 import type {
   BasketItem,
+  BudgetSummary,
   AssistantInput,
   AssistantResponse,
   ChatMessage,
   Candidate,
   Itinerary,
+  HotelOptions,
   Job,
   Json,
   OutcomeLine,
@@ -80,12 +82,13 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     fetcher,
     onConflict: async (error) => {
       await refresh()
-      state.notice =
-        error.code === 'proposal_stale'
-          ? '内容已变化，请重新让小汴梁核对'
-          : error.code === 'premise_not_satisfied'
-            ? ''
-            : '内容已在别处更新，已刷新'
+      const notices: Record<string, string> = {
+        proposal_stale: '内容已变化，请重新让小汴梁核对',
+        lodging_revision_conflict: '住宿已在别处更新，已刷新，请重新确认',
+        expense_revision_conflict: '费用已在别处更新，已刷新，请重新确认',
+        premise_not_satisfied: '',
+      }
+      state.notice = notices[error.code] ?? '内容已在别处更新，已刷新'
       if (error.data.kind === 'version_conflict') state.error = '版本已变化，请重新预览'
     },
   })
@@ -210,6 +213,36 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     state.job = result.job
     state.trip = await request<Trip>(`/trips/${tripId}`)
     return result.job
+  }
+  async function hotelOptions(night: string, adults: number, maxPrice?: string | number) {
+    await ensureTrip()
+    const query = new URLSearchParams({ night, adults: String(adults) })
+    if (maxPrice !== undefined && String(maxPrice).trim()) query.set('max_price', String(maxPrice))
+    return request<HotelOptions>(`/trips/${tripId}/hotel-options?${query}`)
+  }
+  async function saveOvernight(night: string, values: Json | null) {
+    await ensureTrip()
+    const path = `/trips/${tripId}/overnights/${night}`
+    const revision = state.trip!.lodging_revision
+    if (values === null)
+      await request(`${path}?expected_lodging_revision=${revision}`, 'DELETE')
+    else await request(path, 'PUT', { ...values, expected_lodging_revision: revision })
+    await refresh()
+    state.notice = values === null ? '住宿已删除；已有方案可能需要重新生成' : '住宿已保存；已有方案可能需要重新生成'
+  }
+  async function recordExpense(values: Json) {
+    await ensureTrip()
+    await request(`/trips/${tripId}/expenses`, 'POST', {
+      ...values, expected_expense_revision: state.trip!.expense_revision,
+    })
+    await refresh()
+    state.notice = '已记录；已有方案可能需要重新生成'
+  }
+  async function budgetSummary(candidateId?: string) {
+    await ensureTrip()
+    const query = candidateId ? `?candidate_id=${encodeURIComponent(candidateId)}` : ''
+    const read = createClient({ owner: () => state.owner, fetcher })
+    return read<BudgetSummary>(`/trips/${tripId}/budget-summary${query}`)
   }
   async function loadJob(id: string) {
     state.job = await request<Job>(`/planning-jobs/${id}`)
@@ -425,6 +458,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     basketWrite,
     confirmInterests,
     saveRequirements,
+    hotelOptions,
+    saveOvernight,
+    recordExpense,
+    budgetSummary,
     startJob,
     loadJob,
     cancelJob,

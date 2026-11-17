@@ -108,7 +108,6 @@ void poll()
       <section v-else-if="job.status === 'failed'" class="v2-panel">
         <h2>任务暂未完成</h2>
         <p>{{ errorMessage(job.error?.code || 'handler_failed') }}</p>
-        <p v-if="job.error?.detail === 'multi_day'">多日规划即将上线，请先选择单日。</p>
         <button class="button primary" :disabled="travel.state.busy" @click="travel.run(retry)">
           重试</button
         ><RouterLink class="text-link" to="/trip/requirements">调整条件</RouterLink>
@@ -133,7 +132,7 @@ void poll()
           >
             <div>
               <strong>{{ fieldLabel(need.field) }}</strong
-              ><small class="v2-block">{{ objectName(need) }} · {{ need.date }}</small>
+              ><small class="v2-block">{{ need.field === 'overnights' ? '需要补住宿' : objectName(need) }} · {{ need.nights?.join('、') || need.date }}</small>
             </div>
             <RouterLink class="button" :to="requirementLink(need.field)"
               >去补{{ fieldLabel(need.field) }} →</RouterLink

@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test'
+import { fieldChange } from '../../src/v2/requirements'
+import { hotelValues } from '../../src/v2/tripDetails'
+import { finished, lodging, multidaySetup } from './multiday-helpers'
+
+test('S9 integration: missing night, two dated days, hotel transfers, weather, costs, payment and immutable confirmation', async () => {
+  const travel = await multidaySetup()
+  let job = await finished(travel)
+  expect(job.business_result).toBe('need_user_info')
+  expect(job.result_ref?.needs).toContainEqual(expect.objectContaining({ field: 'overnights', nights: ['2026-10-27'] }))
+  await travel.saveOvernight('2026-10-27', lodging)
+  expect(travel.state.trip?.lodging_revision).toBe(1)
+  job = await finished(travel)
+  expect(job.business_result).toBe('feasible')
+  await travel.loadCandidate(job.result_ref!.candidate_id!)
+  const first = travel.state.candidate!
+  expect(first.confirmable).toBe(true)
+  expect(first.days?.map((day) => day.date)).toEqual(['2026-10-27', '2026-10-28'])
+  expect(first.days![0].activities.some((row) => row.item_id === 'place:f3_garden')).toBe(true)
+  expect(first.days![1].activities.some((row) => row.item_id === 'place:f3_fu')).toBe(true)
+  expect(first.days![0].end?.label).toBe('汴梁测试客栈')
+  expect(first.days![1].start?.label).toBe('汴梁测试客栈')
+  expect(first.days![1].activities[0].start).toBeGreaterThanOrEqual(580)
+  expect(first.days![0].transfers).toContainEqual(expect.objectContaining({ to_activity_id: null }))
+  expect(first.days![1].transfers).toContainEqual(expect.objectContaining({ from_activity_id: null }))
+  expect(first.weather![0].data?.text_day).toBe('多云')
+  expect(first.weather![1].reason).toBe('date_out_of_range')
+  expect(first.costs.items).toContainEqual(expect.objectContaining({ category: 'lodging', unit: 'room_night', amount_minor: 20000 }))
+  let summary = await travel.request(`/trips/${first.trip_id}/budget-summary?candidate_id=${first.candidate_id}`)
+  expect(summary.complete).toBe(false)
+  expect(summary.can_claim_within_hard_budget).toBe(false)
+  await travel.recordExpense({ kind: 'payment', amount_minor: 20000, currency: 'CNY', category: 'lodging',
+    covered_dates: ['2026-10-27'], payment_scope: 'full', provenance: { channel: 'card' } })
+  expect(travel.state.notice).toBe('已记录；已有方案可能需要重新生成')
+  expect(travel.state.candidate?.is_current_input).toBe(false)
+  await expect(travel.confirmCandidate(first, crypto.randomUUID(), null, 0)).rejects.toMatchObject({ status: 409 })
+  job = await finished(travel)
+  await travel.loadCandidate(job.result_ref!.candidate_id!)
+  const next = travel.state.candidate!
+  expect(next.costs.items).toContainEqual(expect.objectContaining({ category: 'lodging', amount_minor: 0, covered_by_expense_id: expect.any(String) }))
+  summary = await travel.request(`/trips/${next.trip_id}/budget-summary?candidate_id=${next.candidate_id}`)
+  expect(summary.paid_included_minor).toBe(20000)
+  await travel.confirmCandidate(next, crypto.randomUUID(), null, 0)
+  expect(travel.state.itinerary?.days).toHaveLength(2)
+  expect(travel.state.itinerary?.source_candidate_id).toBe(next.candidate_id)
+  summary = await travel.request(`/trips/${next.trip_id}/budget-summary?candidate_id=${next.candidate_id}`)
+  expect(summary.paid_included_minor).toBe(20000)
+})
+
+test('hotel queries use an offline adapter; past dates fail early and display-only prices remain unknown', async () => {
+  const travel = await multidaySetup()
+  await expect(travel.hotelOptions('2026-10-27', 2)).rejects.toMatchObject({ status: 422, code: 'night_in_past' })
+  const future = '2099-12-30'
+  await travel.saveRequirements([fieldChange('dates', { state: 'value',
+    value: { start_date: future, end_date: '2099-12-31' }, strength: null })])
+  const result = await travel.hotelOptions(future, 2, 300)
+  expect(result.data?.price_basis).toBe('display_only')
+  await travel.saveOvernight(future, hotelValues(result.data!.hotels[0], result.snapshot_id))
+  expect(travel.state.trip?.overnights).toContainEqual(expect.objectContaining({ night_date: future, booked: false,
+    kind: 'hotel_candidate', quote: { known: false, amount_minor: null, unit: 'room_night' } }))
+  await travel.saveOvernight(future, null)
+  expect(travel.state.trip?.overnights?.some((row) => row.night_date === future)).toBe(false)
+})

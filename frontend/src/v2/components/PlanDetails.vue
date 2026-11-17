@@ -1,19 +1,24 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import CostsCard from './CostsCard.vue'
+import BudgetSummary from './BudgetSummary.vue'
 import { travel } from '../store'
 import { fieldLabel, OUTCOME_LABELS } from '../utils'
 import type { Activity, Json } from '../types'
-const props = defineProps<{ plan: Json; activities: Activity[] }>()
-const knownPriceCount = computed(
-  () =>
-    props.activities.filter(
-      (row) => row.kind !== 'rest' && row.cost?.known === true && Number.isInteger(row.cost.amount_minor),
-    ).length,
-)
+const props = defineProps<{ plan: Json; activities: Activity[]; historical?: boolean }>()
+const assumptions = computed(() => (props.plan.assumptions || []).filter((row: Json) => row.code !== 'weather_unavailable'))
 const title = (id: string) =>
   props.activities.find((row) => row.activity_id === id || row.item_id === id)?.title ||
   travel.state.snapshot?.entries.find((row) => row.item_id === id)?.title ||
   id
+function outcomeDates(outcome: Json) {
+  if ((props.plan.days?.length || 0) <= 1) return ''
+  const days = props.plan.days.filter((day: Json) => day.activities.some((row: Json) =>
+    row.item_id === outcome.item_id || row.satisfies_items?.includes(outcome.item_id)))
+  if (days.length) return `安排日期：${days.map((day: Json) => day.date).join('、')}`
+  return outcome.date ? `相关日期：${outcome.date}` :
+    `旅行日期：${props.plan.days.map((day: Json) => day.date).join('、')}；尚未安排日期`
+}
 function assumptionText(assumption: Json) {
   if (assumption.code === 'in_park_transition_estimate')
     return `园内场次间隔为估计缓冲：${assumption.minutes} 分钟。${assumption.detail || ''}`
@@ -23,25 +28,8 @@ function assumptionText(assumption: Json) {
 }
 </script>
 <template>
-  <section class="v2-panel">
-    <h2>费用</h2>
-    <p v-if="knownPriceCount === 0">暂无已知价格</p>
-    <p v-else>
-      已知部分合计 ¥{{ ((plan.costs?.known_minor ?? 0) / 100).toFixed(2)
-      }}<template v-if="plan.costs?.unknown_items?.length"
-        >（另有 {{ plan.costs.unknown_items.length }} 项价格未知）</template
-      >
-    </p>
-    <template v-if="plan.costs?.unknown_items?.length"
-      ><p>以下费用未知，不视为免费：</p>
-      <ul>
-        <li v-for="id in plan.costs.unknown_items" :key="id">
-          {{ id.startsWith('transfer:') ? '城市转场费用' : title(id) }}
-        </li>
-      </ul></template
-    >
-    <p v-if="knownPriceCount > 0">按当前估价核算，以实际消费为准。</p>
-  </section>
+  <CostsCard :costs="plan.costs" :activities="activities" :days="plan.days" />
+  <BudgetSummary v-if="!historical" :candidate-id="plan.candidate_id || plan.source_candidate_id" :stale="plan.is_current_input === false" />
   <section class="v2-panel">
     <h2>兴趣去向</h2>
     <div
@@ -62,7 +50,7 @@ function assumptionText(assumption: Json) {
       >
         <strong>{{ title(outcome.item_id) }}</strong
         ><span>{{ OUTCOME_LABELS[outcome.status] || outcome.status }}</span
-        ><small
+        ><small v-if="outcomeDates(outcome)">{{ outcomeDates(outcome) }}</small><small
           v-if="
             outcome.reason &&
             !['selected', 'backup_not_used', 'not_selected_in_this_solution'].includes(
@@ -76,8 +64,8 @@ function assumptionText(assumption: Json) {
   </section>
   <section class="v2-panel">
     <h2>假设与说明</h2>
-    <p v-if="!plan.assumptions?.length" class="v2-muted">本次没有附加假设</p>
-    <p v-for="(assumption, index) in plan.assumptions || []" :key="index">
+    <p v-if="!assumptions.length" class="v2-muted">本次没有附加假设</p>
+    <p v-for="(assumption, index) in assumptions" :key="index">
       {{ assumptionText(assumption) }}
     </p>
   </section>

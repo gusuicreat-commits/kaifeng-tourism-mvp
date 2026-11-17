@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { travel } from '../store'
+import { budgetBalance, budgetStatus, formatMoney } from '../tripDetails'
+import type { BudgetSummary } from '../types'
+const props = defineProps<{ candidateId?: string; stale?: boolean }>()
+const summary = ref<BudgetSummary | null>(null), error = ref(''), loading = ref(false)
+const hasBudget = computed(() => travel.state.requirements?.fields.budget?.state === 'value')
+const remaining = computed(() => summary.value ? budgetBalance(summary.value) : null)
+let generation = 0
+watch(() => [props.candidateId, props.stale, hasBudget.value, travel.state.trip?.trip_id,
+  travel.state.requirements?.revision, travel.state.trip?.expense_revision, travel.state.trip?.lodging_revision], async () => {
+  const current = ++generation
+  summary.value = null
+  error.value = ''
+  if (!hasBudget.value || !travel.state.trip || props.stale) return
+  loading.value = true
+  try {
+    const result = await travel.budgetSummary(props.candidateId)
+    if (current === generation) summary.value = result
+  } catch (failure) {
+    if (current === generation) error.value = (failure as Error).message
+  } finally {
+    if (current === generation) loading.value = false
+  }
+}, { immediate: true })
+</script>
+<template>
+  <section v-if="hasBudget" class="v2-panel" data-testid="budget-summary">
+    <h2>预算</h2>
+    <p v-if="stale" class="v2-notice">方案依据已变化，请重新生成后核算预算。</p>
+    <p v-else-if="error" class="v2-notice">{{ error }}，请重新生成后核算预算。</p>
+    <p v-else-if="loading">正在核算预算…</p>
+    <template v-else-if="summary">
+      <dl class="v2-cost-summary">
+        <div><dt>已付（计入）</dt><dd>{{ formatMoney(summary.paid_included_minor) }}</dd></div>
+        <div><dt>预计待付（已知部分）</dt><dd>{{ formatMoney(summary.estimated_pending.known_total_minor) }}</dd></div>
+        <div><dt>已记录尚欠（已知部分）</dt><dd>{{ formatMoney(summary.known_outstanding_minor) }}</dd></div>
+        <div><dt>未知项</dt><dd v-if="summary.estimated_pending.reason === 'no_candidate'">方案待付费用尚未核算<template v-if="summary.unknown_outstanding.length">；另有 {{ summary.unknown_outstanding.length }} 项尚欠金额未知</template></dd>
+          <dd v-else>{{ (summary.estimated_pending.unknown_count ?? 0) + summary.unknown_outstanding.length }} 项</dd></div>
+        <div><dt>{{ remaining !== null && remaining < 0 ? '超出（按已知部分）' : '剩余（扣除已知待付后）' }}</dt><dd>{{ remaining === null ? '未知' : formatMoney(Math.abs(remaining)) }}</dd></div>
+      </dl>
+      <p :class="!summary.complete ? 'v2-notice' : remaining !== null && remaining < 0 ? 'v2-error' : ''">{{ budgetStatus(summary) }}</p>
+      <p class="v2-muted">已支付历史仅反映已记录的费用；实际消费可能变化。</p>
+    </template>
+  </section>
+</template>

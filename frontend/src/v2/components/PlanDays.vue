@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import Timeline from './Timeline.vue'
+import { weatherText } from '../tripDetails'
+import type { PlanDay, Weather } from '../types'
+const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; affected?: { activity_id: string; reason: string }[] }>()
+const activeDate = ref(props.days[0]?.date || '')
+watch(() => props.days, (days) => {
+  if (!days.some((day) => day.date === activeDate.value)) activeDate.value = days[0]?.date || ''
+})
+const selected = computed(() => props.days.find((day) => day.date === activeDate.value) || props.days[0])
+function moveTab(event: KeyboardEvent, index: number) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const count = props.days.length
+  const next = event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 :
+    (index + (event.key === 'ArrowRight' ? 1 : -1) + count) % count
+  activeDate.value = props.days[next].date
+  const list = (event.target as HTMLElement).closest('[role=tablist]')
+  ;(list?.querySelectorAll('button')[next] as HTMLButtonElement | undefined)?.focus()
+}
+</script>
+<template>
+  <div class="v2-plan-days" data-testid="plan-days">
+    <div class="v2-date-tabs" role="tablist" aria-label="行程日期">
+      <button v-for="(day, index) in days" :id="`day-tab-${day.date}`" :key="day.date" role="tab"
+        :aria-selected="selected?.date === day.date" :aria-controls="`day-panel-${day.date}`"
+        :tabindex="selected?.date === day.date ? 0 : -1" @click="activeDate = day.date" @keydown="moveTab($event, index)">
+        第{{ index + 1 }}天 · {{ day.date }}
+      </button>
+    </div>
+    <section v-if="selected" :id="`day-panel-${selected.date}`" role="tabpanel" :aria-labelledby="`day-tab-${selected.date}`">
+      <div class="v2-weather v2-notice" data-testid="day-weather"><strong>{{ selected.date }} 天气</strong><p>{{ weatherText(weather?.find((row) => row.date === selected!.date)) }}</p></div>
+      <Timeline :activities="selected.activities" :transfers="selected.transfers" :start="selected.start" :end="selected.end" :affected="affected">
+        <template #default="{ activity }"><slot :activity="activity" /></template>
+      </Timeline>
+    </section>
+  </div>
+</template>

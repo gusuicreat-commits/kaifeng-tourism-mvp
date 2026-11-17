@@ -306,47 +306,34 @@ test('candidate and formal timeline render nested sessions and honest cost/assum
     createSSRApp(details, {
       activities,
       plan: {
-        costs: { known_minor: 0, unknown_items: ['park'] },
+        costs: { known_total_minor: 0, unknown_count: 1, by_category: {}, items: [
+          { activity_id: 'park', category: 'tickets', date: '2026-10-27', known: false,
+            amount_minor: null, unit: 'person', quantity: 2, reason: 'price_rules_missing' },
+        ] },
         assumptions: [{ code: 'in_park_transition_estimate', minutes: 15 }],
         interest_outcomes: [],
       },
     }),
   )
-  expect(explanation).toContain('以下费用未知，不视为免费')
+  expect(explanation).toContain('另有 1 项价格未知，不视为免费')
   expect(explanation).toContain('暂无已知价格')
   expect(explanation).not.toContain('¥0.00')
   expect(explanation).toContain('园内场次间隔为估计缓冲：15 分钟')
 })
 
-test('cost labels distinguish missing prices, explicit zero and a partially priced plan', async () => {
+test('S9 cost labels distinguish missing prices, explicit zero and a partially priced plan', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/PlanDetails.vue')).default
-  for (const { activities, costs, expected } of [
-    { activities: [], costs: undefined, expected: '暂无已知价格' },
-    {
-      activities: [{ kind: 'visit', cost: { known: false, amount_minor: null } }],
-      costs: { known_minor: 0, unknown_items: ['park'] },
-      expected: '暂无已知价格',
-    },
-    {
-      activities: [{ kind: 'rest', cost: { known: true, amount_minor: 0 } }],
-      costs: { known_minor: 0, unknown_items: [] },
-      expected: '暂无已知价格',
-    },
-    {
-      activities: [{ kind: 'visit', cost: { known: true, amount_minor: 0 } }],
-      costs: { known_minor: 0, unknown_items: [] },
-      expected: '已知部分合计 ¥0.00',
-    },
-    {
-      activities: [
-        { kind: 'visit', cost: { known: true, amount_minor: 12500 } },
-        { kind: 'food', cost: { known: false, amount_minor: null } },
-      ],
-      costs: { known_minor: 12500, unknown_items: ['food', 'transfer:0'] },
-      expected: '已知部分合计 ¥125.00（另有 2 项价格未知）',
-    },
+  for (const { items, total, unknown, expected } of [
+    { items: [], total: 0, unknown: 0, expected: '暂无已知价格' },
+    { items: [{ known: false, amount_minor: null }], total: 0, unknown: 1, expected: '暂无已知价格' },
+    { items: [{ known: true, amount_minor: 0 }], total: 0, unknown: 0, expected: '已知部分合计 ¥0.00' },
+    { items: [{ known: true, amount_minor: 12500 }, { known: false, amount_minor: null }],
+      total: 12500, unknown: 1, expected: '已知部分合计 ¥125.00' },
   ]) {
-    const html = await renderToString(createSSRApp(component, { activities, plan: { costs } }))
+    const costs = { items: items.map((item) => ({ date: '2026-10-27', unit: 'person', quantity: 2,
+      category: 'tickets', reason: item.known ? null : 'price_rules_missing', ...item })),
+      known_total_minor: total, unknown_count: unknown, by_category: {} }
+    const html = await renderToString(createSSRApp(component, { activities: [], plan: { costs } }))
     expect(html.replace(/<!--[\s\S]*?-->/g, '')).toContain(expected)
     expect(html).not.toContain('当前已知估价')
     if (expected === '暂无已知价格') {
@@ -354,6 +341,37 @@ test('cost labels distinguish missing prices, explicit zero and a partially pric
       expect(html).not.toContain('按当前估价核算')
     }
   }
+})
+
+test('multiday rendering keeps endpoints, lodging transfer legs, weather and all cost units', async () => {
+  const days = [{ date: '2026-10-27', activities: transferActivities, transfers: [
+    { ...transferLeg(), from_activity_id: null, to_activity_id: 'park' },
+    { ...transferLeg(), from_activity_id: 'market', to_activity_id: null },
+  ], start: { label: '我的出发点' }, end: { label: '已订酒店' } },
+  { date: '2026-10-28', activities: [], start: { label: '已订酒店' }, end: { label: '返程终点' } }]
+  const component = (await server.ssrLoadModule('/src/v2/components/PlanDays.vue')).default
+  const html = await renderToString(createSSRApp(component, { days, weather: [{ date: '2026-10-27', status: 'ok',
+    data: { temp_min: 8, temp_max: 19, text_day: '多云' } }] }))
+  expect(html).toContain('第1天 · 2026-10-27')
+  expect(html).toContain('第2天 · 2026-10-28')
+  expect(html).toContain('最低 8°C / 最高 19°C · 多云')
+  expect(html).toContain('起点 · 我的出发点')
+  expect(html).toContain('终点 · 已订酒店')
+  expect(html.match(/data-testid="transfer-row"/g)).toHaveLength(2)
+  const costs = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const costRouter = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }] })
+  await costRouter.push('/')
+  const result = await renderToString(createSSRApp(costs, { days, activities: transferActivities, costs: {
+    known_total_minor: 1500, unknown_count: 1,
+    by_category: { lodging: { known_total_minor: 0, unknown_count: 0 }, local_transport: { known_total_minor: 1500, unknown_count: 0 } },
+    items: [{ night: '2026-10-27', date: '2026-10-27', category: 'lodging', unit: 'room_night', quantity: 1,
+      known: true, amount_minor: 0, covered_by_expense_id: 'paid' },
+    { transfer: 'trip-leg', date: '2026-10-27', category: 'local_transport', unit: 'vehicle', quantity: 1, known: true, amount_minor: 1500 },
+    { activity_id: 'park', date: '2026-10-27', category: 'tickets', unit: 'person', quantity: 2,
+      known: false, amount_minor: null, reason: 'party_breakdown_needed' }],
+  } }).use(costRouter))
+  for (const text of ['已订酒店', '每间夜', '每车', '每人', '已付，已冲抵', '未知 · 请填写人群构成', '另有 1 项价格未知，不视为免费'])
+    expect(result).toContain(text)
 })
 
 test('covers preserve HTTPS media and local static paths and show typed placeholders without media', async () => {

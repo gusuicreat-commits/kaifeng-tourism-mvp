@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import Timeline from '../components/Timeline.vue'
+import PlanDays from '../components/PlanDays.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import { travel } from '../store'
+import { planDays } from '../tripDetails'
 import type { Job } from '../types'
 const route = useRoute(),
   router = useRouter(),
@@ -23,6 +24,8 @@ const confirmable = computed(
     candidate.value.is_current_input &&
     candidate.value.confirmable,
 )
+const days = computed(() => candidate.value ? planDays(candidate.value) : [])
+const activities = computed(() => days.value.flatMap((day) => day.activities))
 async function load() {
   await travel.loadCandidate(id)
   const job = await travel.request<Job>(`/planning-jobs/${candidate.value!.job_id}`)
@@ -54,15 +57,15 @@ void load().catch((error) => {
       <RouterLink class="text-link" to="/trip/requirements">查看条件</RouterLink>
     </div>
     <template v-if="candidate"
-      ><p>{{ candidate.day.date }}</p>
+      >
       <p v-if="!candidate.is_current_input" class="v2-error">条件已变化，此结果作废</p>
       <p v-else-if="candidate.status === 'draft'" class="v2-notice">这是草案，复核问题仍阻塞确认</p>
       <p v-else-if="candidate.status !== 'confirmable'" class="v2-notice">
         {{ candidate.status === 'confirmed' ? '此方案已确认' : '此方案已被替代' }}
       </p>
-      <Timeline :activities="candidate.day.activities" :transfers="candidate.day.transfers" /><PlanDetails
+      <PlanDays :days="days" :weather="candidate.weather" /><PlanDetails
         :plan="candidate"
-        :activities="candidate.day.activities"
+        :activities="activities"
       />
       <div class="v2-map-placeholder">地图将在后续版本接入</div>
       <section class="v2-panel">

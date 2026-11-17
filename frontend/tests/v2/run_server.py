@@ -81,6 +81,10 @@ class TextScriptedModel:
 
 def child(role):
     sys.path.insert(0, str(SERVER))
+    if role == "--seed-f3":
+        from f3_fixture import seed
+        seed()
+        return
     import httpx
 
     httpx.HTTPTransport.handle_request = reject_network
@@ -88,13 +92,18 @@ def child(role):
     if role == "--api":
         import uvicorn
         from bianliang.main import app
+        if os.environ.get("BL_TEST_F3_FIXTURES") == "1":
+            from bianliang.providers.api import get_providers
+            from f3_fixture import providers
+            app.dependency_overrides[get_providers] = providers
         if os.environ.get("BL_TEST_SCRIPTED_MODEL") == "1":
             from bianliang.workflow.api import get_model_client
             app.dependency_overrides[get_model_client] = TextScriptedModel
         uvicorn.run(app, host="127.0.0.1", port=8127, access_log=False)
     else:
         from bianliang.jobs.worker import Worker
-        worker = Worker(poll_seconds=0.2)
+        from f3_fixture import handlers
+        worker = Worker(poll_seconds=0.2, handlers=handlers() if os.environ.get("BL_TEST_F3_FIXTURES") == "1" else None)
         signal.signal(signal.SIGTERM, worker.request_stop)
         signal.signal(signal.SIGINT, worker.request_stop)
         worker.run()
@@ -104,7 +113,7 @@ def main():
     if len(sys.argv) > 1:
         child(sys.argv[1])
         return
-    name = "bianliang_f1_e2e_" + secrets.token_hex(5)
+    name = "bianliang_v2_e2e_" + secrets.token_hex(5)
     env = offline_environment()
     env["BL_DATABASE_URL"] = f"postgresql+psycopg://bianliang@127.0.0.1:5433/{name}"
     stop = threading.Event()
@@ -119,6 +128,8 @@ def main():
             subprocess.run([sys.executable, "-m", "bianliang.content.legacy_import", "--sqlite", str(ROOT / "data/tourism.sqlite3"),
                             "--frontend-data", str(ROOT / "frontend/src/data"), "--apply"], cwd=SERVER, env=env, check=True,
                            stdout=subprocess.DEVNULL)
+            if env.get("BL_TEST_F3_FIXTURES") == "1":
+                subprocess.run([sys.executable, str(Path(__file__).resolve()), "--seed-f3"], cwd=SERVER, env=env, check=True)
             for role in ("--api", "--worker"):
                 children.append(subprocess.Popen([sys.executable, str(Path(__file__).resolve()), role], cwd=SERVER, env=env))
             while not stop.wait(0.3):
