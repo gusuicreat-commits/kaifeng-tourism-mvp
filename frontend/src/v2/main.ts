@@ -1,0 +1,35 @@
+import { createApp } from 'vue'
+import { createRouter, createWebHistory } from 'vue-router'
+import App from './App.vue'
+import '../style.css'
+import '../journey.css'
+import '../details.css'
+import './v2.css'
+
+const catalog = () => import('./pages/Catalog.vue')
+const placeholder = () => import('./pages/Placeholder.vue')
+const router = createRouter({
+  history: createWebHistory(),
+  scrollBehavior: (to) => (to.hash ? { el: to.hash, top: 20 } : { top: 0 }),
+  routes: [
+    { path: '/', component: catalog },
+    { path: '/catalog', component: catalog },
+    { path: '/item/:item_id', component: () => import('./pages/Detail.vue') },
+    ...['scenic', 'place', 'food', 'vendor', 'food-vendor', 'program'].map((kind) => ({
+      path: `/${kind}/:id`,
+      component: () => import('./pages/LegacyRedirect.vue'),
+    })),
+    { path: '/basket', component: () => import('./pages/Basket.vue') },
+    { path: '/trip/requirements', component: () => import('./pages/Requirements.vue') },
+    { path: '/trip/jobs/:job_id', component: () => import('./pages/Job.vue') },
+    { path: '/trip/candidates/:id', component: () => import('./pages/Candidate.vue') },
+    { path: '/trip/itinerary', component: () => import('./pages/Itinerary.vue') },
+    { path: '/trip', redirect: '/trip/itinerary' },
+    { path: '/city-trip/:id?', redirect: '/trip/itinerary' },
+    { path: '/me', component: () => import('./pages/MyPage.vue') },
+    { path: '/assistant', component: placeholder },
+    { path: '/guide', component: placeholder },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+})
+createApp(App).use(router).mount('#app')

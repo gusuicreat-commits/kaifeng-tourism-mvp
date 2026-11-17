@@ -1,0 +1,177 @@
+import { test, expect, type Page } from '@playwright/test'
+
+async function ready(page: Page) {
+  await page.goto('/me')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
+  await expect(page.getByRole('button', { name: '换一个身份' })).toBeEnabled()
+}
+function job(result: string | null, status = 'succeeded') {
+  return {
+    job_id: 'branch',
+    trip_id: 't',
+    status,
+    business_result: result,
+    is_current_input: true,
+    cancel_requested: false,
+    events: [],
+    input: {},
+    error: status === 'failed' ? { code: 'handler_failed' } : null,
+    result_ref: {
+      needs: [{ field: 'visit_durations', object_id: 'place:test', date: '2026-10-27' }],
+      gaps: [{ field: 'opening_rules', object_id: 'place:test', date: '2026-11-20' }],
+      conflict_report_id: result === 'proven_conflict' ? 'report' : null,
+    },
+  }
+}
+
+test('business branches retain conflict numbers, retry unfinished calculation and distinguish invalidation/failure', async ({
+  page,
+}) => {
+  await ready(page)
+  let current = job('proven_conflict'),
+    retries = 0,
+    cancels = 0
+  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: current }))
+  await page.route('**/api/v2/conflict-reports/report', (route) =>
+    route.fulfill({
+      json: {
+        scope: '当前日期与可用场次',
+        involved: { items: ['目标甲', '目标乙'] },
+        constraints: ['day_window'],
+        explanation_facts: { available_minutes: 120, required_minutes: 150 },
+      },
+    }),
+  )
+  await page.route('**/api/v2/planning-jobs/branch/retry', async (route) => {
+    retries++
+    await route.fulfill({ json: { job: { ...job(null, 'queued'), job_id: 'retry' } } })
+  })
+  await page.route('**/api/v2/planning-jobs/retry', (route) =>
+    route.fulfill({ json: { ...job(null, 'queued'), job_id: 'retry' } }),
+  )
+  await page.goto('/trip/jobs/branch')
+  await expect(page.getByTestId('proven-conflict')).toContainText('这是对本次条件的结论')
+  await expect(page.locator('.v2-facts')).toContainText('120')
+  await expect(page.locator('.v2-facts')).toContainText('150')
+  current = job('not_found_yet')
+  await page.reload()
+  await expect(page.getByTestId('not-found-yet')).toContainText('本次计算时限内还没找到方案')
+  await page.getByRole('button', { name: '再试一次' }).click()
+  await expect(page).toHaveURL(/\/trip\/jobs\/retry$/)
+  expect(retries).toBe(1)
+  current = job(null, 'invalidated')
+  await page.goto('/trip/jobs/branch')
+  await expect(page.getByRole('heading', { name: '条件已变化，此结果作废' })).toBeVisible()
+  current = job(null, 'failed')
+  await page.reload()
+  await expect(page.getByText('计算服务未能完成，请重试', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '重试', exact: true })).toBeVisible()
+  current = job(null, 'queued')
+  await page.route('**/api/v2/planning-jobs/branch/cancel', async (route) => {
+    cancels++
+    current = job(null, 'cancelled')
+    await route.fulfill({ json: { job: current } })
+  })
+  await page.reload()
+  await page.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '任务已取消' })).toBeVisible()
+  expect(cancels).toBe(1)
+})
+
+test('draft/current-input gates and version conflicts prevent confirmation from stale previews', async ({
+  page,
+}) => {
+  await ready(page)
+  let confirmable = false,
+    current = true,
+    writes = 0
+  await page.route('**/api/v2/candidates/gated', (route) =>
+    route.fulfill({
+      json: {
+        candidate_id: 'gated',
+        job_id: 'preview-job',
+        trip_id: 't',
+        status: confirmable ? 'confirmable' : 'draft',
+        is_current_input: current,
+        confirmable,
+        day: { date: '2026-10-27', activities: [] },
+        costs: {},
+        assumptions: [],
+        interest_outcomes: [],
+        review: { confirmable, issues: confirmable ? [] : [{ code: 'budget_incomplete' }] },
+      },
+    }),
+  )
+  await page.route('**/api/v2/planning-jobs/preview-job', (route) =>
+    route.fulfill({ json: { input: { base_itinerary_version_id: null, progress_version: 0 } } }),
+  )
+  await page.route('**/api/v2/trips/t/itinerary/confirm', async (route) => {
+    writes++
+    current = false
+    await route.fulfill({
+      status: 409,
+      json: { detail: 'base_version_conflict', kind: 'version_conflict' },
+    })
+  })
+  await page.goto('/trip/candidates/gated')
+  await expect(page.getByText('这是草案，复核问题仍阻塞确认')).toBeVisible()
+  await expect(page.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
+  confirmable = true
+  current = false
+  await page.reload()
+  await expect(page.getByText('条件已变化，此结果作废')).toBeVisible()
+  await expect(page.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
+  current = true
+  await page.reload()
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page.getByRole('alert')).toHaveText('版本已变化，请重新预览')
+  await expect(page.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
+  expect(writes).toBe(1)
+})
+
+test('form preserves unconfirmed meals, partial adoption and prerequisites links', async ({
+  page,
+}) => {
+  await ready(page)
+  await page.goto('/trip/requirements')
+  await page.getByRole('button', { name: '生成方案', exact: true }).click()
+  await expect(page.getByRole('link', { name: '去确认兴趣' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '去填人数' })).toBeVisible()
+  await page.getByLabel('日期设置', { exact: true }).selectOption('value')
+  await page.getByLabel('开始日期', { exact: true }).fill('2026-10-27')
+  await page.getByLabel('结束日期', { exact: true }).fill('2026-10-28')
+  await expect(page.getByText(/多日规划即将上线/)).toBeVisible()
+  await page.getByLabel('人数设置', { exact: true }).selectOption('value')
+  await page.getByLabel('人数', { exact: true }).fill('2')
+  await page.getByLabel('填写人群构成（可不填）').check()
+  await page.getByLabel('成人' + '人数').fill('1')
+  await page.getByLabel('补餐授权设置', { exact: true }).selectOption('value')
+  await page.locator('#meal_authorizations').getByLabel('午餐', { exact: true }).first().check()
+  await page.getByRole('button', { name: '保存出行条件' }).click()
+  await expect(page.locator('#meal_authorizations')).toContainText(
+    '请逐餐确认建议窗口与停留时长后再保存',
+  )
+  await expect(page.locator('#party')).toContainText('人群构成之和须等于人数')
+  const trip = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
+  const owner = await page.evaluate(() => localStorage.getItem('bl-v2-owner'))
+  let saved = await (
+    await page.request.get(`/api/v2/trips/${trip}/requirements`, {
+      headers: { 'X-BL-Owner': owner! },
+    })
+  ).json()
+  expect(saved.fields.dates.value).toEqual({ start_date: '2026-10-27', end_date: '2026-10-28' })
+  expect(saved.fields.party.state).toBe('unset')
+  expect(saved.fields.meal_authorizations.state).toBe('unset')
+  await page.getByLabel('成人' + '人数').fill('2')
+  await page.getByRole('button', { name: '确认此餐时间与时长' }).click()
+  await page.getByRole('button', { name: '保存出行条件' }).click()
+  await expect(page.getByRole('status')).toContainText('出行条件已保存')
+  saved = await (
+    await page.request.get(`/api/v2/trips/${trip}/requirements`, {
+      headers: { 'X-BL-Owner': owner! },
+    })
+  ).json()
+  expect(saved.fields.meal_authorizations.value.meals).toEqual([
+    { date: '2026-10-27', meal: 'lunch', window: { start: '11:30', end: '13:30' }, stay_min: 45 },
+  ])
+})

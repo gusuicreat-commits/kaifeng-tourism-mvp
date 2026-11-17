@@ -1,0 +1,113 @@
+export type ItemType = 'place' | 'program' | 'food' | 'vendor'
+export type Priority = 'must' | 'want' | 'backup'
+export type Group = 'play' | 'eat'
+export type Json = Record<string, any>
+export interface Media {
+  path: string
+  kind: string
+  usage_scope?: string | null
+  caption?: string | null
+}
+export interface CatalogItem {
+  item_id: string
+  item_type: ItemType
+  title: string
+  category: string | null
+  summary: string | null
+  cover: Media | null
+  status: Json
+  place: { place_id: string; name: string } | null
+}
+export interface BasketItem {
+  item_id: string
+  item_type: ItemType
+  title: string
+  priority: Priority
+  rank: number | null
+  note: string | null
+}
+export interface Snapshot {
+  snapshot_id: string
+  created_at: string
+  entries: (BasketItem & { interest_group: Group })[]
+}
+export interface Trip {
+  trip_id: string
+  lifecycle: string
+  basket_revision: number
+  progress_version: number
+  current_itinerary_version_id: string | null
+  needs_interest_confirmation: boolean
+  current_interest_snapshot: { snapshot_id: string; created_at: string } | null
+  basket: Record<Group, Record<Priority, BasketItem[]>>
+  latest_job: { job_id: string; status: string; is_current_input: boolean } | null
+}
+export type FieldState = 'unset' | 'unlimited' | 'value'
+export interface FieldValue {
+  state: FieldState
+  value: any
+  strength: 'hard' | 'soft' | null
+}
+export interface Requirements {
+  revision: number
+  fields: Record<string, FieldValue>
+  missing_key_requirements: string[]
+  needs_recheck: { field: string; reason: string }[]
+}
+export interface Gap extends Json {
+  field: string
+  object_id?: string
+  date?: string
+  reason?: string
+}
+export interface Job {
+  job_id: string
+  trip_id: string
+  status: string
+  business_result: string | null
+  is_current_input: boolean
+  cancel_requested: boolean
+  result_ref: {
+    candidate_id?: string
+    conflict_report_id?: string
+    needs?: Gap[]
+    gaps?: Gap[]
+  } | null
+  error: { code: string; detail?: string } | null
+  events: Json[]
+  input: Json
+}
+export interface Activity extends Json {
+  activity_id: string
+  title: string
+  kind: string
+  start: number
+  end: number
+  origin: string
+  parent_activity_id: string | null
+  selected_vendor: Json | null
+  progress?: { state: string; at: string | null; last_event_id: string | null }
+}
+export interface Candidate extends Json {
+  candidate_id: string
+  job_id: string
+  trip_id: string
+  status: string
+  is_current_input: boolean
+  confirmable: boolean
+  day: { date: string; activities: Activity[] }
+  review: { confirmable: boolean; issues: Json[] }
+  assumptions: Json[]
+  interest_outcomes: Json[]
+  costs: Json
+}
+export interface Itinerary extends Json {
+  itinerary_version_id: string
+  version_no: number
+  lifecycle: string
+  progress_version: number
+  date: string
+  day: Activity[]
+  affected: { activity_id: string; reason: string }[]
+  versions: { version_no: number }[]
+}

@@ -188,6 +188,27 @@ def test_retry_rechecks_missing_inputs(client, ready_trip, ready_job):
     assert response.json()["reasons"] == [{"code": "missing_key_requirements", "fields": ["party"]}]
 
 
+@pytest.mark.parametrize("result", ["need_user_info", "need_facts", "proven_conflict", "feasible", "not_found_yet"])
+def test_only_unfinished_calculation_can_retry_a_successful_job(client, ready_job, db_session, result):
+    original = job_row(db_session, ready_job)
+    for stage in ("preparing", "solving", "reviewing"):
+        transition(original, stage)
+    transition(original, "succeeded", business_result=result, result_ref={"stop_reason": "time_limit"})
+    db_session.flush()
+    before = client.get(f"{JOBS}/{original.job_id}", headers=OWNER).json()
+    response = client.post(f"{JOBS}/{original.job_id}/retry", headers=OWNER, json={"idempotency_key": "retry-limited"})
+    if result != "not_found_yet":
+        assert response.status_code == 409
+        return
+    assert response.status_code == 201, response.text
+    retry = response.json()["job"]
+    assert retry["retry_of_job_id"] == str(original.job_id)
+    assert retry["input"]["input_snapshot_id"] != str(original.input_snapshot_id)
+    assert client.get(f"{JOBS}/{original.job_id}", headers=OWNER).json() == before
+    repeated = client.post(f"{JOBS}/{original.job_id}/retry", headers=OWNER, json={"idempotency_key": "retry-limited"})
+    assert repeated.status_code == 200 and repeated.json()["job"] == retry
+
+
 @pytest.mark.parametrize("missing", [False, True])
 def test_job_owner_is_required_and_other_owners_are_hidden(client, ready_job, missing):
     job_id = str(uuid4()) if missing else ready_job["job_id"]
