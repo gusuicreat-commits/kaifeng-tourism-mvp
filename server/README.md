@@ -1,4 +1,4 @@
-# 新后端（S1–S4）
+# 新后端（S1–S5）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -102,4 +102,16 @@ PATCH 对最终同名项逐项校验，先采用 dates，再校验依赖日期�
 
 worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired 再排队、领取；每次领取增加 attempt，超过 max_attempts 明确失败。可重试异常先排队，`not_before` 至少延后 `2^attempt` 秒。提交时按 trips → planning_jobs 加锁，重新检查领取者、attempt 和租约期限，再检查取消和冻结版本；已被接管的执行者不写任何结果或事件，取消、失效结果只在事件的 discarded_result 留档。异常只保存固定的安全文案，不保存异常原文。SIGTERM/SIGINT 停止领取，正在执行的任务保留原状态，等待租约到期恢复。
 
-处理器通过 `bianliang.jobs.handlers.registry.register("plan", handler)` 注册，kind 映射到 plan；同步 `handler(ctx) -> HandlerOutcome` 使用 `ctx.job`、`ctx.input_snapshot`、`ctx.advance("preparing"/"solving"/"reviewing")`、`ctx.heartbeat()`、`ctx.should_stop()`。领取时已进入 preparing，相同阶段 advance 仅续租，完成前必须顺序经过 solving、reviewing。处理器运行期间不持有数据库事务，推进与心跳各自开短事务；耗时操作须主动续租并检查停止请求。`HandlerOutcome` 包含 business_result 和可空 result_ref；`RetryableJobError` 触发有界自动重试。S4 的假处理器仅在测试注册，生产注册表为空，worker 将明确失败为 handler_not_registered；规划计算和正式 plan 处理器由 S5 接入。
+处理器通过 `bianliang.jobs.handlers.registry.register("plan", handler)` 注册，kind 映射到 plan；同步 `handler(ctx) -> HandlerOutcome` 使用 `ctx.job`、`ctx.input_snapshot`、`ctx.advance("preparing"/"solving"/"reviewing")`、`ctx.heartbeat()`、`ctx.should_stop()`。领取时已进入 preparing，相同阶段 advance 仅续租，完成前必须顺序经过 solving、reviewing。处理器运行期间不持有数据库事务，推进与心跳各自开短事务；耗时操作须主动续租并检查停止请求。`HandlerOutcome` 包含 business_result 和可空 result_ref；`RetryableJobError` 触发有界自动重试。S5 已接入正式 initial 处理器；显式传入空注册表时仍明确失败为 handler_not_registered。
+
+## 单日规划（S5）
+
+迁移 `0005_planning` 增加候选和冲突报告。worker 默认注册 `initial` 处理器；其他类型尚未开放，多日任务以 `failed / capability_not_supported / multi_day` 结束，不记为业务无解。`GET /api/v2/candidates/{candidate_id}` 和 `GET /api/v2/conflict-reports/{report_id}` 沿用 `X-BL-Owner`，归属不符与不存在统一返回 404。候选的 `confirmable` 同时核对保存状态、复核结果和 `is_current_input`，读取不修改历史复核。
+
+条件新增非关键字段 `visit_durations`（按 item_id 保存用户确认的 10–600 分钟）及 `entry_authorizations`（place_id、date、for_item_id 三者匹配）。缺少确认时长、必要进入授权或补餐参数时不采用猜测值。资料缺口与用户信息缺口均经 S2 保存；阻塞用户信息优先返回 `need_user_info`，同时附资料缺口，不制造草案。want 的缺口不阻止其他目标排程，候补不自动使用。
+
+独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s5-1`、策略 `s5-v1`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
+
+默认 `UnavailableTransferProvider` 不访问外部服务，缺少估时会返回 `need_facts`；`FixtureTransferProvider` 只供合成测试。费用保留 unknown，真实交通、票务、多日、住宿和天气接入尚未完成。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
+
+资料与查询依据一次写入 `fact_snapshot`；租约重试复用它。`ctx.checkpoint(write)` 在租约检查后保存准备结果，`ctx.save_on_success(write)` 将候选或报告保存推迟到最终输入及租约复核事务，取消、失效和迟到结果不会发布业务行。候选内容不可改删，仅 status 可变；冲突报告不可改删。新候选取代旧 draft/confirmable。替代引擎错误遗漏 must 时保存 draft、追加 review_rejected 事件，该项去向也用 `review_rejected / engine_omitted_must`，以免将未证明的错误称为冲突或软偏好取舍。

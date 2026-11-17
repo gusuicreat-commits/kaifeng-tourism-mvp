@@ -1,0 +1,197 @@
+from datetime import date as CalendarDate
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Minute = Annotated[int, Field(strict=True, ge=0, le=1440)]
+Duration = Annotated[int, Field(strict=True, gt=0, le=1440)]
+Group = Literal["play", "eat"]
+
+
+class ContractModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+class Budget(ContractModel):
+    max_seconds: Annotated[float, Field(gt=0)]
+    workers: Annotated[int, Field(strict=True, ge=1, le=32)]
+
+
+class Location(ContractModel):
+    loc_id: str
+    place_id: str | None
+    label: str
+
+
+class Day(ContractModel):
+    date: CalendarDate
+    window_start: Minute
+    window_end: Minute
+    start: Location
+    end: Location
+
+    @model_validator(mode="after")
+    def ordered_window(self):
+        if self.window_start >= self.window_end:
+            raise ValueError("day_window_order")
+        return self
+
+
+class Interest(ContractModel):
+    item_id: str
+    item_type: Literal["place", "program", "food", "vendor"]
+    group: Group
+    priority: Literal["must", "want", "backup"]
+    rank: Annotated[int, Field(strict=True, ge=1)] | None = None
+
+
+class Cost(ContractModel):
+    amount_minor: Annotated[int, Field(strict=True, ge=0)] | None = None
+    unit: str = "unknown"
+    known: bool = False
+
+    @model_validator(mode="after")
+    def known_amount(self):
+        if self.known != (self.amount_minor is not None):
+            raise ValueError("cost_known_amount_mismatch")
+        return self
+
+
+class Activity(ContractModel):
+    activity_id: str
+    kind: Literal["park_visit", "session", "visit", "food", "meal"]
+    item_id: str | None
+    satisfies_items: list[str]
+    satisfies_meals: list[str] = Field(default_factory=list)
+    loc_id: str
+    parent_activity_id: str | None = None
+    fixed_start: Minute | None = None
+    fixed_end: Minute | None = None
+    earliest_start: Minute
+    latest_end: Minute
+    last_entry: Minute | None = None
+    duration_min: Duration
+    optional: bool = True
+    origin: Literal["basket", "system"]
+    cost: Cost = Field(default_factory=Cost)
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    entry_only: bool = False
+
+    @model_validator(mode="after")
+    def fixed_interval(self):
+        if (self.fixed_start is None) != (self.fixed_end is None):
+            raise ValueError("fixed_interval_needs_pair")
+        if self.fixed_start is not None and self.fixed_end - self.fixed_start != self.duration_min:
+            raise ValueError("fixed_interval_duration")
+        if self.kind == "session" and self.fixed_start is None:
+            raise ValueError("session_needs_fixed_interval")
+        if self.parent_activity_id and self.kind != "session":
+            raise ValueError("only_session_can_be_nested")
+        if self.earliest_start >= self.latest_end:
+            raise ValueError("opening_window_order")
+        if self.entry_only and (self.kind != "park_visit" or self.origin != "system" or self.satisfies_items):
+            raise ValueError("entry_only_is_not_interest")
+        return self
+
+
+class Transfer(ContractModel):
+    from_loc: str
+    to_loc: str
+    minutes: Annotated[int, Field(strict=True, ge=0)]
+    mode: str
+    source_ref: dict[str, Any]
+
+
+class MealNeed(ContractModel):
+    need_id: str
+    date: CalendarDate
+    meal: Literal["breakfast", "lunch", "dinner"]
+    window_start: Minute
+    window_end: Minute
+    stay_min: Duration
+
+
+class Rest(ContractModel):
+    rest_id: str
+    window_start: Minute
+    window_end: Minute
+    duration_min: Duration
+
+
+class PlannerInput(ContractModel):
+    contract_version: Literal["1"] = "1"
+    input_snapshot_id: str
+    policy_version: str
+    budget: Budget
+    day: Day
+    interests: list[Interest]
+    activities: list[Activity]
+    transfers: list[Transfer]
+    meal_needs: list[MealNeed] = Field(default_factory=list)
+    rests: list[Rest] = Field(default_factory=list)
+    pace: Literal["more", "balanced", "relaxed"] = "balanced"
+    play_eat_focus: Literal["play", "eat", "balanced"] = "balanced"
+    participating_groups: list[Group]
+    coverage_exceptions: list[Any] = Field(default_factory=list, max_length=0)
+
+    @model_validator(mode="after")
+    def references(self):
+        ids = [activity.activity_id for activity in self.activities] + [rest.rest_id for rest in self.rests]
+        items = {item.item_id for item in self.interests}
+        needs = {meal.need_id for meal in self.meal_needs}
+        activities = {activity.activity_id: activity for activity in self.activities}
+        if len(ids) != len(set(ids)) or len(items) != len(self.interests) or len(needs) != len(self.meal_needs):
+            raise ValueError("duplicate_identity")
+        for activity in self.activities:
+            if not set(activity.satisfies_items) <= items or not set(activity.satisfies_meals) <= needs:
+                raise ValueError("unknown_satisfaction_reference")
+            if activity.parent_activity_id:
+                parent = activities.get(activity.parent_activity_id)
+                if parent is None or parent.kind != "park_visit":
+                    raise ValueError("invalid_session_parent")
+        if any(meal.date != self.day.date for meal in self.meal_needs):
+            raise ValueError("meal_date_mismatch")
+        pairs = [(transfer.from_loc, transfer.to_loc) for transfer in self.transfers]
+        if len(pairs) != len(set(pairs)):
+            raise ValueError("duplicate_transfer")
+        return self
+
+
+class ScheduledActivity(ContractModel):
+    activity_id: str
+    start: Minute
+    end: Minute
+
+
+class Conflict(ContractModel):
+    involved_activity_ids: list[str]
+    involved_items: list[str]
+    constraints: list[str]
+    explanation_facts: dict[str, Any]
+
+
+class NotSelected(ContractModel):
+    activity_id: str
+    reason: str
+
+
+class PlannerResult(ContractModel):
+    contract_version: Literal["1"] = "1"
+    input_snapshot_id: str
+    engine_version: str
+    policy_version: str
+    status: Literal["feasible", "proven_conflict", "not_found_yet", "unsupported", "invalid_input"]
+    stop_reason: str
+    solve_seconds: Annotated[float, Field(ge=0)]
+    objective: float | None = None
+    schedule: list[ScheduledActivity] | None = None
+    conflict: Conflict | None = None
+    not_selected: list[NotSelected] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def result_shape(self):
+        if (self.status == "feasible") != (self.schedule is not None):
+            raise ValueError("schedule_requires_feasible")
+        if (self.status == "proven_conflict") != (self.conflict is not None):
+            raise ValueError("conflict_requires_proof")
+        return self

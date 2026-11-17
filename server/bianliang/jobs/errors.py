@@ -19,3 +19,16 @@ class LeaseLost(Exception):
 
 class WorkerStopping(Exception):
     pass
+
+
+class UnsupportedCapability(Exception):
+    def __init__(self, detail: str):
+        self.detail = detail
+
+
+class InvalidPlannerInput(Exception):
+    pass
+
+
+class JobInterrupted(Exception):
+    pass

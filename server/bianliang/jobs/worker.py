@@ -3,6 +3,7 @@ import logging
 import signal
 import socket
 from dataclasses import dataclass
+from collections.abc import Callable
 from datetime import datetime, timedelta
 from threading import Event
 from uuid import UUID, uuid4
@@ -12,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from bianliang.db import SessionLocal
-from bianliang.jobs.errors import LeaseLost, RetryableJobError, WorkerStopping
+from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, LeaseLost, RetryableJobError, UnsupportedCapability, WorkerStopping
 from bianliang.jobs.handlers import HandlerOutcome, HandlerRegistry, registry
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.service import is_current_input
@@ -69,10 +70,35 @@ def _stop_status(job: PlanningJob, snapshot: PlanningInputSnapshot | None = None
 class JobContext:
     def __init__(self, worker: "Worker", claim: Claim):
         self._worker, self._claim = worker, claim
+        self._save_result = None
         with worker.sessions() as session:
             self.job = session.get(PlanningJob, claim.job_id)
             self.input_snapshot = session.get(PlanningInputSnapshot, self.job.input_snapshot_id)
             session.expunge_all()
+
+    @property
+    def sessions(self):
+        return self._worker.sessions
+
+    @property
+    def heartbeat_interval(self):
+        return min(5.0, self._worker.lease_seconds / 3)
+
+    def checkpoint(self, write: Callable):
+        if self._worker.stopping.is_set():
+            raise WorkerStopping()
+        with self._worker.sessions.begin() as session:
+            job = _lock_job(session, self._claim.job_id)
+            now = _now(session)
+            if not _owns(job, self._claim, now):
+                raise LeaseLost()
+            _renew(job, now, self._worker.lease_seconds)
+            return write(session)
+
+    def save_on_success(self, write: Callable[[Session], None]):
+        if self._save_result is not None:
+            raise ValueError("Result writer already registered")
+        self._save_result = write
 
     def _progress(self, stage: str | None = None) -> None:
         if self._worker.stopping.is_set():
@@ -108,10 +134,15 @@ class JobContext:
 class Worker:
     def __init__(
         self, sessions: sessionmaker = SessionLocal, *, worker_id: str | None = None,
-        lease_seconds: float = 60, poll_seconds: float = 1, handlers: HandlerRegistry = registry,
+        lease_seconds: float = 60, poll_seconds: float = 1, handlers: HandlerRegistry | None = None,
     ):
         if lease_seconds <= 0 or poll_seconds <= 0:
             raise ValueError("Worker intervals must be positive")
+        if handlers is None:
+            from bianliang.planning.handler import register_initial
+
+            register_initial(registry)
+            handlers = registry
         self.sessions, self.handlers = sessions, handlers
         self.worker_id = worker_id or f"{socket.gethostname()}-{uuid4().hex}"
         self.lease_seconds, self.poll_seconds = lease_seconds, poll_seconds
@@ -145,7 +176,8 @@ class Worker:
             _renew(job, now, self.lease_seconds)
             return Claim(job.job_id, job.trip_id, self.worker_id, job.attempt)
 
-    def _finish(self, claim: Claim, *, outcome: HandlerOutcome | None = None, failure: dict | None = None) -> None:
+    def _finish(self, claim: Claim, *, outcome: HandlerOutcome | None = None, failure: dict | None = None,
+                save_result: Callable[[Session], None] | None = None) -> None:
         if self.stopping.is_set():
             return
         with self.sessions.begin() as session:
@@ -171,6 +203,9 @@ class Worker:
                 else:
                     transition(job, "failed", error=failure)
             else:
+                # The lease and input checks protect business rows and the job result in one transaction.
+                if save_result is not None:
+                    save_result(session)
                 transition(job, "succeeded", **outcome.model_dump(mode="json"), error=None)
 
     def execute(self, claim: Claim) -> None:
@@ -184,11 +219,17 @@ class Worker:
                 self._finish(claim)
                 return
             outcome = HandlerOutcome.model_validate(handler(ctx))
-            self._finish(claim, outcome=outcome)
+            self._finish(claim, outcome=outcome, save_result=ctx._save_result)
         except (LeaseLost, WorkerStopping):
             return
+        except JobInterrupted:
+            self._finish(claim)
         except RetryableJobError:
             self._finish(claim, failure=_failure("retryable_handler_error", retryable=True))
+        except UnsupportedCapability as error:
+            self._finish(claim, failure={**_failure("capability_not_supported"), "detail": error.detail})
+        except InvalidPlannerInput:
+            self._finish(claim, failure=_failure("planner_invalid_input"))
         except Exception:
             self._finish(claim, failure=_failure("handler_failed"))
 

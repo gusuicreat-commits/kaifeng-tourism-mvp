@@ -46,6 +46,7 @@ class JobFailure(BaseModel):
     code: str
     message: str
     retryable: bool
+    detail: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class JobView(BaseModel):

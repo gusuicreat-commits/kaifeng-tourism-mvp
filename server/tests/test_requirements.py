@@ -27,6 +27,8 @@ VALUES = {
     "meal_authorizations": {"meals": [{"date": "2026-11-18", "meal": "lunch", "window": WINDOW, "stay_min": 40}], "snack_substitutions": []},
     "budget": BUDGET,
     "crowd_preferences": {"avoid_crowds": True, "avoid_queues": False},
+    "visit_durations": {"place:p1": {"minutes": 180}},
+    "entry_authorizations": [{"place_id": "p1", "date": "2026-11-17", "for_item_id": "program:pr1"}],
 }
 
 

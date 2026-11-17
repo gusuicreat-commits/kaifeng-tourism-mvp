@@ -1,0 +1,261 @@
+from dataclasses import dataclass
+from time import monotonic
+
+from ortools.sat.python import cp_model
+
+from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity
+from .policy import ENGINE_VERSION, POLICY, POLICY_VERSION, interest_score
+
+
+@dataclass
+class Interval:
+    present: cp_model.IntVar
+    start: cp_model.IntVar
+    end: cp_model.IntVar
+    size: cp_model.IntVar
+    interval: cp_model.IntervalVar
+
+
+class Model:
+    def __init__(self, problem: PlannerInput):
+        self.problem = problem
+        self.cp = cp_model.CpModel()
+        self.intervals: dict[str, Interval] = {}
+        self.assumptions: dict[int, tuple[str, str]] = {}
+        self.objective = []
+
+    def interval(self, identity, duration, earliest, latest, fixed_start=None, fixed_end=None, variable=False):
+        cp = self.cp
+        present = cp.new_bool_var(f"selected:{identity}")
+        start = cp.new_int_var(0, 1440, f"start:{identity}")
+        end = cp.new_int_var(0, 1440, f"end:{identity}")
+        size = cp.new_int_var(duration, 1440 if variable else duration, f"duration:{identity}")
+        interval = cp.new_optional_interval_var(start, size, end, present, identity)
+        cp.add(start >= max(earliest, self.problem.day.window_start)).only_enforce_if(present)
+        cp.add(end <= min(latest, self.problem.day.window_end)).only_enforce_if(present)
+        if fixed_start is not None:
+            cp.add(start == fixed_start).only_enforce_if(present)
+            cp.add(end == fixed_end).only_enforce_if(present)
+        result = Interval(present, start, end, size, interval)
+        self.intervals[identity] = result
+        return result
+
+    def assumption(self, kind, identity):
+        literal = self.cp.new_bool_var(f"{kind}:{identity}")
+        self.cp.add_assumption(literal)
+        self.assumptions[literal.index] = (kind, identity)
+        return literal
+
+    def activities(self):
+        cp = self.cp
+        for activity in self.problem.activities:
+            interval = self.interval(
+                activity.activity_id, activity.duration_min, activity.earliest_start, activity.latest_end,
+                activity.fixed_start, activity.fixed_end, activity.kind == "park_visit",
+            )
+            if activity.last_entry is not None:
+                cp.add(interval.start <= activity.last_entry).only_enforce_if(interval.present)
+        for rest in self.problem.rests:
+            interval = self.interval(rest.rest_id, rest.duration_min, rest.window_start, rest.window_end)
+            cp.add(interval.present == 1).only_enforce_if(self.assumption("rest", rest.rest_id))
+        for interest in self.problem.interests:
+            options = [self.intervals[a.activity_id].present for a in self.problem.activities
+                       if interest.item_id in a.satisfies_items]
+            if interest.priority == "must":
+                cp.add(sum(options) == 1).only_enforce_if(self.assumption("must", interest.item_id))
+            else:
+                cp.add(sum(options) <= (0 if interest.priority == "backup" else 1))
+            if interest.priority == "want":
+                self.objective.append(interest_score(interest, self.problem.play_eat_focus) * sum(options))
+        self.nested_sessions()
+        self.meals()
+
+    def nested_sessions(self):
+        cp = self.cp
+        for park in (a for a in self.problem.activities if a.kind == "park_visit"):
+            parent = self.intervals[park.activity_id]
+            children = [a for a in self.problem.activities if a.parent_activity_id == park.activity_id]
+            if park.entry_only:
+                cp.add(parent.present == sum(self.intervals[a.activity_id].present for a in children))
+            if not children:
+                cp.add(parent.size == park.duration_min)
+                continue
+            starts, ends, presences = [], [], []
+            for child in children:
+                interval = self.intervals[child.activity_id]
+                cp.add_implication(interval.present, parent.present)
+                cp.add(parent.start <= interval.start).only_enforce_if(interval.present)
+                cp.add(interval.end <= parent.end).only_enforce_if(interval.present)
+                first = cp.new_int_var(0, 1440, f"first:{child.activity_id}")
+                last = cp.new_int_var(0, 1440, f"last:{child.activity_id}")
+                cp.add(first == child.fixed_start).only_enforce_if(interval.present)
+                cp.add(first == 1440).only_enforce_if(~interval.present)
+                cp.add(last == child.fixed_end).only_enforce_if(interval.present)
+                cp.add(last == 0).only_enforce_if(~interval.present)
+                starts.append(first)
+                ends.append(last)
+                presences.append(interval.present)
+            for index, left in enumerate(children):
+                for right in children[index + 1:]:
+                    first, second = sorted((left, right), key=lambda a: a.fixed_start)
+                    if second.fixed_start < first.fixed_end + POLICY.in_park_transition_min:
+                        cp.add(self.intervals[first.activity_id].present + self.intervals[second.activity_id].present <= 1)
+            first = cp.new_int_var(0, 1440, f"first_session:{park.activity_id}")
+            last = cp.new_int_var(0, 1440, f"last_session:{park.activity_id}")
+            any_session = cp.new_bool_var(f"has_sessions:{park.activity_id}")
+            span = cp.new_int_var(0, 1440, f"session_span:{park.activity_id}")
+            cp.add_min_equality(first, starts)
+            cp.add_max_equality(last, ends)
+            cp.add_max_equality(any_session, presences)
+            cp.add(span == last - first + POLICY.entry_overhead_min).only_enforce_if(any_session)
+            cp.add(span == 0).only_enforce_if(~any_session)
+            # Keep only the necessary stay, including any wait forced by an early entry deadline.
+            entry_wait = cp.new_int_var(0, 1440, f"entry_wait:{park.activity_id}")
+            cp.add_max_equality(entry_wait, [0, last - park.last_entry] if park.last_entry is not None else [0])
+            cp.add_max_equality(parent.size, [park.duration_min, span, entry_wait])
+
+    def meals(self):
+        cp = self.cp
+        covers_by_activity = {a.activity_id: [] for a in self.problem.activities}
+        for meal in self.problem.meal_needs:
+            covers = []
+            for activity in self.problem.activities:
+                if meal.need_id not in activity.satisfies_meals:
+                    continue
+                interval = self.intervals[activity.activity_id]
+                checks = [interval.present]
+                for expression, inverse, name in ((interval.start >= meal.window_start, interval.start < meal.window_start, "after"),
+                                                  (interval.end <= meal.window_end, interval.end > meal.window_end, "before"),
+                                                  (interval.size >= meal.stay_min, interval.size < meal.stay_min, "stay")):
+                    check = cp.new_bool_var(f"meal:{meal.need_id}:{activity.activity_id}:{name}")
+                    cp.add(expression).only_enforce_if(check)
+                    cp.add(inverse).only_enforce_if(~check)
+                    checks.append(check)
+                cover = cp.new_bool_var(f"covers:{meal.need_id}:{activity.activity_id}")
+                cp.add_bool_and(checks).only_enforce_if(cover)
+                cp.add_bool_or([~check for check in checks]).only_enforce_if(~cover)
+                covers.append(cover)
+                covers_by_activity[activity.activity_id].append(cover)
+            cp.add(sum(covers) == 1).only_enforce_if(self.assumption("meal", meal.need_id))
+        for activity in self.problem.activities:
+            if activity.kind == "meal":
+                cp.add(self.intervals[activity.activity_id].present <= sum(covers_by_activity[activity.activity_id]))
+
+    def route(self):
+        cp, day = self.cp, self.problem.day
+        top = [a for a in self.problem.activities if a.parent_activity_id is None]
+        location_ids = sorted({day.start.loc_id, day.end.loc_id} | {a.loc_id for a in top})
+        loc_index = {identity: index for index, identity in enumerate(location_ids)}
+        locations = [loc_index[day.start.loc_id], loc_index[day.end.loc_id]] + [loc_index[a.loc_id] for a in top]
+        intervals = [None, None] + [self.intervals[a.activity_id] for a in top]
+        is_rest = [False] * len(locations)
+        for rest in self.problem.rests:
+            locations.append(cp.new_int_var(0, len(location_ids) - 1, f"rest_location:{rest.rest_id}"))
+            intervals.append(self.intervals[rest.rest_id])
+            is_rest.append(True)
+        cp.add_no_overlap([interval.interval for interval in intervals[2:]])
+        transfers = {(t.from_loc, t.to_loc): t.minutes for t in self.problem.transfers}
+        arcs = [(1, 0, cp.new_constant(1))]
+        for index in range(2, len(intervals)):
+            arcs.append((index, index, ~intervals[index].present))
+        for source in [0, *range(2, len(intervals))]:
+            for target in [1, *range(2, len(intervals))]:
+                if source == target:
+                    continue
+                travel = self.arc_travel(source, target, locations, is_rest, location_ids, transfers)
+                if travel is None:
+                    continue
+                arc = cp.new_bool_var(f"arc:{source}:{target}")
+                arcs.append((source, target, arc))
+                if is_rest[target]:
+                    cp.add(locations[target] == locations[source]).only_enforce_if(arc)
+                source_end = day.window_start if source == 0 else intervals[source].end
+                target_start = day.window_end if target == 1 else intervals[target].start
+                cp.add(target_start >= source_end + travel).only_enforce_if(arc)
+                cost = cp.new_int_var(0, 100_000, f"travel_cost:{source}:{target}")
+                cp.add(cost == travel).only_enforce_if(arc)
+                cp.add(cost == 0).only_enforce_if(~arc)
+                self.objective.append(-POLICY.travel_minute_penalty * cost)
+        cp.add_circuit(arcs)
+        for activity in top:
+            score = -POLICY.station_penalty
+            if self.problem.pace == "relaxed":
+                score -= POLICY.relaxed_station_penalty
+            elif self.problem.pace == "more":
+                score += POLICY.more_station_reward
+            # System additions meet authorizations; pace cannot reward an extra, unnecessary meal.
+            if activity.origin == "system":
+                score = -POLICY.system_station_penalty
+            self.objective.append(score * self.intervals[activity.activity_id].present)
+        cp.maximize(sum(self.objective))
+
+    def arc_travel(self, source, target, locations, is_rest, location_ids, transfers):
+        if is_rest[target]:
+            return 0
+        target_loc = location_ids[locations[target]]
+        if not is_rest[source]:
+            source_loc = location_ids[locations[source]]
+            return 0 if source_loc == target_loc else transfers.get((source_loc, target_loc))
+        values = [0 if loc == target_loc else transfers.get((loc, target_loc), 100_000) for loc in location_ids]
+        travel = self.cp.new_int_var(0, 100_000, f"rest_transfer:{source}:{target}")
+        self.cp.add_element(locations[source], values, travel)
+        return travel
+
+    def conflict(self, solver):
+        core = [self.assumptions[index] for index in solver.sufficient_assumptions_for_infeasibility()
+                if index in self.assumptions]
+        items = [identity for kind, identity in core if kind == "must"]
+        meals = {identity for kind, identity in core if kind == "meal"}
+        involved = [a.activity_id for a in self.problem.activities
+                    if set(a.satisfies_items) & set(items) or set(a.satisfies_meals) & meals]
+        involved.extend(identity for kind, identity in core if kind == "rest")
+        independent_minima = {}
+        for item in items:
+            options = [a for a in self.problem.activities if item in a.satisfies_items]
+            if options and all(a.parent_activity_id is None and len(a.satisfies_items) == 1 for a in options):
+                independent_minima[item] = min(a.duration_min for a in options)
+        return Conflict(
+            involved_activity_ids=involved, involved_items=items,
+            constraints=[f"{kind}:{identity}" for kind, identity in core],
+            explanation_facts={
+                "scope": "本次条件与候选范围", "core_is_minimal": False,
+                "must_min_duration_sum": sum(independent_minima.values()),
+                "independent_min_durations": independent_minima,
+                "available_window_min": self.problem.day.window_end - self.problem.day.window_start,
+                "nested_sessions_not_added": True,
+                "diagnosis": "sufficient_assumption_core" if core else "combination_infeasible_cause_undiagnosed",
+            },
+        )
+
+
+def solve(problem: PlannerInput) -> PlannerResult:
+    started = monotonic()
+    metadata = dict(input_snapshot_id=problem.input_snapshot_id, engine_version=ENGINE_VERSION,
+                    policy_version=problem.policy_version)
+    if problem.policy_version != POLICY_VERSION:
+        return PlannerResult(**metadata, status="unsupported", stop_reason="policy_version", solve_seconds=0)
+    model = Model(problem)
+    model.activities()
+    model.route()
+    solver = cp_model.CpSolver()
+    solver.parameters.max_time_in_seconds = problem.budget.max_seconds
+    solver.parameters.num_search_workers = problem.budget.workers
+    status = solver.solve(model.cp)
+    elapsed = monotonic() - started
+    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        schedule = sorted([
+            ScheduledActivity(activity_id=identity, start=solver.value(interval.start), end=solver.value(interval.end))
+            for identity, interval in model.intervals.items() if solver.boolean_value(interval.present)
+        ], key=lambda row: (row.start, -row.end, row.activity_id))
+        return PlannerResult(
+            **metadata, status="feasible", stop_reason="optimal" if status == cp_model.OPTIMAL else "time_limit_feasible",
+            solve_seconds=elapsed, objective=solver.objective_value, schedule=schedule,
+            not_selected=[NotSelected(activity_id=identity, reason="not_selected_in_this_solution")
+                          for identity, interval in model.intervals.items() if not solver.boolean_value(interval.present)],
+        )
+    if status == cp_model.INFEASIBLE:
+        return PlannerResult(**metadata, status="proven_conflict", stop_reason="infeasible", solve_seconds=elapsed,
+                             conflict=model.conflict(solver))
+    return PlannerResult(**metadata, status="invalid_input" if status == cp_model.MODEL_INVALID else "not_found_yet",
+                         stop_reason="model_invalid" if status == cp_model.MODEL_INVALID else "time_limit_no_solution",
+                         solve_seconds=elapsed)
