@@ -169,3 +169,21 @@ cd server
 ```
 
 命令读取库中“清明上河园”和“开封府”的实际坐标，分别查询步行、公交、开封北站 POI、今日天气及明日入住/后日离店/2 人酒店。只打印 provider、capability、status、from_cache、数字摘要和 reason（优先 error.code，其次 data.reason，无原因时为 `-`）；未配置的项继续下一项。无坐标明确返回缺口，不补造测试坐标。真实密钥权限、上游当前响应及真实业务适用性仍须本命令联调验收。
+
+## v2 前端（F1）
+
+在 `frontend/` 下运行 `npm run dev:v2` 使用新接口，默认代理至本地 8027 端口；旧模式仍使用 `npm run dev`。构建可用以下命令，`VITE_SKIP_ENV_FILES=1` 仅在本次命令中禁用 `.env` 文件读取：
+
+```sh
+VITE_SKIP_ENV_FILES=1 npm run build
+VITE_BACKEND=v2 npm run build
+npm run test:e2e:v2
+```
+
+v2 验收会创建独立临时 PostgreSQL 库、执行全部迁移并导入已有资料，结束后删除该库。仅验证非浏览器用例时，在测试命令后追加 `-- core.spec.ts render.spec.ts api.spec.ts`。
+
+本机 Playwright 自带浏览器版本不匹配时，用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向系统 Chrome，例如 macOS：
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:e2e:v2
+```

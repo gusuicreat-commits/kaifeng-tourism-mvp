@@ -6,9 +6,11 @@
   "scripts": {
     "prebuild": "node pitch/build.mjs",
     "dev": "vite --host 127.0.0.1",
-    "build": "vue-tsc --noEmit && vite build",
+    "dev:v2": "VITE_BACKEND=v2 vite --host 127.0.0.1 --port 5178 --configLoader runner",
+    "build": "vue-tsc --noEmit && vite build --configLoader runner",
     "preview": "vite preview --host 127.0.0.1",
     "test:e2e": "playwright test",
+    "test:e2e:v2": "playwright test --config=playwright.v2.config.ts",
     "test:e2e:agent": "playwright test --config=playwright.agent.config.ts",
     "test:e2e:reference": "playwright test --config=playwright.reference.config.ts",
     "test:e2e:services": "playwright test --config=playwright.services.config.ts",

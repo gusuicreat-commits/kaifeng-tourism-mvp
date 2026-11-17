@@ -1,0 +1,177 @@
+import { test, expect } from '@playwright/test'
+import { createTravelStore, safeStorage } from '../../src/v2/store'
+import { ApiError } from '../../src/v2/client'
+import { fieldChange } from '../../src/v2/requirements'
+import type { Candidate, CatalogItem, Json } from '../../src/v2/types'
+
+function store() {
+  const persistence = safeStorage(() => {
+    throw new Error('in-memory integration session')
+  })
+  return createTravelStore(
+    (async (url, init) =>
+      fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch,
+    persistence,
+  )
+}
+async function setup(duration: boolean) {
+  const travel = store()
+  await travel.ensureTrip()
+  const items = (await travel.request<{ items: CatalogItem[] }>('/catalog?type=place&q=清明')).items
+  const park = items.find((item) => item.title === '清明上河园')!
+  expect(park).toBeTruthy()
+  const detail = await travel.request(`/catalog/${park.item_id}?date=2026-10-27`)
+  let program: Json | null = null
+  for (const brief of detail.programs) {
+    const candidate = await travel.request(`/catalog/program:${brief.program_id}?date=2026-10-27`)
+    if (
+      candidate.sessions.items.some(
+        (row: Json) =>
+          row.ends_at &&
+          row.starts_at.slice(11, 16) >= '09:00' &&
+          row.ends_at.slice(11, 16) <= '21:00',
+      )
+    ) {
+      program = candidate
+      break
+    }
+  }
+  expect(program).toBeTruthy()
+  await travel.basketWrite(park.item_id, { priority: 'must' })
+  await travel.basketWrite(program!.item_id, { priority: 'want' })
+  await travel.confirmInterests()
+  const endpoint = {
+    place_id: detail.place_id,
+    label: detail.name,
+    coordinate_system: detail.coordinate_system,
+  }
+  const values: Json = {
+    dates: { start_date: '2026-10-27', end_date: '2026-10-27' },
+    day_windows: { default: { start: '09:00', end: '21:00' } },
+    start_point: endpoint,
+    end_point: endpoint,
+    party: { size: 2 },
+    transport_modes: ['walk'],
+    ...(duration ? { visit_durations: { [park.item_id]: { minutes: 240 } } } : {}),
+  }
+  const result = await travel.saveRequirements([
+    ...Object.entries(values).map(([name, value]) =>
+      fieldChange(name, { state: 'value', value, strength: null }),
+    ),
+    ...['meal_authorizations', 'budget'].map((name) =>
+      fieldChange(name, { state: 'unlimited', value: null, strength: null }),
+    ),
+  ])
+  expect(result.rejected).toEqual([])
+  return { travel, park, program: program! }
+}
+async function finished(travel: ReturnType<typeof store>, id: string) {
+  await expect
+    .poll(async () => (await travel.loadJob(id)).status, {
+      timeout: 30000,
+      intervals: [200, 500, 1000],
+    })
+    .toBe('succeeded')
+  return travel.state.job!
+}
+
+test('frontend store integration: real catalog to immutable itinerary, idempotency, lifecycle, progress and correction', async () => {
+  const { travel } = await setup(true)
+  const created = await travel.startJob()
+  expect(travel.state.trip?.latest_job?.job_id).toBe(created.job_id)
+  const job = await finished(travel, created.job_id)
+  expect(job.business_result).toBe('feasible')
+  await travel.loadCandidate(job.result_ref!.candidate_id!)
+  const candidate = travel.state.candidate as Candidate
+  const park = candidate.day.activities.find((row) => row.kind === 'park_visit')!
+  expect(
+    candidate.day.activities.some(
+      (row) => row.kind === 'session' && row.parent_activity_id === park.activity_id,
+    ),
+  ).toBe(true)
+  expect(candidate.assumptions).toContainEqual(
+    expect.objectContaining({ code: 'in_park_transition_estimate', minutes: 15 }),
+  )
+  const key = crypto.randomUUID()
+  await travel.confirmCandidate(candidate, key, null, 0)
+  await travel.confirmCandidate(candidate, key, null, 0)
+  expect(travel.state.itinerary?.versions).toHaveLength(1)
+  expect(travel.state.itinerary?.version_no).toBe(1)
+  await travel.lifecycle('start')
+  await travel.recordProgress(park.activity_id, 'arrived')
+  await travel.recordProgress(park.activity_id, 'completed')
+  let activity = travel.state.itinerary!.day.find((row) => row.activity_id === park.activity_id)!
+  expect(activity.progress?.state).toBe('completed')
+  await travel.recordProgress(park.activity_id, 'correction', {
+    corrects_event_id: activity.progress?.last_event_id,
+    corrected_kind: 'void',
+  })
+  activity = travel.state.itinerary!.day.find((row) => row.activity_id === park.activity_id)!
+  expect(activity.progress?.state).toBe('arrived')
+  await travel.loadItinerary(1)
+  expect(travel.state.itinerary?.version_no).toBe(1)
+  await travel.lifecycle('finish')
+  expect(travel.state.itinerary?.lifecycle).toBe('finished')
+})
+
+test('frontend store integration: missing duration and target-date fact gaps stay distinct', async () => {
+  const { travel, park, program } = await setup(false)
+  let job = await finished(travel, (await travel.startJob()).job_id)
+  expect(job.business_result).toBe('need_user_info')
+  expect(job.result_ref?.needs).toContainEqual(
+    expect.objectContaining({ field: 'visit_durations', item_id: park.item_id }),
+  )
+  await travel.saveRequirements([
+    fieldChange('visit_durations', {
+      state: 'value',
+      value: { [park.item_id]: { minutes: 240 } },
+      strength: null,
+    }),
+    fieldChange('dates', {
+      state: 'value',
+      value: { start_date: '2026-11-20', end_date: '2026-11-20' },
+      strength: null,
+    }),
+  ])
+  job = await finished(travel, (await travel.startJob()).job_id)
+  expect(job.business_result).toBe('need_facts')
+  expect(job.result_ref?.gaps).toContainEqual(
+    expect.objectContaining({ field: 'opening_rules', date: '2026-11-20' }),
+  )
+  const detail = await travel.request(`/catalog/${program.item_id}?date=2026-11-20`)
+  expect(detail.sessions.items).toEqual([])
+  expect(detail.sessions.nearest_known_dates).toEqual(['2026-10-27'])
+})
+
+test('frontend store integration: partial requirements adoption and concurrency refresh without replay', async () => {
+  const travel = store()
+  await travel.ensureTrip()
+  const result = await travel.saveRequirements([
+    fieldChange('party', {
+      state: 'value',
+      value: { size: 2, breakdown: { adult: 1 } },
+      strength: null,
+    }),
+    fieldChange('dates', {
+      state: 'value',
+      value: { start_date: '2026-10-27', end_date: '2026-10-27' },
+      strength: null,
+    }),
+  ])
+  expect(result.applied.map((row) => row.field)).toEqual(['dates'])
+  expect(result.rejected).toContainEqual(
+    expect.objectContaining({ field: 'party', reason: 'party_breakdown_mismatch' }),
+  )
+  const original = travel.state.requirements!.revision
+  await travel.request(`/trips/${travel.state.trip!.trip_id}/requirements`, 'PATCH', {
+    expected_revision: original,
+    changes: [fieldChange('party', { state: 'value', value: { size: 3 }, strength: null })],
+  })
+  await expect(
+    travel.saveRequirements([
+      fieldChange('party', { state: 'value', value: { size: 4 }, strength: null }),
+    ]),
+  ).rejects.toBeInstanceOf(ApiError)
+  expect(travel.state.requirements!.fields.party.value.size).toBe(3)
+  expect(travel.state.notice).toBe('内容已在别处更新，已刷新')
+})

@@ -1,0 +1,124 @@
+import type { Json } from './types'
+
+export const ERROR_MESSAGES: Record<string, string> = {
+  owner_required: '临时身份不可用，请到“我的”更换身份',
+  trip_not_found: '没有找到这次旅行，请重新开始',
+  catalog_item_not_found: '这条资料暂不可用',
+  revision_conflict: '内容已在别处更新，已刷新',
+  planning_prerequisites_failed: '请先补齐以下规划条件',
+  interests_not_confirmed: '请先确认此行兴趣点',
+  missing_key_requirements: '请补齐关键出行条件',
+  no_valid_changes: '这些条件未能保存，请查看各卡片下的原因',
+  empty_interests: '至少选择一项必去、想去、必吃或想吃',
+  no_participating_interests: '至少选择一项必去、想去、必吃或想吃',
+  candidate_not_found: '没有找到这份方案',
+  candidate_not_confirmable: '这份草案还有阻塞项，暂不能确认',
+  candidate_not_current: '方案已失效或已确认，请重新查看',
+  facts_changed: '资料已变化，请重新生成方案',
+  inputs_changed: '条件已变化，请重新预览',
+  base_version_conflict: '版本已变化，请重新预览',
+  progress_changed: '进度已变化，请重新预览',
+  progress_version_conflict: '内容已在别处更新，已刷新',
+  review_failed: '方案复核未通过，请查看问题',
+  itinerary_not_found: '还没有确认行程',
+  job_not_found: '没有找到这个任务',
+  job_not_retryable: '这个任务当前不能重试',
+  handler_failed: '计算服务未能完成，请重试',
+  handler_not_registered: '规划服务尚未准备好',
+  capability_not_supported: '当前规划暂不支持这组条件',
+  planner_invalid_input: '规划输入不完整，请检查条件',
+  retryable_handler_error: '计算暂时中断，可以重试',
+  lease_exhausted: '计算中断次数过多，请重试',
+  trip_not_in_progress: '请先出发，再记录进度',
+  lifecycle_transition_invalid: '旅行状态已变化，请刷新查看',
+  progress_transition_invalid: '这条进度与已有记录冲突，请检查后更正',
+  unknown_activity: '没有找到对应活动',
+  idempotency_key_reused: '本次操作标识已被使用，请重新查看',
+  kind_not_supported_yet: '这类规划将在后续版本接入',
+  invalid_value: '填写内容不符合要求',
+  invalid_date_range: '请选择连续 1–3 天',
+  window_crosses_midnight: '结束时间须晚于开始时间，本版不支持跨午夜',
+  coordinates_need_pair: '请同时填写经纬度',
+  party_breakdown_mismatch: '人群构成之和须等于人数',
+  outside_dates: '日期超出旅行范围，请重新确认',
+  unlimited_not_allowed: '此项需要明确填写',
+  invalid_strength: '请检查硬条件或软偏好设置',
+  invalid_change: '请检查填写内容',
+  unknown_field: '此项条件暂不支持',
+  invalid_state: '请重新选择条件状态',
+  unknown_place: '请选择目录中的地点',
+  unknown_item: '请选择目录中的目标',
+  catalog_item_unavailable: '这条资料暂时不能加入素材篮',
+  basket_item_not_found: '素材已移除，请刷新查看',
+  snapshot_not_found: '没有找到这份兴趣快照',
+  lease_expired_max_attempts: '计算多次中断，请重试',
+  needs_dates: '请先确认旅行日期',
+  overrides_need_dates: '请先确认日期，再填写逐日时间窗',
+  value_required: '请明确填写此项',
+  value_must_be_null: '选择不限或未设置后请清除原值',
+  invalid_snack_item: '请选择有效的美食或门店作为代餐',
+  rest_windows_not_allowed: '无需休息时不能保留休息时段',
+  substitution_needs_meal: '请先授权对应餐次',
+  unsupported_currency: '目前仅支持人民币',
+  identity_changed: '身份已更换，请查看当前旅行',
+  transport_error: '无法连接服务，请稍后重试',
+  invalid_response: '服务返回异常，请稍后重试',
+}
+export function errorMessage(code: string): string {
+  return ERROR_MESSAGES[code] ?? `操作未完成（代码 ${code}）`
+}
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    readonly data: Json = {},
+  ) {
+    super(errorMessage(code))
+  }
+}
+export interface ClientOptions {
+  owner: () => string
+  fetcher?: typeof fetch
+  onConflict?: (error: ApiError) => Promise<void>
+}
+export function createClient(options: ClientOptions) {
+  return async function request<T = Json>(
+    path: string,
+    method = 'GET',
+    body?: unknown,
+  ): Promise<T> {
+    let response: Response
+    const owner = options.owner()
+    try {
+      response = await (options.fetcher ?? fetch)(`/api/v2${path}`, {
+        method,
+        headers: {
+          'X-BL-Owner': owner,
+          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+    } catch {
+      throw new ApiError(0, 'transport_error')
+    }
+    let data: Json
+    try {
+      data = await response.json()
+    } catch {
+      throw new ApiError(response.status, 'invalid_response')
+    }
+    if (owner !== options.owner()) throw new ApiError(409, 'identity_changed')
+    if (!response.ok) {
+      const code =
+        typeof data.detail === 'string'
+          ? data.detail
+          : response.status === 422
+            ? 'invalid_value'
+            : `http_${response.status}`
+      const error = new ApiError(response.status, code, data)
+      if (response.status === 409) await options.onConflict?.(error)
+      throw error
+    }
+    return data as T
+  }
+}

@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { travel } from '../store'
+import type { BasketItem, Group, Priority } from '../types'
+const props = defineProps<{ item: BasketItem; group: Group }>()
+const priority = ref<Priority>(props.item.priority),
+  rank = ref<string | number>(props.item.rank ?? ''),
+  note = ref(props.item.note || '')
+watch(
+  () => props.item,
+  (item) => {
+    priority.value = item.priority
+    rank.value = item.rank ?? ''
+    note.value = item.note || ''
+  },
+)
+function save() {
+  return travel.basketWrite(props.item.item_id, {
+    priority: priority.value,
+    rank: rank.value === '' ? null : Number(rank.value),
+    note: note.value || null,
+  })
+}
+function remove() {
+  void travel.run(() => travel.basketWrite(props.item.item_id, null))
+}
+</script>
+<template>
+  <article class="v2-basket-row">
+    <RouterLink :to="`/item/${item.item_id}`"
+      ><h3>{{ item.title }}</h3></RouterLink
+    >
+    <div class="v2-form-grid">
+      <label
+        >档位<select v-model="priority" :aria-label="`${item.title}档位`">
+          <option value="must">{{ group === 'eat' ? '必吃' : '必去' }}</option>
+          <option value="want">{{ group === 'eat' ? '想吃' : '想去' }}</option>
+          <option value="backup">候补</option>
+        </select></label
+      ><label
+        >同档顺位<input
+          v-model="rank"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="可并列 / 留空"
+          :aria-label="`${item.title}顺位`"
+      /></label>
+    </div>
+    <label
+      >备注<input v-model="note" :aria-label="`${item.title}备注`" placeholder="记下此行想法"
+    /></label>
+    <div class="v2-inline">
+      <button class="button" :disabled="travel.state.busy" @click="travel.run(save)">
+        保存修改</button
+      ><button class="v2-danger" :disabled="travel.state.busy" @click="remove()">删除</button>
+    </div>
+  </article>
+</template>

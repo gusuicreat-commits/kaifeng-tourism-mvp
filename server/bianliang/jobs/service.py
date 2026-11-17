@@ -132,7 +132,8 @@ def cancel_job(session: Session, job_id: UUID, owner_ref: str) -> tuple[Planning
 
 def retry_job(session: Session, job_id: UUID, owner_ref: str, body: schemas.RetryJob) -> tuple[PlanningJob, bool]:
     original, _ = _lock_owned_job(session, job_id, owner_ref)
-    if original.status not in {"failed", "cancelled", "invalidated"}:
+    unfinished = original.status == "succeeded" and original.business_result == "not_found_yet"
+    if original.status not in {"failed", "cancelled", "invalidated"} and not unfinished:
         raise JobError(409, "job_not_retryable")
     return create_job(session, original.trip_id, owner_ref, schemas.CreateJob(
         kind=original.kind, idempotency_key=body.idempotency_key, scope=original.scope, objective=original.objective,
