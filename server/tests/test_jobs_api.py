@@ -51,7 +51,7 @@ def test_frozen_document_idempotency_and_same_input_deduplication(client, ready_
     assert snapshot.requirement_document == current_document(db_session, trip)
     assert snapshot.requirement_document["start_point"]["value"]["place_id"] is None
     assert snapshot.requirement_document["pace"]["state"] == "unset"
-    assert snapshot.fact_snapshot == {} and snapshot.progress_version is None
+    assert snapshot.fact_snapshot == {} and snapshot.progress_version == 0
     assert snapshot.base_itinerary_version_id == trip.current_itinerary_version_id
     stored = job_row(db_session, job)
     assert stored.scope == {"days": [1]} and stored.objective == "balanced"

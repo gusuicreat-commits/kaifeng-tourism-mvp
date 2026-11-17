@@ -30,6 +30,8 @@ class JobInputView(BaseModel):
     interest_snapshot_id: UUID
     requirement_revision_no: int
     expense_revision: int
+    base_itinerary_version_id: UUID | None
+    progress_version: int | None
 
 
 class JobEventView(BaseModel):

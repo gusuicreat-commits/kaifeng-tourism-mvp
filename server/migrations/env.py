@@ -6,6 +6,7 @@ from bianliang.content import models  # noqa: F401
 from bianliang.db import Base
 from bianliang.expenses import models as expense_models  # noqa: F401
 from bianliang.jobs import models as job_models  # noqa: F401
+from bianliang.itinerary import models as itinerary_models  # noqa: F401
 from bianliang.planning import models as planning_models  # noqa: F401
 from bianliang.providers import models as provider_models  # noqa: F401
 from bianliang.requirements import models as requirement_models  # noqa: F401

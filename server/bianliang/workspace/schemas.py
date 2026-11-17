@@ -103,6 +103,7 @@ class TripView(BaseModel):
     needs_interest_confirmation: bool
     requirements: dict[str, Any]
     expense_revision: int
+    progress_version: int
     basket: BasketView
     current_interest_snapshot: SnapshotRef | None
     open_fact_gaps: int

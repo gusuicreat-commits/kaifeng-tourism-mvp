@@ -19,6 +19,8 @@ def is_current_input(snapshot: PlanningInputSnapshot, trip: Trip) -> bool:
         snapshot.interest_snapshot_id == trip.current_interest_snapshot_id
         and snapshot.requirement_revision_no == trip.requirement_revision
         and snapshot.expense_revision == trip.expense_revision
+        and snapshot.base_itinerary_version_id == trip.current_itinerary_version_id
+        and snapshot.progress_version == trip.progress_version
     )
 
 
@@ -99,6 +101,7 @@ def create_job(
         trip_id=trip_id, interest_snapshot_id=trip.current_interest_snapshot_id,
         requirement_revision_no=trip.requirement_revision, requirement_document=deepcopy(document),
         expense_revision=trip.expense_revision, base_itinerary_version_id=trip.current_itinerary_version_id,
+        progress_version=trip.progress_version,
     )
     session.add(snapshot)
     session.flush()
