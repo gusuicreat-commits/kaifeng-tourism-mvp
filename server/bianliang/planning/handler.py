@@ -14,8 +14,12 @@ from bianliang.providers.snapshots import SnapshotStore
 
 def make_handler(*, provider=None, engine=solve, weather=None):
     def initial(ctx):
-        if ctx.job.kind not in ("initial", "resume_after_facts"):
+        if ctx.job.kind not in ("initial", "resume_after_facts", "alternative", "replan", "trial"):
             raise UnsupportedCapability(ctx.job.kind)
+        if ctx.job.kind == "trial":
+            from bianliang.workflow.trials import run_trial
+
+            return run_trial(ctx, engine)
         if provider is not None:
             return plan(ctx, provider, engine, weather)
         settings = Settings()

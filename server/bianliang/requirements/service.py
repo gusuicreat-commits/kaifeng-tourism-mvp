@@ -123,6 +123,11 @@ def _parse_change(raw: Any, question: Question | None, proposal_id: UUID | None 
 
 def _validate_dependencies(session: Session, name: str, value: Any, document: dict[str, Any]) -> None:
     dates = dates_value(document)
+    if name == "day_assignments":
+        if outside_dates(value.values(), dates):
+            raise InvalidChange("outside_dates")
+        if any(session.get(CatalogItem, identity) is None for identity in value):
+            raise InvalidChange("unknown_item")
     if name in ("start_point", "end_point") and value["place_id"] is not None:
         if session.get(Place, value["place_id"]) is None:
             raise InvalidChange("unknown_place")

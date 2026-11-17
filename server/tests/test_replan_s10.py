@@ -1,0 +1,662 @@
+from copy import deepcopy
+from datetime import timedelta
+from uuid import UUID, uuid4
+
+import pytest
+from sqlalchemy import func, select
+
+from bianliang.content import models as content
+from bianliang.itinerary.confirmation import confirm
+from bianliang.itinerary.models import ItineraryVersion, ProgressEvent
+from bianliang.jobs import schemas, service as jobs
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.planner.capabilities import capabilities
+from bianliang.planner.solver import solve
+from bianliang.planning.models import CandidatePlan, ConflictReport
+from bianliang.requirements import service as requirements
+from bianliang.requirements.models import RequirementRevision
+from bianliang.workflow.models import ChangeProposal
+from bianliang.workspace import lodging
+from bianliang.workspace.lodging_schemas import OvernightWrite, CommitmentWrite
+from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
+from bianliang.workspace.service import put_item
+from bianliang.workspace.schemas import BasketItemWrite
+from tests.itinerary_helpers import frozen_body, lifecycle, post_event
+from tests.planning_helpers import DAY, document, enqueue, worker
+from tests.s3_helpers import change
+from tests.test_workspace import OWNER
+
+OWNER_REF = OWNER["X-BL-Owner"]
+BASE = "/api/v2/trips"
+
+
+@pytest.fixture(autouse=True)
+def fixed_today(monkeypatch, db_session, planning_catalog):
+    db_session.commit()
+    monkeypatch.setattr("bianliang.planning.replan.local_today", lambda: DAY)
+
+
+def job_result(sessions, job):
+    with sessions() as session:
+        row = session.get(PlanningJob, job.job_id)
+        return jobs.job_view(session, row).model_dump(mode="json")
+
+
+def saved_candidate(sessions, job):
+    with sessions() as session:
+        return session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+
+
+def formal(sessions, selections=None, doc=None, *, nights=0, commitments=()):
+    with sessions.begin() as session:
+        job = enqueue(session, selections or [("place:park", "must"), ("vendor:vendor1", "must")], doc or document())
+        trip = session.get(Trip, job.trip_id)
+        for index in range(nights):
+            lodging.put_overnight(session, trip.trip_id, OWNER_REF, DAY + timedelta(days=index), OvernightWrite(
+                expected_lodging_revision=trip.lodging_revision, kind="user_booked",
+                place={"place_id": "start", "label": "Hotel", "coordinate_system": "unknown"},
+                quote={"amount_minor": 10000, "known": True}, provenance={"channel": "card"}))
+        for item_id, day in commitments:
+            lodging.put_commitment(session, trip.trip_id, OWNER_REF, uuid4(), CommitmentWrite(
+                expected_lodging_revision=trip.lodging_revision, kind="booked_activity", item_id=item_id,
+                date=day, provenance={"channel": "card"}))
+        if nights or commitments:
+            job, _ = jobs.create_job(session, trip.trip_id, OWNER_REF, schemas.CreateJob(kind="initial", idempotency_key=uuid4().hex))
+    assert worker(sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(sessions, job)
+    assert candidate and candidate.status == "confirmable", job_result(sessions, job)
+    with sessions() as session:
+        result, _ = confirm(session, candidate.trip_id, OWNER_REF, frozen_body(session, candidate))
+    return candidate, result.itinerary_version
+
+
+def replan(sessions, trip_id, dates=None, *, anchor="13:00", location=None, kind="replan"):
+    scope = {"dates": dates or [str(DAY)]}
+    if anchor:
+        scope["anchor"] = {"time": anchor, **(location or {"place_id": "park"})}
+    with sessions.begin() as session:
+        return jobs.create_job(session, trip_id, OWNER_REF, schemas.CreateJob(
+            kind=kind, idempotency_key=uuid4().hex, scope=scope))[0]
+
+
+def proposal_body(proposal, **kwargs):
+    versions = proposal.expected_versions
+    return {"idempotency_key": uuid4().hex, "expected_basket_revision": versions["basket_revision"],
+            "expected_interest_snapshot_id": versions["interest_snapshot_id"],
+            "expected_requirement_revision": versions["requirement_revision"], **kwargs}
+
+
+def accept(client, proposal, *, body=None, status=200, **kwargs):
+    result = client.post(f"{BASE}/{proposal.trip_id}/proposals/{proposal.proposal_id}/confirm", headers=OWNER,
+                         json=body or proposal_body(proposal, **kwargs))
+    assert result.status_code == status, result.text
+    return result.json()
+
+
+def conflict(sessions, *, budget=None, unconfirmed_edit=False):
+    doc = document(day_windows={"default": {"start": "09:00", "end": "17:00"}, "overrides": {}},
+        visit_durations={"place:park": {"minutes": 300}, "place:otherpark": {"minutes": 240}})
+    if budget:
+        doc["budget"] = budget
+    with sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must"), ("place:otherpark", "must")], doc)
+        if unconfirmed_edit:
+            trip = session.get(Trip, job.trip_id)
+            put_item(session, trip.trip_id, OWNER_REF, "vendor:vendor1", BasketItemWrite(
+                expected_revision=trip.basket_revision, priority="want"))
+    worker(sessions).run_once(job_id=job.job_id)
+    with sessions() as session:
+        report = session.scalar(select(ConflictReport).where(ConflictReport.job_id == job.job_id))
+        assert report, job_result(sessions, job)
+        proposals = list(session.scalars(select(ChangeProposal).where(ChangeProposal.conflict_report_id == report.report_id)
+                                       .order_by(ChangeProposal.created_at, ChangeProposal.proposal_id)))
+        return job, report, proposals
+
+
+def test_scope_requires_formal_version_and_today_anchor(client, planning_sessions):
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")])
+    path = f"{BASE}/{job.trip_id}/planning-jobs"
+    result = client.post(path, headers=OWNER, json={"kind": "replan", "scope": {"dates": [str(DAY)]}, "idempotency_key": "none"})
+    assert result.status_code == 422 and result.json()["detail"] == "no_itinerary"
+    _, version = formal(planning_sessions)
+    result = client.post(f"{BASE}/{version.trip_id}/planning-jobs", headers=OWNER,
+        json={"kind": "replan", "scope": {"dates": [str(DAY)]}, "idempotency_key": "anchor"})
+    assert result.status_code == 422 and result.json()["detail"] == "anchor_required" and result.json()["fields"]
+
+
+@pytest.mark.parametrize("dates", [["2026-11-16"], ["2026-11-20"], [str(DAY), str(DAY)]])
+def test_scope_rejects_past_outside_and_duplicate_dates(client, planning_sessions, dates):
+    candidate, _ = formal(planning_sessions)
+    result = client.post(f"{BASE}/{candidate.trip_id}/planning-jobs", headers=OWNER,
+        json={"kind": "replan", "scope": {"dates": dates, "anchor": {"time": "12:00", "place_id": "park"}}, "idempotency_key": "invalid"})
+    assert result.status_code == 422
+
+
+def test_late_anchor_preserves_completed_and_confirmed_history(client, planning_sessions):
+    candidate, old = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    park = next(row for row in candidate.day["activities"] if row["item_id"] == "place:park")
+    post_event(client, candidate, park["activity_id"], "completed")
+    job = replan(planning_sessions, candidate.trip_id)
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert next(row for row in saved.day["activities"] if row["activity_id"] == park["activity_id"]) == park
+    assert all(row["start"] >= 780 for row in saved.day["activities"] if row["activity_id"] != park["activity_id"])
+    with planning_sessions() as session:
+        result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved))
+        assert result.itinerary_version.version_no == 2
+        assert session.get(Trip, saved.trip_id).progress_version == 1
+        assert session.scalar(select(func.count()).select_from(ProgressEvent)) == 1
+        assert session.get(ItineraryVersion, old.itinerary_version_id).content == old.content
+
+
+def test_skipped_must_gets_new_instance_and_old_event_is_retained(client, planning_sessions):
+    candidate, _ = formal(planning_sessions, [("place:park", "must")])
+    lifecycle(client, candidate.trip_id, "start")
+    original = candidate.day["activities"][0]
+    post_event(client, candidate, original["activity_id"], "skipped")
+    job = replan(planning_sessions, candidate.trip_id)
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert {row["activity_id"] for row in saved.day["activities"]} == {original["activity_id"], original["activity_id"] + "#r1"}
+    with planning_sessions() as session:
+        result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved))
+        assert session.scalar(select(ProgressEvent.activity_id)) == original["activity_id"]
+        assert result.itinerary_version.version_no == 2
+
+
+def test_new_anchor_invalidates_prior_replan_and_its_candidate(client, planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    old = replan(planning_sessions, candidate.trip_id, anchor="12:00")
+    worker(planning_sessions).run_once(job_id=old.job_id)
+    saved = saved_candidate(planning_sessions, old)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, old)
+    new = replan(planning_sessions, candidate.trip_id, anchor="12:30")
+    assert new.job_id != old.job_id and not job_result(planning_sessions, old)["is_current_input"]
+    result = client.post(f"{BASE}/{candidate.trip_id}/itinerary/confirm", headers=OWNER, json={
+        "candidate_id": str(saved.candidate_id), "idempotency_key": "stale", "expected_base_itinerary_version_id": str(
+            job_result(planning_sessions, old)["input"]["base_itinerary_version_id"]), "expected_progress_version": 0})
+    assert result.status_code == 409
+
+
+def test_capability_declaration_cannot_drop_fixed_activities(planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    job = replan(planning_sessions, candidate.trip_id)
+
+    def limited(problem):
+        pytest.fail("unsupported problem must not be solved")
+    limited.capabilities = lambda: capabilities() - {"fixed_activities"}
+    worker(planning_sessions, engine=limited).run_once(job_id=job.job_id)
+    result = job_result(planning_sessions, job)
+    assert result["status"] == "failed" and result["error"]["code"] == "capability_not_supported"
+    assert "fixed_activities" in result["error"]["detail"]
+
+
+def test_conflict_trials_are_bounded_isolated_and_never_confirmable(client, planning_sessions):
+    job, report, proposals = conflict(planning_sessions)
+    assert {row.payload["adjustment"] for row in proposals} >= {"extend_window", "downgrade_must", "shorten_stay", "add_day"}
+    assert len(proposals) <= 10 and sum(row.trial_job_id is not None for row in proposals) == 6
+    with planning_sessions() as session:
+        basket = [dict(row) for row in session.execute(select(BasketItem.__table__)).mappings()]
+        revisions = session.scalar(select(func.count()).select_from(RequirementRevision))
+        snapshots = session.scalar(select(func.count()).select_from(InterestSnapshot))
+    for row in proposals:
+        if row.trial_job_id:
+            worker(planning_sessions).run_once(job_id=row.trial_job_id)
+    with planning_sessions() as session:
+        assert [dict(row) for row in session.execute(select(BasketItem.__table__)).mappings()] == basket
+        assert session.scalar(select(func.count()).select_from(RequirementRevision)) == revisions
+        assert session.scalar(select(func.count()).select_from(InterestSnapshot)) == snapshots
+        assert session.get(Trip, job.trip_id).current_itinerary_version_id is None
+        assert jobs.is_current_input(session.get(PlanningInputSnapshot, job.input_snapshot_id), session.get(Trip, job.trip_id))
+    returned = client.get(f"/api/v2/conflict-reports/{report.report_id}", headers=OWNER).json()
+    assert len(returned["proposals"]) == len(proposals)
+    feasible = [row for row in returned["proposals"] if row["validation_status"] == "verified_feasible"]
+    assert feasible
+    for row in feasible:
+        trial = client.get(f"/api/v2/candidates/{row['trial_candidate_id']}", headers=OWNER).json()
+        assert trial["status"] == "draft" and not trial["confirmable"]
+        rejected = client.post(f"{BASE}/{job.trip_id}/itinerary/confirm", headers=OWNER, json={
+            "candidate_id": row["trial_candidate_id"], "expected_base_itinerary_version_id": None,
+            "expected_progress_version": 0, "idempotency_key": uuid4().hex})
+        assert rejected.status_code in (422, 409)
+
+
+def test_time_trial_with_unknown_hard_budget_never_gets_feasible_label(client, planning_sessions):
+    budget = {"state": "value", "strength": "hard", "value": {"amount_minor": 100000, "currency": "CNY", "per": "group",
+              "period": "trip", "mode": "total", "categories": ["tickets"]}}
+    _, report, proposals = conflict(planning_sessions, budget=budget)
+    for row in proposals:
+        if row.trial_job_id:
+            worker(planning_sessions).run_once(job_id=row.trial_job_id)
+    rows = client.get(f"/api/v2/conflict-reports/{report.report_id}", headers=OWNER).json()["proposals"]
+    assert not any(row["validation_status"] == "verified_feasible" for row in rows)
+    assert any(row["validation_status"] == "needs_facts" for row in rows)
+
+
+def test_combination_applies_both_once_creates_job_and_expires_siblings(client, planning_sessions):
+    job, report, proposals = conflict(planning_sessions)
+    selected = next(row for row in proposals if row.payload["adjustment"] == "extend_window")
+    other = next(row for row in proposals if row.payload["adjustment"] == "shorten_stay")
+    body = proposal_body(selected, combine_with=[str(other.proposal_id)])
+    result = accept(client, selected, body=body)
+    assert result["job_id"] and result["combination_validation"] == "组合未单独验证"
+    assert accept(client, selected, body=body) == result
+    with planning_sessions() as session:
+        trip = session.get(Trip, job.trip_id)
+        doc = requirements.current_document(session, trip)
+        assert doc["visit_durations"]["value"][other.payload["item_id"]]["minutes"] == other.payload["minutes"]
+        assert doc["day_windows"]["value"]["overrides"][selected.payload["date"]]
+        assert trip.requirement_revision == 2 and trip.current_itinerary_version_id is None
+        assert session.get(PlanningJob, UUID(result["job_id"])).kind == "initial"
+        states = list(session.scalars(select(ChangeProposal.status).where(ChangeProposal.conflict_report_id == report.report_id)))
+        assert states.count("accepted") == 2 and states.count("expired") == len(states) - 2
+
+
+def test_accept_interest_difference_does_not_smuggle_unconfirmed_basket_edit(client, planning_sessions):
+    job, _, proposals = conflict(planning_sessions, unconfirmed_edit=True)
+    with planning_sessions() as session:
+        selected = session.get(ChangeProposal, next(row.proposal_id for row in proposals
+            if row.payload["adjustment"] == "downgrade_must" and row.payload["priority"] == "backup"))
+    result = accept(client, selected)
+    assert result["job_id"] and result["snapshot"]["is_partial"]
+    entries = result["snapshot"]["entries"]
+    assert all(row["item_id"] != "vendor:vendor1" for row in entries)
+    assert next(row for row in entries if row["item_id"] == selected.payload["item_id"])["priority"] == "backup"
+
+
+def test_fact_change_makes_proposal_stale_and_rejecting_all_does_nothing(client, planning_sessions):
+    job, report, proposals = conflict(planning_sessions)
+    with planning_sessions() as session:
+        count = session.scalar(select(func.count()).select_from(PlanningJob))
+        trip = session.get(Trip, job.trip_id)
+        before = trip.requirement_revision, trip.basket_revision, trip.current_interest_snapshot_id, trip.current_itinerary_version_id
+    for _ in range(2):
+        assert client.get(f"/api/v2/conflict-reports/{report.report_id}", headers=OWNER).status_code == 200
+    with planning_sessions.begin() as session:
+        same, created = jobs.create_job(session, job.trip_id, OWNER_REF, schemas.CreateJob(kind="initial", idempotency_key="return"))
+        assert same.job_id == job.job_id and not created
+        assert session.scalar(select(func.count()).select_from(PlanningJob)) == count
+        trip = session.get(Trip, job.trip_id)
+        assert (trip.requirement_revision, trip.basket_revision, trip.current_interest_snapshot_id, trip.current_itinerary_version_id) == before
+        session.get(content.Place, "park").revision += 1
+    result = accept(client, proposals[0], status=409)
+    assert result["detail"] == "proposal_stale"
+
+
+def test_three_day_scope_preserves_other_days_lodging_and_commitments(client, planning_sessions, planning_catalog):
+    second, third = DAY + timedelta(days=1), DAY + timedelta(days=2)
+    for identity, day in (("otherpark", second), ("end", third)):
+        planning_catalog.opening(identity, day=day)
+    doc = document(dates={"start_date": str(DAY), "end_date": str(third)},
+                   day_assignments={"place:park": str(DAY), "place:otherpark": str(second), "place:end": str(third)},
+                   visit_durations={"place:park": {"minutes": 120}, "place:otherpark": {"minutes": 60}, "place:end": {"minutes": 60}})
+    candidate, old = formal(planning_sessions, [("place:park", "must"), ("place:otherpark", "must"), ("place:end", "must")],
+                            doc, nights=2, commitments=[("place:otherpark", second)])
+    with planning_sessions.begin() as session:
+        trip = session.get(Trip, candidate.trip_id)
+        requirements.apply_changes(session, trip, trip.requirement_revision, [change("day_windows", {
+            "default": {"start": "09:00", "end": "18:00"}, "overrides": {str(third): {"start": "10:00", "end": "18:00"}}})])
+        nights = [lodging.columns(row) for row in lodging.choices(session, trip.trip_id)]
+        fixed = [lodging.columns(row) for row in lodging.commitments(session, trip.trip_id)]
+    job = replan(planning_sessions, candidate.trip_id, [str(third)], anchor=None)
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert saved.days[:2] == old.content["days"][:2]
+    assert all(row["start"] >= 600 for row in saved.days[2]["activities"])
+    with planning_sessions() as session:
+        assert [lodging.columns(row) for row in lodging.choices(session, candidate.trip_id)] == nights
+        assert [lodging.columns(row) for row in lodging.commitments(session, candidate.trip_id)] == fixed
+
+
+def test_three_day_conflict_never_offers_fourth_day(planning_sessions):
+    end = DAY + timedelta(days=2)
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], document(dates={"start_date": str(DAY), "end_date": str(end)},
+            day_windows={"default": {"start": "09:00", "end": "10:00"}, "overrides": {}}))
+        trip = session.get(Trip, job.trip_id)
+        for index in range(2):
+            lodging.put_overnight(session, trip.trip_id, OWNER_REF, DAY + timedelta(days=index), OvernightWrite(
+                expected_lodging_revision=trip.lodging_revision, kind="custom_location",
+                place={"place_id": "start", "label": "Hotel", "coordinate_system": "unknown"}, provenance={"channel": "card"}))
+        job, _ = jobs.create_job(session, trip.trip_id, OWNER_REF, schemas.CreateJob(kind="initial", idempotency_key="three"))
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    with planning_sessions() as session:
+        report = session.scalar(select(ConflictReport).where(ConflictReport.job_id == job.job_id))
+        assert report
+        assert all(row.payload["adjustment"] != "add_day" for row in session.scalars(select(ChangeProposal).where(
+            ChangeProposal.conflict_report_id == report.report_id)))
+
+
+def test_two_day_scope_moves_stable_activity_ids_and_reports_diff(client, planning_sessions, planning_catalog):
+    second = DAY + timedelta(days=1)
+    planning_catalog.opening("park", day=second)
+    planning_catalog.opening("otherpark", day=second)
+    doc = document(dates={"start_date": str(DAY), "end_date": str(second)},
+        day_assignments={"place:park": str(DAY), "place:otherpark": str(second)})
+    candidate, old = formal(planning_sessions, [("place:park", "must"), ("place:otherpark", "must")], doc, nights=1)
+    with planning_sessions.begin() as session:
+        trip = session.get(Trip, candidate.trip_id)
+        requirements.apply_changes(session, trip, trip.requirement_revision, [change("day_assignments", {
+            "place:park": str(second), "place:otherpark": str(DAY)}), change("pace", "relaxed")])
+    job = replan(planning_sessions, candidate.trip_id, [str(DAY), str(second)], anchor="10:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    before = {row["activity_id"] for day in old.content["days"] for row in day["activities"]}
+    assert {row["activity_id"] for day in saved.days for row in day["activities"]} == before
+    assert len(saved.diff["moved_day"]) == 2 and not saved.diff["added"] and not saved.diff["removed"]
+    with planning_sessions() as session:
+        result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved))
+        assert result.itinerary_version.version_no == 2
+
+
+def test_in_progress_activity_is_kept_until_later_of_end_and_anchor(client, planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    park = next(row for row in candidate.day["activities"] if row["item_id"] == "place:park")
+    post_event(client, candidate, park["activity_id"], "started")
+    job = replan(planning_sessions, candidate.trip_id, anchor="10:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert next(row for row in saved.day["activities"] if row["activity_id"] == park["activity_id"]) == park
+    assert all(row["start"] >= max(600, park["end"]) for row in saved.day["activities"] if row["activity_id"] != park["activity_id"])
+
+
+@pytest.mark.parametrize("mutation", ["progress", "budget"])
+def test_replan_inputs_changed_during_solving_discard_old_result(client, planning_sessions, mutation):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    job = replan(planning_sessions, candidate.trip_id)
+
+    def changing(problem):
+        if mutation == "progress":
+            post_event(client, candidate, candidate.day["activities"][0]["activity_id"], "completed")
+        else:
+            with planning_sessions.begin() as session:
+                trip = session.get(Trip, candidate.trip_id)
+                requirements.apply_changes(session, trip, trip.requirement_revision, [change("budget", {
+                    "amount_minor": 10000, "currency": "CNY", "per": "group", "period": "trip", "mode": "total"})])
+        return solve(problem)
+
+    worker(planning_sessions, engine=changing).run_once(job_id=job.job_id)
+    assert job_result(planning_sessions, job)["status"] == "invalidated"
+    assert saved_candidate(planning_sessions, job) is None
+
+
+def test_progress_during_negotiation_makes_proposal_stale(client, planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    with planning_sessions.begin() as session:
+        trip = session.get(Trip, candidate.trip_id)
+        requirements.apply_changes(session, trip, trip.requirement_revision, [change("day_windows", {
+            "default": {"start": "09:00", "end": "10:00"}, "overrides": {}})])
+    job = replan(planning_sessions, candidate.trip_id, anchor="09:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    with planning_sessions() as session:
+        report = session.scalar(select(ConflictReport).where(ConflictReport.job_id == job.job_id))
+        assert report, job_result(planning_sessions, job)
+        selected = session.scalar(select(ChangeProposal).where(ChangeProposal.conflict_report_id == report.report_id))
+    post_event(client, candidate, candidate.day["activities"][0]["activity_id"], "completed")
+    assert accept(client, selected, status=409)["detail"] == "proposal_stale"
+
+
+def test_fixed_performance_and_rest_cannot_be_shortened_or_cancelled(planning_sessions):
+    from types import SimpleNamespace
+    from bianliang.workflow.adjustments import changes_for
+    from tests.planning_helpers import prepared
+
+    with planning_sessions() as session:
+        snapshot = prepared(session, [("place:park", "must"), ("program:show1", "must")], document(
+            rest={"needed": True, "windows": [{"start": "14:00", "end": "15:00", "duration_min": 30}]},
+            visit_durations={"place:park": {"minutes": 120}, "program:show1": {"minutes": 120}}))
+    report = SimpleNamespace(involved={"items": ["place:park", "program:show1"]}, constraints=["must:program:show1"])
+    rows = list(changes_for(snapshot, report))
+    assert any(row["adjustment"] == "shorten_stay" and row["item_id"] == "place:park" for row in rows)
+    assert not any(row["adjustment"] == "shorten_stay" and row["item_id"] == "program:show1" for row in rows)
+    assert all(row.get("field") != "rest" for row in rows)
+
+
+def test_fixed_rest_is_preserved_at_its_confirmed_time(client, planning_sessions):
+    candidate, _ = formal(planning_sessions, doc=document(visit_durations={"place:park": {"minutes": 120}, "vendor:vendor1": {"minutes": 45}}, rest={"needed": True,
+        "windows": [{"start": "14:00", "end": "15:00", "duration_min": 30}]}))
+    original = next(row for row in candidate.day["activities"] if row["kind"] == "rest")
+    job = replan(planning_sessions, candidate.trip_id, anchor="13:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    rest = next(row for row in saved.day["activities"] if row["kind"] == "rest")
+    assert (rest["activity_id"], rest["start"], rest["end"]) == (original["activity_id"], original["start"], original["end"])
+
+
+def test_trial_timeout_is_not_a_conflict_or_success_label(planning_sessions):
+    from bianliang.planner.contract import PlannerResult
+
+    _, _, proposals = conflict(planning_sessions)
+    proposal = next(row for row in proposals if row.trial_job_id)
+    def timeout(problem):
+        return PlannerResult(input_snapshot_id=problem.input_snapshot_id, engine_version="fixture", policy_version=problem.policy_version,
+            status="not_found_yet", stop_reason="time_limit_no_solution", solve_seconds=5)
+    worker(planning_sessions, engine=timeout).run_once(job_id=proposal.trial_job_id)
+    with planning_sessions() as session:
+        assert session.get(ChangeProposal, proposal.proposal_id).validation_status == "not_found_yet"
+
+
+def test_coordinate_anchor_is_used_as_today_start(client, planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    job = replan(planning_sessions, candidate.trip_id, location={"lat": 34.8, "lon": 114.3, "coordinate_system": "gcj02"})
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert saved.day["start"]["place_id"] is None and saved.day["start"]["lat"] == 34.8
+    assert saved.day["start"]["coordinate_system"] == "gcj02"
+
+
+def test_completed_interests_need_not_be_scheduled_again(client, planning_sessions):
+    candidate, _ = formal(planning_sessions, [("place:park", "must")])
+    lifecycle(client, candidate.trip_id, "start")
+    post_event(client, candidate, candidate.day["activities"][0]["activity_id"], "completed")
+    job = replan(planning_sessions, candidate.trip_id)
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert saved.day["activities"] == candidate.day["activities"]
+    with planning_sessions() as session:
+        frozen = session.get(PlanningInputSnapshot, job.input_snapshot_id).fact_snapshot
+        assert frozen["activities"] == []
+        assert saved.coverage["play"]["covered_items"] == ["place:park"]
+
+
+def test_missed_session_stays_marked_until_new_route_confirmation(client, planning_sessions, monkeypatch):
+    from tests.planning_helpers import at
+
+    candidate, old = formal(planning_sessions, [("place:park", "must"), ("program:show1", "want")])
+    monkeypatch.setattr("bianliang.itinerary.view.current_time", lambda: at("12:00"))
+    job = replan(planning_sessions, candidate.trip_id, anchor="12:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    view = client.get(f"{BASE}/{candidate.trip_id}/itinerary", headers=OWNER).json()
+    assert view["itinerary_version_id"] == str(old.itinerary_version_id)
+    assert any(row["reason"] == "session_time_passed" for row in view["affected"])
+    assert any(row["item_id"] == "program:show1" for row in saved.diff["soft_tradeoffs"])
+
+
+def test_engine_cannot_inject_or_retime_completed_history(client, planning_sessions):
+    from bianliang.planner.contract import ScheduledActivity
+
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    original = candidate.day["activities"][0]
+    post_event(client, candidate, original["activity_id"], "completed")
+    job = replan(planning_sessions, candidate.trip_id)
+    def injecting(problem):
+        result = solve(problem)
+        result.schedule.append(ScheduledActivity(activity_id=original["activity_id"], date=DAY, start=900, end=930))
+        return result
+    worker(planning_sessions, engine=injecting).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "draft"
+    assert any(row["code"] == "unknown_activity" for row in saved.review["issues"])
+
+
+@pytest.mark.parametrize("mutation", ["expense", "lodging", "anchor"])
+def test_other_version_changes_make_old_negotiation_stale(client, planning_sessions, mutation):
+    from tests.s3_helpers import expense
+
+    candidate, _ = formal(planning_sessions)
+    with planning_sessions.begin() as session:
+        trip = session.get(Trip, candidate.trip_id)
+        requirements.apply_changes(session, trip, trip.requirement_revision, [change("day_windows", {
+            "default": {"start": "09:00", "end": "10:00"}, "overrides": {}})])
+    job = replan(planning_sessions, candidate.trip_id, anchor="09:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    with planning_sessions() as session:
+        report = session.scalar(select(ConflictReport).where(ConflictReport.job_id == job.job_id))
+        selected = session.scalar(select(ChangeProposal).where(ChangeProposal.conflict_report_id == report.report_id))
+    if mutation == "expense":
+        expense(client, {"trip_id": str(candidate.trip_id)})
+    elif mutation == "anchor":
+        replan(planning_sessions, candidate.trip_id, anchor="09:05")
+    else:
+        with planning_sessions.begin() as session:
+            trip = session.get(Trip, candidate.trip_id)
+            lodging.put_commitment(session, trip.trip_id, OWNER_REF, uuid4(), CommitmentWrite(
+                expected_lodging_revision=trip.lodging_revision, kind="booked_activity", item_id="place:park",
+                date=DAY, provenance={"channel": "card"}))
+    assert accept(client, selected, status=409)["detail"] == "proposal_stale"
+
+
+def test_accept_add_day_requires_overnight_and_does_not_publish_route(client, planning_sessions):
+    job, _, proposals = conflict(planning_sessions)
+    selected = next(row for row in proposals if row.payload["adjustment"] == "add_day")
+    result = accept(client, selected)
+    assert result["notices"]
+    worker(planning_sessions).run_once(job_id=UUID(result["job_id"]))
+    with planning_sessions() as session:
+        trip = session.get(Trip, job.trip_id)
+        assert requirements.current_document(session, trip)["dates"]["value"]["end_date"] == str(DAY + timedelta(days=1))
+        assert trip.current_itinerary_version_id is None
+        new = session.get(PlanningJob, UUID(result["job_id"]))
+        assert new.business_result == "need_user_info"
+        assert any(row["field"] == "overnights" for row in new.result_ref["needs"])
+
+
+def test_alternative_jobs_are_available_without_affecting_formal_route(planning_sessions):
+    candidate, old = formal(planning_sessions)
+    job = replan(planning_sessions, candidate.trip_id, kind="alternative")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    assert saved_candidate(planning_sessions, job).status == "confirmable"
+    with planning_sessions() as session:
+        assert session.get(Trip, candidate.trip_id).current_itinerary_version_id == old.itinerary_version_id
+
+
+def test_fact_changes_allow_a_new_conflict_job_without_reusing_the_old_report(planning_sessions):
+    job, _, _ = conflict(planning_sessions)
+    with planning_sessions.begin() as session:
+        session.get(content.OpeningRule, f"open:park:{DAY}").revision += 1
+        fresh, created = jobs.create_job(session, job.trip_id, OWNER_REF, schemas.CreateJob(kind="initial", idempotency_key="fresh-facts"))
+    assert created and fresh.job_id != job.job_id
+
+
+def test_trial_does_not_replace_workflow_latest_job(planning_sessions):
+    from bianliang.workflow.state import read_state
+
+    job, _, proposals = conflict(planning_sessions)
+    selected = next(row for row in proposals if row.trial_job_id)
+    worker(planning_sessions).run_once(job_id=selected.trial_job_id)
+    with planning_sessions() as session:
+        state = read_state(session, job.trip_id, OWNER_REF)
+        assert state["stage"] == "conflict" and state["job"]["job_id"] == str(job.job_id)
+        assert jobs.latest_job_view(session, session.get(Trip, job.trip_id))["job_id"] == job.job_id
+
+
+def test_replan_after_fact_repair_keeps_its_scope(client, planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    with planning_sessions.begin() as session:
+        opening = session.get(content.OpeningRule, f"open:park:{DAY}")
+        opening.publish_status = "draft"
+        opening.revision += 1
+    job = replan(planning_sessions, candidate.trip_id)
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    assert job_result(planning_sessions, job)["business_result"] == "need_facts"
+    with planning_sessions.begin() as session:
+        opening = session.get(content.OpeningRule, f"open:park:{DAY}")
+        opening.publish_status = "published"
+        opening.revision += 1
+        resumed, _ = jobs.create_job(session, job.trip_id, OWNER_REF, schemas.CreateJob(
+            kind="resume_after_facts", resume_of_job_id=job.job_id, idempotency_key="resume-replan"))
+        snapshot = session.get(PlanningInputSnapshot, resumed.input_snapshot_id)
+        assert snapshot.replan_scope == job.scope and snapshot.context["replan"]["scope"] == job.scope
+    worker(planning_sessions).run_once(job_id=resumed.job_id)
+    assert saved_candidate(planning_sessions, resumed).status == "confirmable"
+
+
+def test_direction_only_budget_adjustment_requires_a_value_and_never_runs_trial(client, planning_sessions):
+    from bianliang.planner.contract import PlannerResult
+
+    budget = {"amount_minor": 10000, "currency": "CNY", "per": "group", "period": "trip", "mode": "total"}
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], document(budget={"state": "value", "value": budget, "strength": "hard"}))
+    def budget_conflict(problem):
+        return PlannerResult(input_snapshot_id=problem.input_snapshot_id, engine_version="fixture", policy_version=problem.policy_version,
+            status="proven_conflict", stop_reason="budget_core", solve_seconds=0,
+            conflict={"involved_activity_ids": [row.activity_id for row in problem.activities], "involved_items": ["place:park"],
+                      "constraints": ["budget"], "explanation_facts": {"known_min_minor": 20000, "cap_minor": 10000}})
+    worker(planning_sessions, engine=budget_conflict).run_once(job_id=job.job_id)
+    with planning_sessions() as session:
+        assert not any(row.payload["adjustment"] == "extend_window" for row in session.scalars(select(ChangeProposal).where(
+            ChangeProposal.trip_id == job.trip_id)))
+        selected = next(row for row in session.scalars(select(ChangeProposal).where(ChangeProposal.trip_id == job.trip_id))
+                        if row.payload["adjustment"] == "relax_condition")
+    assert selected.validation_status == "direction_only" and selected.trial_job_id is None
+    assert accept(client, selected, status=422)["detail"] == "new_value_required"
+    result = accept(client, selected, new_value={**budget, "amount_minor": 30000})
+    assert result["job_id"] and result["requirement_revision"] == 2
+
+
+def test_accept_move_to_other_day_writes_registered_assignment(client, planning_sessions, planning_catalog):
+    second = DAY + timedelta(days=1)
+    planning_catalog.opening("park", day=second)
+    planning_catalog.opening("otherpark", day=second)
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must"), ("place:otherpark", "must")], document(
+            dates={"start_date": str(DAY), "end_date": str(second)},
+            day_windows={"default": {"start": "09:00", "end": "10:00"}, "overrides": {}}))
+        trip = session.get(Trip, job.trip_id)
+        lodging.put_overnight(session, trip.trip_id, OWNER_REF, DAY, OvernightWrite(
+            expected_lodging_revision=trip.lodging_revision, kind="custom_location",
+            place={"place_id": "start", "label": "Hotel", "coordinate_system": "unknown"}, provenance={"channel": "card"}))
+        job, _ = jobs.create_job(session, trip.trip_id, OWNER_REF, schemas.CreateJob(kind="initial", idempotency_key="two-day-conflict"))
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    with planning_sessions() as session:
+        selected = next(row for row in session.scalars(select(ChangeProposal).where(ChangeProposal.trip_id == job.trip_id))
+                        if row.payload["adjustment"] == "move_to_other_day")
+    result = accept(client, selected)
+    with planning_sessions() as session:
+        trip = session.get(Trip, job.trip_id)
+        assignment = requirements.current_document(session, trip)["day_assignments"]
+        assert assignment["value"][selected.payload["item_id"]] == selected.payload["date"]
+        assert assignment["provenance"] == {"channel": "card", "proposal_id": str(selected.proposal_id)}
+        assert session.get(PlanningJob, UUID(result["job_id"])).status == "queued"
+
+
+def test_time_adjustment_still_over_known_hard_budget_is_still_conflict(client, planning_sessions, planning_catalog):
+    from tests.test_multiday_costs import price
+
+    price(planning_catalog, "park-price", "place", "park", 10000, audience="all")
+    price(planning_catalog, "other-price", "place", "otherpark", 10000, audience="all")
+    budget = {"state": "value", "strength": "hard", "value": {"amount_minor": 100, "currency": "CNY", "per": "group",
+              "period": "trip", "mode": "total", "categories": ["tickets"]}}
+    _, _, proposals = conflict(planning_sessions, budget=budget)
+    selected = next(row for row in proposals if row.payload["adjustment"] == "shorten_stay" and row.trial_job_id)
+    worker(planning_sessions).run_once(job_id=selected.trial_job_id)
+    with planning_sessions() as session:
+        checked = session.get(ChangeProposal, selected.proposal_id)
+        assert checked.validation_status == "still_conflict"
+        assert any(row["code"] == "budget_exceeded" for row in checked.trial_result["review"]["issues"])

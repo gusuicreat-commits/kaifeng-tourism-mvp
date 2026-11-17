@@ -158,7 +158,7 @@ class Worker:
             ))
             if job_id is not None:
                 statement = statement.where(PlanningJob.job_id == job_id)
-            job = session.scalar(statement.order_by(PlanningJob.created_at, PlanningJob.job_id)
+            job = session.scalar(statement.order_by(PlanningJob.kind == "trial", PlanningJob.created_at, PlanningJob.job_id)
                                  .with_for_update(skip_locked=True).limit(1))
             if job is None or self.stopping.is_set():
                 return None

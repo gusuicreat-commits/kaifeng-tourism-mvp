@@ -41,7 +41,8 @@ def premise_status(session, premise):
 def proposal_view(row):
     return jsonable_encoder({key: getattr(row, key) for key in (
         "proposal_id", "trip_id", "kind", "payload", "group_id", "premise", "premise_status", "status",
-        "expected_versions", "source_turn_id", "accepted_at", "created_at", "updated_at")})
+        "expected_versions", "source_turn_id", "accepted_at", "created_at", "updated_at", "conflict_report_id",
+        "validation_status", "trial_job_id", "trial_candidate_id", "trial_result")})
 
 
 def open_proposals(session, trip_id):
@@ -64,6 +65,12 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
         if replay.receipt["proposal_id"] != str(proposal_id) or replay.receipt["request"] != request:
             raise HTTPException(409, "idempotency_key_reused")
         return replay.receipt["response"]
+    if selected.kind == "conflict_adjustment":
+        from bianliang.workflow.conflict_acceptance import confirm_adjustments
+
+        return confirm_adjustments(session, trip, selected, owner, body)
+    if body.combine_with or body.new_value is not None:
+        raise HTTPException(422, "invalid_proposal_combination")
     rows = [selected] if selected.group_id is None else list(session.scalars(select(ChangeProposal).where(
         ChangeProposal.trip_id == trip_id, ChangeProposal.group_id == selected.group_id)
         .order_by(ChangeProposal.proposal_id).with_for_update().execution_options(populate_existing=True)))

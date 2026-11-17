@@ -214,6 +214,10 @@ class SessionPreferences(RootModel[dict[str, SessionPreference]]):
     pass
 
 
+class DayAssignments(RootModel[dict[str, CalendarDate]]):
+    pass
+
+
 class EntryAuthorization(ValueModel):
     place_id: str
     date: CalendarDate
@@ -252,4 +256,5 @@ FIELD_REGISTRY: dict[str, FieldSpec] = {
     "visit_durations": FieldSpec(VisitDurations),
     "entry_authorizations": FieldSpec(EntryAuthorizations),
     "session_preferences": FieldSpec(SessionPreferences, strength="variable"),
+    "day_assignments": FieldSpec(DayAssignments),
 }

@@ -26,7 +26,7 @@ def test_prerequisites_report_all_reasons_and_do_not_freeze_partial_inputs(clien
     assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 0
 
 
-@pytest.mark.parametrize("kind", ["alternative", "replan", "unknown_kind"])
+@pytest.mark.parametrize("kind", ["trial", "unknown_kind"])
 def test_unsupported_job_kinds_remain_closed(client, ready_trip, kind):
     response = client.post(f"{BASE}/{ready_trip['trip_id']}/planning-jobs", headers=OWNER,
                            json={"kind": kind, "idempotency_key": kind})

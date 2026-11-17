@@ -22,6 +22,7 @@ def is_current_input(snapshot: PlanningInputSnapshot, trip: Trip) -> bool:
         and snapshot.lodging_revision == trip.lodging_revision
         and snapshot.base_itinerary_version_id == trip.current_itinerary_version_id
         and snapshot.progress_version == trip.progress_version
+        and (not snapshot.replan_scope or snapshot.replan_scope == trip.replan_scope)
     )
 
 
@@ -63,10 +64,10 @@ def invalidate_stale_jobs(session: Session, trip_id: UUID, reason: str) -> None:
     session.flush()
 
 
-def _check_inputs(session: Session, trip: Trip, document: dict) -> None:
+def _check_inputs(session: Session, trip: Trip, document: dict, *, accepted_adjustment=False) -> None:
     reasons = []
     snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
-    if needs_interest_confirmation(trip, snapshot) or not snapshot.participating_groups:
+    if snapshot is None or (not accepted_adjustment and (needs_interest_confirmation(trip, snapshot) or not snapshot.participating_groups)):
         reasons.append({"code": "interests_not_confirmed"})
     missing = missing_fields(document)
     if missing:
@@ -80,11 +81,12 @@ def _resume_inputs(session, trip, owner_ref, original_job_id):
 
     original = get_job(session, original_job_id, owner_ref)
     latest = session.scalar(select(PlanningJob.job_id).where(
-        PlanningJob.trip_id == trip.trip_id, PlanningJob.status == "succeeded", PlanningJob.business_result == "need_facts",
+        PlanningJob.trip_id == trip.trip_id, PlanningJob.kind != "trial", PlanningJob.status == "succeeded", PlanningJob.business_result == "need_facts",
     ).order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1))
     if original.trip_id != trip.trip_id or latest != original.job_id:
         raise JobError(422, "resume_job_not_latest_need_facts")
-    prepared = prepare_current(session, trip)
+    source = session.get(PlanningInputSnapshot, original.input_snapshot_id)
+    prepared = prepare_current(session, trip, replan_scope=original.scope if source.replan_scope else None)
     if prepared["needs"]:
         raise JobError(422, "planning_prerequisites_failed", reasons=[{"code": "missing_user_decisions", "needs": prepared["needs"]}])
     return original, prepared
@@ -92,8 +94,9 @@ def _resume_inputs(session, trip, owner_ref, original_job_id):
 
 def create_job(
     session: Session, trip_id: UUID, owner_ref: str, body: schemas.CreateJob, *, retry_of_job_id: UUID | None = None,
+    accepted_adjustment: bool = False,
 ) -> tuple[PlanningJob, bool]:
-    if body.kind not in ("initial", "resume_after_facts"):
+    if body.kind not in ("initial", "resume_after_facts", "replan", "alternative"):
         raise JobError(422, "kind_not_supported_yet")
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     existing = session.scalar(select(PlanningJob).where(
@@ -104,19 +107,45 @@ def create_job(
             raise JobError(409, "idempotency_key_reused")
         return existing, False
     document = current_document(session, trip)
-    _check_inputs(session, trip, document)
+    replan = body.kind == "replan" or (body.kind == "alternative" and bool(body.scope))
+    scope, context = {}, {}
+    if replan:
+        from bianliang.planning.replan import freeze_context, validate_scope
+
+        if trip.current_itinerary_version_id is None or trip.lifecycle not in ("confirmed", "in_progress"):
+            raise JobError(422, "no_itinerary")
+        scope = validate_scope(body.scope, document)
+        context["replan"] = freeze_context(session, trip, scope)
+        trip.replan_scope = scope
+        session.flush()
+    _check_inputs(session, trip, document, accepted_adjustment=accepted_adjustment)
     original, prepared = None, None
     if body.kind == "resume_after_facts":
         original, prepared = _resume_inputs(session, trip, owner_ref, body.resume_of_job_id)
         retry_of_job_id = retry_of_job_id or original.job_id
+        original_input = session.get(PlanningInputSnapshot, original.input_snapshot_id)
+        if original_input.replan_scope:
+            from bianliang.planning.replan import freeze_context, validate_scope
+
+            scope = validate_scope(body.scope or original.scope, document)
+            context["replan"] = freeze_context(session, trip, scope)
+            trip.replan_scope = scope
+            session.flush()
     active = session.execute(
         select(PlanningJob, PlanningInputSnapshot)
         .join(PlanningInputSnapshot, PlanningJob.input_snapshot_id == PlanningInputSnapshot.input_snapshot_id)
-        .where(PlanningJob.trip_id == trip_id, PlanningJob.status.in_(ACTIVE))
+        .where(PlanningJob.trip_id == trip_id, PlanningJob.kind != "trial",
+               (PlanningJob.status.in_(ACTIVE)) | ((PlanningJob.status == "succeeded") & (PlanningJob.business_result == "proven_conflict")))
         .order_by(PlanningJob.created_at, PlanningJob.job_id)
     ).all()
     for job, snapshot in active:
-        if is_current_input(snapshot, trip):
+        if job.status == "succeeded":
+            from bianliang.planning.facts import load_facts
+
+            if snapshot.fact_snapshot.get("available_facts") != load_facts(session):
+                continue
+        if is_current_input(snapshot, trip) and job.kind == body.kind and (body.kind == "initial" or (
+                job.scope == (scope or body.scope) and job.objective == body.objective)):
             if original is not None and (job.kind != body.kind or job.retry_of_job_id != retry_of_job_id):
                 raise JobError(409, "planning_job_active")
             return job, False
@@ -134,12 +163,13 @@ def create_job(
         expense_revision=trip.expense_revision, base_itinerary_version_id=trip.current_itinerary_version_id,
         progress_version=trip.progress_version,
         lodging_revision=trip.lodging_revision, lodging_snapshot=lodging,
+        replan_scope=scope, context=context,
     )
     session.add(snapshot)
     session.flush()
     job = PlanningJob(
         job_id=uuid4(), trip_id=trip_id, input_snapshot_id=snapshot.input_snapshot_id, kind=body.kind,
-        scope=deepcopy(body.scope or (original.scope if original else {})),
+        scope=deepcopy(scope or body.scope or (original.scope if original else {})),
         objective=body.objective if body.objective is not None else original.objective if original else None,
         idempotency_key=body.idempotency_key,
         retry_of_job_id=retry_of_job_id, created_at=datetime.now(UTC),
@@ -188,7 +218,7 @@ def job_view(session: Session, job: PlanningJob) -> schemas.JobView:
     events = list(session.scalars(select(JobEvent).where(JobEvent.job_id == job.job_id)
                                   .order_by(JobEvent.event_id.desc()).limit(20)))
     return schemas.JobView(
-        job_id=job.job_id, trip_id=job.trip_id, kind=job.kind, status=job.status,
+        job_id=job.job_id, trip_id=job.trip_id, kind=job.kind, scope=job.scope, status=job.status,
         business_result=job.business_result, result_ref=job.result_ref, error=job.error,
         cancel_requested=job.cancel_requested_at is not None, invalidated_reason=job.invalidated_reason,
         retry_of_job_id=job.retry_of_job_id, attempt=job.attempt, input=snapshot,
@@ -200,7 +230,7 @@ def latest_job_view(session: Session, trip: Trip) -> dict | None:
     row = session.execute(
         select(PlanningJob, PlanningInputSnapshot)
         .join(PlanningInputSnapshot, PlanningJob.input_snapshot_id == PlanningInputSnapshot.input_snapshot_id)
-        .where(PlanningJob.trip_id == trip.trip_id)
+        .where(PlanningJob.trip_id == trip.trip_id, PlanningJob.kind != "trial")
         .order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1)
     ).first()
     if row is None:

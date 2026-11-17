@@ -26,3 +26,5 @@ class ConfirmProposal(RequestBody):
     expected_basket_revision: Revision
     expected_interest_snapshot_id: UUID | None
     expected_requirement_revision: Revision
+    combine_with: list[UUID] = Field(default_factory=list, max_length=9)
+    new_value: dict | None = None

@@ -17,7 +17,7 @@ class HandlerOutcome(BaseModel):
 
 
 Handler = Callable[["JobContext"], HandlerOutcome]
-HANDLER_NAMES = {kind: "plan" for kind in ("initial", "alternative", "replan", "resume_after_facts")}
+HANDLER_NAMES = {kind: "plan" for kind in ("initial", "alternative", "replan", "resume_after_facts", "trial")}
 
 
 class HandlerRegistry:

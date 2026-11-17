@@ -29,13 +29,15 @@ class PlanningInputSnapshot(Base):
     base_itinerary_version_id: Mapped[UUID | None] = mapped_column(Uuid)
     progress_version: Mapped[int | None] = mapped_column(Integer)
     fact_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    replan_scope: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
+    context: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class PlanningJob(Timestamps, Base):
     __tablename__ = "planning_jobs"
     __table_args__ = (
-        CheckConstraint("kind IN ('initial', 'alternative', 'replan', 'resume_after_facts')", name="ck_planning_job_kind"),
+        CheckConstraint("kind IN ('initial', 'alternative', 'replan', 'resume_after_facts', 'trial')", name="ck_planning_job_kind"),
         CheckConstraint(
             "status IN ('queued', 'preparing', 'solving', 'reviewing', 'succeeded', 'failed', 'cancelled', 'invalidated')",
             name="ck_planning_job_status",
