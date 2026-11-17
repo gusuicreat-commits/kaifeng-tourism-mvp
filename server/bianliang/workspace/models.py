@@ -16,6 +16,7 @@ class Trip(Timestamps, Base):
         CheckConstraint("lifecycle IN ('draft', 'confirmed', 'in_progress', 'finished')", name="ck_trip_lifecycle"),
         CheckConstraint("basket_revision >= 0", name="ck_trip_basket_revision"),
         CheckConstraint("requirement_revision >= 0 AND expense_revision >= 0", name="ck_trip_input_revisions"),
+        CheckConstraint("progress_version >= 0", name="ck_trip_progress_version"),
     )
 
     trip_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -25,11 +26,16 @@ class Trip(Timestamps, Base):
     basket_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     requirement_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     expense_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    progress_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    lifecycle_start_key: Mapped[str | None] = mapped_column(Text)
+    lifecycle_finish_key: Mapped[str | None] = mapped_column(Text)
     current_interest_snapshot_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("interest_snapshots.snapshot_id", name="fk_trips_current_interest_snapshot", use_alter=True),
         index=True,
     )
-    current_itinerary_version_id: Mapped[UUID | None] = mapped_column(Uuid)
+    current_itinerary_version_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("itinerary_versions.itinerary_version_id", name="fk_trips_current_itinerary", use_alter=True), index=True,
+    )
 
 
 class BasketItem(Timestamps, Base):

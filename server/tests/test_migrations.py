@@ -7,6 +7,7 @@ from bianliang.content import models as content_models  # noqa: F401
 from bianliang.db import Base
 from bianliang.expenses import models as expense_models  # noqa: F401
 from bianliang.jobs import models as job_models  # noqa: F401
+from bianliang.itinerary import models as itinerary_models  # noqa: F401
 from bianliang.planning import models as planning_models  # noqa: F401
 from bianliang.providers import models as provider_models  # noqa: F401
 from bianliang.requirements import models as requirement_models  # noqa: F401
@@ -27,7 +28,9 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0007_vendor_meal_periods"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0008_itinerary"
+                assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
+                                        "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='interest_snapshots_immutable'")) == 1
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('requirement_revisions_immutable', 'expense_records_immutable')")) == 2

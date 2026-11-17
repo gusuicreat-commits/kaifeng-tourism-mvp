@@ -1,0 +1,153 @@
+from copy import deepcopy
+from hashlib import sha256
+import json
+from uuid import UUID
+
+from pydantic import ValidationError
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
+
+from bianliang.itinerary.errors import ItineraryError
+from bianliang.itinerary.models import ConfirmationReceipt, ItineraryVersion
+from bianliang.itinerary.schemas import ConfirmationView, ConfirmItinerary
+from bianliang.jobs.models import PlanningInputSnapshot
+from bianliang.jobs.service import invalidate_stale_jobs
+from bianliang.planning.facts import TABLES
+from bianliang.planning.models import CandidatePlan
+from bianliang.planning.review import review
+from bianliang.workspace.api import transaction
+from bianliang.workspace.models import Trip
+from bianliang.workspace.service import get_trip
+
+CONTENT_FIELDS = ("day", "interest_outcomes", "coverage", "meals", "costs", "assumptions")
+
+
+def fingerprint(body: ConfirmItinerary) -> str:
+    fields = body.model_dump(mode="json", exclude={"idempotency_key"})
+    return sha256(json.dumps(fields, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def existing_receipt(session, trip_id, body):
+    receipt = session.scalar(select(ConfirmationReceipt).where(
+        ConfirmationReceipt.trip_id == trip_id, ConfirmationReceipt.idempotency_key == body.idempotency_key,
+    ))
+    if receipt is None:
+        return None
+    if receipt.request_fingerprint != fingerprint(body):
+        raise ItineraryError(409, "idempotency_key_reused")
+    return ConfirmationView(receipt=receipt, itinerary_version=session.get(ItineraryVersion, receipt.itinerary_version_id))
+
+
+def fact_references(snapshot):
+    return [{"type": kind, "id": identity, "revision": row["revision"]}
+            for kind, rows in sorted(snapshot["facts"].items()) for identity, row in sorted(rows.items())
+            if "revision" in row]
+
+
+def check_freshness(session, refs):
+    changes = []
+    for kind, (model, identity) in TABLES.items():
+        expected = {ref["id"]: ref["revision"] for ref in refs if ref["type"] == kind}
+        if not expected:
+            continue
+        column = getattr(model, identity)
+        current = dict(session.execute(select(column, model.revision).where(column.in_(expected))).all())
+        changes.extend({"type": kind, "id": identity, "expected_revision": revision,
+                        "current_revision": current.get(identity)}
+                       for identity, revision in expected.items() if current.get(identity) != revision)
+    if changes:
+        raise ItineraryError(409, "facts_changed", changes=changes)
+
+
+def check_status(candidate):
+    if candidate.status == "draft":
+        raise ItineraryError(422, "candidate_not_confirmable", issues=candidate.review.get("issues", []))
+    if candidate.status != "confirmable":
+        raise ItineraryError(409, "candidate_not_current")
+
+
+def precheck(session, trip_id, owner, body):
+    candidate = session.scalar(select(CandidatePlan).join(Trip).where(
+        CandidatePlan.candidate_id == body.candidate_id, CandidatePlan.trip_id == trip_id, Trip.owner_ref == owner,
+    ).execution_options(populate_existing=True))
+    if candidate is None:
+        raise ItineraryError(404, "candidate_not_found")
+    check_status(candidate)
+    snapshot = session.get(PlanningInputSnapshot, candidate.input_snapshot_id)
+    try:
+        schedule = [{key: row[key] for key in ("activity_id", "start", "end")} for row in candidate.day["activities"]]
+        checked = review(snapshot.fact_snapshot, schedule)
+    except (ValidationError, KeyError, TypeError, ValueError):
+        checked = {"confirmable": False, "issues": [{"code": "invalid_candidate_snapshot"}]}
+    if not checked["confirmable"]:
+        raise ItineraryError(422, "review_failed", issues=checked["issues"])
+    refs = fact_references(snapshot.fact_snapshot)
+    check_freshness(session, refs)
+    return candidate, snapshot, refs
+
+
+def check_versions(trip, snapshot, body):
+    if (trip.current_interest_snapshot_id != snapshot.interest_snapshot_id
+            or trip.requirement_revision != snapshot.requirement_revision_no
+            or trip.expense_revision != snapshot.expense_revision):
+        raise ItineraryError(409, "inputs_changed", kind="version_conflict")
+    if not (trip.current_itinerary_version_id == body.expected_base_itinerary_version_id == snapshot.base_itinerary_version_id):
+        raise ItineraryError(409, "base_version_conflict", kind="version_conflict")
+    if not (trip.progress_version == body.expected_progress_version == snapshot.progress_version):
+        raise ItineraryError(409, "progress_changed", kind="version_conflict")
+
+
+def publish(session, trip, candidate, snapshot, refs, body):
+    previous = session.get(ItineraryVersion, trip.current_itinerary_version_id) if trip.current_itinerary_version_id else None
+    version = ItineraryVersion(
+        trip_id=trip.trip_id, version_no=previous.version_no + 1 if previous else 1,
+        source_candidate_id=candidate.candidate_id, input_snapshot_id=snapshot.input_snapshot_id,
+        previous_version_id=trip.current_itinerary_version_id,
+        content={name: deepcopy(getattr(candidate, name)) for name in CONTENT_FIELDS}, fact_refs=deepcopy(refs),
+        engine_version=candidate.engine_version, policy_version=candidate.policy_version, contract_version=candidate.contract_version,
+    )
+    session.add(version)
+    session.flush()
+    trip.current_itinerary_version_id = version.itinerary_version_id
+    if trip.lifecycle == "draft":
+        trip.lifecycle = "confirmed"
+    candidate.status = "confirmed"
+    session.execute(update(CandidatePlan).where(
+        CandidatePlan.trip_id == trip.trip_id, CandidatePlan.candidate_id != candidate.candidate_id,
+        CandidatePlan.status.in_(("draft", "confirmable")),
+    ).values(status="superseded"))
+    receipt = ConfirmationReceipt(
+        trip_id=trip.trip_id, idempotency_key=body.idempotency_key, candidate_id=candidate.candidate_id,
+        itinerary_version_id=version.itinerary_version_id, request_fingerprint=fingerprint(body),
+    )
+    session.add(receipt)
+    session.flush()
+    invalidate_stale_jobs(session, trip.trip_id, "base_version_changed")
+    return ConfirmationView(receipt=receipt, itinerary_version=version)
+
+
+def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary) -> tuple[ConfirmationView, bool]:
+    if session.scalar(select(Trip.trip_id).where(Trip.trip_id == trip_id, Trip.owner_ref == owner)) is None:
+        raise ItineraryError(404, "candidate_not_found")
+    prior = existing_receipt(session, trip_id, body)
+    if prior is not None:
+        return prior, False
+    try:
+        candidate, snapshot, refs = precheck(session, trip_id, owner, body)
+    except ItineraryError:
+        # Another identical request may have committed between the receipt lookup and precheck.
+        prior = existing_receipt(session, trip_id, body)
+        if prior is not None:
+            return prior, False
+        raise
+    # End the read transaction before acquiring the shared input-writer lock.
+    session.commit()
+    with transaction(session):
+        trip = get_trip(session, trip_id, owner, lock=True)
+        prior = existing_receipt(session, trip_id, body)
+        if prior is not None:
+            return prior, False
+        check_versions(trip, snapshot, body)
+        session.refresh(candidate)
+        check_status(candidate)
+        return publish(session, trip, candidate, snapshot, refs, body), True

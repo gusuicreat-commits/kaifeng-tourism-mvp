@@ -160,6 +160,7 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
         trip_id=trip.trip_id, city=trip.city, lifecycle=trip.lifecycle, basket_revision=trip.basket_revision,
         needs_interest_confirmation=snapshot is None or snapshot.basket_revision != trip.basket_revision,
         requirements=requirement_summary(session, trip).model_dump(), expense_revision=trip.expense_revision,
+        progress_version=trip.progress_version,
         basket=basket, current_interest_snapshot=snapshot, open_fact_gaps=open_gaps,
         current_itinerary_version_id=trip.current_itinerary_version_id,
         latest_job=latest_job_view(session, trip),

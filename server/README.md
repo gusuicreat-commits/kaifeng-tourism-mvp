@@ -1,4 +1,4 @@
-# 新后端（S1–S5、S8）
+# 新后端（S1–S6、S8）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -117,6 +117,27 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 未配置高德密钥时默认 `UnavailableTransferProvider`，缺少估时会返回 `need_facts`；配置后使用下述 S8 高德适配器。`FixtureTransferProvider` 只供合成测试。S5 的活动费用仍保留 unknown；交通快照包含各方式费用依据，但不据此推断整套行程符合硬预算。票务、多日和住宿排程尚未完成。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
 
 资料与查询依据一次写入 `fact_snapshot`；租约重试复用它。`ctx.checkpoint(write)` 在租约检查后保存准备结果，`ctx.save_on_success(write)` 将候选或报告保存推迟到最终输入及租约复核事务，取消、失效和迟到结果不会发布业务行。候选内容不可改删，仅 status 可变；冲突报告不可改删。新候选取代旧 draft/confirmable。替代引擎错误遗漏 must 时保存 draft、追加 review_rejected 事件，该项去向也用 `review_rejected / engine_omitted_must`，以免将未证明的错误称为冲突或软偏好取舍。
+
+## 正式行程与进度（S6）
+
+迁移 `0008_itinerary` 新增不可改删的正式版本、确认回执及只追加的进度事件。任务输入开始冻结正式基准与 `progress_version`，两者参与候选和任务的时效判断。历史未冻结进度的旧任务不视为当前输入。
+
+以下入口均沿用 `X-BL-Owner`，路径前缀为 `/api/v2`：
+
+| 方法与路径 | 请求与结果 |
+| --- | --- |
+| `POST /trips/{trip_id}/itinerary/confirm` | `{candidate_id, idempotency_key, expected_base_itinerary_version_id, expected_progress_version}`；首次返回 201 `{receipt,itinerary_version}`，相同请求重放返回相同结果及 200，同键异参返回 409 `idempotency_key_reused` |
+| `GET /trips/{trip_id}/itinerary` | 当前正式版本、活动进度、受影响片段及历史版本摘要；无正式版返回 404 `itinerary_not_found` |
+| `GET /trips/{trip_id}/itinerary/versions/{version_no}` | 历史安排仍按稳定 `activity_id` 叠加最新实际进度 |
+| `POST /trips/{trip_id}/lifecycle` | `{action:"start"|"finish",idempotency_key}`；仅 confirmed → in_progress → finished，返回操作对应的 `{lifecycle}`；旅行保存两次操作的键，重复操作不再次推进状态 |
+| `POST /trips/{trip_id}/progress-events` | `{activity_id,kind,occurred_at,expected_progress_version,idempotency_key,provenance,corrects_event_id?,corrected_kind?,location?,note?}`；新增返回事件及 201，重复键返回原事件及 200 |
+| `GET /trips/{trip_id}/progress-events` | 按 `recorded_at` 排列的事件数组 |
+
+确认先在不持旅行行锁的预检中重跑冻结事实复核，并检查事实对象的 revision；变化返回 `facts_changed`，不会刷新后静默提交。写入事务锁旅行行、再次核对兴趣/条件/费用、正式基准及进度；对应冲突为 `inputs_changed`、`base_version_conflict`、`progress_changed`，均附 `kind:"version_conflict"`。该事务保存完整候选内容、原引擎/策略/契约版本及事实引用，推进正式版本、写回执并使旧任务失效。其他写入口及模型文案均不能发布正式版本。
+
+进度只接受进行中的旅行和历史正式版出现过的活动；状态按 pending < arrived < in_progress < completed 严格前进，允许跳过中间步骤，started 事件对应 in_progress。pending、arrived、in_progress 均可 skipped；completed/skipped 后只接受 correction，同状态重复或倒退返回 422 `progress_transition_invalid`。直接 completed 的状态时间取该事件的 occurred_at，不补写 arrived/started 事件。correction 引用同旅行同活动的原事件，用 corrected_kind 替换有效动作，`void` 作废；重算后的完整序列仍须合法，原事件保留。发生时间须携带时区，记录顺序由服务端时间确定。进度成功使 progress_version 加一并失效旧任务，不自动出发/结束，不修改素材和兴趣。
+
+读取只标注 skipped、previous_ran_late、session_time_passed。同一天内，有效 arrived/completed 事件取最晚 occurred_at；该活动之后仍为 pending、且计划开始早于该时刻的所有活动均标 previous_ran_late，可跨过已跳过的活动，已跳过的活动不标延误。更正或 void 后按有效事件重新计算。当前时间可通过 `itinerary.view.current_time` 依赖替换；不修改正式内容，也不进行 S10 重排。
 
 ## 外部查询（S8）
 
