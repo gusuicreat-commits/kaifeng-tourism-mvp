@@ -3,9 +3,11 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from bianliang.planner.contract import Activity, Day, Interest, Location, MealNeed, PlannerInput, Rest, Transfer
+from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import MEAL_SUGGESTIONS, POLICY
 from bianliang.planning.facts import Facts, usable
 from bianliang.planning.transfers import Gap, TransferProvider
+from bianliang.providers.coordinates import distance_m, gcj02_point
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 SPICINESS = {"none": 0, "mild": 1, "hot": 2}
@@ -52,6 +54,7 @@ class Preparation:
         self.activities: list[Activity] = []
         self.details, self.locations, self.outcomes = {}, {}, {}
         self.gaps, self.assumptions, self.meal_needs, self.rests, self.transfers = [], [], [], [], []
+        self.gap_keys = {}
         self.interests = []
         self.parks = {}
         self.entries_by_item = {entry["item_id"]: entry for entry in entries}
@@ -67,6 +70,13 @@ class Preparation:
                "date": self.day.isoformat(), "requirement": "blocking" if required else "advisory", **detail}
         if entry:
             gap["item_id"] = entry["item_id"]
+        key = tuple(gap.get(name) for name in ("field", "reason", "object_type", "object_id", "item_id"))
+        if key in self.gap_keys:
+            existing = self.gap_keys[key]
+            if required:
+                existing["requirement"] = "blocking"
+            return existing
+        self.gap_keys[key] = gap
         self.gaps.append(gap)
         if entry:
             status = "user_info_missing" if kind == "user_info" else "facts_missing"
@@ -77,7 +87,9 @@ class Preparation:
 
     def location(self, place_id, label=None):
         row = self.facts.get("place", place_id)
-        loc = Location(loc_id=f"place:{place_id}", place_id=place_id, label=label or (row["name"] if row else place_id))
+        loc = Location(loc_id=f"place:{place_id}", place_id=place_id, label=label or (row["name"] if row else place_id),
+                       lon=row.get("longitude") if row else None, lat=row.get("latitude") if row else None,
+                       coordinate_system=row.get("coordinate_system", "unknown") if row else "unknown")
         self.locations[loc.loc_id] = loc
         return loc.loc_id
 
@@ -284,6 +296,51 @@ class Preparation:
             return
         self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"])
 
+    def meal_candidates(self, meal):
+        anchors = []
+        for entry in self.entries:
+            if entry["priority"] == "backup":
+                continue
+            item = self.facts.get("catalog", entry["item_id"])
+            if item and item["item_type"] in ("place", "vendor"):
+                row = item if item["item_type"] == "place" else self.facts.get("vendor", item["vendor_id"])
+                place = self.facts.get("place", row["place_id"]) if row else None
+                if place:
+                    point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
+                    if point:
+                        anchors.append(point)
+        for name in ("start_point", "end_point"):
+            endpoint = value(self.document, name, {})
+            place = self.facts.get("place", endpoint.get("place_id"))
+            point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"]) if place else gcj02_point(
+                endpoint.get("lon"), endpoint.get("lat"), endpoint.get("coordinate_system"))
+            if point:
+                anchors.append(point)
+        candidates = []
+        for vendor_id, vendor in self.facts.rows.get("vendor", {}).items():
+            if not usable(vendor) or vendor_id in self.backup_vendors or not serves_meal(vendor["meal_periods"], meal["meal"]):
+                continue
+            if diet_issues(self.document, vendor) or not vendor["place_id"]:
+                continue
+            place = self.facts.get("place", vendor["place_id"])
+            if not usable(place):
+                continue
+            rules = [rule for rule in self.opening_rules(vendor["place_id"])
+                     if max(rule[1], clock_minute(meal["window"]["start"])) + meal["stay_min"]
+                     <= min(rule[2], clock_minute(meal["window"]["end"]))]
+            if not rules:
+                continue
+            point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
+            distance = min((distance_m(point, anchor) for anchor in anchors), default=float("inf")) if point else float("inf")
+            candidates.append((point is None, distance, vendor_id, vendor, rules))
+        candidates.sort(key=lambda row: (row[0], row[1], row[2]))
+        kept = candidates[:POLICY.meal_candidate_limit]
+        self.assumptions.append({"code": "meal_candidates_pruned", "meal": meal["meal"], "kept": len(kept),
+                                 "available": len(candidates), "limit": POLICY.meal_candidate_limit,
+                                 "sort": "min_straight_line_distance_then_vendor_id_unknown_last",
+                                 "detail": "按与本日已选景区、门店及起终点的最小直线距离选取补餐候选；直线距离不作交通耗时。"})
+        return [(vendor_id, vendor, rules) for _, _, vendor_id, vendor, rules in kept]
+
     def meals(self):
         authorization = value(self.document, "meal_authorizations", {})
         for meal in authorization.get("meals", []):
@@ -304,15 +361,11 @@ class Preparation:
                 vendor = self.facts.get("vendor", detail.get("vendor_id"))
                 substitutes = any(sub["date"] == meal["date"] and sub["meal"] == meal["meal"] and sub["item_id"] == activity.item_id
                                   for sub in authorization.get("snack_substitutions", []))
-                if vendor and meal["meal"] in vendor["meal_periods"] and (activity.kind != "food" or substitutes):
+                if vendor and serves_meal(vendor["meal_periods"], meal["meal"]) and (activity.kind != "food" or substitutes):
                     activity.satisfies_meals.append(need_id)
-            for vendor_id, vendor in self.facts.rows.get("vendor", {}).items():
-                if not usable(vendor) or vendor_id in self.backup_vendors or meal["meal"] not in vendor["meal_periods"]:
-                    continue
+            for vendor_id, vendor, rules in self.meal_candidates(meal):
                 self.facts.get("vendor", vendor_id)
-                if diet_issues(self.document, vendor) or not vendor["place_id"]:
-                    continue
-                for rule, opens, closes, last in self.opening_rules(vendor["place_id"]):
+                for rule, opens, closes, last in rules:
                     self.add(Activity(
                         activity_id=f"system:{need_id}:{vendor_id}:{rule['rule_id']}", kind="meal", item_id=None,
                         satisfies_items=[], satisfies_meals=[need_id], loc_id=self.location(vendor["place_id"]),
@@ -332,7 +385,8 @@ class Preparation:
         if point.get("place_id"):
             return self.locations[self.location(point["place_id"], point["label"])]
         identity = f"coordinates:{point['coordinate_system']}:{point['lat']}:{point['lon']}"
-        loc = Location(loc_id=identity, place_id=None, label=point["label"])
+        loc = Location(loc_id=identity, place_id=None, label=point["label"], lon=point["lon"], lat=point["lat"],
+                       coordinate_system=point["coordinate_system"])
         self.locations[identity] = loc
         return loc
 
@@ -345,10 +399,14 @@ class Preparation:
             for destination in sorted(destinations):
                 if origin == destination:
                     continue
+                if end and origin == end.loc_id and (not start or end.loc_id != start.loc_id):
+                    continue
+                if start and destination == start.loc_id and (not end or start.loc_id != end.loc_id):
+                    continue
                 estimate = self.provider.estimate(self.locations[origin], self.locations[destination], modes, self.day)
                 if isinstance(estimate, Gap):
                     self.gap("transfer", estimate.reason, object_type="location_pair", object_id=f"{origin}->{destination}",
-                             from_loc=origin, to_loc=destination)
+                             from_loc=origin, to_loc=destination, source_ref=estimate.source_ref)
                 else:
                     self.transfers.append(Transfer(from_loc=origin, to_loc=destination, minutes=estimate.minutes,
                                                    mode=estimate.mode, source_ref=estimate.source_ref))

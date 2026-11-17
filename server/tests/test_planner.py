@@ -74,13 +74,15 @@ def test_contract_pydantic_round_trip_and_versions():
     response = solve(request)
     assert PlannerResult.model_validate_json(response.model_dump_json()) == response
     assert response.contract_version == "1" and response.engine_version == ENGINE_VERSION
-    assert response.policy_version == "s5-v1" and response.stop_reason == "optimal"
+    assert response.policy_version == "s5-v2" and response.stop_reason == "optimal"
 
 
 @pytest.mark.parametrize("change", [
     {"contract_version": "2"}, {"coverage_exceptions": ["play"]}, {"budget": {"max_seconds": 0, "workers": 1}},
     {"activities": [activity("first"), activity("first")]},
     {"activities": [activity("first", parent_activity_id="missing")]},
+    {"meal_needs": [{"need_id": "late", "date": "2026-11-17", "meal": "late_night",
+                     "window_start": 540, "window_end": 1020, "stay_min": 45}]},
 ])
 def test_contract_rejects_invalid_shapes(change):
     with pytest.raises(ValidationError):

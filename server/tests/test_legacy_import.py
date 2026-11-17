@@ -77,6 +77,32 @@ def test_import_counts_unknowns_references_and_snapshots(db_session, legacy_data
     assert any(r.object_id == "s_missing_program" for r in snapshots)
 
 
+@pytest.mark.parametrize("original,expected", [("GCJ02", "gcj02"), (" WgS84 ", "wgs84"),
+    ("BD09", "unknown"), ("local_demo", "unknown"), ("unknown", "unknown"),
+    ("UNKNOWN", "unknown"), (None, "unknown"), ("", "unknown"), (42, "unknown")])
+def test_import_normalizes_coordinates_and_preserves_unknown_labels(db_session, legacy_data, original, expected):
+    path, media, records = legacy_data
+    record = next(row for row in records if row["fact_id"] == "p1")
+    record["coordinate_system"] = original
+    with sqlite3.connect(path) as connection:
+        connection.execute("UPDATE city_facts SET record_json = ? WHERE kind = 'place' AND id = 'p1'",
+                           (json.dumps(record),))
+    report = importer.import_legacy(path, media, apply=True, session=db_session)
+    place = db_session.get(m.Place, "p1")
+    assert place.coordinate_system == expected
+    assert (place.longitude, place.latitude) == (0, 0)
+    assert (place.planning_status, place.validation_status) == ("reference", "unverified")
+    unresolved = [item for item in report["unresolved_refs"]["items"] if item["field"] == "coordinate_system"]
+    if expected == "unknown" and original not in (None, "unknown"):
+        assert place.unresolved_refs["coordinate_system"] == original
+        assert unresolved == [{"kind": "place", "id": "p1", "field": "coordinate_system", "value": original}]
+    else:
+        assert "coordinate_system" not in place.unresolved_refs and not unresolved
+    snapshot = db_session.scalar(select(m.ContentRevision).where(
+        m.ContentRevision.object_type == "place", m.ContentRevision.object_id == "p1"))
+    assert snapshot.snapshot["coordinate_system"] == original
+
+
 def test_catalog_media_and_route_graphs(db_session, imported_data):
     items = {r.item_id: r for r in db_session.scalars(select(m.CatalogItem))}
     assert len(items) == imported_data["catalog"]["generated"] == 7
@@ -118,6 +144,45 @@ def test_apply_is_idempotent(db_session, legacy_data, imported_data):
     assert table_counts(db_session) == before
     assert db_session.get(m.Place, "child").parent_place_id == "p1"
     assert db_session.get(m.Place, "retired").superseded_by == "p1"
+
+
+@pytest.mark.parametrize("periods,expected,raw", [
+    (["早餐", "午餐", "晚餐", "夜宵"], ["breakfast", "lunch", "dinner", "late_night"], []),
+    (["breakfast", "lunch", "dinner", "late_night"], ["breakfast", "lunch", "dinner", "late_night"], []),
+    (["午餐", "dinner", "brunch", "全天", "unknown", " brunch "], ["lunch", "dinner"],
+     ["brunch", "全天", "unknown", " brunch "]),
+    (["brunch", "brunch", ""], [], ["brunch", "brunch", ""]),
+    ([], [], []),
+    (None, [], []),
+])
+def test_import_normalizes_meal_periods_and_preserves_unknowns(db_session, legacy_data, tmp_path, client, periods, expected, raw):
+    path, media, records = legacy_data
+    record = next(row for row in records if row["fact_id"] == "v1")
+    record["meal_periods"] = periods
+    with sqlite3.connect(path) as connection:
+        connection.execute("UPDATE city_facts SET record_json = ? WHERE kind = 'vendor' AND id = 'v1'",
+                           (json.dumps(record),))
+        connection.execute("INSERT INTO city_facts VALUES ('vendor', 'v2', 2, ?)",
+                           (json.dumps({**record, "fact_id": "v2"}),))
+    report_path = tmp_path / "meal-periods-report.json"
+    dry_run = importer.import_legacy(path, media)
+    report = importer.import_legacy(path, media, apply=True, session=db_session, report_path=report_path)
+    assert report["unmapped_meal_periods"] == {period: count * 2 for period, count in Counter(raw).items()}
+    assert dry_run["unmapped_meal_periods"] == report["unmapped_meal_periods"]
+    assert json.loads(report_path.read_text())["unmapped_meal_periods"] == report["unmapped_meal_periods"]
+    for identity in ("v1", "v2"):
+        vendor = db_session.get(m.Vendor, identity)
+        assert vendor.meal_periods == expected
+        assert vendor.meal_periods_raw == raw
+        snapshot = db_session.scalar(select(m.ContentRevision).where(
+            m.ContentRevision.object_type == "vendor", m.ContentRevision.object_id == identity))
+        assert snapshot.snapshot["meal_periods"] == periods
+        response = client.get(f"/api/v2/catalog/vendor:{identity}")
+        assert response.status_code == 200
+        assert response.json()["meal_periods"] == expected
+        assert response.json()["meal_periods_raw"] == raw
+    repeated = importer.import_legacy(path, media, apply=True, session=db_session)
+    assert repeated == report
 
 
 def test_apply_rolls_back_every_table_on_failure(db_session, legacy_data, monkeypatch):
@@ -212,6 +277,14 @@ def test_real_legacy_snapshot_import(db_session, tmp_path):
     for kind, expected in (("show_session", 1536), ("supply", 48)):
         imported = db_session.scalar(select(func.count()).select_from(importer.MODELS[kind]))
         assert imported + report["counts"][kind]["skipped"] == expected
+    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as connection:
+        original_lunch_vendors = {identity for identity, record in connection.execute(
+            "SELECT id, record_json FROM city_facts WHERE kind = 'vendor'")
+            if "午餐" in json.loads(record).get("meal_periods", [])}
+    lunch_vendors = set(db_session.scalars(select(m.Vendor.vendor_id).where(m.Vendor.meal_periods.contains(["lunch"]))))
+    assert len(lunch_vendors) > 0
+    assert len(lunch_vendors) == len(original_lunch_vendors)
+    assert lunch_vendors == original_lunch_vendors
     graphs = list(db_session.scalars(select(m.RouteGraph)))
     assert len(graphs) == 2 and all(graph.is_simulated for graph in graphs)
     assert json.loads(report_path.read_text()) == report

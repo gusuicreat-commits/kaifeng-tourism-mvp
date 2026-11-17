@@ -3,6 +3,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .meals import MealName
+
 Minute = Annotated[int, Field(strict=True, ge=0, le=1440)]
 Duration = Annotated[int, Field(strict=True, gt=0, le=1440)]
 Group = Literal["play", "eat"]
@@ -21,6 +23,9 @@ class Location(ContractModel):
     loc_id: str
     place_id: str | None
     label: str
+    lon: Annotated[float, Field(ge=-180, le=180)] | None = None
+    lat: Annotated[float, Field(ge=-90, le=90)] | None = None
+    coordinate_system: str = "unknown"
 
 
 class Day(ContractModel):
@@ -105,7 +110,7 @@ class Transfer(ContractModel):
 class MealNeed(ContractModel):
     need_id: str
     date: CalendarDate
-    meal: Literal["breakfast", "lunch", "dinner"]
+    meal: MealName
     window_start: Minute
     window_end: Minute
     stay_min: Duration

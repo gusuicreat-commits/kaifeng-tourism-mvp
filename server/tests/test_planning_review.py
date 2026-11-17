@@ -19,6 +19,16 @@ def codes(snapshot, schedule):
     return {issue["code"] for issue in checked["issues"]}
 
 
+@pytest.mark.parametrize("periods", [["late_night"], [], ["brunch"]])
+def test_review_rechecks_regular_meal_periods(db_session, planning_catalog, periods):
+    snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
+    schedule = solved(snapshot)
+    for vendor in snapshot["facts"]["vendor"].values():
+        vendor["meal_periods"] = periods
+        vendor["meal_periods_raw"] = ["lunch"]
+    assert {"meal_not_satisfied", "meal_not_authorized"} <= codes(snapshot, schedule)
+
+
 def test_independent_review_rejects_omitted_must_and_duplicates(db_session, planning_catalog):
     snapshot = prepared(db_session, [("place:park", "must")])
     schedule = solved(snapshot)

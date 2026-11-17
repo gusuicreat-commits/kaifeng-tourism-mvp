@@ -1,0 +1,57 @@
+{
+ "status": 0,
+ "message": "success",
+ "systemMessage": null,
+ "data": {
+  "itemList": [
+   {
+    "address": "河南省开封市鼓楼区省府西街33号开封嘉斯茂数码广场3层33-36号",
+    "brandName": "首旅如家",
+    "decorationTime": "2023-08-01",
+    "interestsPoi": "近清明上河园",
+    "latitude": "34.794937",
+    "longitude": "114.344236",
+    "name": "如家华驿精选酒店(开封清明上河园鼓楼夜市店)",
+    "price": "¥133",
+    "rate": null,
+    "shId": "76046703",
+    "star": "经济型",
+    "commissionMoneyYuan": null,
+    "detailUrl": "https://example.invalid/detail",
+    "mainPic": "https://example.invalid/pic.jpg"
+   },
+   {
+    "address": "河南省开封市龙亭区宋城路19号",
+    "brandName": "锦江",
+    "decorationTime": "2023",
+    "interestsPoi": "近宋城路站",
+    "latitude": "34.786692",
+    "longitude": "114.289212",
+    "name": "7天酒店·开封宋城路轻轨站万达广场店",
+    "price": "¥81",
+    "rate": null,
+    "shId": "76623032",
+    "star": "经济型",
+    "commissionMoneyYuan": null,
+    "detailUrl": "https://example.invalid/detail",
+    "mainPic": "https://example.invalid/pic.jpg"
+   },
+   {
+    "address": "马市一街63号",
+    "brandName": null,
+    "decorationTime": "2026-01-01",
+    "interestsPoi": "近清明上河园",
+    "latitude": "34.79662",
+    "longitude": "114.327637",
+    "name": "花筑·叁寻庭院式民宿(清明上河园店)",
+    "price": "¥102",
+    "rate": null,
+    "shId": "90812216",
+    "star": "经济型",
+    "commissionMoneyYuan": null,
+    "detailUrl": "https://example.invalid/detail",
+    "mainPic": "https://example.invalid/pic.jpg"
+   }
+  ]
+ }
+}

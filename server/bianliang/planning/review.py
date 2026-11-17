@@ -1,6 +1,7 @@
 from collections import Counter
 
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
+from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import POLICY
 from bianliang.planning.prepare import dated_minute, diet_issues, value
 
@@ -191,7 +192,7 @@ class Review:
                 if activity is None:
                     continue
                 vendor = self.fact("vendor", self.details[row.activity_id].get("vendor_id"))
-                if vendor is None or meal.meal not in vendor["meal_periods"]:
+                if vendor is None or not serves_meal(vendor["meal_periods"], meal.meal):
                     continue
                 if activity.kind == "food" and not any(sub["date"] == self.day.isoformat() and sub["meal"] == meal.meal
                                                        and sub["item_id"] == activity.item_id

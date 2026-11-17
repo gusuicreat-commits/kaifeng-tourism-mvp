@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from .contract import Interest
 
-POLICY_VERSION = "s5-v1"
+POLICY_VERSION = "s5-v2"
 ENGINE_VERSION = "cpsat-s5-1"
 
 
@@ -13,6 +13,7 @@ class PlanningPolicy:
     workers: int = 1
     entry_overhead_min: int = 20
     in_park_transition_min: int = 15
+    meal_candidate_limit: int = 5
     # Rank rewards dwarf minute-level travel preferences; none of these relax hard constraints.
     want_base: int = 10_000
     rank_step: int = 100
