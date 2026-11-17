@@ -94,6 +94,8 @@ class TripView(BaseModel):
     lifecycle: Literal["draft", "confirmed", "in_progress", "finished"]
     basket_revision: int
     needs_interest_confirmation: bool
+    requirements: dict[str, Any]
+    expense_revision: int
     basket: BasketView
     current_interest_snapshot: SnapshotRef | None
     open_fact_gaps: int

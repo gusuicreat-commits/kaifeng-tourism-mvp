@@ -52,6 +52,9 @@ def test_create_and_read_empty_trip(client, db_session, body):
     assert trip == {
         "trip_id": trip["trip_id"], "city": "kaifeng", "lifecycle": "draft", "basket_revision": 0,
         "needs_interest_confirmation": True,
+        "requirements": {"revision": 0, "missing_key_requirements": [
+            "dates", "day_windows", "start_point", "end_point", "party", "transport_modes", "meal_authorizations", "budget",
+        ], "open_questions": []}, "expense_revision": 0,
         "basket": {"play": {"must": [], "want": [], "backup": []}, "eat": {"must": [], "want": [], "backup": []}},
         "current_interest_snapshot": None, "open_fact_gaps": 0, "current_itinerary_version_id": None,
     }

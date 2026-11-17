@@ -15,6 +15,7 @@ class Trip(Timestamps, Base):
     __table_args__ = (
         CheckConstraint("lifecycle IN ('draft', 'confirmed', 'in_progress', 'finished')", name="ck_trip_lifecycle"),
         CheckConstraint("basket_revision >= 0", name="ck_trip_basket_revision"),
+        CheckConstraint("requirement_revision >= 0 AND expense_revision >= 0", name="ck_trip_input_revisions"),
     )
 
     trip_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -22,6 +23,8 @@ class Trip(Timestamps, Base):
     city: Mapped[str] = mapped_column(Text, default="kaifeng", server_default="kaifeng")
     lifecycle: Mapped[str] = mapped_column(Text, default="draft", server_default="draft")
     basket_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    requirement_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    expense_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     current_interest_snapshot_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("interest_snapshots.snapshot_id", name="fk_trips_current_interest_snapshot", use_alter=True),
         index=True,

@@ -85,6 +85,13 @@ def client(db_session):
 
 
 @pytest.fixture
+def s3_trip(client):
+    from tests.test_workspace import create_trip
+
+    return create_trip(client)
+
+
+@pytest.fixture
 def legacy_data(tmp_path):
     sqlite_path = tmp_path / "legacy.sqlite3"
     media_path = tmp_path / "media"
