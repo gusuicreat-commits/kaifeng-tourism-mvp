@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
 from bianliang.db import SessionLocal
+from bianliang.planner.meals import MEAL_PERIODS
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 MODELS = {
@@ -42,6 +43,7 @@ DEFAULTS = {
     "is_demo": False,
     "publish_status": "published",
 }
+MEAL_PERIOD_ALIASES = {"早餐": "breakfast", "午餐": "lunch", "晚餐": "dinner", "夜宵": "late_night"}
 REFERENCES = {
     "place": {"parent_place_id": "place", "superseded_by": "place"},
     "entrance": {"place_id": "place", "entrance_place_id": "place"},
@@ -71,6 +73,17 @@ def nullable(value: Any) -> Any:
     return value
 
 
+def normalize_meal_periods(values: list[str]) -> tuple[list[str], list[str]]:
+    periods, raw = [], []
+    for value in values:
+        normalized = MEAL_PERIOD_ALIASES.get(value, value)
+        if normalized in MEAL_PERIODS:
+            periods.append(normalized)
+        else:
+            raw.append(value)
+    return periods, raw
+
+
 def timestamp(value: str) -> datetime:
     parsed = datetime.fromisoformat(value)
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=SHANGHAI)
@@ -88,6 +101,7 @@ class ImportPlan:
         "missing_sources": {"total": 0, "items": []},
         "catalog": {"generated": 0, "superseded_excluded": 0, "unmatched_bindings": []},
         "possible_duplicates": [],
+        "unmapped_meal_periods": {},
         "media": {"read": 0, "attached": 0, "unattached": 0, "issues": [], "missing_indexes": []},
         "revisions": {"current": 0, "historical": 0, "duplicates": 0, "imported": 0},
         "not_imported": [],
@@ -138,6 +152,14 @@ def map_record(kind: str, old: sqlite3.Row) -> dict[str, Any]:
         row[key] = value
     row.update({primary_key: old["id"], "legacy_kind": kind, "legacy_id": old["id"],
                 "revision": old["version"], "unresolved_refs": {}})
+    if kind == "place":
+        original = record.get("coordinate_system")
+        normalized = original.strip().lower() if isinstance(original, str) else None
+        row["coordinate_system"] = normalized if normalized in ("gcj02", "wgs84") else "unknown"
+        if original is not None and original != "unknown" and normalized not in ("gcj02", "wgs84"):
+            row["unresolved_refs"]["coordinate_system"] = original
+    if kind == "vendor":
+        row["meal_periods"], row["meal_periods_raw"] = normalize_meal_periods(row["meal_periods"])
     return row
 
 
@@ -182,6 +204,12 @@ def collect_facts(plan: ImportPlan, old_rows: list[sqlite3.Row]) -> None:
             except (ValueError, TypeError) as exc:
                 plan.skip(kind, old["id"], f"invalid_record:{exc}")
                 continue
+            if kind == "vendor":
+                unmapped = plan.report["unmapped_meal_periods"]
+                for period in row["meal_periods_raw"]:
+                    unmapped[period] = unmapped.get(period, 0) + 1
+            for key, value in row["unresolved_refs"].items():
+                plan.unresolved(kind, old["id"], key, value)
             reason = invalid_required(kind, row)
             if reason is None and kind != "place":
                 reason = resolve_references(plan, kind, row, known)

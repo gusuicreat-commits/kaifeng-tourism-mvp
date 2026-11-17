@@ -3,6 +3,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from bianliang.planner.meals import MealPeriod
+
 ItemType = Literal["place", "program", "food", "vendor"]
 
 
@@ -244,7 +246,8 @@ class VendorDetail(FactView, CatalogFields):
     place_id: str | None
     cuisine: str | None
     business_hours_text: str | None
-    meal_periods: list[str]
+    meal_periods: list[MealPeriod]
+    meal_periods_raw: list[str]
     signature_dishes: list[str]
     taste_tags: list[str]
     spiciness: Literal["none", "mild", "hot"] | None

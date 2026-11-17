@@ -22,6 +22,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from bianliang.db import Base
+from bianliang.planner.meals import MealPeriod
 
 
 class Timestamps:
@@ -169,7 +170,8 @@ class Vendor(FactColumns, Base):
     place_id: Mapped[str | None] = mapped_column(ForeignKey("places.place_id"), index=True)
     cuisine: Mapped[str | None] = mapped_column(Text)
     business_hours_text: Mapped[str | None] = mapped_column(Text)
-    meal_periods: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    meal_periods: Mapped[list[MealPeriod]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    meal_periods_raw: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     signature_dishes: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     taste_tags: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     spiciness: Mapped[str | None] = mapped_column(

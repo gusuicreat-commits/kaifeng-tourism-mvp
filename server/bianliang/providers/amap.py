@@ -1,0 +1,170 @@
+from datetime import date, time, timedelta
+from decimal import ROUND_CEILING
+
+import httpx
+
+from bianliang.config import Settings
+from bianliang.planner.contract import Location
+from bianliang.planning.transfers import Estimate, Gap
+from bianliang.providers.coordinates import gcj02_point
+from bianliang.providers.http import amap_limiter, get_json, number, numeric_code, price_minor
+from bianliang.providers.schemas import Mode, Outcome, ProviderResult, Source, failure
+from bianliang.providers.security import protect_http_logs
+from bianliang.providers.snapshots import SnapshotStore
+
+PATHS = {"walk": "/v5/direction/walking", "drive": "/v5/direction/driving",
+         "taxi": "/v5/direction/driving", "transit": "/v5/direction/transit/integrated"}
+RATE_CODES = {"10003", "10004", "10014", "10019", "10020", "10021", "10044"}
+NOTE = "交通耗时为参考估计；道路拥堵不等于景区排队。"
+
+
+def route_source(mode):
+    return Source(name="高德地图", endpoint_path=PATHS[mode])
+
+
+def point_text(point):
+    return f"{point[0]:.6f},{point[1]:.6f}" if point is not None else None
+
+
+def cost(amount=None, *, unit="vehicle"):
+    return {"amount_minor": amount, "unit": unit, "known": amount is not None}
+
+
+def route_option(path, *, unit="vehicle", fare=None):
+    duration = number(path["cost"]["duration"])
+    return {"minutes": int((duration/60).to_integral_value(rounding=ROUND_CEILING)),
+            "distance_m": int(number(path["distance"])), "cost": cost(price_minor(fare), unit=unit)}
+
+
+class AmapProvider:
+    def __init__(self, store: SnapshotStore, client: httpx.Client, settings: Settings, *, limiter=None):
+        self.store, self.client, self.settings = store, client, settings
+        self.key = settings.amap_web_service_key.get_secret_value()
+        self.limiter = limiter if limiter is not None else amap_limiter(settings.amap_qps)
+        protect_http_logs(self.key)
+
+    def request(self, path, params):
+        self.limiter.acquire()
+        payload = get_json(self.client, "https://restapi.amap.com" + path,
+                           params={**params, "key": self.key}, timeout=self.settings.provider_timeout_seconds)
+        if isinstance(payload, Outcome):
+            return payload
+        if "status" not in payload:
+            return failure("invalid_response", "missing_status")
+        if payload["status"] != "1":
+            code = numeric_code(payload.get("infocode"))
+            return failure("rate_limited" if code in RATE_CODES else "upstream_error", code, code in RATE_CODES)
+        return payload
+
+    def coordinate_gap(self, capability, params, source):
+        return self.store.query("amap", capability, params, source, timedelta(0),
+                                lambda: failure("empty", "coordinate_unavailable"))
+
+    def route(self, origin, destination, mode: Mode, day: date, departure: time) -> ProviderResult:
+        bucket = departure.replace(minute=departure.minute//30*30, second=0, microsecond=0).strftime("%H:%M")
+        params = {"origin": point_text(origin), "destination": point_text(destination), "mode": mode,
+                  "date": day.isoformat(), "time": bucket if mode != "walk" else None}
+        if origin is None or destination is None:
+            return self.coordinate_gap("route", params, route_source(mode))
+        ttl = timedelta(days=7 if mode == "walk" else 1)
+        return self.store.query("amap", "route", params, route_source(mode), ttl,
+                                lambda: self.fetch_route(params), configured=bool(self.key))
+
+    def fetch_route(self, params):
+        mode = params["mode"]
+        query = {"origin": params["origin"], "destination": params["destination"], "show_fields": "cost"}
+        if mode == "transit":
+            query.update(city1="410200", city2="410200", date=params["date"], time=params["time"])
+        payload = self.request(PATHS[mode], query)
+        if isinstance(payload, Outcome):
+            return payload
+        try:
+            route = payload["route"]
+            paths = route["transits" if mode == "transit" else "paths"]
+            if not isinstance(paths, list):
+                raise ValueError("paths_not_list")
+            if not paths:
+                return Outcome("empty")
+            options = [route_option(path, unit="person" if mode in ("walk", "transit") else "vehicle",
+                                    fare=path["cost"].get("transit_fee") if mode == "transit" else None)
+                       for path in paths]
+            fastest = min(options, key=lambda row: (row["minutes"], row["distance_m"]))
+            if mode in ("drive", "taxi"):
+                fare = route.get("taxi_cost", route.get("taxi_costs"))
+                modes = {"drive": fastest, "taxi": {**fastest, "cost": cost(price_minor(fare))}}
+            else:
+                modes = {mode: fastest}
+            return Outcome("ok", {"modes": modes, "note": NOTE})
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return failure("invalid_response", "invalid_route")
+
+    def amap_poi_search(self, keywords: str, city="开封") -> ProviderResult:
+        params = {"keywords": keywords.strip(), "city": city.strip(), "limit": 10}
+        source = Source(name="高德地图", endpoint_path="/v5/place/text")
+        return self.store.query("amap", "poi_search", params, source, timedelta(days=1),
+                                lambda: self.fetch_pois(params), configured=bool(self.key))
+
+    def fetch_pois(self, params):
+        payload = self.request("/v5/place/text", {"keywords": params["keywords"], "region": params["city"],
+                                                "city_limit": "true", "page_size": "10", "page_num": "1"})
+        if isinstance(payload, Outcome):
+            return payload
+        try:
+            pois = payload["pois"]
+            if not isinstance(pois, list):
+                raise ValueError("pois_not_list")
+            candidates = []
+            for poi in pois[:10]:
+                coordinates = poi.get("location")
+                location = None
+                if coordinates:
+                    lon, lat = map(float, coordinates.split(","))
+                    point = gcj02_point(lon, lat, "gcj02")
+                    if point is None:
+                        raise ValueError("invalid_location")
+                    location = {"lon": point[0], "lat": point[1], "coordinate_system": "gcj02"}
+                if not isinstance(poi["name"], str) or not poi["name"].strip() or not isinstance(poi["id"], str):
+                    raise ValueError("invalid_poi")
+                candidates.append({"name": poi["name"], "address": poi.get("address") or None,
+                                   "location": location, "poi_id": poi["id"], "type": poi.get("type") or None})
+            return Outcome("ok", candidates) if candidates else Outcome("empty")
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return failure("invalid_response", "invalid_pois")
+
+
+class AmapTransferProvider:
+    def __init__(self, amap: AmapProvider, *, departure_time: time, before_query=None):
+        self.amap, self.departure_time = amap, departure_time
+        self.before_query = before_query
+
+    def estimate(self, origin: Location, destination: Location, modes: list[str], day: date) -> Estimate | Gap:
+        first = gcj02_point(origin.lon, origin.lat, origin.coordinate_system)
+        second = gcj02_point(destination.lon, destination.lat, destination.coordinate_system)
+        if first is None or second is None:
+            result = self.amap.route(first, second, "walk", day, self.departure_time)
+            return Gap("coordinate_unavailable", {"snapshot_id": str(result.snapshot_id)})
+        estimates, failures = {}, []
+        requested = list(dict.fromkeys(modes))
+        for mode in requested:
+            if mode not in PATHS:
+                failures.append({"mode": mode, "status": "unavailable", "reason": "mode_unsupported"})
+                continue
+            if mode == "taxi" and "drive" in requested:
+                continue
+            if self.before_query is not None:
+                self.before_query()
+            result = self.amap.route(first, second, mode, day, self.departure_time)
+            if result.status != "ok":
+                affected = ["drive", "taxi"] if mode == "drive" and "taxi" in requested else [mode]
+                failures.extend({"mode": item, "status": result.status, "snapshot_id": str(result.snapshot_id)} for item in affected)
+                continue
+            for item, estimate in result.data["modes"].items():
+                if item in requested:
+                    estimates[item] = {**estimate, "source_ref": str(result.snapshot_id)}
+        reference = {"provider": "amap", "modes": estimates, "failures": failures,
+                     "departure_time": self.departure_time.strftime("%H:%M"), "departure_basis": "day_window_start", "note": NOTE}
+        if not estimates:
+            return Gap("provider_unavailable", reference)
+        mode = min(estimates, key=lambda item: (estimates[item]["minutes"], requested.index(item)))
+        reference["snapshot_id"] = estimates[mode]["source_ref"]
+        return Estimate(estimates[mode]["minutes"], mode, reference)

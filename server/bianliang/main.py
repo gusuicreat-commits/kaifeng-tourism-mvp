@@ -12,6 +12,7 @@ from bianliang.expenses.api import router as expenses_router
 from bianliang.jobs.api import router as jobs_router, job_error_handler
 from bianliang.jobs.errors import JobError
 from bianliang.planning.api import router as planning_router
+from bianliang.providers.api import router as providers_router
 from bianliang.requirements.api import router as requirements_router, requirement_error_handler
 from bianliang.requirements.errors import RequirementError
 from bianliang.workspace.api import router as workspace_router, workspace_error_handler
@@ -24,6 +25,7 @@ app.include_router(requirements_router)
 app.include_router(expenses_router)
 app.include_router(jobs_router)
 app.include_router(planning_router)
+app.include_router(providers_router)
 app.add_exception_handler(WorkspaceError, workspace_error_handler)
 app.add_exception_handler(RequirementError, requirement_error_handler)
 app.add_exception_handler(JobError, job_error_handler)

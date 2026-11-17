@@ -4,12 +4,13 @@ import pytest
 from sqlalchemy import delete, select
 
 from bianliang.content import models as m
+from bianliang.content.legacy_import import import_legacy
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planner.solver import solve
 from bianliang.planning.review import review
 from bianliang.planning.transfers import FixtureTransferProvider, UnavailableTransferProvider
-from tests.planning_helpers import DAY, at, document, lunch, prepared
+from tests.planning_helpers import DAY, PlanningCatalog, at, document, lunch, prepared
 
 
 def run(snapshot):
@@ -103,6 +104,34 @@ def test_authorized_lunch_adds_system_vendor_while_basket_vendor_can_cover_it(db
     result, checked = run(snapshot)
     assert checked["confirmable"] and len(result.schedule) == 1
     assert snapshot["activity_details"][result.schedule[0].activity_id]["vendor_id"] == "vendor1"
+
+
+@pytest.mark.parametrize("selection", ["place:p1", "vendor:v1"])
+def test_authorized_lunch_uses_imported_chinese_meal_periods(db_session, legacy_data, selection):
+    path, media, _ = legacy_data
+    import_legacy(path, media, apply=True, session=db_session)
+    PlanningCatalog(db_session).opening("restaurant")
+    endpoint = {"place_id": "p1", "label": "Start", "coordinate_system": "unknown"}
+    snapshot = prepared(db_session, [(selection, "must")], document(
+        start_point=endpoint, end_point=endpoint, meal_authorizations=lunch(),
+        visit_durations={"place:p1": {"minutes": 60}, "vendor:v1": {"minutes": 45}}))
+    result, checked = run(snapshot)
+    assert checked == {"confirmable": True, "issues": []}
+    assert not any(gap["field"] == "meal_vendor" for gap in snapshot["gaps"])
+    meals = [activity for activity in snapshot["activities"]
+             if activity["activity_id"] in {row.activity_id for row in result.schedule} and activity["satisfies_meals"]]
+    assert len(meals) == 1
+    assert snapshot["activity_details"][meals[0]["activity_id"]]["vendor_id"] == "v1"
+    assert meals[0]["origin"] == ("system" if selection == "place:p1" else "basket")
+
+
+def test_late_night_vendors_do_not_cover_authorized_lunch(db_session, planning_catalog):
+    for identity in ("vendor1", "vendor2"):
+        db_session.get(m.Vendor, identity).meal_periods = ["late_night"]
+    snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
+    assert snapshot["business_result"] == "need_facts"
+    assert any(gap["field"] == "meal_vendor" and gap["reason"] == "no_usable_meal_vendor" for gap in snapshot["gaps"])
+    assert not any(activity["kind"] == "meal" for activity in snapshot["activities"])
 
 
 def test_no_meal_authorization_produces_no_meal(db_session, planning_catalog):

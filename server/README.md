@@ -1,4 +1,4 @@
-# 新后端（S1–S5）
+# 新后端（S1–S5、S8）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -27,6 +27,8 @@ cd server
 测试自动创建随机后缀的 `bianliang_test_*` 临时 PostgreSQL 库，通过迁移建表，逐测试回滚，结束删除临时库。完整测试包括 `realdata`；只有本地旧库不存在时才跳过该项。测试不修改 `bianliang_dev`、旧 SQLite 或媒体文件。
 
 导入保留原始资料快照、历史修订、核验状态、未知值和缺失引用；跳过的资料也保留快照。普通营业文字和排期不展开成日期事实。媒体只保存能确定对应关系的索引，不检查文件是否存在；旧前端展示绑定优先于同地点的提供方 POI 绑定，其余未挂接绑定列入报告。门店名称取关联地点名称，缺少名称时仅用原始 ID 显示。旧示意路网标为 `is_simulated=true`、`is_demo=true`、`candidate/unverified`，模拟客流不导入。
+
+门店餐段在导入时将早餐、午餐、晚餐、夜宵分别规范为 `breakfast`、`lunch`、`dinner`、`late_night`；已有英文枚举保持原值。未知标签原样保存在 `meal_periods_raw`，导入报告的 `unmapped_meal_periods` 按原值统计出现次数，不推断对应餐次。条件授权仍只接受前三餐。已有导入库需先执行迁移 `0007_vendor_meal_periods`，再重新导入旧资料以更新餐段；迁移本身只新增列。
 
 媒体先按原编号匹配，再尝试 `pl_` → `pl_wb_`、`hl_` → `hl_wb_`。地点媒体归到本地点或最近的目录上级，后者保留 `attached_via=parent_place` 和原始模板编号 `original_target`；看点媒体存入 `place_highlights.media`，在景区详情的 `highlights[].media` 返回。媒体和列表封面完整保留版权、发布、核验状态、用途限制及来源等字段；按整数 `order`（空值在后）、`media_id` 排序。未挂接索引逐条报告 `unmatched_target` 或 `missing_path`。
 
@@ -110,8 +112,39 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 条件新增非关键字段 `visit_durations`（按 item_id 保存用户确认的 10–600 分钟）及 `entry_authorizations`（place_id、date、for_item_id 三者匹配）。缺少确认时长、必要进入授权或补餐参数时不采用猜测值。资料缺口与用户信息缺口均经 S2 保存；阻塞用户信息优先返回 `need_user_info`，同时附资料缺口，不制造草案。want 的缺口不阻止其他目标排程，候补不自动使用。
 
-独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s5-1`、策略 `s5-v1`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
+独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s5-1`、策略 `s5-v2`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
 
-默认 `UnavailableTransferProvider` 不访问外部服务，缺少估时会返回 `need_facts`；`FixtureTransferProvider` 只供合成测试。费用保留 unknown，真实交通、票务、多日、住宿和天气接入尚未完成。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
+未配置高德密钥时默认 `UnavailableTransferProvider`，缺少估时会返回 `need_facts`；配置后使用下述 S8 高德适配器。`FixtureTransferProvider` 只供合成测试。S5 的活动费用仍保留 unknown；交通快照包含各方式费用依据，但不据此推断整套行程符合硬预算。票务、多日和住宿排程尚未完成。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
 
 资料与查询依据一次写入 `fact_snapshot`；租约重试复用它。`ctx.checkpoint(write)` 在租约检查后保存准备结果，`ctx.save_on_success(write)` 将候选或报告保存推迟到最终输入及租约复核事务，取消、失效和迟到结果不会发布业务行。候选内容不可改删，仅 status 可变；冲突报告不可改删。新候选取代旧 draft/confirmable。替代引擎错误遗漏 must 时保存 draft、追加 review_rejected 事件，该项去向也用 `review_rejected / engine_omitted_must`，以免将未证明的错误称为冲突或软偏好取舍。
+
+## 外部查询（S8）
+
+仅从进程环境读取配置，不加载 `.env`：`AMAP_WEB_SERVICE_KEY`、`QWEATHER_API_KEY`、`QWEATHER_API_HOST`（主机名或 `https://主机名/`，不接受 HTTP、路径、端口及用户信息）、`QWEATHER_ENABLED`、`FLYAI_API_KEY`、`FLYAI_ENABLED`、`FLYAI_CLI_PATH`（相对路径按仓库根目录解析，绝对路径原样使用）。两个 enabled 开关默认关闭；`BL_AMAP_QPS` 默认 3，`BL_PROVIDER_TIMEOUT_SECONDS` 默认 8 秒。FlyAI 固定 12 秒超时，运行环境只显式传入 PATH 和 FLYAI_API_KEY，系统可能自行补充平台环境变量。
+
+四个只读接口均返回 `ProviderResult`，查询只追加外部快照，不写公共资料、旅行条件或预订：
+
+| 路径（GET，前缀 `/api/v2/providers`） | 参数 |
+| --- | --- |
+| `/route` | `from_place_id`、`to_place_id`、`mode=walk/drive/taxi/transit`、`date=YYYY-MM-DD`、`time=HH:MM` |
+| `/poi` | `keywords`；固定开封，最多 10 个候选 |
+| `/weather` | `place_id`、`date=YYYY-MM-DD` |
+| `/hotels` | `check_in`、`check_out`、`adults`、可选 `max_price`（人民币元） |
+
+迁移 `0006_provider_snapshots` 从 `0005_planning` 升级，数据库触发器禁止修改、删除快照。仅复用同参数、未过期的 ok/empty；命中返回原 snapshot_id、获取时间及 `from_cache=true`，不追加。步行缓存 7 天，驾车/打车/公交和 POI 1 天，天气 3 小时，酒店 3 分钟。路线坐标保留 6 位，驾车/打车/公交查询时刻向下取整至半小时；天气坐标保留 2 位。所有影响结果的查询条件都参与键计算。
+
+路线 `data.modes` 保存各方式分钟、米数、计价单位和快照引用，含“参考估计”说明。缺价保留 null/known=false。无可用坐标返回 empty/coordinate_unavailable，S5 中记录对应 transfer 缺口；不以直线距离代替交通。坐标系标签去除首尾空白且不区分大小写；WGS84 本地转 GCJ02，其他坐标系不查询。旧资料导入统一写小写，未知标签写 unknown 并将原值保存在 unresolved_refs 和原始快照中。公交按人、打车按车计价，驾车的完整费用仍未知。
+
+S5 以当日时间窗起点作为各地点对的参考出发时刻（`source_ref.departure_basis=day_window_start`），保留全部允许方式的估时及失败引用，选最快的可用方式。drive/taxi 共用一次请求。查询间检查取消并续租；同一 park_visit 内不查询外部交通。补餐每顿最多 5 家，按与已选景区/门店及起终点的最小直线距离排序、无坐标在后、vendor_id 破同序；只作候选筛选，并在 assumptions 中说明。起终点反向地点对不查，缺口按五字段去重。
+
+天气缺字段保留 null，不推断停演。酒店 `data.hotels` 保留展示起价、可解析的人民币分、未知坐标系的原坐标和评分；`booked=false`、`occupancy_verified=false`。人数进入查询依据和缓存键，当前官方 CLI 参数不证明人数适配，也不锁定库存。
+
+由 Claude 在配置真实凭据、迁移目标库后执行联调（当前实现仅用 MockTransport 和假 CLI 验证）：
+
+```sh
+cd server
+../.venv/bin/python -m bianliang.providers.live_check
+../.venv/bin/python -m bianliang.providers.live_check --skip-hotels
+```
+
+命令读取库中“清明上河园”和“开封府”的实际坐标，分别查询步行、公交、开封北站 POI、今日天气及明日入住/后日离店/2 人酒店。只打印 provider、capability、status、from_cache、数字摘要和 reason（优先 error.code，其次 data.reason，无原因时为 `-`）；未配置的项继续下一项。无坐标明确返回缺口，不补造测试坐标。真实密钥权限、上游当前响应及真实业务适用性仍须本命令联调验收。

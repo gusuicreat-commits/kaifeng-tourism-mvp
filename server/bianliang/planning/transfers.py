@@ -15,6 +15,7 @@ class Estimate:
 @dataclass(frozen=True)
 class Gap:
     reason: str
+    source_ref: dict[str, Any] | None = None
 
 
 class TransferProvider(Protocol):

@@ -6,6 +6,8 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, RootModel, model_validator
 from pydantic_core import PydanticCustomError
 
+from bianliang.planner.meals import MealName
+
 Category = Literal["tickets", "food", "local_transport", "lodging", "intercity_transport", "shopping", "other"]
 DEFAULT_CATEGORIES = ["tickets", "food", "local_transport", "lodging"]
 PositiveInt = Annotated[int, Field(strict=True, gt=0)]
@@ -138,9 +140,6 @@ class DietaryExclusion(ValueModel):
 
 class DietaryExclusions(RootModel[list[DietaryExclusion]]):
     root: Annotated[list[DietaryExclusion], Field(max_length=20)]
-
-
-MealName = Literal["breakfast", "lunch", "dinner"]
 
 
 class Meal(ValueModel):

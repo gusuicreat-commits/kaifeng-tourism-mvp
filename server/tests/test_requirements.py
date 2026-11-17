@@ -63,6 +63,16 @@ def test_each_field_accepts_its_value_and_keeps_provenance(client, dated_trip, n
     assert result["rejected"] == []
 
 
+@pytest.mark.parametrize("meal_name", ["breakfast", "lunch", "dinner"])
+def test_meal_authorizations_accept_only_regular_meal_names(client, dated_trip, meal_name):
+    result = patch(client, dated_trip, [change("meal_authorizations", {
+        "meals": [{"date": "2026-11-18", "meal": meal_name, "window": WINDOW, "stay_min": 40}],
+        "snack_substitutions": [],
+    })])
+    assert result["rejected"] == []
+    assert result["fields"]["meal_authorizations"]["value"]["meals"][0]["meal"] == meal_name
+
+
 @pytest.mark.parametrize("name", VALUES)
 def test_unlimited_rules_are_per_field(client, s3_trip, name):
     allowed = FIELD_REGISTRY[name].allow_unlimited
@@ -134,6 +144,9 @@ INVALID_VALUES = [
     ("dietary_exclusions", [{"tag": "allergy"}], "invalid_value"),
     ("meal_authorizations", {"meals": [{"date": "2026-11-20", "meal": "lunch"}]}, "outside_dates"),
     ("meal_authorizations", {"meals": [{"date": "2026-11-18", "meal": "snack"}]}, "invalid_value"),
+    ("meal_authorizations", {"meals": [{"date": "2026-11-18", "meal": "late_night"}]}, "invalid_value"),
+    ("meal_authorizations", {"meals": [{"date": "2026-11-18", "meal": "午餐"}]}, "invalid_value"),
+    ("meal_authorizations", {"meals": [], "snack_substitutions": [{"date": "2026-11-18", "meal": "late_night", "item_id": "food:f1"}]}, "invalid_value"),
     ("meal_authorizations", {"meals": [{"date": "2026-11-18", "meal": "lunch", "stay_min": 0}]}, "invalid_value"),
     ("meal_authorizations", {"meals": [], "snack_substitutions": [{"date": "2026-11-18", "meal": "lunch", "item_id": "food:f1"}]}, "substitution_needs_meal"),
     ("budget", {**BUDGET, "amount_minor": 0}, "invalid_value"),

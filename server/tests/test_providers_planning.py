@@ -1,0 +1,174 @@
+from datetime import time
+from uuid import UUID
+
+import httpx
+import pytest
+from sqlalchemy import select
+
+from bianliang.content.models import Place
+from bianliang.jobs.handlers import HandlerRegistry
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.jobs.worker import Worker
+from bianliang.planner.contract import Location
+from bianliang.planner.policy import POLICY
+from bianliang.planning.handler import make_handler
+from bianliang.planning.models import CandidatePlan
+from bianliang.planning.transfers import FixtureTransferProvider, Gap
+from bianliang.providers.amap import AmapTransferProvider
+from bianliang.providers.models import ProviderSnapshot
+from tests.planning_helpers import DAY, document, enqueue, lunch, prepared
+from tests.provider_helpers import SECRET
+from tests.test_providers import providers  # noqa: F401
+
+
+def locate_catalog(session):
+    for index, place in enumerate(session.scalars(select(Place).order_by(Place.place_id))):
+        place.longitude, place.latitude, place.coordinate_system = 114.33+index*.002, 34.80, "gcj02"
+    session.flush()
+
+
+def test_transfer_queries_each_mode_once_shares_drive_and_selects_fastest(providers):
+    service = providers()
+    provider = AmapTransferProvider(service.amap, departure_time=time(9))
+    start = Location(loc_id="a", place_id=None, label="A", lon=114.33, lat=34.8, coordinate_system="gcj02")
+    end = Location(loc_id="b", place_id=None, label="B", lon=114.35, lat=34.8, coordinate_system="gcj02")
+    result = provider.estimate(start, end, ["walk", "transit", "drive", "taxi"], DAY)
+    assert result.mode == "drive" and result.minutes == 5
+    assert len(providers.calls) == 3 and set(result.source_ref["modes"]) == {"walk", "transit", "drive", "taxi"}
+    assert result.source_ref["modes"]["taxi"]["cost"] == {"amount_minor": 1550, "unit": "vehicle", "known": True}
+    assert result.source_ref["modes"]["taxi"]["source_ref"] == result.source_ref["modes"]["drive"]["source_ref"]
+
+
+@pytest.mark.parametrize("system", ["unknown", "nonstandard_legacy_tag", "gcj02", "wgs84", "GCJ02", " WGS84 "])
+def test_transfer_coordinate_conversion_or_gap_never_uses_unknown_coordinates(providers, system):
+    service = providers()
+    provider = AmapTransferProvider(service.amap, departure_time=time(9))
+    start = Location(loc_id="a", place_id=None, label="A", lon=116.404, lat=39.915, coordinate_system=system)
+    end = Location(loc_id="b", place_id=None, label="B", lon=116.42, lat=39.92, coordinate_system="gcj02")
+    result = provider.estimate(start, end, ["walk"], DAY)
+    normalized = system.strip().lower()
+    if normalized not in ("gcj02", "wgs84"):
+        assert isinstance(result, Gap) and result.reason == "coordinate_unavailable" and not providers.calls
+    else:
+        expected = "116.410244,39.916404" if normalized == "wgs84" else "116.404000,39.915000"
+        assert providers.calls[0].url.params["origin"] == expected
+
+
+def test_transfer_checks_worker_before_each_mode_and_stops_queries(providers):
+    from bianliang.jobs.errors import JobInterrupted
+
+    progress = []
+    def before_query():
+        progress.append(True)
+        if len(progress) == 2:
+            raise JobInterrupted()
+    service = providers()
+    provider = AmapTransferProvider(service.amap, departure_time=time(9), before_query=before_query)
+    start = Location(loc_id="a", place_id=None, label="A", lon=114.33, lat=34.8, coordinate_system="gcj02")
+    end = Location(loc_id="b", place_id=None, label="B", lon=114.35, lat=34.8, coordinate_system="gcj02")
+    with pytest.raises(JobInterrupted):
+        provider.estimate(start, end, ["walk", "transit", "taxi"], DAY)
+    assert len(providers.calls) == 1 and len(progress) == 2
+
+
+@pytest.mark.parametrize("success", [True, False])
+def test_default_s5_handler_uses_amap_snapshots_or_transfer_gaps(planning_sessions, db_session, providers, monkeypatch, success):
+    from bianliang.planning import handler
+
+    locate_catalog(db_session)
+    service = providers() if success else providers(lambda request: httpx.Response(503))
+    monkeypatch.setenv("AMAP_WEB_SERVICE_KEY", SECRET)
+    monkeypatch.setattr(handler, "ProviderService", lambda *args, **kwargs: service)
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], document(transport_modes=["walk", "transit", "drive", "taxi"]))
+    handlers = HandlerRegistry()
+    handlers.register("plan", make_handler())
+    assert Worker(planning_sessions, handlers=handlers).run_once()
+    with planning_sessions() as session:
+        saved = session.get(PlanningJob, job.job_id)
+        facts = session.get(PlanningInputSnapshot, job.input_snapshot_id).fact_snapshot
+        assert saved.status == "succeeded"
+        if success:
+            assert saved.business_result == "feasible"
+            for transfer in facts["transfers"]:
+                reference = transfer["source_ref"]
+                assert transfer["minutes"] == 5 and set(reference["modes"]) == {"walk", "transit", "drive", "taxi"}
+                assert session.get(ProviderSnapshot, UUID(reference["snapshot_id"])) is not None
+                assert all(session.get(ProviderSnapshot, UUID(estimate["source_ref"])) is not None for estimate in reference["modes"].values())
+            assert session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id)).status == "confirmable"
+        else:
+            assert saved.business_result == "need_facts" and not facts["transfers"]
+            gaps = [gap for gap in facts["gaps"] if gap["field"] == "transfer"]
+            assert gaps and all(gap["reason"] == "provider_unavailable" and gap["source_ref"]["failures"] for gap in gaps)
+            assert all(gap["requirement"] == "blocking" for gap in gaps)
+
+
+def test_default_s5_without_key_keeps_unavailable_provider(planning_sessions, providers):
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")])
+    handlers = HandlerRegistry()
+    handlers.register("plan", make_handler())
+    assert Worker(planning_sessions, handlers=handlers).run_once()
+    with planning_sessions() as session:
+        assert session.get(PlanningJob, job.job_id).business_result == "need_facts"
+    assert not providers.calls
+
+
+def test_thirty_meal_vendors_pruned_to_five_before_transfer_queries(db_session, planning_catalog):
+    locate_catalog(db_session)
+    for index in range(28):
+        identity = f"additional{index:02}"
+        place = planning_catalog.place(identity, "restaurant", catalog=False)
+        place.longitude, place.latitude, place.coordinate_system = 115+index*.001, 34.8, "gcj02"
+        planning_catalog.opening(identity)
+        planning_catalog.vendor(identity, identity)
+    provider = FixtureTransferProvider(default_minutes=5)
+    snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()), provider)
+    meals = [a for a in snapshot["activities"] if a["kind"] == "meal"]
+    assert len(meals) == POLICY.meal_candidate_limit == 5
+    vendors = {snapshot["activity_details"][a["activity_id"]]["vendor_id"] for a in meals}
+    assert vendors == {"vendor1", "vendor2", "additional00", "additional01", "additional02"}
+    assert len(provider.calls) <= len(snapshot["locations"]) ** 2
+    assert len(provider.calls) == 43
+    assert all(origin != "place:end" and destination != "place:start" for origin, destination, *_ in provider.calls)
+    assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
+    assert assumption["kept"] == 5 and assumption["available"] == 30 and assumption["sort"].startswith("min_straight_line")
+    assert snapshot["planner_input"]["policy_version"] == "s5-v2"
+    assert all(row["minutes"] == 5 and row["source_ref"]["kind"] == "fixture" for row in snapshot["transfers"])
+
+
+def test_meal_pruning_unknown_coordinates_last_and_vendor_id_breaks_ties(db_session, planning_catalog):
+    for identity in ("a_unknown", "a_known", "b_known", "c_known", "d_known", "e_known"):
+        place = planning_catalog.place(identity, "restaurant", catalog=False)
+        if identity != "a_unknown":
+            place.longitude, place.latitude, place.coordinate_system = 114.34, 34.80, "gcj02"
+        planning_catalog.opening(identity)
+        planning_catalog.vendor(identity, identity)
+    # Endpoints and selected park have no coordinates; known vendor coordinates still precede unknown ones.
+    snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
+    vendors = {snapshot["activity_details"][a["activity_id"]]["vendor_id"] for a in snapshot["activities"] if a["kind"] == "meal"}
+    assert vendors == {"a_known", "b_known", "c_known", "d_known", "e_known"}
+
+
+def test_nested_sessions_and_endpoint_backwards_pairs_are_never_queried(db_session, planning_catalog):
+    provider = FixtureTransferProvider(default_minutes=5)
+    selections = [("place:park", "must"), ("program:show1", "want"), ("program:show2", "want"),
+                  ("place:start", "must"), ("place:end", "must")]
+    doc = document(visit_durations={"place:park": {"minutes": 180}, "place:start": {"minutes": 10}, "place:end": {"minutes": 10}})
+    prepared(db_session, selections, doc, provider)
+    assert {(origin, destination) for origin, destination, *_ in provider.calls} == {
+        ("place:start", "place:park"), ("place:start", "place:end"), ("place:park", "place:end")}
+
+
+@pytest.mark.parametrize("parent_missing", [True, False])
+def test_repeated_session_gaps_are_deduplicated(db_session, planning_catalog, parent_missing):
+    planning_catalog.show_session("show1", "13:00", "13:30")
+    planning_catalog.show_session("show1", "15:00", "15:30")
+    selections = [("program:show1", "must")]
+    if parent_missing:
+        selections.insert(0, ("place:park", "must"))
+    snapshot = prepared(db_session, selections, document(visit_durations={}))
+    keys = [tuple(gap.get(name) for name in ("field", "reason", "object_type", "object_id", "item_id")) for gap in snapshot["gaps"]]
+    assert len(keys) == len(set(keys))
+    repeated = [gap for gap in snapshot["gaps"] if gap["reason"] == ("parent_visit_unavailable" if parent_missing else "necessary_entry_not_authorized")]
+    assert len(repeated) == 1

@@ -8,6 +8,7 @@ from bianliang.db import Base
 from bianliang.expenses import models as expense_models  # noqa: F401
 from bianliang.jobs import models as job_models  # noqa: F401
 from bianliang.planning import models as planning_models  # noqa: F401
+from bianliang.providers import models as provider_models  # noqa: F401
 from bianliang.requirements import models as requirement_models  # noqa: F401
 from bianliang.workspace import models as workspace_models  # noqa: F401
 from tests.conftest import run_command
@@ -26,11 +27,33 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0005_planning"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0007_vendor_meal_periods"
+                assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='interest_snapshots_immutable'")) == 1
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('requirement_revisions_immutable', 'expense_records_immutable')")) == 2
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('planning_input_snapshots_immutable', 'job_events_immutable')")) == 2
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('candidate_plans_immutable', 'conflict_reports_immutable')")) == 2
+        finally:
+            engine.dispose()
+
+
+def test_vendor_meal_periods_migration_preserves_existing_rows(database_factory):
+    with database_factory() as url:
+        run_command(["-m", "alembic", "upgrade", "0006_provider_snapshots"], url)
+        engine = create_engine(url)
+        try:
+            with engine.begin() as connection:
+                connection.execute(text("""INSERT INTO vendors
+                    (vendor_id, meal_periods, planning_status, validation_status, rights_status, business_status)
+                    VALUES ('existing', ARRAY['lunch'], 'reference', 'unverified', 'internal_only', 'active')"""))
+            run_command(["-m", "alembic", "upgrade", "head"], url)
+            with engine.connect() as connection:
+                row = connection.execute(text("SELECT meal_periods, meal_periods_raw FROM vendors")).one()
+                assert tuple(row) == (["lunch"], [])
+            run_command(["-m", "alembic", "downgrade", "0006_provider_snapshots"], url)
+            assert "meal_periods_raw" not in {column["name"] for column in inspect(engine).get_columns("vendors")}
+            with engine.connect() as connection:
+                assert connection.scalar(text("SELECT meal_periods FROM vendors")) == ["lunch"]
         finally:
             engine.dispose()
 
@@ -51,6 +74,7 @@ def test_database_constraints_defaults_and_foreign_key_indexes(db_session, impor
         "INSERT INTO catalog_items (item_id,item_type,title,place_id) VALUES ('bad','food','wrong target','p1')",
         "UPDATE catalog_items SET publish_status='invalid' WHERE item_id='place:p1'",
         "UPDATE vendors SET spiciness='unknown' WHERE vendor_id='v1'",
+        "UPDATE vendors SET meal_periods_raw=NULL WHERE vendor_id='v1'",
         "UPDATE places SET publish_status='invalid' WHERE place_id='p1'",
         "INSERT INTO fact_evidence (object_type,object_id,source_id,field) VALUES ('place','p1','src',NULL)",
         "INSERT INTO fact_evidence (object_type,object_id,source_id,field) VALUES ('place','p1','src','')",
