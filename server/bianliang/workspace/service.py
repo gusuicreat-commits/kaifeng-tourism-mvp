@@ -136,6 +136,8 @@ def get_snapshot(session: Session, trip_id: UUID, owner_ref: str, snapshot_id: U
 
 
 def trip_view(session: Session, trip: Trip) -> schemas.TripView:
+    from bianliang.requirements.service import requirement_summary
+
     basket = {group: {priority: [] for priority in ("must", "want", "backup")} for group in GROUPS}
     for item, catalog in _active_items(session, trip.trip_id):
         basket[item.interest_group][item.priority].append({
@@ -151,6 +153,7 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     return schemas.TripView(
         trip_id=trip.trip_id, city=trip.city, lifecycle=trip.lifecycle, basket_revision=trip.basket_revision,
         needs_interest_confirmation=snapshot is None or snapshot.basket_revision != trip.basket_revision,
+        requirements=requirement_summary(session, trip).model_dump(), expense_revision=trip.expense_revision,
         basket=basket, current_interest_snapshot=snapshot, open_fact_gaps=open_gaps,
         current_itinerary_version_id=trip.current_itinerary_version_id,
     )

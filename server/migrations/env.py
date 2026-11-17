@@ -4,6 +4,8 @@ from sqlalchemy import create_engine, pool
 from bianliang.config import Settings
 from bianliang.content import models  # noqa: F401
 from bianliang.db import Base
+from bianliang.expenses import models as expense_models  # noqa: F401
+from bianliang.requirements import models as requirement_models  # noqa: F401
 from bianliang.workspace import models as workspace_models  # noqa: F401
 
 
