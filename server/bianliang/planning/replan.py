@@ -1,0 +1,263 @@
+from copy import deepcopy
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+from typing import Literal
+
+from pydantic import Field, ValidationError, model_validator
+
+from bianliang.jobs.errors import JobError
+from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
+from bianliang.planning.prepare import clock_minute, value
+
+
+def local_today():
+    return datetime.now(ZoneInfo("Asia/Shanghai")).date()
+
+
+class Anchor(Endpoint):
+    time: ClockTime
+    label: str = "当前位置"
+    coordinate_system: Literal["gcj02", "wgs84", "unknown"] = "unknown"
+
+    @model_validator(mode="after")
+    def resolved(self):
+        if not self.place_id and (self.lat is None or self.lon is None or self.coordinate_system not in ("gcj02", "wgs84")):
+            raise ValueError("anchor_location_required")
+        return self
+
+
+class Scope(ValueModel):
+    dates: list[CalendarDate] = Field(min_length=1, max_length=3)
+    anchor: Anchor | None = None
+
+
+def validate_scope(raw, document):
+    try:
+        scope = Scope.model_validate(raw)
+    except ValidationError as error:
+        raise JobError(422, "invalid_scope", fields=[list(row["loc"]) for row in error.errors()]) from error
+    dates = sorted(set(scope.dates))
+    allowed = value(document, "dates")
+    if (len(dates) != len(scope.dates) or any(day < local_today() or not allowed["start_date"] <= str(day) <= allowed["end_date"] for day in dates)
+            or any(right != left + timedelta(days=1) for left, right in zip(dates, dates[1:]))):
+        raise JobError(422, "invalid_scope")
+    if local_today() in dates and scope.anchor is None:
+        raise JobError(422, "anchor_required", fields=["scope.anchor.time", "scope.anchor.place_id or lat/lon+coordinate_system"])
+    return {"dates": [str(day) for day in dates], **({"anchor": scope.anchor.model_dump(mode="json")} if scope.anchor else {})}
+
+
+def freeze_context(session, trip, scope):
+    from bianliang.itinerary.models import ItineraryVersion
+    from bianliang.itinerary.progress import events_for_trip, progress_by_activity
+    from bianliang.jobs.models import PlanningInputSnapshot
+    from bianliang.planning.facts import json_value
+
+    base = session.get(ItineraryVersion, trip.current_itinerary_version_id)
+    states = progress_by_activity(events_for_trip(session, trip.trip_id))
+    source = session.get(PlanningInputSnapshot, base.input_snapshot_id)
+    preparation = deepcopy(source.fact_snapshot)
+    for identity, stable in preparation.get("stable_ids", {}).items():
+        if identity in preparation["activity_details"]:
+            preparation["activity_details"][stable] = preparation["activity_details"][identity]
+    return {"base": deepcopy(base.content), "base_preparation": preparation,
+            "states": {identity: {key: json_value(val) for key, val in state.items()} for identity, state in states.items()},
+            "scope": scope}
+
+
+def base_days(context):
+    return context["base"].get("days") or [context["base"]["day"]]
+
+
+def preserved(context):
+    dates = context["scope"]["dates"]
+    rows = [deepcopy(row) for day in base_days(context) for row in day["activities"]
+            if day["date"] not in dates or context["states"].get(row["activity_id"], {}).get("state") in ("completed", "skipped", "in_progress")]
+    anchor = context["scope"].get("anchor")
+    for row in rows:
+        if (anchor and row["date"] == dates[0] and context["states"].get(row["activity_id"], {}).get("state") == "in_progress"):
+            row["end"] = max(row["end"], clock_minute(anchor["time"]))
+    return rows
+
+
+def covered_items(context):
+    return {item for row in preserved(context)
+            if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
+
+
+def daily_document(document, context, day):
+    daily = deepcopy(document)
+    original = next((row for row in base_days(context) if row["date"] == str(day)), None)
+    if original:
+        for field, key in (("start_point", "start"), ("end_point", "end")):
+            point = {name: val for name, val in original[key].items() if name in Endpoint.model_fields}
+            daily[field] = {"state": "value", "value": point, "strength": None}
+    anchor = context["scope"].get("anchor")
+    history = [row for row in preserved(context) if row["date"] == str(day)]
+    if anchor and str(day) == context["scope"]["dates"][0]:
+        windows = value(daily, "day_windows")
+        window = windows.get("overrides", {}).get(str(day), windows["default"])
+        start = clock_minute(anchor["time"])
+        active = [row for row in history if context["states"].get(row["activity_id"], {}).get("state") == "in_progress"]
+        start = max([start, *[row["end"] for row in active]])
+        point = {key: val for key, val in anchor.items() if key != "time"}
+        if active and start > clock_minute(anchor["time"]) and active[-1].get("place"):
+            point = {key: val for key, val in active[-1]["place"].items() if key in Endpoint.model_fields}
+        daily["start_point"] = {"state": "value", "value": point, "strength": None}
+        daily["day_windows"]["value"]["overrides"][str(day)] = {**window, "start": f"{start // 60:02}:{start % 60:02}"}
+    meals = value(daily, "meal_authorizations")
+    if meals:
+        satisfied = {identity for row in history if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
+                     for identity in row.get("satisfies_meals", [])}
+        meals["meals"] = [meal for meal in meals["meals"] if f"meal:{meal['date']}:{meal['meal']}" not in satisfied]
+    return daily
+
+
+def protect_and_rename(snapshot, context):
+    history = preserved(context)
+    historical_ids = {row["activity_id"] for row in history}
+    original = [row for day in base_days(context) for row in day["activities"]]
+    details = context["base_preparation"]["activity_details"]
+    used_sessions = {details.get(row["activity_id"], {}).get("session_id") for row in history if row["kind"] == "session"}
+    snapshot["activities"] = [row for row in snapshot["activities"]
+                              if snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]
+    mapping = {}
+    for row in snapshot["activities"]:
+        matches = [old for old in original if old.get("item_id") == row["item_id"] and old["kind"] == row["kind"]]
+        if row["kind"] == "session":
+            session_id = snapshot["activity_details"][row["activity_id"]].get("session_id")
+            matches = [old for old in matches if details.get(old["activity_id"], {}).get("session_id") == session_id]
+        old = next((old for old in matches if old["date"] == row["date"]), matches[0] if matches else None)
+        if old is None:
+            continue
+        identity = old["activity_id"]
+        if identity in historical_ids:
+            root = identity.split("#r")[0]
+            number = max([0, *[int(old["activity_id"].split("#r")[-1]) for old in original
+                               if old["activity_id"].startswith(root + "#r")]]) + 1
+            identity = f"{root}#r{number}"
+        mapping[row["activity_id"]] = identity
+    # A target may have one option on each day; their identities must remain distinct.
+    counts = {}
+    for row in snapshot["activities"]:
+        identity = mapping.get(row["activity_id"], row["activity_id"])
+        counts[identity] = counts.get(identity, 0) + 1
+    stable_ids = {}
+    old_details = deepcopy(snapshot["activity_details"])
+    for row in snapshot["activities"]:
+        before = row["activity_id"]
+        after = mapping.get(before, before)
+        stable = after
+        if counts[after] > 1:
+            after += f"@{row['date']}"
+            mapping[before] = after
+        row["activity_id"] = after
+        stable_ids[after] = stable
+        snapshot["activity_details"][after] = old_details[before]
+    for row in snapshot["activities"]:
+        row["parent_activity_id"] = mapping.get(row["parent_activity_id"], row["parent_activity_id"])
+        old = next((old for old in original if old["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"]) and old["date"] == row["date"]), None)
+        fixed = old and (old["kind"] == "meal" or old.get("satisfies_meals") or any(
+            commitment["kind"] in ("booked_activity", "booked_session") and commitment["item_id"] == old["item_id"]
+            and commitment["date"] == old["date"] for commitment in snapshot["commitments"]))
+        if fixed:
+            row.update(optional=False, fixed_start=old["start"], fixed_end=old["end"], duration_min=old["end"] - old["start"])
+    rests = []
+    for row in snapshot["rests"]:
+        old = next((old for old in original if old["kind"] == "rest" and old["activity_id"] == row["rest_id"]), None)
+        if row["rest_id"] in historical_ids:
+            continue
+        if old:
+            row.update(window_start=old["start"], window_end=old["end"], duration_min=old["end"] - old["start"])
+        rests.append(row)
+    existing_rests = {row["rest_id"] for row in rests}
+    for old in original:
+        if (old["kind"] == "rest" and old["date"] in context["scope"]["dates"]
+                and old["activity_id"] not in historical_ids | existing_rests):
+            rests.append({"rest_id": old["activity_id"], "date": old["date"], "window_start": old["start"],
+                          "window_end": old["end"], "duration_min": old["end"] - old["start"]})
+    snapshot["rests"] = rests
+    snapshot["replan"] = deepcopy(context)
+    snapshot["covered_items"] = sorted(covered_items(context))
+    snapshot["stable_ids"] = stable_ids
+
+
+def canonical_days(snapshot, days, costs):
+    mapping = snapshot.get("stable_ids", {})
+    for day in days:
+        for row in day["activities"]:
+            row["activity_id"] = mapping.get(row["activity_id"], row["activity_id"])
+            row["parent_activity_id"] = mapping.get(row.get("parent_activity_id"), row.get("parent_activity_id"))
+        for leg in day["transfers"]:
+            for key in ("from_activity_id", "to_activity_id"):
+                leg[key] = mapping.get(leg[key], leg[key])
+    for row in costs["items"]:
+        if "activity_id" in row:
+            row["activity_id"] = mapping.get(row["activity_id"], row["activity_id"])
+
+
+def review_schedule(snapshot, schedule):
+    context = snapshot.get("replan")
+    if not context:
+        return schedule
+    history = {row["activity_id"] for row in preserved(context)}
+    activities = {row["activity_id"]: row for row in snapshot["activities"]}
+    mapped = []
+    for row in schedule:
+        row = row.model_dump(mode="json") if hasattr(row, "model_dump") else deepcopy(row)
+        if row["activity_id"] in history:
+            continue
+        for identity, stable in snapshot.get("stable_ids", {}).items():
+            if identity in activities and stable == row["activity_id"] and activities[identity]["date"] == row.get("date"):
+                row["activity_id"] = identity
+                break
+        mapped.append(row)
+    return mapped
+
+
+def check_preserved(snapshot, days):
+    context = snapshot.get("replan")
+    if not context:
+        return []
+    by_day = {row["date"]: row for row in days}
+    issues = []
+    for day in base_days(context):
+        if day["date"] not in context["scope"]["dates"] and by_day.get(day["date"]) != day:
+            issues.append({"code": "protected_day_changed", "date": day["date"]})
+    for original in preserved(context):
+        found = [row for day in days for row in day["activities"] if row["activity_id"] == original["activity_id"]]
+        if found != [original]:
+            issues.append({"code": "protected_activity_changed", "activity_id": original["activity_id"]})
+    return issues
+
+
+def merge_days(snapshot, days):
+    context = snapshot.get("replan")
+    if not context:
+        return days
+    old = {day["date"]: deepcopy(day) for day in base_days(context)}
+    history = preserved(context)
+    for day in days:
+        rows = [deepcopy(row) for row in history if row["date"] == day["date"]]
+        day = deepcopy(day)
+        day["activities"] = sorted(rows + day["activities"], key=lambda row: (row["start"], -row["end"], row["activity_id"]))
+        old[day["date"]] = day
+    return [old[key] for key in sorted(old)]
+
+
+def diff(context, days, costs):
+    dates = context["scope"]["dates"]
+    before = {row["activity_id"]: row for day in base_days(context) if day["date"] in dates for row in day["activities"]}
+    after = {row["activity_id"]: row for day in days if day["date"] in dates for row in day["activities"]}
+    common = before.keys() & after.keys()
+    old_costs = [row for row in context["base"]["costs"]["items"] if row.get("date") in dates]
+    new_costs = [row for row in costs["items"] if row.get("date") in dates]
+    return {"added": sorted(after.keys() - before.keys()), "removed": sorted(before.keys() - after.keys()),
+            "moved_day": [{"activity_id": key, "from": before[key]["date"], "to": after[key]["date"]}
+                          for key in sorted(common) if before[key]["date"] != after[key]["date"]],
+            "time_changed": [{"activity_id": key, "from": {k: before[key][k] for k in ("start", "end")},
+                              "to": {k: after[key][k] for k in ("start", "end")}}
+                             for key in sorted(common) if (before[key]["start"], before[key]["end"]) != (after[key]["start"], after[key]["end"])],
+            "cost_change": {"before_known": sum(row["amount_minor"] or 0 for row in old_costs),
+                            "after_known": sum(row["amount_minor"] or 0 for row in new_costs),
+                            "unknown_delta": sum(not row["known"] for row in new_costs) - sum(not row["known"] for row in old_costs)},
+            "soft_tradeoffs": []}

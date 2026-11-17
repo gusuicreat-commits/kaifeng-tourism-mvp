@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from bianliang.content.models import Timestamps
 from bianliang.db import Base
+from bianliang.planning import models as planning_models  # noqa: F401
 
 
 class Conversation(Timestamps, Base):
@@ -71,7 +72,8 @@ class AgentTurn(Base):
 class ChangeProposal(Timestamps, Base):
     __tablename__ = "change_proposals"
     __table_args__ = (
-        CheckConstraint("kind IN ('add_interest', 'change_priority', 'adopt_backup', 'remove_interest', 'relax_requirement')", name="ck_proposal_kind"),
+        CheckConstraint("kind IN ('add_interest', 'change_priority', 'adopt_backup', 'remove_interest', 'relax_requirement', 'conflict_adjustment')", name="ck_proposal_kind"),
+        CheckConstraint("validation_status IN ('unverified', 'direction_only', 'verified_feasible', 'still_conflict', 'needs_facts', 'needs_user_info', 'not_found_yet')", name="ck_proposal_validation"),
         CheckConstraint("premise_status IN ('not_needed', 'pending', 'satisfied', 'failed')", name="ck_proposal_premise"),
         CheckConstraint("status IN ('open', 'accepted', 'rejected', 'expired')", name="ck_proposal_status"),
         UniqueConstraint("trip_id", "idempotency_key", name="uq_proposal_key"),
@@ -87,7 +89,12 @@ class ChangeProposal(Timestamps, Base):
     premise_status: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, default="open", server_default="open")
     expected_versions: Mapped[dict[str, Any]] = mapped_column(JSONB)
-    source_turn_id: Mapped[UUID] = mapped_column(ForeignKey("agent_turns.turn_id", deferrable=True, initially="DEFERRED"), index=True)
+    source_turn_id: Mapped[UUID | None] = mapped_column(ForeignKey("agent_turns.turn_id", deferrable=True, initially="DEFERRED"), index=True)
+    conflict_report_id: Mapped[UUID | None] = mapped_column(ForeignKey("conflict_reports.report_id"), index=True)
+    validation_status: Mapped[str] = mapped_column(Text, default="unverified", server_default="unverified")
+    trial_job_id: Mapped[UUID | None] = mapped_column(ForeignKey("planning_jobs.job_id"), index=True)
+    trial_candidate_id: Mapped[UUID | None] = mapped_column(ForeignKey("candidate_plans.candidate_id"), index=True)
+    trial_result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     idempotency_key: Mapped[str | None] = mapped_column(Text)
     receipt: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

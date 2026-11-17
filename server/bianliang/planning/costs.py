@@ -194,4 +194,15 @@ def summarize(items):
 
 
 def candidate_costs(snapshot, days):
-    return summarize(apply_payments(cost_items(snapshot, days), (snapshot.get("expense_context") or {}).get("records", [])))
+    items = cost_items(snapshot, days)
+    if snapshot.get("replan"):
+        from bianliang.planning.replan import preserved
+
+        context = snapshot["replan"]
+        identities = {row["activity_id"] for row in preserved(context)
+                      if context["states"].get(row["activity_id"], {}).get("state") != "skipped"}
+        dates = context["scope"]["dates"]
+        items.extend(row for row in context["base"]["costs"]["items"]
+                     if row.get("activity_id") in identities or row.get("date") not in dates or "night" in row)
+        items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())
+    return summarize(apply_payments(items, (snapshot.get("expense_context") or {}).get("records", [])))

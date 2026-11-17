@@ -37,4 +37,12 @@ def get_candidate(candidate_id: UUID, owner: OwnerRef, session: DatabaseSession)
 
 @router.get("/conflict-reports/{report_id}")
 def get_conflict_report(report_id: UUID, owner: OwnerRef, session: DatabaseSession):
-    return columns(owned(session, ConflictReport, report_id, owner, "conflict_report_not_found"))
+    from bianliang.workflow.models import ChangeProposal
+    from bianliang.workflow.proposals import proposal_view
+
+    report = owned(session, ConflictReport, report_id, owner, "conflict_report_not_found")
+    proposals = list(session.scalars(select(ChangeProposal).where(ChangeProposal.conflict_report_id == report_id)
+                                    .order_by(ChangeProposal.created_at, ChangeProposal.proposal_id)))
+    snapshot = session.get(PlanningInputSnapshot, report.input_snapshot_id)
+    return {**columns(report), "proposals": [proposal_view(row) for row in proposals],
+            "is_current_input": is_current_input(snapshot, session.get(Trip, report.trip_id))}

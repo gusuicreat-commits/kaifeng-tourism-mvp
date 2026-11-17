@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from bianliang.workspace.schemas import RequestBody
 
-JobKind = Literal["initial", "alternative", "replan", "resume_after_facts"]
+JobKind = Literal["initial", "alternative", "replan", "resume_after_facts", "trial"]
 JobStatus = Literal["queued", "preparing", "solving", "reviewing", "succeeded", "failed", "cancelled", "invalidated"]
 BusinessResult = Literal["need_user_info", "need_facts", "proven_conflict", "not_found_yet", "feasible"]
 IdempotencyKey = Annotated[str, Field(strict=True, min_length=1)]
@@ -40,6 +40,7 @@ class JobInputView(BaseModel):
     lodging_revision: int
     base_itinerary_version_id: UUID | None
     progress_version: int | None
+    replan_scope: dict[str, Any]
 
 
 class JobEventView(BaseModel):
@@ -63,6 +64,7 @@ class JobView(BaseModel):
     job_id: UUID
     trip_id: UUID
     kind: JobKind
+    scope: dict[str, Any]
     status: JobStatus
     business_result: BusinessResult | None
     result_ref: dict[str, Any] | None

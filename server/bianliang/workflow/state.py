@@ -52,7 +52,7 @@ def read_state(session, trip_id, owner):
     trip = get_trip(session, trip_id, owner)
     snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
     requirements = requirements_view(session, trip).model_dump(mode="json")
-    latest = session.scalar(select(PlanningJob).where(PlanningJob.trip_id == trip_id)
+    latest = session.scalar(select(PlanningJob).where(PlanningJob.trip_id == trip_id, PlanningJob.kind != "trial")
                             .order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1)
                             .execution_options(populate_existing=True))
     job = job_view(session, latest).model_dump(mode="json") if latest else None
@@ -60,12 +60,12 @@ def read_state(session, trip_id, owner):
     if job and job["is_current_input"] and (job["result_ref"] or {}).get("candidate_id"):
         from uuid import UUID
         candidate = jsonable_encoder(get_candidate(UUID(job["result_ref"]["candidate_id"]), owner, session))
-    if trip.lifecycle == "in_progress":
+    if job and job["is_current_input"] and job["business_result"] == "proven_conflict":
+        stage = "conflict"
+    elif trip.lifecycle == "in_progress":
         stage = "in_trip"
     elif job and job["status"] == "succeeded" and job["business_result"] == "feasible" and candidate and candidate["is_current_input"]:
         stage = "candidate"
-    elif job and job["is_current_input"] and job["business_result"] == "proven_conflict":
-        stage = "conflict"
     elif job and job["status"] in ACTIVE and job["is_current_input"]:
         stage = "preparing"
     elif snapshot and (requirements["missing_key_requirements"] or (job and job["is_current_input"]

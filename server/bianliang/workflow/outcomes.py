@@ -55,6 +55,7 @@ FIELD_TEMPLATES = {
     "session_preferences": ("场次偏好", lambda v, n: "；".join(
         f"「{n(item)}」{entry['date'] or '游玩日期内'} {window_text(entry['window'])} 开始的场次"
         for item, entry in v.items()) or "未指定"),
+    "day_assignments": ("指定游玩日", lambda v, n: "；".join(f"「{n(item)}」{day}" for item, day in v.items()) or "未指定"),
 }
 
 
@@ -124,6 +125,9 @@ def priority_text(priority, item_id):
 
 
 PROPOSAL_TEMPLATES = {
+    "conflict_adjustment": lambda p, n: {"extend_window": "调整当日时间", "move_to_other_day": "调整目标日期",
+        "add_day": "增加一天", "downgrade_must": "调整必选目标", "shorten_stay": "缩短可调整的停留",
+        "relax_condition": "调整硬条件"}[p["adjustment"]],
     "add_interest": lambda p, n: f"把「{n(p['object'])}」加入{priority_text(p['to']['priority'], p['object'])}",
     "remove_interest": lambda p, n: f"移除「{n(p['object'])}」",
     "change_priority": lambda p, n: f"把「{n(p['object'])}」改为{priority_text(p['to']['priority'], p['object'])}",
@@ -135,7 +139,7 @@ PROPOSAL_TEMPLATES = {
 def proposal_text(proposal, name):
     payload = proposal["payload"]
     description = PROPOSAL_TEMPLATES[proposal["kind"]](payload, name)
-    change = payload["change"]
+    change = payload.get("change", {})
     if proposal["kind"] != "relax_requirement" and change.get("rank") is not None:
         description += f"，同档顺位 {change['rank']}"
     suffix = {"failed": "前提不成立，关联修改均未应用", "pending": "前提待核对，关联修改均未应用"}.get(

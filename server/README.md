@@ -1,4 +1,4 @@
-# 新后端（S1–S9、S11）
+# 新后端（S1–S11）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -165,6 +165,14 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 进度只接受进行中的旅行和历史正式版出现过的活动；状态按 pending < arrived < in_progress < completed 严格前进，允许跳过中间步骤，started 事件对应 in_progress。pending、arrived、in_progress 均可 skipped；completed/skipped 后只接受 correction，同状态重复或倒退返回 422 `progress_transition_invalid`。直接 completed 的状态时间取该事件的 occurred_at，不补写 arrived/started 事件。correction 引用同旅行同活动的原事件，用 corrected_kind 替换有效动作，`void` 作废；重算后的完整序列仍须合法，原事件保留。发生时间须携带时区，记录顺序由服务端时间确定。进度成功使 progress_version 加一并失效旧任务，不自动出发/结束，不修改素材和兴趣。
 
 读取只标注 skipped、previous_ran_late、session_time_passed。同一天内，有效 arrived/completed 事件取最晚 occurred_at；该活动之后仍为 pending、且计划开始早于该时刻的所有活动均标 previous_ran_late，可跨过已跳过的活动，已跳过的活动不标延误。更正或 void 后按有效事件重新计算。当前时间可通过 `itinerary.view.current_time` 依赖替换；不修改正式内容，也不进行 S10 重排。
+
+## 途中重排与冲突协商（S10）
+
+`POST /api/v2/trips/{id}/planning-jobs` 支持 `replan` 和 `alternative`。重排须已有正式版本，`scope.dates` 为旅行内不早于今天的连续日期；包含今天时必须提供 `scope.anchor.time` 和地点 ID 或带坐标系的经纬度。只为范围内剩余目标准备资料，保留完成、跳过、进行中记录、预约、住宿边界和范围外日期；跳过必去仍需另排，新实例使用 `#r<n>`。候选 `diff` 返回新增、移除、跨日、时间、费用和软目标取舍。确认沿用正式确认接口，进度、输入或锚点变化后拒绝旧候选。
+
+已证明冲突时，`GET /api/v2/conflict-reports/{id}` 返回确定性调整提议和验证状态。策略默认每类最多 3 条、合计最多 10 条，每份报告最多 6 个隔离 `trial` 任务；试算复用冻结事实和交通依据，沿用引擎时限，不修改条件、素材或兴趣快照。试算候选始终为 `draft`，不可确认；缺硬预算费用时只能标为缺资料。试算不会覆盖工作区的实际规划任务。
+
+接受仍走提议确认接口，可携带 `combine_with`；组合返回“组合未单独验证”。业务服务核对报告的输入、进度、住宿、事实和锚点后，原子应用明确差异并自动创建新的规划任务，正式路线仍需另行确认。增加一天后须补该晚住宿，已有三天不提供增加第四天。引擎通过 `planner.capabilities()` 声明支持能力，缺少本次模式或硬条件时以 `capability_not_supported` 失败。
 
 ## 外部查询（S8）
 

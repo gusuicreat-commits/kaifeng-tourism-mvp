@@ -11,6 +11,8 @@ class PlanningPolicy:
     policy_version: str = POLICY_VERSION
     max_seconds: float = 5.0
     workers: int = 1
+    max_adjustments_per_kind: int = 3
+    max_trials: int = 6
     entry_overhead_min: int = 20
     in_park_transition_min: int = 15
     meal_candidate_limit: int = 5

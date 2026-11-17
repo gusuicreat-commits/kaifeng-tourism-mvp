@@ -5,6 +5,7 @@ from ortools.sat.python import cp_model
 
 from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity
 from .policy import ENGINE_VERSION, POLICY, POLICY_VERSION, interest_score
+from .capabilities import capabilities
 
 
 @dataclass
@@ -283,3 +284,6 @@ def solve(problem: PlannerInput) -> PlannerResult:
     return PlannerResult(**metadata, status="invalid_input" if status == cp_model.MODEL_INVALID else "not_found_yet",
                          stop_reason="model_invalid" if status == cp_model.MODEL_INVALID else "time_limit_no_solution",
                          solve_seconds=elapsed)
+
+
+solve.capabilities = capabilities

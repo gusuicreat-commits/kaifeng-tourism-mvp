@@ -90,7 +90,12 @@ def precheck(session, trip_id, owner, body):
     try:
         schedule = [{key: row[key] for key in ("activity_id", "start", "end", "date") if key in row}
                     for day in candidate.days or [candidate.day] for row in day["activities"]]
-        checked = review(snapshot.fact_snapshot, schedule)
+        from bianliang.planning.replan import check_preserved, review_schedule
+
+        checked = review(snapshot.fact_snapshot, review_schedule(snapshot.fact_snapshot, schedule))
+        issues = check_preserved(snapshot.fact_snapshot, candidate.days or [candidate.day])
+        if issues:
+            checked = {"confirmable": False, "issues": [*checked["issues"], *issues]}
     except (ValidationError, KeyError, TypeError, ValueError):
         checked = {"confirmable": False, "issues": [{"code": "invalid_candidate_snapshot"}]}
     if not checked["confirmable"]:
@@ -101,6 +106,8 @@ def precheck(session, trip_id, owner, body):
 
 
 def check_versions(trip, snapshot, body):
+    if snapshot.replan_scope and snapshot.replan_scope != trip.replan_scope:
+        raise ItineraryError(409, "inputs_changed", kind="version_conflict")
     if (trip.current_interest_snapshot_id != snapshot.interest_snapshot_id
             or trip.requirement_revision != snapshot.requirement_revision_no
             or trip.expense_revision != snapshot.expense_revision

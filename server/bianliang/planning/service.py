@@ -3,7 +3,7 @@ from copy import deepcopy
 from datetime import date
 from uuid import uuid4
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, UnsupportedCapability
@@ -53,7 +53,8 @@ def prepare_snapshot(ctx, provider, weather=None) -> dict:
     document = ctx.input_snapshot.requirement_document
     day = date.fromisoformat(value(document, "dates")["start_date"])
     prepared = prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
-                       lodging=ctx.input_snapshot.lodging_snapshot, expense_context=expenses, weather=weather)
+                       lodging=ctx.input_snapshot.lodging_snapshot, expense_context=expenses, weather=weather,
+                       replan=ctx.input_snapshot.context.get("replan"))
     return ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
 
 
@@ -76,6 +77,7 @@ def interest_outcomes(snapshot, result):
     activities = {a["activity_id"]: a for a in snapshot["activities"]}
     selected = {item for row in result.schedule or [] if row.activity_id in activities
                 for item in activities[row.activity_id]["satisfies_items"]}
+    selected.update(snapshot.get("covered_items", []))
     outcomes = []
     for entry in snapshot["entries"]:
         item = entry["item_id"]
@@ -118,13 +120,35 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
                 row["cost"] = item_costs.get(row["activity_id"], row["cost"])
                 if row.get("parent_activity_id") is None:
                     location = row["place"]
-    session.execute(update(CandidatePlan).where(CandidatePlan.trip_id == ctx.job.trip_id,
-                                               CandidatePlan.status.in_(["draft", "confirmable"])).values(status="superseded"))
+    from bianliang.planning.replan import canonical_days, diff, merge_days
+
+    canonical_days(snapshot, days, costs)
+    for meal in meals:
+        meal["activity_ids"] = [snapshot.get("stable_ids", {}).get(identity, identity) for identity in meal["activity_ids"]]
+    days = merge_days(snapshot, days)
+    difference = diff(snapshot["replan"], days, costs) if snapshot.get("replan") else {}
+    weather = snapshot.get("weather", [])
+    if snapshot.get("replan"):
+        base = snapshot["replan"]["base"]
+        dates = snapshot["replan"]["scope"]["dates"]
+        meal_ids = {meal["need_id"] for meal in meals}
+        meals = [*deepcopy([meal for meal in base.get("meals", []) if meal["need_id"] not in meal_ids]), *meals]
+        weather = [*deepcopy([row for row in base.get("weather", []) if row["date"] not in dates]), *weather]
+    if difference:
+        difference["soft_tradeoffs"] = [{"item_id": row["item_id"], "reason": row["reason"]}
+                                         for row in outcomes if row["priority"] == "want" and row["status"] != "scheduled"]
+    if ctx.job.kind != "trial":
+        from bianliang.jobs.models import PlanningJob
+
+        trial_jobs = select(PlanningJob.job_id).where(PlanningJob.kind == "trial")
+        session.execute(update(CandidatePlan).where(CandidatePlan.trip_id == ctx.job.trip_id,
+                                                   CandidatePlan.job_id.not_in(trial_jobs),
+                                                   CandidatePlan.status.in_(["draft", "confirmable"])).values(status="superseded"))
     session.add(CandidatePlan(
         candidate_id=candidate_id, trip_id=ctx.job.trip_id, job_id=ctx.job.job_id,
-        input_snapshot_id=ctx.input_snapshot.input_snapshot_id, status="confirmable" if checked["confirmable"] else "draft",
-        day=days[0], days=days, weather=snapshot.get("weather", []), interest_outcomes=outcomes, coverage=coverage, meals=meals,
-        costs=costs, assumptions=snapshot["assumptions"], review=checked,
+        input_snapshot_id=ctx.input_snapshot.input_snapshot_id, status="confirmable" if checked["confirmable"] and ctx.job.kind != "trial" else "draft",
+        day=days[0], days=days, weather=weather, interest_outcomes=outcomes, coverage=coverage, meals=meals,
+        costs=costs, assumptions=snapshot["assumptions"], review=checked, diff=difference,
         engine_version=result.engine_version, policy_version=result.policy_version, contract_version=result.contract_version,
         stop_reason=result.stop_reason, solve_seconds=result.solve_seconds,
     ))
@@ -149,12 +173,19 @@ def save_conflict(session, ctx, snapshot, result, report_id):
         engine_version=result.engine_version, policy_version=result.policy_version,
     ))
     session.flush()
+    if ctx.job.kind != "trial":
+        from bianliang.workflow.adjustments import generate_adjustments
+
+        generate_adjustments(session, ctx, snapshot, session.get(ConflictReport, report_id))
 
 
 def plan(ctx, provider, engine, weather=None) -> HandlerOutcome:
     dates = value(ctx.input_snapshot.requirement_document, "dates")
     ctx.advance("preparing")
     snapshot = prepare_snapshot(ctx, provider, weather)
+    from bianliang.planning.capabilities import require_capabilities
+
+    require_capabilities(engine, snapshot)
     ctx.advance("solving")
     references = {"gaps": snapshot["gaps"], "needs": snapshot["needs"]}
     if snapshot["business_result"]:

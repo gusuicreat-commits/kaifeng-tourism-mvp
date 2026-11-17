@@ -60,7 +60,7 @@ def facts_resume(session: Session, trip_id: UUID) -> dict:
     from bianliang.jobs.models import PlanningJob
 
     job = session.scalar(select(PlanningJob).where(
-        PlanningJob.trip_id == trip_id, PlanningJob.status == "succeeded", PlanningJob.business_result == "need_facts",
+        PlanningJob.trip_id == trip_id, PlanningJob.kind != "trial", PlanningJob.status == "succeeded", PlanningJob.business_result == "need_facts",
     ).order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1))
     result = {"state": "none", "resolved": 0, "open_blocking": 0, "job_id": job.job_id if job else None}
     if job is None:

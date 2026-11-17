@@ -416,11 +416,14 @@ class Preparation:
                                                    mode=estimate.mode, source_ref=estimate.source_ref))
 
     def build(self):
+        assigned = value(self.document, "day_assignments", {})
         for entry in self.entries:
             item = self.facts.get("catalog", entry["item_id"])
             item_type = item["item_type"] if item else entry["item_id"].split(":")[0]
             self.interests.append(Interest(item_id=entry["item_id"], item_type=item_type, group=entry["interest_group"],
                                            priority=entry["priority"], rank=entry.get("rank")))
+            if entry["item_id"] in assigned and assigned[entry["item_id"]] != str(self.day):
+                continue
             if entry["priority"] == "backup":
                 self.outcomes[entry["item_id"]] = {"status": "backup_not_used", "reason": "backup_not_used"}
             elif item is None or item["publish_status"] != "published":
@@ -428,6 +431,8 @@ class Preparation:
             elif item_type == "place":
                 self.place(entry, item)
         for entry in self.entries:
+            if entry["item_id"] in assigned and assigned[entry["item_id"]] != str(self.day):
+                continue
             if entry["priority"] == "backup":
                 continue
             item = self.facts.get("catalog", entry["item_id"])
@@ -495,8 +500,8 @@ class Preparation:
 
 
 def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict,
-            provider: TransferProvider, *, lodging=None, expense_context=None, weather=None) -> dict:
+            provider: TransferProvider, *, lodging=None, expense_context=None, weather=None, replan=None) -> dict:
     from .multiday import prepare_trip
 
     return prepare_trip(snapshot_id, entries, document, groups, day, facts, provider,
-                        lodging=lodging or {}, expense_context=expense_context, weather=weather)
+                        lodging=lodging or {}, expense_context=expense_context, weather=weather, replan=replan)

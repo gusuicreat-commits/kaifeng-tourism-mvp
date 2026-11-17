@@ -163,6 +163,10 @@ class ReadTools:
                              .execution_options(populate_existing=True))
         if row is None:
             return result("empty", gaps=[{"reason": "object_not_in_trip"}])
+        from bianliang.planning.api import get_conflict_report
+
         data = get_candidate(identity, self.owner, session) if name == "candidate_detail" else (
             job_view(session, row).model_dump(mode="json") if name == "job_status" else columns(row))
+        if name == "conflict_report":
+            data = get_conflict_report(identity, self.owner, session)
         return result(data=data)

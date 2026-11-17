@@ -30,6 +30,7 @@ class CandidatePlan(Base):
     costs: Mapped[dict[str, Any]] = mapped_column(JSONB)
     assumptions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     review: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    diff: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     engine_version: Mapped[str] = mapped_column(Text)
     policy_version: Mapped[str] = mapped_column(Text)
     contract_version: Mapped[str] = mapped_column(Text)

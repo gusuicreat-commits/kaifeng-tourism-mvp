@@ -33,6 +33,8 @@ class Review:
         return self.facts.get(kind, {}).get(str(identity))
 
     def check_interval(self, row, activity):
+        if activity.fixed_start is not None and (row.start != activity.fixed_start or row.end != activity.fixed_end):
+            self.issue("fixed_activity_changed", row)
         day = next(day for day in self.problem.trip_days if day.date == (activity.date or self.problem.day.date))
         self.day = day.date
         if row.date is not None and row.date != self.day:
@@ -123,6 +125,7 @@ class Review:
     def check_interests(self):
         selected = Counter(item for row in self.schedule if (activity := self.activities.get(row.activity_id))
                            and activity.origin == "basket" for item in activity.satisfies_items)
+        selected.update(self.snapshot.get("covered_items", []))
         for entry in self.snapshot["entries"]:
             count = selected[entry["item_id"]]
             if entry["priority"] == "must" and count == 0:
@@ -132,11 +135,11 @@ class Review:
             if count > 1:
                 self.issue("item_repeated", item_id=entry["item_id"])
         groups = {entry["interest_group"] for entry in self.snapshot["entries"] if entry["priority"] in ("must", "want")}
-        if not groups:
+        if not groups and not self.snapshot.get("replan"):
             self.issue("no_participating_interests")
         if groups != set(self.snapshot["participating_groups"]):
             self.issue("participating_groups_mismatch")
-        for group in sorted(groups):
+        for group in sorted(groups) if not self.snapshot.get("replan") else []:
             if not any(selected[entry["item_id"]] and entry["interest_group"] == group and entry["priority"] in ("must", "want")
                        for entry in self.snapshot["entries"]):
                 self.issue("group_not_covered", group=group)

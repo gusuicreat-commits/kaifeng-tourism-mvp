@@ -11,6 +11,7 @@ from tests.s3_helpers import BUDGET, DATES, WINDOW, change, patch, requirements
 from tests.test_workspace import BASE, OWNER
 
 VALUES = {
+    "day_assignments": {},
     "dates": DATES,
     "day_windows": {"default": WINDOW, "overrides": {"2026-11-18": {"start": "10:00", "end": "17:00"}}},
     "start_point": {"label": "起点", "coordinate_system": "unknown"},
