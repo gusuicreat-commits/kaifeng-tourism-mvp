@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1350" role="img" aria-labelledby="title desc">
+<title id="title">汴梁游记 Workflow 与 Agent 编排</title>
+<desc id="desc">工作流接收用户和后台事件，向单个Agent提供上下文和工具范围。Agent执行受限查询循环并返回结构化结果。工作流调度业务服务与规划器，按结果转入预览、缺口补充或冲突协商。试算不改变真实输入，接受条件调整后重新计算；可行候选经用户明确确认和版本核对才提交。恢复时重新读取统一业务数据。</desc>
+<defs><pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#1e293b" stroke-width="0.6"/></pattern><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0L9 4.5L0 9Z" fill="#86a5ba"/></marker></defs>
+<style>text{font-family:"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}.title{font-size:32px;font-weight:700;fill:#f8fafc}.sub{font-size:19px;fill:#b0c2d3}.name{font-size:25px;font-weight:600;fill:#f8fafc}.detail{font-size:20px;fill:#c2d1df}.label{font-size:17px;fill:#c6d9e7;paint-order:stroke;stroke:#0f172a;stroke-width:7px;stroke-linejoin:round}.line{fill:none;stroke:#86a5ba;stroke-width:2;marker-end:url(#arrow)}</style>
+<rect width="1600" height="1350" fill="#0f172a"/><rect width="1600" height="1350" fill="url(#grid)"/>
+<path d="M410 255V350" class="line"/>
+<path d="M1220 255V300H670V350" class="line"/>
+<path d="M740 405H920" class="line"/>
+<path d="M920 485H740" class="line"/>
+<path d="M1110 550V690" class="line"/>
+<path d="M1350 690V550" class="line"/>
+<path d="M410 550V690" class="line"/>
+<path d="M80 725H60V480H80" class="line" stroke-dasharray="6,4"/>
+<path d="M410 830V940" class="line"/>
+<path d="M410 1070V1160" class="line"/>
+<path d="M80 760H40V1210H80" class="line"/>
+<path d="M800 1160V600H700V550" class="line"/>
+<rect x="80" y="155" width="660" height="100" rx="12" fill="#0f172a"/>
+<rect x="920" y="155" width="600" height="100" rx="12" fill="#0f172a"/>
+<rect x="80" y="350" width="660" height="200" rx="12" fill="#0f172a"/>
+<rect x="920" y="350" width="600" height="200" rx="12" fill="#0f172a"/>
+<rect x="80" y="690" width="660" height="140" rx="12" fill="#0f172a"/>
+<rect x="920" y="690" width="600" height="140" rx="12" fill="#0f172a"/>
+<rect x="80" y="940" width="660" height="130" rx="12" fill="#0f172a"/>
+<rect x="920" y="940" width="600" height="130" rx="12" fill="#0f172a"/>
+<rect x="80" y="1160" width="1440" height="100" rx="12" fill="#0f172a"/>
+<rect x="80" y="155" width="660" height="100" rx="12" fill="#123243" stroke="#22d3ee" stroke-width="1.6"/>
+<text class="name" x="410.0" y="191" text-anchor="middle">用户输入</text>
+<text class="detail" x="410.0" y="221" text-anchor="middle">文字 / 已发送的语音 / 卡片答案 / 明确确认</text>
+<rect x="920" y="155" width="600" height="100" rx="12" fill="#123243" stroke="#22d3ee" stroke-width="1.6"/>
+<text class="name" x="1220.0" y="191" text-anchor="middle">任务与进度事件</text>
+<text class="detail" x="1220.0" y="221" text-anchor="middle">作业结果 · 资料补齐 · 用户进度与继续</text>
+<rect x="80" y="350" width="660" height="200" rx="12" fill="#123b36" stroke="#34d399" stroke-width="1.6"/>
+<text class="name" x="410.0" y="392" text-anchor="middle">业务 Workflow</text>
+<text class="detail" x="410.0" y="435" text-anchor="middle">读取最新阶段与业务版本</text>
+<text class="detail" x="410.0" y="465" text-anchor="middle">核对动作与依赖组 · 组织分支 · 保存等待位置</text>
+<text class="detail" x="410.0" y="495" text-anchor="middle">按结果转预览、补信息或冲突协商</text>
+<rect x="920" y="350" width="600" height="200" rx="12" fill="#18324f" stroke="#60a5fa" stroke-width="1.6"/>
+<text class="name" x="1220.0" y="392" text-anchor="middle">单个小汴梁 Agent</text>
+<text class="detail" x="1220.0" y="435" text-anchor="middle">理解原话与复合意图</text>
+<text class="detail" x="1220.0" y="465" text-anchor="middle">按当前阶段选择查询 · 根据结果决定补查</text>
+<text class="detail" x="1220.0" y="495" text-anchor="middle">返回回答、字段、问题与调整提议</text>
+<rect x="80" y="690" width="660" height="140" rx="12" fill="#123b36" stroke="#34d399" stroke-width="1.6"/>
+<text class="name" x="410.0" y="726" text-anchor="middle">业务服务与规划作业</text>
+<text class="detail" x="410.0" y="756" text-anchor="middle">资料准备 · 假设试算 · 接受后更新输入</text>
+<text class="detail" x="410.0" y="786" text-anchor="middle">路径 / 排程 / 复核 → 候选或冲突报告</text>
+<text class="detail" x="410.0" y="816" text-anchor="middle">缺口、未完成或失败分别返回</text>
+<rect x="920" y="690" width="600" height="140" rx="12" fill="#3b321f" stroke="#fbbf24" stroke-width="1.6"/>
+<text class="name" x="1220.0" y="726" text-anchor="middle">阶段允许的只读工具</text>
+<text class="detail" x="1220.0" y="756" text-anchor="middle">目录 / 场次 / 供应 / 地点</text>
+<text class="detail" x="1220.0" y="786" text-anchor="middle">高德 / 天气 / 酒店候选与报价</text>
+<text class="detail" x="1220.0" y="816" text-anchor="middle">返回状态、事实、来源、时效和缺口</text>
+<rect x="80" y="940" width="660" height="130" rx="12" fill="#18324f" stroke="#60a5fa" stroke-width="1.6"/>
+<text class="name" x="410.0" y="976" text-anchor="middle">正式确认服务</text>
+<text class="detail" x="410.0" y="1006" text-anchor="middle">确认可行候选 + 版本检查 + 硬约束与覆盖复核</text>
+<text class="detail" x="410.0" y="1036" text-anchor="middle">原子提交，重复确认返回同一回执</text>
+<rect x="920" y="940" width="600" height="130" rx="12" fill="#3b321f" stroke="#fbbf24" stroke-width="1.6"/>
+<text class="name" x="1220.0" y="976" text-anchor="middle">查询循环的退出条件</text>
+<text class="detail" x="1220.0" y="1006" text-anchor="middle">已够回答 · 需要用户选择 · 缺关键资料</text>
+<text class="detail" x="1220.0" y="1036" text-anchor="middle">达到调用或耗时上限 · 无进展 · 取消 / 失效</text>
+<rect x="80" y="1160" width="1440" height="100" rx="12" fill="#292744" stroke="#a78bfa" stroke-width="1.6"/>
+<text class="name" x="800.0" y="1196" text-anchor="middle">统一业务数据与运行记录</text>
+<text class="detail" x="800.0" y="1226" text-anchor="middle">兴趣 · 条件 · 费用 · 冲突与提议 · 候选 · 正式版本 · 进度 | 阶段、等待事件、任务与回执</text>
+<text class="label" x="410" y="300" text-anchor="middle">按事件类型处理</text>
+<text class="label" x="980" y="290" text-anchor="middle">恢复事件</text>
+<text class="label" x="830" y="390" text-anchor="middle">上下文 / 工具范围</text>
+<text class="label" x="830" y="470" text-anchor="middle">结构化结果</text>
+<text class="label" x="1048" y="620" text-anchor="middle">选择查询</text>
+<text class="label" x="1410" y="620" text-anchor="middle">结果与来源</text>
+<text class="label" x="410" y="620" text-anchor="middle">校验后调度</text>
+<text class="label" transform="translate(48 640) rotate(-90)" text-anchor="middle">业务结果</text>
+<text class="label" x="410" y="888" text-anchor="middle">仅可行候选：用户明确确认 + 校验</text>
+<text class="label" x="410" y="1118" text-anchor="middle">新正式版本与回执</text>
+<text class="label" transform="translate(820 1060) rotate(-90)">接续任务前读取最新状态和版本</text>
+<text class="title" x="80" y="62">汴梁游记 Workflow 与 Agent 编排</text>
+<text class="sub" x="80" y="103">框架草案 v1.5 · 按结果分支 · 单 Agent · 有界查询与试算 · 用户明确确认</text>
+<text class="sub" x="80" y="1310">绿色：工作流与业务服务　蓝色：Agent 与确认服务　紫色：持久数据　琥珀色：查询能力与退出条件</text>
+</svg>
