@@ -184,13 +184,14 @@ def prepare_application(session, owner, conversation, trip, state, outcome):
         trip = get_trip(session, trip.trip_id, owner, lock=True)
         if version_refs(trip) != state["versions"]:
             outcome.stop_reason = "version_changed"
-    elif outcome.result.interest_changes or outcome.result.requirement_changes or outcome.result.questions or outcome.result.planning_request:
+    elif (outcome.result.interest_changes or outcome.result.requirement_changes or outcome.result.questions
+          or outcome.result.planning_request or outcome.result.replan_request or outcome.result.coverage_exception):
         trip = create_trip(session, owner, "kaifeng")
         conversation.trip_id = trip.trip_id
     return trip
 
 
-async def send_message(session, owner, body, client, *, budgets=None, provider_query=None, diagnostics=None):
+async def send_message(session, owner, body, client, *, budgets=None, provider_query=None, diagnostics=None, clock=None):
     conversation, existing = load_event(session, owner, body)
     if existing:
         turn = session.scalar(select(AgentTurn).where(AgentTurn.message_id == existing.message_id))
@@ -207,6 +208,9 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
         session.add(run)
         session.flush()
     context = context_for(session, conversation, body, state, names)
+    if clock:
+        from zoneinfo import ZoneInfo
+        context["today"] = str(clock().astimezone(ZoneInfo("Asia/Shanghai")).date())
     tools = ReadTools(session, owner, conversation.trip_id, names, provider_query=provider_query)
 
     def versions():
@@ -218,7 +222,8 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     trip = prepare_application(session, owner, conversation, trip, state, outcome)
     if outcome.stop_reason == "final":
         applied, rejected = apply_result(session, trip, owner, conversation.conversation_id, turn_id,
-                                         body.text, body.channel, outcome, grounded_items(context, outcome.tool_calls))
+                                         body.text, body.channel, outcome, grounded_items(context, outcome.tool_calls),
+                                         context=context, now=clock() if clock else None)
     else:
         applied, rejected = [], list(outcome.rejected)
     latest = read_state(session, conversation.trip_id, owner)

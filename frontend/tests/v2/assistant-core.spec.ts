@@ -101,15 +101,17 @@ test('WAV mixes channels, resamples, clips PCM and limits duration to 60 seconds
   expect(encodeWav([new Float32Array(44100)], 44100).byteLength).toBe(32044)
 })
 
-test('outcome kinds have distinct styles and confirmation hints are weak; links only preview', () => {
+test('replanning shares saved styling and confirmation hints are weak; links only preview', () => {
   expect(Object.values(OUTCOME_STYLES).map((style) => style.label)).toEqual([
     '已保存',
+    '已开始重新安排',
     '待你确认',
     '请补充',
     '未采用',
     '提示',
   ])
   expect(new Set(Object.values(OUTCOME_STYLES).map((style) => style.className)).size).toBe(5)
+  expect(OUTCOME_STYLES.replanning.className).toBe(OUTCOME_STYLES.saved.className)
   expect(OUTCOME_STYLES.confirmation_required.className).toBe('v2-outcome-hint')
   const response = reply({
     confirmation_buttons: [

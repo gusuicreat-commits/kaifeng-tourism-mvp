@@ -8,6 +8,7 @@ from pydantic import Field, ValidationError, model_validator
 from bianliang.jobs.errors import JobError
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
+from bianliang.planner.contract import StayExtension
 
 
 def local_today():
@@ -29,21 +30,26 @@ class Anchor(Endpoint):
 class Scope(ValueModel):
     dates: list[CalendarDate] = Field(min_length=1, max_length=3)
     anchor: Anchor | None = None
+    walking: Literal["reduce"] | None = None
+    stay_extensions: list[StayExtension] = Field(default_factory=list, max_length=1)
 
 
-def validate_scope(raw, document):
+def validate_scope(raw, document, *, today=None):
     try:
         scope = Scope.model_validate(raw)
     except ValidationError as error:
         raise JobError(422, "invalid_scope", fields=[list(row["loc"]) for row in error.errors()]) from error
     dates = sorted(set(scope.dates))
+    today = today or local_today()
     allowed = value(document, "dates")
-    if (len(dates) != len(scope.dates) or any(day < local_today() or not allowed["start_date"] <= str(day) <= allowed["end_date"] for day in dates)
+    if (len(dates) != len(scope.dates) or any(day < today or not allowed["start_date"] <= str(day) <= allowed["end_date"] for day in dates)
             or any(right != left + timedelta(days=1) for left, right in zip(dates, dates[1:]))):
         raise JobError(422, "invalid_scope")
-    if local_today() in dates and scope.anchor is None:
+    if today in dates and scope.anchor is None:
         raise JobError(422, "anchor_required", fields=["scope.anchor.time", "scope.anchor.place_id or lat/lon+coordinate_system"])
-    return {"dates": [str(day) for day in dates], **({"anchor": scope.anchor.model_dump(mode="json")} if scope.anchor else {})}
+    return {"dates": [str(day) for day in dates], **({"anchor": scope.anchor.model_dump(mode="json")} if scope.anchor else {}),
+            **({"walking": scope.walking} if scope.walking else {}),
+            **({"stay_extensions": [row.model_dump() for row in scope.stay_extensions]} if scope.stay_extensions else {})}
 
 
 def freeze_context(session, trip, scope):
@@ -59,9 +65,22 @@ def freeze_context(session, trip, scope):
     for identity, stable in preparation.get("stable_ids", {}).items():
         if identity in preparation["activity_details"]:
             preparation["activity_details"][stable] = preparation["activity_details"][identity]
-    return {"base": deepcopy(base.content), "base_preparation": preparation,
+    extensions = scope.get("stay_extensions", [])
+    activities = [row for day in base.content.get("days") or [base.content["day"]] for row in day["activities"]]
+    validate_extensions(activities, states, scope, extensions)
+    return {"base": deepcopy(base.content), "base_preparation": preparation, "stay_extensions": deepcopy(extensions),
             "states": {identity: {key: json_value(val) for key, val in state.items()} for identity, state in states.items()},
             "scope": scope}
+
+
+def validate_extensions(activities, states, scope, extensions):
+    pending = [row for row in activities if states.get(row["activity_id"], {}).get("state", "pending") not in ("completed", "skipped", "in_progress")]
+    next_id = min(pending, key=lambda row: (row["date"], row["start"]), default={}).get("activity_id")
+    for extension in extensions:
+        row = next((row for row in activities if row["activity_id"] == extension["activity_id"]), None)
+        if (row is None or row["date"] not in scope["dates"] or
+                (states.get(row["activity_id"], {}).get("state") != "in_progress" and row["activity_id"] != next_id)):
+            raise JobError(422, "invalid_stay_extension")
 
 
 def base_days(context):
@@ -73,7 +92,9 @@ def preserved(context):
     rows = [deepcopy(row) for day in base_days(context) for row in day["activities"]
             if day["date"] not in dates or context["states"].get(row["activity_id"], {}).get("state") in ("completed", "skipped", "in_progress")]
     anchor = context["scope"].get("anchor")
+    extensions = {row["activity_id"]: row["minutes"] for row in context.get("stay_extensions", [])}
     for row in rows:
+        row["end"] += extensions.get(row["activity_id"], 0)
         if (anchor and row["date"] == dates[0] and context["states"].get(row["activity_id"], {}).get("state") == "in_progress"):
             row["end"] = max(row["end"], clock_minute(anchor["time"]))
     return rows
@@ -161,6 +182,14 @@ def protect_and_rename(snapshot, context):
             and commitment["date"] == old["date"] for commitment in snapshot["commitments"]))
         if fixed:
             row.update(optional=False, fixed_start=old["start"], fixed_end=old["end"], duration_min=old["end"] - old["start"])
+        extension = next((entry for entry in context.get("stay_extensions", [])
+                          if entry["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"])), None)
+        if extension and old:
+            row["duration_min"] = old["end"] - old["start"] + extension["minutes"]
+            row["earliest_start"] = max(row["earliest_start"], old["start"])
+            row["optional"] = False
+            if row["fixed_start"] is not None:
+                row["fixed_end"] = row["fixed_start"] + row["duration_min"]
     rests = []
     for row in snapshot["rests"]:
         old = next((old for old in original if old["kind"] == "rest" and old["activity_id"] == row["rest_id"]), None)
@@ -168,6 +197,10 @@ def protect_and_rename(snapshot, context):
             continue
         if old:
             row.update(window_start=old["start"], window_end=old["end"], duration_min=old["end"] - old["start"])
+            extension = next((entry for entry in context.get("stay_extensions", []) if entry["activity_id"] == row["rest_id"]), None)
+            if extension:
+                row["window_end"] += extension["minutes"]
+                row["duration_min"] += extension["minutes"]
         rests.append(row)
     existing_rests = {row["rest_id"] for row in rests}
     for old in original:
@@ -251,7 +284,7 @@ def diff(context, days, costs):
     common = before.keys() & after.keys()
     old_costs = [row for row in context["base"]["costs"]["items"] if row.get("date") in dates]
     new_costs = [row for row in costs["items"] if row.get("date") in dates]
-    return {"added": sorted(after.keys() - before.keys()), "removed": sorted(before.keys() - after.keys()),
+    result = {"added": sorted(after.keys() - before.keys()), "removed": sorted(before.keys() - after.keys()),
             "moved_day": [{"activity_id": key, "from": before[key]["date"], "to": after[key]["date"]}
                           for key in sorted(common) if before[key]["date"] != after[key]["date"]],
             "time_changed": [{"activity_id": key, "from": {k: before[key][k] for k in ("start", "end")},
@@ -261,3 +294,41 @@ def diff(context, days, costs):
                             "after_known": sum(row["amount_minor"] or 0 for row in new_costs),
                             "unknown_delta": sum(not row["known"] for row in new_costs) - sum(not row["known"] for row in old_costs)},
             "soft_tradeoffs": []}
+    if context["scope"].get("walking") == "reduce":
+        result["walking_change"] = walking_change(context, days)
+    return result
+
+
+def walking_km(day, *, historical=()):
+    from bianliang.planning.prepare import walking_distance
+
+    total = 0
+    for leg in day.get("transfers", []):
+        if leg.get("to_activity_id") in historical:
+            continue
+        estimate = leg.get("estimate")
+        if not estimate:
+            return None
+        distance = estimate.get("walking_m")
+        if distance is None:
+            distance = walking_distance(estimate.get("mode"), estimate.get("source_ref", {}))
+        if distance is None:
+            return None
+        total += distance
+    return round(total / 1000, 3)
+
+
+def walking_change(context, days):
+    dates = context["scope"]["dates"]
+    historical = {identity for identity, state in context.get("states", {}).items()
+                  if state["state"] in ("completed", "skipped", "in_progress")}
+    before = {day["date"]: walking_km(day, historical=historical) for day in base_days(context) if day["date"] in dates}
+    after = {day["date"]: walking_km(day, historical=historical) for day in days if day["date"] in dates}
+    known = all(before.get(day) is not None and after.get(day) is not None for day in dates)
+    old, new = (round(sum(values.values()), 3) for values in (before, after)) if known else (None, None)
+    delta = round(new - old, 3) if known else None
+    reduced = known and delta < 0
+    return {"dates": dates, "basis": "remaining_transfer_estimates", "before_km": old, "after_km": new, "delta_km": delta,
+            "reduced": reduced, "by_date": [{"date": day, "before_km": before.get(day), "after_km": after.get(day)} for day in dates],
+            "text": ("步行减少" if reduced else "未能减少步行") +
+                    (f"：剩余转场 {old:g} → {new:g} 公里（变化 {delta:+g} 公里）" if known else "：步行距离资料不足，公里数变化未知")}

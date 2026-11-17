@@ -32,6 +32,7 @@ def create_trial(session, proposal, source, frozen, original):
         context["replan"]["scope"]["dates"].append(proposal.payload["date"])
     context["trial"] = {"proposal_id": str(proposal.proposal_id), "frozen": deepcopy(frozen), "entries": entries}
     snapshot = PlanningInputSnapshot(trip_id=source.trip_id, interest_snapshot_id=source.interest_snapshot_id,
+        coverage_revision=source.coverage_revision,
         requirement_revision_no=source.requirement_revision_no, requirement_document=document,
         expense_revision=source.expense_revision, lodging_revision=source.lodging_revision,
         lodging_snapshot=deepcopy(source.lodging_snapshot), base_itinerary_version_id=source.base_itinerary_version_id,
@@ -68,7 +69,9 @@ def run_trial(ctx, engine):
     prepared = prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups,
         date.fromisoformat(value(document, "dates")["start_date"]), frozen["available_facts"], FrozenTransfers(frozen["transfers"]),
         lodging=ctx.input_snapshot.lodging_snapshot, expense_context=frozen.get("expense_context"),
-        replan=ctx.input_snapshot.context.get("replan"))
+        replan=ctx.input_snapshot.context.get("replan"),
+        coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
+        interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id))
     def freeze(session):
         row = session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id)
         if not row.fact_snapshot:

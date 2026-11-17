@@ -14,6 +14,12 @@ class ContractModel(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
+class StayExtension(ContractModel):
+    activity_id: str = Field(strict=True, min_length=1)
+    minutes: int = Field(strict=True, gt=0, le=1440)
+    quote: str = Field(strict=True, min_length=1)
+
+
 class Budget(ContractModel):
     max_seconds: Annotated[float, Field(gt=0)]
     workers: Annotated[int, Field(strict=True, ge=1, le=32)]
@@ -111,6 +117,7 @@ class Transfer(ContractModel):
     minutes: Annotated[int, Field(strict=True, ge=0)]
     mode: str
     source_ref: dict[str, Any]
+    walking_m: Annotated[int, Field(strict=True, ge=0)] | None = None
 
 
 class MealNeed(ContractModel):
@@ -130,6 +137,13 @@ class Rest(ContractModel):
     duration_min: Duration
 
 
+class CoverageException(ContractModel):
+    exception_id: str
+    group: Group
+    interest_snapshot_id: str
+    status: Literal["active"]
+
+
 class PlannerInput(ContractModel):
     contract_version: Literal["1"] = "1"
     input_snapshot_id: str
@@ -145,7 +159,9 @@ class PlannerInput(ContractModel):
     pace: Literal["more", "balanced", "relaxed"] = "balanced"
     play_eat_focus: Literal["play", "eat", "balanced"] = "balanced"
     participating_groups: list[Group]
-    coverage_exceptions: list[Any] = Field(default_factory=list, max_length=0)
+    interest_snapshot_id: str | None = None
+    coverage_exceptions: list[CoverageException] = Field(default_factory=list)
+    reduce_walking_dates: list[CalendarDate] = Field(default_factory=list, max_length=3)
     required_options: list[list[str]] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -154,6 +170,11 @@ class PlannerInput(ContractModel):
         if days[0] != self.day or any(right.date != left.date + timedelta(days=1) for left, right in zip(days, days[1:])):
             raise ValueError("days_must_be_consecutive")
         dates = {day.date for day in days}
+        if any(row.interest_snapshot_id != self.interest_snapshot_id or row.group not in self.participating_groups
+               for row in self.coverage_exceptions):
+            raise ValueError("coverage_exception_snapshot_mismatch")
+        if not set(self.reduce_walking_dates) <= dates:
+            raise ValueError("walking_scope_outside_days")
         ids = [activity.activity_id for activity in self.activities] + [rest.rest_id for rest in self.rests]
         items = {item.item_id for item in self.interests}
         needs = {meal.need_id for meal in self.meal_needs}

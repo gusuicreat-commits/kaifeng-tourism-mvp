@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from bianliang.db import get_session
 from bianliang.workspace import schemas, service
 from bianliang.workspace.errors import WorkspaceError
+from bianliang.workspace.coverage import AcceptCoverageException, accept_exception
 
 router = APIRouter(prefix="/api/v2/trips", tags=["workspace"])
 DatabaseSession = Annotated[Session, Depends(get_session)]
@@ -22,6 +23,12 @@ def get_owner_ref(owner: Annotated[str | None, Header(alias="X-BL-Owner", max_le
 
 
 OwnerRef = Annotated[str, Depends(get_owner_ref)]
+
+
+@router.post("/{trip_id}/coverage-exceptions")
+def accept_coverage_exception(trip_id: UUID, body: AcceptCoverageException, owner_ref: OwnerRef, session: DatabaseSession):
+    with transaction(session):
+        return accept_exception(session, trip_id, owner_ref, body)
 
 
 def workspace_error_handler(request: Request, error: WorkspaceError) -> JSONResponse:

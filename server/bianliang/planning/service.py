@@ -54,7 +54,9 @@ def prepare_snapshot(ctx, provider, weather=None) -> dict:
     day = date.fromisoformat(value(document, "dates")["start_date"])
     prepared = prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
                        lodging=ctx.input_snapshot.lodging_snapshot, expense_context=expenses, weather=weather,
-                       replan=ctx.input_snapshot.context.get("replan"))
+                       replan=ctx.input_snapshot.context.get("replan"),
+                       coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
+                       interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id))
     return ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
 
 
@@ -106,6 +108,13 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
                         "covered_items": [entry["item_id"] for entry in snapshot["entries"]
                                           if entry["interest_group"] == group and entry["item_id"] in selected
                                           and entry["priority"] != "backup"]} for group in ("play", "eat")}
+    from bianliang.workspace.coverage import exception_offer
+
+    interests = session.get(InterestSnapshot, ctx.input_snapshot.interest_snapshot_id)
+    for group, row in coverage.items():
+        row["exception_accepted"] = any(entry["group"] == group for entry in snapshot.get("coverage_exceptions", []))
+        if row["participating"] and not row["covered_items"] and not row["exception_accepted"]:
+            row["coverage_exception_offer"] = exception_offer(session, interests, group)
     days = candidate_days(snapshot, result.schedule)
     meals = meal_coverage(snapshot, result.schedule)
     costs = candidate_costs(snapshot, days)
@@ -212,6 +221,20 @@ def plan(ctx, provider, engine, weather=None) -> HandlerOutcome:
     if result.status == "feasible":
         candidate_id = uuid4()
         checked = review(snapshot, result.schedule)
+        outcomes = interest_outcomes(snapshot, result)
+        references["coverage"] = {group: {"participating": group in snapshot["participating_groups"],
+            "covered_items": [row["item_id"] for row in outcomes if row["group"] == group and row["status"] == "scheduled"
+                              and row["priority"] != "backup"]} for group in ("play", "eat")}
+        from bianliang.workspace.coverage import exception_offer
+
+        with ctx.sessions() as session:
+            interests = session.get(InterestSnapshot, ctx.input_snapshot.interest_snapshot_id)
+            offers = [exception_offer(session, interests, group) for group, row in references["coverage"].items()
+                      if row["participating"] and not row["covered_items"]
+                      and not any(entry["group"] == group for entry in snapshot.get("coverage_exceptions", []))]
+        references["coverage_exception_offers"] = offers
+        if len(offers) == 1:
+            references["coverage_exception_offer"] = offers[0]
         references["candidate_id"] = str(candidate_id)
         ctx.save_on_success(lambda session: save_candidate(session, ctx, snapshot, result, candidate_id, checked))
     elif result.status == "proven_conflict":

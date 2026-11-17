@@ -8,6 +8,7 @@ export function messageBody(message: ChatMessage): string {
 
 export const OUTCOME_STYLES: Record<OutcomeKind, { label: string; className: string }> = {
   saved: { label: '已保存', className: 'v2-outcome-saved' },
+  replanning: { label: '已开始重新安排', className: 'v2-outcome-saved' },
   proposal: { label: '待你确认', className: 'v2-outcome-proposal' },
   question: { label: '请补充', className: 'v2-outcome-question' },
   not_applied: { label: '未采用', className: 'v2-outcome-not-applied' },

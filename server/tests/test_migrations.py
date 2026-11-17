@@ -15,12 +15,13 @@ from bianliang.providers import models as provider_models  # noqa: F401
 from bianliang.requirements import models as requirement_models  # noqa: F401
 from bianliang.workspace import models as workspace_models  # noqa: F401
 from bianliang.workspace import lodging_models  # noqa: F401
+from bianliang.workspace import coverage_models  # noqa: F401
 from tests.conftest import run_command
 
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0012_replan (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0013_scoped_replan (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -32,7 +33,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0012_replan"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0013_scoped_replan"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1

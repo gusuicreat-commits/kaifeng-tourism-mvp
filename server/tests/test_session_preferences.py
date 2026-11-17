@@ -113,7 +113,7 @@ def test_soft_window_scores_nested_sessions_and_prefers_matching_option(db_sessi
     options = {row["fixed_start"]: row for row in snapshot["activities"] if row["kind"] == "session"}
     assert options[600]["policy_penalties"] == ["session_window_miss"]
     assert options[840]["policy_penalties"] == []
-    assert POLICY.policy_version == "s9-v1" and POLICY.session_window_miss_penalty > 0
+    assert POLICY.policy_version == "s13-v1" and POLICY.session_window_miss_penalty > 0
     result = solve(PlannerInput.model_validate(snapshot["planner_input"]))
     assert [row["fixed_start"] for row in chosen_sessions(snapshot, result)] == [840]
     assert review(snapshot, result.schedule)["confirmable"]

@@ -1,5 +1,6 @@
 from bianliang.content.models import CatalogItem
 from bianliang.workflow.budget import BUDGET_PARTS
+from datetime import date
 
 
 TRANSPORT = {"walk": "步行", "transit": "公交", "taxi": "打车", "drive": "自驾", "bike": "骑行"}
@@ -60,6 +61,13 @@ FIELD_TEMPLATES = {
 
 
 REASONS = {
+    "scoped_walking_only": "本次少走路只适用于所选日期，整趟步行上限保持原值",
+    "day_windows_outside_scope": "时间修改只能写入所选日期的单独时间窗",
+    "replan_changes_not_saved": "相关时间条件尚未保存，请先核对条件或接受对应提议",
+    "no_itinerary": "还没有确认的行程",
+    "invalid_scope": "日期范围须连续、在旅行内且不早于今天",
+    "invalid_stay_extension": "只能延长进行中活动或下一项活动",
+    "activity_not_grounded": "本轮没有对应正式活动的依据",
     "invalid_evidence": "查询依据不足，请补充查询对象或日期",
     "quote_not_in_message": "未找到对应的用户原话依据",
     "malformed_item": "内容格式不符合要求",
@@ -125,6 +133,7 @@ def priority_text(priority, item_id):
 
 
 PROPOSAL_TEMPLATES = {
+    "coverage_exception": lambda p, n: "本次只安排" + ("吃的" if p["group"] == "play" else "玩的") + "，保留原兴趣",
     "conflict_adjustment": lambda p, n: {"extend_window": "调整当日时间", "move_to_other_day": "调整目标日期",
         "add_day": "增加一天", "downgrade_must": "调整必选目标", "shorten_stay": "缩短可调整的停留",
         "relax_condition": "调整硬条件"}[p["adjustment"]],
@@ -183,9 +192,16 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.append({"kind": "saved", "text": "已保存的条件：" + field_text(row["field"], fields[row["field"]], name)})
         elif row["kind"] == "job":
             lines.append({"kind": "saved", "text": "规划任务已创建，结果生成后请查看候选。" if row["created"] else "继续查看已有规划任务。"})
+        elif row["kind"] == "replan":
+            start = date.fromisoformat(row["start_date"])
+            labels = [f"{day.month} 月 {day.day} 日（第 {(day - start).days + 1} 天）" for day in map(date.fromisoformat, row["dates"])]
+            lines.append({"kind": "replanning", "text": "已开始重新安排 " + "、".join(labels) + "，生成后请在预览页确认。"})
     lines.extend({"kind": "proposal", "text": proposal_text(row, name)} for row in proposals)
     for question in latest["questions"] if final else []:
         card = question["card"]
+        if card.get("purpose") in ("replan_location", "replan_dates"):
+            lines.append({"kind": "question", "text": card["title"]})
+            continue
         options = [str(option.get("label", option.get("text", option.get("value", "待选择"))))
                    if isinstance(option, dict) else str(option) for option in card.get("options") or []]
         labels = "、".join("出发日期" if field == "dates" else FIELD_TEMPLATES[field][0] for field in question["fields"])

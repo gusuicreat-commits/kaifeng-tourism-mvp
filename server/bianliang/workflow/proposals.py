@@ -81,6 +81,10 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
                 "requirement_revision": body.expected_requirement_revision}
     if any(row.expected_versions != expected for row in rows) or expected != proposal_versions(trip):
         raise HTTPException(409, "proposal_stale")
+    if selected.kind == "coverage_exception":
+        from bianliang.workflow.coverage import confirm_exception
+
+        return confirm_exception(session, trip, selected, owner, body, expected)
     if any(row.group_id and row.premise_status != "satisfied" for row in rows):
         raise HTTPException(409, "premise_not_satisfied")
     if selected.group_id and premise_status(session, selected.premise)[0] != "satisfied":

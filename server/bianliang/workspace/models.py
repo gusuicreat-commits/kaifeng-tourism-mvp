@@ -18,6 +18,7 @@ class Trip(Timestamps, Base):
         CheckConstraint("requirement_revision >= 0 AND expense_revision >= 0", name="ck_trip_input_revisions"),
         CheckConstraint("progress_version >= 0", name="ck_trip_progress_version"),
         CheckConstraint("lodging_revision >= 0", name="ck_trips_lodging_revision"),
+        CheckConstraint("coverage_revision >= 0", name="ck_trips_coverage_revision"),
     )
 
     trip_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -28,6 +29,7 @@ class Trip(Timestamps, Base):
     requirement_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     expense_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     lodging_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    coverage_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     progress_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     replan_scope: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default=text("'{}'::jsonb"))
     lifecycle_start_key: Mapped[str | None] = mapped_column(Text)
