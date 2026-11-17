@@ -74,7 +74,10 @@ void load().catch((error) => {
           结束旅行
         </button>
       </section>
-      <Timeline :activities="itinerary.day" :affected="itinerary.affected"
+      <Timeline
+        :activities="itinerary.day"
+        :transfers="itinerary.transfers"
+        :affected="itinerary.affected"
         ><template #default="{ activity }"
           ><ProgressActions
             :activity="activity"

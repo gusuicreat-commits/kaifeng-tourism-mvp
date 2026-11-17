@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { minuteToClock, PROGRESS_LABELS } from '../utils'
-import type { Activity } from '../types'
+import type { Activity, Transfer } from '../types'
 const props = defineProps<{
   activities: Activity[]
+  transfers?: Transfer[] | null
   affected?: { activity_id: string; reason: string }[]
 }>()
 const rows = computed(() =>
@@ -11,6 +12,52 @@ const rows = computed(() =>
 )
 const children = (id: string) =>
   props.activities.filter((row) => row.parent_activity_id === id).sort((a, b) => a.start - b.start)
+const modeLabels: Record<string, string> = {
+  walk: '步行',
+  transit: '公交',
+  taxi: '打车',
+  drive: '自驾',
+  bike: '骑行',
+}
+const transferRows = computed(() =>
+  (props.transfers ?? []).flatMap((transfer) => {
+    const estimate = transfer?.estimate
+    const from = rows.value.findIndex((row) => row.activity_id === transfer?.from_activity_id)
+    const to = rows.value.findIndex((row) => row.activity_id === transfer?.to_activity_id)
+    if (
+      from < 0 ||
+      to <= from ||
+      !estimate?.mode ||
+      typeof estimate.minutes !== 'number' ||
+      !Number.isFinite(estimate.minutes) ||
+      estimate.minutes < 0 ||
+      (estimate.from_loc && estimate.from_loc === estimate.to_loc)
+    )
+      return []
+    const distance = estimate.source_ref?.modes?.[estimate.mode]?.distance_m
+    const distanceLabel =
+      typeof distance === 'number' && Number.isFinite(distance) && distance >= 0
+        ? ` · ${(distance / 1000).toFixed(1)} 公里`
+        : ''
+    return [
+      {
+        to: transfer.to_activity_id,
+        label: `${modeLabels[estimate.mode] || estimate.mode} · 约 ${estimate.minutes} 分钟${distanceLabel}`,
+        source: estimate.source_ref,
+      },
+    ]
+  }),
+)
+const transferNote = computed(() =>
+  [
+    transferRows.value.find((row) => row.source?.note)?.source?.note,
+    transferRows.value.some((row) => row.source?.departure_basis === 'day_window_start')
+      ? '按当天开始时间查询的路况'
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' '),
+)
 const affectedLabels: Record<string, string> = {
   skipped: '已跳过，原安排受影响',
   session_time_passed: '场次时间已过',
@@ -19,68 +66,74 @@ const affectedLabels: Record<string, string> = {
 </script>
 <template>
   <ol class="v2-timeline">
-    <li
-      v-for="row in rows"
-      :key="row.activity_id"
-      class="v2-timeline-item"
-      :data-activity-kind="row.kind"
-    >
-      <div class="v2-timeline-time">
-        <strong>{{ minuteToClock(row.start) }}</strong
-        ><small>{{ minuteToClock(row.end) }}</small>
-      </div>
-      <article class="v2-panel v2-activity">
-        <div class="v2-heading">
-          <h3>
-            {{ row.title
-            }}<span v-if="row.kind === 'park_visit'" class="v2-muted"> · 景区游览段</span>
-          </h3>
-          <span class="pill">{{ row.origin === 'basket' ? '素材' : '系统补充' }}</span>
+    <template v-for="row in rows" :key="row.activity_id">
+      <li
+        v-for="(transfer, index) in transferRows.filter((transfer) => transfer.to === row.activity_id)"
+        :key="index"
+        class="v2-timeline-item v2-timeline-transfer"
+        data-testid="transfer-row"
+      >
+        <span>{{ transfer.label }}</span>
+      </li>
+      <li class="v2-timeline-item" :data-activity-kind="row.kind">
+        <div class="v2-timeline-time">
+          <strong>{{ minuteToClock(row.start) }}</strong
+          ><small>{{ minuteToClock(row.end) }}</small>
         </div>
-        <p v-if="row.selected_vendor">
-          选中门店：{{
-            row.selected_vendor.name || row.selected_vendor.title || row.selected_vendor.vendor_id
-          }}
-        </p>
-        <small v-if="row.entry_only">仅为节目必要进入，非完整游览目标</small
-        ><span v-if="row.progress" class="v2-progress" data-testid="progress-state">{{
-          PROGRESS_LABELS[row.progress.state] || row.progress.state
-        }}</span>
-        <p
-          v-for="mark in affected?.filter((mark) => mark.activity_id === row.activity_id) || []"
-          :key="mark.reason"
-          class="v2-error"
-        >
-          {{ affectedLabels[mark.reason] || mark.reason }}
-        </p>
-        <slot :activity="row" />
-        <ol v-if="children(row.activity_id).length" class="v2-nested-sessions">
-          <li
-            v-for="child in children(row.activity_id)"
-            :key="child.activity_id"
-            data-activity-kind="session"
+        <article class="v2-panel v2-activity">
+          <div class="v2-heading">
+            <h3>
+              {{ row.title
+              }}<span v-if="row.kind === 'park_visit'" class="v2-muted"> · 景区游览段</span>
+            </h3>
+            <span class="pill">{{ row.origin === 'basket' ? '素材' : '系统补充' }}</span>
+          </div>
+          <p v-if="row.selected_vendor">
+            选中门店：{{
+              row.selected_vendor.name || row.selected_vendor.title || row.selected_vendor.vendor_id
+            }}
+          </p>
+          <small v-if="row.entry_only">仅为节目必要进入，非完整游览目标</small
+          ><span v-if="row.progress" class="v2-progress" data-testid="progress-state">{{
+            PROGRESS_LABELS[row.progress.state] || row.progress.state
+          }}</span>
+          <p
+            v-for="mark in affected?.filter((mark) => mark.activity_id === row.activity_id) || []"
+            :key="mark.reason"
+            class="v2-error"
           >
-            <div class="v2-inline">
-              <strong>{{ minuteToClock(child.start) }} — {{ minuteToClock(child.end) }}</strong
-              ><span class="pill">{{ child.origin === 'basket' ? '素材' : '系统补充' }}</span>
-            </div>
-            <h4>{{ child.title }}</h4>
-            <small>园内场次 · 包含在景区游览段中</small
-            ><span v-if="child.progress" class="v2-progress" data-testid="progress-state">{{
-              PROGRESS_LABELS[child.progress.state]
-            }}</span>
-            <p
-              v-for="mark in affected?.filter((mark) => mark.activity_id === child.activity_id) ||
-              []"
-              :key="mark.reason"
-              class="v2-error"
+            {{ affectedLabels[mark.reason] || mark.reason }}
+          </p>
+          <slot :activity="row" />
+          <ol v-if="children(row.activity_id).length" class="v2-nested-sessions">
+            <li
+              v-for="child in children(row.activity_id)"
+              :key="child.activity_id"
+              data-activity-kind="session"
             >
-              {{ affectedLabels[mark.reason] || mark.reason }}
-            </p>
-            <slot :activity="child" />
-          </li>
-        </ol>
-      </article>
-    </li>
+              <div class="v2-inline">
+                <strong>{{ minuteToClock(child.start) }} — {{ minuteToClock(child.end) }}</strong
+                ><span class="pill">{{ child.origin === 'basket' ? '素材' : '系统补充' }}</span>
+              </div>
+              <h4>{{ child.title }}</h4>
+              <small>园内场次 · 包含在景区游览段中</small
+              ><span v-if="child.progress" class="v2-progress" data-testid="progress-state">{{
+                PROGRESS_LABELS[child.progress.state]
+              }}</span>
+              <p
+                v-for="mark in affected?.filter((mark) => mark.activity_id === child.activity_id) ||
+                []"
+                :key="mark.reason"
+                class="v2-error"
+              >
+                {{ affectedLabels[mark.reason] || mark.reason }}
+              </p>
+              <slot :activity="child" />
+            </li>
+          </ol>
+        </article>
+      </li>
+    </template>
   </ol>
+  <p v-if="transferNote" class="v2-transfer-note">{{ transferNote }}</p>
 </template>

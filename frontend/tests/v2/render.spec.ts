@@ -52,6 +52,139 @@ async function render(name: string, route: string) {
   return renderToString(createSSRApp(component).use(router))
 }
 
+const transferActivities = [
+  { activity_id: 'park', title: '清明上河园', kind: 'park_visit', start: 540, end: 780 },
+  { activity_id: 'fu', title: '开封府', kind: 'visit', start: 794, end: 900 },
+  { activity_id: 'market', title: '鼓楼夜市', kind: 'visit', start: 930, end: 1020 },
+]
+const trafficNote = '交通耗时为参考估计；道路拥堵不等于景区排队。'
+function transferLeg(mode = 'taxi', distance: number | null | undefined = 4300) {
+  return {
+    from_activity_id: 'park',
+    to_activity_id: 'fu',
+    estimate: {
+      mode,
+      minutes: 14,
+      from_loc: 'park-loc',
+      to_loc: 'fu-loc',
+      source_ref: {
+        note: trafficNote,
+        modes: { [mode]: { minutes: 14, distance_m: distance, cost: 2345 } },
+      },
+    },
+  }
+}
+async function renderTimeline(transfers?: any) {
+  const component = (await server.ssrLoadModule('/src/v2/components/Timeline.vue')).default
+  return renderToString(createSSRApp(component, { activities: transferActivities, transfers }))
+}
+
+test('timeline inserts travel modes and selected distances between their activities without fares', async () => {
+  for (const [mode, label] of [
+    ['walk', '步行'], ['transit', '公交'], ['taxi', '打车'],
+    ['drive', '自驾'], ['bike', '骑行'], ['shuttle', 'shuttle'],
+  ]) {
+    const leg = transferLeg(mode)
+    leg.estimate.source_ref.modes.alternative = { minutes: 80, distance_m: 99999, cost: 9999 }
+    const html = await renderTimeline([leg])
+    expect(html).toContain(`${label} · 约 14 分钟 · 4.3 公里`)
+    const position = html.indexOf('data-testid="transfer-row"')
+    expect(position).toBeGreaterThan(html.indexOf('清明上河园'))
+    expect(position).toBeLessThan(html.indexOf('开封府'))
+    expect(html.match(/data-testid="transfer-row"/g)).toHaveLength(1)
+    for (const hidden of ['99.9 公里', '2345', '9999', '¥', '车费'])
+      expect(html).not.toContain(hidden)
+  }
+})
+
+test('timeline omits absent distances and preserves an explicit zero distance', async () => {
+  for (const reference of [undefined, null, {}, { modes: {} }, { modes: { taxi: {} } },
+    { modes: { taxi: { distance_m: null }, walk: { distance_m: 4300 } } }]) {
+    const leg = { ...transferLeg(), estimate: { ...transferLeg().estimate, source_ref: reference } }
+    const html = await renderTimeline([leg])
+    expect(html).toContain('打车 · 约 14 分钟')
+    expect(html).not.toContain('公里')
+  }
+  expect(await renderTimeline([transferLeg('walk', 0)])).toContain('步行 · 约 14 分钟 · 0.0 公里')
+})
+
+test('timeline shows the original traffic note once and adds the day start query basis only when present', async () => {
+  for (const basis of [undefined, 'activity_start', 'day_window_start']) {
+    const second = {
+      ...transferLeg(),
+      from_activity_id: 'fu',
+      to_activity_id: 'market',
+      estimate: {
+        ...transferLeg().estimate,
+        source_ref: { ...transferLeg().estimate.source_ref, departure_basis: basis },
+      },
+    }
+    const html = await renderTimeline([transferLeg(), second])
+    expect(html.match(/data-testid="transfer-row"/g)).toHaveLength(2)
+    expect(html.split(trafficNote)).toHaveLength(2)
+    expect(html.includes('按当天开始时间查询的路况')).toBe(basis === 'day_window_start')
+  }
+})
+
+test('timeline tolerates missing transfers and omits incomplete, unmatched and same-location legs', async () => {
+  const leg = transferLeg()
+  for (const transfers of [undefined, null, [], [null], [{}], [
+    { ...leg, estimate: undefined },
+    { ...leg, estimate: null },
+    { ...leg, estimate: {} },
+    { ...leg, estimate: { mode: 'walk' } },
+    { ...leg, estimate: { mode: 'walk', minutes: null } },
+    { ...leg, estimate: { minutes: 14 } },
+    { ...leg, from_activity_id: undefined },
+    { ...leg, to_activity_id: undefined },
+    { ...leg, from_activity_id: 'unknown' },
+    { ...leg, to_activity_id: 'park' },
+    { ...leg, estimate: { ...leg.estimate, minutes: 0, to_loc: 'park-loc' } },
+  ]]) {
+    const html = await renderTimeline(transfers)
+    expect(html).toContain('清明上河园')
+    expect(html).toContain('开封府')
+    expect(html).not.toContain('data-testid="transfer-row"')
+    expect(html).not.toContain(trafficNote)
+    expect(html).not.toContain('v2-transfer-note')
+  }
+})
+
+test('candidate and itinerary pages pass their respective transfer lists to the timeline', async () => {
+  const savedState = { candidate: travel.state.candidate, itinerary: travel.state.itinerary }
+  const savedMethods = {
+    loadCandidate: travel.loadCandidate,
+    refresh: travel.refresh,
+    loadItinerary: travel.loadItinerary,
+  }
+  const savedPayload = payload
+  Object.assign(travel, {
+    loadCandidate: async () => {}, refresh: async () => {}, loadItinerary: async () => {},
+  })
+  payload = { input: { base_itinerary_version_id: null, progress_version: 0 } }
+  try {
+    travel.state.candidate = {
+      candidate_id: 'with-transfer', job_id: 'preview', status: 'confirmed',
+      day: { date: '2026-11-20', activities: transferActivities, transfers: [transferLeg()] },
+    }
+    travel.state.itinerary = {
+      itinerary_version_id: 'with-transfer', version_no: 1, lifecycle: 'confirmed',
+      day: transferActivities, transfers: [transferLeg()], versions: [], affected: [],
+    }
+    for (const [name, route] of [
+      ['Candidate', '/trip/candidates/with-transfer'], ['Itinerary', '/trip/itinerary'],
+    ]) {
+      const html = await render(name, route)
+      expect(html).toContain('打车 · 约 14 分钟 · 4.3 公里')
+      expect(html).toContain(trafficNote)
+    }
+  } finally {
+    Object.assign(travel, savedMethods)
+    Object.assign(travel.state, savedState)
+    payload = savedPayload
+  }
+})
+
 test('requirements render all registered cards without silently adopting suggestions', async () => {
   const html = await render('Requirements', '/trip/requirements')
   for (const name of [

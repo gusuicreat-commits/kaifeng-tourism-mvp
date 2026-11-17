@@ -60,7 +60,7 @@ void load().catch((error) => {
       <p v-else-if="candidate.status !== 'confirmable'" class="v2-notice">
         {{ candidate.status === 'confirmed' ? '此方案已确认' : '此方案已被替代' }}
       </p>
-      <Timeline :activities="candidate.day.activities" /><PlanDetails
+      <Timeline :activities="candidate.day.activities" :transfers="candidate.day.transfers" /><PlanDetails
         :plan="candidate"
         :activities="candidate.day.activities"
       />
