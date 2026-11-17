@@ -182,6 +182,9 @@ def record_expense(session: Session, trip_id: UUID, owner_ref: str, body: schema
     record = ExpenseRecord(trip_id=trip_id, expense_revision=trip.expense_revision, **data)
     session.add(record)
     session.flush()
+    from bianliang.jobs.service import invalidate_stale_jobs
+
+    invalidate_stale_jobs(session, trip_id, "inputs_changed")
     return schemas.ExpenseCreated(
         expense=expense_view(record, effective_payments([*records, record])), expense_revision=trip.expense_revision,
         budget_summary=budget_summary(session, trip),

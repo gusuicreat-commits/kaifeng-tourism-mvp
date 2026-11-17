@@ -1,0 +1,69 @@
+from datetime import datetime
+from typing import Annotated, Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from bianliang.workspace.schemas import RequestBody
+
+JobKind = Literal["initial", "alternative", "replan", "resume_after_facts"]
+JobStatus = Literal["queued", "preparing", "solving", "reviewing", "succeeded", "failed", "cancelled", "invalidated"]
+BusinessResult = Literal["need_user_info", "need_facts", "proven_conflict", "not_found_yet", "feasible"]
+IdempotencyKey = Annotated[str, Field(strict=True, min_length=1)]
+
+
+class CreateJob(RequestBody):
+    kind: Annotated[str, Field(strict=True)]
+    idempotency_key: IdempotencyKey
+    scope: dict[str, Any] = Field(default_factory=dict)
+    objective: str | None = None
+
+
+class RetryJob(RequestBody):
+    idempotency_key: IdempotencyKey
+
+
+class JobInputView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    input_snapshot_id: UUID
+    interest_snapshot_id: UUID
+    requirement_revision_no: int
+    expense_revision: int
+
+
+class JobEventView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    event_id: int
+    at: datetime
+    from_status: JobStatus | None
+    to_status: JobStatus
+    detail: dict[str, Any]
+
+
+class JobFailure(BaseModel):
+    code: str
+    message: str
+    retryable: bool
+
+
+class JobView(BaseModel):
+    job_id: UUID
+    trip_id: UUID
+    kind: JobKind
+    status: JobStatus
+    business_result: BusinessResult | None
+    result_ref: dict[str, Any] | None
+    error: JobFailure | None
+    cancel_requested: bool
+    invalidated_reason: str | None
+    retry_of_job_id: UUID | None
+    attempt: int
+    input: JobInputView
+    is_current_input: bool
+    events: list[JobEventView]
+
+
+class JobResponse(BaseModel):
+    job: JobView

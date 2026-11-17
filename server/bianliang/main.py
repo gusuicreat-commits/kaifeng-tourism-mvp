@@ -9,6 +9,8 @@ from bianliang.content.api import router as content_router
 from bianliang.content.schemas import HealthView
 from bianliang.db import get_session
 from bianliang.expenses.api import router as expenses_router
+from bianliang.jobs.api import router as jobs_router, job_error_handler
+from bianliang.jobs.errors import JobError
 from bianliang.requirements.api import router as requirements_router, requirement_error_handler
 from bianliang.requirements.errors import RequirementError
 from bianliang.workspace.api import router as workspace_router, workspace_error_handler
@@ -19,8 +21,10 @@ app.include_router(content_router)
 app.include_router(workspace_router)
 app.include_router(requirements_router)
 app.include_router(expenses_router)
+app.include_router(jobs_router)
 app.add_exception_handler(WorkspaceError, workspace_error_handler)
 app.add_exception_handler(RequirementError, requirement_error_handler)
+app.add_exception_handler(JobError, job_error_handler)
 
 
 @app.get("/api/v2/health", response_model=HealthView)

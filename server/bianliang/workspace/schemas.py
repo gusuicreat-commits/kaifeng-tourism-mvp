@@ -88,6 +88,13 @@ class SnapshotView(SnapshotRef):
     participating_groups: list[InterestGroup]
 
 
+class LatestJobView(BaseModel):
+    job_id: UUID
+    status: str
+    business_result: str | None
+    is_current_input: bool
+
+
 class TripView(BaseModel):
     trip_id: UUID
     city: str
@@ -100,6 +107,7 @@ class TripView(BaseModel):
     current_interest_snapshot: SnapshotRef | None
     open_fact_gaps: int
     current_itinerary_version_id: UUID | None
+    latest_job: LatestJobView | None = None
 
 
 class InterestConfirmationView(BaseModel):

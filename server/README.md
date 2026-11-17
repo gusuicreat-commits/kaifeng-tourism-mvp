@@ -1,4 +1,4 @@
-# 新后端（S1–S3）
+# 新后端（S1–S4）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -77,3 +77,29 @@ PATCH 对最终同名项逐项校验，先采用 dates，再校验依赖日期�
 更正直接指向原 payment，后续更正继续指向该 payment，以最大费用版本为准；省略的覆盖对象、日期、支付范围及尚欠沿用最近有效值，显式 null 可清除可空值。退款必须另写记录且累计不能超过更正后的支付额；更正也不能使支付额低于累计退款。退款按对应 payment 的有效类别核算，避免退款记录的类别造成漏扣。条件改变、删站或跳过均不推断退款。迁移 `0003_requirements_expenses` 用触发器禁止修改和删除条件修订及费用记录。
 
 本阶段没有候选费用，estimated_pending 固定为 unknown/no_candidate，complete 与 can_claim_within_hard_budget 始终为 false；已记录支出不代表完整的历史消费。会话、住宿承诺、必要进入授权、首次覆盖例外及候选失效留给后续任务。
+
+## 持久规划任务（S4）
+
+迁移 `0004_jobs` 增加 `planning_input_snapshots`、`planning_jobs`、`job_events`。输入冻结完整条件文档及兴趣、条件、费用版本，记录当时的正式版本指针；进度版本尚未接入，保存 null。数据库禁止更新、删除输入快照，只允许将空的 `fact_snapshot` 一次填为非空对象；事件只能追加。任务状态全部通过 `bianliang.jobs.state.transition` 修改并追加事件，业务结果仅在 succeeded 时发布。
+
+所有路径以 `/api/v2` 开头并沿用 `X-BL-Owner`：
+
+| 方法与路径 | 请求与用途 |
+| --- | --- |
+| `POST /trips/{trip_id}/planning-jobs` | `{kind:"initial", idempotency_key, scope?, objective?}`；新建返回 `201 {job}`，同键或当前输入相同的进行中任务返回 `200 {job}`；其他 kind 返回 `422 kind_not_supported_yet` |
+| `GET /planning-jobs/{job_id}` | 直接返回任务视图，含冻结版本、is_current_input 和按时间顺序排列的最近 20 条事件；查询不生成任务 |
+| `POST /planning-jobs/{job_id}/cancel` | 返回 `{job}`；queued 直接取消，已领取的设置取消请求并返回 202，终态原样返回 200 |
+| `POST /planning-jobs/{job_id}/retry` | `{idempotency_key}`；仅 failed/cancelled/invalidated 可重试，重新核对并冻结当前输入，保留 retry_of_job_id；进行中或 succeeded 返回 409 |
+
+创建前同时返回所有前置缺口：`422 {detail:"planning_prerequisites_failed", reasons:[{code:"interests_not_confirmed"}, {code:"missing_key_requirements", fields:[…]}]}`，只包含实际存在的原因。不存在或归属不符的任务统一为 `404 job_not_found`。旅行视图增加 `latest_job` 摘要；终态保留历史结果，输入改变后 is_current_input 为 false。兴趣确认产生新快照、条件产生新修订及费用写入，在各自事务内联动旧任务失效；素材篮尚未确认的改动不使原确认兴趣失效。取消不撤销条件或改写正式行程。
+
+从 `server/` 启动独立 worker（数据库仍通过现有 `BL_DATABASE_URL` 配置）：
+
+```sh
+../.venv/bin/python -m bianliang.jobs.worker --worker-id local-1 --lease-seconds 60 --poll-seconds 1
+../.venv/bin/python -m bianliang.jobs.worker --once
+```
+
+worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired 再排队、领取；每次领取增加 attempt，超过 max_attempts 明确失败。可重试异常先排队，`not_before` 至少延后 `2^attempt` 秒。提交时按 trips → planning_jobs 加锁，重新检查领取者、attempt 和租约期限，再检查取消和冻结版本；已被接管的执行者不写任何结果或事件，取消、失效结果只在事件的 discarded_result 留档。异常只保存固定的安全文案，不保存异常原文。SIGTERM/SIGINT 停止领取，正在执行的任务保留原状态，等待租约到期恢复。
+
+处理器通过 `bianliang.jobs.handlers.registry.register("plan", handler)` 注册，kind 映射到 plan；同步 `handler(ctx) -> HandlerOutcome` 使用 `ctx.job`、`ctx.input_snapshot`、`ctx.advance("preparing"/"solving"/"reviewing")`、`ctx.heartbeat()`、`ctx.should_stop()`。领取时已进入 preparing，相同阶段 advance 仅续租，完成前必须顺序经过 solving、reviewing。处理器运行期间不持有数据库事务，推进与心跳各自开短事务；耗时操作须主动续租并检查停止请求。`HandlerOutcome` 包含 business_result 和可空 result_ref；`RetryableJobError` 触发有界自动重试。S4 的假处理器仅在测试注册，生产注册表为空，worker 将明确失败为 handler_not_registered；规划计算和正式 plan 处理器由 S5 接入。

@@ -104,6 +104,7 @@ def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_
     snapshot = session.scalar(select(InterestSnapshot).where(
         InterestSnapshot.trip_id == trip_id, InterestSnapshot.basket_revision == trip.basket_revision,
     ))
+    created = snapshot is None
     if snapshot is None:
         entries = [
             {"item_id": item.item_id, "item_type": catalog.item_type, "interest_group": item.interest_group,
@@ -122,6 +123,10 @@ def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_
         session.flush()
     trip.current_interest_snapshot_id = snapshot.snapshot_id
     session.flush()
+    if created:
+        from bianliang.jobs.service import invalidate_stale_jobs
+
+        invalidate_stale_jobs(session, trip_id, "inputs_changed")
     return snapshot, trip
 
 
@@ -136,6 +141,7 @@ def get_snapshot(session: Session, trip_id: UUID, owner_ref: str, snapshot_id: U
 
 
 def trip_view(session: Session, trip: Trip) -> schemas.TripView:
+    from bianliang.jobs.service import latest_job_view
     from bianliang.requirements.service import requirement_summary
 
     basket = {group: {priority: [] for priority in ("must", "want", "backup")} for group in GROUPS}
@@ -156,4 +162,5 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
         requirements=requirement_summary(session, trip).model_dump(), expense_revision=trip.expense_revision,
         basket=basket, current_interest_snapshot=snapshot, open_fact_gaps=open_gaps,
         current_itinerary_version_id=trip.current_itinerary_version_id,
+        latest_job=latest_job_view(session, trip),
     )
