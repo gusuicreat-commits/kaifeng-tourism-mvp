@@ -84,10 +84,11 @@ def test_commitment_references_must_match_actual_date_and_ticket(client, db_sess
     assert client.put(url, headers={"X-BL-Owner": "other"}, json=ticket).status_code == 404
 
 
-def test_hotel_options_use_s8_snapshot_and_selection_remains_unbooked(client, db_session, planning_catalog, providers):
+def test_hotel_options_use_s8_snapshot_and_selection_remains_unbooked(client, db_session, planning_catalog, providers, monkeypatch):
     from bianliang.main import app
     from bianliang.providers.api import get_providers
 
+    monkeypatch.setattr("bianliang.workspace.lodging_api.current_date", lambda: DAY)
     trip = configured_trip(client)
     app.dependency_overrides[get_providers] = lambda: providers()
     url = f"{BASE}/{trip['trip_id']}/hotel-options"
@@ -102,6 +103,26 @@ def test_hotel_options_use_s8_snapshot_and_selection_remains_unbooked(client, db
                         json=lodging_body(provider_snapshot_id=result["snapshot_id"]))
     assert choice.status_code == 200 and choice.json()["overnight"]["booked"] is False
     assert client.get(url, headers=OWNER, params={"night": "2026-11-18", "adults": 2}).status_code == 422
+
+
+def test_past_hotel_night_is_rejected_before_provider_call(client, planning_catalog, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from bianliang.main import app
+    from bianliang.providers.api import get_providers
+
+    query = Mock(side_effect=AssertionError("past nights must not query hotels"))
+    app.dependency_overrides[get_providers] = lambda: SimpleNamespace(
+        flyai=SimpleNamespace(flyai_hotel_search=query))
+    monkeypatch.setattr("bianliang.workspace.lodging_api.current_date", lambda: DAY + timedelta(days=1))
+    trip = configured_trip(client)
+    url = f"{BASE}/{trip['trip_id']}/hotel-options"
+    response = client.get(url, headers=OWNER, params={"night": str(DAY), "adults": 2})
+    assert response.status_code == 422 and response.json()["detail"] == "night_in_past"
+    query.assert_not_called()
+    assert client.get(url, headers={"X-BL-Owner": "other"},
+                      params={"night": str(DAY), "adults": 2}).status_code == 404
+    assert client.get(f"{BASE}/{trip['trip_id']}", headers=OWNER).json()["overnights"] == []
 
 
 def test_lodging_writes_invalidate_queued_jobs_and_frozen_snapshot_is_immutable(planning_sessions):

@@ -1,0 +1,102 @@
+"""Synthetic F3 facts and adapters, installed only in the disposable v2 test server."""
+from datetime import date, timedelta
+import os
+
+from sqlalchemy.engine import make_url
+
+from bianliang.content import models as content
+from bianliang.db import SessionLocal
+from bianliang.jobs.handlers import HandlerRegistry
+from bianliang.planning.handler import make_handler
+from bianliang.planning.transfers import Estimate
+from bianliang.providers.api import DatabaseSession
+from bianliang.providers.schemas import Outcome, Source, failure
+from bianliang.providers.service import ProviderService
+from bianliang.providers.snapshots import SnapshotStore
+from bianliang.workspace.models import InterestSnapshot
+
+FIRST = date(2026, 10, 27)
+
+
+def seed():
+    database = make_url(os.environ["BL_DATABASE_URL"]).database
+    if not database.startswith("bianliang_v2_e2e_"):
+        raise RuntimeError("F3 fixtures require the disposable v2 test database")
+    from tests.planning_helpers import PlanningCatalog
+
+    with SessionLocal.begin() as session:
+        catalog = PlanningCatalog(session)
+        for identity, name, day in (("f3_garden", "清明上河园 · F3 合成用例", FIRST),
+                                    ("f3_fu", "开封府 · F3 合成用例", FIRST + timedelta(days=1)),
+                                    ("f3_hotel", "汴梁测试客栈", None)):
+            row = catalog.place(identity, kind="hotel" if day is None else "scenic")
+            row.name = name
+            row.longitude, row.latitude, row.coordinate_system = 114.35, 34.8, "gcj02"
+            session.get(content.CatalogItem, f"place:{identity}").title = name
+            if day:
+                catalog.opening(identity, day=day)
+        catalog.add(content.PriceRule, price_rule_id="f3-garden-price", object_type="place",
+                    object_id="f3_garden", amount_minor=10000, unit="person")
+
+
+class Transfers:
+    def estimate(self, origin, destination, modes, day):
+        mode = modes[0]
+        unit = "vehicle" if mode in ("taxi", "drive") else "person"
+        return Estimate(10, mode, {"kind": "fixture", "note": "合成交通估时，仅供 F3 测试。",
+                                  "modes": {mode: {"distance_m": 2100, "cost": {
+                                      "known": True, "amount_minor": 1500, "unit": unit}}}})
+
+
+class Weather:
+    def __init__(self):
+        self.store = SnapshotStore(SessionLocal)
+
+    def qweather_daily(self, lon, lat, day):
+        def fetch():
+            if day == FIRST:
+                return Outcome("ok", {"temp_min": "8", "temp_max": "19", "text_day": "多云", "text_night": "晴"})
+            return failure("out_of_range", "date_out_of_range")
+        return self.store.query("qweather", "weather_daily", {"date": str(day), "lon": lon, "lat": lat},
+                                Source(name="F3 synthetic weather", endpoint_path="fixture"), timedelta(0), fetch)
+
+    def coordinate_gap(self, place_id, day):
+        return self.store.query("qweather", "weather_daily", {"date": str(day)},
+                                Source(name="F3 synthetic weather", endpoint_path="fixture"), timedelta(0),
+                                lambda: failure("empty", "coordinate_unavailable"))
+
+
+class Hotels:
+    def __init__(self, store):
+        self.store = store
+
+    def flyai_hotel_search(self, check_in, check_out, adults, max_price=None):
+        params = {"check_in": str(check_in), "check_out": str(check_out), "adults": adults,
+                  "max_price": str(max_price) if max_price is not None else None}
+        return self.store.query("flyai", "hotel_search", params,
+                                Source(name="F3 synthetic hotels", endpoint_path="fixture"), timedelta(0),
+                                lambda: Outcome("ok", {"price_basis": "display_only", "hotels": [{
+                                    "hotel_id": "f3-hotel", "name": "汴梁测试客栈", "address": "F3 合成地址",
+                                    "price_display": "¥200起", "price_minor": 20000,
+                                    "location": {"lon": 114.35, "lat": 34.8, "coordinate_system": "gcj02"}}]}))
+
+
+def providers(session: DatabaseSession):
+    with ProviderService(SnapshotStore(session=session)) as service:
+        service.flyai = Hotels(SnapshotStore(session=session))
+        yield service
+
+
+def handlers():
+    default = make_handler()
+    synthetic = make_handler(provider=Transfers(), weather=Weather())
+
+    def plan(ctx):
+        with ctx.sessions() as session:
+            entries = session.get(InterestSnapshot, ctx.input_snapshot.interest_snapshot_id).entries
+        chosen = synthetic if any(row["item_id"].startswith("place:f3_") for row in entries) else default
+        return chosen(ctx)
+
+    registry = HandlerRegistry()
+    registry.register("plan", plan)
+    return registry

@@ -105,6 +105,18 @@ def frozen_expenses(session, trip, revision=None):
                          for row in list_records(session, trip) if revision is None or row.expense_revision <= revision]}
 
 
+def _current_itinerary_costs(session: Session, trip: Trip, candidate, snapshot) -> bool:
+    from bianliang.itinerary.models import ItineraryVersion
+
+    version = session.get(ItineraryVersion, trip.current_itinerary_version_id) if trip.current_itinerary_version_id else None
+    # Confirmation and progress change the planning base, not the frozen cost inputs.
+    return bool(version and candidate.status == "confirmed" and version.source_candidate_id == candidate.candidate_id
+                and snapshot.interest_snapshot_id == trip.current_interest_snapshot_id
+                and snapshot.requirement_revision_no == trip.requirement_revision
+                and snapshot.expense_revision == trip.expense_revision
+                and snapshot.lodging_revision == trip.lodging_revision)
+
+
 def budget_summary(session: Session, trip: Trip, candidate_id=None) -> schemas.BudgetSummary:
     from bianliang.expenses.calculation import calculate
 
@@ -117,7 +129,8 @@ def budget_summary(session: Session, trip: Trip, candidate_id=None) -> schemas.B
         candidate = session.get(CandidatePlan, candidate_id)
         if candidate is None or candidate.trip_id != trip.trip_id:
             raise WorkspaceError(404, "candidate_not_found")
-        if not is_current_input(session.get(PlanningInputSnapshot, candidate.input_snapshot_id), trip):
+        snapshot = session.get(PlanningInputSnapshot, candidate.input_snapshot_id)
+        if not is_current_input(snapshot, trip) and not _current_itinerary_costs(session, trip, candidate, snapshot):
             raise WorkspaceError(409, "candidate_not_current")
         costs = candidate.costs
     document = current_document(session, trip)

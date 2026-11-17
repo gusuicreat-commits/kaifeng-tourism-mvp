@@ -130,7 +130,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 | 方法与路径 | 请求与结果 |
 | --- | --- |
-| `GET /trips/{id}/hotel-options?night=YYYY-MM-DD&adults=2&max_price=200` | S8 飞猪候选与快照；最后一天和越界夜晚返回 422；候选逐条 `booked=false`，不写选择 |
+| `GET /trips/{id}/hotel-options?night=YYYY-MM-DD&adults=2&max_price=200` | S8 飞猪候选与快照；最后一天和越界夜晚返回 422；早于北京时间今天的夜晚返回 422 `night_in_past`，不调用飞猪；今天可查。候选逐条 `booked=false`，不写选择 |
 | `PUT /trips/{id}/overnights/{night}` | `{expected_lodging_revision,kind,place,quote?,provider_snapshot_id?,check_in_time?,check_out_time?,provenance}`；kind 为 hotel_candidate/user_booked/custom_location；仅 user_booked 保存 booked=true |
 | `DELETE /trips/{id}/overnights/{night}?expected_lodging_revision=n` | 删除该晚选择，递增修订 |
 | `PUT /trips/{id}/commitments/{commitment_id}` | `{expected_lodging_revision,kind,item_id,date,session_id?,ticket_product_id?,provenance}`；预约场次须与实际日期、节目相符，票种必须存在 |
@@ -144,6 +144,10 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 `costs` 返回 `{items,known_total_minor,unknown_count,by_category}`。票种按所选场次覆盖数、已知价格排序；已持票覆盖对象为零并标明“已持票”，通票包含的节目用 covered_by 记录，另售票单列，同一日同票种不重复收费。价格使用有来源且适用日期的 price_rules；分人群但缺 breakdown 时保留 unknown/party_breakdown_needed 并返回提示，不默认成人。公交按人、打车按车每段一次；住宿只采用明确的 room_night 报价，飞猪展示起价不自动转为间夜报价。
 
 费用记录按 covered_item_id 或住宿 covered_dates/category 冲抵估价，标 covered_by_expense_id；已付金额与明确尚欠只计一次，删站不退款。预算汇总和独立复核共用 calculation：total 核算已付、尚欠和预计待付，remaining 持续使用服务端保存的费用基准。计入类别缺价或尚欠未知时硬预算保留草案；已知金额超额为 budget_exceeded。此阶段仅做离线适配器替身与临时 PostgreSQL 验证，不代表真实多日旅游资料已验收。
+
+F3 接入：正式行程读取增加 `source_candidate_id`，供预算汇总引用。当前正式版本的来源候选在兴趣、条件、费用和住宿修订仍一致时可继续读取预算；确认及进度变化本身不使冻结估价失效，跳过不推断退款。任一上述输入变更、或候选已不是当前正式版本来源，仍拒绝旧预算；此规则仅用于费用读取，不放宽候选确认。前端以 `days` 展示每日时间轴、天气和住宿端点，以 `costs.items` 与分类小计展示全程费用。住宿选择与已付费用分别保存；展示价不自动转成间夜报价。
+
+F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v2:unit`（单元、SSR、临时库 API 集成，不启动浏览器）。桌面与手机用例：`BL_TEST_FRONTEND_PORT=5189 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:e2e:v2 -- multiday.spec.ts`。测试启动器从空临时库迁移，合成事实只写带随机后缀的 `bianliang_v2_e2e_*` 库，交通、天气、酒店用显式测试替身，结束删库；截图写 `frontend/test-results/v2-screens/{desktop,mobile}-f3-{preview,lodging,costs}.png`，浏览器未执行不代表已有截图或视觉验收通过。
 
 ## 正式行程与进度（S6）
 

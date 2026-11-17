@@ -36,6 +36,9 @@ export interface Trip {
   lifecycle: string
   basket_revision: number
   progress_version: number
+  lodging_revision: number
+  expense_revision: number
+  overnights: Overnight[]
   current_itinerary_version_id: string | null
   needs_interest_confirmation: boolean
   current_interest_snapshot: { snapshot_id: string; created_at: string } | null
@@ -160,6 +163,82 @@ export interface Transfer {
     } | null
   } | null
 }
+export interface Endpoint {
+  label: string
+  place_id?: string | null
+  lon?: number | null
+  lat?: number | null
+  coordinate_system: 'gcj02' | 'wgs84' | 'unknown'
+}
+export type LodgingKind = 'hotel_candidate' | 'user_booked' | 'custom_location'
+export interface Overnight {
+  night_date: string
+  kind: LodgingKind
+  place: Endpoint
+  quote: { known: boolean; amount_minor: number | null; unit: 'room_night' }
+  booked: boolean
+  provider_snapshot_id?: string | null
+}
+export interface HotelOption {
+  hotel_id: string
+  name: string
+  address: string | null
+  price_display: string | null
+  price_minor: number | null
+  price_basis?: string
+  location: Omit<Endpoint, 'label'> | null
+}
+export interface HotelOptions {
+  status: string
+  reason?: string | null
+  error?: { code: string } | null
+  snapshot_id: string
+  price_basis?: string
+  data: { hotels: HotelOption[]; price_basis?: string } | null
+}
+export interface PlanDay {
+  date: string
+  activities: Activity[]
+  transfers?: Transfer[] | null
+  start?: Endpoint | null
+  end?: Endpoint | null
+}
+export interface Weather {
+  date: string
+  status: string
+  reason?: string | null
+  error?: { code: string } | null
+  data?: {
+    temp_min?: string | number | null
+    temp_max?: string | number | null
+    text_day?: string | null
+    text_night?: string | null
+  } | null
+}
+export interface CostItem extends Json {
+  date: string
+  category: string
+  known: boolean
+  amount_minor: number | null
+  unit: string
+  quantity: number
+  reason?: string | null
+}
+export interface Costs {
+  items: CostItem[]
+  known_total_minor: number
+  unknown_count: number
+  by_category: Record<string, { known_total_minor: number; unknown_count: number }>
+}
+export interface BudgetSummary {
+  paid_included_minor: number
+  known_outstanding_minor: number
+  unknown_outstanding: string[]
+  estimated_pending: { state: string; known_total_minor?: number; unknown_count?: number; reason?: string | null }
+  remaining_minor: number | null
+  complete: boolean
+  can_claim_within_hard_budget: boolean
+}
 export interface Candidate extends Json {
   candidate_id: string
   job_id: string
@@ -168,6 +247,8 @@ export interface Candidate extends Json {
   is_current_input: boolean
   confirmable: boolean
   day: { date: string; activities: Activity[]; transfers?: Transfer[] | null }
+  days?: PlanDay[]
+  weather?: Weather[]
   review: { confirmable: boolean; issues: Json[] }
   assumptions: Json[]
   interest_outcomes: Json[]
@@ -175,11 +256,14 @@ export interface Candidate extends Json {
 }
 export interface Itinerary extends Json {
   itinerary_version_id: string
+  source_candidate_id?: string
   version_no: number
   lifecycle: string
   progress_version: number
   date: string
   day: Activity[]
+  days?: PlanDay[]
+  weather?: Weather[]
   transfers?: Transfer[] | null
   affected: { activity_id: string; reason: string }[]
   versions: { version_no: number }[]

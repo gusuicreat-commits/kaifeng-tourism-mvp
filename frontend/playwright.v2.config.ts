@@ -25,7 +25,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'BL_TEST_SCRIPTED_MODEL=1 ../.venv/bin/python tests/v2/run_server.py',
+      command: 'BL_TEST_SCRIPTED_MODEL=1 BL_TEST_F3_FIXTURES=1 ../.venv/bin/python tests/v2/run_server.py',
       url: 'http://127.0.0.1:8127/api/v2/health',
       reuseExistingServer: false,
       timeout: 90000,

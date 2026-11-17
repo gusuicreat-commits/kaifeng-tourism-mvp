@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { minuteToClock, PROGRESS_LABELS } from '../utils'
-import type { Activity, Transfer } from '../types'
+import type { Activity, Endpoint, Transfer } from '../types'
 const props = defineProps<{
   activities: Activity[]
   transfers?: Transfer[] | null
+  start?: Endpoint | null
+  end?: Endpoint | null
   affected?: { activity_id: string; reason: string }[]
 }>()
 const rows = computed(() =>
@@ -22,10 +24,12 @@ const modeLabels: Record<string, string> = {
 const transferRows = computed(() =>
   (props.transfers ?? []).flatMap((transfer) => {
     const estimate = transfer?.estimate
-    const from = rows.value.findIndex((row) => row.activity_id === transfer?.from_activity_id)
-    const to = rows.value.findIndex((row) => row.activity_id === transfer?.to_activity_id)
+    const fromBoundary = transfer?.from_activity_id === null && !!props.start
+    const toBoundary = transfer?.to_activity_id === null && !!props.end
+    const from = fromBoundary ? -1 : rows.value.findIndex((row) => row.activity_id === transfer?.from_activity_id)
+    const to = toBoundary ? rows.value.length : rows.value.findIndex((row) => row.activity_id === transfer?.to_activity_id)
     if (
-      from < 0 ||
+      (!fromBoundary && from < 0) ||
       to <= from ||
       !estimate?.mode ||
       typeof estimate.minutes !== 'number' ||
@@ -41,7 +45,7 @@ const transferRows = computed(() =>
         : ''
     return [
       {
-        to: transfer.to_activity_id,
+        to: toBoundary ? '__end__' : transfer.to_activity_id,
         label: `${modeLabels[estimate.mode] || estimate.mode} · 约 ${estimate.minutes} 分钟${distanceLabel}`,
         source: estimate.source_ref,
       },
@@ -66,6 +70,7 @@ const affectedLabels: Record<string, string> = {
 </script>
 <template>
   <ol class="v2-timeline">
+    <li v-if="start" class="v2-timeline-endpoint" data-testid="day-start">起点 · {{ start.label }}</li>
     <template v-for="row in rows" :key="row.activity_id">
       <li
         v-for="(transfer, index) in transferRows.filter((transfer) => transfer.to === row.activity_id)"
@@ -134,6 +139,9 @@ const affectedLabels: Record<string, string> = {
         </article>
       </li>
     </template>
+    <li v-for="(transfer, index) in transferRows.filter((row) => row.to === '__end__')" :key="`end-${index}`"
+      class="v2-timeline-item v2-timeline-transfer" data-testid="transfer-row"><span>{{ transfer.label }}</span></li>
+    <li v-if="end" class="v2-timeline-endpoint" data-testid="day-end">终点 · {{ end.label }}</li>
   </ol>
   <p v-if="transferNote" class="v2-transfer-note">{{ transferNote }}</p>
 </template>

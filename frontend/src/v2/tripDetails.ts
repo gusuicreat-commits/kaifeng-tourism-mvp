@@ -1,0 +1,127 @@
+import type { BudgetSummary, Candidate, Endpoint, HotelOption, Itinerary, Json, LodgingKind, PlanDay, Weather } from './types'
+
+export const CATEGORY_LABELS: Record<string, string> = {
+  tickets: '门票', food: '餐饮', local_transport: '市内交通', lodging: '住宿',
+  intercity_transport: '往返大交通', shopping: '购物', other: '其他',
+}
+const UNIT_LABELS: Record<string, string> = {
+  person: '每人', ticket: '每人', vehicle: '每车', room_night: '每间夜',
+  group: '每组', item: '每项', serving: '每份',
+}
+export function unitLabel(unit: string | null | undefined) {
+  return UNIT_LABELS[unit || ''] || '计价单位未知'
+}
+export function formatMoney(minor: number | null | undefined) {
+  return Number.isSafeInteger(minor) ? `¥${(minor! / 100).toFixed(2)}` : '未知'
+}
+export function moneyToMinor(value: string | number): number | null {
+  const text = String(value).trim()
+  if (!/^\d+(?:\.\d{1,2})?$/.test(text)) return null
+  const [whole, fraction = ''] = text.split('.')
+  const minor = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  return Number.isSafeInteger(minor) ? minor : null
+}
+const PRICE_REASONS: Record<string, string> = {
+  price_rules_missing: '缺少适用日期的价格资料', price_unit_unknown: '计价单位待补',
+  party_breakdown_needed: '请填写人群构成（成人 / 儿童 / 老人…）',
+  audience_price_missing: '部分人群的票价资料待补', transfer_price_missing: '交通费用资料待补',
+  lodging_quote_missing: '未填写明确的每间夜价格', held_ticket: '已持票',
+  included_in_park_ticket: '已含在景区门票中', included_in_ticket: '已含在通票中',
+  covered_by_expense: '已付，已冲抵',
+}
+export function priceReason(reason?: string | null) {
+  return PRICE_REASONS[reason || ''] || '价格资料待补'
+}
+const PROVIDER_REASONS: Record<string, string> = {
+  date_out_of_range: '该日期超出天气预报范围', out_of_range: '该日期超出天气预报范围',
+  coordinate_unavailable: '缺少可用坐标', provider_unavailable: '查询服务暂不可用',
+  not_configured: '查询服务尚未配置', unavailable: '查询服务暂不可用',
+  timeout: '查询超时，请稍后重试', rate_limited: '查询繁忙，请稍后重试',
+  invalid_response: '查询结果不完整', upstream_error: '查询服务返回错误',
+  empty: '暂无对应资料', missing: '暂无对应资料',
+}
+export function providerReason(reason?: string | null) {
+  return PROVIDER_REASONS[reason || ''] || '资料暂不可用'
+}
+export function weatherText(weather?: Weather | null) {
+  if (!weather || weather.status !== 'ok' || !weather.data)
+    return providerReason(weather?.reason || weather?.error?.code || weather?.status || 'missing')
+  const data = weather.data
+  const temperature = (value: string | number | null | undefined) =>
+    value !== null && value !== undefined && String(value).trim() !== '' && Number.isFinite(Number(value))
+      ? `${value}°C` : '未知'
+  const text = [...new Set([data.text_day, data.text_night].filter(Boolean))].join(' / ')
+  return `最低 ${temperature(data.temp_min)} / 最高 ${temperature(data.temp_max)} · ${text || '天气文字待补'}`
+}
+export function planDays(plan: Candidate | Itinerary): PlanDay[] {
+  if (plan.days?.length) return plan.days
+  return Array.isArray(plan.day)
+    ? [{ date: plan.date, activities: plan.day, transfers: plan.transfers }]
+    : [plan.day]
+}
+export function needsPartyBreakdown(...sources: (Json | null | undefined)[]) {
+  return sources.some((source) => [
+    ...(source?.costs?.items || []), ...(source?.result_ref?.needs || []),
+    ...(source?.result_ref?.gaps || []), ...(source?.review?.issues || []),
+  ].some((row: Json) => row.reason === 'party_breakdown_needed' || row.code === 'party_breakdown_needed'))
+}
+export function budgetBalance(summary: BudgetSummary): number | null {
+  return summary.remaining_minor == null ? null :
+    summary.remaining_minor - (summary.estimated_pending.known_total_minor ?? 0)
+}
+export function budgetStatus(summary: BudgetSummary) {
+  if (!summary.complete) return '费用不完整，无法判断是否在预算内'
+  if (summary.can_claim_within_hard_budget) return '按当前已知估价，在预算内。'
+  const balance = budgetBalance(summary)
+  return balance !== null && balance < 0 ? '已知费用超出预算。' : '预算额度待核算。'
+}
+
+export interface LodgingDraft {
+  kind: LodgingKind
+  label: string
+  mode: 'name' | 'place' | 'coordinates'
+  placeId: string
+  lon: string | number
+  lat: string | number
+  coordinateSystem: Endpoint['coordinate_system']
+  price: string | number
+}
+export function validateLodging(draft: LodgingDraft): string[] {
+  const errors: string[] = []
+  if (!draft.label.trim()) errors.push('请填写住宿名称')
+  if (draft.mode === 'place' && !draft.placeId) errors.push('请选择目录地点')
+  if (draft.kind === 'custom_location' || draft.mode === 'coordinates') {
+    if (String(draft.lon).trim() === '' || String(draft.lat).trim() === '')
+      errors.push('请同时填写经纬度')
+    else if (!Number.isFinite(Number(draft.lon)) || !Number.isFinite(Number(draft.lat)) ||
+      Math.abs(Number(draft.lon)) > 180 || Math.abs(Number(draft.lat)) > 90)
+      errors.push('经纬度超出有效范围')
+    if (!['gcj02', 'wgs84'].includes(draft.coordinateSystem)) errors.push('请选择坐标系')
+  }
+  if (String(draft.price).trim() !== '' && moneyToMinor(draft.price) === null)
+    errors.push('每晚价格须为非负金额，最多两位小数')
+  return errors
+}
+export function lodgingValues(draft: LodgingDraft) {
+  const amount = String(draft.price).trim() === '' ? null : moneyToMinor(draft.price)
+  const coordinates = draft.kind === 'custom_location' || draft.mode === 'coordinates'
+  return {
+    kind: draft.kind,
+    place: {
+      label: draft.label.trim(), coordinate_system: coordinates ? draft.coordinateSystem : 'unknown',
+      ...(draft.mode === 'place' && !coordinates ? { place_id: draft.placeId } : {}),
+      ...(coordinates ? { lon: Number(draft.lon), lat: Number(draft.lat) } : {}),
+    },
+    quote: { amount_minor: amount, known: amount !== null, unit: 'room_night' },
+    provenance: { channel: 'card' },
+  }
+}
+export function hotelValues(hotel: HotelOption, snapshotId: string) {
+  return {
+    kind: 'hotel_candidate',
+    place: { label: hotel.name, coordinate_system: 'unknown', ...(hotel.location || {}) },
+    provider_snapshot_id: snapshotId,
+    quote: { amount_minor: null, known: false, unit: 'room_night' },
+    provenance: { channel: 'card' },
+  }
+}

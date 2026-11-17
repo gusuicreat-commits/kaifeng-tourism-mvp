@@ -66,6 +66,10 @@ export const FIELD_LABELS: Record<string, string> = {
   diet_unverified: '饮食属性待核验',
   group_coverage: '兴趣组覆盖',
   price: '价格',
+  overnights: '住宿',
+  party_breakdown_needed: '请填写人群构成（成人 / 儿童 / 老人…）',
+  budget_incomplete: '费用不完整，无法判断是否在预算内',
+  budget_exceeded: '已知费用超出预算',
 }
 export function fieldLabel(field: string) {
   return FIELD_LABELS[field] ?? field

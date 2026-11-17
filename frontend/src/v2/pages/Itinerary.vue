@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import Timeline from '../components/Timeline.vue'
+import PlanDays from '../components/PlanDays.vue'
+import ExpenseEntry from '../components/ExpenseEntry.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import ProgressActions from '../components/ProgressActions.vue'
 import { travel } from '../store'
+import { planDays } from '../tripDetails'
 const version = ref(''),
   ready = ref(false)
 const itinerary = computed(() => travel.state.itinerary)
+const days = computed(() => itinerary.value ? planDays(itinerary.value) : [])
+const activities = computed(() => days.value.flatMap((day) => day.activities))
 const current = computed(
   () => itinerary.value?.itinerary_version_id === travel.state.trip?.current_itinerary_version_id,
 )
@@ -74,17 +78,18 @@ void load().catch((error) => {
           结束旅行
         </button>
       </section>
-      <Timeline
-        :activities="itinerary.day"
-        :transfers="itinerary.transfers"
+      <PlanDays
+        :days="days"
+        :weather="itinerary.weather"
         :affected="itinerary.affected"
         ><template #default="{ activity }"
           ><ProgressActions
             :activity="activity"
             :enabled="!!current && itinerary!.lifecycle === 'in_progress'" /></template
-      ></Timeline>
+      ></PlanDays>
       <div class="v2-map-placeholder">地图将在后续版本接入</div>
-      <PlanDetails :plan="itinerary" :activities="itinerary.day" />
+      <PlanDetails :plan="itinerary" :activities="activities" :historical="!current" />
+      <ExpenseEntry v-if="current" />
     </template>
     <section v-else-if="ready" class="v2-panel journey-empty">
       <h2>还没有正式行程</h2>

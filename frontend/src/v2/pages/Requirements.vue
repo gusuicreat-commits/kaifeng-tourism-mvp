@@ -3,6 +3,9 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import FieldCard from '../components/FieldCard.vue'
 import EndpointInput from '../components/EndpointInput.vue'
+import LodgingCard from '../components/LodgingCard.vue'
+import ExpenseEntry from '../components/ExpenseEntry.vue'
+import BudgetSummary from '../components/BudgetSummary.vue'
 import { ApiError, errorMessage } from '../client'
 import {
   defaultFields,
@@ -14,6 +17,7 @@ import {
 } from '../requirements'
 import { travel } from '../store'
 import { fieldLabel, requirementLink } from '../utils'
+import { CATEGORY_LABELS, needsPartyBreakdown } from '../tripDetails'
 import type { CatalogItem, FieldState, FieldValue, Gap, Json } from '../types'
 const router = useRouter(),
   route = useRoute()
@@ -30,6 +34,12 @@ const taste = ref(''),
 const breakdownValues = reactive<Json>({ adult: 0, child: 0, senior: 0, student: 0 })
 const mealDrafts = reactive<Record<string, Json>>({})
 const days = computed(() => dateRange(fields.dates.value.start_date, fields.dates.value.end_date))
+const datesSaved = computed(() => fields.dates.state === 'value' && !dirty.has('dates') &&
+  travel.state.requirements?.fields.dates?.state === 'value' &&
+  travel.state.requirements.fields.dates.value.start_date === fields.dates.value.start_date &&
+  travel.state.requirements.fields.dates.value.end_date === fields.dates.value.end_date)
+const partyNeeded = computed(() => !travel.state.requirements?.fields.party?.value?.breakdown &&
+  needsPartyBreakdown(travel.state.candidate, travel.state.job, travel.state.itinerary))
 const outdatedWindows = computed(() =>
   Object.keys(fields.day_windows.value.overrides).filter((day) => !days.value.includes(day)),
 )
@@ -56,15 +66,7 @@ const names = computed(() =>
   ),
 )
 const mealNames: Record<string, string> = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' }
-const categoryNames: Record<string, string> = {
-  tickets: '门票',
-  food: '餐饮',
-  local_transport: '市内交通',
-  lodging: '住宿',
-  intercity_transport: '往返大交通',
-  shopping: '购物',
-  other: '其他',
-}
+const categoryNames = CATEGORY_LABELS
 function hydrate() {
   const defaults = defaultFields()
   for (const name of Object.keys(defaults)) {
@@ -119,7 +121,7 @@ function ensureMeals() {
     }
 }
 watch(
-  () => travel.state.requirements,
+  () => `${travel.state.trip?.trip_id}:${travel.state.requirements?.revision}`,
   async () => {
     if (!saving.value) hydrate()
     ensureMeals()
@@ -174,7 +176,10 @@ async function save() {
   reasons.value = []
   errors.value = {}
   const changes: Json[] = []
+  if (dirty.has('dates') && fields.dates.state === 'value' && !days.value.length)
+    errors.value.dates = ['请选择连续 1–3 天']
   for (const name of dirty) {
+    if (name === 'dates' && errors.value.dates) continue
     let field: FieldValue = JSON.parse(JSON.stringify(fields[name]))
     if (field.state === 'value') {
       if (name === 'party') field.value.breakdown = breakdown.value ? { ...breakdownValues } : null
@@ -259,7 +264,7 @@ void loadPlaces().catch((error) => {
   <div class="page v2-page">
     <div class="v2-heading">
       <div>
-        <small>把心意变成可执行的一天</small>
+        <small>安排这趟旅行的时间与落脚点</small>
         <h1>出行条件</h1>
       </div>
       <RouterLink class="text-link" to="/basket">查看兴趣快照</RouterLink>
@@ -295,6 +300,7 @@ void loadPlaces().catch((error) => {
           v-for="name in names"
           :key="name"
           :name="name"
+          :class="{ 'v2-needs-attention': name === 'party' && partyNeeded }"
           :field="fields[name]"
           :required="REQUIRED_FIELDS.has(name)"
           :strength="VARIABLE_STRENGTH.has(name)"
@@ -319,8 +325,8 @@ void loadPlaces().catch((error) => {
                   aria-label="结束日期"
               /></label>
             </div>
-            <p v-if="days.length > 1" class="v2-notice">多日规划即将上线，当前允许保存条件</p>
-            <small>连续 1–3 天；本版生成支持单日。</small></template
+            <p v-if="!days.length" class="v2-error">请选择连续 1–3 天</p>
+            <small v-else>连续 {{ days.length }} 天；多日行程需要填写每晚住宿。</small></template
           >
           <template v-else-if="name === 'day_windows'"
             ><div class="v2-form-grid">
@@ -378,7 +384,7 @@ void loadPlaces().catch((error) => {
             :places="places"
           />
           <template v-else-if="name === 'party'"
-            ><label
+            ><p v-if="partyNeeded" class="v2-error">请填写人群构成（成人 / 儿童 / 老人…）</p><label
               >人数<input
                 v-model.number="fields.party.value.size"
                 type="number"
@@ -658,6 +664,9 @@ void loadPlaces().catch((error) => {
         <p class="v2-muted">各项独立保存，被拒项目的原因显示在对应卡片下。</p>
       </section>
     </form>
+    <LodgingCard :days="days" :places="places" :dates-saved="datesSaved" :adult-count="fields.party.value.breakdown?.adult" />
+    <ExpenseEntry />
+    <BudgetSummary :candidate-id="travel.state.candidate?.is_current_input ? travel.state.candidate.candidate_id : undefined" />
     <section class="v2-panel">
       <h2>生成此行方案</h2>
       <p v-if="dirty.size" class="v2-notice">请先保存当前修改</p>

@@ -58,6 +58,7 @@ def itinerary_view(session, trip_id, owner, now, version_no=None):
     day = days[0]
     return {
         "itinerary_version_id": version.itinerary_version_id, "version_no": version.version_no,
+        "source_candidate_id": version.source_candidate_id,
         "lifecycle": trip.lifecycle, "progress_version": trip.progress_version, "created_at": version.created_at,
         "day": day["activities"], "date": day["date"], "transfers": day["transfers"],
         **{key: deepcopy(value) for key, value in version.content.items() if key not in ("day", "days")}, "days": days,
