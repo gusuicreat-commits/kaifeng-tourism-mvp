@@ -1,0 +1,68 @@
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from bianliang.content import models as m
+
+TABLES = {
+    "place": (m.Place, "place_id"), "program": (m.Program, "program_id"),
+    "session": (m.ShowSession, "session_id"), "food": (m.Food, "food_id"),
+    "vendor": (m.Vendor, "vendor_id"), "supply": (m.FoodSupply, "supply_id"),
+    "opening_rule": (m.OpeningRule, "rule_id"), "catalog": (m.CatalogItem, "item_id"),
+    "source": (m.Source, "source_id"), "evidence": (m.FactEvidence, "evidence_id"),
+}
+
+
+def json_value(value):
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return float(value)
+    return value
+
+
+def load_facts(session: Session) -> dict:
+    # No provider or solver runs in this read transaction.
+    return {
+        kind: {str(getattr(row, identity)): {column.key: json_value(getattr(row, column.key))
+                                          for column in model.__table__.columns}
+               for row in session.scalars(select(model))}
+        for kind, (model, identity) in TABLES.items()
+    }
+
+
+class Facts:
+    def __init__(self, rows: dict):
+        self.rows = rows
+        self.used: dict[str, dict] = {}
+
+    def get(self, kind, identity):
+        row = self.rows.get(kind, {}).get(str(identity))
+        if row is not None:
+            self.used.setdefault(kind, {})[str(identity)] = row
+        return row
+
+    def find(self, kind, **filters):
+        return [self.get(kind, identity) for identity, row in self.rows.get(kind, {}).items()
+                if all(row.get(field) == value for field, value in filters.items())]
+
+    def reference(self, kind, identity):
+        row = self.get(kind, identity)
+        if row is None:
+            return []
+        result = [{"object_type": kind, "object_id": str(identity), "revision": row.get("revision"),
+                   "planning_status": row.get("planning_status"), "validation_status": row.get("validation_status")}]
+        legacy_kinds = {"session": "show_session", "opening_rule": "open_rule"}
+        for evidence in self.find("evidence", object_id=str(identity)):
+            if evidence["object_type"] not in (kind, legacy_kinds.get(kind)):
+                continue
+            source = self.get("source", evidence["source_id"])
+            result.append({"source_id": evidence["source_id"], "revision": source["revision"] if source else None,
+                           "field": evidence["field"], "note": evidence["note"]})
+        return result
+
+
+def usable(row):
+    return row is not None and row.get("publish_status", "published") == "published" and not row.get("is_demo", False) and row.get("business_status") not in {"cancelled", "closed", "superseded"}

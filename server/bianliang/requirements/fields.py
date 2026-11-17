@@ -197,6 +197,24 @@ class CrowdPreferences(ValueModel):
     avoid_queues: Annotated[bool, Field(strict=True)]
 
 
+class VisitDuration(ValueModel):
+    minutes: Annotated[int, Field(strict=True, ge=10, le=600)]
+
+
+class VisitDurations(RootModel[dict[str, VisitDuration]]):
+    pass
+
+
+class EntryAuthorization(ValueModel):
+    place_id: str
+    date: CalendarDate
+    for_item_id: str
+
+
+class EntryAuthorizations(RootModel[list[EntryAuthorization]]):
+    pass
+
+
 @dataclass(frozen=True)
 class FieldSpec:
     value_model: type[BaseModel]
@@ -222,4 +240,6 @@ FIELD_REGISTRY: dict[str, FieldSpec] = {
     "meal_authorizations": FieldSpec(MealAuthorizations, key=True),
     "budget": FieldSpec(Budget, key=True, strength="variable"),
     "crowd_preferences": FieldSpec(CrowdPreferences, strength="soft"),
+    "visit_durations": FieldSpec(VisitDurations),
+    "entry_authorizations": FieldSpec(EntryAuthorizations),
 }

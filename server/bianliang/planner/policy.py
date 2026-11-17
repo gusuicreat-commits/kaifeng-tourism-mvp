@@ -1,0 +1,40 @@
+from dataclasses import dataclass
+
+from .contract import Interest
+
+POLICY_VERSION = "s5-v1"
+ENGINE_VERSION = "cpsat-s5-1"
+
+
+@dataclass(frozen=True)
+class PlanningPolicy:
+    policy_version: str = POLICY_VERSION
+    max_seconds: float = 5.0
+    workers: int = 1
+    entry_overhead_min: int = 20
+    in_park_transition_min: int = 15
+    # Rank rewards dwarf minute-level travel preferences; none of these relax hard constraints.
+    want_base: int = 10_000
+    rank_step: int = 100
+    rank_middle: int = 50
+    rank_cap: int = 100
+    focus_multiplier: int = 2
+    relaxed_station_penalty: int = 200
+    more_station_reward: int = 200
+    station_penalty: int = 1
+    system_station_penalty: int = 10
+    travel_minute_penalty: int = 1
+
+
+POLICY = PlanningPolicy()
+MEAL_SUGGESTIONS = {
+    "breakfast": {"window": {"start": "07:00", "end": "09:00"}, "stay_min": 30},
+    "lunch": {"window": {"start": "11:30", "end": "13:30"}, "stay_min": 45},
+    "dinner": {"window": {"start": "17:30", "end": "19:30"}, "stay_min": 45},
+}
+
+
+def interest_score(interest: Interest, focus: str) -> int:
+    rank = interest.rank if interest.rank is not None else POLICY.rank_middle
+    score = POLICY.want_base + (POLICY.rank_cap - min(rank, POLICY.rank_cap)) * POLICY.rank_step
+    return score * (POLICY.focus_multiplier if interest.group == focus else 1)

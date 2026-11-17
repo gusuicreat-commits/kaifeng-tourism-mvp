@@ -177,3 +177,34 @@ def imported_data(db_session, legacy_data):
     path, media, records = legacy_data
     report = import_legacy(path, media, apply=True, session=db_session)
     return report
+
+
+@pytest.fixture
+def planning_catalog(db_session):
+    from tests.planning_helpers import PlanningCatalog
+
+    return PlanningCatalog(db_session).seed()
+
+
+@pytest.fixture
+def planning_sessions(db_session, planning_catalog):
+    from sqlalchemy.orm import sessionmaker
+
+    return sessionmaker(bind=db_session.get_bind(), expire_on_commit=False, join_transaction_mode="create_savepoint")
+
+
+@pytest.fixture
+def planning_database(database_factory):
+    from sqlalchemy.orm import sessionmaker
+    from tests.planning_helpers import PlanningCatalog
+
+    with database_factory() as url:
+        run_command(["-m", "alembic", "upgrade", "head"], url)
+        engine = create_engine(url, connect_args={"options": "-c timezone=Asia/Shanghai"})
+        sessions = sessionmaker(engine, expire_on_commit=False)
+        try:
+            with sessions.begin() as session:
+                PlanningCatalog(session).seed()
+            yield sessions
+        finally:
+            engine.dispose()

@@ -1,0 +1,430 @@
+from copy import deepcopy
+from datetime import date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
+
+from bianliang.planner.contract import Activity, Day, Interest, Location, MealNeed, PlannerInput, Rest, Transfer
+from bianliang.planner.policy import MEAL_SUGGESTIONS, POLICY
+from bianliang.planning.facts import Facts, usable
+from bianliang.planning.transfers import Gap, TransferProvider
+
+SHANGHAI = ZoneInfo("Asia/Shanghai")
+SPICINESS = {"none": 0, "mild": 1, "hot": 2}
+
+
+def value(document, field, default=None):
+    condition = document.get(field, {})
+    return condition.get("value") if condition.get("state") == "value" else default
+
+
+def clock_minute(clock):
+    hour, minute = map(int, clock.split(":"))
+    return hour * 60 + minute
+
+
+def dated_minute(timestamp, day, *, closing=False):
+    if timestamp is None:
+        return None
+    instant = datetime.fromisoformat(timestamp).astimezone(SHANGHAI)
+    if closing and instant.date() == day + timedelta(days=1) and instant.time() == time(0):
+        return 1440
+    if instant.date() != day or instant.second or instant.microsecond:
+        return None
+    return instant.hour * 60 + instant.minute
+
+
+def diet_issues(document, vendor):
+    issues = []
+    spicy = value(document, "spiciness")
+    if spicy and document["spiciness"].get("strength") == "hard":
+        actual = vendor.get("spiciness")
+        if actual is None or SPICINESS[actual] > SPICINESS[spicy["max"]]:
+            issues.append("spiciness_unverified" if actual is None else "spiciness_exceeded")
+    if value(document, "dietary_exclusions") and document["dietary_exclusions"].get("strength") == "hard":
+        # Taste tags do not establish the absence of allergens or other hard exclusions.
+        issues.append("dietary_exclusions_unverified")
+    return issues
+
+
+class Preparation:
+    def __init__(self, snapshot_id, entries, document, groups, day, rows, provider):
+        self.snapshot_id, self.entries, self.document = snapshot_id, entries, deepcopy(document)
+        self.groups, self.day, self.facts, self.provider = groups, day, Facts(rows), provider
+        self.activities: list[Activity] = []
+        self.details, self.locations, self.outcomes = {}, {}, {}
+        self.gaps, self.assumptions, self.meal_needs, self.rests, self.transfers = [], [], [], [], []
+        self.interests = []
+        self.parks = {}
+        self.entries_by_item = {entry["item_id"]: entry for entry in entries}
+        self.backup_vendors = {
+            item["vendor_id"] for entry in entries if entry["priority"] == "backup"
+            if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"
+        }
+
+    def gap(self, field, reason, *, entry=None, kind="facts", object_type="trip", object_id=None, blocking=None, **detail):
+        required = (entry is None or entry["priority"] == "must") if blocking is None else blocking
+        gap = {"field": field, "reason": reason, "kind": kind, "object_type": object_type,
+               "object_id": object_id or (entry["item_id"] if entry else self.snapshot_id),
+               "date": self.day.isoformat(), "requirement": "blocking" if required else "advisory", **detail}
+        if entry:
+            gap["item_id"] = entry["item_id"]
+        self.gaps.append(gap)
+        if entry:
+            status = "user_info_missing" if kind == "user_info" else "facts_missing"
+            if field == "diet_unverified":
+                status = "diet_unverified"
+            self.outcomes[entry["item_id"]] = {"status": status, "reason": field}
+        return gap
+
+    def location(self, place_id, label=None):
+        row = self.facts.get("place", place_id)
+        loc = Location(loc_id=f"place:{place_id}", place_id=place_id, label=label or (row["name"] if row else place_id))
+        self.locations[loc.loc_id] = loc
+        return loc.loc_id
+
+    def opening_rules(self, place_id):
+        result = []
+        for rule in self.facts.find("opening_rule", place_id=place_id, business_date=self.day.isoformat()):
+            if not usable(rule):
+                continue
+            opens = dated_minute(rule["opens_at"], self.day)
+            closes = dated_minute(rule["closes_at"], self.day, closing=True)
+            last = dated_minute(rule["last_entry_at"], self.day)
+            if opens is None or closes is None or opens >= closes or (rule["last_entry_at"] is not None and last is None):
+                continue
+            result.append((rule, opens, closes, last))
+        return result
+
+    def duration(self, entry):
+        duration = value(self.document, "visit_durations", {}).get(entry["item_id"])
+        if duration is None:
+            self.gap("visit_durations", "not_confirmed", entry=entry, kind="user_info", suggestion=None)
+            return None
+        return duration["minutes"]
+
+    def add(self, activity, **detail):
+        self.activities.append(activity)
+        self.details[activity.activity_id] = detail
+
+    def entry_authorized(self, place_id, item_id):
+        return any(authorization["place_id"] == place_id and authorization["date"] == self.day.isoformat()
+                   and authorization["for_item_id"] == item_id
+                   for authorization in value(self.document, "entry_authorizations", []))
+
+    def place(self, entry, item):
+        place = self.facts.get("place", item["place_id"])
+        duration = self.duration(entry)
+        rules = self.opening_rules(item["place_id"])
+        if not rules:
+            self.gap("opening_rules", "dated_rule_missing", entry=entry, object_type="place", object_id=item["place_id"])
+        if not usable(place):
+            self.gap("location", "place_unavailable", entry=entry)
+        if duration is None or not rules or not usable(place):
+            return
+        kind = "park_visit" if place["place_type"] in ("scenic", "night_visit") else "visit"
+        for rule, opens, closes, last in rules:
+            identity = f"visit:{entry['item_id']}:{rule['rule_id']}"
+            activity = Activity(
+                activity_id=identity, kind=kind, item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
+                loc_id=self.location(place["place_id"]), earliest_start=opens, latest_end=closes, last_entry=last,
+                duration_min=duration, origin="basket",
+                evidence=self.facts.reference("place", place["place_id"]) + self.facts.reference("opening_rule", rule["rule_id"]),
+            )
+            self.add(activity, title=item["title"], place_id=place["place_id"], opening_rule_id=rule["rule_id"])
+            if kind == "park_visit":
+                self.parks.setdefault(place["place_id"], []).append(activity)
+
+    def ancestor_park(self, place_id):
+        visited = set()
+        while place_id and place_id not in visited:
+            visited.add(place_id)
+            place = self.facts.get("place", place_id)
+            if place is None:
+                return None
+            if place["place_type"] in ("scenic", "night_visit"):
+                return place
+            place_id = place["parent_place_id"]
+        return None
+
+    def entry_parks(self, entry, park, session, duration):
+        if not self.entry_authorized(park["place_id"], entry["item_id"]):
+            self.gap("entry_authorizations", "necessary_entry_not_authorized", entry=entry, kind="user_info",
+                     place_id=park["place_id"], for_item_id=entry["item_id"])
+            return []
+        rules = self.opening_rules(park["place_id"])
+        if not rules:
+            self.gap("opening_rules", "dated_rule_missing", entry=entry, object_type="place", object_id=park["place_id"])
+        result = []
+        for rule, opens, closes, last in rules:
+            activity = Activity(
+                activity_id=f"entry:{entry['item_id']}:{session['session_id']}:{rule['rule_id']}", kind="park_visit",
+                item_id=None, satisfies_items=[], loc_id=self.location(park["place_id"]), earliest_start=opens,
+                latest_end=closes, last_entry=last, duration_min=duration + POLICY.entry_overhead_min,
+                origin="system", entry_only=True,
+                evidence=self.facts.reference("place", park["place_id"]) + self.facts.reference("opening_rule", rule["rule_id"]),
+            )
+            self.add(activity, title=park["name"], place_id=park["place_id"], opening_rule_id=rule["rule_id"],
+                     for_item_id=entry["item_id"], entry_only=True)
+            result.append(activity)
+        return result
+
+    def program(self, entry, item):
+        program = self.facts.get("program", item["program_id"])
+        if not usable(program):
+            self.gap("sessions", "program_unavailable", entry=entry)
+            return
+        sessions = [row for row in self.facts.find("session", program_id=item["program_id"])
+                    if row["business_date"] == self.day.isoformat() and usable(row)]
+        if not sessions:
+            dates = sorted({row["business_date"] for row in self.facts.find("session", program_id=item["program_id"])})
+            self.gap("sessions", "no_sessions_on_date", entry=entry, nearest_known_dates=dates)
+            return
+        park = self.ancestor_park(program["place_id"])
+        park_entries = [candidate for candidate in self.entries if candidate["priority"] in ("must", "want")
+                        if (catalog := self.facts.get("catalog", candidate["item_id"])) and park
+                        and catalog["item_type"] == "place" and catalog["place_id"] == park["place_id"]]
+        available = 0
+        for session in sessions:
+            start = dated_minute(session["starts_at"], self.day)
+            end = dated_minute(session["ends_at"], self.day, closing=True)
+            if start is None or end is None or end <= start:
+                self.gap("session_end" if session["ends_at"] is None else "session_time", "session_unusable",
+                         entry=entry, object_type="session", object_id=session["session_id"], blocking=False)
+                continue
+            available += 1
+            parents = []
+            if park:
+                if park_entries:
+                    parents = self.parks.get(park["place_id"], [])
+                    if not parents:
+                        # A required program cannot bypass missing parameters of its requested full park visit.
+                        inherited = [gap for gap in self.gaps if gap.get("item_id") in {p["item_id"] for p in park_entries}]
+                        for gap in inherited:
+                            self.gap(gap["field"], "parent_visit_unavailable", entry=entry, kind=gap["kind"], suggestion=None)
+                        if not inherited:
+                            self.gap("opening_rules", "parent_visit_unavailable", entry=entry)
+                        continue
+                else:
+                    parents = self.entry_parks(entry, park, session, end - start)
+                    if not parents:
+                        continue
+            else:
+                if not session["stage_place_id"] or not usable(self.facts.get("place", session["stage_place_id"])):
+                    self.gap("location", "session_location_missing", entry=entry)
+                    continue
+            for parent in parents or [None]:
+                identity = f"session:{session['session_id']}:{parent.activity_id if parent else 'standalone'}"
+                self.add(Activity(
+                    activity_id=identity, kind="session", item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
+                    loc_id=self.location(session["stage_place_id"] or park["place_id"]),
+                    parent_activity_id=parent.activity_id if parent else None, fixed_start=start, fixed_end=end,
+                    earliest_start=start, latest_end=end, duration_min=end - start, origin="basket",
+                    evidence=self.facts.reference("program", program["program_id"]) + self.facts.reference("session", session["session_id"]),
+                ), title=item["title"], place_id=session["stage_place_id"] or park["place_id"], session_id=session["session_id"],
+                    program_id=program["program_id"], parent_place_id=park["place_id"] if park else None)
+        if available == 0:
+            self.gap("session_end", "all_sessions_unusable", entry=entry)
+
+    def vendor_options(self, entry, vendor_ids, *, food_id=None):
+        duration = self.duration(entry)
+        valid, diet_rejected, unauthorized = [], [], []
+        for vendor_id, supply in vendor_ids:
+            vendor = self.facts.get("vendor", vendor_id)
+            if not usable(vendor):
+                continue
+            rejected = diet_issues(self.document, vendor)
+            if rejected:
+                diet_rejected.extend(rejected)
+                continue
+            if vendor_id in self.backup_vendors and entry["item_id"] != f"vendor:{vendor_id}":
+                if not self.entry_authorized(vendor["place_id"], entry["item_id"]):
+                    unauthorized.append(vendor)
+                    continue
+            if not vendor["place_id"]:
+                continue
+            rules = self.opening_rules(vendor["place_id"])
+            if not rules:
+                self.gap("opening_rules", "vendor_dated_rule_missing", entry=entry, object_type="vendor", object_id=vendor_id, blocking=False)
+            for rule, opens, closes, last in rules:
+                valid.append((vendor, supply, rule, opens, closes, last))
+        if not valid:
+            if unauthorized:
+                for vendor in unauthorized:
+                    self.gap("entry_authorizations", "backup_vendor_requires_choice", kind="user_info", entry=entry,
+                             place_id=vendor["place_id"], vendor_id=vendor["vendor_id"], for_item_id=entry["item_id"])
+            else:
+                self.gap("diet_unverified" if diet_rejected else "opening_rules",
+                         "no_verified_diet_option" if diet_rejected else "no_usable_vendor", entry=entry,
+                         rejected_conditions=sorted(set(diet_rejected)))
+        if duration is None:
+            return
+        catalog = self.facts.get("catalog", entry["item_id"])
+        for vendor, supply, rule, opens, closes, last in valid:
+            evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.reference("opening_rule", rule["rule_id"])
+            if supply:
+                evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
+            activity = Activity(
+                activity_id=f"eat:{entry['item_id']}:{vendor['vendor_id']}:{rule['rule_id']}",
+                kind="food" if food_id else "visit", item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
+                loc_id=self.location(vendor["place_id"]), earliest_start=opens, latest_end=closes, last_entry=last,
+                duration_min=duration, origin="basket", evidence=evidence,
+            )
+            self.add(activity, title=catalog["title"], place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
+                     opening_rule_id=rule["rule_id"], supply_id=supply["supply_id"] if supply else None,
+                     food_id=food_id, selected_vendor={"vendor_id": vendor["vendor_id"], "place_id": vendor["place_id"],
+                                                    "title": self.locations[activity.loc_id].label})
+
+    def eat(self, entry, item):
+        if item["item_type"] == "vendor":
+            self.vendor_options(entry, [(item["vendor_id"], None)])
+            return
+        supplies = [row for row in self.facts.find("supply", food_id=item["food_id"]) if usable(row)]
+        if not supplies:
+            self.gap("supply", "supply_missing", entry=entry)
+            self.duration(entry)
+            return
+        self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"])
+
+    def meals(self):
+        authorization = value(self.document, "meal_authorizations", {})
+        for meal in authorization.get("meals", []):
+            if meal["date"] != self.day.isoformat():
+                continue
+            if meal["window"] is None or meal["stay_min"] is None:
+                self.gap("meal_authorizations", "meal_parameters_missing", kind="user_info", meal=meal["meal"],
+                         suggestion=MEAL_SUGGESTIONS[meal["meal"]])
+                continue
+            need_id = f"meal:{self.day.isoformat()}:{meal['meal']}"
+            if any(need.need_id == need_id for need in self.meal_needs):
+                continue
+            need = MealNeed(need_id=need_id, date=self.day, meal=meal["meal"], stay_min=meal["stay_min"],
+                            window_start=clock_minute(meal["window"]["start"]), window_end=clock_minute(meal["window"]["end"]))
+            self.meal_needs.append(need)
+            for activity in self.activities:
+                detail = self.details[activity.activity_id]
+                vendor = self.facts.get("vendor", detail.get("vendor_id"))
+                substitutes = any(sub["date"] == meal["date"] and sub["meal"] == meal["meal"] and sub["item_id"] == activity.item_id
+                                  for sub in authorization.get("snack_substitutions", []))
+                if vendor and meal["meal"] in vendor["meal_periods"] and (activity.kind != "food" or substitutes):
+                    activity.satisfies_meals.append(need_id)
+            for vendor_id, vendor in self.facts.rows.get("vendor", {}).items():
+                if not usable(vendor) or vendor_id in self.backup_vendors or meal["meal"] not in vendor["meal_periods"]:
+                    continue
+                self.facts.get("vendor", vendor_id)
+                if diet_issues(self.document, vendor) or not vendor["place_id"]:
+                    continue
+                for rule, opens, closes, last in self.opening_rules(vendor["place_id"]):
+                    self.add(Activity(
+                        activity_id=f"system:{need_id}:{vendor_id}:{rule['rule_id']}", kind="meal", item_id=None,
+                        satisfies_items=[], satisfies_meals=[need_id], loc_id=self.location(vendor["place_id"]),
+                        earliest_start=opens, latest_end=closes, last_entry=last, duration_min=need.stay_min, origin="system",
+                        evidence=self.facts.reference("vendor", vendor_id) + self.facts.reference("opening_rule", rule["rule_id"]),
+                    ), title=self.locations[f"place:{vendor['place_id']}"].label, place_id=vendor["place_id"], vendor_id=vendor_id,
+                        opening_rule_id=rule["rule_id"], selected_vendor={"vendor_id": vendor_id, "place_id": vendor["place_id"],
+                                                                    "title": self.locations[f"place:{vendor['place_id']}"].label})
+            if not any(need_id in a.satisfies_meals for a in self.activities):
+                self.gap("meal_vendor", "no_usable_meal_vendor", meal=meal["meal"])
+
+    def endpoint(self, name):
+        point = value(self.document, name, {})
+        if not point.get("place_id") and (point.get("lat") is None or point.get("lon") is None):
+            self.gap(name, "location_unresolved", kind="user_info")
+            return None
+        if point.get("place_id"):
+            return self.locations[self.location(point["place_id"], point["label"])]
+        identity = f"coordinates:{point['coordinate_system']}:{point['lat']}:{point['lon']}"
+        loc = Location(loc_id=identity, place_id=None, label=point["label"])
+        self.locations[identity] = loc
+        return loc
+
+    def transfer_estimates(self, start, end):
+        route_locations = {a.loc_id for a in self.activities if a.parent_activity_id is None}
+        origins = route_locations | ({start.loc_id} if start else set())
+        destinations = route_locations | ({end.loc_id} if end else set())
+        modes = value(self.document, "transport_modes", [])
+        for origin in sorted(origins):
+            for destination in sorted(destinations):
+                if origin == destination:
+                    continue
+                estimate = self.provider.estimate(self.locations[origin], self.locations[destination], modes, self.day)
+                if isinstance(estimate, Gap):
+                    self.gap("transfer", estimate.reason, object_type="location_pair", object_id=f"{origin}->{destination}",
+                             from_loc=origin, to_loc=destination)
+                else:
+                    self.transfers.append(Transfer(from_loc=origin, to_loc=destination, minutes=estimate.minutes,
+                                                   mode=estimate.mode, source_ref=estimate.source_ref))
+
+    def build(self):
+        for entry in self.entries:
+            item = self.facts.get("catalog", entry["item_id"])
+            item_type = item["item_type"] if item else entry["item_id"].split(":")[0]
+            self.interests.append(Interest(item_id=entry["item_id"], item_type=item_type, group=entry["interest_group"],
+                                           priority=entry["priority"], rank=entry.get("rank")))
+            if entry["priority"] == "backup":
+                self.outcomes[entry["item_id"]] = {"status": "backup_not_used", "reason": "backup_not_used"}
+            elif item is None or item["publish_status"] != "published":
+                self.gap("catalog", "item_unavailable", entry=entry)
+            elif item_type == "place":
+                self.place(entry, item)
+        for entry in self.entries:
+            if entry["priority"] == "backup":
+                continue
+            item = self.facts.get("catalog", entry["item_id"])
+            if item is None or item["publish_status"] != "published":
+                continue
+            if item["item_type"] == "program":
+                self.program(entry, item)
+            elif item["item_type"] in ("food", "vendor"):
+                self.eat(entry, item)
+        self.meals()
+        usable_items = {item for activity in self.activities for item in activity.satisfies_items}
+        for item in usable_items:
+            self.outcomes.pop(item, None)
+        for gap in self.gaps:
+            if gap.get("item_id") in usable_items:
+                gap["requirement"] = "advisory"
+        rest = value(self.document, "rest", {})
+        if rest.get("needed") and not rest["windows"]:
+            self.gap("rest", "rest_window_missing", kind="user_info")
+        if rest.get("needed"):
+            self.rests = [Rest(rest_id=f"rest:{index}", window_start=clock_minute(window["start"]),
+                               window_end=clock_minute(window["end"]), duration_min=window["duration_min"])
+                          for index, window in enumerate(rest["windows"])]
+            self.assumptions.append({"code": "rest_time_only", "detail": "休息只预留时间，不代表有座椅等设施。"})
+        start, end = self.endpoint("start_point"), self.endpoint("end_point")
+        self.transfer_estimates(start, end)
+        if any(a.parent_activity_id for a in self.activities):
+            self.assumptions.append({"code": "in_park_transition_estimate", "minutes": POLICY.in_park_transition_min,
+                                     "detail": "园内场次间隔为估计缓冲，无路网依据"})
+            self.assumptions.append({"code": "entry_overhead_estimate", "minutes": POLICY.entry_overhead_min,
+                                     "detail": "进出园时间采用策略缓冲，不是现场实测。"})
+        for field in ("spiciness", "dietary_exclusions"):
+            if value(self.document, field) and self.document[field].get("strength") == "soft":
+                self.assumptions.append({"code": "soft_diet_note", "field": field, "detail": "饮食软偏好未作为硬筛选条件。"})
+        blocking = [gap for gap in self.gaps if gap["requirement"] == "blocking"]
+        status = "need_user_info" if any(gap["kind"] == "user_info" for gap in blocking) else "need_facts" if blocking else None
+        problem = None
+        if status is None:
+            windows = value(self.document, "day_windows")
+            window = windows.get("overrides", {}).get(self.day.isoformat(), windows["default"])
+            problem = PlannerInput(
+                input_snapshot_id=self.snapshot_id, policy_version=POLICY.policy_version,
+                budget={"max_seconds": POLICY.max_seconds, "workers": POLICY.workers},
+                day=Day(date=self.day, window_start=clock_minute(window["start"]), window_end=clock_minute(window["end"]),
+                        start=start, end=end), interests=self.interests, activities=self.activities, transfers=self.transfers,
+                meal_needs=self.meal_needs, rests=self.rests, participating_groups=self.groups,
+                pace=value(self.document, "pace", "balanced"), play_eat_focus=value(self.document, "play_eat_focus", "balanced"),
+            )
+        return {
+            "snapshot_version": "s5-1", "date": self.day.isoformat(), "entries": self.entries,
+            "document": self.document, "participating_groups": self.groups, "facts": self.facts.used,
+            "activities": [a.model_dump(mode="json") for a in self.activities], "activity_details": self.details,
+            "locations": {identity: loc.model_dump() for identity, loc in self.locations.items()},
+            "transfers": [t.model_dump() for t in self.transfers], "gaps": self.gaps,
+            "needs": [gap for gap in self.gaps if gap["kind"] == "user_info"], "outcomes": self.outcomes,
+            "assumptions": self.assumptions, "business_result": status,
+            "planner_input": problem.model_dump(mode="json") if problem else None,
+        }
+
+
+def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict, provider: TransferProvider) -> dict:
+    return Preparation(snapshot_id, entries, document, groups, day, facts, provider).build()
