@@ -329,6 +329,23 @@
   grid-template-columns: 66px minmax(0, 1fr);
   gap: 15px;
 }
+.v2-timeline-transfer {
+  margin: -10px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+.v2-timeline-transfer > span {
+  grid-column: 2;
+  border-left: 1px solid var(--line);
+  padding: 2px 0 2px 14px;
+  overflow-wrap: anywhere;
+}
+.v2-transfer-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
 .v2-timeline-time {
   padding-top: 22px;
   display: flex;

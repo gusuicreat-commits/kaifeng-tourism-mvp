@@ -88,6 +88,21 @@ export interface Activity extends Json {
   selected_vendor: Json | null
   progress?: { state: string; at: string | null; last_event_id: string | null }
 }
+export interface Transfer {
+  from_activity_id?: string | null
+  to_activity_id?: string | null
+  estimate?: {
+    mode?: string | null
+    minutes?: number | null
+    from_loc?: string | null
+    to_loc?: string | null
+    source_ref?: {
+      note?: string | null
+      modes?: Record<string, { distance_m?: number | null }> | null
+      departure_basis?: string | null
+    } | null
+  } | null
+}
 export interface Candidate extends Json {
   candidate_id: string
   job_id: string
@@ -95,7 +110,7 @@ export interface Candidate extends Json {
   status: string
   is_current_input: boolean
   confirmable: boolean
-  day: { date: string; activities: Activity[] }
+  day: { date: string; activities: Activity[]; transfers?: Transfer[] | null }
   review: { confirmable: boolean; issues: Json[] }
   assumptions: Json[]
   interest_outcomes: Json[]
@@ -108,6 +123,7 @@ export interface Itinerary extends Json {
   progress_version: number
   date: string
   day: Activity[]
+  transfers?: Transfer[] | null
   affected: { activity_id: string; reason: string }[]
   versions: { version_no: number }[]
 }
