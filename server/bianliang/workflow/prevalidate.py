@@ -1,0 +1,27 @@
+from bianliang.workflow.apply import check_changes, group_layout, original_indexes
+from bianliang.workflow.grounding import grounded_items
+from bianliang.workflow.proposals import premise_status
+from bianliang.workspace.models import Trip
+
+
+def prevalidate_result(session, trip, text, channel, outcome, context):
+    issues = list(outcome.rejected)
+    preview_trip = trip if trip is not None else Trip(requirement_revision=0, expense_revision=0)
+    identities = grounded_items(context, outcome.tool_calls)
+    with session.no_autoflush:
+        grouped, groups, originals = group_layout(outcome, issues)
+        checked = []
+        check_changes(session, preview_trip, text, channel, outcome, grouped, groups, originals, checked, identities)
+        for row in checked:
+            if row["reason"] == "quote_not_in_message":
+                continue
+            row["index"] = originals[row["kind"]][row["index"]]
+            issues.append(row)
+        for index, group in zip(original_indexes(outcome, "groups"), outcome.result.groups):
+            _, evidence = premise_status(session, group.premise.model_dump())
+            if evidence.get("reason") in ("invalid_window", "invalid_date", "program_unavailable"):
+                issues.append({"kind": "groups", "index": index, "reason": "invalid_premise"})
+            elif group.premise.item_id not in identities:
+                issues.append({"kind": "groups", "index": index, "reason": "item_not_grounded"})
+    allowed = ("kind", "index", "reason", "errors", "s3_reason")
+    return [{key: row[key] for key in allowed if key in row} for row in issues]

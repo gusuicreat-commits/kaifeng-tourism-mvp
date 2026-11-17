@@ -11,7 +11,7 @@ from bianliang.jobs.models import JobEvent, PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.state import ACTIVE, transition
 from bianliang.requirements.service import current_document, missing_fields
 from bianliang.workspace.models import InterestSnapshot, Trip
-from bianliang.workspace.service import get_trip
+from bianliang.workspace.service import get_trip, needs_interest_confirmation
 
 
 def is_current_input(snapshot: PlanningInputSnapshot, trip: Trip) -> bool:
@@ -65,7 +65,7 @@ def invalidate_stale_jobs(session: Session, trip_id: UUID, reason: str) -> None:
 def _check_inputs(session: Session, trip: Trip, document: dict) -> None:
     reasons = []
     snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
-    if snapshot is None or snapshot.basket_revision != trip.basket_revision:
+    if needs_interest_confirmation(trip, snapshot) or not snapshot.participating_groups:
         reasons.append({"code": "interests_not_confirmed"})
     missing = missing_fields(document)
     if missing:

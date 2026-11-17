@@ -4,7 +4,7 @@ from bianliang.planner.contract import PlannerInput, ScheduledActivity
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import dated_minute
-from bianliang.planning.prepare import diet_issues, value
+from bianliang.planning.prepare import diet_issues, in_session_window, session_preference, value
 
 
 class Review:
@@ -83,6 +83,9 @@ class Review:
         end = dated_minute(session["ends_at"], self.day, closing=True)
         if row.start != start or row.end != end or row.start != activity.fixed_start or row.end != activity.fixed_end:
             self.issue("session_time", row)
+        preference = session_preference(self.document, activity.item_id, self.day)
+        if preference and self.document["session_preferences"].get("strength") == "hard" and not in_session_window(preference, start):
+            self.issue("session_preferences", row, activity.item_id)
         park_id = self.ancestor_park(program["place_id"]) if program else None
         parent = self.rows.get(activity.parent_activity_id)
         if park_id:

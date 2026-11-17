@@ -51,6 +51,11 @@ def needs_recheck(document: dict[str, Any]) -> list[schemas.Recheck]:
         days = value["overrides"] if name == "day_windows" else [entry["date"] for entry in value["meals"] + value["snack_substitutions"]]
         if outside_dates(days, dates) or (name == "meal_authorizations" and dates is None):
             result.append(schemas.Recheck(field=name))
+    preferences = document["session_preferences"]
+    if dates and preferences["state"] == "value":
+        days = [entry["date"] for entry in preferences["value"].values() if entry["date"] is not None]
+        if outside_dates(days, dates):
+            result.append(schemas.Recheck(field="session_preferences"))
     return result
 
 
@@ -89,7 +94,7 @@ def get_revision(session: Session, trip: Trip, revision_no: int) -> RequirementR
     return revision
 
 
-def _parse_change(raw: Any, question: Question | None) -> schemas.FieldChange:
+def _parse_change(raw: Any, question: Question | None, proposal_id: UUID | None = None) -> schemas.FieldChange:
     if not isinstance(raw, dict):
         raise InvalidChange("invalid_change")
     field = raw.get("field")
@@ -107,9 +112,11 @@ def _parse_change(raw: Any, question: Question | None) -> schemas.FieldChange:
         location = error.errors()[0]["loc"][0]
         reasons = {"state": "invalid_state", "strength": "invalid_strength", "provenance": "invalid_provenance"}
         raise InvalidChange(reasons.get(location, "invalid_change")) from error
-    if question is None and change.provenance.channel == "card":
+    if question is None and proposal_id is None and change.provenance.channel == "card":
         raise InvalidChange("card_channel_reserved")
     if question is None and change.provenance.question_id is not None:
+        raise InvalidChange("invalid_provenance")
+    if change.provenance.proposal_id != proposal_id:
         raise InvalidChange("invalid_provenance")
     return change
 
@@ -134,6 +141,13 @@ def _validate_dependencies(session: Session, name: str, value: Any, document: di
             item = session.get(CatalogItem, substitution["item_id"])
             if item is None or item.item_type not in ("food", "vendor"):
                 raise InvalidChange("invalid_snack_item")
+    if name == "session_preferences":
+        for item_id, preference in value.items():
+            item = session.get(CatalogItem, item_id)
+            if item is None or item.item_type != "program":
+                raise InvalidChange("invalid_program_item")
+            if dates and preference["date"] is not None and outside_dates([preference["date"]], dates):
+                raise InvalidChange("outside_dates")
 
 
 def _field_value(session: Session, trip: Trip, change: schemas.FieldChange, document: dict[str, Any]) -> dict[str, Any]:
@@ -178,6 +192,11 @@ def _last_changes(changes: list[Any]) -> list[tuple[int, Any]]:
             if not isinstance(raw, dict) or not isinstance(raw.get("field"), str) or last[raw["field"]] == index]
 
 
+def preview_change(session: Session, trip: Trip, raw: Any, document: dict[str, Any]):
+    change = _parse_change(raw, None)
+    return change, _field_value(session, trip, change, document)
+
+
 def _supersede_questions(session: Session, trip: Trip, document: dict[str, Any], answering: Question | None) -> None:
     for question in list_questions(session, trip.trip_id):
         if answering is not None and question.question_id == answering.question_id:
@@ -189,6 +208,8 @@ def _supersede_questions(session: Session, trip: Trip, document: dict[str, Any],
 
 def apply_changes(
     session: Session, trip: Trip, expected_revision: int, changes: list[Any], *, question: Question | None = None,
+    proposal_id: UUID | None = None,
+    proposal_ids: frozenset[UUID] = frozenset(),
 ) -> schemas.PatchResult:
     if expected_revision != trip.requirement_revision:
         raise WorkspaceError(409, "revision_conflict", current_revision=trip.requirement_revision)
@@ -197,7 +218,11 @@ def apply_changes(
     ordered = sorted(_last_changes(changes), key=lambda entry: not (isinstance(entry[1], dict) and entry[1].get("field") == "dates"))
     for index, raw in ordered:
         try:
-            change = _parse_change(raw, question)
+            approved_id = proposal_id
+            raw_id = raw.get("provenance", {}).get("proposal_id") if isinstance(raw, dict) and isinstance(raw.get("provenance"), dict) else None
+            if isinstance(raw_id, str) and any(str(identity) == raw_id for identity in proposal_ids):
+                approved_id = UUID(raw_id)
+            change = _parse_change(raw, question, approved_id)
             adopted = _field_value(session, trip, change, document)
             previous = document[change.field]
             if all(previous[key] == adopted[key] for key in ("state", "value", "strength")):
@@ -238,14 +263,14 @@ def patch_requirements(session: Session, trip_id: UUID, owner_ref: str, body: sc
     return apply_changes(session, trip, body.expected_revision, body.changes)
 
 
-def ask_question(session: Session, trip_id: UUID, fields: list[str], card: dict[str, Any]) -> Question | schemas.AlreadyAnswered:
+def ask_question(session: Session, trip_id: UUID, fields: list[str], card: dict[str, Any], *, reask=False) -> Question | schemas.AlreadyAnswered:
     trip = session.scalar(select(Trip).where(Trip.trip_id == trip_id).with_for_update().execution_options(populate_existing=True))
     if trip is None:
         raise WorkspaceError(404, "trip_not_found")
     if not fields or any(name not in FIELD_REGISTRY for name in fields):
         raise RequirementError(422, "unknown_field")
     document = current_document(session, trip)
-    unanswered = [name for name in dict.fromkeys(fields) if document[name]["state"] == "unset"]
+    unanswered = [name for name in dict.fromkeys(fields) if reask or document[name]["state"] == "unset"]
     if not unanswered:
         return schemas.AlreadyAnswered(fields=list(dict.fromkeys(fields)))
     for question in list_questions(session, trip_id):

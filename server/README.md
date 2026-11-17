@@ -1,4 +1,4 @@
-# 新后端（S1–S6、S8、S11）
+# 新后端（S1–S8、S11）
 
 使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
 
@@ -112,7 +112,11 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 条件新增非关键字段 `visit_durations`（按 item_id 保存用户确认的 10–600 分钟）及 `entry_authorizations`（place_id、date、for_item_id 三者匹配）。缺少确认时长、必要进入授权或补餐参数时不采用猜测值。资料缺口与用户信息缺口均经 S2 保存；阻塞用户信息优先返回 `need_user_info`，同时附资料缺口，不制造草案。want 的缺口不阻止其他目标排程，候补不自动使用。
 
-独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s5-1`、策略 `s5-v2`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
+独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s5-1`、策略 `s5-v3`；默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
+
+非关键条件 `session_preferences` 按节目 item_id 保存 `{date:"YYYY-MM-DD"|null,window:{start:"HH:MM",end:"HH:MM"}}`，支持 hard/soft；目标须为已存在的节目，日期已确定时须落在旅行日期内，未确定时可先保存。hard 仅生成开始时间落在窗口内（含 start、不含 end）的场次选项；无选项沿用缺资料/冲突分支。soft 保留窗口外选项并加 `session_window_miss` 罚分，权重 `POLICY.session_window_miss_penalty=500`，独立复核另查硬窗口。有前提的同节目换场使用 `session_exists` 组与一条条件变更提议；前提满足且用户接受后才写条件修订，不改节目兴趣。
+
+时间窗 end 支持 `24:00`，表示当天结束，规划转换为 1440 分钟；start 仍只接受 `00:00`–`23:59`。此规则也适用于关联前提的 window_end。
 
 未配置高德密钥时默认 `UnavailableTransferProvider`，缺少估时会返回 `need_facts`；配置后使用下述 S8 高德适配器。`FixtureTransferProvider` 只供合成测试。S5 的活动费用仍保留 unknown；交通快照包含各方式费用依据，但不据此推断整套行程符合硬预算。票务、多日和住宿排程尚未完成。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
 
@@ -191,7 +195,7 @@ cd server
 
 每条记录可加 `operation:create|update|withdraw`（默认 create）与 `base_revision`；也可用 `{operation, object_id, base_revision, payload:{...}}`。update/withdraw 必须提供对象当前 base_revision，否则不能发布；发生冲突返回 `409 revision_conflict` 与 objects，整批回滚。withdraw 的 payload 通常为 `{}`，地点合并可含 `superseded_by`；它只停用，不删除。ticket_coverage 的 object_id 是三项主键的紧凑 JSON 数组字符串，例如 `["ticket","program","show"]`；普通记录可自动由主键计算。fact_evidence 的 object_id 是 evidence_id 的十进制字符串。
 
-迁移 `0010_maintenance` 暂接 `0008_itinerary`，合并 S7 时须接到 0009。它新增草稿表，补齐目录项、票务覆盖及证据行的 revision/publish_status，并让 `content_revisions` 以 `origin=maintenance` 保存 before_snapshot、发布后 snapshot 及 change_set_id。停用目标会停用对应目录项；旧候选/正式版本的冻结依据保留，历史修订可通过内容服务读取，旧候选确认会因 revision 变化返回 facts_changed。
+迁移链为 `0008_itinerary` → `0010_maintenance` → `0009_assistant`。`0010_maintenance` 新增草稿表，补齐目录项、票务覆盖及证据行的 revision/publish_status，并让 `content_revisions` 以 `origin=maintenance` 保存 before_snapshot、发布后 snapshot 及 change_set_id。停用目标会停用对应目录项；旧候选/正式版本的冻结依据保留，历史修订可通过内容服务读取，旧候选确认会因 revision 变化返回 facts_changed。
 
 发布提交后的重检只检查对象、日期与字段相关的 open 缺口，不调用外部服务或创建规划任务。日期场次、营业时段、供应关系的判断与 S5 共用，必须有可用来源；允许发布缺结束时间的场次，但这类记录仍不能补齐排程缺口。未满足时在 resolution 记录 checked、原因及发布对象版本，满足时记 resolved。价格缺口仍要求非空金额、币种、计价单位和有效来源；完整票务、预算算法仍属 S9。
 
@@ -214,3 +218,45 @@ v2 验收会创建独立临时 PostgreSQL 库、执行全部迁移并导入已�
 ```sh
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:e2e:v2
 ```
+## 小汴梁与业务 Workflow（S7）
+
+迁移 `0009_assistant` 保存会话、消息、运行状态、只追加的 Agent 轮次及兴趣/条件提议；问题通过 UUID 外键关联会话。`assistant/agent.py` 仅依赖结构化契约、模型客户端和有界只读循环，写入由 `workflow/` 核对后调用 S2–S6 服务。每条消息和返回前都重读业务状态，插问期间任务完成会直接返回最新候选或缺口。
+
+以下接口沿用 `X-BL-Owner`，前缀均为 `/api/v2`：
+
+| 方法与路径 | 请求与结果 |
+| --- | --- |
+| `POST /assistant/messages` | `{conversation_id?,trip_id?,event_id,text,channel:"text"\|"voice",page_context?:{route,item_id?,date?}}`；返回回答、实际效果、拒绝原因、当前问题/提议、任务/候选、正式指针、续接状态与确认按钮。相同会话的 `event_id` 重放原结果；尚无会话 ID 的初始事件按 owner/event 去重。已有会话不能改绑另一旅行。 |
+| `GET /assistant/conversations/{id}` | 消息列表及按最新业务状态读取的 run。 |
+| `POST /trips/{trip_id}/proposals/{proposal_id}/confirm` | `{idempotency_key,expected_basket_revision,expected_interest_snapshot_id,expected_requirement_revision}`；版本不符为 `409 proposal_stale`，组前提不成立/未明为 `409 premise_not_satisfied`。接受兴趣只生成上一快照加已接受差异的新快照；其他素材修改仍待确认。 |
+| `POST /speech/transcriptions` | multipart `file`；16 kHz、单声道、16 位 PCM WAV，最长 60 秒、最大 2 MiB；只返回 `{text}`，不调用 Workflow、不写业务表。未配置为 `503 speech_not_configured`。 |
+
+兴趣快照新增 `is_partial`：提议只确认部分变化时保留待确认标志；完整兴趣确认仍采用当前素材篮。部分快照不占同素材版本的完整确认唯一索引，避免之后无法完整确认。提议回执持久保存，重放不产生第二个快照、条件修订或规划任务。取消/放宽不会由模型文字或“可以”自动执行，正式行程始终经 S6 候选确认接口。
+
+消息返回 `outcome_lines:[{kind:"saved"|"proposal"|"question"|"not_applied"|"confirmation_required",text}]`，Workflow 用全部注册字段及提议类型的中文模板列出已保存条件、待接受提议、问题和未采用原因。`answer.basis` 默认 tools，此时 evidence 须非空且全部为有效工具索引；none 仅供不含事实的追问、寒暄和引导，可无 evidence。`answer.text` 仅在用户意图含 question、只有 smalltalk 或存在 clarifications 时展示，纯修改、兴趣和规划请求隐藏模型文本；`display_text` 按“允许展示的回答 + 空行 + 结果行”组合，会话历史保存该展示文本。存在可确认候选或正式版本，或本轮含 feedback 且 applied 为空时，追加“这条消息没有确认任何内容。确认方案请点「确认这个方案」；接受提议请点对应按钮。”，确认操作信息仍在 `confirmation_buttons`。提示词将同意、认可和就这样归为 feedback，禁止模型文字陈述已确认、已保存、已提交或已预订。模型原始输出仍保留在诊断中。
+
+模型配置仅从进程环境读取 `TOURISM_LLM_BASE_URL`（OpenAI 兼容 API 根路径，如以 `/v1` 结尾）、`TOURISM_LLM_API_KEY`、`TOURISM_LLM_MODEL`，Workflow 单次调用超时为剩余预算与 20 秒的较小值；超时后剩余至少 15 秒时同一请求重试一次，`model_calls[].retry` 标识重试，并记录 `timeout_seconds`。`TOURISM_LLM_THINKING` 默认 `off`：Qwen 系列发送 `enable_thinking:false`，`kimi-k2.6` 发送 `thinking:{type:"disabled"}`；设置 `on` 时省略这些字段。最终输出允许 JSON 围栏或前后说明文字，仅提取首个完整对象，不修补业务语义；一次修复请求禁用工具并发送 `response_format:{type:"json_object"}`，其他请求不发送此字段。`requirement_schema` 从 S3 字段注册模型生成逐行形状和经过校验的示例。
+
+最终结果在本轮零工具调用、含 question 意图且 answer.basis=none 时，执行层最多提醒一次先查询（`nudge:"query_first"`）；非事实问题可原样再次输出。Workflow 在循环结束前调用不写库的预校验，发现 malformed_item、无效/未发布目标、组引用、S3 字段值或前提问题时，将仅含类别、序号、原因与 loc/S3 reason 的清单反馈一次（`repair:"prevalidate"`），修正时仍可查询；再次不合格的条目按原规则拒绝。提醒、格式修复和预校验修正各占一次调用额度，并共享原有耗时预算；`agent_turns.usage.corrections` 保存触发记录，dump 中的 model_calls 保存对应调用标记。
+
+`interest_changes.item_id`、`groups.premise.item_id`、`session_preferences` 的 key 必须有本轮依据：工具返回的数据，或上下文中的兴趣快照、有效素材篮、页面对象、待答问题及候选/正式版本活动；聊天原文和工具参数不作为 ID 依据。缺少依据记为 `item_not_grounded`，在上述修正轮提示先用 `catalog_search` 查询真实 ID；修正后仍无依据的修改或关联组不生成提议、不保存。
+
+预算变更新增可选 `part_quotes:{per?,period?,mode?,amount?}`；当前消息中有对应原话依据时采用本轮口径，否则沿用已保存 budget 的对应值，当前也没有时才追问。mode 的原话可为“总共 / 一共 / 总预算 / 还剩”等片段，Workflow 只核对片段在原话中，不按关键词推断含义；金额仍由 quote 提供依据。缺任一口径时整条预算不保存，经 S3 ask_question 创建预算卡片，`card.prefill` 保留有依据的金额与口径，`card.missing_parts` 只列待补口径。只修改金额且放宽已保存的硬上限时生成 `relax_requirement` 提议。完整卡片答案仍走 S3 校验。categories 默认四类，strength 沿用既有规则。只有明确生成/排路线的请求才设置 planning_request，推荐目标并提议加入不触发规划。
+
+`sessions_on_date` 同时接受 program 与 place；可选 `window_start/window_end` 为 HH:MM，按本地开始时间含 start、不含 end 筛选，end 支持 24:00，支持单边窗口。上午为 00:00–12:00，下午为 12:00–18:00，晚上为 18:00–24:00。place 查询包含园内地点，按节目紧凑返回 `{item_id,title,starts:["HH:MM",...],ends_known}`，`ends_known` 表示该组返回场次的结束时间全部已知；附筛选后全部场次的 `period_counts`、`total_sessions`。超过 25 个节目时按最早开始时间返回前 25 个，`truncated:true` 并提示缩小窗口；统计不会随截断丢失。program 保留场次明细。没有指定日场次返回 empty 与最近有场次日期，不换日使用；当天有记录但窗口为空用 `no_sessions_in_window` 区分。开门、关门和最晚入园只用 `catalog_detail(item_id,date)` 的 opening 开放规则回答；缺规则明确该日开放时间待补，不从节目场次推断。非 final 停止使用中文原因及已查工具/对象说明，暂不展示待答卡片文案；final 的问题行使用字段中文名，预算卡片只列缺少的口径。
+
+默认每轮最多 8 次工具调用、累计 40 秒；重复工具参数、连续三次无新数据、版本变化、同一请求重试失败或结果修复超过一次都会停止，已有结果和未完成项随响应返回，非 final 轮次不应用业务变化。S8 适配器承担天气、交通、酒店查询；结果区分空、资料部分缺失、过期和上游失败。`malformed_item` 附 `errors[].loc/type`，不记录校验输入；S3 拒绝另附 `s3_reason`。
+
+语音读取 `DASHSCOPE_API_KEY`、`DASHSCOPE_BASE_URL`（默认 `https://dashscope.aliyuncs.com/api/v1`）。只接受旧语音接口同一组 HTTPS 主机：`dashscope.aliyuncs.com`、`dashscope-intl.aliyuncs.com`，及 `.cn-beijing.maas.aliyuncs.com` / `.ap-southeast-1.maas.aliyuncs.com` 子域；拒绝用户信息、非标准端口和其他路径。
+
+Claude 配置真实模型后，从 `server/` 执行：
+
+```sh
+../.venv/bin/python -m bianliang.assistant.live_check --cases server/bianliang/assistant/live_cases.yaml --dump-dir /tmp/bianliang-s7-dumps
+# 按用例名称子串过滤
+../.venv/bin/python -m bianliang.assistant.live_check --only 候选预览 --dump-dir /tmp/bianliang-s7-candidate
+```
+
+联调命令创建随机后缀临时 PostgreSQL 库、从空库跑迁移，只读复制 `BL_DATABASE_URL` 指定本地库的公共资料；结束删除临时库，不写源库。每个用例可用 `preset.interests[].priority` 设置 must/want/backup，或用 item_id 精确选择目标，用 `preset.requirements` 列表传任意 S3 字段（field/state/value/strength），拒绝项不会被静默忽略。`preset.candidate:true` 在预置提交后通过真实 worker 和独立复核生成可确认候选；`preset.itinerary:true` 再经 S6 确认成正式版本，均只发生在临时库。预置和插问期间的 worker 仅领取目标 job_id，避免前一用例的排队任务占用本次执行。两条 2026-10-27 清明上河园用例固定兴趣及起终点为 `pl_wb_000001`，时间窗 09:00–22:00，游客预置停留 240 分钟，补餐和预算不限、步行；不补造转场或餐饮事实，缺资料或条件仍明确失败。成功及失败 dump 的 preset 都包含候选 review（含 issues）、business_result 和 gaps，失败时另含任务状态和错误。
+
+每条消息打印 `用例名 | stage | stop_reason | applied | rejected | 是否创建任务 | 是否改正式版本 | 展示文本前80字`。`--dump-dir DIR` 为每个用例每轮写一个 JSON，包含输入/返回阶段、停止原因、逐次模型调用耗时与完整 token 用量、工具名/参数/结果状态、原始最终输出、AgentResult、applied、rejected、answer、outcome_lines 和 display_text。预置或联调失败另写第 0 轮 dump，记录具体异常类型、消息及文件/函数/行号；进程环境里的模型及外部适配器密钥会脱敏，用户原话可保留。`--only 名称子串` 无匹配时退出码为 2。12 条公开用例是联调输入，结果仍需 Claude 人工核对并加同义留出用例；软件测试均使用脚本模型及 MockTransport，不表示真实模型或现场验收通过。

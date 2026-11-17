@@ -103,6 +103,7 @@ def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_
     _check_revision(trip, expected_revision)
     snapshot = session.scalar(select(InterestSnapshot).where(
         InterestSnapshot.trip_id == trip_id, InterestSnapshot.basket_revision == trip.basket_revision,
+        InterestSnapshot.is_partial.is_(False),
     ))
     created = snapshot is None
     if snapshot is None:
@@ -159,7 +160,7 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     ))
     return schemas.TripView(
         trip_id=trip.trip_id, city=trip.city, lifecycle=trip.lifecycle, basket_revision=trip.basket_revision,
-        needs_interest_confirmation=snapshot is None or snapshot.basket_revision != trip.basket_revision,
+        needs_interest_confirmation=needs_interest_confirmation(trip, snapshot),
         requirements=requirement_summary(session, trip).model_dump(), expense_revision=trip.expense_revision,
         progress_version=trip.progress_version,
         basket=basket, current_interest_snapshot=snapshot, open_fact_gaps=open_gaps,
@@ -167,3 +168,50 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
         latest_job=latest_job_view(session, trip),
         facts_resume=facts_resume(session, trip.trip_id),
     )
+
+
+def needs_interest_confirmation(trip: Trip, snapshot: InterestSnapshot | None) -> bool:
+    return snapshot is None or snapshot.is_partial or snapshot.basket_revision != trip.basket_revision
+
+
+def adopt_interest_differences(session: Session, trip: Trip, owner: str, differences: list[dict]) -> InterestSnapshot:
+    previous = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
+    entries = {entry["item_id"]: deepcopy(entry) for entry in previous.entries} if previous else {}
+    changed_ids = {diff["item_id"] for diff in differences}
+    untouched_edits = previous is not None and (previous.is_partial or any(
+        item.item_id not in changed_ids and item.updated_revision > previous.basket_revision
+        for item, _ in _active_items(session, trip.trip_id)))
+    for diff in differences:
+        identity = diff["item_id"]
+        if diff["action"] == "remove":
+            active = _active_item(session, trip.trip_id, identity)
+            if active is not None:
+                remove_item(session, trip.trip_id, owner, identity, trip.basket_revision)
+            entries.pop(identity, None)
+            continue
+        put_item(session, trip.trip_id, owner, identity, schemas.BasketItemWrite(
+            expected_revision=trip.basket_revision, priority=diff["priority"], rank=diff.get("rank"),
+            expression=diff["expression"],
+        ))
+        catalog = session.get(CatalogItem, identity)
+        entries[identity] = {"item_id": identity, "item_type": catalog.item_type,
+                             "interest_group": ITEM_GROUPS[catalog.item_type], "title": catalog.title,
+                             "priority": diff["priority"], "rank": diff.get("rank"), "expression": diff["expression"]}
+    groups = [group for group in GROUPS if any(entry["interest_group"] == group and entry["priority"] != "backup"
+                                               for entry in entries.values())]
+    # Proposals can remove the final target; an empty confirmed snapshot still cannot start planning.
+    active = {item.item_id: (item.priority, item.rank, item.expression) for item, _ in _active_items(session, trip.trip_id)}
+    accepted = {key: (entry["priority"], entry["rank"], entry["expression"]) for key, entry in entries.items()}
+    partial = active != accepted or untouched_edits
+    if previous and previous.entries == list(entries.values()) and previous.basket_revision == trip.basket_revision:
+        return previous
+    snapshot = InterestSnapshot(trip_id=trip.trip_id, basket_revision=trip.basket_revision,
+                                is_partial=partial, entries=list(entries.values()), participating_groups=groups)
+    session.add(snapshot)
+    session.flush()
+    trip.current_interest_snapshot_id = snapshot.snapshot_id
+    session.flush()
+    from bianliang.jobs.service import invalidate_stale_jobs
+
+    invalidate_stale_jobs(session, trip.trip_id, "inputs_changed")
+    return snapshot

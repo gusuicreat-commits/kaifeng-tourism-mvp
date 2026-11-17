@@ -46,10 +46,14 @@ class Question(Timestamps, Base):
 
     question_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     trip_id: Mapped[UUID] = mapped_column(ForeignKey("trips.trip_id"))
-    conversation_ref: Mapped[str | None] = mapped_column(Text)
+    conversation_ref: Mapped[UUID | None] = mapped_column(ForeignKey("conversations.conversation_id", name="fk_question_conversation"), index=True)
     fields: Mapped[list[str]] = mapped_column(ARRAY(Text))
     card: Mapped[dict[str, Any]] = mapped_column(JSONB)
     asked_at_revision: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(Text, default="open", server_default="open")
     answered_revision: Mapped[int | None] = mapped_column(Integer)
     superseded_by_revision: Mapped[int | None] = mapped_column(Integer)
+
+
+# Workers also flush question mappers without importing the HTTP application.
+from bianliang.workflow import models as workflow_models  # noqa: E402,F401

@@ -2,7 +2,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Text, UniqueConstraint, Uuid, func, text
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Text, Uuid, func, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -70,13 +70,15 @@ class BasketItem(Timestamps, Base):
 class InterestSnapshot(Base):
     __tablename__ = "interest_snapshots"
     __table_args__ = (
-        UniqueConstraint("trip_id", "basket_revision", name="uq_interest_snapshot_revision"),
+        Index("uq_interest_snapshot_revision", "trip_id", "basket_revision", unique=True,
+              postgresql_where=text("NOT is_partial")),
         CheckConstraint("basket_revision >= 0", name="ck_snapshot_basket_revision"),
     )
 
     snapshot_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     trip_id: Mapped[UUID] = mapped_column(ForeignKey("trips.trip_id"))
     basket_revision: Mapped[int] = mapped_column(Integer)
+    is_partial: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     entries: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     participating_groups: Mapped[list[str]] = mapped_column(ARRAY(Text))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

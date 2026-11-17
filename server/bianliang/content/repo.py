@@ -124,10 +124,21 @@ def list_catalog(session: Session, item_type: str | None, q: str | None, limit: 
     return {"items": items, "total": total}
 
 
-def sessions_for_date(session: Session, program_id: str, business_date: date) -> dict[str, Any]:
+def session_window(query, window_start, window_end):
+    clock = func.to_char(func.timezone("Asia/Shanghai", m.ShowSession.starts_at), "HH24:MI")
+    if window_start is not None:
+        query = query.where(clock >= window_start)
+    if window_end is not None:
+        query = query.where(clock < window_end)
+    return query
+
+
+def sessions_for_date(session: Session, program_id: str, business_date: date,
+                      window_start: str | None = None, window_end: str | None = None) -> dict[str, Any]:
     base = select(m.ShowSession).where(m.ShowSession.program_id == program_id,
                                       m.ShowSession.publish_status == "published")
-    rows = list(session.scalars(base.where(m.ShowSession.business_date == business_date)
+    dated = session_window(base.where(m.ShowSession.business_date == business_date), window_start, window_end)
+    rows = list(session.scalars(dated
                                .order_by(m.ShowSession.starts_at, m.ShowSession.session_id)))
     dates = []
     if not rows:
@@ -139,7 +150,42 @@ def sessions_for_date(session: Session, program_id: str, business_date: date) ->
         ).limit(3)))
     sources = evidence_map(session, rows)
     return {"date": business_date, "items": [fact_view(row, sources) for row in rows],
-            "availability": "listed" if rows else "no_sessions_for_date", "nearest_known_dates": dates}
+            "availability": "listed" if rows else ("no_sessions_in_window" if business_date in dates else "no_sessions_for_date"),
+            "nearest_known_dates": dates}
+
+
+def sessions_at_place(session: Session, place_id: str, business_date: date,
+                      window_start: str | None = None, window_end: str | None = None) -> dict[str, Any]:
+    descendants = select(m.Place.place_id).where(m.Place.place_id == place_id).cte("session_places", recursive=True)
+    descendants = descendants.union(select(m.Place.place_id).join(
+        descendants, m.Place.parent_place_id == descendants.c.place_id))
+    locations = select(descendants.c.place_id)
+    base = (select(m.CatalogItem.item_id, m.CatalogItem.title, m.ShowSession.starts_at, m.ShowSession.ends_at)
+            .join(m.Program, m.Program.program_id == m.ShowSession.program_id)
+            .join(m.CatalogItem, m.CatalogItem.program_id == m.Program.program_id)
+            .where(m.ShowSession.publish_status == "published", m.Program.publish_status == "published",
+                   m.CatalogItem.publish_status == "published",
+                   or_(m.Program.place_id.in_(locations), m.ShowSession.stage_place_id.in_(locations))))
+    dated = session_window(base.where(m.ShowSession.business_date == business_date), window_start, window_end)
+    rows = session.execute(dated.order_by(m.ShowSession.starts_at, m.CatalogItem.item_id, m.ShowSession.session_id)).all()
+    dates = []
+    if not rows:
+        known = base.with_only_columns(m.ShowSession.business_date).distinct().subquery()
+        dates = list(session.scalars(select(known.c.business_date).order_by(
+            func.abs(known.c.business_date - business_date), known.c.business_date).limit(3)))
+    programs, counts = {}, {"morning": 0, "afternoon": 0, "evening": 0}
+    for item_id, title, start, end in rows:
+        group = programs.setdefault(item_id, {"item_id": item_id, "title": title, "starts": [], "ends_known": True})
+        group["ends_known"] = group["ends_known"] and end is not None
+        clock = start.astimezone(SHANGHAI).strftime("%H:%M")
+        group["starts"].append(clock)
+        counts["morning" if clock < "12:00" else "afternoon" if clock < "18:00" else "evening"] += 1
+    items = sorted(programs.values(), key=lambda row: (row["starts"][0], row["item_id"]))
+    truncated = len(items) > 25
+    return {"date": business_date, "items": items[:25], "total_sessions": len(rows), "period_counts": counts,
+            "truncated": truncated, **({"hint": "请用 window_start / window_end 缩小时段"} if truncated else {}),
+            "availability": "listed" if rows else ("no_sessions_in_window" if business_date in dates else "no_sessions_for_date"),
+            "nearest_known_dates": dates}
 
 
 def opening_for_date(session: Session, place: m.Place, business_date: date) -> dict[str, Any]:

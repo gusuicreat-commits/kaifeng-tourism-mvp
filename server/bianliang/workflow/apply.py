@@ -1,0 +1,260 @@
+from copy import deepcopy
+from uuid import uuid4
+
+from sqlalchemy import select
+
+from bianliang.content.models import CatalogItem
+from bianliang.jobs import schemas as job_schemas, service as jobs
+from bianliang.jobs.errors import JobError
+from bianliang.requirements import service as requirements
+from bianliang.requirements.errors import InvalidChange, RequirementError
+from bianliang.requirements.models import Question
+from bianliang.workspace.models import BasketItem, InterestSnapshot
+from bianliang.workspace.service import get_trip
+from bianliang.workflow.models import ChangeProposal
+from bianliang.workflow.budget import resolve_budget, quoted
+from bianliang.workflow.proposals import premise_status
+from bianliang.workflow.state import proposal_versions
+
+CHANGE_KINDS = ("requirement_changes", "interest_changes")
+
+
+def raw_requirement(change, channel):
+    raw = change.model_dump(exclude={"quote", "part_quotes"})
+    raw["provenance"] = {"channel": channel, "quote": change.quote}
+    return raw
+
+
+def relaxes(previous, change):
+    if previous["strength"] != "hard":
+        return False
+    if change.state != "value" or change.strength != "hard":
+        return True
+    old, new = previous["value"], change.value
+    if change.field == "budget":
+        keys = ("currency", "per", "period", "mode", "categories")
+        return new["amount_minor"] > old["amount_minor"] or any(new.get(key) != old.get(key) for key in keys)
+    if change.field == "walking_limit":
+        return new["max_km"] > old["max_km"]
+    if change.field == "dietary_exclusions":
+        return any(entry not in new for entry in old)
+    if change.field == "spiciness":
+        return ["none", "mild", "hot"].index(new["max"]) > ["none", "mild", "hot"].index(old["max"])
+    if change.field == "session_preferences":
+        return any(item not in new or (preference["date"] is not None and new[item].get("date") != preference["date"])
+                   or new[item]["window"]["start"] < preference["window"]["start"]
+                   or new[item]["window"]["end"] > preference["window"]["end"] for item, preference in old.items())
+    return False
+
+
+def interest_diff(session, trip, change):
+    item = session.get(CatalogItem, change.item_id)
+    if item is None or item.publish_status != "published":
+        raise InvalidChange("catalog_item_unavailable")
+    snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
+    entry = next((row for row in snapshot.entries if row["item_id"] == change.item_id), None) if snapshot else None
+    active = session.scalar(select(BasketItem).where(BasketItem.trip_id == trip.trip_id,
+                        BasketItem.item_id == change.item_id, BasketItem.removed_at.is_(None)))
+    before = entry or ({"priority": active.priority, "rank": active.rank} if active else None)
+    if change.action == "adopt_backup" and change.priority not in ("must", "want"):
+        raise InvalidChange("priority_required")
+    if change.action == "adopt_backup" and (not before or before["priority"] != "backup"):
+        raise InvalidChange("not_backup")
+    if change.action in ("change_priority", "remove") and before is None:
+        raise InvalidChange("interest_not_found")
+    if change.action == "change_priority" and change.priority is None:
+        raise InvalidChange("priority_required")
+    diff = change.model_dump()
+    if change.action == "add" and change.priority is None:
+        diff["priority"] = "want"
+    if before and "rank" not in change.model_fields_set and before["priority"] == diff["priority"]:
+        diff["rank"] = before.get("rank")
+    return {"change": diff, "object": change.item_id, "from": before,
+            "to": None if change.action == "remove" else {"priority": diff["priority"], "rank": diff["rank"]}}
+
+
+def original_indexes(outcome, kind):
+    malformed = {row["index"] for row in outcome.rejected if row.get("kind") == kind}
+    return [i for i in range(len(outcome.raw_result.get(kind, []))) if i not in malformed]
+
+
+def group_layout(outcome, rejected):
+    grouped, groups, counts = set(), [], {}
+    # A malformed group must never release its cancel action for independent application.
+    for raw in outcome.raw_result.get("groups", []):
+        actions = raw.get("actions", []) if isinstance(raw, dict) else []
+        for ref in actions if isinstance(actions, list) else []:
+            if isinstance(ref, dict) and ref.get("kind") in CHANGE_KINDS and type(ref.get("index")) is int:
+                if 0 <= ref["index"] < len(outcome.raw_result.get(ref["kind"], [])):
+                    grouped.add((ref["kind"], ref["index"]))
+    originals = {kind: original_indexes(outcome, kind) for kind in CHANGE_KINDS}
+    group_indexes = original_indexes(outcome, "groups")
+    for group in outcome.result.groups:
+        for ref in group.actions:
+            key = (ref.kind, ref.index)
+            counts[key] = counts.get(key, 0) + 1
+    for index, group in zip(group_indexes, outcome.result.groups):
+        refs = [(ref.kind, ref.index) for ref in group.actions]
+        if any(index < 0 or index >= len(getattr(outcome.result, kind)) for kind, index in refs):
+            reason = "invalid_group_reference"
+        elif any(counts[ref] > 1 for ref in refs):
+            reason = "duplicate_group_reference"
+        else:
+            groups.append((group, refs, uuid4()))
+            continue
+        rejected.append({"kind": "group", "index": index, "group_key": group.group_key, "reason": reason})
+    return grouped, groups, originals
+
+
+def checked_requirement(session, trip, change, channel, document):
+    previous = document.get(change.field)
+    if previous and previous["strength"] == "hard" and change.state == "value" and change.strength is None:
+        change = change.model_copy(update={"strength": "hard"})
+    raw = raw_requirement(change, channel)
+    parsed, adopted = requirements.preview_change(session, trip, raw, document)
+    if adopted["state"] == "value":
+        checked_requirement_items(session, change.field, adopted["value"])
+    payload = {"change": change.model_dump(), "object": change.field, "from": previous,
+               "to": {key: adopted[key] for key in ("state", "value", "strength")}}
+    return raw, adopted, payload, relaxes(previous, parsed)
+
+
+def checked_requirement_items(session, field, value):
+    identities = []
+    if field in ("visit_durations", "session_preferences"):
+        identities = list(value)
+    elif field == "entry_authorizations":
+        identities = [entry["for_item_id"] for entry in value]
+    elif field == "meal_authorizations":
+        identities = [entry["item_id"] for entry in value["snack_substitutions"]]
+    for identity in identities:
+        item = session.get(CatalogItem, identity)
+        if item is None or item.publish_status != "published":
+            raise InvalidChange("catalog_item_unavailable")
+
+
+def check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities):
+    document, group_documents = requirements.current_document(session, trip), {}
+    membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
+    direct, candidates, budget_questions = [], {}, []
+    for kind in CHANGE_KINDS:
+        ordered = list(enumerate(getattr(outcome.result, kind)))
+        if kind == "requirement_changes":
+            ordered.sort(key=lambda pair: pair[1].field != "dates")
+        for index, change in ordered:
+            key = (kind, index)
+            target = {"field": change.field} if kind == "requirement_changes" else {}
+            if not quoted(change.quote, text):
+                rejected.append({"kind": kind, "index": index, "reason": "quote_not_in_message", **target})
+                continue
+            try:
+                if kind == "interest_changes":
+                    proposal_kind = {"add": "add_interest", "remove": "remove_interest"}.get(change.action, change.action)
+                    payload = interest_diff(session, trip, change)
+                    if change.item_id not in identities:
+                        raise InvalidChange("item_not_grounded")
+                    candidates[key] = (proposal_kind, payload)
+                    continue
+                group_id = membership.get(key)
+                draft = group_documents.setdefault(group_id, deepcopy(document)) if group_id else document
+                change, card = resolve_budget(change, text, draft["budget"])
+                if card:
+                    if card["strength"] is None and document["budget"]["strength"] == "hard":
+                        card["strength"] = "hard"
+                    budget_questions.append(card)
+                    continue
+                raw, adopted, payload, relaxation = checked_requirement(session, trip, change, channel, draft)
+                if (change.field == "session_preferences" and adopted["state"] == "value"
+                        and not set(adopted["value"]).issubset(identities)):
+                    raise InvalidChange("item_not_grounded")
+                if (kind, originals[kind][index]) not in grouped and not relaxation:
+                    direct.append(raw)
+                    document[change.field] = adopted
+                else:
+                    candidates[key] = ("relax_requirement", payload)
+                    if group_id:
+                        draft[change.field] = adopted
+            except InvalidChange as error:
+                rejected.append({"kind": kind, "index": index, "reason": error.reason, **target,
+                                 **({"s3_reason": error.reason} if kind == "requirement_changes" else {})})
+            except (KeyError, TypeError, ValueError):
+                rejected.append({"kind": kind, "index": index, "reason": "invalid_value", **target})
+    return direct, candidates, budget_questions
+
+
+def save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities):
+    versions = proposal_versions(trip)
+
+    def propose(kind, payload, group_id=None, premise=None, status="not_needed"):
+        row = ChangeProposal(trip_id=trip.trip_id, kind=kind, payload=payload, group_id=group_id,
+                             premise=premise, premise_status=status, expected_versions=versions, source_turn_id=turn_id)
+        session.add(row)
+        session.flush()
+        applied.append({"kind": "proposal", "proposal_id": str(row.proposal_id), "proposal_kind": kind})
+
+    consumed = set()
+    for group, refs, group_id in groups:
+        consumed.update(refs)
+        if any(ref not in candidates for ref in refs):
+            rejected.append({"kind": "group", "group_key": group.group_key, "reason": "group_item_rejected"})
+            continue
+        premise = group.premise.model_dump()
+        status, evidence = premise_status(session, premise)
+        if evidence.get("reason") in ("invalid_window", "invalid_date", "program_unavailable"):
+            rejected.append({"kind": "group", "group_key": group.group_key, "reason": "invalid_premise"})
+            continue
+        if premise["item_id"] not in identities:
+            rejected.append({"kind": "group", "group_key": group.group_key, "reason": "item_not_grounded"})
+            continue
+        for order, ref in enumerate(refs):
+            kind, payload = candidates[ref]
+            propose(kind, {**payload, "action_order": order, "premise_evidence": evidence}, group_id, premise, status)
+        if status != "satisfied":
+            rejected.append({"kind": "group", "group_key": group.group_key,
+                "reason": "premise_failed" if status == "failed" else "premise_pending", "gaps": evidence})
+    for key, (kind, payload) in candidates.items():
+        if key not in consumed and (key[0], originals[key[0]][key[1]]) not in grouped:
+            propose(kind, payload)
+
+
+def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected):
+    for request in result.questions:
+        try:
+            question = requirements.ask_question(session, trip.trip_id, request.fields, request.card.model_dump(exclude_none=True))
+            if isinstance(question, Question):
+                question.conversation_ref = conversation_id
+                applied.append({"kind": "question", "question_id": str(question.question_id)})
+        except RequirementError as error:
+            rejected.append({"kind": "question", "reason": error.body["detail"], "s3_reason": error.body["detail"]})
+    if result.planning_request:
+        try:
+            job, created = jobs.create_job(session, trip.trip_id, owner, job_schemas.CreateJob(kind="initial", idempotency_key=str(turn_id)))
+            applied.append({"kind": "job", "job_id": str(job.job_id), "created": created})
+        except JobError as error:
+            rejected.append({"kind": "planning_request", **error.body})
+
+
+def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities):
+    applied, rejected = [], list(outcome.rejected)
+    if trip is None:
+        return applied, rejected
+    trip = get_trip(session, trip.trip_id, owner, lock=True)
+    grouped, groups, originals = group_layout(outcome, rejected)
+    direct, candidates, budget_questions = check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities)
+    if direct:
+        try:
+            patch = requirements.apply_changes(session, trip, trip.requirement_revision, direct)
+            applied.extend({"kind": "requirement", "field": row["field"], "revision": patch.revision} for row in patch.applied)
+            rejected.extend({**row, "s3_reason": row["reason"]} for row in patch.rejected)
+        except RequirementError as error:
+            rejected.extend({**row, "s3_reason": row["reason"]}
+                            for row in error.body.get("rejected", [{"reason": error.body["detail"]}]))
+    save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities)
+    for card in budget_questions:
+        question = requirements.ask_question(session, trip.trip_id, ["budget"], card, reask=True)
+        question.card = card
+        question.conversation_ref = conversation_id
+        applied.append({"kind": "question", "question_id": str(question.question_id)})
+    apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, outcome.result, applied, rejected)
+    session.flush()
+    return applied, rejected

@@ -187,6 +187,9 @@ class Model:
             if activity.origin == "system":
                 score = -POLICY.system_station_penalty
             self.objective.append(score * self.intervals[activity.activity_id].present)
+        for activity in self.problem.activities:
+            if "session_window_miss" in activity.policy_penalties:
+                self.objective.append(-POLICY.session_window_miss_penalty * self.intervals[activity.activity_id].present)
         cp.maximize(sum(self.objective))
 
     def arc_travel(self, source, target, locations, is_rest, location_ids, transfers):

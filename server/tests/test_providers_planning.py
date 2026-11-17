@@ -133,7 +133,7 @@ def test_thirty_meal_vendors_pruned_to_five_before_transfer_queries(db_session, 
     assert all(origin != "place:end" and destination != "place:start" for origin, destination, *_ in provider.calls)
     assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
     assert assumption["kept"] == 5 and assumption["available"] == 30 and assumption["sort"].startswith("min_straight_line")
-    assert snapshot["planner_input"]["policy_version"] == "s5-v2"
+    assert snapshot["planner_input"]["policy_version"] == "s5-v3"
     assert all(row["minutes"] == 5 and row["source_ref"]["kind"] == "fixture" for row in snapshot["transfers"])
 
 

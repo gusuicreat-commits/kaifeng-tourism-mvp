@@ -13,6 +13,7 @@ DEFAULT_CATEGORIES = ["tickets", "food", "local_transport", "lodging"]
 PositiveInt = Annotated[int, Field(strict=True, gt=0)]
 NonnegativeInt = Annotated[int, Field(strict=True, ge=0)]
 ClockTime = Annotated[str, Field(strict=True, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
+EndTime = Annotated[str, Field(strict=True, pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")]
 
 
 def date_only(value: Any) -> date:
@@ -43,7 +44,7 @@ class Dates(ValueModel):
 
 class TimeWindow(ValueModel):
     start: ClockTime
-    end: ClockTime
+    end: EndTime
 
     @model_validator(mode="after")
     def check_order(self):
@@ -204,6 +205,15 @@ class VisitDurations(RootModel[dict[str, VisitDuration]]):
     pass
 
 
+class SessionPreference(ValueModel):
+    date: CalendarDate | None = None
+    window: TimeWindow
+
+
+class SessionPreferences(RootModel[dict[str, SessionPreference]]):
+    pass
+
+
 class EntryAuthorization(ValueModel):
     place_id: str
     date: CalendarDate
@@ -241,4 +251,5 @@ FIELD_REGISTRY: dict[str, FieldSpec] = {
     "crowd_preferences": FieldSpec(CrowdPreferences, strength="soft"),
     "visit_durations": FieldSpec(VisitDurations),
     "entry_authorizations": FieldSpec(EntryAuthorizations),
+    "session_preferences": FieldSpec(SessionPreferences, strength="variable"),
 }
