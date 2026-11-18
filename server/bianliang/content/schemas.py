@@ -238,6 +238,7 @@ class FoodDetail(FactView, CatalogFields):
 class SupplyRef(FactRef):
     supply_id: str
     evidence_note: str | None
+    planning_note: str | None
 
 
 class FoodLink(FactRef):
