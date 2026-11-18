@@ -32,10 +32,16 @@ function addRest() {
     <label>开始日期<input v-model="value.start_date" type="date" aria-label="开始日期" @change="changeStart" /></label>
     <label>结束日期<input v-model="value.end_date" type="date" aria-label="结束日期" /></label>
   </div>
-  <div v-else-if="name === 'day_windows'" class="v2-form-grid">
-    <label>每日开始<input v-model="value.default.start" type="time" aria-label="每日开始" /></label>
-    <label>每日结束<input v-model="value.default.end" type="time" aria-label="每日结束" /></label>
-  </div>
+  <template v-else-if="name === 'day_windows'">
+    <div class="v2-form-grid">
+      <label>每日开始<input v-model="value.default.start" type="time" aria-label="每日开始" /></label>
+      <label>每日结束<input v-model="value.default.end" :type="question && value.default.end === '24:00' ? 'text' : 'time'" aria-label="每日结束" /></label>
+    </div>
+    <div v-for="(window, day) in question ? value.overrides : {}" :key="day" class="v2-form-grid">
+      <label>{{ day }} 开始<input v-model="window.start" type="time" :aria-label="`${day} 开始`" /></label>
+      <label>{{ day }} 结束<input v-model="window.end" :type="window.end === '24:00' ? 'text' : 'time'" :aria-label="`${day} 结束`" /></label>
+    </div>
+  </template>
   <label v-else-if="name === 'party'">
     人数<input v-model.number="value.size" type="number" min="1" max="20" aria-label="人数" />
   </label>

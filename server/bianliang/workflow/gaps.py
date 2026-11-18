@@ -32,20 +32,21 @@ def covering_question(questions, fields):
                  and set(fields).issubset(question.fields)), None)
 
 
-def ensure_gap_question(session, trip, conversation_id, missing):
+def ensure_gap_question(session, trip, conversation_id, missing, *, day_windows_prefill=None):
     group = next_gap_group(missing)
     if group is None:
         return None, False
     title, fields = group
-    existing = covering_question(requirements.list_questions(session, trip.trip_id), fields)
-    if existing:
-        if existing.conversation_ref is None:
-            existing.conversation_ref = conversation_id
-        return existing, False
-    question = requirements.ask_question(session, trip.trip_id, fields,
-                                         {"title": title, "purpose": "requirement_gap"}, reask=True)
-    question.conversation_ref = conversation_id
-    return question, True
+    question = covering_question(requirements.list_questions(session, trip.trip_id), fields)
+    created = question is None
+    if created:
+        question = requirements.ask_question(session, trip.trip_id, fields,
+                                             {"title": title, "purpose": "requirement_gap"}, reask=True)
+    if question.conversation_ref is None:
+        question.conversation_ref = conversation_id
+    if day_windows_prefill and "day_windows" in fields:
+        question.card = {**question.card, "day_windows_prefill": day_windows_prefill}
+    return question, created
 
 
 def planning_next_step(*, missing=(), interests_confirmed=False):

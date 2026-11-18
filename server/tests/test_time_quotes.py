@@ -1,6 +1,7 @@
 import pytest
 
-from bianliang.workflow.time_quotes import clock_times_in_quote, day_windows_match_quote
+from bianliang.requirements.errors import InvalidChange
+from bianliang.workflow.time_quotes import clock_times_in_quote, retain_quoted_day_windows
 
 
 @pytest.mark.parametrize(("quote", "clock"), [
@@ -48,5 +49,7 @@ def test_removed_override_cannot_silently_change_its_effective_clocks():
     default = {"start": "09:00", "end": "18:00"}
     previous = {"default": default, "overrides": {"2026-11-21": {"start": "10:00", "end": "18:00"}}}
     proposed = {"default": default, "overrides": {}}
-    assert not day_windows_match_quote(previous, proposed, "玩一天")
-    assert day_windows_match_quote(previous, proposed, "第三天九点出发")
+    with pytest.raises(InvalidChange, match="time_not_in_quote"):
+        retain_quoted_day_windows(previous, proposed, "玩一天")
+    assert retain_quoted_day_windows(previous, proposed, "第三天九点出发") == proposed
+    assert retain_quoted_day_windows(previous, proposed, "晚上六点回来") == previous

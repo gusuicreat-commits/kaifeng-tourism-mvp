@@ -17,7 +17,7 @@ from bianliang.workflow.budget import resolve_budget, quoted
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, ensure_gap_question, requests_planning
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
-from bianliang.workflow.time_quotes import day_windows_match_quote
+from bianliang.workflow.time_quotes import incomplete_day_windows, retain_quoted_day_windows
 
 CHANGE_KINDS = ("requirement_changes", "interest_changes")
 
@@ -109,16 +109,13 @@ def group_layout(outcome, rejected):
     return grouped, groups, originals
 
 
-def checked_requirement(session, trip, change, channel, document, text):
+def checked_requirement(session, trip, change, channel, document):
     previous = document.get(change.field)
     if previous and previous["strength"] == "hard" and change.state == "value" and change.strength is None:
         change = change.model_copy(update={"strength": "hard"})
     raw = raw_requirement(change, channel)
     parsed, adopted = requirements.preview_change(session, trip, raw, document)
     if adopted["state"] == "value":
-        if change.field == "day_windows" and not day_windows_match_quote(
-                previous["value"], adopted["value"], change.quote, text):
-            raise InvalidChange("time_not_in_quote")
         checked_requirement_items(session, change.field, adopted["value"])
     payload = {"change": change.model_dump(), "object": change.field, "from": previous,
                "to": {key: adopted[key] for key in ("state", "value", "strength")}}
@@ -143,6 +140,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, candidates, budget_questions = [], {}, []
+    day_windows_prefill = None
     for kind in CHANGE_KINDS:
         ordered = list(enumerate(getattr(outcome.result, kind)))
         if kind == "requirement_changes":
@@ -173,11 +171,21 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                         card["strength"] = "hard"
                     budget_questions.append(card)
                     continue
-                raw, adopted, payload, relaxation = checked_requirement(session, trip, change, channel, draft, text)
+                is_grouped = (kind, originals[kind][index]) in grouped
+                if change.field == "day_windows" and change.state == "value":
+                    if change.strength is not None:
+                        raise InvalidChange("invalid_strength")
+                    windows = retain_quoted_day_windows(draft["day_windows"]["value"], change.value, change.quote, text)
+                    if incomplete_day_windows(windows):
+                        if not is_grouped:
+                            day_windows_prefill = windows
+                        continue
+                    change = change.model_copy(update={"value": windows})
+                raw, adopted, payload, relaxation = checked_requirement(session, trip, change, channel, draft)
                 if (change.field == "session_preferences" and adopted["state"] == "value"
                         and not set(adopted["value"]).issubset(identities)):
                     raise InvalidChange("item_not_grounded")
-                if (kind, originals[kind][index]) not in grouped and not relaxation:
+                if not is_grouped and not relaxation:
                     direct.append(raw)
                     document[change.field] = adopted
                 else:
@@ -189,7 +197,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                                  **({"s3_reason": error.reason} if kind == "requirement_changes" else {})})
             except (KeyError, TypeError, ValueError):
                 rejected.append({"kind": kind, "index": index, "reason": "invalid_value", **target})
-    return direct, candidates, budget_questions
+    return direct, candidates, budget_questions, day_windows_prefill
 
 
 def save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities):
@@ -227,11 +235,12 @@ def save_proposals(session, trip, turn_id, candidates, grouped, groups, original
             propose(kind, payload)
 
 
-def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected):
+def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected, day_windows_prefill):
     planning_requested = requests_planning(result)
     key_fields = {field for field, spec in FIELD_REGISTRY.items() if spec.key}
     collect_gaps = trip.lifecycle in BEFORE_DEPARTURE
-    ask_for_gaps = planning_requested or any(row["kind"] == "requirement" and row["field"] in key_fields for row in applied)
+    ask_for_gaps = day_windows_prefill or planning_requested or any(
+        row["kind"] == "requirement" and row["field"] in key_fields for row in applied)
     for request in result.questions:
         if collect_gaps and not key_fields.isdisjoint(request.fields):
             ask_for_gaps = True
@@ -245,7 +254,7 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
             rejected.append({"kind": "question", "reason": error.body["detail"], "s3_reason": error.body["detail"]})
     if collect_gaps and ask_for_gaps:
         missing = requirements.missing_fields(requirements.current_document(session, trip))
-        question, created = ensure_gap_question(session, trip, conversation_id, missing)
+        question, created = ensure_gap_question(session, trip, conversation_id, missing, day_windows_prefill=day_windows_prefill)
         if created:
             applied.append({"kind": "question", "question_id": str(question.question_id)})
     if result.planning_request or (collect_gaps and planning_requested):
@@ -262,7 +271,8 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         return applied, rejected
     trip = get_trip(session, trip.trip_id, owner, lock=True)
     grouped, groups, originals = group_layout(outcome, rejected)
-    direct, candidates, budget_questions = check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities)
+    direct, candidates, budget_questions, day_windows_prefill = check_changes(
+        session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities)
     if outcome.result.replan_request:
         from bianliang.workflow.replanning import filter_time_changes
 
@@ -299,6 +309,6 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
 
         propose_exception(session, trip, turn_id, text, result.coverage_exception, applied, rejected)
     if not result.replan_request:
-        apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected)
+        apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected, day_windows_prefill)
     session.flush()
     return applied, rejected
