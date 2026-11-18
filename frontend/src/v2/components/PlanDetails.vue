@@ -21,7 +21,7 @@ function outcomeDates(outcome: Json) {
 }
 function assumptionText(assumption: Json) {
   if (assumption.code === 'in_park_transition_estimate')
-    return `园内场次间隔为估计缓冲：${assumption.minutes} 分钟。${assumption.detail || ''}`
+    return `园内项目移动预留 ${assumption.minutes} 分钟（估计值，无路网依据）。`
   if (assumption.code === 'entry_overhead_estimate')
     return `必要进出园预留估计时间：${assumption.minutes} 分钟。${assumption.detail || ''}`
   return assumption.detail || assumption.code

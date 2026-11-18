@@ -49,17 +49,27 @@ def opening_window(facts, rule, day):
     return opens, closes, last
 
 
-def session_window(facts, row, day):
+def session_start(facts, row, day):
     if (not available_on(row, day) or row.get("business_date") != day.isoformat()
             or not has_sources(facts, "session", row["session_id"], day)):
         return None
-    start, end = dated_minute(row["starts_at"], day), dated_minute(row["ends_at"], day, closing=True)
-    if start is None or end is None or end <= start:
+    start = dated_minute(row["starts_at"], day)
+    if start is None:
         return None
     deadline = row.get("admission_deadline")
     if deadline and (dated_minute(deadline, day) is None or datetime.fromisoformat(deadline) > datetime.fromisoformat(row["starts_at"])):
         return None
-    return start, end
+    return start
+
+
+def session_window(facts, row, day, *, estimated_minutes=None):
+    start = session_start(facts, row, day)
+    if start is None:
+        return None
+    end = dated_minute(row["ends_at"], day, closing=True)
+    if row["ends_at"] is None and estimated_minutes is not None:
+        end = start + estimated_minutes
+    return (start, end) if end is not None and start < end <= 1440 else None
 
 
 def available_supply(facts, row, day):

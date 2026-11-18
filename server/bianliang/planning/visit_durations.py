@@ -93,8 +93,10 @@ def model_context(facts, place, dates):
 
 def model_requests(entries, document, rows, model_name):
     from bianliang.planning.multiday import trip_dates
+    from bianliang.planning.park_durations import project_parks
 
     facts, requests = Facts(rows), {}
+    parks_with_projects = set(project_parks(facts, entries).values())
     dates = trip_dates(document)
     condition = document.get("visit_durations", {})
     overrides = condition["value"] if condition.get("state") == "value" else {}
@@ -105,7 +107,7 @@ def model_requests(entries, document, rows, model_name):
         if not usable(item) or item["item_type"] != "place":
             continue
         place = facts.get("place", item["place_id"])
-        if not usable(place) or data_estimate(place) or place["place_id"] in requests:
+        if not usable(place) or data_estimate(place) or place["place_id"] in requests or place["place_id"] in parks_with_projects:
             continue
         context, versions = model_context(facts, place, dates)
         fingerprint = json.dumps([1, model_name, context, versions], sort_keys=True, ensure_ascii=False)
@@ -114,7 +116,11 @@ def model_requests(entries, document, rows, model_name):
 
 
 async def model_batch(client, contexts):
-    messages = [{"role": "system", "content": MODEL_PROMPT},
+    return await duration_batch(client, contexts, MODEL_PROMPT, "place_id", 20, 480)
+
+
+async def duration_batch(client, contexts, prompt, key, minimum, maximum):
+    messages = [{"role": "system", "content": prompt},
                 {"role": "user", "content": json.dumps(contexts, ensure_ascii=False)}]
     try:
         reply = await asyncio.wait_for(client.complete(messages, [], json_object=True), MODEL_TIMEOUT_SECONDS)
@@ -125,20 +131,23 @@ async def model_batch(client, contexts):
         return {}
     result = {}
     for context in contexts:
-        place_id = context["place_id"]
-        row = payload.get(place_id)
+        identity = context[key]
+        row = payload.get(identity)
         if not isinstance(row, dict):
             continue
         minutes, explanation = row.get("minutes"), row.get("explanation")
-        if type(minutes) is int and 20 <= minutes <= 480 and isinstance(explanation, str) and 0 < len(explanation.strip()) <= 200:
-            result[place_id] = estimate(minutes, "model_estimate", explanation.strip())
+        if type(minutes) is int and minimum <= minutes <= maximum and isinstance(explanation, str) and 0 < len(explanation.strip()) <= 200:
+            result[identity] = estimate(minutes, "model_estimate", explanation.strip())
     return result
 
 
 def resolve_model_estimates(sessions, entries, document, facts, client):
     if client is None or not client.model_name:
         return {}
-    requests = model_requests(entries, document, facts, client.model_name)
+    return cached_estimates(sessions, model_requests(entries, document, facts, client.model_name), client, model_batch)
+
+
+def cached_estimates(sessions, requests, client, batch):
     if not requests:
         return {}
     with sessions() as session:
@@ -146,7 +155,7 @@ def resolve_model_estimates(sessions, entries, document, facts, client):
             VisitDurationCache.cache_key.in_([key for key, _ in requests.values()]))).all())
     result = {place_id: cached[key] for place_id, (key, _) in requests.items() if key in cached}
     contexts = [context for place_id, (_, context) in requests.items() if place_id not in result]
-    if contexts and (fresh := asyncio.run(model_batch(client, contexts))):
+    if contexts and (fresh := asyncio.run(batch(client, contexts))):
         with sessions.begin() as session:
             session.execute(insert(VisitDurationCache).values([
                 {"cache_key": requests[place_id][0], "estimate": value} for place_id, value in fresh.items()

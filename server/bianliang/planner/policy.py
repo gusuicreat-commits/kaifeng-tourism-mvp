@@ -14,6 +14,8 @@ class PlanningPolicy:
     max_adjustments_per_kind: int = 3
     max_trials: int = 6
     entry_overhead_min: int = 20
+    park_base_min: int = 45
+    empty_park_max_min: int = 240
     in_park_transition_min: int = 15
     meal_candidate_limit: int = 5
     # Rank rewards dwarf minute-level travel preferences; none of these relax hard constraints.

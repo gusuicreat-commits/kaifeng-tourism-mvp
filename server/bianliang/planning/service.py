@@ -17,6 +17,7 @@ from bianliang.planning.presentation import candidate_days, duration_suggestions
 from bianliang.planning.costs import candidate_costs
 from bianliang.planning.prepare import prepare, value
 from bianliang.planning.review import meal_coverage, review
+from bianliang.planning.show_durations import resolve_show_estimates
 from bianliang.planning.visit_durations import resolve_model_estimates
 from bianliang.workspace.fact_gaps import record_gap
 from bianliang.workspace.models import InterestSnapshot
@@ -50,7 +51,7 @@ def freeze_preparation(session: Session, ctx, prepared: dict) -> dict:
 
 
 def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, model_client=None) -> dict:
-    from bianliang.planning.multiday import commitment_entries
+    from bianliang.planning.multiday import commitment_entries, trip_dates
 
     with ctx.sessions() as session:
         snapshot = session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id)
@@ -68,12 +69,13 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     lodging = ctx.input_snapshot.lodging_snapshot or {}
     estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
     model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
+    show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, trip_dates(document), facts, model_client)
 
     def build(lodging, *, provisional=False, failures=None):
         return prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
                        lodging=lodging, expense_context=expenses, weather=None if provisional else weather,
                        replan=ctx.input_snapshot.context.get("replan"), lodging_failures=failures, provisional=provisional,
-                       model_estimates=model_estimates,
+                       model_estimates=model_estimates, show_estimates=show_estimates,
                        coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
                        interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id))
 

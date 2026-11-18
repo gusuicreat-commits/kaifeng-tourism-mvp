@@ -144,7 +144,7 @@ export interface Job {
     needs?: Gap[]
     gaps?: Gap[]
     coverage_exception_offers?: Json[]
-    visit_duration_estimates?: (VisitDuration & { item_id: string; title: string })[]
+    visit_duration_estimates?: (VisitDuration & { item_id: string; title: string; kind?: string; date?: string; suggest_park_projects?: boolean })[]
   } | null
   error: { code: string; detail?: string } | null
   events: Json[]
@@ -154,8 +154,9 @@ export interface VisitDuration {
   minutes: number
   min: number
   max: number
-  basis: 'user' | 'data' | 'model_estimate' | 'meal_default' | 'type_default'
+  basis: 'user' | 'data' | 'model_estimate' | 'meal_default' | 'type_default' | 'session' | 'program_evidence' | 'similar_programs' | 'park_projects'
   explanation: string
+  capped?: boolean
 }
 export interface Activity extends Json {
   activity_id: string
@@ -168,6 +169,7 @@ export interface Activity extends Json {
   selected_vendor: Json | null
   item_id?: string | null
   visit_duration?: VisitDuration | null
+  suggest_park_projects?: boolean
   progress?: { state: string; at: string | null; last_event_id: string | null }
 }
 export interface Transfer {

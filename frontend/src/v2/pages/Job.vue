@@ -213,7 +213,8 @@ void poll()
           <summary>可调整的估计</summary>
           <div v-for="estimate in job.result_ref.visit_duration_estimates" :key="estimate.item_id" class="v2-list-row">
             <div><strong>{{ estimate.title }}</strong>
-              <VisitDuration :estimate="estimate" :item-id="estimate.item_id" adjust />
+              <VisitDuration :estimate="estimate" :item-id="estimate.item_id" :kind="estimate.kind"
+                :date="estimate.date" :suggest-projects="estimate.suggest_park_projects" adjust />
             </div>
           </div>
         </details>

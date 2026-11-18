@@ -23,13 +23,14 @@ async function setup(duration: boolean) {
   const detail = await travel.request(`/catalog/${park.item_id}?date=2026-10-27`)
   let program: Json | null = null
   for (const brief of detail.programs) {
+    if (duration && brief.program_id !== 'prg_hist_qms_program_055') continue
     const candidate = await travel.request(`/catalog/program:${brief.program_id}?date=2026-10-27`)
     if (
       candidate.sessions.items.some(
         (row: Json) =>
-          row.ends_at &&
+          (duration ? !row.ends_at : !!row.ends_at) &&
           row.starts_at.slice(11, 16) >= '09:00' &&
-          row.ends_at.slice(11, 16) <= '21:00',
+          (duration ? row.starts_at.slice(11, 16) <= '18:00' : row.ends_at.slice(11, 16) <= '21:00'),
       )
     ) {
       program = candidate
@@ -38,7 +39,7 @@ async function setup(duration: boolean) {
   }
   expect(program).toBeTruthy()
   await travel.basketWrite(park.item_id, { priority: 'must' })
-  await travel.basketWrite(program!.item_id, { priority: 'want' })
+  await travel.basketWrite(program!.item_id, { priority: 'must' })
   await travel.confirmInterests()
   const endpoint = {
     place_id: detail.place_id,
@@ -102,6 +103,7 @@ test('frontend store integration: real catalog to immutable itinerary, idempoten
   await travel.loadCandidate(job.result_ref!.candidate_id!)
   const candidate = travel.state.candidate as Candidate
   const park = candidate.day.activities.find((row) => row.kind === 'park_visit')!
+  expect(park.end - park.start).toBe(240)
   expect(
     candidate.day.activities.some(
       (row) => row.kind === 'session' && row.parent_activity_id === park.activity_id,
@@ -137,8 +139,12 @@ test('frontend store integration: estimates allow planning while a new date stil
   let job = await finished(travel, (await travel.startJob()).job_id)
   expect(job.business_result).toBe('feasible')
   expect(job.result_ref?.needs).toEqual([])
+  await travel.loadCandidate(job.result_ref!.candidate_id!)
+  const activities = (travel.state.candidate as Candidate).day.activities
+  const show = activities.find((row) => row.kind === 'session')!
+  expect(show).toBeTruthy()
   expect(job.result_ref?.visit_duration_estimates).toContainEqual(
-    expect.objectContaining({ item_id: park.item_id, minutes: 180, basis: 'type_default' }),
+    expect.objectContaining({ item_id: park.item_id, minutes: 45 + show.end - show.start, basis: 'park_projects' }),
   )
   await travel.saveRequirements([
     fieldChange('dates', {
