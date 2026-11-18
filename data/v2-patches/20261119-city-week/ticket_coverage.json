@@ -1,0 +1,197 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000002",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000007",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000006",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000010",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000002",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000007",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000006",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000010",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000002",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000007",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000006",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000010",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000002",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000007",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000006",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000010",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_kf_day",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000003",
+      "source_ids": [
+        "src_bq_20261118_2ac5b267431e1978"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_kf_student",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000003",
+      "source_ids": [
+        "src_bq_20261118_2ac5b267431e1978"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_kf_night",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000003",
+      "source_ids": [
+        "src_bq_20261118_2ac5b267431e1978"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_long_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000004",
+      "source_ids": [
+        "src_bq_20261118_5412e6696f3a525a"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_long_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000004",
+      "source_ids": [
+        "src_bq_20261118_5412e6696f3a525a"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wall_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000010",
+      "source_ids": [
+        "src_bq_20261118_bb65dbb1dce73b48"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_wall_half",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000010",
+      "source_ids": [
+        "src_bq_20261118_bb65dbb1dce73b48"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_bq_20261118_han_full",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000007",
+      "source_ids": [
+        "src_bq_20261118_8e860619f9bef864"
+      ]
+    }
+  ]
+}

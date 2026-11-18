@@ -1,0 +1,22 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "active",
+      "is_demo": false,
+      "observed_at": "2026-11-18T11:36:32+08:00",
+      "place_id": "pl_weeksample_wss_dianyin_202410",
+      "name": "电音节广场",
+      "place_type": "stage",
+      "parent_place_id": "pl_wb_000002",
+      "coordinate_system": "unknown",
+      "source_ids": [
+        "src_weeksample_wss_202410"
+      ],
+      "planning_note": "2024年国庆音乐节资料里的演出地点。现有万岁山目录中“音乐广场”为近似名称，两者关系待复核。"
+    }
+  ]
+}
