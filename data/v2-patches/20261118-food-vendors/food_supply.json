@@ -1,0 +1,273 @@
+[
+  {
+    "business_status": "unknown",
+    "evidence_note": "邢家锅贴老店·非遗·开封菜(大梁门总店)。熱門餐點图文条目：羊肉炕饃。",
+    "food_id": "food_wb_000007",
+    "observed_at": "2026-11-18T16:02:00+08:00",
+    "planning_note": "分店平台菜式有图文条目，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_xing_dishes"
+    ],
+    "supply_id": "supp_d3_000010_food_wb_000007",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000010"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "邢家锅贴老店(苹果园店)｜东环北路40号",
+    "food_id": "food_wb_000008",
+    "observed_at": "2026-11-18T09:42:51.478705+08:00",
+    "planning_note": "依据店名，未见菜单。实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_name_000011"
+    ],
+    "supply_id": "supp_d3_000011_food_wb_000008",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000011"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "宋都禾源灌汤包子(鼎立店)｜黄河路北段鼎立·国际城",
+    "food_id": "food_wb_000001",
+    "observed_at": "2026-11-18T09:42:52.333876+08:00",
+    "planning_note": "依据店名，未见菜单。实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_name_000012"
+    ],
+    "supply_id": "supp_d3_000012_food_wb_000001",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000012"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "宋园灌汤小笼包子(集英街店)｜汉兴路与集英街交叉口路西",
+    "food_id": "food_wb_000001",
+    "observed_at": "2026-11-18T09:42:53.259379+08:00",
+    "planning_note": "依据店名，未见菜单。实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_name_000013"
+    ],
+    "supply_id": "supp_d3_000013_food_wb_000001",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000013"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "闫记灌汤包｜金耀路186-187号",
+    "food_id": "food_wb_000001",
+    "observed_at": "2026-11-18T09:42:54.134840+08:00",
+    "planning_note": "依据店名，未见菜单。实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_name_000014"
+    ],
+    "supply_id": "supp_d3_000014_food_wb_000001",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000014"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "黄家老店(西司店)。食客说在黄家老店吃了灌汤包，点了猪肉馅和三鲜馅；另一位食客评价桶子鸡的份量及口味。",
+    "food_id": "food_wb_000001",
+    "observed_at": "2026-11-18T15:58:00+08:00",
+    "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_huang_review"
+    ],
+    "supply_id": "supp_d3_000016_food_wb_000001",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000016"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "黃家老店(西司店)｜西司門街16號。人氣菜式圖文條目：炒紅薯泥、鯉魚焙面。",
+    "food_id": "food_wb_000002",
+    "observed_at": "2026-11-18T15:59:00+08:00",
+    "planning_note": "分店平台菜式有图文条目，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_huang_dishes"
+    ],
+    "supply_id": "supp_d3_000016_food_wb_000002",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000016"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "黄家老店(西司店)。食客说在黄家老店吃了灌汤包，点了猪肉馅和三鲜馅；另一位食客评价桶子鸡的份量及口味。",
+    "food_id": "food_wb_000003",
+    "observed_at": "2026-11-18T15:58:00+08:00",
+    "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_huang_review"
+    ],
+    "supply_id": "supp_d3_000016_food_wb_000003",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000016"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "黃家老店(西司店)｜西司門街16號。人氣菜式圖文條目：炒紅薯泥、鯉魚焙面。",
+    "food_id": "food_wb_000014",
+    "observed_at": "2026-11-18T15:59:00+08:00",
+    "planning_note": "分店平台菜式有图文条目，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_huang_dishes"
+    ],
+    "supply_id": "supp_d3_000016_food_wb_000014",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000016"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "张记逍遥胡辣汤(大坑沿街店)｜大坑沿街80号",
+    "food_id": "food_wb_000015",
+    "observed_at": "2026-11-18T09:42:56.835666+08:00",
+    "planning_note": "依据店名，未见菜单。实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_name_000017"
+    ],
+    "supply_id": "supp_d3_000017_food_wb_000015",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000017"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "化三驴肉汤馆(总店)｜金耀路首座时代（园林小区大门对面）。点评：点的驴肉汤和火烧都很美味。",
+    "food_id": "food_wb_000018",
+    "observed_at": "2026-11-18T15:58:00+08:00",
+    "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_huasan_review"
+    ],
+    "supply_id": "supp_d3_000018_food_wb_000018",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000018"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "西门郑羊双肠(大梁路店)｜大梁路1号。食客评价羊双肠汤的汤头，提到配锅盔泡食。",
+    "food_id": "food_wb_000016",
+    "observed_at": "2026-11-18T15:58:00+08:00",
+    "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_ximen_review"
+    ],
+    "supply_id": "supp_d3_000019_food_wb_000016",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000019"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "宋园灌汤小笼包(黄河路店)｜黄河大街北段81号阳光新天地小区1号楼临街房",
+    "food_id": "food_wb_000001",
+    "observed_at": "2026-11-18T09:43:00.280744+08:00",
+    "planning_note": "依据店名，未见菜单。实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_name_000021"
+    ],
+    "supply_id": "supp_d3_000021_food_wb_000001",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000021"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "食客在双龙巷历史文化街区街口的宋风雅宴吃正餐：我们所点的双人套餐里面已经有汴京烤鸭和灌汤包这样的开封特色美食。",
+    "food_id": "food_wb_000001",
+    "observed_at": "2026-11-18T15:57:00+08:00",
+    "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_song_review"
+    ],
+    "supply_id": "supp_d3_000022_food_wb_000001",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000022"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "宋都禾源灌汤包子(汉兴路店)｜汉兴路与黄河大街交叉口东北角",
+    "food_id": "food_wb_000001",
+    "observed_at": "2026-11-18T09:43:02.873587+08:00",
+    "planning_note": "依据店名，未见菜单。实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_name_000024"
+    ],
+    "supply_id": "supp_d3_000024_food_wb_000001",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000024"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "FIRE TANKAO / 贪烤｜夷山大街佳和世家1号楼14号铺1层。2026-08-17 的点评（页面译文）说晚饭点了烤肉拼盘，吃到了带烟熏风味的猪肋排。\nFIRE TANKAO / 贪烤｜夷山大街佳和世家1号楼14号铺1层。人気料理图文条目：德克薩斯煙熏慢烤豬肋排。",
+    "food_id": "food_d3_smoked_pork_ribs",
+    "observed_at": "2026-11-18T15:58:00+08:00",
+    "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_tankao_review",
+      "src_d3_tankao_dishes"
+    ],
+    "supply_id": "supp_d3_000025_food_d3_smoked_pork_ribs",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000025"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "梁山烤肉(東京總店)｜萬勝路8號（大梁路與黃河大街交叉口西北角西郊鄉政府西隔壁）。熱門餐點图文条目：招牌爆汁嫩牛肉。",
+    "food_id": "food_d3_grilled_beef",
+    "observed_at": "2026-11-18T15:59:00+08:00",
+    "planning_note": "分店平台菜式有图文条目，实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_liangshan_dishes"
+    ],
+    "supply_id": "supp_d3_000026_food_d3_grilled_beef",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000026"
+  },
+  {
+    "business_status": "unknown",
+    "evidence_note": "楼上楼灌汤包子馆(大梁路店)｜航天大酒店对面大梁路与武夷路交叉口东南角",
+    "food_id": "food_wb_000001",
+    "observed_at": "2026-11-18T09:43:09.898906+08:00",
+    "planning_note": "依据店名，未见菜单。实际供应以店内为准。",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_name_000032"
+    ],
+    "supply_id": "supp_d3_000032_food_wb_000001",
+    "validation_status": "unverified",
+    "vendor_id": "ven_wb_000032"
+  }
+]
