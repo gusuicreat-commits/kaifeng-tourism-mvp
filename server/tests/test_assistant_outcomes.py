@@ -112,7 +112,11 @@ def test_hard_budget_proposal_does_not_claim_amount_saved(client, db_session, pl
 def test_basis_none_and_intent_control_text_visibility(client, kind, clarifications, shown):
     response, _ = send(client, {"intents": [{"kind": kind}], "answer": {"text": "请说明你的想法。", "basis": "none"},
                                 "clarifications": clarifications})
-    assert not response["rejected"]
+    if kind == "planning_request":
+        assert [row["detail"] for row in response["rejected"]] == ["planning_prerequisites_failed"]
+        assert [row["kind"] for row in response["outcome_lines"]] == ["question", "next_step"]
+    else:
+        assert not response["rejected"]
     assert ("请说明你的想法。" in response["display_text"]) == shown
     assert bool(response["answer"]) == shown
     assert response["visible_answer"] == ("请说明你的想法。" if shown else None)

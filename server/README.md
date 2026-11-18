@@ -284,7 +284,9 @@ v2 验收会创建独立临时 PostgreSQL 库、执行全部迁移并导入已�
 ```sh
 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:e2e:v2
 ```
-## 小汴梁与业务 Workflow（S7）
+## 小汴梁与业务 Workflow（S7、A1）
+
+A1 按规划前提使用的缺口清单依次补时间和人数、出发与交通、吃饭和预算，其余必填字段进入兜底组。模型上下文含 `missing_key_requirements` 和 `next_gap_group`。出发前答完对话卡片，`POST /questions/{question_id}/answers` 返回待答的 `next_question`，或条件齐全后的 `next_step` 与持久化消息 ID `follow_up_message_id`。`next_step.action` 为 `confirm_interests` 或 `generate_plan`，对应素材篮和现有规划接口。规划前提只差兴趣或必填条件时，对话用 `next_step` 提示操作，诊断仍保留结构化原因。纯页面填写沿用条件接口，途中重排沿用专用卡片。
 
 迁移 `0009_assistant` 保存会话、消息、运行状态、只追加的 Agent 轮次及兴趣/条件提议；问题通过 UUID 外键关联会话。`assistant/agent.py` 仅依赖结构化契约、模型客户端和有界只读循环，写入由 `workflow/` 核对后调用 S2–S6 服务。每条消息和返回前都重读业务状态，插问期间任务完成会直接返回最新候选或缺口。
 

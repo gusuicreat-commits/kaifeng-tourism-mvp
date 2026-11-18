@@ -107,11 +107,13 @@ test('replanning shares saved styling and confirmation hints are weak; links onl
     '已开始重新安排',
     '待你确认',
     '请补充',
+    '下一步',
     '未采用',
     '提示',
   ])
   expect(new Set(Object.values(OUTCOME_STYLES).map((style) => style.className)).size).toBe(5)
   expect(OUTCOME_STYLES.replanning.className).toBe(OUTCOME_STYLES.saved.className)
+  expect(OUTCOME_STYLES.next_step.className).toBe(OUTCOME_STYLES.question.className)
   expect(OUTCOME_STYLES.confirmation_required.className).toBe('v2-outcome-hint')
   const response = reply({
     confirmation_buttons: [

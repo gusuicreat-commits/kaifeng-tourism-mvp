@@ -32,6 +32,7 @@ class Message(Base):
     role: Mapped[str] = mapped_column(Text)
     channel: Mapped[str] = mapped_column(Text)
     content: Mapped[str] = mapped_column(Text)
+    outcome_lines: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     event_id: Mapped[str | None] = mapped_column(Text)
     turn_id: Mapped[UUID | None] = mapped_column(ForeignKey("agent_turns.turn_id", use_alter=True, name="fk_message_turn"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())

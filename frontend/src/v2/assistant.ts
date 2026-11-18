@@ -11,6 +11,7 @@ export const OUTCOME_STYLES: Record<OutcomeKind, { label: string; className: str
   replanning: { label: '已开始重新安排', className: 'v2-outcome-saved' },
   proposal: { label: '待你确认', className: 'v2-outcome-proposal' },
   question: { label: '请补充', className: 'v2-outcome-question' },
+  next_step: { label: '下一步', className: 'v2-outcome-question' },
   not_applied: { label: '未采用', className: 'v2-outcome-not-applied' },
   confirmation_required: { label: '提示', className: 'v2-outcome-hint' },
 }

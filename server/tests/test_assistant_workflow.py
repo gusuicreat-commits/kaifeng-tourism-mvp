@@ -60,8 +60,10 @@ def test_many_conditions_quote_validation_and_item_tolerance(client, db_session)
     assert document["party"]["provenance"] == {"channel": "voice", "quote": "两个人"}
     assert document["budget"]["state"] == "unset"
     assert {r["reason"] for r in result["rejected"]} >= {"malformed_item", "quote_not_in_message"}
-    assert result["questions"][0]["fields"] == ["budget"]
-    assert result["questions"][0]["card"]["missing_parts"] == ["per", "period", "mode"]
+    questions = {tuple(question["fields"]): question["card"] for question in result["questions"]}
+    assert set(questions) == {("budget",), ("dates", "day_windows")}
+    assert questions[("budget",)]["missing_parts"] == ["per", "period", "mode"]
+    assert questions[("dates", "day_windows")]["title"] == "先定时间和人数"
     assert trip.requirement_revision == 1
 
 
@@ -74,7 +76,11 @@ def test_three_clear_conditions_and_date_applied_in_one_revision(client, db_sess
         text="明天公交，两个人，全程两人总共一千五")
     trip = db_session.get(Trip, UUID(result["trip_id"]))
     assert trip.requirement_revision == 1
-    assert len(result["applied"]) == 4 and not result["rejected"]
+    assert {row["field"] for row in result["applied"] if row["kind"] == "requirement"} == {
+        "dates", "party", "transport_modes", "budget",
+    }
+    assert [question["fields"] for question in result["questions"]] == [["day_windows"]]
+    assert not result["rejected"]
 
 
 def test_interruption_keeps_budget_question_and_job_current(client, db_session, planning_catalog):

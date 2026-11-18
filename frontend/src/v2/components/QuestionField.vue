@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import EndpointInput from './EndpointInput.vue'
 import { travel } from '../store'
 import { dateRange, MEAL_SUGGESTIONS } from '../requirements'
-import type { CatalogItem, FieldValue, Json } from '../types'
-const props = defineProps<{ name: string; field: FieldValue }>()
+import type { CatalogItem, Endpoint, FieldValue, Json } from '../types'
+const props = defineProps<{ name: string; field: FieldValue; startPoint?: Endpoint | null }>()
 const places = ref<CatalogItem[]>([]),
   loadError = ref('')
 if (['start_point', 'end_point'].includes(props.name)) {
@@ -77,7 +77,7 @@ function toggleMeal(date: string, meal: string, enabled: boolean) {
     <template v-else-if="name === 'start_point' || name === 'end_point'">
       <p v-if="loadError" class="v2-error">{{ loadError }}</p>
       <EndpointInput v-model="field.value" :name="name" :places="places"
-        :start-point="travel.state.requirements?.fields.start_point?.value" />
+        :start-point="startPoint ?? travel.state.requirements?.fields.start_point?.value" />
     </template>
     <label v-else-if="name === 'party'"
       >人数<input v-model.number="field.value.size" type="number" min="1" max="20" required

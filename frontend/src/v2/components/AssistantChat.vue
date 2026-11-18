@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Mic, Send, Square, X } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
 import QuestionCard from './QuestionCard.vue'
 import { JOB_LABELS, OUTCOME_STYLES, messageBody, previewId, proposalDescription } from '../assistant'
 import { errorMessage } from '../client'
@@ -10,6 +11,7 @@ import { travel } from '../store'
 import type { AssistantInput } from '../types'
 const props = defineProps<{ fullPage?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
+const router = useRouter()
 const transcript = ref<HTMLElement | null>(null),
   input = ref<HTMLTextAreaElement | null>(null)
 const channel = ref<'text' | 'voice'>('text')
@@ -29,17 +31,22 @@ const proposals = computed(
 )
 const candidateId = computed(() => previewId(response.value))
 const job = computed(() => (response.value?.job ? travel.state.job : null))
-async function scroll() {
+async function scroll(questionId?: string) {
   await nextTick()
-  if (transcript.value) transcript.value.scrollTop = transcript.value.scrollHeight
+  const panel = transcript.value
+  if (!panel) return
+  const question = questionId && panel.querySelector(`[data-question-id="${questionId}"]`)
+  if (question)
+    panel.scrollTop += question.getBoundingClientRect().top - panel.getBoundingClientRect().top
+  else panel.scrollTop = panel.scrollHeight
 }
 watch(
-  () => [
-    travel.state.messages.length,
-    travel.state.assistantSending,
-    travel.state.questions.length,
-  ],
-  scroll,
+  [() => travel.state.messages.length,
+    () => travel.state.questions.map((question) => question.question_id).join(' ')],
+  ([, current], [, previous]) => {
+    const next = current.split(' ').find((identity) => !previous.split(' ').includes(identity))
+    void scroll(next)
+  },
   { flush: 'post' },
 )
 watch(
@@ -59,11 +66,17 @@ async function send(retry?: AssistantInput) {
     },
   )
   channel.value = 'text'
-  await scroll()
   input.value?.focus()
 }
 function accept(id: string) {
   void travel.run(() => travel.acceptProposal(id))
+}
+function generate() {
+  void travel.run(async () => {
+    const result = await travel.startJob()
+    await router.push(`/trip/jobs/${result.job_id}`)
+    if (!props.fullPage) emit('close')
+  })
 }
 onMounted(async () => {
   try {
@@ -73,7 +86,7 @@ onMounted(async () => {
   } catch (error) {
     travel.state.assistantError = (error as Error).message
   }
-  await scroll()
+  await scroll(travel.state.questions.at(-1)?.question_id)
   input.value?.focus()
 })
 </script>
@@ -126,6 +139,12 @@ onMounted(async () => {
           >
             <small>{{ OUTCOME_STYLES[line.kind]?.label }}</small
             ><span>{{ line.text }}</span>
+            <div v-if="line.action" class="v2-next-step-action">
+              <RouterLink v-if="line.action === 'confirm_interests'" class="button" to="/basket"
+                @click="!fullPage && emit('close')">去确认兴趣</RouterLink>
+              <button v-else-if="line.action === 'generate_plan'" class="button primary" type="button"
+                :disabled="disabled" @click="generate">生成方案</button>
+            </div>
           </li>
         </ul>
         <p v-if="message.unavailable" class="v2-muted">小汴梁暂时不可用，可以先用页面操作</p>

@@ -207,6 +207,7 @@ def test_position_question_answer_resumes_replan_without_changing_trip_start(cli
         "expected_revision": revision, "answers": [{"field": "start_point", "state": "value",
         "value": {"place_id": "park", "label": "Here", "coordinate_system": "unknown"}}]})
     assert answer.status_code == 200, answer.text
+    assert answer.json()["next_question"] is None and answer.json()["next_step"] is None
     effect = next(row for row in answer.json()["applied"] if row["kind"] == "replan")
     with planning_sessions() as session:
         trip = session.get(Trip, candidate.trip_id)
@@ -226,6 +227,7 @@ def test_date_scope_question_does_not_change_trip_dates(client, planning_session
         "expected_revision": response["versions"]["requirement_revision"], "answers": [{"field": "dates", "state": "value",
         "value": {"start_date": str(DAY), "end_date": str(DAY)}}]})
     assert result.status_code == 200, result.text
+    assert result.json()["next_question"] is None and result.json()["next_step"] is None
     with planning_sessions() as session:
         trip = session.get(Trip, candidate.trip_id)
         assert trip.requirement_revision == response["versions"]["requirement_revision"]

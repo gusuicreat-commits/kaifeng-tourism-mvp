@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
+import { mockEndpoints, selectEndpoint, station } from './endpoint-helpers'
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
@@ -191,12 +192,115 @@ test('ambiguous budget asks for scope and saves the typed question answer', asyn
       },
     ],
   })
-  await expect(question).toHaveCount(0)
+  await expect(question.getByRole('heading', { name: '先定时间和人数' })).toBeVisible()
+  await expect(question.getByLabel('预算金额（元）')).toHaveCount(0)
   await close(page)
   await page.goto('/trip/requirements')
   await expect(page.getByLabel('预算金额', { exact: true })).toHaveValue('300')
   const saved = await api(page, `/trips/${await tripId(page)}/requirements`)
   expect(saved.fields.budget.value).toMatchObject({ per: 'group', period: 'trip', mode: 'total' })
+})
+
+for (const confirmed of [false, true]) {
+  test(`planning cards continue across answers and reload with ${confirmed ? 'confirmed' : 'unconfirmed'} interests`, async ({ page }) => {
+    await mockEndpoints(page, [station])
+    await ready(page)
+    const garden = await park(page)
+    const id = await tripId(page)
+    const trip = await api(page, `/trips/${id}`)
+    const basket = await api(page, `/trips/${id}/basket/items/${garden.item_id}`, 'PUT', {
+      priority: 'want', expected_revision: trip.basket_revision,
+    })
+    if (confirmed)
+      await api(page, `/trips/${id}/interests/confirm`, 'POST', { expected_revision: basket.basket_revision })
+    await page.goto('/assistant')
+    const chat = page.getByRole('region', { name: '小汴梁对话' })
+    const card = chat.getByTestId('assistant-question')
+    const save = () => card.getByRole('button', { name: '保存答案' }).click()
+    const planning = await send(page, '帮我安排')
+    expect(planning.questions.map((question: any) => question.fields)).toEqual([['dates', 'day_windows', 'party']])
+    await expect(card.getByRole('heading', { name: '先定时间和人数' })).toBeInViewport()
+    await card.getByLabel('开始日期').fill('2026-10-27')
+    await card.getByLabel('结束日期').fill('2026-10-27')
+    await card.getByLabel('每日开始').fill('09:00')
+    await card.getByLabel('每日结束').fill('21:00')
+    await card.getByLabel('人数', { exact: true }).fill('2')
+    await save()
+
+    const transportTitle = card.getByRole('heading', { name: '从哪出发、怎么走' })
+    await expect(transportTitle).toBeInViewport()
+    await page.reload()
+    await expect(transportTitle).toBeInViewport()
+    await expect(card).toHaveCount(1)
+    await selectEndpoint(card, '起点', station.name, '高德地点')
+    await card.getByRole('button', { name: '与起点相同' }).click()
+    await card.getByLabel('公交', { exact: true }).check()
+    if (page.viewportSize()!.width === 390) {
+      expect(await chat.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+      expect(await chat.getByLabel('对话记录').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+    }
+    await save()
+
+    await expect(card.getByRole('heading', { name: '吃饭和预算' })).toBeInViewport()
+    await card.getByRole('combobox', { name: '补餐授权设置', exact: true }).selectOption('unlimited')
+    const budgetSetting = card.getByRole('combobox', { name: '预算设置', exact: true })
+    const budgetAmount = card.getByRole('spinbutton', { name: '预算金额（元）', exact: true })
+    await expect(budgetAmount).toBeVisible()
+    await budgetSetting.selectOption({ label: '预算不限' })
+    await expect(budgetSetting).toHaveValue('unlimited')
+    await expect(budgetAmount).toHaveCount(0)
+    for (const name of ['人数口径', '日期口径', '金额口径'])
+      await expect(card.getByRole('combobox', { name, exact: true })).toHaveCount(0)
+    await save()
+
+    const stepText = confirmed ? '条件已经齐了，可以生成方案' : '条件已经齐了，请先确认想去的地方'
+    await expect(chat.getByText(stepText, { exact: true })).toBeVisible()
+    await expect(card).toHaveCount(0)
+    const saved = await api(page, `/trips/${id}/requirements`)
+    expect(saved.fields).toMatchObject({
+      budget: { state: 'unlimited', value: null },
+      meal_authorizations: { state: 'unlimited', value: null },
+    })
+    await expect(chat.getByText('未采用的规划请求', { exact: false })).toHaveCount(0)
+    await expect(chat.getByRole('article', { name: '我的消息' })).toHaveCount(1)
+    await page.reload()
+    await expect(chat.getByText(stepText, { exact: true })).toBeVisible()
+    if (confirmed) {
+      await chat.getByRole('button', { name: '生成方案', exact: true }).click()
+      await expect(page).toHaveURL(/\/trip\/jobs\/[\w-]+$/)
+    } else {
+      await chat.getByRole('link', { name: '去确认兴趣' }).click()
+      await expect(page).toHaveURL(/\/basket$/)
+      await expect(page.getByRole('button', { name: '确定此行兴趣点' })).toBeEnabled()
+    }
+  })
+}
+
+test('the time card can reconfirm day windows after a date change', async ({ page }) => {
+  await ready(page)
+  const id = await tripId(page)
+  const endpoint = `/trips/${id}/requirements`
+  const provenance = { channel: 'text' }
+  const dateChange = (day: string) => ({ field: 'dates', state: 'value',
+    value: { start_date: day, end_date: day }, provenance })
+  const first = await api(page, endpoint, 'PATCH', { expected_revision: 0, changes: [dateChange('2026-10-27'),
+    { field: 'day_windows', state: 'value', provenance, value: {
+      default: { start: '09:00', end: '21:00' }, overrides: { '2026-10-27': { start: '10:00', end: '20:00' } },
+    } },
+    { field: 'party', state: 'value', provenance, value: { size: 2 } },
+  ] })
+  await api(page, endpoint, 'PATCH', { expected_revision: first.revision, changes: [dateChange('2026-10-28')] })
+  await page.goto('/assistant')
+  const result = await send(page, '帮我安排')
+  expect(result.questions.map((question: any) => question.fields)).toEqual([['day_windows']])
+  const card = page.getByTestId('assistant-question')
+  await expect(card).toContainText('保存时只保留日期范围内的设置')
+  await card.getByRole('button', { name: '保存答案' }).click()
+  await expect(card.getByRole('heading', { name: '从哪出发、怎么走' })).toBeVisible()
+  const saved = await api(page, endpoint)
+  expect(saved.fields.day_windows.value).toEqual({ default: { start: '09:00', end: '21:00' }, overrides: {} })
+  expect(saved.needs_recheck).toEqual([])
 })
 
 test('agreement with a confirmable candidate only links to the F1 preview', async ({ page }) => {

@@ -2,9 +2,11 @@
 import { computed, reactive, watch } from 'vue'
 import QuestionField from './QuestionField.vue'
 import {
+  dateRange,
   defaultFields,
   MEAL_SUGGESTIONS,
   REQUIRED_FIELDS,
+  UNLIMITED_LABELS,
   VARIABLE_STRENGTH,
 } from '../requirements'
 import { travel } from '../store'
@@ -12,6 +14,10 @@ import { fieldLabel } from '../utils'
 import type { FieldValue, Json, Question } from '../types'
 const props = defineProps<{ question: Question }>()
 const fields = reactive<Record<string, FieldValue>>({})
+const staleFields = computed(() => props.question.card.purpose === 'requirement_gap'
+  ? (travel.state.requirements?.needs_recheck || []).map((entry) => entry.field)
+    .filter((field) => props.question.fields.includes(field))
+  : [])
 const optionLabels = computed(() =>
   (props.question.card.options || [])
     .map((option: string | Json) =>
@@ -54,13 +60,27 @@ watch(
   },
   { immediate: true },
 )
+function answerValue(name: string) {
+  const { state, value } = fields[name]
+  if (state !== 'value') return null
+  if (!staleFields.value.includes(name)) return value
+  const dates = fields.dates?.value || travel.state.requirements?.fields.dates?.value
+  if (!dates) return value
+  const days = dateRange(dates.start_date, dates.end_date)
+  if (name === 'day_windows')
+    return { ...value, overrides: Object.fromEntries(Object.entries(value.overrides).filter(([day]) => days.includes(day))) }
+  if (name === 'meal_authorizations')
+    return { ...value, meals: value.meals.filter((meal: Json) => days.includes(meal.date)),
+      snack_substitutions: value.snack_substitutions.filter((meal: Json) => days.includes(meal.date)) }
+  return value
+}
 async function submit() {
   await travel.answerQuestion(
     props.question.question_id,
     props.question.fields.map((name) => ({
       field: name,
       state: fields[name].state,
-      value: fields[name].state === 'value' ? fields[name].value : null,
+      value: answerValue(name),
       strength:
         fields[name].state === 'value' && VARIABLE_STRENGTH.has(name)
           ? fields[name].strength || 'soft'
@@ -73,24 +93,29 @@ async function submit() {
   <form
     class="v2-chat-card v2-question-card"
     data-testid="assistant-question"
+    :data-question-id="question.question_id"
     @submit.prevent="travel.run(submit)"
   >
     <h3>{{ question.card.title || '请补充出行条件' }}</h3>
     <p v-if="optionLabels.length" class="v2-muted">
       {{ optionLabels.join(' / ') }}
     </p>
+    <p v-if="staleFields.length" class="v2-muted">请按当前旅行日期核对。保存时只保留日期范围内的设置。</p>
     <fieldset :disabled="travel.state.busy">
       <section v-for="name in question.fields" :key="name" class="v2-question-field">
         <label
           >{{ fieldLabel(name) }}设置<select v-model="fields[name].state">
             <option value="value">填写要求</option>
-            <option v-if="!REQUIRED_FIELDS.has(name)" value="unlimited">不限 / 无偏好</option>
+            <option v-if="!REQUIRED_FIELDS.has(name)" value="unlimited">
+              {{ UNLIMITED_LABELS[name] || '不限 / 无偏好' }}
+            </option>
           </select></label
         >
         <QuestionField
           v-if="fields[name].state === 'value'"
           :name="name"
           :field="fields[name]"
+          :start-point="fields.start_point?.value"
           @change="fields[name].state = 'value'"
         />
         <label v-if="fields[name].state === 'value' && VARIABLE_STRENGTH.has(name)"
