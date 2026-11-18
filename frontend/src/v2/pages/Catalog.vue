@@ -11,7 +11,7 @@ const route = useRoute()
 const pageSize = 12
 const railRequestLimit = 48
 const query = ref(String(route.query.q || '')),
-  type = ref(String(route.query.type || '')),
+  type = ref(['place', 'food'].includes(String(route.query.type)) ? String(route.query.type) : ''),
   offset = ref(0),
   items = ref<CatalogItem[]>([]),
   total = ref(0),
@@ -22,7 +22,6 @@ const submittedQuery = ref(query.value.trim())
 const showRails = computed(() => isHome.value && !type.value && !submittedQuery.value)
 const sections = [
   { type: 'place', label: '游览景点' },
-  { type: 'program', label: '演出节目' },
   { type: 'food', label: '美食' },
 ] as const
 const tabs = [['', '全部'], ...sections.map(({ type }) => [type, TYPE_LABELS[type]])]
@@ -40,7 +39,10 @@ let generation = 0
 function requestPage(type: string, query = '', offset = 0, limit = pageSize) {
   const params = new URLSearchParams({ q: query, type, offset: String(offset), limit: String(limit) })
   if (type === 'food' || (!type && !query)) params.set('has_vendor', 'true')
-  if (!type && !query) params.set('include_vendors', 'false')
+  if (!type && !query) {
+    params.set('include_vendors', 'false')
+    params.set('include_programs', 'false')
+  }
   return travel.request<{ items: CatalogItem[]; total: number }>(`/catalog?${params}`)
 }
 async function load() {
@@ -126,7 +128,7 @@ void load()
         ><Search :size="17" /><input
           v-model="query"
           aria-label="搜索目录"
-          placeholder="找一处风景，寻一味开封"
+          placeholder="搜索景区、节目或美食"
         /><button type="submit">搜索</button></label
       >
     </form>

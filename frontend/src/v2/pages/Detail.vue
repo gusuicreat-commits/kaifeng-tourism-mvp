@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowUpRight, Drama, MapPin, Utensils, Store } from 'lucide-vue-next'
+import { ArrowUpRight, MapPin, Utensils, Store } from 'lucide-vue-next'
 import Cover from '../components/Cover.vue'
+import ParkPrograms from '../components/ParkPrograms.vue'
 import SupplyBasis from '../components/SupplyBasis.vue'
 import { foodPriceText, type SupplyEvidence } from '../foodDetail'
 import { travel } from '../store'
@@ -20,7 +21,6 @@ const date = ref(
 )
 const priority = ref<Priority>('want')
 const sectionLimit = 6
-const showAllPrograms = ref(false)
 const showAllFood = ref(false)
 const foodEntries = computed(() => {
   const entries: Json[] = detail.value?.supplies || detail.value?.foods || []
@@ -50,24 +50,29 @@ async function load() {
   detail.value = null
   try {
     const data = await travel.request(
-      `/catalog/${encodeURIComponent(String(route.params.item_id))}?date=${date.value}`,
+      `/catalog/${encodeURIComponent(String(route.params.item_id))}?date=${date.value}&include_program_sessions=true`,
     )
-    if (id === generation) detail.value = data
+    if (id !== generation) return
+    detail.value = data
+    if (route.hash === '#v2-program-heading') {
+      await nextTick()
+      if (id === generation) document.getElementById('v2-program-heading')?.scrollIntoView({ block: 'start' })
+    }
   } catch (e) {
     if (id === generation) error.value = (e as Error).message
   } finally {
     if (id === generation) busy.value = false
   }
 }
+onBeforeUnmount(() => { generation++ })
 watch(date, () => {
-  showAllPrograms.value = false
   showAllFood.value = false
   travel.state.pageContext = {
     route: route.path,
     item_id: String(route.params.item_id),
     date: date.value,
   }
-  void router.replace({ query: { ...route.query, date: date.value } })
+  void router.replace({ query: { ...route.query, date: date.value }, hash: route.hash })
   if (initialized) void load()
 })
 async function initialize() {
@@ -80,7 +85,7 @@ async function initialize() {
     item_id: String(route.params.item_id),
     date: date.value,
   }
-  await router.replace({ query: { ...route.query, date: date.value } })
+  await router.replace({ query: { ...route.query, date: date.value }, hash: route.hash })
   await load()
 }
 void initialize().catch((e) => {
@@ -109,6 +114,9 @@ void initialize().catch((e) => {
             {{ detail.status.validation_status === 'verified' ? '已核验' : '未核验' }}</small
           >
           <h1>{{ detail.title }}</h1>
+          <RouterLink v-if="detail.park" class="text-link"
+            :to="{ path: `/item/${detail.park.item_id}`, query: { date }, hash: '#v2-program-heading' }"
+          >所属景区：{{ detail.park.title }} <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
           <p>{{ detail.description || detail.summary || '介绍资料待补' }}</p>
           <label>查看日期<input v-model="date" type="date" aria-label="查看日期" /></label>
           <div class="v2-inline">
@@ -222,34 +230,11 @@ void initialize().catch((e) => {
           ><small v-if="!session.ends_at">结束时间待补</small>
         </div>
       </section>
-      <section v-if="detail.programs?.length" class="v2-detail-section" aria-labelledby="v2-program-heading">
+      <ParkPrograms v-if="detail.programs?.length" :programs="detail.programs" :date="date"
+        :busy="travel.state.busy" @add="add" />
+      <section v-else-if="detail.item_type === 'place'" class="v2-detail-section" aria-labelledby="v2-program-heading">
         <h2 id="v2-program-heading">园内节目</h2>
-        <div id="v2-program-list">
-          <article
-            v-for="program in detail.programs.slice(0, showAllPrograms ? undefined : sectionLimit)"
-            :key="program.program_id"
-            class="v2-related-card"
-          >
-            <small class="v2-related-kicker"><Drama :size="15" aria-hidden="true" /> 园内节目</small>
-            <h3>{{ program.name }}</h3>
-            <p class="v2-related-meta"><MapPin :size="14" aria-hidden="true" /> {{ program.stage_name || '舞台待补' }}</p>
-            <p v-if="program.schedule_text" class="v2-muted">场次原文（仅供参考）：{{ program.schedule_text }}</p>
-            <RouterLink
-              class="button"
-              :to="`/item/program:${program.program_id}?date=${date}`"
-              :aria-label="`${program.name} ${program.stage_name || '舞台待补'} →`"
-            >查看并加入素材篮 <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
-            <p v-if="program.description" class="v2-muted">{{ program.description }}</p>
-          </article>
-        </div>
-        <button
-          v-if="detail.programs.length > sectionLimit"
-          type="button"
-          class="button v2-section-toggle"
-          aria-controls="v2-program-list"
-          :aria-expanded="showAllPrograms"
-          @click="showAllPrograms = !showAllPrograms"
-        >{{ showAllPrograms ? '收起' : `展开全部 ${detail.programs.length} 项` }}</button>
+        <p class="v2-muted">暂无园内节目资料。</p>
       </section>
       <section v-if="detail.highlights?.length" class="v2-panel">
         <h2>园中看点</h2>

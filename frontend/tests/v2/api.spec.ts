@@ -94,6 +94,32 @@ test('dish and shop details return the same supply notes, status and source link
   expect(shopSupply).toMatchObject(evidence)
 })
 
+test('discovery hides programs before pagination and park detail returns exact-date sessions', async () => {
+  const travel = store()
+  const list = await travel.request('/catalog?include_programs=false&include_vendors=false&limit=1000')
+  expect(list.total).toBe(list.items.length)
+  expect(new Set(list.items.map((item: CatalogItem) => item.item_type))).toEqual(new Set(['place', 'food']))
+  const park = list.items.find((item: CatalogItem) => item.title === '清明上河园')
+  expect(park.program_count).toBeGreaterThan(10)
+  const parkUrl = `/catalog/${park.item_id}?include_program_sessions=true`
+  const dated = await travel.request(`${parkUrl}&date=2026-10-27`)
+  expect(dated.programs).toHaveLength(park.program_count)
+  const giant = dated.programs.find((row: Json) => row.name.includes('中华巨马') && row.sessions.length > 1)
+  expect(giant).toBeTruthy()
+  const results = await travel.request('/catalog?q=中华巨马')
+  expect(results.items).toContainEqual(expect.objectContaining({ item_type: 'program', item_id: giant.item_id }))
+  const program = await travel.request(`/catalog/${giant.item_id}?date=2026-10-27&include_program_sessions=true`)
+  expect(program.park).toEqual({ item_id: park.item_id, title: park.title })
+  const sessions = dated.programs.flatMap((row: Json) => row.sessions)
+  expect(sessions.length).toBeGreaterThan(10)
+  expect([...new Set(sessions.map((row: Json) => row.business_date))]).toEqual(['2026-10-27'])
+  expect(sessions.some((row: Json) => row.ends_at && row.stage_name)).toBe(true)
+  expect(sessions.some((row: Json) => row.ends_at === null && row.estimated_minutes > 0)).toBe(true)
+  const empty = await travel.request(`${parkUrl}&date=2026-11-20`)
+  expect(empty.programs).toHaveLength(park.program_count)
+  expect(empty.programs.every((row: Json) => row.sessions.length === 0)).toBe(true)
+})
+
 test('frontend store integration: real catalog to immutable itinerary, idempotency, lifecycle, progress and correction', async () => {
   const { travel } = await setup(true)
   const created = await travel.startJob()
