@@ -76,7 +76,8 @@ def test_success_has_source_timestamps_safe_parameters_and_snapshot(db_session, 
         assert result.data["booked"] is False and result.data["occupancy_verified"] is False
         hotel = result.data["hotels"][0]
         assert hotel["hotel_id"] == "flyai:58391073" and hotel["price_minor"] == 5500
-        assert hotel["rating"] is None and hotel["location"]["coordinate_system"] == "unknown"
+        assert hotel["rating"] is None and hotel["location"]["coordinate_system"] == "gcj02"
+        assert hotel["price_basis"] == "display_reference"
 
 
 def response_for(kind, case):

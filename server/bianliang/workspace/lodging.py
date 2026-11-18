@@ -58,6 +58,8 @@ def confirm_recommended_stays(session, trip, days):
         night = date.fromisoformat(stay["night_date"])
         provenance = {"source": "plan_confirmation", "hotel_id": stay["hotel_id"],
                       "quoted_at": stay["quoted_at"], "booking_url": stay.get("booking_url")}
+        if "coordinate_basis" in stay:
+            provenance["coordinate_basis"] = stay["coordinate_basis"]
         row = OvernightChoice(trip_id=trip.trip_id, night_date=night, kind="hotel_candidate",
                               place=stay["place"], quote=stay["quote"], booked=False, provenance=provenance,
                               provider_snapshot_id=UUID(stay["provider_snapshot_id"]), revision=trip.lodging_revision)

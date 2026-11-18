@@ -12,11 +12,14 @@ class LodgingQuote(RequestBody):
     amount_minor: int | None = Field(default=None, strict=True, ge=0)
     unit: Literal["room_night"] = "room_night"
     known: bool = False
+    price_basis: Literal["display_reference"] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def known_amount(self):
         if self.known != (self.amount_minor is not None):
             raise ValueError("quote_known_amount_mismatch")
+        if self.price_basis is not None and not self.known:
+            raise ValueError("quote_price_basis_requires_amount")
         return self
 
 

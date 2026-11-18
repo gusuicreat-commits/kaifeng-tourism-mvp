@@ -99,21 +99,52 @@ def test_recommends_median_of_nearby_prices_and_confirms_in_same_transaction(pla
         assert summary.estimated_pending.known_total_minor == 20000
 
 
-@pytest.mark.parametrize("outcome,reason", [
-    (failure("not_configured", "not_configured"), "hotel_not_configured"),
-    (failure("timeout", "timeout"), "hotel_query_failed"),
-    (Outcome("empty"), "hotel_no_quote"),
-    (Outcome("ok", {"hotels": [hotel("display-only", 10000, basis="display_only")]}), "hotel_no_quote"),
-    (Outcome("ok", {"hotels": [hotel("unknown-coordinates", 10000, crs="unknown")]}), "hotel_no_usable_location"),
-    (Outcome("ok", {"hotels": [hotel("over-budget", 30000)]}), "hotel_over_budget"),
+def test_flyai_display_price_with_unlabelled_coordinates_is_costed_as_an_estimate(planning_sessions):
+    job = setup_job(planning_sessions, trip_document(budget=budget(17000)))
+    display_hotel = {"hotel_id": "flyai:76046703", "name": "如家华驿精选酒店(开封清明上河园鼓楼夜市店)",
+                     "address": "省府西街33号", "price_minor": 15400, "price_display": "¥154",
+                     "location": {"lat": 34.794937, "lon": 114.344236, "coordinate_system": "unknown"},
+                     "booking_url": "https://router.feizhu.com/test"}
+    options = {"price_basis": "display_only", "hotels": [display_hotel, hotel("missing", None)]}
+    result, candidate = run_job(planning_sessions, Hotels(planning_sessions, Outcome("ok", options)), job.job_id)
+    assert result.business_result == "feasible" and candidate.status == "confirmable"
+    stay = candidate.days[0]["overnight"]
+    quote = {"amount_minor": 15400, "unit": "room_night", "known": True, "price_basis": "display_reference"}
+    assert stay["hotel_id"] == "flyai:76046703" and stay["quote"] == quote and not stay["alternatives"]
+    assert stay["place"]["coordinate_system"] == "gcj02"
+    assert candidate.days[0]["end"] == candidate.days[1]["start"]
+    request = ConfirmItinerary(candidate_id=candidate.candidate_id, idempotency_key="reference-price-confirm",
+                               expected_base_itinerary_version_id=None, expected_progress_version=0)
+    with planning_sessions() as session:
+        summary = budget_summary(session, session.get(Trip, job.trip_id), candidate.candidate_id)
+        assert summary.estimated_pending.known_total_minor == 15400
+        assert summary.estimated_pending.unknown_count == 0 and summary.can_claim_within_hard_budget
+        assert summary.estimated_pending.items[0]["price_basis"] == "display_reference"
+        assert "住宿估计费用含飞猪展示参考价，以预订页为准。" in summary.notes
+        receipt, _ = confirm(session, job.trip_id, OWNER["X-BL-Owner"], request)
+        chosen = session.scalar(select(OvernightChoice).where(OvernightChoice.trip_id == job.trip_id))
+        assert chosen.quote == quote and not chosen.booked
+        assert chosen.provenance["coordinate_basis"] == stay["coordinate_basis"]
+        assert receipt.itinerary_version.content["days"][0]["overnight"]["quote"] == quote
+
+
+@pytest.mark.parametrize("outcome,reason,message", [
+    (failure("not_configured", "not_configured"), "hotel_not_configured", "暂时查不到合适的酒店"),
+    (failure("timeout", "timeout"), "hotel_query_failed", "暂时查不到合适的酒店"),
+    (Outcome("empty"), "hotel_no_quote", "飞猪暂未返回可用于规划的参考价"),
+    (Outcome("ok", {"hotels": [hotel("no-price", None)]}), "hotel_no_quote", "飞猪暂未返回可用于规划的参考价"),
+    (Outcome("ok", {"hotels": [hotel("outside", 10000, lon=115.4, crs="unknown")]}),
+     "hotel_no_usable_location", "有价格的酒店缺少可用于市区路线的坐标"),
+    (Outcome("ok", {"hotels": [hotel("over-budget", 30000, basis="display_reference")]}),
+     "hotel_over_budget", "按当前价格估算，查询到的酒店超出住宿可用预算"),
 ])
-def test_missing_hotel_reports_the_actual_reason(planning_sessions, outcome, reason):
+def test_missing_hotel_reports_the_actual_reason(planning_sessions, outcome, reason, message):
     job = setup_job(planning_sessions, trip_document(budget=budget(10000)))
     result, candidate = run_job(planning_sessions, Hotels(planning_sessions, outcome), job.job_id)
     assert result.business_result == "need_user_info" and candidate is None
     need = next(row for row in result.result_ref["needs"] if row["field"] == "overnights")
     assert need["nights"] == [str(DAY)] and need["lodging_reason"] == reason
-    assert need["message"] == "暂时查不到合适的酒店，请自己选择或填写已订酒店"
+    assert need["message"] == f"{message}，请自己选择或填写已订酒店"
     with planning_sessions() as session:
         assert session.get(ProviderSnapshot, UUID(need["provider_snapshot_id"])).status == outcome.status
 
@@ -121,7 +152,8 @@ def test_missing_hotel_reports_the_actual_reason(planning_sessions, outcome, rea
 @pytest.mark.parametrize("kind", ["hotel_candidate", "user_booked"])
 def test_replacement_regenerates_the_route_and_keeps_user_choice(planning_sessions, kind):
     job = setup_job(planning_sessions, trip_document(budget=budget(30000)))
-    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [hotel("primary", 14000), hotel("alternate", 11000, lon=114.38)]}))
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [hotel("primary", 14000),
+        hotel("alternate", 11050, lon=114.38, basis="display_reference")]}))
     _, candidate = run_job(planning_sessions, hotels, job.job_id)
     option = candidate.days[0]["overnight"]["alternatives"][0]
     with planning_sessions.begin() as session:
@@ -135,6 +167,7 @@ def test_replacement_regenerates_the_route_and_keeps_user_choice(planning_sessio
     assert updated.days[0]["end"]["label"] == "alternate"
     stay = updated.days[0]["overnight"]
     assert stay["selection"] == "selected" and stay["booked"] == (kind == "user_booked")
+    assert stay["quote"]["price_basis"] == "display_reference"
 
 
 def test_budget_uses_party_remaining_costs_and_reserves_the_second_night():

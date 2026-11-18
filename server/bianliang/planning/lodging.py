@@ -5,7 +5,7 @@ from statistics import median
 from bianliang.expenses.calculation import calculate
 from bianliang.planning.prepare import value
 from bianliang.providers.coordinates import distance_m, gcj02_point
-from bianliang.providers.flyai import booking_url
+from bianliang.providers.flyai import COORDINATE_BASIS, DISPLAY_REFERENCE, booking_url, planning_location
 
 
 NEAREST_HOTELS = 3
@@ -13,14 +13,19 @@ ALTERNATIVE_COUNT = 3
 URBAN_LONGITUDE = (114.20, 114.45)
 URBAN_LATITUDE = (34.73, 34.88)
 LODGING_MESSAGE = "暂时查不到合适的酒店，请自己选择或填写已订酒店"
+LODGING_MESSAGES = {
+    "hotel_no_quote": "飞猪暂未返回可用于规划的参考价，请自己选择或填写已订酒店",
+    "hotel_no_usable_location": "有价格的酒店缺少可用于市区路线的坐标，请自己选择或填写已订酒店",
+    "hotel_over_budget": "按当前价格估算，查询到的酒店超出住宿可用预算，请自己选择或填写已订酒店",
+}
 
 
 def point(location):
     return gcj02_point(location.get("lon"), location.get("lat"), location.get("coordinate_system"))
 
 
-def urban_point(hotel):
-    location = point(hotel.get("location") or {})
+def urban_point(location):
+    location = point(location)
     if location and URBAN_LONGITUDE[0] <= location[0] <= URBAN_LONGITUDE[1] and URBAN_LATITUDE[0] <= location[1] <= URBAN_LATITUDE[1]:
         return location
     return None
@@ -32,18 +37,22 @@ def hotel_options(result, night):
         return [], reason
     data = result.data
     quotes = [hotel for hotel in data.get("hotels", [])
-              if hotel.get("price_basis", data.get("price_basis")) == "room_night"
-              and type(hotel.get("price_minor")) is int and hotel["price_minor"] >= 0]
+              if type(hotel.get("price_minor")) is int and hotel["price_minor"] >= 0]
     if not quotes:
         return [], "hotel_no_quote"
     options = []
     for hotel in quotes:
-        if not urban_point(hotel):
+        location = planning_location(hotel.get("location") or {})
+        if not urban_point(location):
             continue
+        quote = {"amount_minor": hotel["price_minor"], "unit": "room_night", "known": True}
+        if hotel.get("price_basis", data.get("price_basis")) != "room_night":
+            quote["price_basis"] = DISPLAY_REFERENCE
+        coordinate_basis = {"coordinate_basis": COORDINATE_BASIS} if location["coordinate_system"] == "gcj02" else {}
         options.append({
             "night_date": str(night), "kind": "hotel_candidate", "hotel_id": hotel["hotel_id"],
-            "place": {"place_id": None, "label": hotel["name"], "address": hotel.get("address"), **hotel["location"]},
-            "quote": {"amount_minor": hotel["price_minor"], "unit": "room_night", "known": True},
+            "place": {"place_id": None, "label": hotel["name"], "address": hotel.get("address"), **location},
+            "quote": quote, **coordinate_basis,
             "provider_snapshot_id": str(result.snapshot_id), "quoted_at": result.fetched_at.isoformat(),
             "booking_url": booking_url(hotel.get("booking_url")), "rating": hotel.get("rating"), "stars": hotel.get("stars"),
             "booked": False, "booking": "not_booked",
@@ -64,7 +73,8 @@ def search_missing(dates, document, lodging, hotels, before_query):
         rows, reason = hotel_options(result, night)
         if reason:
             failures[str(night)] = {"lodging_reason": reason, "provider_status": result.status,
-                                    "provider_snapshot_id": str(result.snapshot_id), "message": LODGING_MESSAGE}
+                                    "provider_snapshot_id": str(result.snapshot_id),
+                                    "message": LODGING_MESSAGES.get(reason, LODGING_MESSAGE)}
         else:
             options[str(night)] = rows
     return options, failures
@@ -111,7 +121,7 @@ def recommend(options, days, document, expenses, costs):
         reserved = sum(min(map(amount, options[later])) for later in nights[index + 1:])
         ranked = rank_hotels(options[night], boundaries[night], None if remaining is None else remaining - reserved)
         if not ranked:
-            failures[night] = {"lodging_reason": "hotel_over_budget", "message": LODGING_MESSAGE,
+            failures[night] = {"lodging_reason": "hotel_over_budget", "message": LODGING_MESSAGES["hotel_over_budget"],
                                "provider_snapshot_id": options[night][0]["provider_snapshot_id"]}
             continue
         selected = {**ranked[0], "selection": "system_recommended", "alternatives": ranked[1:1 + ALTERNATIVE_COUNT]}
@@ -130,5 +140,5 @@ def planned_stay(choice):
         selection, booking = "selected", "user_booked"
     else:
         selection, booking = choice.get("selection", "selected"), "not_booked"
-    return {**deepcopy(choice), **{key: choice["provenance"][key] for key in ("quoted_at", "booking_url")
+    return {**deepcopy(choice), **{key: choice["provenance"][key] for key in ("quoted_at", "booking_url", "coordinate_basis")
                                  if key in choice.get("provenance", {})}, "selection": selection, "booking": booking}

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { travel } from '../store'
-import { formatMoney, providerReason } from '../tripDetails'
+import { hotelQuote, lodgingPriceText, providerReason } from '../tripDetails'
 import type { HotelOptions, PlannedStay } from '../types'
 import { localDate } from '../utils'
 
@@ -13,20 +13,26 @@ const result = ref<HotelOptions | null>(null)
 const party = computed(() => travel.state.requirements?.fields.party?.value)
 const label = computed(() => props.stay.booked ? '我已订好' : props.stay.selection === 'system_recommended'
   ? '系统推荐 · 未预订' : '已选 · 未预订')
-const queriedOptions = computed<PlannedStay[]>(() => (result.value?.data?.hotels || []).flatMap((hotel) => {
+const pricedHotels = computed(() => (result.value?.data?.hotels || []).flatMap(hotel => {
+  const quote = hotelQuote(hotel, result.value?.data?.price_basis)
+  return quote.known ? [{ hotel, quote }] : []
+}))
+const queriedOptions = computed<PlannedStay[]>(() => pricedHotels.value.flatMap(({ hotel, quote }) => {
   const response = result.value!
   if (!hotel.location || hotel.location.lat == null || hotel.location.lon == null ||
       !['gcj02', 'wgs84'].includes(hotel.location.coordinate_system) || hotel.hotel_id === props.stay.hotel_id) return []
-  const known = (hotel.price_basis || response.data?.price_basis) === 'room_night' && Number.isSafeInteger(hotel.price_minor)
   return [{
     night_date: props.stay.night_date, hotel_id: hotel.hotel_id, kind: 'hotel_candidate',
     place: { label: hotel.name, address: hotel.address, ...hotel.location },
-    quote: { known, amount_minor: known ? hotel.price_minor : null, unit: 'room_night' },
+    quote,
     booking: 'not_booked', booked: false, provider_snapshot_id: response.snapshot_id,
     quoted_at: response.fetched_at, booking_url: hotel.booking_url,
   }]
 }))
 const alternatives = computed(() => result.value ? queriedOptions.value : props.stay.alternatives || [])
+const queryReason = computed(() => result.value?.status === 'ok'
+  ? (pricedHotels.value.length ? 'hotel_no_usable_location' : 'hotel_no_quote')
+  : result.value?.reason || result.value?.status)
 const bookingLink = computed(() => props.stay.booking_url?.startsWith('https://') ? props.stay.booking_url : null)
 const quoteTime = computed(() => props.stay.quote.known && props.stay.quoted_at ? new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai', dateStyle: 'short', timeStyle: 'short',
@@ -54,8 +60,8 @@ async function replace(option: PlannedStay) {
     <h3>{{ stay.place.label }}</h3>
     <p>{{ label }}</p>
     <p v-if="stay.place.address">{{ stay.place.address }}</p>
-    <p>{{ stay.quote.known ? `${formatMoney(stay.quote.amount_minor)} / 间夜` : '住宿费用未知' }}
-      <small v-if="quoteTime">· {{ quoteTime }} 报价</small></p>
+    <p>{{ lodgingPriceText(stay.quote) }}
+      <small v-if="quoteTime">· {{ quoteTime }} {{ stay.quote.price_basis === 'display_reference' ? '查询' : '报价' }}</small></p>
     <div class="v2-inline">
       <button v-if="lodgingRevision !== undefined && !stay.booked" type="button" class="button"
         :aria-expanded="expanded" :disabled="travel.state.busy" @click="expanded = !expanded">更换酒店</button>
@@ -64,12 +70,12 @@ async function replace(option: PlannedStay) {
     <div v-if="expanded && lodgingRevision !== undefined">
       <button type="button" class="button" :disabled="travel.state.busy || !party || stay.night_date < localDate()"
         @click="travel.run(search)">重新查询酒店</button>
-      <p v-if="result && !alternatives.length">{{ providerReason(result.status === 'ok' ? 'hotel_no_usable_location' : result.reason || result.status) }}</p>
+      <p v-if="result && !alternatives.length">{{ providerReason(queryReason) }}</p>
       <ul v-if="alternatives.length" class="v2-hotel-options" aria-label="备选酒店">
         <li v-for="option in alternatives" :key="option.hotel_id">
           <strong>{{ option.place.label }}</strong>
           <small v-if="option.place.address">{{ option.place.address }}</small>
-          <small>{{ option.quote.known ? `${formatMoney(option.quote.amount_minor)} / 间夜` : '住宿费用未知' }}</small>
+          <small>{{ lodgingPriceText(option.quote) }}</small>
           <button type="button" class="button" :disabled="travel.state.busy"
             @click="travel.run(() => replace(option))">改选 {{ option.place.label }}</button>
         </li>

@@ -66,12 +66,16 @@ test('lodging validates names, paired coordinates, coordinate systems and option
   expect(catalog.quote.amount_minor).toBe(20000)
 })
 
-test('hotel display prices never become room-night quotations or booking receipts', () => {
+test('hotel display prices remain references and missing prices remain unknown', () => {
   const choice = hotelValues({ hotel_id: 'hotel', name: '候选酒店', address: null,
     price_minor: 20000, price_display: '¥200起', location: null }, 'snapshot')
   expect(choice).toMatchObject({ kind: 'hotel_candidate', provider_snapshot_id: 'snapshot',
     place: { label: '候选酒店', coordinate_system: 'unknown' },
-    quote: { known: false, amount_minor: null, unit: 'room_night' } })
+    quote: { known: true, amount_minor: 20000, unit: 'room_night', price_basis: 'display_reference' } })
+  expect(hotelValues({ hotel_id: 'missing', name: '待询价客栈', address: null,
+    price_minor: null, price_display: null, location: null }, 'snapshot').quote).toEqual({
+    known: false, amount_minor: null, unit: 'room_night',
+  })
   expect(choice).not.toHaveProperty('booked')
 })
 

@@ -159,6 +159,8 @@ def cost_items(snapshot, days):
                 "known": bool(quote.get("known"))}
         if not cost["known"]:
             cost.update(unknown("lodging_quote_missing", "room_night"))
+        elif quote.get("price_basis"):
+            cost["price_basis"] = quote["price_basis"]
         items.append({"night": overnight["night_date"], "date": overnight["night_date"], "category": "lodging", **cost})
     return items
 

@@ -185,11 +185,17 @@ export interface Endpoint {
   coordinate_system: 'gcj02' | 'wgs84' | 'unknown'
 }
 export type LodgingKind = 'hotel_candidate' | 'user_booked' | 'custom_location'
+export interface LodgingQuote {
+  known: boolean
+  amount_minor: number | null
+  unit: 'room_night'
+  price_basis?: 'display_reference'
+}
 export interface Overnight {
   night_date: string
   kind: LodgingKind
   place: Endpoint
-  quote: { known: boolean; amount_minor: number | null; unit: 'room_night' }
+  quote: LodgingQuote
   booked: boolean
   provider_snapshot_id?: string | null
 }
@@ -263,6 +269,7 @@ export interface BudgetSummary {
   remaining_minor: number | null
   complete: boolean
   can_claim_within_hard_budget: boolean
+  notes?: string[]
 }
 export interface Candidate extends Json {
   candidate_id: string

@@ -1,4 +1,4 @@
-import type { BudgetSummary, Candidate, Endpoint, HotelOption, Itinerary, Json, LodgingKind, PlanDay, Weather } from './types'
+import type { BudgetSummary, Candidate, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather } from './types'
 
 export const CATEGORY_LABELS: Record<string, string> = {
   tickets: '门票', food: '餐饮', local_transport: '市内交通', lodging: '住宿',
@@ -40,8 +40,8 @@ const PROVIDER_REASONS: Record<string, string> = {
   invalid_response: '查询结果不完整', upstream_error: '查询服务返回错误',
   empty: '暂无对应资料', missing: '暂无对应资料',
   hotel_not_configured: '飞猪查询尚未配置', hotel_query_failed: '飞猪查询失败，请稍后重试',
-  hotel_no_quote: '飞猪暂未返回可用于规划的报价', hotel_over_budget: '可用报价均超出住宿可用预算',
-  hotel_no_usable_location: '报价对应酒店缺少可用于市区路线的坐标',
+  hotel_no_quote: '飞猪暂未返回可用于规划的参考价', hotel_over_budget: '按当前价格估算，查询到的酒店超出住宿可用预算',
+  hotel_no_usable_location: '有价格的酒店缺少可用于市区路线的坐标',
 }
 export function providerReason(reason?: string | null) {
   return PROVIDER_REASONS[reason || ''] || '资料暂不可用'
@@ -119,12 +119,28 @@ export function lodgingValues(draft: LodgingDraft) {
     provenance: { channel: 'card' },
   }
 }
-export function hotelValues(hotel: HotelOption, snapshotId: string) {
+export function hotelQuote(hotel: HotelOption, defaultBasis?: string): LodgingQuote {
+  const amount = hotel.price_minor
+  if (amount == null || !Number.isSafeInteger(amount) || amount < 0)
+    return { amount_minor: null, known: false, unit: 'room_night' }
+  return { amount_minor: amount, known: true, unit: 'room_night',
+    ...((hotel.price_basis ?? defaultBasis) === 'room_night' ? {} : { price_basis: 'display_reference' }) }
+}
+
+export function lodgingPriceText(quote: LodgingQuote, unknown = '住宿费用未知') {
+  if (!quote.known || quote.amount_minor == null) return unknown
+  const price = formatMoney(quote.amount_minor)
+  return quote.price_basis === 'display_reference'
+    ? `参考价 ${price.replace(/\.00$/, '')} / 晚（飞猪展示价，以预订页为准）`
+    : `${price} / 间夜`
+}
+
+export function hotelValues(hotel: HotelOption, snapshotId: string, defaultBasis?: string) {
   return {
     kind: 'hotel_candidate',
     place: { label: hotel.name, coordinate_system: 'unknown', ...(hotel.location || {}) },
     provider_snapshot_id: snapshotId,
-    quote: { amount_minor: null, known: false, unit: 'room_night' },
+    quote: hotelQuote(hotel, defaultBasis),
     provenance: { channel: 'card' },
   }
 }

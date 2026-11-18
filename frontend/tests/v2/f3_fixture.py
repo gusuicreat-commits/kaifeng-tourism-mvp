@@ -77,7 +77,7 @@ class Hotels:
                   "max_price": str(max_price) if max_price is not None else None}
         if check_in == S15_FIRST:
             return self.store.query("flyai", "hotel_search", params, Source(name="S15 synthetic hotels", endpoint_path="fixture"),
-                timedelta(0), lambda: Outcome("ok", {"price_basis": "room_night", "hotels": [
+                timedelta(0), lambda: Outcome("ok", {"price_basis": "display_reference", "hotels": [
                     {"hotel_id": identity, "name": name, "address": "合成酒店地址", "price_minor": amount,
                      "price_display": f"¥{amount / 100:.2f}", "location": {"lon": lon, "lat": 34.8, "coordinate_system": "gcj02"}}
                     for identity, name, amount, lon in (("s15-near", "近景客栈", 15000, 114.351),

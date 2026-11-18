@@ -136,11 +136,15 @@ def budget_summary(session: Session, trip: Trip, candidate_id=None) -> schemas.B
     document = current_document(session, trip)
     calculated = calculate(document, frozen_expenses(session, trip)["records"], costs)
     calculated.pop("budget_exceeded")
+    notes = ["按当前估价核算，实际消费可能变化。"] if costs is not None else ["尚未生成候选方案，待支付费用未知。"]
+    if any(item.get("price_basis") == "display_reference" and not item.get("covered_by_expense_id")
+           for item in calculated["estimated_pending"].get("items", [])):
+        notes.append("住宿估计费用含飞猪展示参考价，以预订页为准。")
+    notes.append("已支付历史仅反映已记录的费用。")
     return schemas.BudgetSummary(
         as_of=datetime.now(UTC), requirement_revision=trip.requirement_revision, expense_revision=trip.expense_revision,
         **calculated,
-        notes=(["按当前估价核算，实际消费可能变化。"] if costs is not None else ["尚未生成候选方案，待支付费用未知。"])
-              + ["已支付历史仅反映已记录的费用。"],
+        notes=notes,
     )
 
 
