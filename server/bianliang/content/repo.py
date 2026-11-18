@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import date, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -7,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
 from bianliang.content.opening import REGULAR_KIND, opening_for_place
+from bianliang.planning.facts import Facts, load_facts
+from bianliang.planning.show_durations import ShowDurations
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 STATUS_FIELDS = ("planning_status", "validation_status", "is_demo", "business_status", "publish_status")
@@ -91,8 +94,29 @@ def food_vendor_counts():
             .group_by(m.FoodSupply.food_id).subquery())
 
 
+def published_programs():
+    return (select(m.Program, m.CatalogItem.item_id)
+            .join(m.CatalogItem, m.CatalogItem.program_id == m.Program.program_id)
+            .where(m.Program.publish_status == "published", m.CatalogItem.publish_status == "published",
+                   m.Program.business_status.not_in(("cancelled", "closed", "superseded"))))
+
+
+def place_program_counts(session: Session, place_ids: list[str]) -> dict[str, int]:
+    if not place_ids:
+        return {}
+    descendants = select(m.Place.place_id.label("root_id"), m.Place.place_id).where(
+        m.Place.place_id.in_(place_ids)).cte("program_places", recursive=True)
+    descendants = descendants.union(select(descendants.c.root_id, m.Place.place_id).join(
+        descendants, m.Place.parent_place_id == descendants.c.place_id))
+    programs = published_programs().with_only_columns(m.Program.place_id, m.Program.program_id).subquery()
+    counts = (select(descendants.c.root_id, func.count(func.distinct(programs.c.program_id)))
+              .join(programs, programs.c.place_id == descendants.c.place_id).group_by(descendants.c.root_id))
+    return dict(session.execute(counts).tuples().all())
+
+
 def list_catalog(session: Session, item_type: str | None, q: str | None, limit: int, offset: int, *,
-                 has_vendor: bool | None = None, include_vendors: bool = True) -> dict[str, Any]:
+                 has_vendor: bool | None = None, include_vendors: bool = True,
+                 include_programs: bool = True) -> dict[str, Any]:
     counts = food_vendor_counts()
     query = (
         select(m.CatalogItem, m.Program, m.Food, m.Vendor, m.Place, counts.c.vendor_count)
@@ -113,6 +137,8 @@ def list_catalog(session: Session, item_type: str | None, q: str | None, limit: 
         query = query.where(m.CatalogItem.item_type == item_type)
     if not include_vendors:
         query = query.where(m.CatalogItem.item_type != "vendor")
+    if not include_programs:
+        query = query.where(m.CatalogItem.item_type != "program")
     if has_vendor is not None:
         query = query.where(or_(m.CatalogItem.item_type != "food", counts.c.vendor_count.is_not(None)
                                 if has_vendor else counts.c.vendor_count.is_(None)))
@@ -129,11 +155,13 @@ def list_catalog(session: Session, item_type: str | None, q: str | None, limit: 
                            .limit(limit).offset(offset)).all()
     facts = [fact for _, *objects, _ in rows for fact in objects if fact is not None]
     sources = evidence_map(session, facts)
+    program_counts = place_program_counts(session, [item.place_id for item, *_ in rows if item.item_type == "place"])
     items = []
     for item, program, food, vendor, place, vendor_count in rows:
         fact = {"place": place, "program": program, "food": food, "vendor": vendor}[item.item_type]
         items.append({**catalog_fields(item), **fact_ref(fact, sources),
                       "vendor_count": (vendor_count or 0) if food else None,
+                      "program_count": program_counts.get(item.place_id, 0) if item.item_type == "place" else None,
                       "cover": next((media for media in item.media if media.get("kind") == "image"), None),
                       "place": place_ref(place, sources),
                       "data_level": {"has_coordinates": has_coordinates(place),
@@ -221,7 +249,49 @@ def opening_for_date(session: Session, place: m.Place, business_date: date) -> d
             "hours_text_note": "营业时间原文，未展开成当天事实" if place.business_hours_text else None}
 
 
-def place_detail(session: Session, place: m.Place, business_date: date) -> dict[str, Any]:
+def dated_program_sessions(session: Session, program_ids: list[str], business_date: date) -> dict:
+    if not program_ids:
+        return {}
+    rows = session.execute(
+        select(m.ShowSession, m.Place.name)
+        .outerjoin(m.Place, (m.Place.place_id == m.ShowSession.stage_place_id) & (m.Place.publish_status == "published"))
+        .where(m.ShowSession.program_id.in_(program_ids), m.ShowSession.business_date == business_date,
+               m.ShowSession.publish_status == "published",
+               m.ShowSession.business_status.not_in(("cancelled", "closed", "superseded")))
+        .order_by(m.ShowSession.starts_at, m.ShowSession.session_id)
+    ).all()
+    durations = ShowDurations(Facts(load_facts(session))) if any(row.ends_at is None for row, _ in rows) else None
+    dated = defaultdict(list)
+    for row, stage_name in rows:
+        estimate = None
+        if row.ends_at is None and durations:
+            program = durations.facts.rows["program"][row.program_id]
+            estimate = durations.for_session(program, durations.facts.rows["session"][row.session_id], business_date)
+        dated[row.program_id].append({
+            "session_id": row.session_id, "business_date": row.business_date,
+            "starts_at": row.starts_at.astimezone(SHANGHAI),
+            "ends_at": row.ends_at.astimezone(SHANGHAI) if row.ends_at else None,
+            "stage_name": stage_name, "estimated_minutes": estimate["minutes"] if estimate else None,
+        })
+    return dated
+
+
+def park_catalog_link(session: Session, place_id: str | None) -> dict | None:
+    if place_id is None:
+        return None
+    ancestors = select(m.Place.place_id, m.Place.parent_place_id).where(
+        m.Place.place_id == place_id).cte("program_ancestors", recursive=True)
+    ancestors = ancestors.union(select(m.Place.place_id, m.Place.parent_place_id).join(
+        ancestors, m.Place.place_id == ancestors.c.parent_place_id))
+    row = session.execute(select(m.CatalogItem.item_id, m.CatalogItem.title)
+                          .join(ancestors, ancestors.c.place_id == m.CatalogItem.place_id)
+                          .join(m.Place, m.Place.place_id == m.CatalogItem.place_id)
+                          .where(m.Place.publish_status == "published", m.CatalogItem.publish_status == "published")
+                          .order_by((ancestors.c.place_id == place_id).asc(), m.CatalogItem.item_id).limit(1)).mappings().first()
+    return dict(row) if row else None
+
+
+def place_detail(session: Session, place: m.Place, business_date: date, *, include_program_sessions: bool) -> dict[str, Any]:
     related = {}
     for key, model, order in (("entrances", m.PlaceEntrance, m.PlaceEntrance.entrance_id),
                               ("highlights", m.PlaceHighlight, m.PlaceHighlight.sort_order.asc().nulls_last()),
@@ -233,15 +303,25 @@ def place_detail(session: Session, place: m.Place, business_date: date) -> dict[
     descendants = descendants.union(select(m.Place.place_id).join(
         descendants, m.Place.parent_place_id == descendants.c.place_id
     ))
-    programs = list(session.scalars(select(m.Program).where(
-        m.Program.place_id.in_(select(descendants.c.place_id)), m.Program.publish_status == "published"
-    ).order_by(m.Program.name, m.Program.program_id)))
-    sources = evidence_map(session, [place, *programs, *(row for rows in related.values() for row in rows)])
+    locations = m.Program.place_id.in_(select(descendants.c.place_id))
+    if include_program_sessions:
+        programs = session.execute(published_programs().where(locations).distinct(m.Program.program_id)
+                                   .order_by(m.Program.program_id, m.CatalogItem.item_id)).all()
+        programs = sorted(programs, key=lambda pair: (pair[0].name, pair[0].program_id))
+        dated = dated_program_sessions(session, [program.program_id for program, _ in programs], business_date)
+    else:
+        programs = [(program, None) for program in session.scalars(select(m.Program).where(
+            locations, m.Program.publish_status == "published").order_by(m.Program.name, m.Program.program_id))]
+        dated = {}
+    sources = evidence_map(session, [place, *(program for program, _ in programs),
+                                     *(row for rows in related.values() for row in rows)])
     return {**fact_view(place, sources),
             **{key: [fact_view(row, sources) for row in rows] for key, rows in related.items()},
             "programs": [{**{key: getattr(program, key) for key in (
                 "program_id", "place_id", "name", "stage_name", "schedule_text"
-            )}, **fact_ref(program, sources)} for program in programs],
+            )}, **fact_ref(program, sources),
+                **({"item_id": item_id, "sessions": dated.get(program.program_id, [])} if item_id else {})}
+                         for program, item_id in programs],
             "opening": opening_for_date(session, place, business_date)}
 
 
@@ -273,7 +353,8 @@ def vendor_foods(session: Session, vendor_id: str) -> list[dict[str, Any]]:
              **fact_ref(supply, sources)}} for supply, food in rows]
 
 
-def get_catalog_item(session: Session, item_id: str, business_date: date) -> dict[str, Any] | None:
+def get_catalog_item(session: Session, item_id: str, business_date: date, *,
+                     include_program_sessions: bool = False) -> dict[str, Any] | None:
     item = session.scalar(select(m.CatalogItem).where(m.CatalogItem.item_id == item_id,
                                                    m.CatalogItem.publish_status == "published"))
     if item is None:
@@ -284,11 +365,13 @@ def get_catalog_item(session: Session, item_id: str, business_date: date) -> dic
     place = session.get(m.Place, fact.place_id) if getattr(fact, "place_id", None) else None
     sources = evidence_map(session, [fact, place])
     if item.item_type == "place":
-        detail = place_detail(session, fact, business_date)
+        detail = place_detail(session, fact, business_date, include_program_sessions=include_program_sessions)
     else:
         detail = fact_view(fact, sources)
         if item.item_type == "program":
             detail.update(place=place_ref(place, sources), sessions=sessions_for_date(session, fact.program_id, business_date))
+            if include_program_sessions:
+                detail["park"] = park_catalog_link(session, fact.place_id)
         elif item.item_type == "food":
             detail["supplies"] = food_supplies(session, fact.food_id, business_date)
         else:

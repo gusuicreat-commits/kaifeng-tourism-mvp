@@ -46,8 +46,10 @@ test('covers use HTTPS media, real-data illustrations and type placeholders', as
     ].map((item) => ({ ...item, summary: null, place: null, status: {} })),
   ]
   await page.route('**/api/v2/catalog?**', (route) => {
-    const type = new URL(route.request().url()).searchParams.get('type')
-    const items = catalog.filter((item) => item.item_type === type)
+    const params = new URL(route.request().url()).searchParams
+    const type = params.get('type')
+    const query = params.get('q') || ''
+    const items = catalog.filter((item) => type ? item.item_type === type : item.title.includes(query))
     return route.fulfill({ json: { total: items.length, items } })
   })
   await page.goto('/')
@@ -75,6 +77,10 @@ test('covers use HTTPS media, real-data illustrations and type placeholders', as
     ['无图美食', '美食'],
     ['失效节目', '节目'],
   ]) {
+    if (label === '节目') {
+      await page.getByLabel('搜索目录').fill(title)
+      await page.getByRole('button', { name: '搜索', exact: true }).click()
+    }
     const card = page.locator('.v2-catalog-grid article').filter({ hasText: title })
     await expect(card.getByRole('img', { name: `${title}图片待补` })).toBeVisible()
     await expect(card).toContainText(`${label}图片待补`)
