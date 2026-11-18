@@ -608,6 +608,28 @@ test('assistant renders only the visible answer and each receipt once with curre
   }
 })
 
+test('assistant question cards show required replan inputs and collapse optional feedback', async () => {
+  const questions = travel.state.questions
+  try {
+    travel.state.questions = [
+      { question_id: 'feedback', fields: ['walking_limit', 'pace', 'rest'], status: 'open', card: { title: '调整偏好' } },
+      { question_id: 'location', fields: ['start_point'], status: 'open', card: { title: '重排起点', purpose: 'replan_location' } },
+      { question_id: 'dates', fields: ['dates'], status: 'open', card: { title: '重排日期', purpose: 'replan_dates' } },
+    ]
+    const html = await render('Assistant', '/assistant')
+    for (const name of ['步行上限', '节奏', '休息']) expect(html).toContain(`${name}状态：可不填`)
+    expect(html.match(/>\s*添加要求\s*<\/button>/g)).toHaveLength(3)
+    expect(html).not.toContain('最多步行（公里）')
+    expect(html).not.toContain('需要固定休息')
+    expect(html).toContain('起点状态：待填写')
+    expect(html).toContain('日期状态：待填写')
+    expect(html).toContain('aria-label="开始日期"')
+    expect(html).not.toMatch(/填写要求|未设置|明确填写|(?:起点|日期)设置/)
+  } finally {
+    travel.state.questions = questions
+  }
+})
+
 test('assistant hides absent answer bodies and falls back only when outcomes are missing', async () => {
   const messages = travel.state.messages
   const assistantResponse = travel.state.assistantResponse

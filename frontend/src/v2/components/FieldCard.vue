@@ -12,6 +12,7 @@ const props = defineProps<{
   strength?: boolean
   errors?: string[]
   unlimitedLabel?: string
+  question?: boolean
 }>()
 const emit = defineEmits<{
   edit: []; clear: []; expand: []; unlimited: [checked: boolean]; strength: [value: string]
@@ -27,9 +28,9 @@ function editOnInput(event: Event) {
 }
 </script>
 <template>
-  <section :id="name" class="v2-field-card v2-field-row" tabindex="-1">
+  <section :id="question ? undefined : name" class="v2-field-card v2-field-row" tabindex="-1">
     <div class="v2-field-heading">
-      <h2>{{ fieldLabel(name) }}<small v-if="required"> · 必填</small></h2>
+      <component :is="question ? 'h4' : 'h2'">{{ fieldLabel(name) }}<small v-if="required && !question"> · 必填</small></component>
       <span
         class="v2-field-status"
         :class="{ 'is-pending': status === '待填写', 'is-complete': status === '已填写' || status === '不限' }"
@@ -47,7 +48,7 @@ function editOnInput(event: Event) {
       <input type="checkbox" :checked="field.state === 'unlimited'"
         @change="emit('unlimited', ($event.target as HTMLInputElement).checked)" />{{ unlimitedLabel }}
     </label>
-    <fieldset v-if="required || expanded" class="v2-field-inputs"
+    <fieldset v-if="(required || expanded) && !(question && unlimitedLabel && field.state === 'unlimited')" class="v2-field-inputs"
       :disabled="!!unlimitedLabel && field.state === 'unlimited'"
       @input="editOnInput" @change="emit('edit')">
       <slot />

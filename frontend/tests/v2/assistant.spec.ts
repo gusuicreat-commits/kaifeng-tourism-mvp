@@ -64,6 +64,20 @@ async function screenshot(page: Page, info: TestInfo) {
     fullPage: false,
   })
 }
+async function expectDirectQuestion(chat: Locator) {
+  const cards = chat.getByTestId('assistant-question')
+  await expect(cards).toHaveCount(1)
+  for (const card of await cards.all()) {
+    expect(await card.innerText()).not.toMatch(/填写要求|未设置|明确填写/)
+    await expect(card.getByRole('combobox', { name: /设置\s*$/ })).toHaveCount(0)
+    expect(await card.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
+  }
+}
+async function captureQuestion(card: Locator, info: TestInfo, group: string) {
+  const directory = 'test-results/v2-screens'
+  await mkdir(directory, { recursive: true })
+  await card.screenshot({ path: `${directory}/f7-${info.project.name}-${group}.png` })
+}
 async function backup(page: Page) {
   const garden = await park(page),
     other = (await api(page, '/catalog?type=place&q=开封府')).items[0]
@@ -202,7 +216,7 @@ test('ambiguous budget asks for scope and saves the typed question answer', asyn
 })
 
 for (const confirmed of [false, true]) {
-  test(`planning cards continue across answers and reload with ${confirmed ? 'confirmed' : 'unconfirmed'} interests`, async ({ page }) => {
+  test(`planning cards continue across answers and reload with ${confirmed ? 'confirmed' : 'unconfirmed'} interests`, async ({ page }, info) => {
     await mockEndpoints(page, [station])
     await ready(page)
     const garden = await park(page)
@@ -220,6 +234,12 @@ for (const confirmed of [false, true]) {
     const planning = await send(page, '帮我安排')
     expect(planning.questions.map((question: any) => question.fields)).toEqual([['dates', 'day_windows', 'party']])
     await expect(card.getByRole('heading', { name: '先定时间和人数' })).toBeInViewport()
+    await expectDirectQuestion(chat)
+    await expect(card.getByLabel('开始日期')).toHaveValue('')
+    await expect(card.getByLabel('人数', { exact: true })).toHaveValue('')
+    await expect(card.getByLabel('每日开始')).toHaveValue('09:00')
+    await expect(card.getByLabel('每日结束')).toHaveValue('21:00')
+    if (confirmed) await captureQuestion(card, info, 'dates-and-party')
     await card.getByLabel('开始日期').fill('2026-10-27')
     await card.getByLabel('结束日期').fill('2026-10-27')
     await card.getByLabel('每日开始').fill('09:00')
@@ -232,9 +252,13 @@ for (const confirmed of [false, true]) {
     await page.reload()
     await expect(transportTitle).toBeInViewport()
     await expect(card).toHaveCount(1)
+    await expectDirectQuestion(chat)
+    if (confirmed) await captureQuestion(card, info, 'endpoints-and-transport')
     await selectEndpoint(card, '起点', station.name, '高德地点')
     await card.getByRole('button', { name: '与起点相同' }).click()
+    await expect(card.getByLabel('步行', { exact: true })).not.toBeChecked()
     await card.getByLabel('公交', { exact: true }).check()
+    await expect(card.getByLabel('公交', { exact: true })).toBeChecked()
     if (page.viewportSize()!.width === 390) {
       expect(await chat.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
       expect(await chat.getByLabel('对话记录').evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true)
@@ -243,16 +267,26 @@ for (const confirmed of [false, true]) {
     await save()
 
     await expect(card.getByRole('heading', { name: '吃饭和预算' })).toBeInViewport()
-    await card.getByRole('combobox', { name: '补餐授权设置', exact: true }).selectOption('unlimited')
-    const budgetSetting = card.getByRole('combobox', { name: '预算设置', exact: true })
+    await expectDirectQuestion(chat)
+    if (confirmed) await captureQuestion(card, info, 'meals-and-budget')
+    const noMeals = card.getByRole('checkbox', { name: '不用帮我安排吃饭', exact: true })
+    await noMeals.check()
+    await expect(noMeals).toBeChecked()
+    await expect(card.getByRole('checkbox', { name: /早餐|午餐|晚餐/ })).toHaveCount(0)
+    const unlimitedBudget = card.getByRole('checkbox', { name: '预算不限', exact: true })
     const budgetAmount = card.getByRole('spinbutton', { name: '预算金额（元）', exact: true })
     await expect(budgetAmount).toBeVisible()
-    await budgetSetting.selectOption({ label: '预算不限' })
-    await expect(budgetSetting).toHaveValue('unlimited')
+    await unlimitedBudget.check()
+    await expect(unlimitedBudget).toBeChecked()
     await expect(budgetAmount).toHaveCount(0)
     for (const name of ['人数口径', '日期口径', '金额口径'])
       await expect(card.getByRole('combobox', { name, exact: true })).toHaveCount(0)
+    const answer = page.waitForRequest((request) => /\/questions\/[^/]+\/answers$/.test(request.url()))
     await save()
+    expect((await answer).postDataJSON().answers).toEqual([
+      { field: 'meal_authorizations', state: 'unlimited', value: null, strength: null },
+      { field: 'budget', state: 'unlimited', value: null, strength: null },
+    ])
 
     const stepText = confirmed ? '条件已经齐了，可以生成方案' : '条件已经齐了，请先确认想去的地方'
     await expect(chat.getByText(stepText, { exact: true })).toBeVisible()
@@ -276,6 +310,56 @@ for (const confirmed of [false, true]) {
     }
   })
 }
+
+test('a cleared required field is omitted from a partial question answer', async ({ page }) => {
+  await ready(page)
+  const chat = await open(page)
+  await send(page, '帮我安排')
+  const card = chat.getByTestId('assistant-question')
+  const party = card.getByLabel('人数', { exact: true })
+  await party.fill('3')
+  await expect(card.getByLabel('人数状态：已填写')).toBeVisible()
+  await card.getByRole('button', { name: '清空', exact: true }).last().click()
+  await expect(party).toHaveValue('')
+  await expect(card.getByLabel('人数状态：待填写')).toBeVisible()
+  const answer = page.waitForRequest((request) => /\/questions\/[^/]+\/answers$/.test(request.url()))
+  await card.getByRole('button', { name: '保存答案' }).click()
+  expect((await answer).postDataJSON().answers).toEqual([
+    { field: 'day_windows', state: 'value', value: { default: { start: '09:00', end: '21:00' }, overrides: {} }, strength: null },
+  ])
+  await expect(card.getByRole('heading', { name: '先定时间和人数' })).toBeVisible()
+})
+
+test('optional feedback fields collapse until edited and can explicitly opt out', async ({ page }) => {
+  await ready(page)
+  const chat = await open(page)
+  await send(page, '调整游玩偏好')
+  const card = chat.getByTestId('assistant-question')
+  const walking = card.locator('section').filter({ has: page.getByRole('heading', { name: '步行上限', exact: true }) })
+  const pace = card.locator('section').filter({ has: page.getByRole('heading', { name: '节奏', exact: true }) })
+  const rest = card.locator('section').filter({ has: page.getByRole('heading', { name: '休息', exact: true }) })
+  await expectDirectQuestion(chat)
+  await expect(walking.getByLabel('步行上限状态：可不填')).toBeVisible()
+  await expect(pace.getByRole('combobox', { name: '节奏' })).toHaveCount(0)
+  await expect(rest.getByLabel('需要固定休息')).toHaveCount(0)
+  await walking.getByRole('button', { name: '添加要求' }).click()
+  await walking.getByLabel('最多步行（公里）').fill('3')
+  await pace.getByRole('button', { name: '添加要求' }).click()
+  await pace.getByLabel('节奏', { exact: true }).selectOption('relaxed')
+  await expect(pace.getByLabel('节奏状态：已填写')).toBeVisible()
+  await rest.getByRole('button', { name: '添加要求' }).click()
+  await rest.getByRole('button', { name: '不设要求' }).click()
+  await expect(rest.getByLabel('休息状态：无偏好')).toBeVisible()
+  const answer = page.waitForRequest((request) => /\/questions\/[^/]+\/answers$/.test(request.url()))
+  await card.getByRole('button', { name: '保存答案' }).click()
+  expect((await answer).postDataJSON().answers).toEqual([
+    { field: 'walking_limit', state: 'value', value: { max_km: 3 }, strength: 'soft' },
+    { field: 'pace', state: 'value', value: 'relaxed', strength: null },
+    { field: 'rest', state: 'unlimited', value: null, strength: null },
+  ])
+  await expect(card.getByRole('heading', { name: '调整游玩偏好' })).toHaveCount(0)
+  await expect(card.getByRole('heading', { name: '先定时间和人数' })).toBeVisible()
+})
 
 test('the time card can reconfirm day windows after a date change', async ({ page }) => {
   await ready(page)

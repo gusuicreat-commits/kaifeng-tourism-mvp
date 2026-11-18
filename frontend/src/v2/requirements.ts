@@ -34,6 +34,7 @@ export const MEAL_SUGGESTIONS = {
   lunch: { window: { start: '11:30', end: '13:30' }, stay_min: 45 },
   dinner: { window: { start: '17:30', end: '19:30' }, stay_min: 45 },
 }
+export const MEAL_LABELS: Record<string, string> = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' }
 export function defaultFields(): Record<string, FieldValue> {
   const defaults: Json = {
     dates: { start_date: localDate(), end_date: localDate() },
@@ -110,6 +111,33 @@ export function formFieldStatus(
   if (state === 'unlimited') return required ? '不限' : '无偏好'
   if (state === 'value' && valid) return '已填写'
   return required || expanded ? '待填写' : '可不填'
+}
+
+function validWindow(window: Json) {
+  return !!window.start && !!window.end && window.start < window.end
+}
+
+export function validFieldValue(name: string, value: Json): boolean {
+  switch (name) {
+    case 'dates': return !!dateRange(value.start_date, value.end_date).length
+    case 'day_windows': return validWindow(value.default) && Object.values<Json>(value.overrides || {}).every(validWindow)
+    case 'party': {
+      if (!Number.isInteger(value.size) || value.size < 1 || value.size > 20) return false
+      if (!value.breakdown) return true
+      const counts = Object.values<number>(value.breakdown).map((count) => count ?? 0)
+      return counts.every((count) => Number.isInteger(count) && count >= 0) &&
+        counts.reduce((total, count) => total + count, 0) === value.size
+    }
+    case 'budget': return value.amount_minor > 0 && !!value.per && !!value.period && !!value.mode
+    case 'walking_limit': return value.max_km > 0
+    case 'meal_authorizations': return value.meals.length > 0 && value.meals.every((meal: Json) =>
+      validWindow(meal.window) && Number.isInteger(meal.stay_min) && meal.stay_min > 0,
+    )
+    case 'rest': return !value.needed || value.windows.every((window: Json) =>
+      validWindow(window) && Number.isInteger(window.duration_min) && window.duration_min > 0,
+    )
+    default: return true
+  }
 }
 
 export function fieldChange(name: string, field: FieldValue): Json {

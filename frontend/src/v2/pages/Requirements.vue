@@ -3,6 +3,8 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ShoppingBasket } from 'lucide-vue-next'
 import FieldCard from '../components/FieldCard.vue'
+import MealWindowInputs from '../components/MealWindowInputs.vue'
+import RequirementInputs from '../components/RequirementInputs.vue'
 import EndpointInput from '../components/EndpointInput.vue'
 import LodgingCard from '../components/LodgingCard.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
@@ -14,13 +16,15 @@ import {
   emptyFormFields,
   fieldChange,
   isRequiredField,
+  MEAL_LABELS as mealNames,
   MEAL_SUGGESTIONS,
   UNLIMITED_LABELS,
+  validFieldValue,
   VARIABLE_STRENGTH,
 } from '../requirements'
 import { travel } from '../store'
 import { fieldLabel, requirementLink } from '../utils'
-import { CATEGORY_LABELS, needsPartyBreakdown } from '../tripDetails'
+import { needsPartyBreakdown } from '../tripDetails'
 import type { CatalogItem, FieldValue, Gap, Json } from '../types'
 const router = useRouter(),
   route = useRoute()
@@ -33,7 +37,6 @@ const places = ref<CatalogItem[]>([]),
   saving = ref(false)
 const taste = ref(''),
   exclusions = ref(''),
-  budgetAmount = ref<string | number>(''),
   breakdown = ref(false)
 const breakdownValues = reactive<Json>({ adult: 0, child: 0, senior: 0, student: 0 })
 const mealDrafts = reactive<Record<string, Json>>({})
@@ -75,8 +78,6 @@ const fieldGroups = [
   { id: 'food', title: '吃什么', fields: ['meal_authorizations', 'spiciness', 'taste_preferences', 'dietary_exclusions'] },
   { id: 'pace', title: '预算与节奏', fields: ['budget', 'pace', 'rest', 'play_eat_focus', 'visit_durations', 'crowd_preferences', 'entry_authorizations'] },
 ]
-const mealNames: Record<string, string> = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' }
-const categoryNames = CATEGORY_LABELS
 function hydrate() {
   const defaults = emptyFormFields()
   expanded.clear()
@@ -95,7 +96,6 @@ function hydrate() {
   }
   taste.value = fields.taste_preferences.value.join('、')
   exclusions.value = fields.dietary_exclusions.value.map((v: Json) => v.text).join('、')
-  budgetAmount.value = fields.budget.value.amount_minor === '' ? '' : fields.budget.value.amount_minor / 100
   breakdown.value = !!fields.party.value.breakdown
   Object.assign(
     breakdownValues,
@@ -167,7 +167,6 @@ function draftValue(name: string): Json {
     case 'party': return { ...value, breakdown: breakdown.value ? { ...breakdownValues } : null }
     case 'taste_preferences': return splitEntries(taste.value)
     case 'dietary_exclusions': return splitEntries(exclusions.value).map((text) => ({ text }))
-    case 'budget': return { ...value, amount_minor: budgetAmount.value === '' ? '' : Math.round(Number(budgetAmount.value) * 100) }
     case 'visit_durations': return Object.fromEntries(Object.entries(value).filter(
       ([, duration]) => (duration as Json).minutes !== '' && (duration as Json).minutes !== null,
     ))
@@ -179,36 +178,17 @@ function draftValue(name: string): Json {
     default: return value
   }
 }
-function validWindow(window: Json) {
-  return !!window.start && !!window.end && window.start < window.end
-}
 function validDraft(name: string) {
   if (errors.value[name]?.length) return false
   if (!dirty.has(name) || fields[name].state !== 'value') return true
   const value = draftValue(name)
   switch (name) {
-    case 'dates': return !!days.value.length
-    case 'day_windows': return validWindow(value.default) && Object.values<Json>(value.overrides).every(validWindow)
-    case 'party': {
-      const counts = Object.values(breakdownValues).map((count) => count ?? 0)
-      return Number.isInteger(value.size) && value.size >= 1 && value.size <= 20 && (!breakdown.value || (
-        counts.every((count) => Number.isInteger(count) && count >= 0) &&
-        counts.reduce((total, count) => total + count, 0) === value.size
-      ))
-    }
-    case 'budget': return value.amount_minor > 0
-    case 'walking_limit': return value.max_km > 0
-    case 'meal_authorizations': return chosenMeals.value.every((meal) =>
-      meal.confirmed && validWindow(meal.window) && Number.isInteger(meal.stay_min) && meal.stay_min > 0,
-    )
+    case 'meal_authorizations': return chosenMeals.value.every((meal) => meal.confirmed) && validFieldValue(name, value)
     case 'visit_durations': return Object.values(value).every((duration) => {
       const minutes = (duration as Json).minutes
       return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600
     })
-    case 'rest': return !value.needed || value.windows.every((window: Json) =>
-      validWindow(window) && Number.isInteger(window.duration_min) && window.duration_min > 0,
-    )
-    default: return true
+    default: return validFieldValue(name, value)
   }
 }
 function edit(name: string) {
@@ -228,10 +208,6 @@ function removeOutdatedMeals() {
 function removeOutdatedWindows() {
   for (const day of outdatedWindows.value) delete fields.day_windows.value.overrides[day]
   edit('day_windows')
-}
-function removeRest(index: string | number) {
-  fields.rest.value.windows.splice(Number(index), 1)
-  edit('rest')
 }
 function toggleUnlimited(name: string, checked: boolean) {
   fields[name].state = draftState(name, draftValue(name), checked)
@@ -253,18 +229,6 @@ function clearField(name: string) {
 function setStrength(name: string, strength: string) {
   fields[name].strength = strength as 'hard' | 'soft'
   edit(name)
-}
-function changeStart() {
-  if (fields.dates.value.end_date && fields.dates.value.end_date < fields.dates.value.start_date)
-    fields.dates.value.end_date = fields.dates.value.start_date
-}
-function changeRest() {
-  if (!fields.rest.value.needed) fields.rest.value.windows = []
-}
-function addRest() {
-  fields.rest.value.needed = true
-  fields.rest.value.windows.push({ start: '14:00', end: '16:00', duration_min: 20 })
-  edit('rest')
 }
 async function save() {
   reasons.value = []
@@ -383,38 +347,13 @@ void loadPlaces().catch((error) => {
           @unlimited="toggleUnlimited(name, $event)"
           @strength="setStrength(name, $event)"
         >
-          <template v-if="name === 'dates'"
-            ><div class="v2-form-grid">
-              <label
-                >开始日期<input
-                  v-model="fields.dates.value.start_date"
-                  type="date"
-                  aria-label="开始日期"
-                  @change="changeStart()" /></label
-              ><label
-                >结束日期<input
-                  v-model="fields.dates.value.end_date"
-                  type="date"
-                  aria-label="结束日期"
-              /></label>
-            </div>
+          <template v-if="name === 'dates'">
+            <RequirementInputs :name="name" :field="fields[name]" />
             <p v-if="fields.dates.state === 'value' && !days.length" class="v2-error">请选择连续 1–3 天</p>
             <small v-else-if="days.length">连续 {{ days.length }} 天；多日行程需要填写每晚住宿。</small></template
           >
-          <template v-else-if="name === 'day_windows'"
-            ><div class="v2-form-grid">
-              <label
-                >每日开始<input
-                  v-model="fields.day_windows.value.default.start"
-                  type="time"
-                  aria-label="每日开始" /></label
-              ><label
-                >每日结束<input
-                  v-model="fields.day_windows.value.default.end"
-                  type="time"
-                  aria-label="每日结束"
-              /></label>
-            </div>
+          <template v-else-if="name === 'day_windows'">
+            <RequirementInputs :name="name" :field="fields[name]" />
             <details>
               <summary>逐日调整时间窗</summary>
               <div v-if="outdatedWindows.length" class="v2-notice">
@@ -459,15 +398,10 @@ void loadPlaces().catch((error) => {
             @input="$event.stopPropagation()"
             @update:model-value="fields[name].value = $event; edit(name)"
           />
-          <template v-else-if="name === 'party'"
-            ><p v-if="partyNeeded" class="v2-error">请填写人群构成（成人 / 儿童 / 老人…）</p><label
-              >人数<input
-                v-model.number="fields.party.value.size"
-                type="number"
-                min="1"
-                max="20"
-                aria-label="人数" /></label
-            ><label class="v2-check"
+          <template v-else-if="name === 'party'">
+            <p v-if="partyNeeded" class="v2-error">请填写人群构成（成人 / 儿童 / 老人…）</p>
+            <RequirementInputs :name="name" :field="fields[name]" />
+            <label class="v2-check"
               ><input v-model="breakdown" type="checkbox" />填写人群构成（可不填）</label
             >
             <div v-if="breakdown" class="v2-form-grid">
@@ -487,32 +421,8 @@ void loadPlaces().catch((error) => {
                   :aria-label="label + '人数'"
               /></label></div
           ></template>
-          <template v-else-if="name === 'transport_modes'"
-            ><div class="v2-inline">
-              <label
-                v-for="[value, label] in Object.entries({
-                  walk: '步行',
-                  transit: '公交',
-                  taxi: '出租车',
-                  drive: '自驾',
-                  bike: '骑行',
-                })"
-                :key="value"
-                class="v2-check"
-                ><input v-model="fields[name].value" type="checkbox" :value="value" />{{
-                  label
-                }}</label
-              >
-            </div></template
-          >
-          <label v-else-if="name === 'pace'"
-            >节奏<select v-model="fields[name].value" aria-label="节奏">
-              <option value="" disabled>请选择节奏</option>
-              <option value="more">多逛一些</option>
-              <option value="balanced">均衡安排</option>
-              <option value="relaxed">轻松为主</option>
-            </select></label
-          >
+          <RequirementInputs v-else-if="['transport_modes', 'pace', 'walking_limit', 'rest', 'budget'].includes(name)"
+            :name="name" :field="fields[name]" @edit="edit(name)" />
           <label v-else-if="name === 'play_eat_focus'"
             >侧重<select v-model="fields[name].value" aria-label="游玩美食侧重">
               <option value="" disabled>请选择侧重</option>
@@ -521,14 +431,6 @@ void loadPlaces().catch((error) => {
               <option value="eat">美食为主</option>
             </select></label
           >
-          <label v-else-if="name === 'walking_limit'"
-            >最多步行（公里）<input
-              v-model.number="fields[name].value.max_km"
-              type="number"
-              min="0.1"
-              step="0.1"
-              aria-label="最多步行公里"
-          /></label>
           <label v-else-if="name === 'spiciness'"
             >辣度上限<select v-model="fields[name].value.max" aria-label="辣度">
               <option value="" disabled>请选择辣度</option>
@@ -569,23 +471,8 @@ void loadPlaces().catch((error) => {
                     class="v2-form-grid"
                     @change="mealDrafts[`${day}:${meal}`].confirmed = false"
                   >
-                    <label
-                      >窗口开始<input
-                        v-model="mealDrafts[`${day}:${meal}`].window.start"
-                        type="time"
-                        :aria-label="`${day}${mealNames[meal]}开始`" /></label
-                    ><label
-                      >窗口结束<input
-                        v-model="mealDrafts[`${day}:${meal}`].window.end"
-                        type="time"
-                        :aria-label="`${day}${mealNames[meal]}结束`" /></label
-                    ><label
-                      >停留分钟<input
-                        v-model.number="mealDrafts[`${day}:${meal}`].stay_min"
-                        type="number"
-                        min="1"
-                        :aria-label="`${day}${mealNames[meal]}停留分钟`" /></label
-                    ><label v-if="snackTargets.length"
+                    <MealWindowInputs :meal="mealDrafts[`${day}:${meal}`]" :label="`${day}${mealNames[meal]}`" />
+                    <label v-if="snackTargets.length"
                       >用素材中的美食代餐<select
                         v-model="mealDrafts[`${day}:${meal}`].snack_item"
                         :aria-label="`${day}${mealNames[meal]}代餐`"
@@ -610,66 +497,6 @@ void loadPlaces().catch((error) => {
                   </button></template
                 >
               </div>
-            </div></template
-          >
-          <template v-else-if="name === 'rest'"
-            ><label class="v2-check"
-              ><input
-                v-model="fields[name].value.needed"
-                type="checkbox"
-                @change="changeRest()"
-              />需要固定休息</label
-            ><template v-if="fields[name].value.needed"
-              ><div
-                v-for="(window, index) in fields[name].value.windows"
-                :key="index"
-                class="v2-form-grid"
-              >
-                <label>开始<input v-model="window.start" type="time" /></label
-                ><label>结束<input v-model="window.end" type="time" /></label
-                ><label
-                  >分钟<input v-model.number="window.duration_min" type="number" min="1" /></label
-                ><button type="button" @click="removeRest(index)">删除时段</button>
-              </div>
-              <button type="button" class="button" @click="addRest">添加休息时段</button></template
-            ></template
-          >
-          <template v-else-if="name === 'budget'"
-            ><label
-              >金额（元）<input
-                v-model="budgetAmount"
-                type="number"
-                min="0.01"
-                step="0.01"
-                aria-label="预算金额"
-            /></label>
-            <div class="v2-form-grid">
-              <label
-                >人数口径<select v-model="fields[name].value.per" aria-label="预算人数口径">
-                  <option value="group">全体</option>
-                  <option value="person">人均</option>
-                </select></label
-              ><label
-                >日期口径<select v-model="fields[name].value.period" aria-label="预算日期口径">
-                  <option value="trip">全程</option>
-                  <option value="day">每日</option>
-                </select></label
-              ><label
-                >额度口径<select v-model="fields[name].value.mode" aria-label="预算额度口径">
-                  <option value="total">总额</option>
-                  <option value="remaining">剩余额</option>
-                </select></label
-              >
-            </div>
-            <div class="v2-inline">
-              <label
-                v-for="[value, label] in Object.entries(categoryNames)"
-                :key="value"
-                class="v2-check"
-                ><input v-model="fields[name].value.categories" type="checkbox" :value="value" />{{
-                  label
-                }}</label
-              >
             </div></template
           >
           <template v-else-if="name === 'visit_durations'"

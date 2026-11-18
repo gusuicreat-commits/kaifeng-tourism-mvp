@@ -76,6 +76,10 @@ class TextScriptedModel:
             result = {"intents": [{"kind": "planning_request"}], "questions": [
                 {"fields": ["dates", "party"], "card": {"title": "请填日期和人数"}, "reason": "条件未齐"},
             ]}
+        elif text == "调整游玩偏好":
+            result = {"intents": [{"kind": "feedback"}], "questions": [
+                {"fields": ["walking_limit", "pace", "rest"], "card": {"title": "调整游玩偏好"}, "reason": "偏好待确认"},
+            ]}
         elif text == "可以":
             result = {"intents": [{"kind": "feedback"}]}
         else:
