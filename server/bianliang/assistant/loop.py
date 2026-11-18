@@ -5,7 +5,7 @@ import json
 import time
 
 from bianliang.assistant.client import (
-    MAX_OUTPUT_TOKENS, RETRY_MIN_REMAINING_SECONDS, TURN_BUDGET_SECONDS, ModelCallTrace, ModelError,
+    MAX_OUTPUT_TOKENS, RETRY_MIN_REMAINING_SECONDS, TURN_BUDGET_SECONDS, ModelCallTrace, ModelClient, ModelError,
     output_token_count, redact_model_text, trace_model_call,
 )
 from bianliang.assistant.contract import AgentResult, parse_result
@@ -25,7 +25,7 @@ class LoopOutcome:
     latency_ms: int = 0
 
 
-async def query_loop(client, messages, tools, execute, versions, expected_versions, *,
+async def query_loop(client: ModelClient, messages, tools, execute, versions, expected_versions, *,
                      max_tool_calls=8, max_seconds=TURN_BUDGET_SECONDS, clock=time.monotonic, prevalidate=None):
     start, outcome = clock(), LoopOutcome()
     seen_calls, seen_data, stagnant, repairs, failures = set(), set(), 0, 0, 0

@@ -123,7 +123,9 @@ async def duration_batch(client, contexts, prompt, key, minimum, maximum):
     messages = [{"role": "system", "content": prompt},
                 {"role": "user", "content": json.dumps(contexts, ensure_ascii=False)}]
     try:
-        reply = await asyncio.wait_for(client.complete(messages, [], json_object=True), MODEL_TIMEOUT_SECONDS)
+        reply = await asyncio.wait_for(
+            client.complete(messages, [], json_object=True, max_output_tokens=None), MODEL_TIMEOUT_SECONDS,
+        )
         payload = json.loads(reply.final) if isinstance(reply.final, str) else reply.final
     except Exception:
         return {}

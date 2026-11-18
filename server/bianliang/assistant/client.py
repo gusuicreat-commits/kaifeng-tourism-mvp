@@ -107,7 +107,9 @@ class ModelClient(Protocol):
     model_name: str
 
     async def complete(self, messages: list[dict], tools: list[dict], *, json_object: bool = False,
-                       max_output_tokens: int | None = None) -> ModelReply: ...
+                       max_output_tokens: int | None) -> ModelReply:
+        """Require an explicit output cap, or None for no client-side cap."""
+        ...
 
 
 class ScriptedModelClient:
@@ -210,9 +212,7 @@ def json_reply(body, trace, max_output_tokens):
     message = choice["message"]
     trace.finish_reason = choice.get("finish_reason")
     trace.usage = model_usage(body.get("usage"))
-    content = message.get("content")
-    if max_output_tokens is not None and isinstance(content, str):
-        content, _, trace.local_cap = fit_content(content, max_output_tokens * TOKEN_UNITS)
+    content = fit_reply_content(message.get("content"), max_output_tokens, trace=trace)
     fragments = [content] if isinstance(content, str) and content else []
     calls = []
     for call in message.get("tool_calls") or []:
@@ -266,6 +266,16 @@ def fit_content(text, remaining_units):
             return text[:index], remaining_units, True
         remaining_units -= cost
     return text, remaining_units, False
+
+
+def fit_reply_content(content, max_output_tokens, *, trace=None):
+    if max_output_tokens is None or not isinstance(content, str):
+        return content
+    content, _, capped = fit_content(content, max_output_tokens * TOKEN_UNITS)
+    trace = trace if trace is not None else _active_trace.get()
+    if trace is not None:
+        trace.local_cap = capped
+    return content
 
 
 async def stream_reply(response, trace, idle, max_output_tokens):
