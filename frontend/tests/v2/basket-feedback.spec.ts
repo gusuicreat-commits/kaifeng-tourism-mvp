@@ -1,6 +1,5 @@
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
-import { mkdir } from 'node:fs/promises'
-import { finished, lodging, multidaySetup } from './multiday-helpers'
+import { expect, test, type Locator, type Page, type Request, type TestInfo } from '@playwright/test'
+import { finished, lodging, memoryStore, multidaySetup } from './multiday-helpers'
 import type { Candidate } from '../../src/v2/types'
 
 const basketWrite = '**/api/v2/trips/*/basket/items/*'
@@ -15,9 +14,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 async function screenshot(page: Page, info: TestInfo, frame: string) {
-  const directory = 'test-results/v2-screens'
-  await mkdir(directory, { recursive: true })
-  await page.screenshot({ path: `${directory}/f11-${info.project.name}-${frame}.png` })
+  await page.screenshot({ path: info.outputPath(`f11-${info.project.name}-${frame}.png`) })
 }
 
 async function openPark(page: Page) {
@@ -31,6 +28,8 @@ async function openPark(page: Page) {
 
 async function verifyAdd(page: Page, button: Locator, label: string, title: string,
   priority: 'must' | 'want' | 'backup', tier: string, screenshots?: TestInfo) {
+  const add = button.getByRole('button', { name: label, exact: true })
+  await expect(add).toBeEnabled()
   const count = Number(await badge(page).textContent())
   await page.evaluate(() => {
     const watcher = new MutationObserver(() => {
@@ -42,7 +41,7 @@ async function verifyAdd(page: Page, button: Locator, label: string, title: stri
     })
     watcher.observe(document.body, { childList: true, subtree: true })
   })
-  await button.getByRole('button', { name: label, exact: true }).click()
+  await add.click()
   const added = button.getByRole('button', { name: /^✓ 已加入(?:：.*)?$/ })
   await expect(added).toBeEnabled()
   await expect(toast(page)).toHaveText(`已加入素材篮 · ${tier}`)
@@ -99,14 +98,16 @@ test('park program row adds the program at the selected priority', async ({ page
 })
 
 test('free-time play and food suggestions keep the card source and default tiers', async ({ page }) => {
-  const travel = await multidaySetup(undefined, '2031-11-21', '2031-11-22')
+  const travel = await multidaySetup(memoryStore(), '2031-11-21', '2031-11-22')
   await travel.saveOvernight('2031-11-21', lodging)
   const candidateId = (await finished(travel)).result_ref!.candidate_id!
   const candidateUrl = `/trip/candidates/${candidateId}`
+  const owner = travel.state.owner
+  const { trip_id: tripId, basket_revision: revision } = travel.state.trip!
   await page.addInitScript(({ owner, tripId }) => {
     localStorage.setItem('bl-v2-owner', owner)
     localStorage.setItem('bl-v2-trip', tripId)
-  }, { owner: travel.state.owner, tripId: travel.state.trip!.trip_id })
+  }, { owner, tripId })
   await page.route(`**/api/v2/candidates/${candidateId}`, async (route) => {
     const response = await route.fetch()
     const json: Candidate = await response.json()
@@ -120,18 +121,28 @@ test('free-time play and food suggestions keep the card source and default tiers
     })
     await route.fulfill({ response, json })
   })
-  const writes: unknown[] = []
+  const writes: Request[] = []
   page.on('request', (request) => {
-    if (request.method() === 'PUT' && request.url().includes('/basket/items/')) writes.push(request.postDataJSON())
+    if (request.method() === 'PUT' && request.url().includes('/basket/items/')) writes.push(request)
   })
-  for (const [title, tier] of [['书店街夜市 · S18 合成用例', '想去'], ['第一楼 · F8 用例', '想吃']]) {
+  const suggestions = [
+    { itemId: 'place:s18_market', title: '书店街夜市 · S18 合成用例', tier: '想去' },
+    { itemId: 'vendor:f8_first', title: '第一楼 · F8 用例', tier: '想吃' },
+  ]
+  for (const { title, tier } of suggestions) {
     await page.goto(candidateUrl)
     const row = page.getByTestId('free-time-suggestions').getByRole('listitem').filter({ hasText: title })
     await verifyAdd(page, row, `加入${tier}`, title, 'want', tier)
   }
-  const revision = travel.state.trip!.basket_revision
-  expect(writes).toEqual([revision, revision + 1].map((expected_revision) => ({
-    expected_revision, priority: 'want', rank: null, expression: { channel: 'card', quote: '来自空闲建议' },
+  expect(writes.map((request) => ({
+    path: new URL(request.url()).pathname,
+    owner: request.headers()['x-bl-owner'],
+    body: request.postDataJSON(),
+  }))).toEqual(suggestions.map(({ itemId }, index) => ({
+    path: `/api/v2/trips/${tripId}/basket/items/${encodeURIComponent(itemId)}`,
+    owner,
+    body: { expected_revision: revision + index, priority: 'want', rank: null,
+      expression: { channel: 'card', quote: '来自空闲建议' } },
   })))
 })
 
@@ -189,13 +200,21 @@ for (const status of [409, 500]) {
 
 test('fixed basket stays in the upper-right after scrolling and clears navigation and launcher', async ({ page }, info) => {
   await openPark(page)
+  await page.locator('main').evaluate((main) => {
+    const spacer = document.createElement('div')
+    spacer.style.height = '100vh'
+    spacer.style.flexShrink = '0'
+    spacer.setAttribute('aria-hidden', 'true')
+    main.append(spacer)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  })
   const rect = (locator: Locator) => locator.evaluate((element) => element.getBoundingClientRect().toJSON())
   const before = await rect(basket(page))
   const { width } = page.viewportSize()!
   expect(before.top).toBeGreaterThanOrEqual(0)
   expect(before.bottom).toBeLessThanOrEqual(info.project.name === 'mobile' ? 64 : 78)
   expect(width - before.right).toBeLessThanOrEqual(24)
-  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+  await page.evaluate(() => window.scrollTo({ top: 240, behavior: 'instant' }))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
   await expect.poll(() => rect(basket(page))).toEqual(before)
   const launcher = await rect(page.getByRole('button', { name: '问小汴梁' }))
