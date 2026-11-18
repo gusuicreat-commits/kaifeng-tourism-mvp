@@ -160,15 +160,12 @@ def test_nested_sessions_and_endpoint_backwards_pairs_are_never_queried(db_sessi
         ("place:start", "place:park"), ("place:start", "place:end"), ("place:park", "place:end")}
 
 
-@pytest.mark.parametrize("parent_missing", [True, False])
-def test_repeated_session_gaps_are_deduplicated(db_session, planning_catalog, parent_missing):
+def test_repeated_session_gaps_are_deduplicated(db_session, planning_catalog):
     planning_catalog.show_session("show1", "13:00", "13:30")
     planning_catalog.show_session("show1", "15:00", "15:30")
     selections = [("program:show1", "must")]
-    if parent_missing:
-        selections.insert(0, ("place:park", "must"))
     snapshot = prepared(db_session, selections, document(visit_durations={}))
     keys = [tuple(gap.get(name) for name in ("field", "reason", "object_type", "object_id", "item_id")) for gap in snapshot["gaps"]]
     assert len(keys) == len(set(keys))
-    repeated = [gap for gap in snapshot["gaps"] if gap["reason"] == ("parent_visit_unavailable" if parent_missing else "necessary_entry_not_authorized")]
+    repeated = [gap for gap in snapshot["gaps"] if gap["reason"] == "necessary_entry_not_authorized"]
     assert len(repeated) == 1

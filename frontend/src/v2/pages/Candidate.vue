@@ -73,8 +73,9 @@ void load().catch((error) => {
       </p>
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
-      <PlanDays :days="days" :weather="candidate.weather"
-        :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" /><PlanDetails
+      <PlanDays :days="days" :weather="candidate.weather" :adjust-durations="candidate.is_current_input"
+        :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
+      <PlanDetails
         :plan="candidate"
         :activities="activities"
       />

@@ -17,7 +17,7 @@ function job(result: string | null, status = 'succeeded') {
     input: {},
     error: status === 'failed' ? { code: 'handler_failed' } : null,
     result_ref: {
-      needs: [{ field: 'visit_durations', object_id: 'place:test', date: '2026-10-27' }],
+      needs: [{ field: 'overnights', date: '2026-10-27', nights: ['2026-10-27'], requirement: 'blocking' }],
       gaps: [{ field: 'opening_rules', object_id: 'place:test', date: '2026-11-20' }],
       conflict_report_id: result === 'proven_conflict' ? 'report' : null,
     },

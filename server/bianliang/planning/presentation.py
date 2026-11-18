@@ -2,6 +2,19 @@ from bianliang.planner.contract import ScheduledActivity
 from bianliang.planning.lodging import planned_stay
 
 
+def duration_suggestions(snapshot, schedule=None):
+    selected = {row.activity_id for row in schedule} if schedule is not None else None
+    estimates = {}
+    for row in snapshot["activities"]:
+        if not row["item_id"] or (selected is not None and row["activity_id"] not in selected):
+            continue
+        detail = snapshot["activity_details"][row["activity_id"]]
+        estimate = detail.get("visit_duration")
+        if estimate and estimate["basis"] != "user":
+            estimates.setdefault(row["item_id"], {"item_id": row["item_id"], "title": detail["title"], **estimate})
+    return list(estimates.values())
+
+
 def candidate_days(snapshot, schedule):
     activities = {row["activity_id"]: row for row in snapshot["activities"]}
     rests = {row["rest_id"]: row for row in snapshot["planner_input"]["rests"]}
@@ -27,6 +40,7 @@ def candidate_days(snapshot, schedule):
             detail = snapshot["activity_details"][scheduled.activity_id]
             rows.append({**activity, **scheduled.model_dump(mode="json"), "date": day["date"], "title": detail["title"],
                          "place": snapshot["locations"].get(activity["loc_id"]),
+                         "visit_duration": detail.get("visit_duration"),
                          "selected_vendor": detail.get("selected_vendor"), "entry_only": activity["entry_only"]})
         transfers = {(row["from_loc"], row["to_loc"]): row for row in snapshot["transfers"]
                      if (row.get("date") or snapshot["date"]) == day["date"]}

@@ -54,17 +54,16 @@ def test_resume_creates_new_job_freezing_latest_conditions_and_relating_old_task
     assert db_session.get(PlanningJob, original.job_id).business_result == "need_facts"
 
 
-def test_resume_preflight_lists_newly_missing_user_decisions_without_creating_job(client, planning_sessions, maintainer, db_session):
+def test_resume_preflight_allows_cleared_durations_and_creates_new_job(client, planning_sessions, maintainer, db_session):
     original = need_facts(planning_sessions)
     publish(client, validate(client, import_records(client, "show_session", [new_session()])))
     trip = db_session.get(Trip, original.trip_id)
     requirements.patch_requirements(db_session, trip.trip_id, OWNER["X-BL-Owner"], requirement_schemas.PatchRequirements(
         expected_revision=trip.requirement_revision, changes=[change("visit_durations", {})]))
     db_session.commit()
-    result = resume(client, original, status=422)
-    assert result["detail"] == "planning_prerequisites_failed"
-    assert any(need["field"] == "visit_durations" for reason in result["reasons"] for need in reason.get("needs", []))
-    assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 1
+    resumed = resume(client, original)["job"]
+    assert resumed["retry_of_job_id"] == str(original.job_id)
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 2
 
 
 def test_resume_rechecks_required_conditions(client, planning_sessions, maintainer, db_session):

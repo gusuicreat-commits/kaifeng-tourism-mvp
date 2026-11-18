@@ -9,6 +9,13 @@ from sqlalchemy.orm import Mapped, mapped_column
 from bianliang.db import Base
 
 
+class VisitDurationCache(Base):
+    __tablename__ = "visit_duration_cache"
+
+    cache_key: Mapped[str] = mapped_column(Text, primary_key=True)
+    estimate: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
 class CandidatePlan(Base):
     __tablename__ = "candidate_plans"
     __table_args__ = (

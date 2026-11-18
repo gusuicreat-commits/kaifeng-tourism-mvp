@@ -273,18 +273,21 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   expect(errors).toEqual([])
 })
 
-test('missing duration links to its card; changing date exposes facts without reusing historical sessions', async ({
+test('estimated duration links to adjustment; changing date still exposes missing facts', async ({
   page,
 }, info) => {
   const { park, program } = await interests(page)
   await conditions(page, park, false)
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
-  await expect(page.getByTestId('need-user-info')).toContainText('停留时长', { timeout: 30000 })
-  await screenshot(page, info, 'need-user-info')
-  await page.getByRole('link', { name: '去补停留时长' }).first().click()
-  await expect(page).toHaveURL(/#visit_durations$/)
-  await page.locator('#visit_durations').getByRole('button', { name: '添加要求', exact: true }).click()
-  await page.getByLabel(`${park.title}停留分钟`, { exact: true }).fill('240')
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByTestId('need-user-info')).toHaveCount(0)
+  const estimates = page.getByTestId('duration-estimates')
+  await expect(estimates).not.toHaveAttribute('open', '')
+  await estimates.getByText('可调整的估计').click()
+  await expect(estimates.getByTestId('visit-duration')).toContainText('停留约 180 分钟（依据：默认值）')
+  await estimates.getByRole('link', { name: '调整', exact: true }).click()
+  await expect(page).toHaveURL(/duration_item=.*#visit_durations$/)
+  await expect(page.getByLabel(`${park.title}停留分钟`, { exact: true })).toHaveValue('180')
   await page.getByLabel('开始日期', { exact: true }).fill('2026-11-20')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-11-20')
   await page.getByRole('button', { name: '保存出行条件' }).click()

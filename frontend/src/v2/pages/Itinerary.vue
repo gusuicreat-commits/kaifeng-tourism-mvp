@@ -87,6 +87,7 @@ void load().catch((error) => {
         :weather="itinerary.weather"
         :lodging-revision="current && itinerary.lifecycle === 'confirmed' ? travel.state.trip?.lodging_revision : undefined"
         :affected="itinerary.affected"
+        :adjust-durations="!!current && itinerary.lifecycle !== 'finished'"
         ><template #default="{ activity }"
           ><ProgressActions
             :activity="activity"

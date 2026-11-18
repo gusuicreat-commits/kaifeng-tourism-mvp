@@ -6,7 +6,7 @@ import { fieldChange } from '../../src/v2/requirements'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
 import { home, inn, mockEndpoints, selectEndpoint } from './endpoint-helpers'
 
-async function seedPage(page: Page, startDate?: string, endDate?: string) {
+async function seedPage(page: Page, startDate?: string, endDate?: string, estimateDurations = false) {
   await page.goto('/me')
   await expect(page.getByRole('button', { name: '换一个身份' })).toBeEnabled()
   const identity = await page.evaluate(() => ({ owner: localStorage.getItem('bl-v2-owner')!, trip: localStorage.getItem('bl-v2-trip')! }))
@@ -14,7 +14,7 @@ async function seedPage(page: Page, startDate?: string, endDate?: string) {
   persistence.set('bl-v2-owner', identity.owner)
   persistence.set('bl-v2-trip', identity.trip)
   const travel = createTravelStore(((url, init) => fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch, persistence)
-  return multidaySetup(travel, startDate, endDate)
+  return multidaySetup(travel, startDate, endDate, estimateDurations)
 }
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -63,6 +63,40 @@ test('S15 推荐住宿可改选，确认后保留未预订状态', async ({ page
   await noOverflow(page)
   await page.getByRole('tab').nth(1).click()
   await expect(page.getByTestId('day-start')).toContainText('备选客栈')
+})
+
+test('two days estimate four interests and regenerate an adjusted stay without horizontal overflow', async ({ page }) => {
+  const travel = await seedPage(page, undefined, undefined, true)
+  await travel.saveOvernight('2026-10-27', lodging)
+  await page.goto('/trip/requirements')
+  await page.getByRole('button', { name: '生成方案', exact: true }).click()
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  await expect(page.getByTestId('need-user-info')).toHaveCount(0)
+  const estimates = page.getByTestId('duration-estimates')
+  await expect(estimates).not.toHaveAttribute('open', '')
+  await expect(estimates.getByTestId('visit-duration')).toHaveCount(4)
+  await page.getByRole('link', { name: '预览方案 →' }).click()
+  const garden = page.locator('.v2-activity').filter({ hasText: '清明上河园 · F3 合成用例' })
+  await expect(garden.getByTestId('visit-duration')).toContainText('停留约 175 分钟（依据：小汴梁估计）')
+  await expect(page.locator('.v2-activity').filter({ hasText: '第一楼' }).getByTestId('visit-duration')).toContainText('45 分钟')
+  await page.getByRole('tab').nth(1).click()
+  await expect(page.getByRole('tabpanel')).toContainText('停留约 150 分钟（依据：景区建议 2–3 小时）')
+  await expect(page.locator('.v2-activity').filter({ hasText: '黄家老店' }).getByTestId('visit-duration')).toContainText('45 分钟')
+  await noOverflow(page)
+  await page.getByRole('tab').first().click()
+  await garden.getByRole('link', { name: '调整', exact: true }).click()
+  const minutes = page.getByLabel('清明上河园 · F3 合成用例停留分钟', { exact: true })
+  await expect(minutes).toBeFocused()
+  await expect(minutes).toHaveValue('175')
+  await minutes.fill('60')
+  await page.getByRole('button', { name: '保存出行条件' }).click()
+  await expect(page.getByRole('status')).toContainText('出行条件已保存')
+  await generate(page)
+  await expect(garden.getByTestId('visit-duration')).toContainText('停留 60 分钟（依据：你填写的时长）')
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(garden.getByTestId('visit-duration')).toContainText('停留 60 分钟')
+  await noOverflow(page)
 })
 
 test('two-day lodging, weather and costs flow through preview, itinerary and a paid-lodging regeneration', async ({ page }, info) => {

@@ -13,10 +13,11 @@ from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
 from bianliang.planning.facts import load_facts
 from bianliang.planning.models import CandidatePlan, ConflictReport
-from bianliang.planning.presentation import candidate_days
+from bianliang.planning.presentation import candidate_days, duration_suggestions
 from bianliang.planning.costs import candidate_costs
 from bianliang.planning.prepare import prepare, value
 from bianliang.planning.review import meal_coverage, review
+from bianliang.planning.visit_durations import resolve_model_estimates
 from bianliang.workspace.fact_gaps import record_gap
 from bianliang.workspace.models import InterestSnapshot
 
@@ -48,7 +49,9 @@ def freeze_preparation(session: Session, ctx, prepared: dict) -> dict:
     return prepared
 
 
-def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None) -> dict:
+def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, model_client=None) -> dict:
+    from bianliang.planning.multiday import commitment_entries
+
     with ctx.sessions() as session:
         snapshot = session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id)
         if snapshot.fact_snapshot:
@@ -62,14 +65,18 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None) -
         expenses = frozen_expenses(session, session.get(Trip, snapshot.trip_id), snapshot.expense_revision)
     document = ctx.input_snapshot.requirement_document
     day = date.fromisoformat(value(document, "dates")["start_date"])
+    lodging = ctx.input_snapshot.lodging_snapshot or {}
+    estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
+    model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
+
     def build(lodging, *, provisional=False, failures=None):
         return prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
                        lodging=lodging, expense_context=expenses, weather=None if provisional else weather,
                        replan=ctx.input_snapshot.context.get("replan"), lodging_failures=failures, provisional=provisional,
+                       model_estimates=model_estimates,
                        coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
                        interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id))
 
-    lodging = ctx.input_snapshot.lodging_snapshot
     failures = None
     if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts"):
         from bianliang.planning.lodging import recommend, search_missing
@@ -226,15 +233,16 @@ def save_conflict(session, ctx, snapshot, result, report_id):
         generate_adjustments(session, ctx, snapshot, session.get(ConflictReport, report_id))
 
 
-def plan(ctx, provider, engine, weather=None, hotels=None) -> HandlerOutcome:
+def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None) -> HandlerOutcome:
     dates = value(ctx.input_snapshot.requirement_document, "dates")
     ctx.advance("preparing")
-    snapshot = prepare_snapshot(ctx, provider, weather, hotels=hotels, engine=engine)
+    snapshot = prepare_snapshot(ctx, provider, weather, hotels=hotels, engine=engine, model_client=model_client)
     from bianliang.planning.capabilities import require_capabilities
 
     require_capabilities(engine, snapshot)
     ctx.advance("solving")
-    references = {"gaps": snapshot["gaps"], "needs": snapshot["needs"]}
+    references = {"gaps": snapshot["gaps"], "needs": snapshot["needs"],
+                  "visit_duration_estimates": duration_suggestions(snapshot)}
     if snapshot["business_result"]:
         ctx.advance("reviewing")
         return HandlerOutcome(business_result=snapshot["business_result"], result_ref=references)
@@ -257,6 +265,7 @@ def plan(ctx, provider, engine, weather=None, hotels=None) -> HandlerOutcome:
              {"status": "not_found_yet", "reason": "calculation_incomplete"})} for entry in snapshot["entries"]
         ]
     if result.status == "feasible":
+        references["visit_duration_estimates"] = duration_suggestions(snapshot, result.schedule)
         candidate_id = uuid4()
         checked = review(snapshot, result.schedule)
         outcomes = interest_outcomes(snapshot, result)
