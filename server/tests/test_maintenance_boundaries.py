@@ -104,7 +104,7 @@ def test_source_less_facts_fail_the_same_preparation_used_by_recheck(db_session,
     db_session.execute(delete(m.FactEvidence).where(m.FactEvidence.object_type.in_(["session", "opening_rule"])))
     result = prepared(db_session, [("place:park", "must"), ("program:show1", "must")])
     assert result["business_result"] == "need_facts"
-    assert {gap["field"] for gap in result["gaps"]} >= {"session_end", "opening_rules"}
+    assert {gap["field"] for gap in result["gaps"]} >= {"session_time", "opening_rules"}
 
 
 def test_explicit_evidence_identity_does_not_collide_with_generated_evidence(client, planning_catalog, maintainer, db_session):

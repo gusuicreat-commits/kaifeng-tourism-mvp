@@ -80,6 +80,10 @@ class Activity(ContractModel):
     satisfies_meals: list[str] = Field(default_factory=list)
     loc_id: str
     parent_activity_id: str | None = None
+    park_base_min: int | None = Field(default=None, ge=1, le=1440)
+    park_empty_min: int | None = Field(default=None, ge=1, le=1440)
+    park_duration_fixed: bool = False
+    admission_deadline: Minute | None = None
     fixed_start: Minute | None = None
     fixed_end: Minute | None = None
     earliest_start: Minute
@@ -101,8 +105,16 @@ class Activity(ContractModel):
             raise ValueError("fixed_interval_duration")
         if self.kind == "session" and self.fixed_start is None:
             raise ValueError("session_needs_fixed_interval")
-        if self.parent_activity_id and self.kind != "session":
-            raise ValueError("only_session_can_be_nested")
+        if self.parent_activity_id and self.kind not in ("session", "visit"):
+            raise ValueError("invalid_park_project")
+        if self.park_base_min is not None and (self.kind != "park_visit" or self.entry_only):
+            raise ValueError("invalid_park_base")
+        if (self.park_base_min is None) != (self.park_empty_min is None):
+            raise ValueError("incomplete_park_duration")
+        if self.park_duration_fixed and (self.kind != "park_visit" or self.entry_only or self.park_base_min is not None):
+            raise ValueError("invalid_user_park_duration")
+        if self.admission_deadline is not None and (self.fixed_start is None or self.admission_deadline > self.fixed_start):
+            raise ValueError("invalid_admission_deadline")
         if self.earliest_start >= self.latest_end:
             raise ValueError("opening_window_order")
         if self.entry_only and (self.kind != "park_visit" or self.origin != "system" or self.satisfies_items):

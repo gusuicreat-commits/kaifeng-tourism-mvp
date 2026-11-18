@@ -24,6 +24,7 @@ class Model:
         self.intervals: dict[str, Interval] = {}
         self.assumptions: dict[int, tuple[str, str]] = {}
         self.objective = []
+        self.park_minutes = []
         self.days = {day.date: day for day in problem.trip_days}
         self.object_dates = {row.activity_id: row.date or problem.day.date for row in problem.activities}
         self.object_dates.update({row.rest_id: row.date or problem.day.date for row in problem.rests})
@@ -56,7 +57,7 @@ class Model:
         for activity in self.problem.activities:
             interval = self.interval(
                 activity.activity_id, activity.duration_min, activity.earliest_start, activity.latest_end,
-                activity.fixed_start, activity.fixed_end, activity.kind == "park_visit",
+                activity.fixed_start, activity.fixed_end, activity.kind == "park_visit" and not activity.park_duration_fixed,
             )
             if activity.last_entry is not None:
                 cp.add(interval.start <= activity.last_entry).only_enforce_if(interval.present)
@@ -77,10 +78,10 @@ class Model:
         for index, options in enumerate(self.problem.required_options):
             cp.add(sum(self.intervals[identity].present for identity in options) == 1).only_enforce_if(
                 self.assumption("commitment", str(index)))
-        self.nested_sessions()
+        self.nested_projects()
         self.meals()
 
-    def nested_sessions(self):
+    def nested_projects(self):
         cp = self.cp
         for park in (a for a in self.problem.activities if a.kind == "park_visit"):
             parent = self.intervals[park.activity_id]
@@ -88,7 +89,7 @@ class Model:
             if park.entry_only:
                 cp.add(parent.present == sum(self.intervals[a.activity_id].present for a in children))
             if not children:
-                cp.add(parent.size == park.duration_min)
+                cp.add(parent.size == max(park.park_empty_min or 0, park.duration_min))
                 continue
             starts, ends, presences = [], [], []
             for child in children:
@@ -96,20 +97,24 @@ class Model:
                 cp.add_implication(interval.present, parent.present)
                 cp.add(parent.start <= interval.start).only_enforce_if(interval.present)
                 cp.add(interval.end <= parent.end).only_enforce_if(interval.present)
+                if child.admission_deadline is not None:
+                    cp.add(parent.start <= child.admission_deadline).only_enforce_if(interval.present)
+                if park.park_duration_fixed:
+                    continue
                 first = cp.new_int_var(0, 1440, f"first:{child.activity_id}")
                 last = cp.new_int_var(0, 1440, f"last:{child.activity_id}")
-                cp.add(first == child.fixed_start).only_enforce_if(interval.present)
+                cp.add(first == interval.start).only_enforce_if(interval.present)
                 cp.add(first == 1440).only_enforce_if(~interval.present)
-                cp.add(last == child.fixed_end).only_enforce_if(interval.present)
+                cp.add(last == interval.end).only_enforce_if(interval.present)
                 cp.add(last == 0).only_enforce_if(~interval.present)
                 starts.append(first)
                 ends.append(last)
                 presences.append(interval.present)
             for index, left in enumerate(children):
                 for right in children[index + 1:]:
-                    first, second = sorted((left, right), key=lambda a: a.fixed_start)
-                    if second.fixed_start < first.fixed_end + POLICY.in_park_transition_min:
-                        cp.add(self.intervals[first.activity_id].present + self.intervals[second.activity_id].present <= 1)
+                    self.separate_park_projects(left, right)
+            if park.park_duration_fixed:
+                continue
             first = cp.new_int_var(0, 1440, f"first_session:{park.activity_id}")
             last = cp.new_int_var(0, 1440, f"last_session:{park.activity_id}")
             any_session = cp.new_bool_var(f"has_sessions:{park.activity_id}")
@@ -117,12 +122,43 @@ class Model:
             cp.add_min_equality(first, starts)
             cp.add_max_equality(last, ends)
             cp.add_max_equality(any_session, presences)
-            cp.add(span == last - first + POLICY.entry_overhead_min).only_enforce_if(any_session)
+            cp.add(span == last - first + (park.park_base_min or POLICY.entry_overhead_min)).only_enforce_if(any_session)
             cp.add(span == 0).only_enforce_if(~any_session)
-            # Keep only the necessary stay, including any wait forced by an early entry deadline.
             entry_wait = cp.new_int_var(0, 1440, f"entry_wait:{park.activity_id}")
-            cp.add_max_equality(entry_wait, [0, last - park.last_entry] if park.last_entry is not None else [0])
-            cp.add_max_equality(parent.size, [park.duration_min, span, entry_wait])
+            deadlines = [0]
+            if park.last_entry is not None:
+                deadlines.append(last - park.last_entry)
+            for child in children:
+                if child.admission_deadline is not None:
+                    wait = cp.new_int_var(-1440, 1440, f"admission_wait:{child.activity_id}")
+                    selected = self.intervals[child.activity_id].present
+                    cp.add(wait == last - child.admission_deadline).only_enforce_if(selected)
+                    cp.add(wait == 0).only_enforce_if(~selected)
+                    deadlines.append(wait)
+            cp.add_max_equality(entry_wait, deadlines)
+            if park.park_base_min is not None:
+                cp.add(parent.size == max(park.park_empty_min, park.duration_min)).only_enforce_if(~any_session)
+                minimum = cp.new_int_var(0, 1440, f"park_duration:{park.activity_id}")
+                cp.add_max_equality(minimum, [park.duration_min, span, entry_wait])
+                cp.add(parent.size == minimum).only_enforce_if(any_session)
+                occupied = cp.new_int_var(0, 1440, f"park_minutes:{park.activity_id}")
+                cp.add(occupied == parent.size).only_enforce_if(parent.present)
+                cp.add(occupied == 0).only_enforce_if(~parent.present)
+                self.park_minutes.append(occupied)
+            else:
+                cp.add_max_equality(parent.size, [park.duration_min, span, entry_wait])
+
+    def separate_park_projects(self, left, right):
+        first, second = self.intervals[left.activity_id], self.intervals[right.activity_id]
+        gap = POLICY.in_park_transition_min
+        if left.fixed_start is not None and right.fixed_start is not None:
+            earlier, later = sorted((left, right), key=lambda activity: activity.fixed_start)
+            if later.fixed_start < earlier.fixed_end + gap:
+                self.cp.add(first.present + second.present <= 1)
+            return
+        order = self.cp.new_bool_var(f"park_order:{left.activity_id}:{right.activity_id}")
+        self.cp.add(first.end + gap <= second.start).only_enforce_if(first.present, second.present, order)
+        self.cp.add(second.end + gap <= first.start).only_enforce_if(first.present, second.present, ~order)
 
     def meals(self):
         cp = self.cp
@@ -159,7 +195,8 @@ class Model:
         for activity in self.problem.activities:
             if "session_window_miss" in activity.policy_penalties:
                 self.objective.append(-POLICY.session_window_miss_penalty * self.intervals[activity.activity_id].present)
-        self.cp.maximize(sum(self.objective))
+        scale = 1 + sum(day.window_end - day.window_start for day in self.problem.trip_days) if self.park_minutes else 1
+        self.cp.maximize(scale * sum(self.objective) - sum(self.park_minutes))
 
     def day_route(self, day):
         cp = self.cp
@@ -283,7 +320,7 @@ def solve(problem: PlannerInput) -> PlannerResult:
         ], key=lambda row: (row.date, row.start, -row.end, row.activity_id))
         return PlannerResult(
             **metadata, status="feasible", stop_reason="optimal" if status == cp_model.OPTIMAL else "time_limit_feasible",
-            solve_seconds=elapsed, objective=solver.objective_value, schedule=schedule,
+            solve_seconds=elapsed, objective=solver.value(sum(model.objective)), schedule=schedule,
             not_selected=[NotSelected(activity_id=identity, reason="not_selected_in_this_solution")
                           for identity, interval in model.intervals.items() if not solver.boolean_value(interval.present)],
         )

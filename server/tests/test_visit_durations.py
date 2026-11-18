@@ -85,14 +85,14 @@ def test_batch_reuses_only_valid_estimates_until_place_revision_changes(planning
     rows = load_facts(db_session)
     client = ScriptedModelClient([{"park": {"minutes": 140, "explanation": "考虑园内两个节目。"},
                                    "otherpark": {"minutes": 999, "explanation": "无效"}}])
-    first = resolve_model_estimates(planning_sessions, selected, doc, rows, client)
+    first = resolve_model_estimates(planning_sessions, selected[:2], doc, rows, client)
     assert first == {"park": estimate(140, "model_estimate", "考虑园内两个节目。")}
     assert len(client.calls) == 1
     contexts = json.loads(client.calls[0]["messages"][1]["content"])
     assert [row["place_id"] for row in contexts] == ["park", "otherpark"]
     assert contexts[0]["program_count"] == 2 and contexts[0]["opening_windows_minutes"] == [[480, 1200]]
     second = ScriptedModelClient([ModelError("fixture"), {"park": {"minutes": 150, "explanation": "地点资料更新。"}}])
-    assert resolve_model_estimates(planning_sessions, selected, doc, rows, second) == first
+    assert resolve_model_estimates(planning_sessions, selected, doc, rows, second) == {}
     assert [row["place_id"] for row in json.loads(second.calls[0]["messages"][1]["content"])] == ["otherpark"]
     rows["place"]["park"]["revision"] += 1
     assert resolve_model_estimates(planning_sessions, selected[:1], doc, rows, second)["park"]["minutes"] == 150
@@ -104,8 +104,8 @@ def test_estimated_park_total_includes_fixed_programs(db_session, planning_catal
                         document(visit_durations={"program:show1": {"minutes": 180}}))
     result = solved(snapshot)
     schedule = {row.activity_id: row.end - row.start for row in result.schedule}
-    assert sorted(schedule.values()) == [30, 30, 180]
-    assert all("visit_duration" not in snapshot["activity_details"][row["activity_id"]]
+    assert sorted(schedule.values()) == [30, 30, 135]
+    assert all(snapshot["activity_details"][row["activity_id"]]["visit_duration"]["basis"] == "session"
                for row in snapshot["activities"] if row["kind"] == "session")
 
 
