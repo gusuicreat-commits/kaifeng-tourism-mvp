@@ -83,18 +83,38 @@ def test_three_clear_conditions_and_date_applied_in_one_revision(client, db_sess
     assert not result["rejected"]
 
 
-@pytest.mark.parametrize(("quote", "start"), [("玩一天", "09:00"), ("十点出发", "10:00")])
-def test_unspoken_endpoint_stays_unset_and_triggers_first_card(client, db_session, quote, start):
+def test_unspoken_window_stays_unset_and_triggers_first_card(client, db_session):
     result, _ = send(client, {"requirement_changes": [
-        req("day_windows", {"default": {"start": start, "end": "18:00"}}, quote),
-    ], "planning_request": True}, text=f"下周六{quote}，帮我排个行程")
+        req("day_windows", {"default": {"start": "09:00", "end": "18:00"}}, "玩一天"),
+    ], "planning_request": True}, text="下周六玩一天，帮我排个行程")
     trip = db_session.get(Trip, UUID(result["trip_id"]))
     assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
     assert trip.requirement_revision == 0
     assert any(row.get("reason") == "time_not_in_quote" for row in result["rejected"])
-    assert "没有找到你说的具体时间" in result["display_text"]
+    assert {"kind": "not_applied", "text": "你没有说具体几点，我先不填每日时间。"} in result["outcome_lines"]
     assert result["questions"][0]["fields"] == ["dates", "day_windows", "party"]
     assert result["questions"][0]["card"]["title"] == "先定时间和人数"
+    assert "day_windows_prefill" not in result["questions"][0]["card"]
+
+
+@pytest.mark.parametrize(("quote", "edge", "line"), [
+    ("明天十点出发", "start", "已记下 10:00 出发，还差结束时间，请在下面的卡片里补上"),
+    ("明天晚上八点结束", "end", "已记下 20:00 结束，还差出发时间，请在下面的卡片里补上"),
+])
+def test_one_spoken_edge_prefills_first_card_without_saving(client, db_session, quote, edge, line):
+    window = {"start": "10:00", "end": "24:00" if edge == "start" else "20:00"}
+    result, model = send(client, {"intents": [{"kind": "planning_request"}], "requirement_changes": [
+        req("day_windows", {"default": window}, quote),
+    ]}, text=f"{quote}，帮我排一下")
+    trip = db_session.get(Trip, UUID(result["trip_id"]))
+    assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
+    assert trip.requirement_revision == 0
+    assert len(model.calls) == 1
+    assert not any(row.get("field") == "day_windows" for row in result["rejected"])
+    assert {"kind": "question", "text": line} in result["outcome_lines"]
+    card = result["questions"][0]["card"]
+    assert card["title"] == "先定时间和人数"
+    assert card["day_windows_prefill"] == {"default": {edge: window[edge]}, "overrides": {}}
 
 
 def test_spoken_window_saves_and_third_day_change_only_moves_departure(client, db_session):
@@ -107,18 +127,20 @@ def test_spoken_window_saves_and_third_day_change_only_moves_departure(client, d
     assert not result["rejected"]
     assert current_document(db_session, trip)["day_windows"]["value"] == {"default": default, "overrides": {}}
 
-    quote = "第三天十点出发"
-    day = "2026-11-23"
-    for override in ({"start": "10:00", "end": "21:00"}, {"start": "09:00", "end": "10:00"}):
-        result, _ = send(client, {"requirement_changes": [req("day_windows", {
-            "default": default, "overrides": {day: override},
-        }, quote)]}, text=quote, trip=trip.trip_id)
-        assert any(row.get("reason") == "time_not_in_quote" for row in result["rejected"])
-        assert trip.requirement_revision == 1
+    quote = "十点出发"
+    result, _ = send(client, {"requirement_changes": [
+        req("day_windows", {"default": {"start": "10:00", "end": "24:00"}}, quote),
+    ]}, text=quote, trip=trip.trip_id)
+    assert not result["rejected"]
+    default = {"start": "10:00", "end": "20:00"}
+    assert current_document(db_session, trip)["day_windows"]["value"] == {"default": default, "overrides": {}}
 
-    windows = {"default": default, "overrides": {day: {"start": "10:00", "end": "20:00"}}}
+    quote = "第三天十一点出发"
+    day = "2026-11-23"
+    windows = {"default": default, "overrides": {day: {"start": "11:00", "end": "24:00"}}}
     result, _ = send(client, {"requirement_changes": [req("day_windows", windows, quote)]}, text=quote, trip=trip.trip_id)
     assert not result["rejected"]
+    windows["overrides"][day]["end"] = "20:00"
     assert current_document(db_session, trip)["day_windows"]["value"] == windows
 
 

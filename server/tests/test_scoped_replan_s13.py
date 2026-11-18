@@ -295,25 +295,43 @@ def test_scoped_walking_never_overwrites_trip_walking_limit(client, planning_ses
         assert session.get(PlanningInputSnapshot, job.input_snapshot_id).requirement_document["walking_limit"]["state"] == "unset"
 
 
-@pytest.mark.parametrize(("windows", "reason"), [
-    ({"default": {"start": "10:00", "end": "18:00"}, "overrides": {}}, "day_windows_outside_scope"),
+@pytest.mark.parametrize(("windows", "quote", "reason"), [
+    ({"default": {"start": "10:00", "end": "24:00"}, "overrides": {}}, "今天十点出发", "day_windows_outside_scope"),
     ({"default": {"start": "09:00", "end": "18:00"}, "overrides": {str(DAY): {"start": "19:00", "end": "18:00"}}},
-     "window_crosses_midnight"),
-    ({"default": {"start": "09:00", "end": "18:00"}, "overrides": {str(DAY): {"start": "10:00", "end": "21:00"}}},
-     "time_not_in_quote"),
+     "今天晚上七点出发", "window_crosses_midnight"),
+    ({"default": {"start": "09:00", "end": "18:00"}, "overrides": {str(DAY): {"start": "09:00", "end": "10:00"}}},
+     "今天十点出发", "time_not_in_quote"),
 ])
-def test_rejected_time_change_cannot_start_a_replan(client, planning_sessions, windows, reason):
+def test_rejected_time_change_cannot_start_a_replan(client, planning_sessions, windows, quote, reason):
     candidate, _ = formal(planning_sessions)
     lifecycle(client, candidate.trip_id, "start")
     post_event(client, candidate, candidate.day["activities"][0]["activity_id"], "started")
-    response, _ = send(client, {"requirement_changes": [req("day_windows", windows, "今天十点出发")],
-        "replan_request": {"day_refs": ["today"], "quote": "今天十点出发"}}, text="今天十点出发", trip=candidate.trip_id)
+    response, _ = send(client, {"requirement_changes": [req("day_windows", windows, quote)],
+        "replan_request": {"day_refs": ["today"], "quote": quote}}, text=quote, trip=candidate.trip_id)
     assert not any(row["kind"] == "replan" for row in response["applied"])
     assert any(row.get("reason") == reason for row in response["rejected"])
     assert any(row.get("detail") == "replan_changes_not_saved" for row in response["rejected"])
     with planning_sessions() as session:
         trip = session.get(Trip, candidate.trip_id)
         assert requirements.current_document(session, trip)["day_windows"]["value"] == document()["day_windows"]["value"]
+
+
+def test_scoped_replan_keeps_quoted_override_start_and_previous_end(client, planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    post_event(client, candidate, candidate.day["activities"][0]["activity_id"], "started")
+    quote = "今天十点出发"
+    windows = {"overrides": {str(DAY): {"start": "10:00", "end": "24:00"}}}
+    response, _ = send(client, {"requirement_changes": [req("day_windows", windows, quote)],
+        "replan_request": {"day_refs": ["today"], "quote": quote}}, text=quote, trip=candidate.trip_id)
+    assert not response["rejected"]
+    job = response_job(planning_sessions, response)
+    assert job.scope["dates"] == [str(DAY)]
+    with planning_sessions() as session:
+        saved = requirements.current_document(session, session.get(Trip, candidate.trip_id))["day_windows"]["value"]
+        assert saved == {"default": {"start": "09:00", "end": "18:00"},
+                         "overrides": {str(DAY): {"start": "10:00", "end": "18:00"}}}
+        assert session.get(PlanningInputSnapshot, job.input_snapshot_id).requirement_document["day_windows"]["value"] == saved
 
 
 def test_no_formal_itinerary_rejects_replanning(client, planning_sessions):
