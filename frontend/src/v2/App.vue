@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   Compass,
   Map,
@@ -8,11 +8,11 @@ import {
   MapPinned,
   UserRound,
   ShoppingBasket,
-  MessageCircle,
 } from 'lucide-vue-next'
 import AssistantChat from './components/AssistantChat.vue'
 import { travel } from './store'
 const route = useRoute()
+const router = useRouter()
 const assistantOpen = ref(false),
   launcher = ref<HTMLButtonElement | null>(null)
 watch(
@@ -31,6 +31,10 @@ watch(
 function closeAssistant() {
   assistantOpen.value = false
   void nextTick(() => launcher.value?.focus())
+}
+function openAssistant() {
+  if (window.matchMedia('(max-width: 768px)').matches) void router.push('/assistant')
+  else assistantOpen.value = true
 }
 const count = computed(() =>
   travel.state.trip
@@ -56,9 +60,6 @@ function reconnect() {
           ><strong>汴梁游记<span>BIAN LIANG JOURNAL</span></strong></RouterLink
         >
         <div class="header-actions">
-          <RouterLink to="/assistant" class="v2-mobile-chat-entry" aria-label="问小汴梁"
-            ><MessageCircle :size="21"
-          /></RouterLink>
           <nav aria-label="主导航">
             <RouterLink
               to="/"
@@ -73,8 +74,8 @@ function reconnect() {
             <RouterLink to="/guide" active-class="active"><MapPinned :size="17" />地图</RouterLink>
             <RouterLink to="/me" active-class="active"><UserRound :size="17" />我的</RouterLink>
           </nav>
-          <RouterLink to="/basket" class="v2-basket-link" aria-label="旅行素材篮"
-            ><ShoppingBasket :size="19" />素材篮 <span>{{ count }}</span></RouterLink
+          <RouterLink to="/basket" class="v2-basket-link" :aria-label="`旅行素材篮（${count} 项）`"
+            ><ShoppingBasket :size="18" aria-hidden="true" /><span aria-hidden="true">{{ count }}</span></RouterLink
           >
         </div>
       </div>
@@ -88,16 +89,22 @@ function reconnect() {
         </button>
       </p>
     </div>
-    <main><RouterView :key="route.path" /></main>
+    <main>
+      <RouterView v-slot="{ Component }">
+        <component :is="Component" :key="route.path" @open-assistant="openAssistant" />
+      </RouterView>
+    </main>
     <button
       v-if="route.path !== '/assistant' && !assistantOpen"
       ref="launcher"
       class="xiaobianliang-launcher"
+      aria-label="问小汴梁"
       aria-controls="v2-assistant-panel"
       :aria-expanded="assistantOpen"
-      @click="assistantOpen = true"
+      @click="openAssistant"
     >
-      <span class="xiaobianliang-seal" aria-hidden="true">汴</span>问小汴梁
+      <img src="/images/assistant/xiaobianliang-character.png" alt="" />
+      <span aria-hidden="true">小汴梁</span>
     </button>
     <aside
       v-if="assistantOpen"

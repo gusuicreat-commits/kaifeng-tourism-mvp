@@ -28,11 +28,7 @@ async function park(page: Page) {
   )
 }
 async function open(page: Page) {
-  await page
-    .locator(
-      page.viewportSize()!.width <= 768 ? '.v2-mobile-chat-entry' : '.xiaobianliang-launcher',
-    )
-    .click()
+  await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
   await expect(page.getByRole('heading', { name: '小汴梁', exact: true })).toBeVisible()
   await expect(page.getByLabel('给小汴梁的消息')).toBeEnabled()
   return page.locator('.v2-chat')

@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ShoppingBag } from 'lucide-vue-next'
 import BasketRow from '../components/BasketRow.vue'
 import { travel } from '../store'
 import { dateTime } from '../utils'
 import type { Group, Priority } from '../types'
 const groups: Group[] = ['play', 'eat'],
   priorities: Priority[] = ['must', 'want', 'backup']
+const count = computed(() =>
+  groups.reduce((total, group) => total + priorities.reduce(
+    (subtotal, priority) => subtotal + (travel.state.trip?.basket[group][priority].length ?? 0),
+    0,
+  ), 0),
+)
 const participating = computed(() =>
   groups.some(
     (group) =>
@@ -19,17 +26,24 @@ function confirm() {
 </script>
 <template>
   <div class="page v2-page">
+    <RouterLink to="/catalog" class="text-link v2-back-link">继续浏览 →</RouterLink>
     <div class="v2-heading">
       <div>
-        <small>先选心意，再排旅程</small>
+        <small>先收集，再安排</small>
         <h1>旅行素材篮</h1>
       </div>
-      <RouterLink to="/catalog" class="text-link">继续浏览 →</RouterLink>
+      <span class="v2-heading-count">{{ count }} 项</span>
     </div>
     <p v-if="travel.state.trip?.needs_interest_confirmation" class="v2-notice">
       有未确认变化，请确定此行兴趣点
     </p>
-    <div v-if="travel.state.trip" class="v2-two-columns">
+    <section v-if="!count" class="v2-empty v2-empty-basket">
+      <ShoppingBag :size="32" aria-hidden="true" />
+      <h2>先收下一点心意</h2>
+      <p>在景点或美食旁点“加入素材篮”。</p>
+      <RouterLink class="button" to="/catalog">去发现开封</RouterLink>
+    </section>
+    <div v-if="travel.state.trip && count" class="v2-two-columns">
       <section v-for="group in groups" :key="group" class="v2-panel">
         <h2>{{ group === 'play' ? '玩 · 此行风景' : '吃 · 此行风味' }}</h2>
         <div v-for="priority in priorities" :key="priority" class="v2-basket-tier">

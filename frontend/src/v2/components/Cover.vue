@@ -3,30 +3,31 @@ import { computed, ref, watch } from 'vue'
 import { MapPinned, Drama, Utensils, Store } from 'lucide-vue-next'
 import type { Media } from '../types'
 import { TYPE_LABELS } from '../utils'
-const props = defineProps<{ media?: Media | null; title: string; type: string }>()
-const failed = ref(false)
-const imageSrc = computed(() => {
-  const path = props.media?.path?.trim()
-  return path && /^(https?:\/\/|\/(?!\/))/i.test(path) ? path : null
-})
+import { fallbackCover, mediaCoverPath } from '../coverFallback'
+const props = withDefaults(
+  defineProps<{ media?: Media | null; title: string; type: string; useFallback?: boolean; eager?: boolean }>(),
+  { useFallback: true },
+)
+const failed = ref<string[]>([])
+const mediaSrc = computed(() => mediaCoverPath(props.media))
+const localSrc = computed(() => props.useFallback ? fallbackCover(props.type, props.title) : null)
+const imageSrc = computed(() =>
+  [mediaSrc.value, localSrc.value].find((path) => path && !failed.value.includes(path)),
+)
 const placeholderIcon = computed(
   () => ({ place: MapPinned, program: Drama, food: Utensils, vendor: Store })[props.type] ?? MapPinned,
 )
-watch(
-  () => props.media?.path,
-  () => {
-    failed.value = false
-  },
-)
+watch([mediaSrc, localSrc], () => { failed.value = [] })
 </script>
 <template>
   <div class="v2-cover">
     <img
-      v-if="imageSrc && !failed"
+      v-if="imageSrc"
+      :key="imageSrc"
       :src="imageSrc"
       :alt="title"
-      loading="lazy"
-      @error="failed = true"
+      :loading="eager ? 'eager' : 'lazy'"
+      @error="failed.push(imageSrc)"
     />
     <div v-else class="v2-cover-placeholder" role="img" :aria-label="`${title}图片待补`">
       <component :is="placeholderIcon" :size="48" aria-hidden="true" />

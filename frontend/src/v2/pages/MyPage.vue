@@ -3,7 +3,9 @@ import { travel } from '../store'
 </script>
 <template>
   <div class="page v2-page v2-narrow">
-    <h1>我的</h1>
+    <div class="v2-heading">
+      <div><small>我的游记</small><h1>我的</h1></div>
+    </div>
     <section class="v2-panel">
       <h2>此刻的旅行身份</h2>
       <p>开发期临时身份，正式登录暂缓</p>

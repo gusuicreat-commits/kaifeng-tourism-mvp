@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { ArrowRight, MapPin, SlidersHorizontal } from 'lucide-vue-next'
 import PlanDays from '../components/PlanDays.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import ProgressActions from '../components/ProgressActions.vue'
 import { travel } from '../store'
 import { planDays } from '../tripDetails'
+defineEmits<{ 'open-assistant': [] }>()
 const version = ref(''),
   ready = ref(false)
 const itinerary = computed(() => travel.state.itinerary)
@@ -42,7 +44,9 @@ void load().catch((error) => {
         <small>此行的脚步，逐一留存</small>
         <h1>我的行程</h1>
       </div>
-      <RouterLink class="text-link" to="/trip/requirements">出行条件</RouterLink>
+      <RouterLink class="v2-round-action" to="/trip/requirements" aria-label="出行条件" title="出行条件">
+        <SlidersHorizontal :size="20" aria-hidden="true" />
+      </RouterLink>
     </div>
     <template v-if="itinerary"
       ><section class="v2-panel">
@@ -91,15 +95,23 @@ void load().catch((error) => {
       <PlanDetails :plan="itinerary" :activities="activities" :historical="!current" />
       <ExpenseEntry v-if="current" />
     </template>
-    <section v-else-if="ready" class="v2-panel journey-empty">
-      <h2>还没有正式行程</h2>
-      <p>先选兴趣点，再生成并确认一份方案。</p>
-      <RouterLink
-        v-if="travel.state.trip?.latest_job"
-        class="button primary"
-        :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
-        >继续查看方案任务</RouterLink
-      ><RouterLink v-else class="button primary" to="/basket">去素材篮</RouterLink>
-    </section>
+    <template v-else-if="ready">
+      <button type="button" class="v2-trip-assistant" @click="$emit('open-assistant')">
+        <img src="/images/assistant/xiaobianliang-character.png" alt="" />
+        <span><small>小汴梁</small><strong>让小汴梁安排行程</strong></span>
+        <ArrowRight :size="20" aria-hidden="true" />
+      </button>
+      <section class="v2-empty">
+        <MapPin :size="30" aria-hidden="true" />
+        <h2>还没有正式行程</h2>
+        <p>先选兴趣点，再生成并确认一份方案。</p>
+        <RouterLink
+          v-if="travel.state.trip?.latest_job"
+          class="button"
+          :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
+          >继续查看方案任务</RouterLink
+        ><RouterLink v-else class="button" to="/basket">去素材篮</RouterLink>
+      </section>
+    </template>
   </div>
 </template>

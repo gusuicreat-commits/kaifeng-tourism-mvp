@@ -1,0 +1,22 @@
+[
+  {
+    "item_id": "food:food_chaoliangfen",
+    "item_type": "food",
+    "title": "炒凉粉",
+    "category": null,
+    "summary": null,
+    "cover": null,
+    "status": { "validation_status": "unverified", "planning_status": "reference" },
+    "place": null
+  },
+  {
+    "item_id": "food:food_guantangbao",
+    "item_type": "food",
+    "title": "小笼灌汤包子",
+    "category": null,
+    "summary": null,
+    "cover": null,
+    "status": { "validation_status": "unverified", "planning_status": "reference" },
+    "place": null
+  }
+]

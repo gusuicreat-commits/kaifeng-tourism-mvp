@@ -3,6 +3,60 @@ import { ApiError, createClient, errorMessage } from '../../src/v2/client'
 import { clockToMinute, minuteToClock, OUTCOME_LABELS } from '../../src/v2/utils'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
 import { dateRange, fieldChange } from '../../src/v2/requirements'
+import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
+import type { CatalogItem } from '../../src/v2/types'
+
+test('cover fallback resolves illustration names within their own category', () => {
+  const expected = {
+    place: {
+      万岁山武侠城: 'wansui', 清明上河园: 'qingming', 龙亭景区: 'longting', 铁塔景区: 'tieta', 开封府: 'kaifengfu',
+    },
+    food: {
+      宫廷杏仁茶: 'xingrentea', 开封花生糕: 'huashenggao', 炒凉粉: 'chaoliangfen', 开封小笼包: 'xiaolongbao',
+      套四宝: 'taosibao', 桶子鸡: 'tongziji', 羊肉炕馍: 'yangroukangmo', 鲤鱼焙面: 'liyubeimian', 四味菜: 'siweicai',
+    },
+  }
+  for (const [type, files] of Object.entries(expected)) {
+    for (const [title, file] of Object.entries(files)) {
+      const directory = type === 'place' ? 'scenics' : 'foods'
+      expect(fallbackCover(type, ` ${title} `)).toBe(`/images/${directory}/${file}.jpg`)
+    }
+  }
+  expect(fallbackCover('food', '清明上河园')).toBeNull()
+  expect(fallbackCover('program', '开封府')).toBeNull()
+  expect(fallbackCover('place', '龙亭展厅')).toBeNull()
+  expect(fallbackCover('food', 'constructor')).toBeNull()
+})
+
+test('rail selection ranks renderable covers before local illustrations and preserves order within each tier', () => {
+  function place(title: string, path?: string): CatalogItem {
+    return {
+      item_id: title,
+      item_type: 'place',
+      title,
+      category: null,
+      summary: null,
+      cover: path === undefined ? null : { path, kind: 'image' },
+      status: {},
+      place: null,
+    }
+  }
+  const items = Object.freeze([
+    place('爱思嘉·农业嘉年华'),
+    place('开封府', '//example.test/invalid.jpg'),
+    place('皇宋大观', ' '),
+    ...Array.from({ length: 42 }, (_, index) => place(`景点 ${index + 1}`)),
+    place('清明上河园', ' https://example.test/cover.jpg '),
+    place('铁塔景区'),
+    place('万岁山武侠城', '/images/scenics/wansui.jpg'),
+  ])
+  expect(selectRailItems(items, 12).map((item) => item.title)).toEqual([
+    '清明上河园', '万岁山武侠城', '开封府', '铁塔景区',
+    ...items.slice(0, 1).concat(items.slice(2, 9)).map((item) => item.title),
+  ])
+  expect(items[0].title).toBe('爱思嘉·农业嘉年华')
+  expect(items[47].title).toBe('万岁山武侠城')
+})
 
 test('client maps codes, sends owner and refreshes once on 409 without retrying writes', async () => {
   expect(errorMessage('revision_conflict')).toContain('已刷新')

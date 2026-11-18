@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import { createServer, type ViteDevServer } from 'vite'
 import { createSSRApp } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { renderToString } from '@vue/server-renderer'
+import type { CatalogItem } from '../../src/v2/types'
 
 let server: ViteDevServer
 let travel: any
@@ -412,6 +414,11 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
 
 test('covers preserve HTTPS media and local static paths and show typed placeholders without media', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/Cover.vue')).default
+  const gallery = await renderToString(
+    createSSRApp(component, { title: '清明上河园', type: 'place', useFallback: false }),
+  )
+  expect(gallery).toContain('v2-cover-placeholder')
+  expect(gallery).not.toContain('<img')
   for (const source of [
     'https://www.qingmings.com/images/index_q_02_2.jpg',
     'http://127.0.0.1:8127/api/v2/media/test.jpg',
@@ -442,7 +449,58 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
   }
 })
 
-test('assistant seal is decorative and the map keeps a non-floating mobile entry', async () => {
+test('home rails request four filtered first pages, while catalog and search use a single grid request', async () => {
+  const originalFetch = globalThis.fetch
+  const requests: Record<string, string>[] = []
+  globalThis.fetch = async (url) => {
+    const request = new URL(String(url), 'http://127.0.0.1')
+    expect(request.pathname).toBe('/api/v2/catalog')
+    requests.push(Object.fromEntries(request.searchParams))
+    return Response.json({ items: [], total: 0 })
+  }
+  try {
+    const home = await render('Catalog', '/')
+    expect(requests.splice(0)).toEqual(
+      ['place', 'program', 'food', 'vendor'].map((type) => ({ type, q: '', offset: '0', limit: '48' })),
+    )
+    expect(home).toContain('v2-catalog-groups')
+    expect(home).not.toContain('v2-pagination')
+    for (const [path, type, q] of [
+      ['/?type=place', 'place', ''],
+      [`/?q=${encodeURIComponent('炒凉粉')}`, '', '炒凉粉'],
+      ['/catalog', '', ''],
+    ]) {
+      const grid = await render('Catalog', path)
+      expect(requests.splice(0)).toEqual([{ type, q, offset: '0', limit: '12' }])
+      expect(grid).not.toContain('v2-catalog-groups')
+      expect(grid).toContain('v2-pagination')
+    }
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('catalog cards use local illustrations for demo foods without a cover', async () => {
+  const demoFoods: CatalogItem[] = JSON.parse(await readFile(new URL('./fixtures/demo-catalog-foods.json', import.meta.url), 'utf8'))
+  const component = (await server.ssrLoadModule('/src/v2/components/CatalogCard.vue')).default
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/item/:id', component }],
+  })
+  await router.push('/item/food:food_chaoliangfen')
+  const files = ['chaoliangfen', 'xiaolongbao']
+  for (const [index, item] of demoFoods.entries()) {
+    const html = await renderToString(createSSRApp(component, { item }).use(router))
+    expect(html).toContain(`src="/images/foods/${files[index]}.jpg"`)
+    expect(html).toContain(`alt="${item.title}"`)
+    expect(html).toContain('loading="lazy"')
+    expect(html).not.toContain('v2-cover-placeholder')
+    const rail = await renderToString(createSSRApp(component, { item, eager: true }).use(router))
+    expect(rail).toContain('loading="eager"')
+  }
+})
+
+test('assistant portrait is decorative and the floating entry keeps its accessible name', async () => {
   const component = (await server.ssrLoadModule('/src/v2/App.vue')).default
   const router = createRouter({
     history: createMemoryHistory(),
@@ -451,11 +509,13 @@ test('assistant seal is decorative and the map keeps a non-floating mobile entry
   await router.push('/guide')
   const html = await renderToString(createSSRApp(component).use(router))
   expect(html).toContain('aria-label="问小汴梁"')
-  expect(html).toContain('<span class="xiaobianliang-seal" aria-hidden="true">汴</span>问小汴梁')
+  expect(html).toContain('<img src="/images/assistant/xiaobianliang-character.png" alt="">')
   const map = await render('Placeholder', '/guide')
-  expect(map).toContain('class="text-link v2-mobile-assistant-entry"')
-  expect(map).toContain('>问小汴梁</a>')
-  expect(await render('Assistant', '/assistant')).toContain('aria-label="小汴梁对话"')
+  expect(map).toContain('>查看行程时间轴</a>')
+  expect(map).not.toContain('>问小汴梁</a>')
+  const assistant = await render('Assistant', '/assistant')
+  expect(assistant).toContain('aria-label="小汴梁对话"')
+  expect(assistant).toContain('<span class="xiaobianliang-seal" aria-hidden="true">汴</span>')
 })
 
 test('assistant renders only the visible answer and each receipt once with current questions and preview links', async () => {

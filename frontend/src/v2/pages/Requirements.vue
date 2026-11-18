@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { ShoppingBasket } from 'lucide-vue-next'
 import FieldCard from '../components/FieldCard.vue'
 import EndpointInput from '../components/EndpointInput.vue'
 import LodgingCard from '../components/LodgingCard.vue'
@@ -65,6 +66,12 @@ const names = computed(() =>
       name !== 'entry_authorizations' || entryGaps.value.length || fields[name].state === 'value',
   ),
 )
+const fieldGroups = [
+  { id: 'departure', title: '出发与返回', fields: ['dates', 'day_windows', 'start_point', 'end_point'] },
+  { id: 'transport', title: '同行与交通', fields: ['party', 'transport_modes', 'walking_limit'] },
+  { id: 'food', title: '吃什么', fields: ['meal_authorizations', 'spiciness', 'taste_preferences', 'dietary_exclusions'] },
+  { id: 'pace', title: '预算与节奏', fields: ['budget', 'pace', 'rest', 'play_eat_focus', 'visit_durations', 'crowd_preferences', 'entry_authorizations'] },
+]
 const mealNames: Record<string, string> = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' }
 const categoryNames = CATEGORY_LABELS
 function hydrate() {
@@ -267,7 +274,9 @@ void loadPlaces().catch((error) => {
         <small>安排这趟旅行的时间与落脚点</small>
         <h1>出行条件</h1>
       </div>
-      <RouterLink class="text-link" to="/basket">查看兴趣快照</RouterLink>
+      <RouterLink class="v2-round-action" to="/basket" aria-label="查看兴趣快照" title="查看兴趣快照">
+        <ShoppingBasket :size="19" aria-hidden="true" />
+      </RouterLink>
     </div>
     <div class="v2-panel v2-missing">
       <strong
@@ -294,10 +303,12 @@ void loadPlaces().catch((error) => {
         {{ fieldLabel(entry.field) }}需要按旅行日期重新确认
       </p>
     </div>
-    <form novalidate @submit.prevent="travel.run(save)">
-      <div class="v2-requirement-grid">
+    <div class="v2-requirement-grid">
+      <fieldset v-for="group in fieldGroups" :key="group.id" class="v2-form-group">
+        <legend>{{ group.title }}</legend>
+        <form :id="`v2-requirements-${group.id}`" novalidate @submit.prevent="travel.run(save)">
         <FieldCard
-          v-for="name in names"
+          v-for="name in group.fields.filter((field) => names.includes(field))"
           :key="name"
           :name="name"
           :class="{ 'v2-needs-attention': name === 'party' && partyNeeded }"
@@ -656,15 +667,17 @@ void loadPlaces().catch((error) => {
             </div></template
           >
         </FieldCard>
-      </div>
+        <button v-if="group.id !== 'departure'" type="submit" hidden :disabled="travel.state.busy"></button>
+        </form>
+        <LodgingCard v-if="group.id === 'departure'" :days="days" :places="places" :dates-saved="datesSaved" :adult-count="fields.party.value.breakdown?.adult" />
+      </fieldset>
+    </div>
       <section class="v2-panel">
-        <button class="button primary" type="submit" :disabled="travel.state.busy">
+        <button class="button primary" type="submit" form="v2-requirements-departure" :disabled="travel.state.busy">
           保存出行条件
         </button>
         <p class="v2-muted">各项独立保存，被拒项目的原因显示在对应卡片下。</p>
       </section>
-    </form>
-    <LodgingCard :days="days" :places="places" :dates-saved="datesSaved" :adult-count="fields.party.value.breakdown?.adult" />
     <ExpenseEntry />
     <BudgetSummary :candidate-id="travel.state.candidate?.is_current_input ? travel.state.candidate.candidate_id : undefined" />
     <section class="v2-panel">
