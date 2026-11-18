@@ -234,6 +234,19 @@ cd server
 
 命令读取库中“清明上河园”和“开封府”的实际坐标，分别查询步行、公交、开封北站 POI、今日天气及明日入住/后日离店/2 人酒店。只打印 provider、capability、status、from_cache、数字摘要和 reason（优先 error.code，其次 data.reason，无原因时为 `-`）；未配置的项继续下一项。无坐标明确返回缺口，不补造测试坐标。真实密钥权限、上游当前响应及真实业务适用性仍须本命令联调验收。
 
+### 多日住宿推荐（S15）
+
+方案准备阶段按缺失的夜晚查询飞猪。规划按现有单间夜口径计费，同行人数进入查询参数及快照，房型容量仍待平台核验。候选须有市区坐标及明确的每间夜报价。市区使用粗略坐标范围筛查，排序参考初排的前日末站和次日首站。现有 2026-11-18 飞猪样本只有展示价和未标注坐标系的经纬度，因此会退回补住宿。确认方案后保存住宿选择和报价引用，预订状态保持未预订。
+
+Claude 可在已迁移的隔离库及现有飞猪进程环境中执行以下探针。省略 `--night` 时查明晚，也可传入未来日期。输出包含快照 ID、可采用候选数及降级原因。
+
+```sh
+cd server
+../.venv/bin/python -m bianliang.providers.live_check --hotels-only --adults 2
+```
+
+可用候选大于零时，用同夜、双日行程验证预览的住宿卡、跨日接续、改选后重新生成和确认后的未预订状态。前端合成用例可用 `cd frontend && npm run test:e2e:v2 -- multiday.spec.ts -g S15` 运行，包含 390px 视口。
+
 ## 地点确认（F5）
 
 `GET /api/v2/maps/config` 返回 JS API 2.0 的公开浏览器 Key 和同站 `service_host`。进程环境中的 `AMAP_JS_KEY` 与 `AMAP_JS_SECURITY_CODE` 须为 32 位十六进制字符串，JS Key 须与 `AMAP_WEB_SERVICE_KEY` 不同。`GET /api/v2/maps/_AMapService/{path}` 仅转发白名单路径，在服务端追加安全密钥，校验同站请求，按进程与客户端 IP 每分钟限 120 次。未配置时，有 GCJ-02 坐标的地点可在高德地图中打开确认。

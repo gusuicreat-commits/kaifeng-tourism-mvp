@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import Timeline from './Timeline.vue'
+import PlannedStayCard from './PlannedStayCard.vue'
 import { weatherText } from '../tripDetails'
 import type { PlanDay, Weather } from '../types'
-const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; affected?: { activity_id: string; reason: string }[] }>()
+const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; lodgingRevision?: number;
+  affected?: { activity_id: string; reason: string }[] }>()
 const activeDate = ref(props.days[0]?.date || '')
 watch(() => props.days, (days) => {
   if (!days.some((day) => day.date === activeDate.value)) activeDate.value = days[0]?.date || ''
@@ -34,6 +36,8 @@ function moveTab(event: KeyboardEvent, index: number) {
       <Timeline :activities="selected.activities" :transfers="selected.transfers" :start="selected.start" :end="selected.end" :affected="affected">
         <template #default="{ activity }"><slot :activity="activity" /></template>
       </Timeline>
+      <PlannedStayCard v-if="selected.overnight" :key="selected.date" :stay="selected.overnight"
+        :lodging-revision="lodgingRevision" />
     </section>
   </div>
 </template>

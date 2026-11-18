@@ -18,6 +18,7 @@ from bianliang.planning.facts import TABLES
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.review import review
 from bianliang.workspace.api import transaction
+from bianliang.workspace.lodging import confirm_recommended_stays
 from bianliang.workspace.models import Trip
 from bianliang.workspace.service import get_trip
 
@@ -122,11 +123,17 @@ def check_versions(trip, snapshot, body):
 
 def publish(session, trip, candidate, snapshot, refs, body):
     previous = session.get(ItineraryVersion, trip.current_itinerary_version_id) if trip.current_itinerary_version_id else None
+    content = {name: deepcopy(getattr(candidate, name)) for name in CONTENT_FIELDS}
+    if content["days"]:
+        confirm_recommended_stays(session, trip, content["days"])
+    if trip.lodging_revision != snapshot.lodging_revision:
+        content["day"] = content["days"][0]
+        content["lodging_revision"] = trip.lodging_revision
     version = ItineraryVersion(
         trip_id=trip.trip_id, version_no=previous.version_no + 1 if previous else 1,
         source_candidate_id=candidate.candidate_id, input_snapshot_id=snapshot.input_snapshot_id,
         previous_version_id=trip.current_itinerary_version_id,
-        content={name: deepcopy(getattr(candidate, name)) for name in CONTENT_FIELDS}, fact_refs=deepcopy(refs),
+        content=content, fact_refs=deepcopy(refs),
         engine_version=candidate.engine_version, policy_version=candidate.policy_version, contract_version=candidate.contract_version,
     )
     session.add(version)

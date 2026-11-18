@@ -5,6 +5,7 @@ import { travel } from '../store'
 import CoverageException from '../components/CoverageException.vue'
 import { errorMessage } from '../client'
 import { fieldLabel, requirementLink } from '../utils'
+import { providerReason } from '../tripDetails'
 import type { Job, Json } from '../types'
 const route = useRoute(),
   router = useRouter(),
@@ -135,7 +136,8 @@ void poll()
           >
             <div>
               <strong>{{ fieldLabel(need.field) }}</strong
-              ><small class="v2-block">{{ need.field === 'overnights' ? '需要补住宿' : objectName(need) }} · {{ need.nights?.join('、') || need.date }}</small>
+              ><small class="v2-block">{{ need.field === 'overnights' ? (need.message || '需要补住宿') : objectName(need) }} · {{ need.nights?.join('、') || need.date }}</small>
+              <small v-if="need.lodging_reason" class="v2-block">{{ providerReason(need.lodging_reason) }}</small>
             </div>
             <RouterLink class="button" :to="requirementLink(need.field)"
               >去补{{ fieldLabel(need.field) }} →</RouterLink

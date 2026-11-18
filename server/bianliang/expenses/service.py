@@ -114,7 +114,7 @@ def _current_itinerary_costs(session: Session, trip: Trip, candidate, snapshot) 
                 and snapshot.interest_snapshot_id == trip.current_interest_snapshot_id
                 and snapshot.requirement_revision_no == trip.requirement_revision
                 and snapshot.expense_revision == trip.expense_revision
-                and snapshot.lodging_revision == trip.lodging_revision)
+                and version.content.get("lodging_revision", snapshot.lodging_revision) == trip.lodging_revision)
 
 
 def budget_summary(session: Session, trip: Trip, candidate_id=None) -> schemas.BudgetSummary:

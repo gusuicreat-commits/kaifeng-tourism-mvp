@@ -1,10 +1,12 @@
 from bianliang.planner.contract import ScheduledActivity
+from bianliang.planning.lodging import planned_stay
 
 
 def candidate_days(snapshot, schedule):
     activities = {row["activity_id"]: row for row in snapshot["activities"]}
     rests = {row["rest_id"]: row for row in snapshot["planner_input"]["rests"]}
     days = snapshot["planner_input"].get("days") or [snapshot["planner_input"]["day"]]
+    stays = {row["night_date"]: planned_stay(row) for row in snapshot.get("overnights", [])}
     result = []
     for day in days:
         rows = []
@@ -38,5 +40,6 @@ def candidate_days(snapshot, schedule):
         destination = day["end"]["loc_id"]
         if location != destination:
             legs.append({"from_activity_id": previous, "to_activity_id": None, "estimate": transfers.get((location, destination))})
-        result.append({"date": day["date"], "activities": rows, "transfers": legs, "start": day["start"], "end": day["end"]})
+        result.append({"date": day["date"], "activities": rows, "transfers": legs, "start": day["start"], "end": day["end"],
+                       **({"overnight": stays[day["date"]]} if day["date"] in stays else {})})
     return result

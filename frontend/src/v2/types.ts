@@ -200,6 +200,7 @@ export interface HotelOption {
   price_display: string | null
   price_minor: number | null
   price_basis?: string
+  booking_url?: string | null
   location: Omit<Endpoint, 'label'> | null
 }
 export interface HotelOptions {
@@ -207,8 +208,17 @@ export interface HotelOptions {
   reason?: string | null
   error?: { code: string } | null
   snapshot_id: string
+  fetched_at?: string
   price_basis?: string
   data: { hotels: HotelOption[]; price_basis?: string } | null
+}
+export interface PlannedStay extends Overnight {
+  hotel_id?: string
+  quoted_at?: string | null
+  booking_url?: string | null
+  selection?: 'system_recommended' | 'selected'
+  booking: 'not_booked' | 'user_booked'
+  alternatives?: PlannedStay[]
 }
 export interface PlanDay {
   date: string
@@ -216,6 +226,7 @@ export interface PlanDay {
   transfers?: Transfer[] | null
   start?: Endpoint | null
   end?: Endpoint | null
+  overnight?: PlannedStay
 }
 export interface Weather {
   date: string

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+from urllib.parse import urlsplit
 
 from bianliang.config import Settings
 from bianliang.providers.http import numeric_code, price_minor
@@ -61,7 +62,18 @@ def hotel_location(row):
     lon, lat = optional_number(row.get("longitude")), optional_number(row.get("latitude"))
     if lon is None or lat is None or not (-180 <= lon <= 180 and -90 <= lat <= 90):
         return None
-    return {"lon": lon, "lat": lat, "coordinate_system": "unknown"}
+    coordinate_system = str(row.get("coordinateSystem") or "").strip().lower().replace("-", "")
+    return {"lon": lon, "lat": lat, "coordinate_system": coordinate_system if coordinate_system in ("gcj02", "wgs84") else "unknown"}
+
+
+def booking_url(value):
+    if not isinstance(value, str) or any(character.isspace() for character in value):
+        return None
+    try:
+        parts = urlsplit(value)
+        return value if parts.scheme == "https" and parts.hostname and not parts.username and not parts.password else None
+    except ValueError:
+        return None
 
 
 def parse_hotel(row):
@@ -71,10 +83,19 @@ def parse_hotel(row):
         raise ValueError("hotel_name_missing")
     display, amount = hotel_price(row.get("price"))
     address, rating = row.get("address"), optional_number(row.get("rate"))
-    return {"hotel_id": f"flyai:{row['shId']}", "name": row["name"],
+    hotel = {"hotel_id": f"flyai:{row['shId']}", "name": row["name"],
             "address": address if isinstance(address, str) and address.strip() else None,
             "price_display": display, "price_minor": amount, "location": hotel_location(row),
             "rating": rating if rating is not None and rating >= 0 else None}
+    if (link := booking_url(row.get("detailUrl"))) is not None:
+        hotel["booking_url"] = link
+    if (stars := optional_number(row.get("star"))) is not None and 0 < stars <= 5:
+        hotel["stars"] = stars
+    if row.get("priceBasis") == "room_night" and isinstance(display, str) and re.fullmatch(
+        r"[¥￥]?\s*[0-9]+(?:\.[0-9]{1,2})?\s*", display.strip()
+    ) and amount is not None:
+        hotel["price_basis"] = "room_night"
+    return hotel
 
 
 def cli_outcome(stdout, returncode):

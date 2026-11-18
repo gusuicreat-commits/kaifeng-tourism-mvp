@@ -55,6 +55,17 @@ def test_success_status_does_not_hide_process_failure(sample):
     assert result.status == "upstream_error" and result.data is None
 
 
+def test_only_explicit_unit_and_coordinate_system_are_eligible_for_lodging(sample):
+    hotel = sample["data"]["itemList"][0]
+    hotel.update(priceBasis="room_night", coordinateSystem="GCJ-02", star="4", detailUrl="https://hotel.fliggy.com/test")
+    row = outcome(sample).data["hotels"][0]
+    assert row["price_basis"] == "room_night" and row["location"]["coordinate_system"] == "gcj02"
+    assert row["stars"] == 4 and row["booking_url"] == "https://hotel.fliggy.com/test"
+    hotel.update(price="¥133起", detailUrl="javascript:alert(1)")
+    row = outcome(sample).data["hotels"][0]
+    assert "price_basis" not in row and "booking_url" not in row
+
+
 @pytest.mark.parametrize("display,expected", [
     ("¥133起", 13300), ("￥133.50起/晚", 13350), (" 133.05 元起 ", 13305),
     ("询价", None), ("", None), ("¥133.555", None), ("-133", None),

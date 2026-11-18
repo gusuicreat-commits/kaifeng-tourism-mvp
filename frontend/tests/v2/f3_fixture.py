@@ -16,6 +16,7 @@ from bianliang.providers.snapshots import SnapshotStore
 from bianliang.workspace.models import InterestSnapshot
 
 FIRST = date(2026, 10, 27)
+S15_FIRST = date(2031, 11, 19)
 
 
 def seed():
@@ -35,6 +36,7 @@ def seed():
             session.get(content.CatalogItem, f"place:{identity}").title = name
             if day:
                 catalog.opening(identity, day=day)
+                catalog.opening(identity, day=S15_FIRST + (day - FIRST))
         catalog.add(content.PriceRule, price_rule_id="f3-garden-price", object_type="place",
                     object_id="f3_garden", amount_minor=10000, unit="person")
 
@@ -73,6 +75,14 @@ class Hotels:
     def flyai_hotel_search(self, check_in, check_out, adults, max_price=None):
         params = {"check_in": str(check_in), "check_out": str(check_out), "adults": adults,
                   "max_price": str(max_price) if max_price is not None else None}
+        if check_in == S15_FIRST:
+            return self.store.query("flyai", "hotel_search", params, Source(name="S15 synthetic hotels", endpoint_path="fixture"),
+                timedelta(0), lambda: Outcome("ok", {"price_basis": "room_night", "hotels": [
+                    {"hotel_id": identity, "name": name, "address": "合成酒店地址", "price_minor": amount,
+                     "price_display": f"¥{amount / 100:.2f}", "location": {"lon": lon, "lat": 34.8, "coordinate_system": "gcj02"}}
+                    for identity, name, amount, lon in (("s15-near", "近景客栈", 15000, 114.351),
+                                                       ("s15-backup", "备选客栈", 18000, 114.363),
+                                                       ("s15-far", "城西客栈", 22000, 114.31))]}))
         return self.store.query("flyai", "hotel_search", params,
                                 Source(name="F3 synthetic hotels", endpoint_path="fixture"), timedelta(0),
                                 lambda: Outcome("ok", {"price_basis": "display_only", "hotels": [{
@@ -90,10 +100,15 @@ def providers(session: DatabaseSession):
 def handlers():
     default = make_handler()
     synthetic = make_handler(provider=Transfers(), weather=Weather())
+    s15 = make_handler(provider=Transfers(), weather=Weather(), hotels=Hotels(SnapshotStore(SessionLocal)))
 
     def plan(ctx):
         with ctx.sessions() as session:
             entries = session.get(InterestSnapshot, ctx.input_snapshot.interest_snapshot_id).entries
+        if ctx.input_snapshot.requirement_document["dates"]["value"] == {
+            "start_date": str(S15_FIRST), "end_date": str(S15_FIRST + timedelta(days=1))
+        } and any(row["item_id"].startswith("place:f3_") for row in entries):
+            return s15(ctx)
         chosen = synthetic if any(row["item_id"].startswith("place:f3_") for row in entries) else default
         return chosen(ctx)
 

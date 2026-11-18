@@ -61,3 +61,18 @@ test('hotel queries use an offline adapter; past dates fail early and display-on
   await travel.saveOvernight(future, null)
   expect(travel.state.trip?.overnights?.some((row) => row.night_date === future)).toBe(false)
 })
+
+test('S15 synthetic adapter prepares a hotel and confirmation saves it as unbooked', async () => {
+  const travel = await multidaySetup(undefined, '2031-11-19', '2031-11-20')
+  const job = await finished(travel)
+  expect(job.business_result).toBe('feasible')
+  await travel.loadCandidate(job.result_ref!.candidate_id!)
+  const candidate = travel.state.candidate!
+  const stay = candidate.days![0].overnight!
+  expect(stay).toMatchObject({ selection: 'system_recommended', booked: false, place: { label: '近景客栈' } })
+  expect(stay.alternatives?.map((item) => item.place.label)).toContain('备选客栈')
+  expect(travel.state.trip?.overnights).toEqual([])
+  await travel.confirmCandidate(candidate, crypto.randomUUID(), null, 0)
+  expect(travel.state.trip?.overnights).toMatchObject([{ booked: false, place: { label: '近景客栈' } }])
+  expect(travel.state.itinerary!.days![0].overnight).toMatchObject({ selection: 'selected', booking: 'not_booked' })
+})

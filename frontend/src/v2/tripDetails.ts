@@ -39,6 +39,9 @@ const PROVIDER_REASONS: Record<string, string> = {
   timeout: '查询超时，请稍后重试', rate_limited: '查询繁忙，请稍后重试',
   invalid_response: '查询结果不完整', upstream_error: '查询服务返回错误',
   empty: '暂无对应资料', missing: '暂无对应资料',
+  hotel_not_configured: '飞猪查询尚未配置', hotel_query_failed: '飞猪查询失败，请稍后重试',
+  hotel_no_quote: '飞猪暂未返回可用于规划的报价', hotel_over_budget: '可用报价均超出住宿可用预算',
+  hotel_no_usable_location: '报价对应酒店缺少可用于市区路线的坐标',
 }
 export function providerReason(reason?: string | null) {
   return PROVIDER_REASONS[reason || ''] || '资料暂不可用'
