@@ -44,7 +44,7 @@ def test_non_value_condition_with_content_explains_rejection():
 
 
 def test_saved_lines_cover_all_fields_using_actual_saved_values(client, db_session, imported_data):
-    text = "设定条件，全体全程总额八百元"
+    text = "平时09:00到18:00，11月18日10:00到17:00，全体全程总额八百元"
     changes = [req(field, value, text, **({"part_quotes": {"per": "全体", "period": "全程", "mode": "总额"}}
                                         if field == "budget" else {})) for field, value in VALUES.items()]
     response, _ = send(client, {"intents": [{"kind": "requirement_update"}], "requirement_changes": changes}, text=text)

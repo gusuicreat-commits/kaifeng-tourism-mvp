@@ -80,12 +80,17 @@ test('transport and budget categories keep first choices, clear to unset and can
 
 test('first dates, times, party, endpoints and meal edits stay visible and submit their values', async ({ page }) => {
   await openRequirements(page)
+  await expect(page.getByRole('link', { name: '填写每日时间窗 →', exact: true })).toBeVisible()
+  await expect(page.getByLabel('每日开始', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('每日结束', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('每日时间窗状态：待填写')).toBeVisible()
   await fill(page, '开始日期', day)
   await expect(page.getByLabel('日期状态：待填写')).toBeVisible()
   await fill(page, '结束日期', day)
   await fill(page, '每日开始', '09:00')
   await expect(page.getByLabel('每日时间窗状态：待填写')).toBeVisible()
   await fill(page, '每日结束', '21:00')
+  await expect(page.getByLabel('每日时间窗状态：已填写')).toBeVisible()
   await page.getByText('逐日调整时间窗', { exact: true }).click()
   await page.getByLabel(day, { exact: true }).check()
   await fill(page, `${day}结束`, '20:00')
@@ -100,7 +105,10 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
   await expect(page.locator('#end_point')).toContainText(home.name)
 
   const lunch = page.getByLabel('午餐', { exact: true })
+  await expect(lunch).not.toBeChecked()
   await lunch.check()
+  await expect(page.getByLabel(`${day}午餐开始`, { exact: true })).toHaveValue('11:30')
+  await expect(page.getByLabel(`${day}午餐结束`, { exact: true })).toHaveValue('13:30')
   await fill(page, `${day}午餐开始`, '12:00')
   await fill(page, `${day}午餐结束`, '13:00')
   await fill(page, `${day}午餐停留分钟`, '30')
