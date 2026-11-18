@@ -1,0 +1,1263 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000001",
+        "place_id": "pl_wb_vendor_000001",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:30-14:00 17:30-21:00 10:30-14:00 17:30-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "传统灌汤包",
+          "鲤鱼焙面",
+          "汴梁五香卤烧鸡",
+          "开封桶子鸡"
+        ],
+        "taste_tags": [
+          "咸鲜微甜"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考65.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B017A00HWY",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:42.487384+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000001",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_c457dae938988cf9"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000002",
+        "place_id": "pl_wb_vendor_000002",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:00-20:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "灌汤包子",
+          "锅贴豆腐",
+          "鲤鱼焙面",
+          "桶子鸡",
+          "铁板凉粉",
+          "手撕烧鸡",
+          "白扒广肚",
+          "杞县红薯泥",
+          "汴梁黄焖鱼",
+          "炸八块"
+        ],
+        "taste_tags": [
+          "咸鲜微甜"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考50.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B017A00L40",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:43.448897+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000002",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_71989117f136820a"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000003",
+        "place_id": "pl_wb_vendor_000003",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:30-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "灌汤包子",
+          "锅贴豆腐",
+          "鲤鱼焙面",
+          "桶子鸡",
+          "铁板凉粉",
+          "手撕烧鸡",
+          "白扒广肚",
+          "杞县红薯泥",
+          "汴梁黄焖鱼",
+          "炸八块"
+        ],
+        "taste_tags": [
+          "咸鲜微甜"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考50.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:44.515790+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000003",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_bf49ad71b6d25ca1"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000005",
+        "place_id": "pl_wb_vendor_000005",
+        "cuisine": "快餐简餐",
+        "business_hours_text": "10:30-14:00 17:00-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "塌锅牛肉",
+          "鲤鱼焙面",
+          "炸八件",
+          "烩馍"
+        ],
+        "taste_tags": [
+          "咸鲜",
+          "酥脆",
+          "浓郁",
+          "蒜香"
+        ],
+        "spiciness": null,
+        "price_band_text": "高德人均参考85.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B017A000DA",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:46.236509+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000005",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_12a76f0a397b16f9"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000007",
+        "place_id": "pl_wb_vendor_000007",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:00-20:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "锅贴",
+          "炒红薯泥",
+          "香居蒜蓉鸡",
+          "开封黄焖鱼",
+          "开封桶子鸡"
+        ],
+        "taste_tags": [
+          "咸香"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考39.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B017A00K1Y",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:47.937309+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000007",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_bef893ba04412db6"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000008",
+        "place_id": "pl_wb_vendor_000008",
+        "cuisine": "面包蛋糕",
+        "business_hours_text": "08:00-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast",
+          "lunch",
+          "dinner",
+          "late_night"
+        ],
+        "signature_dishes": [
+          "麻辣花生",
+          "花生糕",
+          "红皮鸭",
+          "红皮鸡"
+        ],
+        "taste_tags": [
+          "藤椒味",
+          "麻香",
+          "咸香酥脆"
+        ],
+        "spiciness": "mild",
+        "price_band_text": "33元/人",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:48.788097+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000008",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_af81300142fbf630"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000009",
+        "place_id": "pl_wb_vendor_000009",
+        "cuisine": "快餐简餐",
+        "business_hours_text": "06:00-10:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast"
+        ],
+        "signature_dishes": [
+          "传统羊肉胡辣汤",
+          "优质胡辣汤",
+          "鸡蛋布袋",
+          "羊肉蒸饺",
+          "焦酥油饼",
+          "菜角"
+        ],
+        "taste_tags": [
+          "酸辣",
+          "鲜香",
+          "羊肉味浓郁",
+          "胡椒香"
+        ],
+        "spiciness": "mild",
+        "price_band_text": "高德人均参考12.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B017A0NJMD",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:49.651330+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000009",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_a32c2dbad384bf6a"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000010",
+        "place_id": "pl_wb_vendor_000010",
+        "cuisine": "豫菜",
+        "business_hours_text": "11:00-22:30（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "大肉韭黄锅贴",
+          "开封灌汤包",
+          "杏仁茶",
+          "炸八块",
+          "开封三狠汤"
+        ],
+        "taste_tags": [
+          "咸香"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考59.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0FFG9U3L7",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:50.605802+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000010",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_e1e9332f793ce30a"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000011",
+        "place_id": "pl_wb_vendor_000011",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:30-14:00 17:00-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "猪肉韭黄馅锅贴",
+          "杏仁茶",
+          "绿豆沙",
+          "扒广肚",
+          "铁板炒凉粉"
+        ],
+        "taste_tags": [
+          "咸香"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考55.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B017A0NNWI",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:51.478705+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000011",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_7db7dbf5559bd5f0"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000012",
+        "place_id": "pl_wb_vendor_000012",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:00-14:30 17:00-21:30 10:00-14:30 17:00-21:30（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "虾仁灌汤包",
+          "开封炒凉粉",
+          "口袋饼羊肉",
+          "蘸汁锅贴豆腐",
+          "开封桶子鸡",
+          "传统三狠汤"
+        ],
+        "taste_tags": [
+          "咸鲜",
+          "酸辣",
+          "蒜香",
+          "酱香",
+          "孜然",
+          "浓郁"
+        ],
+        "spiciness": "mild",
+        "price_band_text": "高德人均参考51.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0FFK26VO8",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:52.333876+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000012",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_a26a0694adc3d096"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000013",
+        "place_id": "pl_wb_vendor_000013",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:00-14:00 17:00-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "招牌灌汤小笼包",
+          "锅贴豆腐",
+          "金牌蒜香鸡",
+          "石烹牛柳",
+          "开封桶子鸡"
+        ],
+        "taste_tags": [
+          "咸鲜",
+          "蒜香",
+          "酥脆",
+          "多汁",
+          "酱香"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考45.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0FFIIMUD7",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:53.259379+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000013",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_a48c661f34097d06"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000014",
+        "place_id": "pl_wb_vendor_000014",
+        "cuisine": "豫菜",
+        "business_hours_text": "09:30-14:30（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch"
+        ],
+        "signature_dishes": [
+          "招牌灌汤包",
+          "虾仁灌汤包",
+          "招牌三狠汤",
+          "本地特色杏仁茶"
+        ],
+        "taste_tags": [
+          "咸鲜"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考29.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0IBFS1EZM",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:54.134840+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000014",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_b6138eaf806dd7d5"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000016",
+        "place_id": "pl_wb_vendor_000016",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:30-21:00 10:00-21:30 10:00-21:30（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "灌汤包子",
+          "锅贴豆腐",
+          "鲤鱼焙面",
+          "桶子鸡",
+          "铁板凉粉",
+          "手撕烧鸡",
+          "白扒广肚",
+          "杞县红薯泥",
+          "汴梁黄焖鱼",
+          "炸八块"
+        ],
+        "taste_tags": [
+          "咸鲜微甜"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考59.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:55.980339+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000016",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_8ddaebb29ab043de"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000017",
+        "place_id": "pl_wb_vendor_000017",
+        "cuisine": "小吃快餐",
+        "business_hours_text": "06:30-12:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast"
+        ],
+        "signature_dishes": [
+          "牛肉优质胡辣汤",
+          "肉胡辣汤",
+          "鸡蛋袋",
+          "煎包",
+          "葱油饼",
+          "手洗面筋素胡辣汤"
+        ],
+        "taste_tags": [
+          "浓郁",
+          "香辣",
+          "麻香",
+          "鲜香",
+          "醇厚"
+        ],
+        "spiciness": "hot",
+        "price_band_text": "高德人均参考12.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:56.835666+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000017",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_adb25220e0fa91e0"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000018",
+        "place_id": "pl_wb_vendor_000018",
+        "cuisine": "快餐简餐",
+        "business_hours_text": "06:30-15:30（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast",
+          "lunch"
+        ],
+        "signature_dishes": [
+          "化三驴肉汤",
+          "驴肉夹馍",
+          "饼丝",
+          "驴肉丸子"
+        ],
+        "taste_tags": [
+          "咸鲜",
+          "醇厚",
+          "肉香",
+          "软糯",
+          "酥脆",
+          "胡椒香"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考35.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:57.674297+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000018",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_5a5c97b7448bb7e2"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000019",
+        "place_id": "pl_wb_vendor_000019",
+        "cuisine": "豫菜",
+        "business_hours_text": "06:00-14:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast",
+          "lunch"
+        ],
+        "signature_dishes": [
+          "羊双肠",
+          "外腰",
+          "锅盔",
+          "牛鞭"
+        ],
+        "taste_tags": [
+          "咸鲜"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考21.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:58.536263+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000019",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_37e8b95b6de50d0f"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000020",
+        "place_id": "pl_wb_vendor_000020",
+        "cuisine": "小吃面食",
+        "business_hours_text": "05:30-11:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast"
+        ],
+        "signature_dishes": [
+          "五香豆沫",
+          "油条灌鸡蛋",
+          "鸡蛋圈",
+          "牛肉胡辣汤",
+          "绿豆糊涂"
+        ],
+        "taste_tags": [
+          "咸香",
+          "五香",
+          "芝麻香",
+          "醇厚顺滑"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考11.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0FFFPFWQH",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:42:59.414236+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000020",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_c66256f64fcec9a2"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000021",
+        "place_id": "pl_wb_vendor_000021",
+        "cuisine": "豫菜",
+        "business_hours_text": "11:00-14:00 17:30-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "灌汤小笼包",
+          "招牌鲤鱼焙面",
+          "石板焗汉虾",
+          "红烧肉",
+          "黑椒嫩肉粒",
+          "小米野菜生汆丸子"
+        ],
+        "taste_tags": [
+          "咸鲜",
+          "酱香",
+          "酸甜",
+          "外酥里嫩",
+          "软糯"
+        ],
+        "spiciness": null,
+        "price_band_text": "高德人均参考58.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:00.280744+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000021",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_b721979e9b6d4073"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000022",
+        "place_id": "pl_wb_vendor_000022",
+        "cuisine": "豫菜",
+        "business_hours_text": "11:00-14:00 17:00-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "烤鸭灌汤包",
+          "虹桥羊排",
+          "非遗汴京烤鸭",
+          "清照酥茄子",
+          "榴莲汴京烤鸭",
+          "芥辣肉丝带底",
+          "杨梅东坡回赠肉"
+        ],
+        "taste_tags": [
+          "酸甜",
+          "果香",
+          "孜然",
+          "芥辣",
+          "酥脆",
+          "软糯"
+        ],
+        "spiciness": "mild",
+        "price_band_text": "高德人均参考141.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0JKPHTQWF",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:01.154058+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000022",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_67dcbe4c6127bc75"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000023",
+        "place_id": "pl_wb_vendor_000023",
+        "cuisine": "豫菜",
+        "business_hours_text": "06:30-13:30（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast"
+        ],
+        "signature_dishes": [
+          "四味烩菜",
+          "丸子",
+          "锅盔",
+          "黄花菜",
+          "小酥肉"
+        ],
+        "taste_tags": [
+          "咸鲜"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考16.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B017A0N74G",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:02.055352+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000023",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_f6e81c1e99d6aced"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000024",
+        "place_id": "pl_wb_vendor_000024",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:00-14:00 17:00-21:30（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "传统灌汤包",
+          "虾仁灌汤包",
+          "蘸汁锅贴豆腐",
+          "特色鲈鱼",
+          "功夫茄子",
+          "筒子鸡"
+        ],
+        "taste_tags": [
+          "咸鲜",
+          "酸甜",
+          "蒜香",
+          "鲜美",
+          "微麻"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考57.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:02.873587+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000024",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_859d09d74dddb81c"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000025",
+        "place_id": "pl_wb_vendor_000025",
+        "cuisine": "西餐",
+        "business_hours_text": "11:30-14:30 17:30-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "signature_dishes": [
+          "德州果木牛肉汉堡",
+          "德州烟熏慢烤牛仔",
+          "德克萨斯果木慢烤",
+          "果木慢烤清远鸡"
+        ],
+        "taste_tags": [
+          "咸香微甜"
+        ],
+        "spiciness": null,
+        "price_band_text": "高德人均参考73.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:03.742745+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000025",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_5a23bacdb14e4c31"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000026",
+        "place_id": "pl_wb_vendor_000026",
+        "cuisine": null,
+        "business_hours_text": "10:00-24:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "dinner",
+          "late_night"
+        ],
+        "signature_dishes": [
+          "四月龄春羔羊肉",
+          "爆汁嫩牛肉",
+          "秘制五花肉",
+          "不可描述便便肠",
+          "大块头鸡翅",
+          "手撕脆皮鹌鹑"
+        ],
+        "taste_tags": [
+          "咸香"
+        ],
+        "spiciness": null,
+        "price_band_text": "高德人均参考65.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:04.569834+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000026",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_bb7e2e573257d732"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000029",
+        "place_id": "pl_wb_vendor_000029",
+        "cuisine": "快餐简餐",
+        "business_hours_text": "08:00-22:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast",
+          "lunch",
+          "dinner",
+          "late_night"
+        ],
+        "signature_dishes": [
+          "庞记桶子鸡",
+          "兴盛德花生",
+          "麻辣花生",
+          "美味鸡肠"
+        ],
+        "taste_tags": [
+          "咸香",
+          "皮脆肉嫩",
+          "五香",
+          "麻辣"
+        ],
+        "spiciness": null,
+        "price_band_text": "高德人均参考55.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0FFGZKNA5",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:07.160539+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000029",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_0129fa23b02afff2"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000030",
+        "place_id": "pl_wb_vendor_000030",
+        "cuisine": "小吃快餐",
+        "business_hours_text": "08:00-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast",
+          "lunch",
+          "dinner",
+          "late_night"
+        ],
+        "signature_dishes": [
+          "鸡丁米线",
+          "砂锅米线",
+          "玫瑰红豆切糕"
+        ],
+        "taste_tags": [
+          "咖喱味",
+          "清淡",
+          "麻香",
+          "玫瑰甜香"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考15.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0FFG02SUH",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:08.019829+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000030",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_18eabae8cd95fdba"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "payload": {
+        "vendor_id": "ven_wb_000032",
+        "place_id": "pl_wb_vendor_000032",
+        "cuisine": "豫菜",
+        "business_hours_text": "10:00-14:30 17:30-21:30（高德2026-11-18今日字段；未来日期另核对）",
+        "meal_periods": [
+          "breakfast",
+          "lunch"
+        ],
+        "signature_dishes": [
+          "灌汤小笼包",
+          "炒凉粉",
+          "黄焖鱼",
+          "鲤鱼焙面",
+          "酸汤酥肉"
+        ],
+        "taste_tags": [
+          "咸鲜"
+        ],
+        "spiciness": "none",
+        "price_band_text": "高德人均参考30.00元（非菜品单价，不能直接用作固定预算）",
+        "external_poi_id": "B0GRGOROMS",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "verification_method": null,
+        "verified_at": null,
+        "reviewer": null,
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "active",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "observed_at": "2026-11-18T09:43:09.898906+08:00",
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "unresolved_refs": {},
+        "legacy_kind": "vendor",
+        "legacy_id": "ven_wb_000032",
+        "meal_periods_raw": [],
+        "source_ids": [
+          "src_bq_20261118_e24ecffbb46eba0a"
+        ]
+      }
+    }
+  ]
+}

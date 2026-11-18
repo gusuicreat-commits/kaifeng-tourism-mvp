@@ -1,0 +1,24 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "supply_id": "supp_b3_liji_wuxiangdoumo",
+      "vendor_id": "ven_wb_000020",
+      "food_id": "food_wb_000017",
+      "evidence_note": "携程门店页有豆沫且有食客明确记录曾点单。国家标准平台以餐馆全称列起草单位。当前菜单、售价、过敏原和供应日期待核。",
+      "observed_at": "2026-11-18T10:49:29.245736+08:00",
+      "source_ids": [
+        "src_b3_20261118_food",
+        "src_b3_20261118_standard",
+        "src_b3_20261118_food_gov"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,342 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_full",
+      "name": "万岁山纸质票全价",
+      "place_id": "pl_wb_000002",
+      "description": "纸质非实名票：购买起3自然日，每景区一次；撕副券作废；售出不退换。赠中国翰园碑林、铁塔、开封城墙；节假日前后以官方公告为准。不得据此保证特定演出入场。",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ],
+      "observed_at": "2026-11-18T09:42:12.887744+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_wss_paper_half",
+      "name": "万岁山纸质票半价",
+      "place_id": "pl_wb_000002",
+      "description": "纸质非实名票：购买起3自然日，每景区一次；撕副券作废；售出不退换。赠中国翰园碑林、铁塔、开封城墙；节假日前后以官方公告为准。不得据此保证特定演出入场。",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ],
+      "observed_at": "2026-11-18T09:42:12.887744+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_full",
+      "name": "万岁山实名电子票全价",
+      "place_id": "pl_wb_000002",
+      "description": "实名电子票：首次核销起3自然日，每景区不限次；核销后不退换；演出预约仅限实名票。赠中国翰园碑林、铁塔、开封城墙；节假日前后以官方公告为准。不得据此保证特定演出入场。",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ],
+      "observed_at": "2026-11-18T09:42:12.887744+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_wss_electronic_half",
+      "name": "万岁山实名电子票半价",
+      "place_id": "pl_wb_000002",
+      "description": "实名电子票：首次核销起3自然日，每景区不限次；核销后不退换；演出预约仅限实名票。赠中国翰园碑林、铁塔、开封城墙；节假日前后以官方公告为准。不得据此保证特定演出入场。",
+      "source_ids": [
+        "src_bq_20261118_4cf447e133ad0bc5"
+      ],
+      "observed_at": "2026-11-18T09:42:12.887744+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_kf_day",
+      "name": "开封府日间成人票",
+      "place_id": "pl_wb_000003",
+      "description": "日票17:30停止入园；官网日/夜及旧季节文字并存，开放时间另核对。",
+      "source_ids": [
+        "src_bq_20261118_2ac5b267431e1978"
+      ],
+      "observed_at": "2026-11-18T09:41:55.130743+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_kf_student",
+      "name": "开封府日间学生票",
+      "place_id": "pl_wb_000003",
+      "description": "不是32.5元；官网明确写32元。",
+      "source_ids": [
+        "src_bq_20261118_2ac5b267431e1978"
+      ],
+      "observed_at": "2026-11-18T09:41:55.130743+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_kf_night",
+      "name": "开封府夜游票",
+      "place_id": "pl_wb_000003",
+      "description": "17:00为开售时刻，不据此填写夜间入园时间。",
+      "source_ids": [
+        "src_bq_20261118_2ac5b267431e1978"
+      ],
+      "observed_at": "2026-11-18T09:41:55.130743+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_long_full",
+      "name": "龙亭全价票",
+      "place_id": "pl_wb_000004",
+      "description": "2022-08-04指南；节会以实际票价为准，不能当成当前在售价。",
+      "source_ids": [
+        "src_bq_20261118_5412e6696f3a525a"
+      ],
+      "observed_at": "2026-11-18T09:41:53.565827+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_long_half",
+      "name": "龙亭半价票",
+      "place_id": "pl_wb_000004",
+      "description": "2022-08-04指南，节会另定，证件与临界身高需确认。",
+      "source_ids": [
+        "src_bq_20261118_5412e6696f3a525a"
+      ],
+      "observed_at": "2026-11-18T09:41:53.565827+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_wall_full",
+      "name": "开封城墙全价票",
+      "place_id": "pl_wb_000010",
+      "description": "景区单独售票；不等于万岁山赠票重复收费。",
+      "source_ids": [
+        "src_bq_20261118_bb65dbb1dce73b48"
+      ],
+      "observed_at": "2026-11-18T09:41:58.521072+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_wall_half",
+      "name": "开封城墙半价票",
+      "place_id": "pl_wb_000010",
+      "description": "具体资格与证件以官网原文及目标日公告核对。",
+      "source_ids": [
+        "src_bq_20261118_bb65dbb1dce73b48"
+      ],
+      "observed_at": "2026-11-18T09:41:58.521072+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_note": "公开来源摘录候选；需确认适用期及当前业务条件；本文件未发布。",
+      "ticket_product_id": "tkt_bq_20261118_han_full",
+      "name": "中国翰园碑林全价票",
+      "place_id": "pl_wb_000007",
+      "description": "官方简介日期2025-10-11，尚无目标日售卖有效期。",
+      "source_ids": [
+        "src_bq_20261118_8e860619f9bef864"
+      ],
+      "observed_at": "2026-11-18T10:01:42.579218+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "ticket_product_id": "tkt_b4_pl_wb_000006_adult",
+      "name": "铁塔景区成人票",
+      "place_id": "pl_wb_000006",
+      "description": "常规票价参考。优惠资格、窗口与线上价格差异、节会变价根据对应售票公告确定。",
+      "source_ids": [
+        "src_b4_20261118_tieta_notice",
+        "src_b4_20261118_tieta_price"
+      ],
+      "observed_at": "2026-11-18T11:09:45+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "ticket_product_id": "tkt_b4_pl_wb_000006_concession",
+      "name": "铁塔景区儿童和学生优惠票",
+      "place_id": "pl_wb_000006",
+      "description": "常规票价参考。优惠资格、窗口与线上价格差异、节会变价根据对应售票公告确定。",
+      "source_ids": [
+        "src_b4_20261118_tieta_notice"
+      ],
+      "observed_at": "2026-11-18T11:09:45+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "ticket_product_id": "tkt_b4_pl_wb_000008_adult",
+      "name": "包公祠成人票",
+      "place_id": "pl_wb_000008",
+      "description": "常规票价参考。优惠资格、窗口与线上价格差异、节会变价根据对应售票公告确定。",
+      "source_ids": [
+        "src_b4_20261118_bao_price"
+      ],
+      "observed_at": "2026-11-18T11:09:45+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "ticket_product_id": "tkt_b4_pl_wb_000008_concession",
+      "name": "包公祠半价票",
+      "place_id": "pl_wb_000008",
+      "description": "常规票价参考。优惠资格、窗口与线上价格差异、节会变价根据对应售票公告确定。",
+      "source_ids": [
+        "src_b4_20261118_bao_price"
+      ],
+      "observed_at": "2026-11-18T11:09:45+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "ticket_product_id": "tkt_b4_pl_wb_000009_adult",
+      "name": "天波杨府成人门市票参考",
+      "place_id": "pl_wb_000009",
+      "description": "常规票价参考。优惠资格、窗口与线上价格差异、节会变价根据对应售票公告确定。",
+      "source_ids": [
+        "src_b4_20261118_tb_price"
+      ],
+      "observed_at": "2026-11-18T11:09:45+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "ticket_product_id": "tkt_b4_yuwangtai_general",
+      "name": "禹王台公园免费开放",
+      "place_id": "yuwangtai",
+      "description": "常规票价参考。优惠资格、窗口与线上价格差异、节会变价根据对应售票公告确定。",
+      "source_ids": [
+        "src_b4_20261118_state_free",
+        "src_b4_20261118_yuwang_current"
+      ],
+      "observed_at": "2026-11-18T11:09:45+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "ticket_product_id": "tkt_b4_liushaoqi_general",
+      "name": "刘少奇在开封陈列馆免票参考",
+      "place_id": "liushaoqi",
+      "description": "常规票价参考。优惠资格、窗口与线上价格差异、节会变价根据对应售票公告确定。",
+      "source_ids": [
+        "src_b4_20261118_museum"
+      ],
+      "observed_at": "2026-11-18T10:54:31+08:00"
+    }
+  ]
+}

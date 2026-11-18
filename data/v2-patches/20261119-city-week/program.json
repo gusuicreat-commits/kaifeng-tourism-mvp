@@ -1,0 +1,81 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "program_id": "program_d1_57c2807890833eacf56e",
+      "place_id": "pl_wb_000001",
+      "name": "小丑嘉年华（丹凤门）",
+      "stage_name": "丹凤门至骕骦千里沿途",
+      "schedule_text": "09:20,11:50,13:10,15:45,17:10,18:30",
+      "source_ids": [
+        "src_b4_20261118_qms_program"
+      ],
+      "rights_status": "internal_only",
+      "observed_at": "2026-11-18T11:03:14.065044+08:00",
+      "business_status": "unknown",
+      "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。",
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "is_demo": false
+    },
+    {
+      "program_id": "program_d1_3d0fdd4c7de398fa94ab",
+      "place_id": "pl_wb_000001",
+      "name": "大宋百戏·曲剧清唱",
+      "stage_name": "东京食坊街口",
+      "schedule_text": "10:25,11:45,15:55,16:40",
+      "source_ids": [
+        "src_b4_20261118_qms_program"
+      ],
+      "rights_status": "internal_only",
+      "observed_at": "2026-11-18T11:03:14.065044+08:00",
+      "business_status": "unknown",
+      "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。",
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "is_demo": false
+    },
+    {
+      "program_id": "program_d1_857d5b24afa9d50ce079",
+      "place_id": "pl_wb_000001",
+      "name": "大宋百戏·杂技空山竹语",
+      "stage_name": "音乐广场",
+      "schedule_text": "11:20,14:05,16:00,17:15",
+      "source_ids": [
+        "src_b4_20261118_qms_program"
+      ],
+      "rights_status": "internal_only",
+      "observed_at": "2026-11-18T11:03:14.065044+08:00",
+      "business_status": "unknown",
+      "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。",
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "is_demo": false
+    },
+    {
+      "program_id": "program_d1_068227e9e7e0b07ac99c",
+      "place_id": "pl_wb_000001",
+      "name": "大宋百戏·曲剧清唱（梁山面馆）",
+      "stage_name": "梁山面馆",
+      "schedule_text": "12:15,13:15,14:00,19:20",
+      "source_ids": [
+        "src_b4_20261118_qms_program"
+      ],
+      "rights_status": "internal_only",
+      "observed_at": "2026-11-18T11:03:14.065044+08:00",
+      "business_status": "unknown",
+      "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。",
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "is_demo": false
+    }
+  ]
+}
