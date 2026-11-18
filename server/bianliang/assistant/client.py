@@ -19,6 +19,10 @@ FIRST_TOKEN_TIMEOUT_SECONDS = 8
 STALL_TIMEOUT_SECONDS = 8
 RETRY_MIN_REMAINING_SECONDS = 12
 TURN_BUDGET_SECONDS = 40
+# Normal assistant replies use at most 320 tokens. Leave room for larger valid results.
+MAX_OUTPUT_TOKENS = 600
+# Approximate one token per four ASCII characters or one non-ASCII character.
+TOKEN_UNITS = 4
 
 
 class ModelError(Exception):
@@ -52,6 +56,12 @@ class ModelCallTrace:
     request_id: str | None = None
     usage: dict = field(default_factory=dict)
     output: list[str] = field(default_factory=list)
+    finish_reason: str | None = None
+    local_cap: bool = False
+
+    @property
+    def output_capped(self):
+        return self.local_cap or self.finish_reason == "length"
 
     def observe(self, fragments):
         if self.first_token_ms is None:
@@ -73,6 +83,14 @@ def redact_model_text(value, *, limit=None):
     return redactor.clean(value).encode("utf-8", "replace").decode().replace("\x00", "\ufffd")[:limit]
 
 
+def output_token_count(usage, output):
+    reported = usage.get("completion_tokens")
+    if type(reported) is int and reported >= 0:
+        return reported, False
+    units = sum(1 if char.isascii() else TOKEN_UNITS for char in output)
+    return (units + TOKEN_UNITS - 1) // TOKEN_UNITS, True
+
+
 _active_trace: ContextVar[ModelCallTrace | None] = ContextVar("model_call_trace", default=None)
 
 
@@ -88,7 +106,10 @@ def trace_model_call(trace):
 class ModelClient(Protocol):
     model_name: str
 
-    async def complete(self, messages: list[dict], tools: list[dict], *, json_object: bool = False) -> ModelReply: ...
+    async def complete(self, messages: list[dict], tools: list[dict], *, json_object: bool = False,
+                       max_output_tokens: int | None) -> ModelReply:
+        """Require an explicit output cap, or None for no client-side cap."""
+        ...
 
 
 class ScriptedModelClient:
@@ -97,8 +118,9 @@ class ScriptedModelClient:
     def __init__(self, script):
         self.script, self.calls = deque(script), []
 
-    async def complete(self, messages, tools, *, json_object=False):
-        self.calls.append({"messages": list(messages), "tools": tools, "json_object": json_object})
+    async def complete(self, messages, tools, *, json_object=False, max_output_tokens=None):
+        self.calls.append({"messages": list(messages), "tools": tools, "json_object": json_object,
+                           "max_output_tokens": max_output_tokens})
         if not self.script:
             raise ModelError("script_exhausted")
         value = self.script.popleft()
@@ -131,9 +153,11 @@ class OpenAICompatibleClient:
             scoped._http = http
             yield scoped
 
-    def _payload(self, messages, tools, json_object):
+    def _payload(self, messages, tools, json_object, max_output_tokens):
         payload = {"model": self.model_name, "messages": messages, "stream": True,
                    "stream_options": {"include_usage": True}}
+        if max_output_tokens is not None:
+            payload["max_tokens"] = max_output_tokens
         if self.thinking != "on":
             model = self.model_name.lower()
             if model.startswith("qwen"):
@@ -146,7 +170,7 @@ class OpenAICompatibleClient:
             payload["response_format"] = {"type": "json_object"}
         return payload
 
-    async def complete(self, messages, tools, *, json_object=False):
+    async def complete(self, messages, tools, *, json_object=False, max_output_tokens=None):
         if not all((self.base_url, self._key, self.model_name)):
             raise ModelError("model_not_configured")
         trace = _active_trace.get()
@@ -155,7 +179,8 @@ class OpenAICompatibleClient:
         idle = asyncio.timeout(FIRST_TOKEN_TIMEOUT_SECONDS)
         try:
             async with idle, self.session() as client:
-                return await client._request(self._payload(messages, tools, json_object), state, idle)
+                payload = self._payload(messages, tools, json_object, max_output_tokens)
+                return await client._request(payload, state, idle)
         except TimeoutError:
             if not idle.expired():
                 raise
@@ -176,16 +201,18 @@ class OpenAICompatibleClient:
             ) if name in response.headers), None)
             response.raise_for_status()
             if response.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "text/event-stream":
-                return await stream_reply(response, trace, idle)
+                return await stream_reply(response, trace, idle, payload.get("max_tokens"))
             trace.streaming = False
             await response.aread()
-            return json_reply(response.json(), trace)
+            return json_reply(response.json(), trace, payload.get("max_tokens"))
 
 
-def json_reply(body, trace):
-    message = body["choices"][0]["message"]
+def json_reply(body, trace, max_output_tokens):
+    choice = body["choices"][0]
+    message = choice["message"]
+    trace.finish_reason = choice.get("finish_reason")
     trace.usage = model_usage(body.get("usage"))
-    content = message.get("content")
+    content = fit_reply_content(message.get("content"), max_output_tokens, trace=trace)
     fragments = [content] if isinstance(content, str) and content else []
     calls = []
     for call in message.get("tool_calls") or []:
@@ -195,6 +222,12 @@ def json_reply(body, trace):
         fragments.extend((call_id, name, arguments if isinstance(arguments, str) else json.dumps(arguments, ensure_ascii=False)))
     if fragments:
         trace.observe(fragments)
+    return model_reply(content, calls, trace, max_output_tokens)
+
+
+def model_reply(content, calls, trace, max_output_tokens):
+    if max_output_tokens is not None and trace.output_capped:
+        calls = [call for call in calls if call.call_id and call.name and isinstance(call.arguments, dict)]
     return ModelReply(content, calls, trace.usage)
 
 
@@ -226,8 +259,28 @@ async def sse_data(response):
         yield "\n".join(lines)
 
 
-async def stream_reply(response, trace, idle):
+def fit_content(text, remaining_units):
+    for index, char in enumerate(text):
+        cost = 1 if char.isascii() else TOKEN_UNITS
+        if cost > remaining_units:
+            return text[:index], remaining_units, True
+        remaining_units -= cost
+    return text, remaining_units, False
+
+
+def fit_reply_content(content, max_output_tokens, *, trace=None):
+    if max_output_tokens is None or not isinstance(content, str):
+        return content
+    content, _, capped = fit_content(content, max_output_tokens * TOKEN_UNITS)
+    trace = trace if trace is not None else _active_trace.get()
+    if trace is not None:
+        trace.local_cap = capped
+    return content
+
+
+async def stream_reply(response, trace, idle, max_output_tokens):
     content, tools, finished = [], {}, False
+    remaining_units = max_output_tokens * TOKEN_UNITS if max_output_tokens is not None else None
     deadline = asyncio.get_running_loop().time
     async for data in sse_data(response):
         if data.strip() == "[DONE]":
@@ -242,16 +295,24 @@ async def stream_reply(response, trace, idle):
             if choice.get("index", 0) != 0:
                 continue
             delta = choice.get("delta") or {}
+            if choice.get("finish_reason"):
+                trace.finish_reason = choice["finish_reason"]
+                finished = True
+            if remaining_units is not None and isinstance(delta.get("content"), str):
+                delta["content"], remaining_units, trace.local_cap = fit_content(delta["content"], remaining_units)
             fragments = merge_delta(delta, content, tools)
             if fragments:
                 trace.observe(fragments)
                 idle.reschedule(deadline() + STALL_TIMEOUT_SECONDS)
-            finished |= bool(choice.get("finish_reason"))
-    if not finished:
+            if trace.local_cap:
+                break
+        if trace.local_cap:
+            break
+    if not finished and not trace.local_cap:
         raise ModelError("model_stream_incomplete")
     calls = [tool_call("".join(parts["name"]), "".join(parts["arguments"]), "".join(parts["id"]))
              for _, parts in sorted(tools.items())]
-    return ModelReply("".join(content) if content else None, calls, trace.usage)
+    return model_reply("".join(content) if content else None, calls, trace, max_output_tokens)
 
 
 def merge_delta(delta, content, tools):

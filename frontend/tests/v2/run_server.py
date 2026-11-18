@@ -35,8 +35,8 @@ def reject_network(*args, **kwargs):
 class TextScriptedModel:
     model_name = "f2-scripted"
 
-    async def complete(self, messages, tools, *, json_object=False):
-        from bianliang.assistant.client import ModelError, ModelReply, ToolCall
+    async def complete(self, messages, tools, *, json_object=False, max_output_tokens=None):
+        from bianliang.assistant.client import ModelError, ModelReply, ToolCall, fit_reply_content
         from bianliang.assistant.contract import AgentResult
 
         context = json.loads(messages[1]["content"])
@@ -84,7 +84,8 @@ class TextScriptedModel:
             result = {"intents": [{"kind": "feedback"}]}
         else:
             result = {"intents": [{"kind": "smalltalk"}], "answer": {"text": "可以继续用页面操作，或告诉我你的旅行想法。", "basis": "none"}}
-        return ModelReply(final=AgentResult.model_validate(result).model_dump(mode="json"))
+        content = AgentResult.model_validate(result).model_dump_json()
+        return ModelReply(final=fit_reply_content(content, max_output_tokens))
 
 
 def child(role):

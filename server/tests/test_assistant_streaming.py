@@ -94,9 +94,10 @@ def provider(*responses):
     return client, calls
 
 
-async def turn(db_session, client, **options):
+async def turn(db_session, client, *, diagnostics=None, **options):
     body = SendMessage(event_id=uuid4().hex, text="问题标记不应出现在调用记录")
     response = await send_message(db_session, OWNER["X-BL-Owner"], body, client,
+                                  diagnostics=diagnostics,
                                   budgets={"clock": asyncio.get_running_loop().time, **options})
     record = db_session.get(AgentTurn, UUID(response["turn_id"]), populate_existing=True)
     return response, record
@@ -173,6 +174,95 @@ def test_estimator_contract_works_with_sse_and_json_fallback(estimator, identity
     assert streamed[identity]["minutes"] == minutes and streamed[identity]["basis"] == "model_estimate"
     assert virtual_run(estimator(client, contexts)) == {}
     assert all(call["response_format"] == {"type": "json_object"} for call in calls)
+    assert all("max_tokens" not in call for call in calls)
+
+
+@pytest.mark.parametrize("estimator,identity_key,minutes", [
+    (model_batch, "place_id", 60), (show_model_batch, "program_id", 15),
+])
+def test_estimator_accepts_batch_above_assistant_cap(estimator, identity_key, minutes):
+    identities = [f"item_{index}" for index in range(10)]
+    output = json.dumps({identity: {"minutes": minutes, "explanation": "依据同类项目估时。" * 8}
+                         for identity in identities}, ensure_ascii=False)
+    client, calls = provider(text_stream(output))
+    result = virtual_run(estimator(client, [{identity_key: identity} for identity in identities]))
+    assert list(result) == identities and "max_tokens" not in calls[0]
+
+
+def overlong_stream():
+    return sse(*((1.5, delta(content="析" * 100)) for _ in range(15)), (0, DONE))
+
+
+def test_local_output_cap_closes_stream_and_repairs_within_15_seconds(db_session):
+    wire = overlong_stream()
+    client, calls = provider(wire, text_stream(delay=2))
+    diagnostics = {}
+    response, stored = virtual_run(turn(db_session, client, diagnostics=diagnostics))
+    first, repair = diagnostics["model_calls"]
+    assert response["stop_reason"] == "final" and stored.latency_ms == 12500
+    assert wire.extensions["test_stream"].closed
+    assert [row["status"] for row in stored.model_calls] == ["output_cap", "ok"]
+    assert stored.model_calls[0]["output_tokens"] == 600
+    assert stored.usage["completion_tokens"] == USAGE["completion_tokens"]
+    assert (first["output_tokens"], first["output_length"], first["finish_reason"]) == (600, 600, None)
+    assert first["usage"]["completion_tokens_estimated"] is True
+    assert repair["purpose"] == "format" and stored.result == {}
+    assert [call["max_tokens"] for call in calls] == [600, 600]
+    assert "tools" in calls[0] and "tools" not in calls[1]
+    assert calls[1]["response_format"] == {"type": "json_object"}
+    assert calls[1]["messages"][-1]["content"] == "输出不符合 AgentResult 契约，请修复为一个 JSON 对象，不调用工具。"
+    assert sum(row["output_caps"] for row in hourly_latency(db_session.connection())) == 1
+
+
+@pytest.mark.parametrize("trailing,status", [("", "ok"), ("析" * 650, "output_cap")])
+def test_complete_result_after_analysis_is_used_without_repair(db_session, trailing, status):
+    result = {"planning_request": False}
+    prefix = "先分析用户提供的时间。" * 10
+    client, calls = provider(text_stream(prefix + json.dumps(result) + trailing))
+    response, stored = virtual_run(turn(db_session, client))
+    assert response["stop_reason"] == "final" and stored.result == result
+    assert len(calls) == 1 and stored.model_calls[0]["status"] == status
+
+
+@pytest.mark.parametrize("content,needs_repair", [("分析过程，尚未输出。", True), ("分析过程。\n{}", False)])
+@pytest.mark.parametrize("streaming", [True, False])
+def test_server_length_uses_complete_result_or_repairs(db_session, content, needs_repair, streaming):
+    usage = {**USAGE, "completion_tokens": 600, "total_tokens": 612}
+    if streaming:
+        first = sse((0, delta(content=content)), (0, packet({"choices": [{"finish_reason": "length"}]})),
+                    (0, packet({"choices": [], "usage": usage})), (0, DONE))
+    else:
+        first = httpx.Response(200, json={"choices": [{"message": {"content": content}, "finish_reason": "length"}],
+                                          "usage": usage})
+    client, calls = provider(first, text_stream())
+    diagnostics = {}
+    response, stored = virtual_run(turn(db_session, client, diagnostics=diagnostics))
+    assert response["stop_reason"] == "final" and len(calls) == (2 if needs_repair else 1)
+    row = stored.model_calls[0]
+    assert (row["status"], row["output_tokens"]) == ("output_cap", 600)
+    assert diagnostics["model_calls"][0]["finish_reason"] == "length"
+
+
+def test_capped_format_repair_stops_after_one_attempt(db_session):
+    client, calls = provider(overlong_stream(), overlong_stream())
+    response, stored = virtual_run(turn(db_session, client))
+    assert response["stop_reason"] == "invalid_output" and len(calls) == 2
+    assert [row["status"] for row in stored.model_calls] == ["output_cap", "output_cap"]
+    assert len(stored.usage["corrections"]) == 1
+
+
+def test_output_cap_executes_only_complete_tool_calls(db_session, planning_catalog):
+    wire = sse((0, delta(tool_calls=[
+        {"index": 0, "id": "search", "function": {"name": "catalog_search", "arguments": '{"q":"pa'}},
+        {"index": 1, "id": "detail", "function": {"name": "catalog_detail", "arguments": '{"item_id":'}},
+    ])), (0, delta(tool_calls=[{"index": 0, "function": {"arguments": 'rk"}'}}])),
+        (0, delta(content="析" * 650)), (0, DONE))
+    client, calls = provider(wire, text_stream())
+    response, stored = virtual_run(turn(db_session, client))
+    assert response["stop_reason"] == "final" and len(calls) == 2
+    assert [row["status"] for row in stored.model_calls] == ["output_cap", "ok"]
+    assert [(call["name"], call["status"]) for call in stored.tool_calls] == [("catalog_search", "ok")]
+    assert calls[1]["messages"][-1]["tool_call_id"] == "search" and "tools" in calls[1]
 
 
 def test_first_token_timeout_ignores_role_reasoning_and_keepalive_and_retries(db_session):
@@ -289,6 +379,7 @@ def test_latency_report_hourly_percentiles_exclude_missing_first_token(db_sessio
     db_session.flush()
     first, second = hourly_latency(db_session.connection())
     assert first == {"hour_utc": "2026-11-18T10:00:00Z", "calls": 3, "timeouts": 2, "retries": 1, "budget_cuts": 0,
+                     "output_caps": 0,
                      "first_token_ms": {"p50": 150, "p90": 190, "p95": 195, "p99": 199},
                      "total_ms": {"p50": 300, "p90": 6460, "p95": pytest.approx(7230), "p99": pytest.approx(7846)}}
     assert second["hour_utc"] == "2026-11-18T11:00:00Z" and second["first_token_ms"] is None

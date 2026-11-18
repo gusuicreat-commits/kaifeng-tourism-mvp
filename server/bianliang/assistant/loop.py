@@ -5,7 +5,8 @@ import json
 import time
 
 from bianliang.assistant.client import (
-    RETRY_MIN_REMAINING_SECONDS, TURN_BUDGET_SECONDS, ModelCallTrace, ModelError, redact_model_text, trace_model_call,
+    MAX_OUTPUT_TOKENS, RETRY_MIN_REMAINING_SECONDS, TURN_BUDGET_SECONDS, ModelCallTrace, ModelClient, ModelError,
+    output_token_count, redact_model_text, trace_model_call,
 )
 from bianliang.assistant.contract import AgentResult, parse_result
 
@@ -24,7 +25,7 @@ class LoopOutcome:
     latency_ms: int = 0
 
 
-async def query_loop(client, messages, tools, execute, versions, expected_versions, *,
+async def query_loop(client: ModelClient, messages, tools, execute, versions, expected_versions, *,
                      max_tool_calls=8, max_seconds=TURN_BUDGET_SECONDS, clock=time.monotonic, prevalidate=None):
     start, outcome = clock(), LoopOutcome()
     seen_calls, seen_data, stagnant, repairs, failures = set(), set(), 0, 0, 0
@@ -75,8 +76,8 @@ async def query_loop(client, messages, tools, execute, versions, expected_versio
         try:
             with trace_model_call(trace):
                 async with budget:
-                    reply = (await client.complete(messages, [], json_object=True) if format_mode
-                             else await client.complete(messages, tools))
+                    reply = await client.complete(messages, [] if format_mode else tools, json_object=format_mode,
+                                                  max_output_tokens=MAX_OUTPUT_TOKENS)
         except ModelError as error:
             failure = error
         except TimeoutError:
@@ -84,10 +85,18 @@ async def query_loop(client, messages, tools, execute, versions, expected_versio
         remaining = max_seconds - (clock() - start)
         cut = budget.expired() or remaining <= 0
         output = trace.output_text(reply)
-        model_record.update(status="budget_cut" if cut else failure.status if failure else "ok",
+        usage = reply.usage if reply is not None else trace.usage
+        output_tokens, estimated = output_token_count(usage, output)
+        if trace.output_capped and estimated:
+            usage = {**usage, "completion_tokens": output_tokens, "completion_tokens_estimated": True}
+        status = "output_cap" if trace.output_capped else "ok"
+        if failure:
+            status = failure.status
+        model_record.update(status="budget_cut" if cut else status,
                             latency_ms=max(0, int((clock() - tick) * 1000)), first_token_ms=trace.first_token_ms,
                             streaming=trace.streaming, http_status=trace.http_status, request_id=trace.request_id,
-                            usage=reply.usage if reply is not None else trace.usage,
+                            usage=usage, output_tokens=output_tokens,
+                            finish_reason=redact_model_text(trace.finish_reason),
                             raw_final_output=reply.final if reply is not None else None,
                             output_length=len(output), output_preview=redact_model_text(output, limit=200))
         outcome.model_calls.append(model_record)
@@ -113,7 +122,8 @@ async def query_loop(client, messages, tools, execute, versions, expected_versio
         if changed():
             return stop("version_changed")
         if format_mode and reply.tool_calls:
-            model_record["status"] = "invalid_output"
+            if not trace.output_capped:
+                model_record["status"] = "invalid_output"
             for trace in model_record["tool_calls"]:
                 trace["status"] = "invalid_output"
             return stop("invalid_output")
@@ -121,7 +131,8 @@ async def query_loop(client, messages, tools, execute, versions, expected_versio
             try:
                 outcome.result, outcome.rejected, outcome.raw_result = parse_result(reply.final)
             except (ValueError, TypeError):
-                model_record["status"] = "invalid_output"
+                if not trace.output_capped:
+                    model_record["status"] = "invalid_output"
                 repairs += 1
                 if repairs > 1:
                     return stop("invalid_output")

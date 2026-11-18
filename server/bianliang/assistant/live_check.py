@@ -183,8 +183,8 @@ class FinishJobClient:
             self.job_id = session.scalar(select(PlanningJob.job_id).where(PlanningJob.trip_id == trip_id)
                                          .order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1))
 
-    async def complete(self, messages, tools, *, json_object=False):
-        reply = await self.client.complete(messages, tools, json_object=json_object)
+    async def complete(self, messages, tools, *, json_object=False, max_output_tokens=None):
+        reply = await self.client.complete(messages, tools, json_object=json_object, max_output_tokens=max_output_tokens)
         if not self.done:
             self.done = True
             # Uses the real preparation/engine and configured adapters; missing facts remain missing.
