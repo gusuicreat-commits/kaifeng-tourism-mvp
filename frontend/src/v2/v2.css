@@ -1,6 +1,23 @@
 .v2-shell {
   --v2-launcher-height: 116px;
+  --v2-header-height: 78px;
+  --v2-basket-size: 42px;
+  --v2-basket-right: max(18px, calc(8px + env(safe-area-inset-right, 0px)));
   min-height: 100vh;
+}
+.v2-shell > .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  height: calc(var(--v2-header-height) + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--paper);
+}
+.v2-shell .site-header .header-inner {
+  padding-inline-end: max(110px, calc(var(--v2-basket-right) + var(--v2-basket-size) + 20px));
+}
+html:has(.v2-shell) {
+  scroll-padding-top: calc(80px + env(safe-area-inset-top, 0px));
 }
 .v2-shell:not(.v2-assistant-route) > main {
   padding-bottom: var(--v2-launcher-height);
@@ -290,6 +307,14 @@
   white-space: nowrap;
 }
 @media (max-width: 768px) {
+  .v2-shell { --v2-header-height: 64px; }
+  .v2-shell .site-header .header-inner {
+    padding-inline-start: max(18px, env(safe-area-inset-left, 0px));
+    padding-inline-end: calc(var(--v2-basket-right) + var(--v2-basket-size) + 12px);
+  }
+  html:has(.v2-shell) {
+    scroll-padding-top: calc(66px + env(safe-area-inset-top, 0px));
+  }
   .v2-shell .header-actions {
     gap: 12px;
   }
@@ -318,6 +343,9 @@
   }
   .v2-chat-header {
     padding-top: max(12px, env(safe-area-inset-top));
+  }
+  .v2-assistant-route .v2-chat-header {
+    padding-inline-end: calc(var(--v2-basket-right) + var(--v2-basket-size) + 12px);
   }
   .v2-chat-transcript {
     padding: 14px;
@@ -403,9 +431,19 @@
   color: var(--ink-soft);
 }
 .v2-basket-link {
+  position: fixed;
+  z-index: 120;
+  top: calc((var(--v2-header-height) - var(--v2-basket-size)) / 2 + env(safe-area-inset-top, 0px));
+  right: var(--v2-basket-right);
+  width: var(--v2-basket-size);
+  height: var(--v2-basket-size);
   background: var(--paper-deep);
 }
-.v2-basket-link > span {
+.v2-basket-icon {
+  display: grid;
+  place-items: center;
+}
+.v2-basket-badge {
   position: absolute;
   top: -5px;
   right: -6px;
@@ -418,6 +456,69 @@
   font-size: 10px;
   line-height: 1.35;
   text-align: center;
+}
+.v2-basket-feedback {
+  position: fixed;
+  z-index: 122;
+  top: calc(var(--v2-header-height) + 6px + env(safe-area-inset-top, 0px));
+  right: var(--v2-basket-right);
+  max-width: min(22rem, calc(100% - var(--v2-basket-right) - 18px));
+  pointer-events: none;
+}
+.v2-basket-feedback > p {
+  margin: 0;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.v2-basket-flight {
+  position: fixed;
+  z-index: 121;
+  inset: 0 auto auto 0;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 2px solid var(--gold);
+  border-radius: 50%;
+  background: var(--paper-deep);
+  pointer-events: none;
+  offset-rotate: 0deg;
+  animation: v2-basket-fly 600ms ease-in-out both;
+}
+.v2-basket-flight .v2-cover,
+.v2-basket-flight .v2-cover-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.v2-basket-flight .v2-cover-placeholder svg { width: 18px; height: 18px; }
+.v2-basket-flight .v2-cover span { display: none; }
+.v2-basket-spinner { animation: v2-basket-spin 800ms linear infinite; }
+.v2-basket-landed { animation: v2-basket-bounce 260ms ease-out; }
+.v2-basket-duplicate { animation: v2-basket-shake 300ms ease-in-out; }
+.v2-basket-highlight { animation: v2-basket-highlight 350ms ease-out; }
+@keyframes v2-basket-fly {
+  from { offset-distance: 0%; scale: 1; }
+  to { offset-distance: 100%; scale: 0.55; }
+}
+@keyframes v2-basket-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes v2-basket-bounce {
+  45% { transform: translateY(-4px) scale(1.13); }
+}
+@keyframes v2-basket-shake {
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
+}
+@keyframes v2-basket-highlight {
+  40% { background: var(--gold); scale: 1.16; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v2-basket-flight { visibility: hidden; animation-duration: 1ms; }
+  .v2-basket-spinner, .v2-basket-landed, .v2-basket-duplicate, .v2-basket-highlight {
+    animation: none;
+  }
 }
 .v2-round-action:hover,
 .v2-basket-link:hover {
@@ -1161,10 +1262,6 @@
   }
   .v2-shell .brand strong span {
     font-size: 7px;
-  }
-  .v2-basket-link {
-    width: 37px;
-    height: 37px;
   }
   .v2-shell .header-inner {
     padding: 0 18px;

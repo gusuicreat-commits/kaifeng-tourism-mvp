@@ -57,7 +57,7 @@ for (const branch of ['candidate', 'itinerary'] as const) test(`S18 optional adv
   }
   await advice.getByRole('button', { name: '加入想去' }).click()
   await expect(page.getByText('素材有变化，确认兴趣后重新生成。')).toBeVisible()
-  await expect(advice.getByRole('button', { name: '已在素材篮' })).toBeDisabled()
+  await expect(advice.getByRole('button', { name: '✓ 已加入', exact: true })).toBeEnabled()
   await noOverflow(page)
   await page.getByRole('link', { name: '去确认兴趣' }).click()
   await expect(page).toHaveURL(/\/basket$/)
