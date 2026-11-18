@@ -24,6 +24,7 @@ class Model:
         self.intervals: dict[str, Interval] = {}
         self.assumptions: dict[int, tuple[str, str]] = {}
         self.objective = []
+        self.timing_hits = []
         self.idle_minutes = []
         self.travel_minutes = []
         self.park_minutes = []
@@ -77,11 +78,29 @@ class Model:
                 cp.add(sum(options) <= (0 if interest.priority == "backup" else 1))
             if interest.priority == "want":
                 self.objective.append(interest_score(interest, self.problem.play_eat_focus) * sum(options))
+            if interest.timing and interest.priority != "backup":
+                self.preferred_timing(interest)
         for index, options in enumerate(self.problem.required_options):
             cp.add(sum(self.intervals[identity].present for identity in options) == 1).only_enforce_if(
                 self.assumption("commitment", str(index)))
         self.nested_projects()
         self.meals()
+
+    def preferred_timing(self, interest):
+        timing = interest.timing
+        for activity in self.problem.activities:
+            if interest.item_id not in activity.satisfies_items:
+                continue
+            interval = self.intervals[activity.activity_id]
+            if timing.date == self.object_dates[activity.activity_id]:
+                self.timing_hits.append(interval.present)
+            if timing.start is not None:
+                hit = self.cp.new_bool_var(f"timing:{interest.item_id}:{activity.activity_id}")
+                self.cp.add_implication(hit, interval.present)
+                self.cp.add(interval.start >= timing.start).only_enforce_if(hit)
+                last_start = timing.start if timing.end is None else timing.end - 1
+                self.cp.add(interval.start <= last_start).only_enforce_if(hit)
+                self.timing_hits.append(hit)
 
     def nested_projects(self):
         cp = self.cp
@@ -242,6 +261,8 @@ class Model:
         empty_day_penalty = empty_day_cost * (len(covered_days) - sum(covered_days))
         primary_scale = 1 + minute_cost_limit + empty_day_cost * len(covered_days)
         primary_score = sum(self.objective)
+        if self.timing_hits:
+            primary_score = (1 + 2 * len(self.problem.interests)) * primary_score + sum(self.timing_hits)
         idle_penalty = POLICY.idle_minute_penalty * sum(self.idle_minutes)
         travel_penalty = POLICY.travel_minute_penalty * sum(self.travel_minutes)
         self.cp.maximize(tie_scale * (primary_scale * primary_score - empty_day_penalty - idle_penalty - travel_penalty)

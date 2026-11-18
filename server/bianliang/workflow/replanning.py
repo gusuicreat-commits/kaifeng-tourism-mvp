@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta
+import re
 from zoneinfo import ZoneInfo
 
 from bianliang.itinerary.models import ItineraryVersion
@@ -6,14 +7,27 @@ from bianliang.itinerary.progress import events_for_trip, progress_by_activity
 from bianliang.jobs import schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.planning.prepare import value
+from bianliang.planning.multiday import trip_dates
+from bianliang.planning.input_adjustments import adjustment_receipt, pending_scope, requirement_dates
 from bianliang.planning.replan import Anchor, validate_extensions, validate_scope
 from bianliang.requirements import service as requirements
 from bianliang.workflow.budget import quoted
+from bianliang.workflow.interest_timing import date_references
 from bianliang.workflow.state import version_refs
 
 
 def current_time():
     return datetime.now(ZoneInfo("Asia/Shanghai"))
+
+
+def local_time(now=None):
+    return (now or current_time()).astimezone(ZoneInfo("Asia/Shanghai"))
+
+
+def full_replan(text):
+    pattern = r"(?:整趟|全程|整套).{0,8}(?:重新|重排|重做)|(?:重新规划|重排).{0,4}(?:整趟|全程)|换一套(?:行程|方案)"
+    return any(re.search(pattern, part) and not re.search(r"不(?:要|用|必)|别", part)
+               for part in re.split(r"[，。；,;]", text))
 
 
 def activity_ids(value):
@@ -84,8 +98,9 @@ def current_location(session, trip, rows, now):
     return None
 
 
-def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, context, tool_calls, applied, rejected, *, now=None, location_override=None):
-    now = (now or current_time()).astimezone(ZoneInfo("Asia/Shanghai"))
+def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, context, tool_calls, applied, rejected,
+                 *, now=None, location_override=None, requirements_before=None):
+    now = local_time(now)
     try:
         if trip.current_itinerary_version_id is None:
             raise JobError(422, "no_itinerary")
@@ -102,11 +117,45 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
         if extension and (extension_activity is None or extension.activity_id not in grounded):
             raise JobError(422, "activity_not_grounded")
         document = requirements.current_document(session, trip)
-        dates = resolve_dates(request, document, now.date(), context.get("page_context"), extension_activity)
+        if not value(document, "dates"):
+            raise JobError(422, "invalid_scope")
+        prior = pending_scope(session, trip)
+        trip_day_keys = [str(day) for day in trip_dates(document)]
+        affected, global_change = (requirement_dates(requirements_before, document, trip_day_keys)
+                                   if requirements_before is not None else (set(), False))
+        remaining = {day for day in trip_day_keys if day >= str(now.date())}
+        affected = remaining if global_change else affected & remaining
+        pending = set(prior.get("dates", [])) & remaining
+        full = full_replan(text)
+        page_context = context.get("page_context")
+        dates = resolve_dates(request, document, now.date(), page_context, extension_activity)
+        references = date_references(text, value(document, "dates"), now.date())
+        if full:
+            dates = sorted(remaining)
+        elif (pending or affected) and not (references or request.walking or extension or location_override):
+            dates = sorted(pending | affected)
+        elif not (request.dates or request.day_refs or extension):
+            dates = list(references) or dates or [day for day in prior.get("dates", []) if day >= str(now.date())]
+            if not dates and len(trip_dates(document)) == 1 and not request.walking:
+                dates = [str(trip_dates(document)[0])]
         if not dates:
             ask_replan_question(session, trip, conversation_id, turn_id, text, "dates", "要重新安排哪几天？", request, applied)
             return
         scope = {"dates": dates, **({"walking": request.walking} if request.walking else {})}
+        if full:
+            scope["full_trip"] = True
+        if prior.get("input_changes") or affected - set(dates) or (affected and pending - set(dates)):
+            if len(set(dates)) != len(dates):
+                raise JobError(422, "invalid_scope")
+            walking_dates = set(dates) if request.walking else set()
+            if prior.get("walking"):
+                walking_dates.update(prior.get("walking_dates", prior["dates"]))
+            dates = sorted(set(dates) | affected | pending)
+            scope.update(dates=dates, input_changes=True)
+            if prior.get("overnight_nights"):
+                scope["overnight_nights"] = [night for night in prior["overnight_nights"] if night >= str(now.date())]
+            if request.walking or prior.get("walking"):
+                scope.update(walking="reduce", walking_dates=sorted(walking_dates & set(dates)))
         if extension:
             validate_extensions(rows, progress_by_activity(events_for_trip(session, trip.trip_id)), scope, [extension.model_dump()])
         if str(now.date()) in dates:
@@ -121,8 +170,8 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
             scope["anchor"] = location
         with session.begin_nested():
             job, created = jobs.create_job(session, trip.trip_id, owner, schemas.CreateJob(
-                kind="replan", scope=scope, stay_extensions=[extension] if extension else [], idempotency_key=str(turn_id)), today=now.date())
-        applied.append({"kind": "replan", "job_id": str(job.job_id), "created": created,
-                        "dates": job.scope["dates"], "start_date": value(document, "dates")["start_date"]})
+                kind="replan", scope=scope, stay_extensions=[extension] if extension else [], idempotency_key=str(turn_id)),
+                accepted_adjustment=bool(prior.get("input_changes") or affected), today=now.date())
+        applied.append({"kind": "replan", **adjustment_receipt(job, created, trip_day_keys[0], global_change)})
     except (JobError, ValueError) as error:
         rejected.append({"kind": "replan_request", **(error.body if isinstance(error, JobError) else {"detail": "invalid_scope"})})

@@ -176,14 +176,31 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
                 row["cost"] = item_costs.get(row["activity_id"], row["cost"])
                 if row.get("parent_activity_id") is None:
                     location = row["place"]
-    from bianliang.planning.replan import canonical_days, diff, merge_days
+    from bianliang.planning.replan import canonical_days, check_preserved, diff, merge_days
 
     canonical_days(snapshot, days, costs)
     annotate_days(session, days, snapshot, ctx.input_snapshot)
     for meal in meals:
         meal["activity_ids"] = [snapshot.get("stable_ids", {}).get(identity, identity) for identity in meal["activity_ids"]]
     days = merge_days(snapshot, days)
-    difference = diff(snapshot["replan"], days, costs) if snapshot.get("replan") else {}
+    issues = check_preserved(snapshot, days)
+    if issues:
+        checked = {**checked, "confirmable": False, "issues": [*checked["issues"], *issues]}
+    comparison = snapshot.get("replan")
+    if comparison is None and ctx.input_snapshot.base_itinerary_version_id:
+        from bianliang.itinerary.models import ItineraryVersion
+        from bianliang.planning.replan import base_days
+
+        base_version = session.get(ItineraryVersion, ctx.input_snapshot.base_itinerary_version_id)
+        comparison = {"base": base_version.content}
+        dates = {day["date"] for day in base_days(comparison) + days}
+        comparison["scope"] = {"dates": sorted(dates), "full_trip": True}
+    difference = diff(comparison, days, costs) if comparison else {}
+    timing_notices = timing_tradeoffs(snapshot["entries"], days, snapshot["document"])
+    for row in outcomes:
+        reasons = [notice["text"] for notice in timing_notices if notice["item_id"] == row["item_id"]]
+        if reasons:
+            row["unmet_preferences"] = reasons
     weather = snapshot.get("weather", [])
     if snapshot.get("replan"):
         base = snapshot["replan"]["base"]
@@ -192,8 +209,10 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         meals = [*deepcopy([meal for meal in base.get("meals", []) if meal["need_id"] not in meal_ids]), *meals]
         weather = [*deepcopy([row for row in base.get("weather", []) if row["date"] not in dates]), *weather]
     if difference:
-        difference["soft_tradeoffs"] = [{"item_id": row["item_id"], "reason": row["reason"]}
-                                         for row in outcomes if row["priority"] == "want" and row["status"] != "scheduled"]
+        titles = {entry["item_id"]: entry.get("title", entry["item_id"]) for entry in snapshot["entries"]}
+        difference["soft_tradeoffs"] = [*timing_notices, *[
+            {"item_id": row["item_id"], "reason": row["reason"], "text": f"{titles[row['item_id']]}未排入本次方案，保留在素材篮。"}
+            for row in outcomes if row["status"] == "not_selected_soft"]]
     if ctx.job.kind != "trial":
         from bianliang.jobs.models import PlanningJob
 
@@ -214,6 +233,29 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         session.add(JobEvent(job_id=ctx.job.job_id, from_status="reviewing", to_status="reviewing",
                              detail={"reason": "review_rejected", "issues": checked["issues"]}))
     session.flush()
+
+
+def timing_tradeoffs(entries, days, document):
+    from bianliang.planning.multiday import planner_timing
+
+    notices = []
+    for entry in entries:
+        timing = planner_timing(entry, document)
+        if not timing or entry["priority"] == "backup":
+            continue
+        identity = entry["item_id"]
+        rows = [row for day in days for row in day["activities"] if identity in row["satisfies_items"]]
+        labels = entry["expression"]["timing"]
+        missed = []
+        if timing.date and not any(row["date"] == str(timing.date) for row in rows):
+            missed.append(labels.get("date_label") or str(timing.date))
+        if timing.start is not None and not any(timing.start <= row["start"] < (timing.end or timing.start + 1) for row in rows):
+            missed.append(labels.get("time_label") or labels["start"])
+        if missed:
+            reason = "期望时段未能与本次条件及其他安排同时满足" if rows else "此项未排入本次方案"
+            notices.append({"item_id": identity, "reason": "timing_preference_unmet", "date": rows[0]["date"] if rows else None,
+                            "text": f"{entry.get('title', identity)}未能排在{' · '.join(missed)}，原因：{reason}。"})
+    return notices
 
 
 def save_conflict(session, ctx, snapshot, result, report_id):

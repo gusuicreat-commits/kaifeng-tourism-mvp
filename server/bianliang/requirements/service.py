@@ -225,10 +225,12 @@ def apply_changes(
     session: Session, trip: Trip, expected_revision: int, changes: list[Any], *, question: Question | None = None,
     proposal_id: UUID | None = None,
     proposal_ids: frozenset[UUID] = frozenset(),
+    defer_adjustment=False, now=None,
 ) -> schemas.PatchResult:
     if expected_revision != trip.requirement_revision:
         raise WorkspaceError(409, "revision_conflict", current_revision=trip.requirement_revision)
     document = current_document(session, trip)
+    before = document.copy()
     applied, rejected, changed = [], [], False
     ordered = sorted(_last_changes(changes), key=lambda entry: not (isinstance(entry[1], dict) and entry[1].get("field") == "dates"))
     for index, raw in ordered:
@@ -268,13 +270,14 @@ def apply_changes(
         if resolved:
             question.status, question.answered_revision = "answered", trip.requirement_revision
     session.flush()
+    adjustment = None
     if changed:
-        from bianliang.jobs.service import invalidate_stale_jobs
+        from bianliang.planning.input_adjustments import queue_adjustment
 
-        invalidate_stale_jobs(session, trip.trip_id, "inputs_changed")
+        adjustment = queue_adjustment(session, trip, requirements_before=before, now=now, defer=defer_adjustment)
     return schemas.PatchResult(
         revision=trip.requirement_revision, applied=applied, rejected=rejected, fields=document,
-        needs_recheck=needs_recheck(document), missing_key_requirements=missing_fields(document),
+        needs_recheck=needs_recheck(document), missing_key_requirements=missing_fields(document), adjustment=adjustment,
     )
 
 
@@ -328,6 +331,17 @@ def answer_question(session: Session, question_id: UUID, owner_ref: str, body: s
         return schemas.AnswerResult(**patch.model_dump())
     patch = apply_changes(session, trip, body.expected_revision, body.answers, question=question)
     result = schemas.AnswerResult(**patch.model_dump())
+    if result.adjustment and result.adjustment.get("text"):
+        from bianliang.workflow.models import Message
+
+        result.next_step = schemas.NextStep(text=result.adjustment["text"])
+        if conversation:
+            message = Message(conversation_id=conversation.conversation_id, role="assistant", channel="card",
+                              content=result.next_step.text, outcome_lines=[result.next_step.model_dump(exclude_none=True)])
+            session.add(message)
+            session.flush()
+            result.follow_up_message_id = message.message_id
+        return result
     if conversation and question.status == "answered" and trip.lifecycle in BEFORE_DEPARTURE:
         return continue_after_answer(session, trip, conversation, result)
     return result

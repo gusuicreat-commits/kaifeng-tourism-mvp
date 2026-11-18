@@ -60,13 +60,13 @@ def confirm_adjustments(session, trip, selected, owner, body):
                         "provenance": {"channel": "card", "proposal_id": str(proposal.proposal_id)}})
     if changes:
         revision = apply_changes(session, trip, trip.requirement_revision, changes,
-                                 proposal_ids=frozenset(row.proposal_id for row in rows))
+                                 proposal_ids=frozenset(row.proposal_id for row in rows), defer_adjustment=True)
         if revision.rejected:
             raise HTTPException(422, "proposal_change_invalid")
     differences = [{"item_id": item, "action": "remove" if priority == "remove" else "set",
                     "priority": priority, "expression": {"channel": "card", "quote": "接受此调整并重新计算"}}
                    for item, priority in priorities.items()]
-    interest = adopt_interest_differences(session, trip, owner, differences) if differences else None
+    interest = adopt_interest_differences(session, trip, owner, differences, defer_adjustment=True) if differences else None
     original = session.get(PlanningJob, report.job_id)
     scope = deepcopy(original.scope)
     for payload in payloads:

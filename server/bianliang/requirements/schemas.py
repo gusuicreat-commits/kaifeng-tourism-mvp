@@ -83,6 +83,7 @@ class PatchResult(BaseModel):
     needs_recheck: list[Recheck]
     fields: dict[str, FieldValue]
     missing_key_requirements: list[str]
+    adjustment: dict[str, Any] | None = None
 
 
 class NextStep(BaseModel):

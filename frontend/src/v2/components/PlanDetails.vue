@@ -59,6 +59,7 @@ function assumptionText(assumption: Json) {
           "
           >{{ fieldLabel(outcome.reason) }}</small
         >
+        <small v-for="notice in outcome.unmet_preferences || []" :key="notice">{{ notice }}</small>
       </div>
     </div>
   </section>

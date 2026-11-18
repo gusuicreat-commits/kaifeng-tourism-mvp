@@ -36,11 +36,12 @@ def commitment_entries(entries, commitments, facts):
 def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider, replan=None,
                 model_estimates=None, show_estimates=None):
     parts = []
-    for index, current in enumerate(dates):
+    for current in dates:
         daily = deepcopy(document)
-        if index and str(dates[index - 1]) in nights:
-            daily["start_point"] = {"state": "value", "value": nights[str(dates[index - 1])]["place"], "strength": None}
-        if index < len(dates) - 1 and str(current) in nights:
+        previous = str(current - timedelta(days=1))
+        if previous in nights:
+            daily["start_point"] = {"state": "value", "value": nights[previous]["place"], "strength": None}
+        if str(current) in nights:
             daily["end_point"] = {"state": "value", "value": nights[str(current)]["place"], "strength": None}
         if replan:
             from bianliang.planning.replan import daily_document
@@ -151,7 +152,8 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     if status is None:
         interests = [Interest(item_id=entry["item_id"], item_type=facts.get("catalog", {}).get(entry["item_id"], {}).get(
                               "item_type", entry["item_id"].split(":")[0]),
-                              group=entry["interest_group"], priority=entry["priority"], rank=entry.get("rank")) for entry in augmented]
+                              group=entry["interest_group"], priority=entry["priority"], rank=entry.get("rank"),
+                              timing=planner_timing(entry, document)) for entry in augmented]
         snapshot["planner_input"] = PlannerInput(
             input_snapshot_id=snapshot_id, policy_version=POLICY.policy_version,
             budget={"max_seconds": POLICY.max_seconds, "workers": POLICY.workers},
@@ -159,10 +161,27 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
             activities=snapshot["activities"], transfers=snapshot["transfers"],
             rests=snapshot["rests"], meal_needs=snapshot["meal_needs"], participating_groups=groups,
             pace=value(document, "pace", "balanced"), play_eat_focus=value(document, "play_eat_focus", "balanced"),
-            required_options=required_options,
+            required_options=required_options, scoped_dates=bool(replan and replan["scope"].get("input_changes")),
         ).model_dump(mode="json")
     snapshot["available_facts"] = facts
     return snapshot
+
+
+def planner_timing(entry, document):
+    from pydantic import ValidationError
+    from bianliang.planner.contract import InterestTiming
+    from bianliang.planning.input_adjustments import preference
+    from bianliang.planning.prepare import clock_minute
+
+    try:
+        timing = preference(entry, value(document, "dates", {}).get("start_date"))
+        timing.pop("trip_day", None)
+        if timing:
+            return InterestTiming.model_validate({key: clock_minute(val) if key in ("start", "end") else val
+                                                  for key, val in timing.items()})
+    except (AttributeError, ValueError, TypeError, ValidationError):
+        return None
+    return None
 
 
 def daily_weather(day, part, weather):

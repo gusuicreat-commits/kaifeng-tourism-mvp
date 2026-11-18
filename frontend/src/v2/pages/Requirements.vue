@@ -604,12 +604,17 @@ void loadPlaces().catch((error) => {
         >
       </div>
       <button
+        v-if="!travel.state.trip?.current_itinerary_version_id"
         class="button primary"
         :disabled="travel.state.busy || !!dirty.size"
         @click="travel.run(generate)"
       >
-        生成方案</button
-      ><RouterLink
+        生成方案
+      </button>
+      <RouterLink v-else-if="travel.state.trip.latest_adjustment" class="button primary"
+        :to="`/trip/jobs/${travel.state.trip.latest_adjustment.job_id}`">查看调整方案</RouterLink>
+      <RouterLink v-else class="button" to="/trip/itinerary">查看当前行程</RouterLink>
+      <RouterLink
         v-if="travel.state.trip?.latest_job"
         :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
         class="text-link"

@@ -63,6 +63,11 @@ class TextScriptedModel:
                 {"field": "party", "state": "value", "value": {"size": 2}, "quote": "两个人"},
                 {"field": "transport_modes", "state": "value", "value": ["transit"], "quote": "公交"},
             ]}
+        elif text == "第二天我们想十点再出发":
+            result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
+                {"field": "day_windows", "state": "value", "quote": "十点再出发",
+                 "value": {"overrides": {"2031-11-20": {"start": "10:00"}}}},
+            ]}
         elif text == "把候补改为想去":
             backup = next(row for row in context["basket"] if row["priority"] == "backup")
             result = {"intents": [{"kind": "interest_change"}], "interest_changes": [

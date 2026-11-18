@@ -15,6 +15,7 @@ from bianliang.workspace.service import get_trip
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workflow.budget import resolve_budget, quoted
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, ensure_gap_question, requests_planning
+from bianliang.workflow.interest_timing import interest_timing
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
 from bianliang.workflow.time_quotes import incomplete_day_windows, retain_quoted_day_windows
@@ -58,7 +59,7 @@ def interest_diff(session, trip, change):
     entry = next((row for row in snapshot.entries if row["item_id"] == change.item_id), None) if snapshot else None
     active = session.scalar(select(BasketItem).where(BasketItem.trip_id == trip.trip_id,
                         BasketItem.item_id == change.item_id, BasketItem.removed_at.is_(None)))
-    before = entry or ({"priority": active.priority, "rank": active.rank} if active else None)
+    before = entry or ({"priority": active.priority, "rank": active.rank, "expression": active.expression} if active else None)
     if change.action == "adopt_backup" and change.priority not in ("must", "want"):
         raise InvalidChange("priority_required")
     if change.action == "adopt_backup" and (not before or before["priority"] != "backup"):
@@ -136,7 +137,7 @@ def checked_requirement_items(session, field, value):
             raise InvalidChange("catalog_item_unavailable")
 
 
-def check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities):
+def check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities, *, now=None):
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, candidates, budget_questions = [], {}, []
@@ -161,6 +162,12 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     payload = interest_diff(session, trip, change)
                     if change.item_id not in identities:
                         raise InvalidChange("item_not_grounded")
+                    if change.action != "remove":
+                        from bianliang.workflow.replanning import local_time
+
+                        timing = interest_timing(text, change.quote, requirements.dates_value(document), local_time(now).date())
+                        if timing:
+                            payload["change"].update(timing=timing, timing_quote=text)
                     candidates[key] = (proposal_kind, payload)
                     continue
                 group_id = membership.get(key)
@@ -235,7 +242,8 @@ def save_proposals(session, trip, turn_id, candidates, grouped, groups, original
             propose(kind, payload)
 
 
-def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected, day_windows_prefill):
+def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected, day_windows_prefill,
+                                 *, text, context, now):
     planning_requested = requests_planning(result)
     key_fields = {field for field, spec in FIELD_REGISTRY.items() if spec.key}
     collect_gaps = trip.lifecycle in BEFORE_DEPARTURE
@@ -257,12 +265,27 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
         question, created = ensure_gap_question(session, trip, conversation_id, missing, day_windows_prefill=day_windows_prefill)
         if created:
             applied.append({"kind": "question", "question_id": str(question.question_id)})
-    if result.planning_request or (collect_gaps and planning_requested):
+    if planning_requested and trip.current_itinerary_version_id:
+        from bianliang.assistant.contract import ReplanRequest
+        from bianliang.workflow.replanning import apply_replan, full_replan
+
+        if full_replan(text) or not any(row["kind"] == "adjustment" for row in applied):
+            apply_replan(session, trip, owner, conversation_id, turn_id, text, ReplanRequest(quote=text),
+                         context or {}, [], applied, rejected, now=now)
+    elif result.planning_request or (collect_gaps and planning_requested):
         try:
             job, created = jobs.create_job(session, trip.trip_id, owner, job_schemas.CreateJob(kind="initial", idempotency_key=str(turn_id)))
             applied.append({"kind": "job", "job_id": str(job.job_id), "created": created})
         except JobError as error:
             rejected.append({"kind": "planning_request", **error.body})
+
+
+def record_adjustment(adjustment, applied, rejected):
+    if adjustment:
+        if adjustment.get("detail"):
+            rejected.append({"kind": "replan_request", **adjustment})
+        else:
+            applied.append({"kind": "adjustment", **adjustment})
 
 
 def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities, *, context=None, now=None):
@@ -272,15 +295,22 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     trip = get_trip(session, trip.trip_id, owner, lock=True)
     grouped, groups, originals = group_layout(outcome, rejected)
     direct, candidates, budget_questions, day_windows_prefill = check_changes(
-        session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities)
+        session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities, now=now)
     if outcome.result.replan_request:
         from bianliang.workflow.replanning import filter_time_changes
 
         direct = filter_time_changes(session, trip, outcome.result.replan_request, direct, context or {}, now, rejected)
+    before = None
     if direct:
         try:
-            patch = requirements.apply_changes(session, trip, trip.requirement_revision, direct)
+            previous = requirements.current_document(session, trip) if outcome.result.replan_request else None
+            revision = trip.requirement_revision
+            patch = requirements.apply_changes(session, trip, trip.requirement_revision, direct,
+                                               defer_adjustment=bool(outcome.result.replan_request), now=now)
+            if revision != patch.revision:
+                before = previous
             applied.extend({"kind": "requirement", "field": row["field"], "revision": patch.revision} for row in patch.applied)
+            record_adjustment(patch.adjustment, applied, rejected)
             rejected.extend({**row, "s3_reason": row["reason"]} for row in patch.rejected)
         except RequirementError as error:
             rejected.extend({**row, "s3_reason": row["reason"]}
@@ -303,12 +333,17 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
             rejected.append({"kind": "replan_request", "detail": "replan_changes_not_saved"})
         else:
             apply_replan(session, trip, owner, conversation_id, turn_id, text, result.replan_request,
-                         context or {}, outcome.tool_calls, applied, rejected, now=now)
+                         context or {}, outcome.tool_calls, applied, rejected, now=now, requirements_before=before)
+        if before is not None and not any(row["kind"] == "replan" for row in applied):
+            from bianliang.planning.input_adjustments import queue_adjustment
+
+            record_adjustment(queue_adjustment(session, trip, requirements_before=before, now=now), applied, rejected)
     if result.coverage_exception:
         from bianliang.workflow.coverage import propose_exception
 
         propose_exception(session, trip, turn_id, text, result.coverage_exception, applied, rejected)
     if not result.replan_request:
-        apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected, day_windows_prefill)
+        apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
+                                     day_windows_prefill, text=text, context=context, now=now)
     session.flush()
     return applied, rejected

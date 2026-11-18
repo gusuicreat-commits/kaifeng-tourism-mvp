@@ -3,6 +3,7 @@ from bianliang.workflow.budget import BUDGET_PARTS
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, planning_next_step
 from bianliang.workflow.time_quotes import incomplete_day_windows
 from datetime import date
+import re
 
 
 TRANSPORT = {"walk": "步行", "transit": "公交", "taxi": "打车", "drive": "自驾", "bike": "骑行"}
@@ -181,7 +182,7 @@ def stopped_text(session, outcome):
     return f"这次没能查到结论（{STOP_REASONS[outcome.stop_reason]}），已查询：{'；'.join(queries) or '暂无查询记录'}。{next_step}"
 
 
-def outcome_lines(session, latest, applied, proposals, rejected, clarifications, *, final=True, intents=()):
+def outcome_lines(session, latest, applied, proposals, rejected, clarifications, *, final=True, intents=(), text=""):
     names = {}
 
     def name(item_id):
@@ -197,10 +198,12 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.append({"kind": "saved", "text": "已保存的条件：" + field_text(row["field"], fields[row["field"]], name)})
         elif row["kind"] == "job":
             lines.append({"kind": "saved", "text": "规划任务已创建，结果生成后请查看候选。" if row["created"] else "继续查看已有规划任务。"})
-        elif row["kind"] == "replan":
+        elif row["kind"] == "replan" and not row.get("global_change"):
             start = date.fromisoformat(row["start_date"])
             labels = [f"{day.month} 月 {day.day} 日（第 {(day - start).days + 1} 天）" for day in map(date.fromisoformat, row["dates"])]
             lines.append({"kind": "replanning", "text": "已开始重新安排 " + "、".join(labels) + "，生成后请在预览页确认。"})
+        elif row["kind"] in ("adjustment", "replan"):
+            lines.append({"kind": "next_step", "text": row["text"]})
     lines.extend({"kind": "proposal", "text": proposal_text(row, name)} for row in proposals)
     for question in latest["questions"] if final else []:
         card = question["card"]
@@ -213,12 +216,12 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         if (prefill := card.get("day_windows_prefill")) and "day_windows" in question_fields and "day_windows" in latest["requirements"]["missing_key_requirements"]:
             for window in incomplete_day_windows(prefill):
                 if "start" in window:
-                    text = f"已记下 {window['start']} 出发，还差结束时间，请在下面的卡片里补上"
+                    prefill_text = f"已记下 {window['start']} 出发，还差结束时间，请在下面的卡片里补上"
                 elif "end" in window:
-                    text = f"已记下 {window['end']} 结束，还差出发时间，请在下面的卡片里补上"
+                    prefill_text = f"已记下 {window['end']} 结束，还差出发时间，请在下面的卡片里补上"
                 else:
                     continue
-                lines.append({"kind": "question", "text": text})
+                lines.append({"kind": "question", "text": prefill_text})
             question_fields = [field for field in question_fields if field != "day_windows"]
         if not question_fields:
             continue
@@ -228,6 +231,7 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             prefix, labels = "预算口径待确认：", "、".join(BUDGET_PARTS[key] for key in card["missing_parts"])
         lines.append({"kind": "question", "text": prefix + labels + ("（" + " / ".join(options) + "）" if options else "")})
     lines.extend({"kind": "question", "text": "请澄清：" + entry.text} for entry in clarifications if final)
+    explicit_agreement = bool(re.fullmatch(r"\s*(?:(?:好的?|行|嗯|可以)[，,\s]*)?(?:确认(?:这个方案)?|同意|就这样(?:吧)?|可以|好的?)[。！!\s]*", text))
     for row in rejected:
         if (row.get("kind") == "planning_request" and row.get("detail") == "planning_prerequisites_failed"
                 and (latest.get("trip") or {}).get("lifecycle") in BEFORE_DEPARTURE):
@@ -241,8 +245,7 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         reason = REASONS.get(row.get("reason", row.get("detail")), "未通过业务校验，请核对本次输入")
         text = reason if row.get("reason") == "time_not_in_quote" else f"未采用的{label}：{reason}"
         lines.append({"kind": "not_applied", "text": f"{text}。"})
-    if ((latest.get("candidate") or {}).get("confirmable") or latest.get("formal")
-            or (not applied and any(intent.kind == "feedback" for intent in intents))):
+    if final and not applied and (explicit_agreement or any(intent.kind == "feedback" for intent in intents)):
         lines.append({"kind": "confirmation_required", "text":
             "这条消息没有确认任何内容。确认方案请点「确认这个方案」；接受提议请点对应按钮。"})
     return lines

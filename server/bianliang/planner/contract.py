@@ -48,12 +48,25 @@ class Day(ContractModel):
         return self
 
 
+class InterestTiming(ContractModel):
+    date: CalendarDate | None = None
+    start: Minute | None = None
+    end: Minute | None = None
+
+    @model_validator(mode="after")
+    def valid_window(self):
+        if self.end is not None and (self.start is None or self.end <= self.start):
+            raise ValueError("invalid_interest_window")
+        return self
+
+
 class Interest(ContractModel):
     item_id: str
     item_type: Literal["place", "program", "food", "vendor"]
     group: Group
     priority: Literal["must", "want", "backup"]
     rank: Annotated[int, Field(strict=True, ge=1)] | None = None
+    timing: InterestTiming | None = None
 
 
 class Cost(ContractModel):
@@ -175,11 +188,13 @@ class PlannerInput(ContractModel):
     coverage_exceptions: list[CoverageException] = Field(default_factory=list)
     reduce_walking_dates: list[CalendarDate] = Field(default_factory=list, max_length=3)
     required_options: list[list[str]] = Field(default_factory=list)
+    scoped_dates: bool = False
 
     @model_validator(mode="after")
     def references(self):
         days = self.days or [self.day]
-        if days[0] != self.day or any(right.date != left.date + timedelta(days=1) for left, right in zip(days, days[1:])):
+        if days[0] != self.day or any(right.date <= left.date or (not self.scoped_dates and right.date != left.date + timedelta(days=1))
+                                     for left, right in zip(days, days[1:])):
             raise ValueError("days_must_be_consecutive")
         dates = {day.date for day in days}
         if any(row.interest_snapshot_id != self.interest_snapshot_id or row.group not in self.participating_groups

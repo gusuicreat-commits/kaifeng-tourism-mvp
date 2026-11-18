@@ -42,6 +42,7 @@ export interface BasketItem {
   priority: Priority
   rank: number | null
   note: string | null
+  expression?: Json
 }
 export interface Snapshot {
   snapshot_id: string
@@ -61,6 +62,7 @@ export interface Trip {
   current_interest_snapshot: { snapshot_id: string; created_at: string } | null
   basket: Record<Group, Record<Priority, BasketItem[]>>
   latest_job: { job_id: string; status: string; is_current_input: boolean } | null
+  latest_adjustment?: NonNullable<Trip['latest_job']> | null
 }
 export type FieldState = 'unset' | 'unlimited' | 'value'
 export interface FieldValue {
@@ -74,6 +76,7 @@ export interface Requirements {
   missing_key_requirements: string[]
   needs_recheck: { field: string; reason: string }[]
   open_questions?: Question[]
+  adjustment?: { text?: string; job_id?: string } | null
 }
 export interface PageContext {
   route: string
@@ -335,6 +338,20 @@ export interface Candidate extends Json {
   assumptions: Json[]
   interest_outcomes: Json[]
   costs: Json
+  diff?: Partial<PlanDiff>
+}
+export interface DiffSlot { date: string; start: number; end: number }
+export interface PlanDiff {
+  dates: string[]
+  unchanged_dates: string[]
+  full_trip: boolean
+  activities: Record<string, { title: string; before?: DiffSlot; after?: DiffSlot }>
+  added: string[]
+  removed: string[]
+  moved_day: { activity_id: string; from: string; to: string }[]
+  time_changed: { activity_id: string; from: Omit<DiffSlot, 'date'>; to: Omit<DiffSlot, 'date'> }[]
+  cost_change: { before_known: number; after_known: number; unknown_delta: number; unknown_changed?: boolean }
+  soft_tradeoffs: { item_id: string; text?: string }[]
 }
 export interface Itinerary extends Json {
   itinerary_version_id: string

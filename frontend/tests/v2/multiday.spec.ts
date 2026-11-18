@@ -34,6 +34,32 @@ async function generate(page: Page) {
   await expect(page.getByRole('heading', { name: '方案预览' })).toBeVisible()
 }
 
+test('R1 adjusts only the second day through chat and confirms the new version', async ({ page }) => {
+  const travel = await seedPage(page, '2031-11-19', '2031-11-20')
+  await travel.saveOvernight('2031-11-19', lodging)
+  await page.goto('/trip/requirements')
+  await generate(page)
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(page.getByRole('heading', { name: '版本 1' })).toBeVisible()
+  await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
+  await page.getByLabel('给小汴梁的消息').fill('第二天我们想十点再出发')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
+  await expect(page.getByText('已按新条件重新安排 11-20，结果生成后请查看并确认。')).toBeVisible()
+  await page.goto('/trip/itinerary')
+  await page.getByRole('link', { name: '查看调整方案' }).click()
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('link', { name: '预览方案 →' }).click()
+  const comparison = page.getByRole('region', { name: '与当前行程相比' })
+  await expect(comparison).toContainText('11-19 未改动')
+  await expect(comparison).toContainText('开始时间')
+  await noOverflow(page)
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(page.getByRole('heading', { name: '版本 2' })).toBeVisible()
+  await noOverflow(page)
+})
+
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   await mockEndpoints(page, [inn, home])

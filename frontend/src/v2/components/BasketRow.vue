@@ -1,8 +1,18 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { travel } from '../store'
 import type { BasketItem, Group, Priority } from '../types'
 const props = defineProps<{ item: BasketItem; group: Group }>()
+const timingLabel = computed(() => {
+  const timing = props.item.expression?.timing
+  return [timing?.time_label, timing?.date_label || timing?.date].filter(Boolean).join(' · ')
+})
+function clearTiming() {
+  const expression = { ...props.item.expression }
+  delete expression.timing
+  delete expression.timing_quote
+  return travel.basketWrite(props.item.item_id, { expression })
+}
 const priority = ref<Priority>(props.item.priority),
   rank = ref<string | number>(props.item.rank ?? ''),
   note = ref(props.item.note || '')
@@ -30,6 +40,12 @@ function remove() {
     <RouterLink :to="`/item/${item.item_id}`"
       ><h3>{{ item.title }}</h3></RouterLink
     >
+    <div v-if="timingLabel" class="v2-inline">
+      <span class="pill" :title="item.expression?.timing_quote">{{ timingLabel }}</span>
+      <button type="button" class="text-link" :disabled="travel.state.busy" @click="travel.run(clearTiming)">
+        清除时段与日期偏好
+      </button>
+    </div>
     <div class="v2-form-grid">
       <label
         >档位<select v-model="priority" :aria-label="`${item.title}档位`">

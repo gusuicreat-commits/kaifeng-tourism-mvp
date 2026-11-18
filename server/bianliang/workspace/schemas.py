@@ -13,11 +13,24 @@ Revision = Annotated[int, Field(ge=0, strict=True)]
 Rank = Annotated[int, Field(ge=1, strict=True)]
 
 
+class TimingExpression(TypedDict, total=False):
+    __pydantic_config__ = ConfigDict(extra="forbid")
+
+    date: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+    trip_day: Annotated[int, Field(ge=1, le=3, strict=True)]
+    start: Annotated[str, Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
+    end: Annotated[str, Field(pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")]
+    date_label: str
+    time_label: str
+
+
 class Expression(TypedDict, total=False):
     __pydantic_config__ = ConfigDict(extra="forbid")
 
     channel: Literal["card", "text", "voice"]
     quote: str
+    timing: TimingExpression
+    timing_quote: str
 
 
 class RequestBody(BaseModel):
@@ -119,6 +132,7 @@ class TripView(BaseModel):
     open_fact_gaps: int
     current_itinerary_version_id: UUID | None
     latest_job: LatestJobView | None = None
+    latest_adjustment: LatestJobView | None = Field(default=None, exclude_if=lambda value: value is None)
     facts_resume: FactsResume = Field(default_factory=FactsResume)
 
 
