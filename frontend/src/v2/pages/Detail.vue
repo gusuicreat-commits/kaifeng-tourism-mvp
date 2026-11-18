@@ -19,6 +19,8 @@ const date = ref(
     route.query.date || travel.state.requirements?.fields.dates?.value?.start_date || localDate(),
   ),
 )
+const openingDate = computed(() => detail.value?.opening?.date || date.value)
+const refreshingPrograms = computed(() => busy.value && detail.value?.item_type === 'place')
 const priority = ref<Priority>('want')
 const sectionLimit = 6
 const showAllFood = ref(false)
@@ -45,16 +47,19 @@ function add(itemId: string) {
 let generation = 0
 async function load() {
   const id = ++generation
+  const itemId = String(route.params.item_id)
+  const keepPlace = detail.value?.item_type === 'place' && detail.value?.item_id === itemId
   busy.value = true
   error.value = ''
-  detail.value = null
+  if (!keepPlace) detail.value = null
   try {
     const data = await travel.request(
-      `/catalog/${encodeURIComponent(String(route.params.item_id))}?date=${date.value}&include_program_sessions=true`,
+      `/catalog/${encodeURIComponent(itemId)}?date=${date.value}&include_program_sessions=true`,
     )
     if (id !== generation) return
     detail.value = data
-    if (route.hash === '#v2-program-heading') {
+    busy.value = false
+    if (!keepPlace && route.hash === '#v2-program-heading') {
       await nextTick()
       if (id === generation) document.getElementById('v2-program-heading')?.scrollIntoView({ block: 'start' })
     }
@@ -95,10 +100,10 @@ void initialize().catch((e) => {
 <template>
   <div class="page v2-page v2-detail">
     <RouterLink class="text-link" to="/catalog">← 返回目录</RouterLink>
-    <p v-if="error" class="v2-error" role="alert">
-      {{ error }} <button @click="load">重试</button>
+    <p v-if="error && !detail" class="v2-error" role="alert">
+      {{ error }} <button @click="load()">重试</button>
     </p>
-    <p v-if="busy" role="status">正在翻阅资料…</p>
+    <p v-if="busy && !detail" role="status">正在翻阅资料…</p>
     <template v-if="detail">
       <div class="v2-detail-hero">
         <div class="v2-detail-art">
@@ -186,12 +191,12 @@ void initialize().catch((e) => {
         >{{ showAllFood ? '收起' : `展开全部 ${foodEntries.length} 项` }}</button>
       </section>
       <section v-if="detail.item_type !== 'food'" class="v2-panel">
-        <h2>{{ date }} 开放时间</h2>
+        <h2>{{ openingDate }} 开放时间</h2>
         <p v-if="!detail.opening?.items?.length">该日期开放时间待补</p>
         <p v-for="rule in detail.opening?.items || []" :key="rule.rule_id">
           <template v-if="rule.closed">闭馆 / 停业</template>
           <template v-else-if="rule.opens_at && rule.closes_at">
-            {{ timeOf(rule.opens_at) }} — {{ timeOf(rule.closes_at) }}{{ rule.closes_at.slice(0, 10) > date ? '（次日）' : '' }}
+            {{ timeOf(rule.opens_at) }} — {{ timeOf(rule.closes_at) }}{{ rule.closes_at.slice(0, 10) > openingDate ? '（次日）' : '' }}
           </template>
           <template v-else>开放时段待核实</template>
           · {{ rule.basis === 'regular' ? rule.planning_note : rule.status.validation_status === 'verified' ? '已核验' : '未核验' }}
@@ -230,7 +235,13 @@ void initialize().catch((e) => {
           ><small v-if="!session.ends_at">结束时间待补</small>
         </div>
       </section>
-      <ParkPrograms v-if="detail.programs?.length" :programs="detail.programs" :date="date"
+      <section v-if="detail.item_type === 'place' && (refreshingPrograms || error)"
+        class="v2-detail-section" aria-labelledby="v2-program-heading">
+        <h2 id="v2-program-heading">园内节目</h2>
+        <p v-if="refreshingPrograms" class="v2-muted" role="status">正在查询 {{ date }} 的节目场次…</p>
+        <p v-else class="v2-error" role="alert">{{ error }} <button @click="load()">重试</button></p>
+      </section>
+      <ParkPrograms v-else-if="detail.programs?.length" :programs="detail.programs" :date="date"
         :busy="travel.state.busy" @add="add" />
       <section v-else-if="detail.item_type === 'place'" class="v2-detail-section" aria-labelledby="v2-program-heading">
         <h2 id="v2-program-heading">园内节目</h2>
