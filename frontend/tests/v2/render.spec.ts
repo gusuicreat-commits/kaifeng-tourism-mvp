@@ -521,7 +521,7 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
   }
 })
 
-test('home rails request three filtered first pages, while catalog and search use a single grid request', async () => {
+test('home rails request two filtered first pages, while catalog and search use a single grid request', async () => {
   const originalFetch = globalThis.fetch
   const requests: Record<string, string>[] = []
   globalThis.fetch = async (url) => {
@@ -533,7 +533,7 @@ test('home rails request three filtered first pages, while catalog and search us
   try {
     const home = await render('Catalog', '/')
     expect(requests.splice(0)).toEqual(
-      ['place', 'program', 'food'].map((type) => ({ type, q: '', offset: '0', limit: '48',
+      ['place', 'food'].map((type) => ({ type, q: '', offset: '0', limit: '48',
         ...(type === 'food' ? { has_vendor: 'true' } : {}),
       })),
     )
@@ -543,7 +543,8 @@ test('home rails request three filtered first pages, while catalog and search us
       ['/?type=place', 'place', '', {}],
       [`/?q=${encodeURIComponent('炒凉粉')}`, '', '炒凉粉', {}],
       [`/?q=${encodeURIComponent('第一楼')}`, '', '第一楼', {}],
-      ['/catalog', '', '', { has_vendor: 'true', include_vendors: 'false' }],
+      [`/?q=${encodeURIComponent('中华巨马')}`, '', '中华巨马', {}],
+      ['/catalog', '', '', { has_vendor: 'true', include_vendors: 'false', include_programs: 'false' }],
     ] as const) {
       const grid = await render('Catalog', path)
       expect(requests.splice(0)).toEqual([{ type, q, offset: '0', limit: '12', ...filters }])
@@ -553,6 +554,23 @@ test('home rails request three filtered first pages, while catalog and search us
   } finally {
     globalThis.fetch = originalFetch
   }
+})
+
+test('park programs render a dated row, collapse extra times and hide rows without sessions', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/ParkPrograms.vue')).default
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/item/:id', component }] })
+  const date = '2026-10-27'
+  await router.push('/item/place:garden')
+  const program = { name: '测试演出', item_id: 'program:dated', stage_name: '测试舞台' }
+  const sessions = [
+    { session_id: 'first', starts_at: `${date}T09:00:00+08:00`, ends_at: `${date}T09:10:00+08:00`, business_date: date },
+    { session_id: 'second', starts_at: `${date}T10:00:00+08:00`, estimated_minutes: 15, business_date: date },
+  ]
+  const programs = [{ ...program, sessions }, { name: '测试无场次', item_id: 'program:undated', sessions: [] }]
+  const html = await renderToString(createSSRApp(component, { programs, date, busy: false }).use(router))
+  for (const text of ['09:00 起 2 场', '09:00 — 09:10 · 10 分钟', '10:00 · 约 15 分钟（估计）', '测试舞台',
+    '加入素材篮：测试演出', '该日暂无场次（1 项）']) expect(html).toContain(text)
+  expect(html).not.toContain('测试无场次')
 })
 
 test('catalog cards show a food vendor count only when a shop sells the dish', async () => {

@@ -16,8 +16,24 @@ export interface CatalogItem {
   summary: string | null
   cover: Media | null
   vendor_count?: number | null
+  program_count?: number | null
   status: Json
   place: { place_id: string; name: string } | null
+}
+export interface ParkSession {
+  session_id: string
+  business_date: string
+  starts_at: string
+  ends_at: string | null
+  stage_name: string | null
+  estimated_minutes: number | null
+}
+export interface ParkProgram {
+  item_id: string
+  program_id: string
+  name: string
+  stage_name: string | null
+  sessions: ParkSession[]
 }
 export interface BasketItem {
   item_id: string

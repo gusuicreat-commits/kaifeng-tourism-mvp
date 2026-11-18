@@ -90,6 +90,7 @@ class CatalogSummary(CatalogFields, FactRef):
     place: PlaceRef | None
     data_level: DataLevel
     vendor_count: int | None = None
+    program_count: int | None = None
 
 
 class CatalogPage(BaseModel):
@@ -141,12 +142,28 @@ class FacilityView(FactView):
     description: str | None
 
 
+class CatalogLink(BaseModel):
+    item_id: str
+    title: str
+
+
+class ParkSession(BaseModel):
+    session_id: str
+    business_date: Date
+    starts_at: datetime
+    ends_at: datetime | None
+    stage_name: str | None
+    estimated_minutes: int | None
+
+
 class ProgramBrief(FactRef):
     program_id: str
     place_id: str | None
     name: str
     stage_name: str | None
     schedule_text: str | None
+    item_id: str | None = None
+    sessions: list[ParkSession] | None = None
 
 
 class SessionView(FactView):
@@ -211,6 +228,7 @@ class ProgramDetail(FactView, CatalogFields):
     stage_name: str | None
     schedule_text: str | None
     place: PlaceRef | None
+    park: CatalogLink | None = None
     sessions: SessionsView
 
 
