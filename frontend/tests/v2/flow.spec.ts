@@ -52,7 +52,7 @@ async function interests(page: Page, info?: TestInfo, missingEnd = false) {
   await expect(page.getByRole('heading', { name: '2026-10-27 开放时间' })).toBeVisible()
   await page.getByLabel('兴趣等级').selectOption('must')
   await page.getByRole('button', { name: '加入素材篮', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('素材篮已更新')
+  await expect(page.locator('.v2-basket-feedback')).toHaveText('已加入素材篮 · 必去')
   if (info) await screenshot(page, info, 'detail')
   const parkPath = new URL(page.url()).pathname
   const park = await api(
@@ -86,7 +86,7 @@ async function interests(page: Page, info?: TestInfo, missingEnd = false) {
   await expect(page.getByTestId('dated-session').first()).toBeVisible()
   if (missingEnd) await page.getByLabel('兴趣等级').selectOption('must')
   await page.getByRole('button', { name: '加入素材篮', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('素材篮已更新')
+  await expect(page.locator('.v2-basket-feedback')).toHaveText(`已加入素材篮 · ${missingEnd ? '必去' : '想去'}`)
   await page.getByRole('link', { name: /^旅行素材篮（2 项）$/ }).click()
   await page.getByRole('button', { name: '确定此行兴趣点' }).click()
   await expect(page.getByText('快照时间：', { exact: false })).toBeVisible()

@@ -567,7 +567,7 @@ test('park programs render a dated row, collapse extra times and hide rows witho
     { session_id: 'second', starts_at: `${date}T10:00:00+08:00`, estimated_minutes: 15, business_date: date },
   ]
   const programs = [{ ...program, sessions }, { name: '测试无场次', item_id: 'program:undated', sessions: [] }]
-  const html = await renderToString(createSSRApp(component, { programs, date, busy: false }).use(router))
+  const html = await renderToString(createSSRApp(component, { programs, date, priority: 'want' }).use(router))
   for (const text of ['09:00 起 2 场', '09:00 — 09:10 · 10 分钟', '10:00 · 约 15 分钟（估计）', '测试舞台',
     '加入素材篮：测试演出', '该日暂无场次（1 项）']) expect(html).toContain(text)
   expect(html).not.toContain('测试无场次')

@@ -1,21 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import AddBasketButton from './AddBasketButton.vue'
 import { travel } from '../store'
-import type { FreeTimeItem, FreeTimePeriod } from '../types'
+import type { FreeTimePeriod } from '../types'
 import { minuteToClock } from '../utils'
 
 defineProps<{ periods: FreeTimePeriod[]; canAdd?: boolean }>()
-const basket = computed(() => new Set(Object.values(travel.state.trip?.basket || {})
-  .flatMap((group) => Object.values(group).flat().map((item) => item.item_id))))
-
-function add(item: FreeTimeItem) {
-  if (basket.value.has(item.item_id)) return
-  void travel.run(() => travel.basketWrite(item.item_id, {
-    priority: 'want', rank: null, expression: { channel: 'card', quote: '来自空闲建议' },
-  }))
-}
-
 function duration(minutes: number) {
   const hours = Math.floor(minutes / 60)
   const remainder = minutes % 60
@@ -35,9 +25,8 @@ function duration(minutes: number) {
         <p>开放 {{ minuteToClock(item.opening.start) }}–{{ minuteToClock(item.opening.end) }}<template v-if="item.opening.last_entry !== null">，最晚入场 {{ minuteToClock(item.opening.last_entry) }}</template>。{{ item.opening.note }}</p>
         <p>建议停留 {{ duration(item.visit_duration.minutes) }}。{{ item.visit_duration.explanation }}{{ item.supply_note }}</p>
         <p>{{ item.reason }}</p>
-        <button v-if="canAdd" type="button" class="button" :disabled="travel.state.busy || basket.has(item.item_id)" @click="add(item)">
-          {{ basket.has(item.item_id) ? '已在素材篮' : item.item_type === 'place' ? '加入想去' : '加入想吃' }}
-        </button>
+        <AddBasketButton v-if="canAdd" :item-id="item.item_id" from-suggestion
+          :label="item.item_type === 'place' ? '加入想去' : '加入想吃'" />
       </li>
     </ul>
   </section>

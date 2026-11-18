@@ -146,7 +146,7 @@ test('adding optional advice keeps the frozen candidate confirmable', async ({ p
   await expect(confirm).toBeEnabled()
   const advice = page.getByTestId('free-time-suggestions').filter({ hasText: '书店街夜市' })
   await advice.getByRole('button', { name: '加入想去' }).click()
-  await expect(advice.getByRole('button', { name: '已在素材篮' })).toBeDisabled()
+  await expect(advice.getByRole('button', { name: '✓ 已加入', exact: true })).toBeEnabled()
   await page.reload()
   await expect(page.getByText('确认这个方案不会包含新加的项。', { exact: false })).toBeVisible()
   await expect(page.getByRole('link', { name: '去确认兴趣' })).toBeVisible()
