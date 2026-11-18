@@ -21,7 +21,8 @@ DATABASE_BASE = "postgresql+psycopg://bianliang@127.0.0.1:5433/"
 
 @pytest.fixture(autouse=True)
 def offline_provider_defaults(monkeypatch):
-    for name in ("AMAP_WEB_SERVICE_KEY", "QWEATHER_API_KEY", "FLYAI_API_KEY", "FLYAI_CLI_PATH"):
+    for name in ("AMAP_WEB_SERVICE_KEY", "QWEATHER_API_KEY", "FLYAI_API_KEY", "FLYAI_CLI_PATH",
+                 "TOURISM_LLM_BASE_URL", "TOURISM_LLM_API_KEY", "TOURISM_LLM_MODEL"):
         monkeypatch.setenv(name, "")
     monkeypatch.setenv("QWEATHER_ENABLED", "false")
     monkeypatch.setenv("FLYAI_ENABLED", "false")

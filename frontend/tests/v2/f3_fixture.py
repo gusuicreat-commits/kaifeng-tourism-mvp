@@ -4,6 +4,7 @@ import os
 
 from sqlalchemy.engine import make_url
 
+from bianliang.assistant.client import ScriptedModelClient
 from bianliang.content import models as content
 from bianliang.db import SessionLocal
 from bianliang.jobs.handlers import HandlerRegistry
@@ -35,6 +36,13 @@ def seed():
             session.get(content.CatalogItem, f"place:{identity}").title = name
             if day:
                 catalog.opening(identity, day=day)
+        session.get(content.Place, "f3_fu").suggested_stay_range = {"min_minutes": 120, "max_minutes": 180}
+        for identity, name, day in (("f3_diyilou", "第一楼", FIRST),
+                                    ("f3_huangjia", "黄家老店", FIRST + timedelta(days=1))):
+            catalog.place(identity, kind="restaurant", catalog=False).name = name
+            catalog.vendor(identity, identity)
+            session.get(content.CatalogItem, f"vendor:{identity}").title = name
+            catalog.opening(identity, day=day)
         catalog.add(content.PriceRule, price_rule_id="f3-garden-price", object_type="place",
                     object_id="f3_garden", amount_minor=10000, unit="person")
 
@@ -89,7 +97,9 @@ def providers(session: DatabaseSession):
 
 def handlers():
     default = make_handler()
-    synthetic = make_handler(provider=Transfers(), weather=Weather())
+    synthetic = make_handler(provider=Transfers(), weather=Weather(), model_client=ScriptedModelClient([{
+        "f3_garden": {"minutes": 175, "explanation": "按园内活动规模估计。"},
+    }]))
 
     def plan(ctx):
         with ctx.sessions() as session:

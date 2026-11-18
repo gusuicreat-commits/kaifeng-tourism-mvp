@@ -1,0 +1,312 @@
+{
+  "records": [
+    {
+      "object_id": "jiaoyulu",
+      "operation": "update",
+      "base_revision": 3,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 120,
+          "max_minutes": 120,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 120,
+              "max_minutes": 120,
+              "source_level": "directory",
+              "source_url": "https://www.maigoo.com/citiao/117202.html",
+              "evidence_quote": "建议游玩时间： 2小时",
+              "raw_path": "raw/8cea0b5c8bfcd430d5b4.html",
+              "sha256": "7af69e5298b06be4f6fad69c9dca244d941321bc51bb65c997e85a3b7e63f9f9",
+              "section_heading": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "liushaoqi",
+      "operation": "update",
+      "base_revision": 3,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 60,
+          "max_minutes": 180,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 60,
+              "max_minutes": 180,
+              "source_level": "travel_platform",
+              "source_url": "https://www.trip.com/travel-guide/attraction/kaifeng/liushaoqizai-kaifeng-chenlieguan-88910?locale=zh-TW",
+              "evidence_quote": "Recommended sightseeing time: 1–3 hours",
+              "raw_path": "raw/47165254657f7b8b5242.html",
+              "sha256": "2204d9e3bde29bf06391674deca9edb51038a1197ced866ae5503ea0d49df82d",
+              "section_heading": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "pl_wb_000003",
+      "operation": "update",
+      "base_revision": 5,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 120,
+          "max_minutes": 180,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 120,
+              "max_minutes": 180,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游玩时间：2-3小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "3.开封府"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "pl_wb_000004",
+      "operation": "update",
+      "base_revision": 5,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 60,
+          "max_minutes": 120,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 60,
+              "max_minutes": 120,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游玩时间：1-2小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "5.龙亭公园"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "pl_wb_000005",
+      "operation": "update",
+      "base_revision": 5,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 60,
+          "max_minutes": 120,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 60,
+              "max_minutes": 120,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游玩时间：1-2个小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "1.大相国寺"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "pl_wb_000006",
+      "operation": "update",
+      "base_revision": 5,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 120,
+          "max_minutes": 120,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 120,
+              "max_minutes": 120,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游玩时间：2小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "3.铁塔公园"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "pl_wb_000007",
+      "operation": "update",
+      "base_revision": 5,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 120,
+          "max_minutes": 180,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 120,
+              "max_minutes": 180,
+              "source_level": "official_website",
+              "source_url": "https://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html",
+              "evidence_quote": "建议游玩时间：2-3个小时",
+              "raw_path": "raw/60dece1027c54f1427ef.html",
+              "sha256": "b6e10c304d40785a53ead190bfdb2c47cf676ebafa04d9218de40d99d0013cb2",
+              "section_heading": ""
+            },
+            {
+              "min_minutes": 60,
+              "max_minutes": 120,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游览时间：1-2小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "7.翰园碑林"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "pl_wb_000009",
+      "operation": "update",
+      "base_revision": 5,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 60,
+          "max_minutes": 180,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 60,
+              "max_minutes": 180,
+              "source_level": "travel_platform",
+              "source_url": "https://sight.qunar.com/10501",
+              "evidence_quote": "建议用时 1-3小时",
+              "raw_path": "raw/dd8b4ee8bf4aa9d3f43d.html",
+              "sha256": "800fd23d0a86ec789d1b2b28b57c6feb993f27e29daaece0ff7945e5faf354f2",
+              "section_heading": ""
+            },
+            {
+              "min_minutes": 60,
+              "max_minutes": 60,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游玩时间：1小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "6.天波杨府"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "pl_wb_000011",
+      "operation": "update",
+      "base_revision": 5,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 30,
+          "max_minutes": 30,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 30,
+              "max_minutes": 30,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游玩时间：半小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "6.山陕甘会馆"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "pl_wb_000012",
+      "operation": "update",
+      "base_revision": 5,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 30,
+          "max_minutes": 30,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 30,
+              "max_minutes": 30,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游玩时间：半小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "2.延庆观"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "qifeng",
+      "operation": "update",
+      "base_revision": 3,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 180,
+          "max_minutes": 300,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 180,
+              "max_minutes": 300,
+              "source_level": "travel_platform",
+              "source_url": "https://www.dahepiao.com/lvyounews1/20240102440136.html",
+              "evidence_quote": "3~5个小时为宜(不住宿)",
+              "raw_path": "raw/22099501279e5577c639.html",
+              "sha256": "f27f555dab40ebc0ec24a0ef347ff278375733490782cda3d521180f0ff409af",
+              "section_heading": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "object_id": "yuwangtai",
+      "operation": "update",
+      "base_revision": 3,
+      "payload": {
+        "suggested_stay_range": {
+          "min_minutes": 60,
+          "max_minutes": 120,
+          "status": "reference_range",
+          "sources": [
+            {
+              "min_minutes": 60,
+              "max_minutes": 120,
+              "source_level": "traveler_experience",
+              "source_url": "https://bbs.youxiake.com/y/1077392.html",
+              "evidence_quote": "游玩时间：1-2小时",
+              "raw_path": "raw/a2ca262c22ecb367fc54.html",
+              "sha256": "969b5bad3caddccaf47a969c27fe323559c197663c293f80c92dec85cf9d4a5d",
+              "section_heading": "2.禹王台公园"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -33,7 +33,7 @@ def commitment_entries(entries, commitments, facts):
     return augmented
 
 
-def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider, replan=None):
+def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider, replan=None, model_estimates=None):
     parts = []
     for index, current in enumerate(dates):
         daily = deepcopy(document)
@@ -45,7 +45,7 @@ def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, pr
             from bianliang.planning.replan import daily_document
 
             daily = daily_document(daily, replan, current)
-        part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider).build()
+        part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider, model_estimates).build()
         parts.append(part)
     return parts
 
@@ -97,7 +97,8 @@ def fixed_commitments(snapshot, snapshot_id):
     return required_options
 
 
-def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *, lodging, expense_context, weather, replan=None):
+def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *, lodging, expense_context, weather,
+                 replan=None, model_estimates=None):
     dates = trip_dates(document)
     nights = {row["night_date"]: row for row in lodging.get("overnights", [])}
     missing = [str(day) for day in dates[:-1] if str(day) not in nights]
@@ -110,7 +111,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
         lodging = {**lodging, "commitments": [row for row in lodging.get("commitments", [])
                                             if row["date"] in replan["scope"]["dates"] and row["item_id"] not in covered_items(replan)]}
     augmented = commitment_entries(entries, lodging.get("commitments", []), facts)
-    parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider, replan)
+    parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider, replan, model_estimates)
     snapshot = merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
     if replan:
         from bianliang.planning.replan import protect_and_rename

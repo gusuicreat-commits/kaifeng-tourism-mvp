@@ -69,7 +69,7 @@ def test_worker_publishes_frozen_inputs_candidate_and_coverage_without_changing_
 
 @pytest.mark.parametrize("provider,doc,expected", [
     (UnavailableTransferProvider(), document(), "need_facts"),
-    (UnavailableTransferProvider(), document(visit_durations={}), "need_user_info"),
+    (UnavailableTransferProvider(), document(visit_durations={}), "need_facts"),
 ])
 def test_preparation_gaps_are_recorded_once_and_do_not_create_drafts(planning_sessions, provider, doc, expected):
     with planning_sessions.begin() as session:

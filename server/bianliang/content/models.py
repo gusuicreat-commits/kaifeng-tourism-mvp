@@ -101,6 +101,7 @@ class Place(FactColumns, Base):
     business_hours_text: Mapped[str | None] = mapped_column(Text)
     price_band_text: Mapped[str | None] = mapped_column(Text)
     suggested_stay_min: Mapped[int | None] = mapped_column(Integer)
+    suggested_stay_range: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     superseded_by: Mapped[str | None] = mapped_column(ForeignKey("places.place_id"), index=True)
 
 

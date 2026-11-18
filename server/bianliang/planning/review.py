@@ -62,7 +62,7 @@ class Review:
                 self.issue("last_entry", row)
         if activity.item_id and activity.kind in ("park_visit", "visit", "food"):
             duration = value(self.document, "visit_durations", {}).get(activity.item_id)
-            if not duration or row.end - row.start < duration["minutes"]:
+            if duration and row.end - row.start < duration["minutes"]:
                 self.issue("user_duration", row, activity.item_id)
 
     def ancestor_park(self, place_id):
@@ -237,7 +237,10 @@ class Review:
                 activity = self.activities.get(row.activity_id)
                 if activity is None or (activity.date or self.problem.day.date) != meal.date:
                     continue
-                vendor = self.fact("vendor", self.details[row.activity_id].get("vendor_id"))
+                detail = self.details[row.activity_id]
+                if (detail.get("visit_duration") or {}).get("basis") == "meal_default" and detail.get("estimated_meal") != meal.meal:
+                    continue
+                vendor = self.fact("vendor", detail.get("vendor_id"))
                 if vendor is None or not serves_meal(vendor["meal_periods"], meal.meal):
                     continue
                 if activity.kind == "food" and not any(sub["date"] == meal.date.isoformat() and sub["meal"] == meal.meal

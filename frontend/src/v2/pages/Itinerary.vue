@@ -86,6 +86,7 @@ void load().catch((error) => {
         :days="days"
         :weather="itinerary.weather"
         :affected="itinerary.affected"
+        :adjust-durations="!!current && itinerary.lifecycle !== 'finished'"
         ><template #default="{ activity }"
           ><ProgressActions
             :activity="activity"

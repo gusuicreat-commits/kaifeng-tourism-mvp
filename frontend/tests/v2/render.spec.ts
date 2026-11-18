@@ -248,8 +248,10 @@ test('job rendering keeps all five business results distinct', async () => {
       cancel_requested: false,
       result_ref: {
         candidate_id: 'render-candidate',
-        needs: [{ field: 'visit_durations' }],
+        needs: [{ field: 'visit_durations' }, { field: 'overnights', requirement: 'blocking' }],
         gaps: [{ field: 'opening_rules', date: '2026-11-20' }],
+        visit_duration_estimates: [{ item_id: 'place:park', title: '测试景区', minutes: 150,
+          min: 120, max: 180, basis: 'data', explanation: '参考范围' }],
       },
       events: [],
       input: {},
@@ -257,7 +259,10 @@ test('job rendering keeps all five business results distinct', async () => {
     travel.state.job = payload
     const html = await render('Job', '/trip/jobs/render')
     expect(html).toContain(title)
-    if (result === 'need_user_info') expect(html).toContain('/trip/requirements#visit_durations')
+    if (result === 'need_user_info') expect(html).toContain('/trip/requirements#overnights')
+    expect(html).toContain('可调整的估计')
+    expect(html).toContain('景区建议 2–3 小时')
+    expect(html).not.toContain('去补停留时长')
     if (result === 'need_facts') expect(html).toContain('2026-11-20')
   }
 })
