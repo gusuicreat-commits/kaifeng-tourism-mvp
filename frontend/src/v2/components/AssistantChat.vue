@@ -88,7 +88,7 @@ onMounted(async () => {
       <span class="xiaobianliang-seal" aria-hidden="true">汴</span>
       <div>
         <h2>小汴梁</h2>
-        <small>陪你把这一程安排妥当</small>
+        <small>开封智能旅游助手</small>
       </div>
       <button
         class="v2-chat-close"

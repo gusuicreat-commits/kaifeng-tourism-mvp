@@ -76,7 +76,7 @@ void poll()
 <template>
   <div class="page v2-page v2-narrow">
     <small>你的旅行，正在成形</small>
-    <h1>方案任务</h1>
+    <div class="v2-heading"><div><small>此行安排</small><h1>方案任务</h1></div></div>
     <p v-if="pollingError" class="v2-error" role="alert">{{ pollingError }}，正在重新连接</p>
     <template v-if="job">
       <section class="v2-panel">

@@ -12,7 +12,7 @@ defineProps<{
 const emit = defineEmits<{ edit: []; state: [value: string]; strength: [value: string] }>()
 </script>
 <template>
-  <section :id="name" class="v2-panel v2-field-card" tabindex="-1" @change="emit('edit')">
+  <section :id="name" class="v2-field-card v2-field-row" tabindex="-1" @change="emit('edit')">
     <div class="v2-field-heading">
       <h2>{{ fieldLabel(name) }}<small v-if="required"> · 必填</small></h2>
       <select
@@ -25,8 +25,8 @@ const emit = defineEmits<{ edit: []; state: [value: string]; strength: [value: s
         <option value="value">明确填写</option>
       </select>
     </div>
-    <template v-if="field.state !== 'unlimited'"
-      ><slot /><label v-if="strength"
+    <div v-if="field.state !== 'unlimited'" v-show="field.state === 'value'" class="v2-field-inputs">
+      <slot /><label v-if="strength"
         >约束强度<select
           :value="field.strength || 'soft'"
           :aria-label="`${fieldLabel(name)}强度`"
@@ -35,8 +35,8 @@ const emit = defineEmits<{ edit: []; state: [value: string]; strength: [value: s
           <option value="soft">参考 / 软偏好</option>
           <option value="hard">硬条件 / 硬上限</option>
         </select></label
-      ></template
-    >
+      >
+    </div>
     <p v-for="error in errors || []" :key="error" class="v2-error" role="alert">{{ error }}</p>
   </section>
 </template>

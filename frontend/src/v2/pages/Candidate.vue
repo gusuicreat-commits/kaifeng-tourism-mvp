@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { SlidersHorizontal } from 'lucide-vue-next'
 import PlanDays from '../components/PlanDays.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import CoverageException from '../components/CoverageException.vue'
@@ -55,7 +56,9 @@ void load().catch((error) => {
         <small>确认之前，先看这一程</small>
         <h1>方案预览</h1>
       </div>
-      <RouterLink class="text-link" to="/trip/requirements">查看条件</RouterLink>
+      <RouterLink class="v2-round-action" to="/trip/requirements" aria-label="查看条件" title="查看条件">
+        <SlidersHorizontal :size="19" aria-hidden="true" />
+      </RouterLink>
     </div>
     <template v-if="candidate"
       >

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Search, ArrowUpRight } from 'lucide-vue-next'
-import Cover from '../components/Cover.vue'
+import { Search, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import CatalogCard from '../components/CatalogCard.vue'
+import { selectRailItems } from '../coverFallback'
 import { travel } from '../store'
 import { TYPE_LABELS } from '../utils'
-import type { CatalogItem } from '../types'
+import type { CatalogItem, ItemType } from '../types'
 const route = useRoute()
+const pageSize = 12
+const railRequestLimit = 48
 const query = ref(String(route.query.q || '')),
   type = ref(String(route.query.type || '')),
   offset = ref(0),
@@ -15,15 +18,44 @@ const query = ref(String(route.query.q || '')),
   busy = ref(false),
   error = ref('')
 const isHome = computed(() => route.path === '/')
+const submittedQuery = ref(query.value.trim())
+const showRails = computed(() => isHome.value && !type.value && !submittedQuery.value)
+const sections = [
+  { type: 'place', label: '游览景点' },
+  { type: 'program', label: '演出节目' },
+  { type: 'food', label: '美食' },
+  { type: 'vendor', label: '门店' },
+] as const
+const railItems = ref<Partial<Record<ItemType, CatalogItem[]>>>({})
+const grouped = computed(() => sections.map((section) => ({
+  ...section,
+  items: railItems.value[section.type],
+})))
+function scrollRail(event: MouseEvent, direction: number) {
+  const button = event.currentTarget as HTMLButtonElement
+  const rail = button.closest('section')?.querySelector<HTMLElement>('.v2-catalog-rail')
+  if (rail) rail.scrollBy({ left: direction * rail.clientWidth, behavior: 'smooth' })
+}
 let generation = 0
+function requestPage(type: string, query = '', offset = 0, limit = pageSize) {
+  const params = new URLSearchParams({ q: query, type, offset: String(offset), limit: String(limit) })
+  return travel.request<{ items: CatalogItem[]; total: number }>(`/catalog?${params}`)
+}
 async function load() {
   const id = ++generation
   busy.value = true
   error.value = ''
   try {
-    const result = await travel.request<{ items: CatalogItem[]; total: number }>(
-      `/catalog?${new URLSearchParams({ q: query.value, type: type.value, offset: String(offset.value), limit: '12' })}`,
-    )
+    if (showRails.value) {
+      const results = await Promise.allSettled(sections.map((section) => requestPage(section.type, '', 0, railRequestLimit)))
+      if (id !== generation) return
+      for (const [index, result] of results.entries()) {
+        if (result.status === 'fulfilled') railItems.value[sections[index].type] = selectRailItems(result.value.items, pageSize)
+        else error.value ||= (result.reason as Error).message
+      }
+      return
+    }
+    const result = await requestPage(type.value, submittedQuery.value, offset.value)
     if (id === generation) {
       items.value = result.items
       total.value = result.total
@@ -35,7 +67,11 @@ async function load() {
   }
 }
 function search() {
+  submittedQuery.value = query.value.trim()
   offset.value = 0
+  items.value = []
+  total.value = 0
+  railItems.value = {}
   void load()
 }
 function paginate(delta: number) {
@@ -51,12 +87,12 @@ void load()
       <img src="/images/scenics/bianliang.jpg" alt="汴梁城市主题画" />
       <div class="home-banner-action">
         <RouterLink class="button primary" to="/basket"
-          >规划我的开封之旅 <ArrowUpRight :size="17"
+          ><CalendarDays :size="17" aria-hidden="true" />规划我的开封之旅 <ArrowUpRight :size="17"
         /></RouterLink>
       </div>
     </section>
-    <div class="v2-heading">
-      <div>
+    <div class="v2-heading" :class="{ 'v2-home-heading': isHome }">
+      <div :class="{ 'v2-sr-only': isHome }">
         <small>汴梁游记 · 发现</small>
         <h1>{{ isHome ? '一城风物，随心入行' : '开封旅游目录' }}</h1>
       </div>
@@ -92,34 +128,34 @@ void load()
       {{ error }} <button @click="load">重试</button>
     </p>
     <p v-if="busy" role="status">正在翻阅目录…</p>
-    <div class="v2-catalog-grid" :aria-busy="busy">
-      <article v-for="item in items" :key="item.item_id" class="scenic-card catalog-card">
-        <RouterLink :to="`/item/${item.item_id}`" class="catalog-main"
-          ><div class="card-art">
-            <Cover :media="item.cover" :title="item.title" :type="item.item_type" /><span
-              class="pill card-category"
-              >{{ TYPE_LABELS[item.item_type] }}</span
-            >
+    <div v-if="showRails" class="v2-catalog-grid v2-catalog-groups" :aria-busy="busy">
+      <section v-for="section in grouped" :key="section.type" :aria-labelledby="`v2-rail-${section.type}`">
+        <div class="v2-rail-heading">
+          <h2 :id="`v2-rail-${section.type}`">{{ section.label }}</h2>
+          <button type="button" class="text-link" :aria-label="`查看全部${section.label}`" @click="type = section.type">查看全部</button>
+          <div v-if="section.items?.length" class="v2-rail-arrows">
+            <button type="button" class="button" :aria-label="`向左浏览${section.label}`" @click="scrollRail($event, -1)"><ChevronLeft :size="16" /></button>
+            <button type="button" class="button" :aria-label="`向右浏览${section.label}`" @click="scrollRail($event, 1)"><ChevronRight :size="16" /></button>
           </div>
-          <div class="card-copy">
-            <div class="card-title">
-              <h2>{{ item.title }}</h2>
-              <ArrowUpRight :size="18" />
-            </div>
-            <p>{{ item.summary || item.place?.name || '简介资料待补' }}</p>
-            <small
-              >{{ item.status.validation_status === 'verified' ? '已核验' : '未核验' }} ·
-              {{ item.status.planning_status === 'reference' ? '参考资料' : '目录资料' }}</small
-            >
-          </div></RouterLink
-        >
-      </article>
+        </div>
+        <div v-if="section.items?.length" class="v2-catalog-rail">
+          <CatalogCard v-for="item in section.items" :key="item.item_id" :item="item" eager />
+        </div>
+        <p v-else-if="section.items && !busy" class="v2-muted">暂无资料</p>
+      </section>
     </div>
-    <div v-if="!busy && !items.length" class="journey-empty"><p>没有找到相符的资料</p></div>
-    <div class="v2-pagination">
-      <button class="button" :disabled="busy || offset === 0" @click="paginate(-12)">上一页</button
-      ><span>第 {{ Math.floor(offset / 12) + 1 }} 页 · 共 {{ total }} 项</span
-      ><button class="button" :disabled="busy || offset + 12 >= total" @click="paginate(12)">
+    <div v-else class="v2-catalog-grid" :aria-busy="busy">
+      <CatalogCard v-for="item in items" :key="item.item_id" :item="item" />
+    </div>
+    <div v-if="!showRails && !busy && !error && !items.length" class="v2-empty">
+      <Search :size="28" aria-hidden="true" />
+      <h2>没有找到相符的资料</h2>
+      <p>可以换个关键词，或试试其他分类。</p>
+    </div>
+    <div v-if="!showRails" class="v2-pagination">
+      <button class="button" :disabled="busy || offset === 0" @click="paginate(-pageSize)">上一页</button
+      ><span>第 {{ Math.floor(offset / pageSize) + 1 }} 页 · 共 {{ total }} 项</span
+      ><button class="button" :disabled="busy || offset + pageSize >= total" @click="paginate(pageSize)">
         下一页
       </button>
     </div>

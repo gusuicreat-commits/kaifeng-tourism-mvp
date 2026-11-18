@@ -77,11 +77,14 @@ async function interests(page: Page, info?: TestInfo) {
     program,
     'Imported real garden data must have a dated program with an actual end',
   ).toBeTruthy()
-  await page.getByRole('link').filter({ hasText: program.title }).first().click()
+  const programs = page.getByRole('region', { name: '园内节目', exact: true })
+  const programLink = programs.getByRole('link', { name: program.title })
+  if (!(await programLink.count())) await programs.getByRole('button', { name: /^展开全部 \d+ 项$/ }).click()
+  await programLink.first().click()
   await expect(page.getByTestId('dated-session').first()).toBeVisible()
   await page.getByRole('button', { name: '加入素材篮' }).click()
   await expect(page.getByRole('status')).toContainText('素材篮已更新')
-  await page.getByRole('link', { name: '旅行素材篮', exact: true }).click()
+  await page.getByRole('link', { name: /^旅行素材篮（2 项）$/ }).click()
   await page.getByRole('button', { name: '确定此行兴趣点' }).click()
   await expect(page.getByText('快照时间：', { exact: false })).toBeVisible()
   if (info) await screenshot(page, info, 'basket')
@@ -101,7 +104,10 @@ async function conditions(page: Page, park: any, duration: boolean) {
   await page.getByLabel('人数', { exact: true }).fill('2')
   await page.getByLabel('补餐授权设置', { exact: true }).selectOption('unlimited')
   await page.getByLabel('预算设置', { exact: true }).selectOption('unlimited')
-  if (duration) await page.getByLabel(`${park.title}停留分钟`, { exact: true }).fill('240')
+  if (duration) {
+    await page.getByLabel('停留时长设置', { exact: true }).selectOption('value')
+    await page.getByLabel(`${park.title}停留分钟`, { exact: true }).fill('240')
+  }
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.getByRole('status')).toContainText('出行条件已保存')
   await expect(page.getByText('还缺：关键条件已齐', { exact: true })).toBeVisible()
@@ -176,7 +182,7 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   await expect(page.getByRole('heading', { name: '地图将在后续版本接入' })).toBeVisible()
   await screenshot(page, info, 'map')
   const mobile = page.viewportSize()!.width <= 768
-  await page.locator(mobile ? '.v2-mobile-chat-entry' : '.xiaobianliang-launcher').click()
+  await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
   await expect(page.getByRole('heading', { name: '小汴梁', exact: true })).toBeVisible()
   await screenshot(page, info, 'assistant')
   await page.getByRole('button', { name: mobile ? '返回页面' : '关闭对话' }).click()
@@ -200,6 +206,7 @@ test('missing duration links to its card; changing date exposes facts without re
   await screenshot(page, info, 'need-user-info')
   await page.getByRole('link', { name: '去补停留时长' }).first().click()
   await expect(page).toHaveURL(/#visit_durations$/)
+  await page.getByLabel('停留时长设置', { exact: true }).selectOption('value')
   await page.getByLabel(`${park.title}停留分钟`, { exact: true }).fill('240')
   await page.getByLabel('开始日期', { exact: true }).fill('2026-11-20')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-11-20')
