@@ -168,6 +168,9 @@ export interface Transfer {
 export interface Endpoint {
   label: string
   place_id?: string | null
+  address?: string | null
+  poi_id?: string | null
+  source?: 'catalog' | 'amap_poi' | 'map_pick' | null
   lon?: number | null
   lat?: number | null
   coordinate_system: 'gcj02' | 'wgs84' | 'unknown'

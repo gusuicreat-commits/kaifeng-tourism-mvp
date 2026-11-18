@@ -5,6 +5,37 @@ import { createTravelStore, safeStorage } from '../../src/v2/store'
 import { dateRange, fieldChange } from '../../src/v2/requirements'
 import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
+import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults } from '../../src/v2/endpoint'
+
+test('endpoint search ranks catalog name matches before Amap and caps catalog results at five', () => {
+  const places: CatalogItem[] = ['北门开封府', '开封府西门', '开封府', '开封府南门', '开封府北门', '开封府东门', '不匹配'].map((title, index) => ({
+    title, item_id: `place:${index}`, item_type: 'place', status: {}, cover: null, place: null, summary: null, category: null,
+  }))
+  const poi = { name: '开封府东门', address: '测试地址', poi_id: 'amap-1', type: '入口',
+    location: { lon: 114.35, lat: 34.8, coordinate_system: 'gcj02' } }
+  const results = searchResults(' 开封府 ', places, [poi, { ...poi, poi_id: 'missing', location: null }])
+  expect(results.map(({ source, label }) => [source, label])).toEqual([
+    ['catalog', '开封府'], ['catalog', '开封府西门'], ['catalog', '开封府南门'], ['catalog', '开封府北门'],
+    ['catalog', '开封府东门'], ['amap_poi', '开封府东门'],
+  ])
+  expect(searchResults('开', places, [poi])).toEqual([])
+})
+
+test('endpoint values save source-specific fields and open the confirmed position in Amap', () => {
+  expect(endpointFromResult({ source: 'catalog', id: 'fu', label: '开封府' })).toEqual({
+    place_id: 'fu', label: '开封府', source: 'catalog', coordinate_system: 'unknown',
+  })
+  expect(endpointFromResult({ source: 'amap_poi', id: 'north', label: '开封北站', point: [114.35, 34.8],
+    address: '测试地址', type: '车站' })).toEqual({
+    label: '开封北站', address: '测试地址', poi_id: 'north', lon: 114.35, lat: 34.8, source: 'amap_poi', coordinate_system: 'gcj02',
+  })
+  expect(endpointFromMap([114.36, 34.81], '开封北站附近')).toEqual({
+    label: '开封北站附近', address: null, lon: 114.36, lat: 34.81, source: 'map_pick', coordinate_system: 'gcj02',
+  })
+  expect(amapMarkerLink([114.35, 34.8], '开封站 & 北')).toBe(
+    `https://uri.amap.com/marker?position=114.35,34.8&name=${encodeURIComponent('开封站 & 北')}`,
+  )
+})
 
 test('cover fallback resolves illustration names within their own category', () => {
   const expected = {

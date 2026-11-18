@@ -206,16 +206,17 @@ AgentResult 的 `replan_request` 支持 `dates` 或 `day_refs`（`today` / `tomo
 
 仅从进程环境读取配置，不加载 `.env`：`AMAP_WEB_SERVICE_KEY`、`QWEATHER_API_KEY`、`QWEATHER_API_HOST`（主机名或 `https://主机名/`，不接受 HTTP、路径、端口及用户信息）、`QWEATHER_ENABLED`、`FLYAI_API_KEY`、`FLYAI_ENABLED`、`FLYAI_CLI_PATH`（相对路径按仓库根目录解析，绝对路径原样使用）。两个 enabled 开关默认关闭；`BL_AMAP_QPS` 默认 3，`BL_PROVIDER_TIMEOUT_SECONDS` 默认 8 秒。FlyAI 固定 12 秒超时，运行环境只显式传入 PATH 和 FLYAI_API_KEY，系统可能自行补充平台环境变量。
 
-四个只读接口均返回 `ProviderResult`，查询只追加外部快照，不写公共资料、旅行条件或预订：
+以下查询均返回 `ProviderResult`，只追加外部快照，不写公共资料、旅行条件或预订：
 
 | 路径（GET，前缀 `/api/v2/providers`） | 参数 |
 | --- | --- |
 | `/route` | `from_place_id`、`to_place_id`、`mode=walk/drive/taxi/transit`、`date=YYYY-MM-DD`、`time=HH:MM` |
 | `/poi` | `keywords`；固定开封，最多 10 个候选 |
+| `/regeo` | GCJ-02 的 `lon`、`lat`；`data` 含 `formatted_address` 和可用的 `nearest_poi`（`name`、`poi_id`） |
 | `/weather` | `place_id`、`date=YYYY-MM-DD` |
 | `/hotels` | `check_in`、`check_out`、`adults`、可选 `max_price`（人民币元） |
 
-迁移 `0006_provider_snapshots` 从 `0005_planning` 升级，数据库触发器禁止修改、删除快照。仅复用同参数、未过期的 ok/empty；命中返回原 snapshot_id、获取时间及 `from_cache=true`，不追加。步行缓存 7 天，驾车/打车/公交和 POI 1 天，天气 3 小时，酒店 3 分钟。路线坐标保留 6 位，驾车/打车/公交查询时刻向下取整至半小时；天气坐标保留 2 位。所有影响结果的查询条件都参与键计算。
+迁移 `0006_provider_snapshots` 新建快照表，`0014_amap_regeo` 增加逆地理编码能力。数据库触发器禁止修改、删除快照。仅复用同参数、未过期的 ok/empty；命中返回原 snapshot_id、获取时间及 `from_cache=true`，不追加。步行缓存 7 天，驾车/打车/公交、POI 和逆地理编码 1 天，天气 3 小时，酒店 3 分钟。路线和逆地理查询坐标保留 6 位，驾车/打车/公交查询时刻向下取整至半小时；天气坐标保留 2 位。所有影响结果的查询条件都参与键计算。
 
 路线 `data.modes` 保存各方式分钟、米数、计价单位和快照引用，含“参考估计”说明。缺价保留 null/known=false。无可用坐标返回 empty/coordinate_unavailable，S5 中记录对应 transfer 缺口；不以直线距离代替交通。坐标系标签去除首尾空白且不区分大小写；WGS84 本地转 GCJ02，其他坐标系不查询。旧资料导入统一写小写，未知标签写 unknown 并将原值保存在 unresolved_refs 和原始快照中。公交按人、打车按车计价，驾车的完整费用仍未知。
 
@@ -232,6 +233,12 @@ cd server
 ```
 
 命令读取库中“清明上河园”和“开封府”的实际坐标，分别查询步行、公交、开封北站 POI、今日天气及明日入住/后日离店/2 人酒店。只打印 provider、capability、status、from_cache、数字摘要和 reason（优先 error.code，其次 data.reason，无原因时为 `-`）；未配置的项继续下一项。无坐标明确返回缺口，不补造测试坐标。真实密钥权限、上游当前响应及真实业务适用性仍须本命令联调验收。
+
+## 地点确认（F5）
+
+`GET /api/v2/maps/config` 返回 JS API 2.0 的公开浏览器 Key 和同站 `service_host`。进程环境中的 `AMAP_JS_KEY` 与 `AMAP_JS_SECURITY_CODE` 须为 32 位十六进制字符串，JS Key 须与 `AMAP_WEB_SERVICE_KEY` 不同。`GET /api/v2/maps/_AMapService/{path}` 仅转发白名单路径，在服务端追加安全密钥，校验同站请求，按进程与客户端 IP 每分钟限 120 次。未配置时，有 GCJ-02 坐标的地点可在高德地图中打开确认。
+
+起终点和住宿 `Endpoint` 支持可选 `address`、`poi_id`、`source`。`catalog` 需要 `place_id`，`amap_poi` 需要 `poi_id` 和 GCJ-02 经纬度，`map_pick` 需要 GCJ-02 经纬度。旧值可省略这三个字段。地点提示与逆地理地址用于位置确认，不构成公共资料核验。
 
 ## 资料维护与补齐续接（S11）
 

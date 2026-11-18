@@ -9,7 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from bianliang.db import Base
 
 PROVIDERS_CHECK = "provider IN ('amap', 'qweather', 'flyai')"
-CAPABILITIES_CHECK = "(provider = 'amap' AND capability IN ('route', 'poi_search')) OR (provider = 'qweather' AND capability = 'weather_daily') OR (provider = 'flyai' AND capability = 'hotel_search')"
+CAPABILITIES_CHECK = "(provider = 'amap' AND capability IN ('route', 'poi_search', 'regeo')) OR (provider = 'qweather' AND capability = 'weather_daily') OR (provider = 'flyai' AND capability = 'hotel_search')"
 STATUS_CHECK = "status IN ('ok', 'empty', 'not_configured', 'unavailable', 'timeout', 'rate_limited', 'invalid_response', 'out_of_range', 'upstream_error')"
 DATA_CHECK = "(status = 'ok' AND data IS NOT NULL) OR (status <> 'ok' AND data IS NULL)"
 

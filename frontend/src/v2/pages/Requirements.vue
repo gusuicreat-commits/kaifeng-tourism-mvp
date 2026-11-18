@@ -189,6 +189,10 @@ async function save() {
     if (name === 'dates' && errors.value.dates) continue
     let field: FieldValue = JSON.parse(JSON.stringify(fields[name]))
     if (field.state === 'value') {
+      if ((name === 'start_point' || name === 'end_point') && !field.value.label?.trim()) {
+        errors.value[name] = ['请先选择地点']
+        continue
+      }
       if (name === 'party') field.value.breakdown = breakdown.value ? { ...breakdownValues } : null
       if (name === 'taste_preferences')
         field.value = taste.value
@@ -389,10 +393,12 @@ void loadPlaces().catch((error) => {
               </div></details
           ></template>
           <EndpointInput
-            v-else-if="name === 'start_point' || name === 'end_point'"
-            v-model="fields[name].value"
+            v-else-if="(name === 'start_point' || name === 'end_point') && fields[name].state === 'value'"
+            :model-value="fields[name].value"
             :name="name"
             :places="places"
+            :start-point="fields.start_point.state === 'value' ? fields.start_point.value : null"
+            @update:model-value="fields[name].value = $event; edit(name)"
           />
           <template v-else-if="name === 'party'"
             ><p v-if="partyNeeded" class="v2-error">请填写人群构成（成人 / 儿童 / 老人…）</p><label

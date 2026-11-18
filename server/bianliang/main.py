@@ -17,6 +17,7 @@ from bianliang.jobs.api import router as jobs_router, job_error_handler
 from bianliang.jobs.errors import JobError
 from bianliang.itinerary.api import router as itinerary_router, itinerary_error_handler
 from bianliang.itinerary.errors import ItineraryError
+from bianliang.maps.api import router as maps_router
 from bianliang.planning.api import router as planning_router
 from bianliang.providers.api import router as providers_router
 from bianliang.requirements.api import router as requirements_router, requirement_error_handler
@@ -38,7 +39,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Bianliang API", version="2.0")
     for router in (content_router, workspace_router, requirements_router, expenses_router, jobs_router,
                    planning_router, providers_router, itinerary_router, maintenance_router,
-                   assistant_router, speech_router, lodging_router):
+                   assistant_router, speech_router, lodging_router, maps_router):
         app.include_router(router)
     app.add_exception_handler(WorkspaceError, workspace_error_handler)
     app.add_exception_handler(RequirementError, requirement_error_handler)

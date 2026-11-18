@@ -78,25 +78,22 @@ export function budgetStatus(summary: BudgetSummary) {
 
 export interface LodgingDraft {
   kind: LodgingKind
-  label: string
-  mode: 'name' | 'place' | 'coordinates'
-  placeId: string
-  lon: string | number
-  lat: string | number
-  coordinateSystem: Endpoint['coordinate_system']
+  place: Endpoint
   price: string | number
 }
 export function validateLodging(draft: LodgingDraft): string[] {
   const errors: string[] = []
-  if (!draft.label.trim()) errors.push('请填写住宿名称')
-  if (draft.mode === 'place' && !draft.placeId) errors.push('请选择目录地点')
-  if (draft.kind === 'custom_location' || draft.mode === 'coordinates') {
-    if (String(draft.lon).trim() === '' || String(draft.lat).trim() === '')
-      errors.push('请同时填写经纬度')
-    else if (!Number.isFinite(Number(draft.lon)) || !Number.isFinite(Number(draft.lat)) ||
-      Math.abs(Number(draft.lon)) > 180 || Math.abs(Number(draft.lat)) > 90)
-      errors.push('经纬度超出有效范围')
-    if (!['gcj02', 'wgs84'].includes(draft.coordinateSystem)) errors.push('请选择坐标系')
+  const { label, place_id, lon, lat, coordinate_system, source } = draft.place
+  if (!label.trim()) errors.push('请先选择住宿地点')
+  if (source === 'catalog' && !place_id) errors.push('请选择目录地点')
+  if (!place_id && (lon != null || lat != null || draft.kind === 'custom_location')) {
+    if (lon == null || lat == null) {
+      if (label.trim()) errors.push('请选择有位置的住宿地点')
+    } else if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) {
+      errors.push('住宿位置超出有效范围')
+    } else if (coordinate_system === 'unknown') {
+      errors.push('住宿位置的坐标系未知，请更换地点')
+    }
   }
   if (String(draft.price).trim() !== '' && moneyToMinor(draft.price) === null)
     errors.push('每晚价格须为非负金额，最多两位小数')
@@ -104,13 +101,16 @@ export function validateLodging(draft: LodgingDraft): string[] {
 }
 export function lodgingValues(draft: LodgingDraft) {
   const amount = String(draft.price).trim() === '' ? null : moneyToMinor(draft.price)
-  const coordinates = draft.kind === 'custom_location' || draft.mode === 'coordinates'
+  const { label, place_id, lon, lat, coordinate_system, address, poi_id, source } = draft.place
   return {
     kind: draft.kind,
     place: {
-      label: draft.label.trim(), coordinate_system: coordinates ? draft.coordinateSystem : 'unknown',
-      ...(draft.mode === 'place' && !coordinates ? { place_id: draft.placeId } : {}),
-      ...(coordinates ? { lon: Number(draft.lon), lat: Number(draft.lat) } : {}),
+      label: label.trim(), coordinate_system,
+      ...(place_id ? { place_id } : {}),
+      ...(lon != null && lat != null && source !== 'catalog' ? { lon, lat } : {}),
+      ...(address != null ? { address } : {}),
+      ...(poi_id != null ? { poi_id } : {}),
+      ...(source != null ? { source } : {}),
     },
     quote: { amount_minor: amount, known: amount !== null, unit: 'room_night' },
     provenance: { channel: 'card' },

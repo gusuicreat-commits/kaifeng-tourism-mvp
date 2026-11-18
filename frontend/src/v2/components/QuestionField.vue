@@ -76,7 +76,8 @@ function toggleMeal(date: string, meal: string, enabled: boolean) {
     </div>
     <template v-else-if="name === 'start_point' || name === 'end_point'">
       <p v-if="loadError" class="v2-error">{{ loadError }}</p>
-      <EndpointInput v-model="field.value" :name="name" :places="places" />
+      <EndpointInput v-model="field.value" :name="name" :places="places"
+        :start-point="travel.state.requirements?.fields.start_point?.value" />
     </template>
     <label v-else-if="name === 'party'"
       >人数<input v-model.number="field.value.size" type="number" min="1" max="20" required

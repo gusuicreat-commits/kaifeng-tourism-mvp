@@ -64,11 +64,20 @@ class Endpoint(ValueModel):
     lat: Annotated[float, Field(strict=True, ge=-90, le=90)] | None = None
     lon: Annotated[float, Field(strict=True, ge=-180, le=180)] | None = None
     coordinate_system: Literal["gcj02", "wgs84", "unknown"]
+    address: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    poi_id: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    source: Literal["catalog", "amap_poi", "map_pick"] | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def check_coordinates(self):
         if (self.lat is None) != (self.lon is None):
             raise PydanticCustomError("coordinates_need_pair", "Latitude and longitude must be supplied together")
+        if self.source in ("amap_poi", "map_pick") and (self.lat is None or self.coordinate_system != "gcj02"):
+            raise PydanticCustomError("endpoint_requires_gcj02", "This endpoint source requires GCJ-02 coordinates")
+        if self.source == "amap_poi" and not (self.poi_id or "").strip():
+            raise PydanticCustomError("endpoint_requires_poi_id", "An Amap endpoint requires a POI ID")
+        if self.source == "catalog" and not (self.place_id or "").strip():
+            raise PydanticCustomError("endpoint_requires_place_id", "A catalog endpoint requires a place ID")
         return self
 
 

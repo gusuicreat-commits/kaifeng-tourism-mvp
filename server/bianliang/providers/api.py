@@ -43,6 +43,14 @@ def poi(keywords: Annotated[str, Query(min_length=1, max_length=200)], service: 
     return result
 
 
+@router.get("/regeo", response_model=ProviderResult)
+def regeo(lon: Annotated[float, Query(ge=-180, le=180)], lat: Annotated[float, Query(ge=-90, le=90)],
+          service: Providers, session: DatabaseSession):
+    result = service.amap.regeo(lon, lat)
+    session.commit()
+    return result
+
+
 @router.get("/weather", response_model=ProviderResult)
 def weather(place_id: PlaceId, date: CalendarDate, service: Providers, session: DatabaseSession):
     point = place_point(session.get(Place, place_id))

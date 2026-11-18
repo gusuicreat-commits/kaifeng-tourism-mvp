@@ -1,95 +1,201 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import type { CatalogItem, Json } from '../types'
-const props = defineProps<{ name: string; modelValue: Json; places: CatalogItem[] }>()
-const emit = defineEmits<{ 'update:modelValue': [value: Json] }>()
-const mode = ref(
-  props.modelValue.lon !== undefined && props.modelValue.lon !== null ? 'coordinates' : 'place',
-)
-const prefix = computed(() => (props.name === 'start_point' ? '起点' : '终点'))
-function update(values: Json) {
-  emit('update:modelValue', { ...props.modelValue, ...values })
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import EndpointMap from './EndpointMap.vue'
+import { travel } from '../store'
+import { amapMarkerLink, emptyEndpoint, endpointFromMap, endpointFromResult, gcjPoint, searchResults } from '../endpoint'
+import type { AmapPoi, CatalogLocation, MapPoint, SearchResult } from '../endpoint'
+import type { CatalogItem, Endpoint } from '../types'
+
+const props = defineProps<{
+  name: string; modelValue?: Endpoint | null; places: CatalogItem[]; startPoint?: Endpoint | null; allowNameOnly?: boolean
+}>()
+const emit = defineEmits<{ 'update:modelValue': [value: Endpoint] }>()
+const prefix = computed(() => props.name === 'start_point' ? '起点' : props.name === 'end_point' ? '终点' : '住宿')
+const input = ref<HTMLInputElement>(), listId = useId()
+const query = ref(''), pois = ref<AmapPoi[]>([]), activeIndex = ref(-1), showResults = ref(true)
+const searchStatus = ref<'idle' | 'loading' | 'ready' | 'unavailable'>('idle')
+const results = computed(() => searchResults(query.value, props.places, pois.value))
+const legacyCoordinates = computed(() => !props.modelValue?.source && props.modelValue?.lon != null && props.modelValue?.lat != null)
+const searching = computed(() => !props.modelValue?.label?.trim() && !legacyCoordinates.value)
+const listVisible = computed(() => searching.value && showResults.value && results.value.length > 0)
+const catalogLocation = ref<CatalogLocation | null>(null)
+const mapFailed = ref(false), regeoPending = ref(false), regeoMissing = ref(false)
+const draftLabel = ref('')
+let pickRevision = 0
+let editingName = false
+
+watch(() => props.modelValue?.label, (label) => { draftLabel.value = label ?? '' }, { immediate: true })
+
+watch([query, searching], ([text, isSearching], _, onCleanup) => {
+  activeIndex.value = -1
+  pois.value = []
+  searchStatus.value = 'idle'
+  if (!isSearching || text.trim().length < 2) return
+  let current = true
+  searchStatus.value = 'loading'
+  const timer = setTimeout(async () => {
+    try {
+      const response = await travel.request<{ status: string; data: AmapPoi[] | null }>(
+        `/providers/poi?${new URLSearchParams({ keywords: text.trim() })}`,
+      )
+      if (!current) return
+      pois.value = response.status === 'ok' ? response.data ?? [] : []
+      searchStatus.value = ['ok', 'empty'].includes(response.status) ? 'ready' : 'unavailable'
+    } catch {
+      if (current) searchStatus.value = 'unavailable'
+    }
+  }, 400)
+  onCleanup(() => { current = false; clearTimeout(timer) })
+}, { flush: 'sync' })
+
+watch(() => props.modelValue?.place_id, async (id, _, onCleanup) => {
+  catalogLocation.value = null
+  if (!id) return
+  let current = true
+  onCleanup(() => { current = false })
+  try {
+    const detail = await travel.request<CatalogLocation>(`/catalog/${encodeURIComponent(`place:${id}`)}`)
+    if (current) catalogLocation.value = detail
+  } catch {
+    if (current) catalogLocation.value = null
+  }
+}, { immediate: true })
+
+const point = computed(() => {
+  const detail = catalogLocation.value
+  if (props.modelValue?.place_id && detail && !legacyCoordinates.value) {
+    return gcjPoint({ lon: detail.longitude, lat: detail.latitude, coordinate_system: detail.coordinate_system })
+  }
+  return gcjPoint(props.modelValue ?? null)
+})
+const address = computed(() => props.modelValue?.address || catalogLocation.value?.address)
+const sourceLabel = computed(() => {
+  const source = props.modelValue?.source
+  if (source) return { catalog: '目录地点', amap_poi: '高德地点', map_pick: '地图选点' }[source]
+  return props.modelValue?.place_id && !legacyCoordinates.value ? '目录地点' : '已保存的位置'
+})
+
+function replace(value: Endpoint) {
+  pickRevision++
+  regeoPending.value = regeoMissing.value = mapFailed.value = false
+  emit('update:modelValue', value)
+  query.value = ''
 }
-function selectPlace(id: string) {
-  const place = props.places.find((item) => item.item_id === `place:${id}`)
-  emit('update:modelValue', {
-    place_id: id || null,
-    label: place?.title || '',
-    coordinate_system: 'unknown',
-  })
+async function changePlace() {
+  replace(emptyEndpoint())
+  showResults.value = true
+  await nextTick()
+  input.value?.focus()
 }
+function choose(result: SearchResult) {
+  replace(endpointFromResult(result))
+}
+function copyStart() {
+  if (props.startPoint?.label.trim()) replace({ ...props.startPoint })
+}
+function moveSelection(event: KeyboardEvent, direction: number) {
+  if (event.isComposing || !results.value.length) return
+  event.preventDefault()
+  showResults.value = true
+  const count = results.value.length
+  activeIndex.value = activeIndex.value === -1 ? (direction === 1 ? 0 : count - 1)
+    : (activeIndex.value + direction + count) % count
+  void nextTick(() => document.getElementById(`${listId}-${activeIndex.value}`)?.scrollIntoView({ block: 'nearest' }))
+}
+function confirmSelection(event: KeyboardEvent) {
+  if (event.isComposing) return
+  event.preventDefault()
+  if (!listVisible.value) return
+  const selected = results.value[activeIndex.value < 0 ? 0 : activeIndex.value]
+  if (selected) choose(selected)
+}
+async function pick(position: MapPoint) {
+  const revision = ++pickRevision
+  editingName = false
+  const previous = props.modelValue?.label.trim() || '所选位置'
+  const label = previous.endsWith('附近') ? previous : `${previous}附近`
+  emit('update:modelValue', endpointFromMap(position, label))
+  regeoPending.value = true
+  regeoMissing.value = false
+  try {
+    const response = await travel.request<{ status: string; data: {
+      formatted_address: string; nearest_poi?: { name: string; poi_id: string }
+    } | null }>(`/providers/regeo?${new URLSearchParams({ lon: String(position[0]), lat: String(position[1]) })}`)
+    if (revision !== pickRevision) return
+    const selected = props.modelValue
+    if (selected?.source !== 'map_pick' || selected.lon !== position[0] || selected.lat !== position[1]) return
+    if (response.status === 'ok' && response.data) {
+      emit('update:modelValue', endpointFromMap(position,
+        !editingName && selected.label === label ? response.data.nearest_poi?.name || label : selected.label,
+        response.data.formatted_address))
+    } else regeoMissing.value = true
+  } catch {
+    if (revision === pickRevision) regeoMissing.value = true
+  } finally {
+    if (revision === pickRevision) regeoPending.value = false
+  }
+}
+function rename() {
+  const label = draftLabel.value.trim()
+  if (label && props.modelValue) emit('update:modelValue', { ...props.modelValue, label })
+  draftLabel.value = label || props.modelValue?.label || ''
+}
+function confirmName(event: KeyboardEvent) {
+  if (event.isComposing) return
+  event.preventDefault()
+  rename()
+}
+onBeforeUnmount(() => { pickRevision++ })
 </script>
+
 <template>
-  <label
-    >选择方式<select
-      v-model="mode"
-      :aria-label="`${prefix}选择方式`"
-      @change="emit('update:modelValue', { label: '', coordinate_system: 'unknown' })"
-    >
-      <option value="place">目录地点</option>
-      <option value="coordinates">输入坐标</option>
-    </select></label
-  >
-  <label v-if="mode === 'place'"
-    >{{ prefix }}地点<select
-      :value="modelValue.place_id || ''"
-      :aria-label="`${prefix}地点`"
-      @change="selectPlace(($event.target as HTMLSelectElement).value)"
-    >
-      <option value="">请选择</option>
-      <option v-for="place in places" :key="place.item_id" :value="place.item_id.slice(6)">
-        {{ place.title }}
-      </option>
-    </select></label
-  >
-  <template v-else
-    ><label
-      >位置名称<input
-        :value="modelValue.label"
-        :aria-label="`${prefix}名称`"
-        @input="update({ label: ($event.target as HTMLInputElement).value })"
-    /></label>
-    <div class="v2-form-grid">
-      <label
-        >经度<input
-          type="number"
-          step="any"
-          :value="modelValue.lon"
-          :aria-label="`${prefix}经度`"
-          @input="
-            update({
-              lon:
-                ($event.target as HTMLInputElement).value === ''
-                  ? null
-                  : Number(($event.target as HTMLInputElement).value),
-            })
-          " /></label
-      ><label
-        >纬度<input
-          type="number"
-          step="any"
-          :value="modelValue.lat"
-          :aria-label="`${prefix}纬度`"
-          @input="
-            update({
-              lat:
-                ($event.target as HTMLInputElement).value === ''
-                  ? null
-                  : Number(($event.target as HTMLInputElement).value),
-            })
-          "
-      /></label>
+  <div class="v2-endpoint" @change.stop>
+    <div v-if="searching" class="v2-endpoint-search">
+      <label>
+        搜索{{ prefix === '住宿' ? '住宿地点' : prefix }}
+        <input ref="input" v-model="query" role="combobox" type="search" autocomplete="off" maxlength="200"
+          :aria-label="`搜索${prefix}`" :aria-expanded="listVisible" :aria-controls="listVisible ? listId : undefined"
+          aria-autocomplete="list" :aria-activedescendant="listVisible && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined"
+          placeholder="搜索地点，例如：开封北站、鼓楼、如家酒店"
+          @input="showResults = true" @keydown.down="moveSelection($event, 1)" @keydown.up="moveSelection($event, -1)"
+          @keydown.enter="confirmSelection" @keydown.esc.stop="showResults = false" />
+      </label>
+      <ul v-if="listVisible" :id="listId" class="v2-endpoint-results" role="listbox" :aria-label="`${prefix}搜索结果`">
+        <li v-for="(result, index) in results" :id="`${listId}-${index}`" :key="`${result.source}:${result.id}`"
+          role="option" :aria-selected="index === activeIndex" @click="choose(result)">
+          <strong>{{ result.label }}</strong><small>{{ result.source === 'catalog' ? '目录地点' : '高德地点' }}</small>
+          <span v-if="result.source === 'amap_poi' && (result.address || result.type)">
+            {{ [result.address, result.type].filter(Boolean).join(' · ') }}
+          </span>
+        </li>
+      </ul>
+      <p v-if="searchStatus === 'loading'" class="v2-muted" role="status">正在搜索高德地点…</p>
+      <p v-else-if="searchStatus === 'unavailable'" class="v2-muted" role="status">高德搜索暂时不可用</p>
+      <p v-else-if="searchStatus === 'ready' && !results.length" class="v2-muted" role="status">没有找到地点，试试其他名称</p>
+      <template v-if="allowNameOnly && query.trim()">
+        <button type="button" class="button v2-endpoint-action"
+          @click="replace({ ...emptyEndpoint(), label: query.trim() })">仅保存酒店名称</button>
+        <small class="v2-muted">规划衔接仍需明确住宿位置</small>
+      </template>
     </div>
-    <label
-      >坐标系<select
-        :value="modelValue.coordinate_system"
-        :aria-label="`${prefix}坐标系`"
-        @change="update({ coordinate_system: ($event.target as HTMLSelectElement).value })"
-      >
-        <option value="unknown">未知</option>
-        <option value="gcj02">GCJ-02</option>
-        <option value="wgs84">WGS-84</option>
-      </select></label
-    ></template
-  >
+    <div v-else-if="modelValue" class="v2-endpoint-confirmation" :aria-label="`${prefix}位置确认`">
+      <small>{{ sourceLabel }}</small>
+      <strong v-if="modelValue.label">{{ modelValue.label }}</strong>
+      <p v-if="address">{{ address }}</p>
+      <p v-else-if="regeoPending" class="v2-muted" role="status">正在查询地址…</p>
+      <p v-else-if="regeoMissing" class="v2-muted" role="status">暂未查到地址，已保留选点位置</p>
+      <label v-if="modelValue.source === 'map_pick'">位置名称
+        <input v-model="draftLabel" :aria-label="`${prefix}位置名称`"
+          @input="editingName = true" @change="rename" @keydown.enter="confirmName" />
+      </label>
+      <EndpointMap v-if="point && !mapFailed" :point="point" @pick="pick" @failed="mapFailed = true" />
+      <template v-else-if="point">
+        <p class="v2-muted">地图未加载，可打开高德确认位置</p>
+        <a class="text-link" :href="amapMarkerLink(point, modelValue.label)" target="_blank" rel="noopener noreferrer">在高德地图中查看</a>
+      </template>
+      <button type="button" class="button v2-endpoint-action" @click="changePlace">更换地点</button>
+    </div>
+    <button v-if="name === 'end_point'" type="button" class="button v2-endpoint-action"
+      :disabled="!startPoint?.label?.trim()" @click="copyStart">与起点相同</button>
+  </div>
 </template>

@@ -1,3 +1,6 @@
+from datetime import datetime, timedelta
+
+import httpx
 import pytest
 from sqlalchemy import func, select
 
@@ -16,9 +19,50 @@ def provider_client(client, providers):
     yield client
 
 
-@pytest.mark.parametrize("path", ["route", "poi", "weather", "hotels"])
+@pytest.mark.parametrize("path", ["route", "poi", "regeo", "weather", "hotels"])
 def test_provider_api_requires_parameters(provider_client, path):
     assert provider_client.get(f"/api/v2/providers/{path}").status_code == 422
+
+
+@pytest.mark.parametrize(("payload", "status", "cached"), [
+    ({"status": "1", "regeocode": {"formatted_address": "测试地址", "pois": [
+        {"id": "far", "name": "远处", "distance": "50"}, {"id": "missing", "name": "距离未知"},
+        {"id": "near", "name": "近处", "distance": "10"}]}}, "ok", True),
+    ({"status": "1", "regeocode": {"formatted_address": []}}, "empty", True),
+    ({"status": "0", "infocode": "10001", "info": "upstream internal detail"}, "upstream_error", False),
+    ({"status": "1", "regeocode": {"formatted_address": 123}}, "invalid_response", False),
+])
+def test_regeo_returns_provider_result_and_reuses_only_valid_snapshots(client, providers, payload, status, cached):
+    from bianliang.main import app
+
+    def upstream(request):
+        assert request.url.path == "/v3/geocode/regeo"
+        assert request.url.params["location"] == "114.350000,34.800000"
+        assert request.url.params["extensions"] == "all"
+        return httpx.Response(200, json=payload)
+
+    app.dependency_overrides[get_providers] = lambda: providers(upstream)
+    url = "/api/v2/providers/regeo?lon=114.35&lat=34.8"
+    first = client.get(url).json()
+    second = client.get(url).json()
+    assert first["status"] == status and first["capability"] == "regeo"
+    assert first["from_cache"] is False and second["from_cache"] == cached
+    assert (first["snapshot_id"] == second["snapshot_id"]) == cached
+    assert len(providers.calls) == (1 if cached else 2)
+    if cached:
+        assert datetime.fromisoformat(first["valid_until"]) - datetime.fromisoformat(first["fetched_at"]) == timedelta(days=1)
+    assert first["data"] == ({"formatted_address": "测试地址", "nearest_poi": {"name": "近处", "poi_id": "near"}}
+                             if status == "ok" else None)
+    assert "upstream internal detail" not in str(first)
+
+
+def test_regeo_without_credentials_does_not_call_upstream(client, providers):
+    from bianliang.config import Settings
+    from bianliang.main import app
+
+    app.dependency_overrides[get_providers] = lambda: providers(config=Settings())
+    response = client.get("/api/v2/providers/regeo?lon=114.35&lat=34.8").json()
+    assert response["status"] == "not_configured" and response["data"] is None and providers.calls == []
 
 
 @pytest.mark.parametrize("path", [
@@ -67,6 +111,8 @@ def test_poi_and_hotels_api_return_candidates_without_mutating_public_data(provi
     "route?from_place_id=start&to_place_id=end&mode=walk&date=2026-11-17&time=bad",
     "weather?place_id=park&date=invalid",
     "poi?keywords=%20%20",
+    "regeo?lon=181&lat=34.8",
+    "regeo?lon=114.35&lat=NaN",
 ])
 def test_provider_api_rejects_invalid_parameters_without_upstream(provider_client, providers, path):
     assert provider_client.get("/api/v2/providers/" + path).status_code == 422

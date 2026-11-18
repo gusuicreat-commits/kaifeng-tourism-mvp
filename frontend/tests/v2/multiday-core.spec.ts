@@ -40,28 +40,29 @@ test('weather displays missing temperatures and every unavailable state without 
   expect(weatherText({ date: '', status: 'unavailable', data: { text_day: '晴' } })).not.toContain('晴')
 })
 
-const booked = (): LodgingDraft => ({ kind: 'user_booked', label: '我的酒店', mode: 'name',
-  placeId: '', lon: '', lat: '', coordinateSystem: 'unknown', price: '' })
+const booked = (): LodgingDraft => ({ kind: 'user_booked', place: { label: '我的酒店', coordinate_system: 'unknown' }, price: '' })
 test('lodging validates names, paired coordinates, coordinate systems and optional room-night amounts', () => {
   expect(validateLodging(booked())).toEqual([])
   expect(lodgingValues(booked()).quote).toEqual({ amount_minor: null, known: false, unit: 'room_night' })
-  expect(validateLodging({ ...booked(), label: ' ' })).toContain('请填写住宿名称')
-  expect(validateLodging({ ...booked(), mode: 'place' })).toContain('请选择目录地点')
-  const coordinates: LodgingDraft = { ...booked(), kind: 'custom_location', mode: 'coordinates',
-    lon: 114.35, lat: 34.8, coordinateSystem: 'gcj02', price: '0' }
+  expect(validateLodging({ ...booked(), place: { ...booked().place, label: ' ' } })).toContain('请先选择住宿地点')
+  expect(validateLodging({ ...booked(), place: { ...booked().place, source: 'catalog' } })).toContain('请选择目录地点')
+  const coordinates: LodgingDraft = { kind: 'custom_location', price: '0',
+    place: { label: '亲友家', lon: 114.35, lat: 34.8, coordinate_system: 'gcj02', source: 'map_pick' } }
   expect(validateLodging(coordinates)).toEqual([])
   expect(lodgingValues(coordinates)).toMatchObject({
     place: { lon: 114.35, lat: 34.8, coordinate_system: 'gcj02' },
     quote: { known: true, amount_minor: 0, unit: 'room_night' },
   })
-  expect(lodgingValues({ ...coordinates, mode: 'name' }).place).toMatchObject({ lon: 114.35, lat: 34.8, coordinate_system: 'gcj02' })
-  expect(validateLodging({ ...coordinates, lat: '' })).toContain('请同时填写经纬度')
-  expect(validateLodging({ ...coordinates, lon: 181 })).toContain('经纬度超出有效范围')
-  expect(validateLodging({ ...coordinates, lat: -91 })).toContain('经纬度超出有效范围')
-  expect(validateLodging({ ...coordinates, coordinateSystem: 'unknown' })).toContain('请选择坐标系')
+  expect(lodgingValues({ ...coordinates, place: { ...coordinates.place, source: undefined, coordinate_system: 'wgs84' } }).place)
+    .toMatchObject({ lon: 114.35, lat: 34.8, coordinate_system: 'wgs84' })
+  expect(validateLodging({ ...coordinates, place: { ...coordinates.place, lat: null } })).toContain('请选择有位置的住宿地点')
+  expect(validateLodging({ ...coordinates, place: { ...coordinates.place, lon: 181 } })).toContain('住宿位置超出有效范围')
+  expect(validateLodging({ ...coordinates, place: { ...coordinates.place, lat: -91 } })).toContain('住宿位置超出有效范围')
+  expect(validateLodging({ ...coordinates, place: { ...coordinates.place, coordinate_system: 'unknown' } })).toContain('住宿位置的坐标系未知，请更换地点')
   expect(validateLodging({ ...booked(), price: '200.001' })).toContain('每晚价格须为非负金额，最多两位小数')
-  const catalog = lodgingValues({ ...booked(), mode: 'place', placeId: 'hotel', lon: 1, lat: 2, price: 200 })
-  expect(catalog.place).toEqual({ label: '我的酒店', place_id: 'hotel', coordinate_system: 'unknown' })
+  const catalog = lodgingValues({ ...booked(), price: 200,
+    place: { ...booked().place, place_id: 'hotel', source: 'catalog', lon: 1, lat: 2 } })
+  expect(catalog.place).toEqual({ label: '我的酒店', place_id: 'hotel', coordinate_system: 'unknown', source: 'catalog' })
   expect(catalog.quote.amount_minor).toBe(20000)
 })
 

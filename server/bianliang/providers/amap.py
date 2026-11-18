@@ -16,6 +16,7 @@ PATHS = {"walk": "/v5/direction/walking", "drive": "/v5/direction/driving",
          "taxi": "/v5/direction/driving", "transit": "/v5/direction/transit/integrated"}
 RATE_CODES = {"10003", "10004", "10014", "10019", "10020", "10021", "10044"}
 NOTE = "交通耗时为参考估计；道路拥堵不等于景区排队。"
+REGEO_PATH = "/v3/geocode/regeo"
 
 
 def route_source(mode):
@@ -103,6 +104,46 @@ class AmapProvider:
         source = Source(name="高德地图", endpoint_path="/v5/place/text")
         return self.store.query("amap", "poi_search", params, source, timedelta(days=1),
                                 lambda: self.fetch_pois(params), configured=bool(self.key))
+
+    def regeo(self, lon: float, lat: float) -> ProviderResult:
+        params = {"location": point_text((lon, lat)), "coordinate_system": "gcj02"}
+        return self.store.query("amap", "regeo", params, Source(name="高德地图", endpoint_path=REGEO_PATH),
+                                timedelta(days=1), lambda: self.fetch_regeo(params["location"]),
+                                configured=bool(self.key))
+
+    def fetch_regeo(self, location: str) -> Outcome:
+        payload = self.request(REGEO_PATH, {"location": location, "extensions": "all"})
+        if isinstance(payload, Outcome):
+            return payload
+        result = payload.get("regeocode")
+        if result is None or result == []:
+            return Outcome("empty")
+        if not isinstance(result, dict):
+            return failure("invalid_response", "invalid_regeo")
+        address = result.get("formatted_address")
+        if address is None or address == [] or isinstance(address, str) and not address.strip():
+            return Outcome("empty")
+        if not isinstance(address, str):
+            return failure("invalid_response", "invalid_regeo")
+        data = {"formatted_address": address.strip()}
+        pois = result.get("pois")
+        if isinstance(pois, list):
+            nearest = []
+            for poi in pois:
+                if not isinstance(poi, dict):
+                    continue
+                name, identity = poi.get("name"), poi.get("id")
+                if not all(isinstance(value, str) and value.strip() for value in (name, identity)):
+                    continue
+                try:
+                    distance = number(poi.get("distance"))
+                except ValueError:
+                    distance = float("inf")
+                nearest.append((distance, name, identity))
+            if nearest:
+                _, name, identity = min(nearest, key=lambda candidate: candidate[0])
+                data["nearest_poi"] = {"name": name, "poi_id": identity}
+        return Outcome("ok", data)
 
     def fetch_pois(self, params):
         payload = self.request("/v5/place/text", {"keywords": params["keywords"], "region": params["city"],

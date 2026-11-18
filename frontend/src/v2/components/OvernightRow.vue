@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import EndpointInput from './EndpointInput.vue'
+import { emptyEndpoint } from '../endpoint'
 import { travel } from '../store'
 import { localDate } from '../utils'
 import { formatMoney, hotelValues, lodgingValues, moneyToMinor, providerReason, validateLodging } from '../tripDetails'
@@ -10,8 +12,7 @@ const props = defineProps<{
   night: string; choice?: Overnight; places: CatalogItem[]; datesSaved: boolean; adultCount?: number | null
 }>()
 const draft = reactive<LodgingDraft>({
-  kind: 'hotel_candidate', label: '', mode: 'name', placeId: '', lon: '', lat: '',
-  coordinateSystem: 'unknown', price: '',
+  kind: 'hotel_candidate', place: emptyEndpoint(), price: '',
 })
 const adults = ref<string | number>(props.adultCount ?? ''), maxPrice = ref<string | number>('')
 const errors = ref<string[]>([]), result = ref<HotelOptions | null>(null), searched = ref(false)
@@ -20,20 +21,12 @@ const pastMessage = '该晚已过，无法查询在售酒店，可选择“我�
 watch(() => props.choice, (choice) => {
   if (!choice) return
   Object.assign(draft, {
-    kind: choice.kind, label: choice.place.label, placeId: choice.place.place_id || '',
-    mode: choice.place.place_id ? 'place' : choice.place.lon != null ? 'coordinates' : 'name',
-    lon: choice.place.lon ?? '', lat: choice.place.lat ?? '',
-    coordinateSystem: choice.place.coordinate_system, price: choice.quote.known ? choice.quote.amount_minor! / 100 : '',
+    kind: choice.kind, place: { ...choice.place }, price: choice.quote.known ? choice.quote.amount_minor! / 100 : '',
   })
 }, { immediate: true })
 function changeKind() {
   errors.value = []
-  if (draft.kind === 'custom_location') draft.mode = 'coordinates'
-  else if (draft.kind === 'user_booked') draft.mode = 'name'
-}
-function selectPlace() {
-  if (!draft.label.trim())
-    draft.label = props.places.find((place) => place.item_id === `place:${draft.placeId}`)?.title || ''
+  draft.place = props.choice?.kind === draft.kind ? { ...props.choice.place } : emptyEndpoint()
 }
 async function search() {
   errors.value = []
@@ -96,30 +89,14 @@ function chooseHotel(hotel: HotelOption) {
           <strong>{{ hotel.name }}</strong><p>{{ hotel.address || '地址资料待补' }}</p>
           <p>{{ hotel.price_display || (hotel.price_minor != null ? formatMoney(hotel.price_minor) : '展示价未知') }}</p>
           <small v-if="(hotel.price_basis || result.data.price_basis || result.price_basis || 'display_only') === 'display_only'">展示价，以平台为准</small>
-          <p v-if="!hotel.location || hotel.location.coordinate_system === 'unknown'" class="v2-muted">位置资料待补，可能需要补充坐标后才能规划。</p>
+          <p v-if="!hotel.location || hotel.location.coordinate_system === 'unknown'" class="v2-muted">位置资料待补，可能需要确认地点后才能规划。</p>
           <button class="button" :disabled="travel.state.busy || !datesSaved"
             @click="chooseHotel(hotel)">选择此酒店</button>
         </li>
       </ul>
     </template>
     <form v-else novalidate @submit.prevent="travel.run(save)">
-      <label>{{ draft.kind === 'user_booked' ? '酒店名称' : '落脚点名称' }}<input v-model="draft.label" aria-label="住宿名称" /></label>
-      <label v-if="draft.kind === 'user_booked'">位置（可补充）<select v-model="draft.mode" aria-label="住宿位置方式">
-        <option value="name">暂只填名称</option><option value="place">目录地点</option><option value="coordinates">输入坐标</option>
-      </select></label>
-      <label v-if="draft.mode === 'place'">目录地点<select v-model="draft.placeId" aria-label="住宿目录地点" @change="selectPlace">
-        <option value="">请选择</option><option v-for="place in places" :key="place.item_id" :value="place.item_id.slice(6)">{{ place.title }}</option>
-      </select></label>
-      <template v-if="draft.mode === 'coordinates' || draft.kind === 'custom_location'">
-        <div class="v2-form-grid">
-          <label>经度<input v-model="draft.lon" type="number" step="any" aria-label="住宿经度" /></label>
-          <label>纬度<input v-model="draft.lat" type="number" step="any" aria-label="住宿纬度" /></label>
-        </div>
-        <label>坐标系<select v-model="draft.coordinateSystem" aria-label="住宿坐标系">
-          <option value="unknown">请选择</option><option value="gcj02">GCJ-02</option><option value="wgs84">WGS-84</option>
-        </select></label>
-      </template>
-      <p v-if="draft.mode === 'name'" class="v2-muted">只填名称可以保存；规划衔接还需要明确地点或坐标。</p>
+      <EndpointInput v-model="draft.place" name="lodging" :places="places" :allow-name-only="draft.kind === 'user_booked'" />
       <label>每晚价格（元 / 每间夜，可不填）<input v-model="draft.price" type="number" min="0" step="0.01" aria-label="住宿每晚价格" /></label>
       <small>填写价格不会自动记录为已支付。</small>
       <button class="button primary" :disabled="travel.state.busy || !datesSaved">保存该晚住宿</button>
