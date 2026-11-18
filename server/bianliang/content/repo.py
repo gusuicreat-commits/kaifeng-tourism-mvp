@@ -84,13 +84,23 @@ def alias_matches(column: Any, pattern: str) -> Any:
     return exists(select(1).select_from(aliases).where(aliases.c.value.ilike(pattern, escape="\\")))
 
 
-def list_catalog(session: Session, item_type: str | None, q: str | None, limit: int, offset: int) -> dict[str, Any]:
+def food_vendor_counts():
+    return (select(m.FoodSupply.food_id, func.count(func.distinct(m.FoodSupply.vendor_id)).label("vendor_count"))
+            .join(m.Vendor, m.Vendor.vendor_id == m.FoodSupply.vendor_id)
+            .where(m.FoodSupply.publish_status == "published", m.Vendor.publish_status == "published")
+            .group_by(m.FoodSupply.food_id).subquery())
+
+
+def list_catalog(session: Session, item_type: str | None, q: str | None, limit: int, offset: int, *,
+                 has_vendor: bool | None = None, include_vendors: bool = True) -> dict[str, Any]:
+    counts = food_vendor_counts()
     query = (
-        select(m.CatalogItem, m.Program, m.Food, m.Vendor, m.Place)
+        select(m.CatalogItem, m.Program, m.Food, m.Vendor, m.Place, counts.c.vendor_count)
         .outerjoin(m.Program, m.Program.program_id == m.CatalogItem.program_id)
         .outerjoin(m.Food, m.Food.food_id == m.CatalogItem.food_id)
         .outerjoin(m.Vendor, m.Vendor.vendor_id == m.CatalogItem.vendor_id)
         .outerjoin(m.Place, m.Place.place_id == func.coalesce(m.CatalogItem.place_id, m.Program.place_id, m.Vendor.place_id))
+        .outerjoin(counts, counts.c.food_id == m.CatalogItem.food_id)
         .where(m.CatalogItem.publish_status == "published")
         .where(or_(
             (m.CatalogItem.item_type == "place") & (m.Place.publish_status == "published"),
@@ -101,6 +111,11 @@ def list_catalog(session: Session, item_type: str | None, q: str | None, limit: 
     )
     if item_type:
         query = query.where(m.CatalogItem.item_type == item_type)
+    if not include_vendors:
+        query = query.where(m.CatalogItem.item_type != "vendor")
+    if has_vendor is not None:
+        query = query.where(or_(m.CatalogItem.item_type != "food", counts.c.vendor_count.is_not(None)
+                                if has_vendor else counts.c.vendor_count.is_(None)))
     if q:
         pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         query = query.where(or_(
@@ -112,12 +127,13 @@ def list_catalog(session: Session, item_type: str | None, q: str | None, limit: 
     total = session.scalar(select(func.count()).select_from(query.subquery()))
     rows = session.execute(query.order_by(m.CatalogItem.sort_order.asc().nulls_last(), m.CatalogItem.item_id)
                            .limit(limit).offset(offset)).all()
-    facts = [fact for _, *objects in rows for fact in objects if fact is not None]
+    facts = [fact for _, *objects, _ in rows for fact in objects if fact is not None]
     sources = evidence_map(session, facts)
     items = []
-    for item, program, food, vendor, place in rows:
+    for item, program, food, vendor, place, vendor_count in rows:
         fact = {"place": place, "program": program, "food": food, "vendor": vendor}[item.item_type]
         items.append({**catalog_fields(item), **fact_ref(fact, sources),
+                      "vendor_count": (vendor_count or 0) if food else None,
                       "cover": next((media for media in item.media if media.get("kind") == "image"), None),
                       "place": place_ref(place, sources),
                       "data_level": {"has_coordinates": has_coordinates(place),
@@ -229,7 +245,7 @@ def place_detail(session: Session, place: m.Place, business_date: date) -> dict[
             "opening": opening_for_date(session, place, business_date)}
 
 
-def food_supplies(session: Session, food_id: str) -> list[dict[str, Any]]:
+def food_supplies(session: Session, food_id: str, business_date: date | None = None) -> list[dict[str, Any]]:
     rows = session.execute(select(m.FoodSupply, m.Vendor, m.Place)
                            .join(m.Vendor, m.Vendor.vendor_id == m.FoodSupply.vendor_id)
                            .outerjoin(m.Place, m.Place.place_id == m.Vendor.place_id)
@@ -237,8 +253,12 @@ def food_supplies(session: Session, food_id: str) -> list[dict[str, Any]]:
                                   m.Vendor.publish_status == "published")
                            .order_by(m.Vendor.vendor_id, m.FoodSupply.supply_id)).all()
     sources = evidence_map(session, [fact for row in rows for fact in row if fact is not None])
+    openings = {place.place_id: opening_for_date(session, place, business_date)
+                for place in {place for _, _, place in rows if place is not None}} if business_date else {}
     return [{"supply_id": supply.supply_id, "vendor_id": vendor.vendor_id,
              "vendor_name": place.name if place else vendor.vendor_id, "place": place_ref(place, sources),
+             **({"address": place.address if place else None, "price_band_text": vendor.price_band_text,
+                 "opening": openings.get(vendor.place_id), "planning_note": supply.planning_note} if business_date else {}),
              "evidence_note": supply.evidence_note, **fact_ref(supply, sources)} for supply, vendor, place in rows]
 
 
@@ -269,7 +289,8 @@ def get_catalog_item(session: Session, item_id: str, business_date: date) -> dic
         if item.item_type == "program":
             detail.update(place=place_ref(place, sources), sessions=sessions_for_date(session, fact.program_id, business_date))
         elif item.item_type == "food":
-            detail["supplies"] = food_supplies(session, fact.food_id)
+            detail["supplies"] = food_supplies(session, fact.food_id, business_date)
         else:
-            detail.update(place=place_ref(place, sources), foods=vendor_foods(session, fact.vendor_id))
+            detail.update(place=place_ref(place, sources), foods=vendor_foods(session, fact.vendor_id),
+                          opening=opening_for_date(session, place, business_date) if place else None)
     return {**catalog_fields(item), **detail, "media": item.media}

@@ -20,11 +20,25 @@ const priority = ref<Priority>('want')
 const sectionLimit = 6
 const showAllPrograms = ref(false)
 const showAllFood = ref(false)
-const foodEntries = computed<Json[]>(() => detail.value?.supplies || detail.value?.foods || [])
+const foodEntries = computed(() => {
+  const entries: Json[] = detail.value?.supplies || detail.value?.foods || []
+  const groups = new Map<string, Json[]>()
+  for (const entry of entries) {
+    const key = entry.vendor_id || entry.food_id
+    const group = groups.get(key)
+    if (group) group.push(entry)
+    else groups.set(key, [entry])
+  }
+  return [...groups.values()].map(([entry, ...others]) => ({ entry, evidence: [entry, ...others] }))
+})
 let initialized = false
 const eat = computed(() => ['food', 'vendor'].includes(detail.value?.item_type))
-function add() {
-  void travel.run(() => travel.basketWrite(detail.value!.item_id, { priority: priority.value }))
+function add(itemId: string) {
+  void travel.run(() => travel.basketWrite(itemId, { priority: priority.value }))
+}
+function priceText(value?: string | null) {
+  const text = value?.trim()
+  return text && !['unknown', '未知', '待补', '暂无资料'].includes(text.toLowerCase()) ? text : ''
 }
 let generation = 0
 async function load() {
@@ -102,14 +116,74 @@ void initialize().catch((e) => {
                 <option value="want">{{ eat ? '想吃' : '想去' }}</option>
                 <option value="backup">候补</option>
               </select></label
-            ><button class="button primary" :disabled="travel.state.busy" @click="add()">
+            ><button class="button primary" :disabled="travel.state.busy" @click="add(detail.item_id)">
               加入素材篮
             </button>
           </div>
+          <small v-if="detail.item_type === 'food'" class="v2-block v2-muted">
+            加入素材篮会收藏这道菜，由系统规划顺路门店；「去这家吃」会收藏指定门店。
+          </small>
           <RouterLink class="text-link" to="/basket">查看旅行素材篮 →</RouterLink>
         </div>
       </div>
-      <section class="v2-panel">
+      <section v-if="eat" class="v2-detail-section" aria-labelledby="v2-food-heading">
+        <h2 id="v2-food-heading">{{ detail.item_type === 'food' ? '哪里能吃到' : '招牌菜' }}</h2>
+        <p v-if="!foodEntries.length" class="v2-muted">{{ detail.item_type === 'food' ? '供应门店资料待补' : '供餐资料待补' }}</p>
+        <div id="v2-food-list">
+          <article
+            v-for="{ entry, evidence } in foodEntries.slice(0, showAllFood ? undefined : sectionLimit)"
+            :key="entry.vendor_id || entry.food_id"
+            class="v2-related-card v2-food-related-card"
+          >
+            <small class="v2-related-kicker">
+              <component :is="detail.item_type === 'food' ? Store : Utensils" :size="15" aria-hidden="true" />
+              {{ detail.item_type === 'food' ? '门店' : '美食' }}
+            </small>
+            <h3>{{ entry.vendor_name || entry.name }}</h3>
+            <template v-if="detail.item_type === 'food'">
+              <p class="v2-related-meta"><MapPin :size="14" aria-hidden="true" />{{ entry.address || '地址待补' }}</p>
+              <p v-if="!entry.opening?.items?.length">营业时间待补</p>
+              <p v-for="rule in entry.opening?.items || []" :key="rule.rule_id">
+                {{ rule.basis === 'regular' ? '常规营业时间' : '当日营业时间' }}：
+                <template v-if="rule.closed">停业</template>
+                <template v-else-if="rule.opens_at && rule.closes_at">
+                  {{ timeOf(rule.opens_at) }}–{{ timeOf(rule.closes_at) }}{{ rule.closes_at.slice(0, 10) > date ? '（次日）' : '' }}
+                </template>
+                <template v-else>待核实</template>
+                <small v-if="rule.basis === 'regular'" class="v2-block v2-muted">{{ rule.planning_note }}</small>
+              </p>
+              <p v-if="priceText(entry.price_band_text)">价格参考：{{ priceText(entry.price_band_text) }}</p>
+              <small v-for="record in evidence" :key="record.supply_id" class="v2-block v2-muted">
+                供应依据：{{ record.planning_note || record.evidence_note || '待补' }} ·
+                {{ record.status.validation_status === 'verified' ? '已核验' : '未核验' }}
+                <template v-if="record.planning_note && record.evidence_note"> · {{ record.evidence_note }}</template>
+              </small>
+            </template>
+            <template v-else>
+              <p v-if="entry.description" class="v2-muted">{{ entry.description }}</p>
+              <small class="v2-block v2-muted">{{ entry.supply.evidence_note || '供应依据待补' }} ·
+                {{ entry.status.validation_status === 'verified' ? '已核验' : '未核验' }}</small>
+            </template>
+            <div class="v2-inline v2-food-actions">
+              <button v-if="detail.item_type === 'food'" class="button primary" :disabled="travel.state.busy"
+                @click="add(`vendor:${entry.vendor_id}`)">去这家吃</button>
+              <RouterLink class="button" :to="{
+                path: `/item/${detail.item_type === 'food' ? 'vendor:' + entry.vendor_id : 'food:' + entry.food_id}`,
+                query: { date },
+              }">{{ detail.item_type === 'food' ? '门店详情' : '美食详情' }} <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
+            </div>
+          </article>
+        </div>
+        <button
+          v-if="foodEntries.length > sectionLimit"
+          type="button"
+          class="button v2-section-toggle"
+          aria-controls="v2-food-list"
+          :aria-expanded="showAllFood"
+          @click="showAllFood = !showAllFood"
+        >{{ showAllFood ? '收起' : `展开全部 ${foodEntries.length} 项` }}</button>
+      </section>
+      <section v-if="detail.item_type !== 'food'" class="v2-panel">
         <h2>{{ date }} 开放时间</h2>
         <p v-if="!detail.opening?.items?.length">该日期开放时间待补</p>
         <p v-for="rule in detail.opening?.items || []" :key="rule.rule_id">
@@ -206,39 +280,6 @@ void initialize().catch((e) => {
             />
           </div>
         </article>
-      </section>
-      <section v-if="foodEntries.length" class="v2-detail-section" aria-labelledby="v2-food-heading">
-        <h2 id="v2-food-heading">{{ detail.item_type === 'food' ? '供应门店' : '门店美食' }}</h2>
-        <div id="v2-food-list">
-          <article
-            v-for="entry in foodEntries.slice(0, showAllFood ? undefined : sectionLimit)"
-            :key="entry.supply_id || entry.supply?.supply_id || entry.food_id"
-            class="v2-related-card"
-          >
-            <small class="v2-related-kicker">
-              <component :is="detail.item_type === 'food' ? Store : Utensils" :size="15" aria-hidden="true" />
-              {{ detail.item_type === 'food' ? '门店' : '美食' }}
-            </small>
-            <h3>{{ entry.vendor_name || entry.name }}</h3>
-            <p v-if="entry.place?.name" class="v2-related-meta"><MapPin :size="14" aria-hidden="true" />{{ entry.place.name }}</p>
-            <RouterLink
-              class="button"
-              :to="`/item/${detail.item_type === 'food' ? 'vendor:' + entry.vendor_id : 'food:' + entry.food_id}`"
-              :aria-label="`${entry.vendor_name || entry.name} →`"
-            >查看并加入素材篮 <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
-            <p v-if="entry.description" class="v2-muted">{{ entry.description }}</p>
-            <small class="v2-block">{{ entry.evidence_note || entry.supply?.evidence_note || '供应依据待补' }} ·
-              {{ entry.status.validation_status === 'verified' ? '已核验' : '未核验' }}</small>
-          </article>
-        </div>
-        <button
-          v-if="foodEntries.length > sectionLimit"
-          type="button"
-          class="button v2-section-toggle"
-          aria-controls="v2-food-list"
-          :aria-expanded="showAllFood"
-          @click="showAllFood = !showAllFood"
-        >{{ showAllFood ? '收起' : `展开全部 ${foodEntries.length} 项` }}</button>
       </section>
       <section class="v2-panel">
         <h2>资料来源与核验</h2>
