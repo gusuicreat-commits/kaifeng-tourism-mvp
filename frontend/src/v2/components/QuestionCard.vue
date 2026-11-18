@@ -48,10 +48,6 @@ watch(
       fields[name] = field
       if (saved?.state === 'unlimited') field.state = 'unlimited'
       if (field.state === 'value' && !isRequiredField(name)) expanded.add(name)
-      if (name === 'day_windows' && field.state === 'unset') {
-        field.value.default = { start: '09:00', end: '21:00' }
-        field.state = 'value'
-      }
       if (name === 'meal_authorizations')
         field.value.meals = field.value.meals.map((meal: Json) => {
           const suggestion = MEAL_SUGGESTIONS[meal.meal as keyof typeof MEAL_SUGGESTIONS]

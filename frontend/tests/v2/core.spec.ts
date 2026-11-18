@@ -6,6 +6,47 @@ import { dateRange, draftState, emptyFormFields, fieldChange, formFieldStatus } 
 import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
 import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults } from '../../src/v2/endpoint'
+import { foodPriceText, supplyBasis } from '../../src/v2/foodDetail'
+
+test('supply labels reflect the recorded basis and prefer the strongest of multiple supplies', () => {
+  const menu = { planning_note: '分店平台菜式有图文条目，实际供应以店内为准。' }
+  const diner = { planning_note: '分店食客有点单或食用记录，实际供应以店内为准。' }
+  const nameOnly = { planning_note: '依据店名，未见菜单。实际供应以店内为准。' }
+  const team = {
+    planning_note: '已有团队或公开来源资料，按 MVP 参考准入。',
+    evidence_note: '队员针对2026-10-25回填寺后街店有灌汤包；作为分店供应参考。',
+  }
+  expect(supplyBasis([menu])).toBe('菜单可见')
+  expect(supplyBasis([diner])).toBe('食客记录')
+  expect(supplyBasis([nameOnly])).toBe('依据店名')
+  expect(supplyBasis([team])).toBe('团队资料')
+  expect(supplyBasis([{ planning_note: team.planning_note }])).toBe('参考资料')
+  expect(supplyBasis([{ evidence_note: '地址已录入，菜单待核实' }])).toBe('参考资料')
+  expect(supplyBasis([team, nameOnly, diner, menu])).toBe('菜单可见')
+  expect(supplyBasis([diner, nameOnly])).toBe('食客记录')
+})
+
+test('older supply records use evidence and source type without treating all sources as menus', () => {
+  const listing = { source_type: 'platform_listing', name: '平台菜式' }
+  const review = { source_type: 'travel_review', name: '分店食客点评' }
+  const workbook = { source_type: 'other', name: '团队数据工作簿v1.1（成员交接）·vendor_foods' }
+  expect(supplyBasis([{ sources: [listing] }])).toBe('菜单可见')
+  expect(supplyBasis([{ sources: [review] }])).toBe('食客记录')
+  expect(supplyBasis([{ sources: [workbook] }])).toBe('团队资料')
+  expect(supplyBasis([{ sources: [{ source_type: 'official_website', name: '官网首页' }] }])).toBe('参考资料')
+  expect(supplyBasis([{ evidence_note: '公开平台页面/推荐菜列表列有“灌汤包”；正式推荐前需以商家当前菜单复核。', sources: [workbook] }])).toBe('菜单可见')
+  expect(supplyBasis([{ planning_note: '依据店名，未见菜单', sources: [listing] }])).toBe('依据店名')
+})
+
+test('known per-person figures are compact and unknown prices stay absent', () => {
+  expect(foodPriceText('高德人均参考65.00元（非菜品单价，不能直接用作固定预算）')).toBe('人均约 ¥65（高德参考）')
+  expect(foodPriceText('人均 30 元')).toBe('人均约 ¥30')
+  expect(foodPriceText('33元/人')).toBe('人均约 ¥33')
+  expect(foodPriceText('菜品 15 元起')).toBe('价格参考：菜品 15 元起')
+  for (const missing of [null, undefined, ' ', ' UNKNOWN ', '未知', '待补', '暂无资料']) {
+    expect(foodPriceText(missing)).toBe('')
+  }
+})
 
 test('endpoint search ranks catalog name matches before Amap and caps catalog results at five', () => {
   const places: CatalogItem[] = ['北门开封府', '开封府西门', '开封府', '开封府南门', '开封府北门', '开封府东门', '不匹配'].map((title, index) => ({

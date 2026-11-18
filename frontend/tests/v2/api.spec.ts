@@ -76,6 +76,24 @@ async function finished(travel: ReturnType<typeof store>, id: string) {
   return travel.state.job!
 }
 
+test('dish and shop details return the same supply notes, status and source links', async () => {
+  const travel = store()
+  const dish = await travel.request('/catalog/food:f8_served?date=2026-11-18')
+  const shop = await travel.request('/catalog/vendor:f9_second?date=2026-11-18')
+  const dishSupply = dish.supplies.find((record: Json) => record.supply_id === 'f9-menu-supply')
+  const shopSupply = shop.foods.find((record: Json) => record.supply.supply_id === 'f9-menu-supply')?.supply
+  const evidence = {
+    planning_note: '分店平台菜式有图文条目，实际供应以店内为准。',
+    evidence_note: '热门餐点图文条目：灌汤包。',
+    status: expect.objectContaining({ validation_status: 'unverified' }),
+    sources: expect.arrayContaining([expect.objectContaining({
+      source_type: 'platform_listing', url: 'https://example.invalid/f9/menu',
+    })]),
+  }
+  expect(dishSupply).toMatchObject(evidence)
+  expect(shopSupply).toMatchObject(evidence)
+})
+
 test('frontend store integration: real catalog to immutable itinerary, idempotency, lifecycle, progress and correction', async () => {
   const { travel } = await setup(true)
   const created = await travel.startJob()

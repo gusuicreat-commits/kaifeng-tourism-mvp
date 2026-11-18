@@ -38,7 +38,7 @@ export const MEAL_LABELS: Record<string, string> = { breakfast: '早餐', lunch:
 export function defaultFields(): Record<string, FieldValue> {
   const defaults: Json = {
     dates: { start_date: localDate(), end_date: localDate() },
-    day_windows: { default: { start: '09:00', end: '21:00' }, overrides: {} },
+    day_windows: { default: { start: '', end: '' }, overrides: {} },
     start_point: { label: '', coordinate_system: 'unknown' },
     end_point: { label: '', coordinate_system: 'unknown' },
     party: { size: 2, breakdown: null },
@@ -74,7 +74,6 @@ export function defaultFields(): Record<string, FieldValue> {
 export function emptyFormFields(): Record<string, FieldValue> {
   const fields = defaultFields()
   fields.dates.value = { start_date: '', end_date: '' }
-  fields.day_windows.value.default = { start: '', end: '' }
   fields.party.value.size = ''
   fields.transport_modes.value = []
   fields.budget.value.amount_minor = ''

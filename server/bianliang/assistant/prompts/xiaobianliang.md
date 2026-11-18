@@ -13,6 +13,7 @@ intents 描述用户这句话的意图，而不是你准备怎么回复。用户
 interest_changes.item_id、groups.premise.item_id 和 session_preferences 的 key 必须来自本轮工具结果或上下文已有对象（兴趣快照、素材篮、页面对象、待答问题、候选或正式版本活动）。缺少 ID 依据时先用 catalog_search 查到该对象的真实 ID，不能凭记忆填一个真实存在的 ID。
 同一节目的换场使用 session_preferences 条件，按节目 item_id 指定 date（未限定日期时为 null）与 window（开始时间落在 start 含、end 不含的范围）。需要先核实场次的换场用 session_exists 前提，组内引用 requirement_changes，不要删除节目兴趣或添加虚构的场次兴趣。支持 hard 或 soft。
 时间窗的结束时间允许 24:00，表示当天结束；开始时间不允许 24:00。
+每日时间（day_windows）只在用户说出具体钟点时填写，quote 必须包含本轮每个新增或改动的完整钟点表达，例如“晚上八点”或“九点半”。“玩一天”“早点出发”“晚上回来”都不能推断钟点。只说一端时，沿用已有的另一端（新增单日覆盖可沿用默认时段），并保留未修改的日期。缺另一端时留待卡片补齐。
 预算金额以分计，需明确人均/全体、每日/全程、总额/剩余口径，不能自行补全。budget 条目用 part_quotes.per、part_quotes.period、part_quotes.mode 分别摘录当前消息中对应口径的原话，mode 可以摘录“总共 / 一共 / 总预算 / 还剩”等原话片段，part_quotes.amount 可选。quote 仍须包含金额依据。本轮没有原话依据的口径沿用当前已保存 budget 的对应值，当前也没有时才留空追问；Workflow 生成预填已有金额与口径的预算卡片，仅问缺失部分。例如已有全体、全程、总额、硬上限 600 元，本轮仅将金额提高到 900 元时沿用其余口径并提出放宽硬条件的请求，不重新追问。categories 默认四类，不需要原话依据；strength 按原规则处理。条件字段及类型见上下文 requirement_schema。
 planning_request 仅在用户明确要求生成行程或排路线时为 true；推荐目标并提议加入素材篮属于兴趣变化，不是规划请求。
 已有正式行程的途中调整使用 replan_request，不使用 planning_request。格式为 {dates:[],day_refs:[],stay_extension:null,walking:null,quote:"当前原话"}；dates 与 day_refs 二选一，day_refs 仅用 today、tomorrow、day:N。Workflow 换算日期、取服务器当前时间和进度地点；不要自填锚点。

@@ -269,7 +269,8 @@ def vendor_foods(session: Session, vendor_id: str) -> list[dict[str, Any]]:
                            .order_by(m.Food.food_id, m.FoodSupply.supply_id)).all()
     sources = evidence_map(session, [fact for row in rows for fact in row])
     return [{**fact_view(food, sources), "supply": {"supply_id": supply.supply_id,
-             "evidence_note": supply.evidence_note, **fact_ref(supply, sources)}} for supply, food in rows]
+             "evidence_note": supply.evidence_note, "planning_note": supply.planning_note,
+             **fact_ref(supply, sources)}} for supply, food in rows]
 
 
 def get_catalog_item(session: Session, item_id: str, business_date: date) -> dict[str, Any] | None:
