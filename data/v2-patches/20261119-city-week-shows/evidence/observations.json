@@ -1,0 +1,61 @@
+{
+  "collected_at": "2026-11-18T21:23:55+08:00",
+  "sources": {
+    "src_d6_wss_ly": {
+      "name": "同程旅行万岁山近期攻略（上午场）",
+      "publisher": "同程旅行",
+      "url": "https://m.ly.com/trip/detail/5975624",
+      "excerpt": "10:30-11:00 提前去马战场占座，等上午场《三打祝家庄》",
+      "scope": "上午场参考。游览攻略的观演区间未用作节目时长。"
+    },
+    "src_d6_wss_trip": {
+      "name": "Trip.com 城寨沙场观演攻略",
+      "publisher": "Trip.com",
+      "url": "https://tw.trip.com/moments/theme/poi-chengzhai-sand-field-98278337-performances-990135/",
+      "excerpt": "〖三打祝家莊〗⭐需提前預約 📍城寨沙場 (可以騎馬🐎20一圈) (星期天會有加場,注意看小程序) ⏰ 11:00/17:30",
+      "scope": "平台帖子。不同攻略的下午时刻及加场有冲突，仅采用交叉支持的 11:00。骑马项目的价格与演出票无关。"
+    },
+    "src_d6_wss_response": {
+      "name": "11 月 18 日景区客服答复（媒体转述）",
+      "publisher": "澎湃新闻",
+      "url": "https://www.thepaper.cn/newsDetail_forward_34502866",
+      "excerpt": "《三打祝家庄》演出正常进行",
+      "scope": "佐证 11 月 18 日节目仍在演出，未给演示周场次或另购票规则。"
+    },
+    "src_d6_kff_trip": {
+      "name": "Trip.com 开封府演出攻略（府门广场、大堂）",
+      "publisher": "Trip.com",
+      "url": "https://tw.trip.com/moments/theme/poi-kaifeng-fu-10758474-performances-990135/",
+      "excerpt": "9:00 開衙迎賓(府門廣場,必看!) · 9:30 包公斷案·鍘美案(大堂院內,沉浸式看包青天斷案)",
+      "scope": "平台攻略正文给出两场时刻与舞台。聚合页的 AI 摘要未用作依据。"
+    },
+    "src_d6_kff_midnov": {
+      "name": "11 月中旬景区活动汇总（开封府两场日演）",
+      "publisher": "达轻一景",
+      "url": "https://u.ss3316.com/tour-scenic-spot/he-nan-11yue-da-da-qu-na-er-wan--da-da-da-da-da-xin-da-shang-da-da-da-jia-da-piao--25da-jing-qu-da-da-yi-da-da-da--2026da--ru5xwt5y.html",
+      "excerpt": "日场：《开衙迎宾》9:00、《包公断案》9:30 为固定场次",
+      "scope": "11 月 11–20 日活动汇总作为当期交叉线索。21–25 日仅按平台固定时刻作规划参考。"
+    }
+  },
+  "schedules": [
+    {
+      "program_id": "prg_wb_000011",
+      "stage_place_id": "pl_hist_wss_map_13",
+      "clock": "11:00",
+      "source_ids": ["src_d6_wss_ly", "src_d6_wss_trip", "src_d6_wss_response"],
+      "ticket_note": "需提前预约。是否另购演出票待核。"
+    },
+    {
+      "program_id": "prg_wb_000020",
+      "stage_place_id": "pl_hist_kaifengfu_official_026",
+      "clock": "09:00",
+      "source_ids": ["src_d6_kff_trip", "src_d6_kff_midnov"]
+    },
+    {
+      "program_id": "prg_wb_000021",
+      "stage_place_id": "pl_hist_kaifengfu_official_027",
+      "clock": "09:30",
+      "source_ids": ["src_d6_kff_trip", "src_d6_kff_midnov"]
+    }
+  ]
+}
