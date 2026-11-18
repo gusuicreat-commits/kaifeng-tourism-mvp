@@ -6,6 +6,7 @@ from uuid import uuid4
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from bianliang.content.opening import REGULAR_KIND, REGULAR_NOTE
 from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, UnsupportedCapability
 from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
@@ -18,6 +19,15 @@ from bianliang.planning.prepare import prepare, value
 from bianliang.planning.review import meal_coverage, review
 from bianliang.workspace.fact_gaps import record_gap
 from bianliang.workspace.models import InterestSnapshot
+
+
+def opening_assumptions(days):
+    rule_counts = [sum(ref.get("object_type") == REGULAR_KIND for ref in activity.get("evidence", []))
+                   for day in days for activity in day["activities"]]
+    if not any(rule_counts):
+        return []
+    note = REGULAR_NOTE + ("多条规则重叠，按保守时段处理。" if max(rule_counts) > 1 else "")
+    return [{"code": "regular_opening_hours", "detail": note}]
 
 
 def freeze_preparation(session: Session, ctx, prepared: dict) -> dict:
@@ -157,7 +167,8 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         candidate_id=candidate_id, trip_id=ctx.job.trip_id, job_id=ctx.job.job_id,
         input_snapshot_id=ctx.input_snapshot.input_snapshot_id, status="confirmable" if checked["confirmable"] and ctx.job.kind != "trial" else "draft",
         day=days[0], days=days, weather=weather, interest_outcomes=outcomes, coverage=coverage, meals=meals,
-        costs=costs, assumptions=snapshot["assumptions"], review=checked, diff=difference,
+        costs=costs, assumptions=[*snapshot["assumptions"], *opening_assumptions(days)],
+        review=checked, diff=difference,
         engine_version=result.engine_version, policy_version=result.policy_version, contract_version=result.contract_version,
         stop_reason=result.stop_reason, solve_seconds=result.solve_seconds,
     ))

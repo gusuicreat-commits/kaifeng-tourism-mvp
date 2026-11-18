@@ -1,7 +1,8 @@
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from bianliang.planning.facts import usable
+from bianliang.content.opening import local_datetime
+from bianliang.planning.facts import opening_kind, usable
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 EVIDENCE_KINDS = {"session": {"session", "show_session"}, "opening_rule": {"opening_rule", "open_rule"},
@@ -11,7 +12,7 @@ EVIDENCE_KINDS = {"session": {"session", "show_session"}, "opening_rule": {"open
 def dated_minute(timestamp, day, *, closing=False):
     if timestamp is None:
         return None
-    instant = datetime.fromisoformat(timestamp).astimezone(SHANGHAI)
+    instant = local_datetime(timestamp)
     if closing and instant.date() == day + timedelta(days=1) and instant.time() == time(0):
         return 1440
     if instant.date() != day or instant.second or instant.microsecond:
@@ -34,12 +35,15 @@ def available_on(row, day):
 
 
 def opening_window(facts, rule, day):
-    if (not available_on(rule, day) or rule.get("business_date") != day.isoformat()
-            or not has_sources(facts, "opening_rule", rule["rule_id"], day)):
+    if rule["closed"] or not available_on(rule, day):
+        return None
+    if not all(has_sources(facts, opening_kind(rule), identity, day) for identity in rule["rule_ids"]):
         return None
     opens = dated_minute(rule["opens_at"], day)
-    closes = dated_minute(rule["closes_at"], day, closing=True)
-    last = dated_minute(rule["last_entry_at"], day)
+    bound = datetime.combine(day + timedelta(days=1), time(0), SHANGHAI)
+    close_at, last_at = rule["closes_at"], rule["last_entry_at"]
+    closes = 1440 if rule["basis"] == "regular" and close_at and close_at >= bound else dated_minute(close_at, day, closing=True)
+    last = 1440 if rule["basis"] == "regular" and last_at and last_at >= bound else dated_minute(last_at, day)
     if opens is None or closes is None or opens >= closes or (rule["last_entry_at"] is not None and last is None):
         return None
     return opens, closes, last

@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime, time
 import re
 from zoneinfo import ZoneInfo
 
@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from bianliang.content.maintenance.records import MODELS, canonical, identity, record_schema, snapshot
+from bianliang.content.opening import REGULAR_KIND, regular_times
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 UNKNOWN = re.compile(r"unknown|未知|不详|待定|未公布|未提供|待核实|暂无", re.I)
@@ -15,6 +16,7 @@ REFERENCES = {
     "program": {"place_id": "place"},
     "show_session": {"program_id": "program", "stage_place_id": "place"},
     "opening_rule": {"place_id": "place"}, "vendor": {"place_id": "place"},
+    REGULAR_KIND: {"place_id": "place"},
     "food_supply": {"food_id": "food", "vendor_id": "vendor"},
     "ticket_product": {"place_id": "place"},
     "ticket_coverage": {"ticket_product_id": "ticket_product"},
@@ -26,6 +28,41 @@ REFERENCES = {
 
 def issue(code, field=None, **detail):
     return {"code": code, **({"field": field} if field else {}), **detail}
+
+
+def regular_dates(payload):
+    errors = []
+    weekdays = payload["weekdays"]
+    if not weekdays or len(set(weekdays)) != len(weekdays) or any(day not in range(1, 8) for day in weekdays):
+        errors.append(issue("invalid_weekdays", "weekdays"))
+    if payload["valid_to"] and payload["valid_to"] < payload["valid_from"]:
+        errors.append(issue("end_precedes_start", "valid_to"))
+    if (payload["season_start_md"] is None) != (payload["season_end_md"] is None):
+        errors.append(issue("season_bounds_required"))
+    for field in ("season_start_md", "season_end_md"):
+        if payload[field] is not None:
+            try:
+                date.fromisoformat(f"2000-{payload[field]}")
+            except ValueError:
+                errors.append(issue("invalid_month_day", field))
+    for field in ("opens_time", "closes_time", "last_entry_time"):
+        if payload[field] is not None:
+            clock = time.fromisoformat(payload[field])
+            if clock.tzinfo is not None or clock.second or clock.microsecond:
+                errors.append(issue("local_minute_required", field))
+    start, end, deadline = regular_times(payload, date.fromisoformat(payload["valid_from"]))
+    if payload["closed"]:
+        if any((start, end, deadline, payload["closes_next_day"], payload["last_entry_next_day"])):
+            errors.append(issue("closed_rule_has_hours"))
+        return errors
+    if start is None or end is None:
+        errors.append(issue("opening_times_required"))
+    elif end <= start:
+        errors.append(issue("end_must_follow_start", "closes_time"))
+    if ((deadline and ((start and deadline < start) or (end and deadline > end)))
+            or (payload["last_entry_next_day"] and deadline is None)):
+        errors.append(issue("invalid_last_entry", "last_entry_time"))
+    return errors
 
 
 class Validation:
@@ -108,6 +145,8 @@ class Validation:
         lower, upper = payload.get("effective_from"), payload.get("effective_to")
         if lower and upper and datetime.fromisoformat(upper) <= datetime.fromisoformat(lower):
             errors.append(issue("end_must_follow_start", "effective_to"))
+        if kind == REGULAR_KIND:
+            return errors + regular_dates(payload)
         if kind not in ("show_session", "opening_rule"):
             return errors
         start_key, end_key = ("starts_at", "ends_at") if kind == "show_session" else ("opens_at", "closes_at")
@@ -175,7 +214,7 @@ class Validation:
         for field, raw in unresolved.items():
             if UNKNOWN.search(str(raw)) and (payload.get(field) is False or payload.get(field) == 0):
                 errors.append(issue("unknown_value_overwritten", field))
-        if kind == "opening_rule" and payload.get("ticket_required") is False:
+        if kind in ("opening_rule", REGULAR_KIND) and payload.get("ticket_required") is False:
             if any(UNKNOWN.search(note) and re.search(r"ticket|门票|收费", note, re.I) for note in hints):
                 errors.append(issue("unknown_is_not_false", "ticket_required"))
         if payload.get("amount_minor") is not None and payload["amount_minor"] < 0:

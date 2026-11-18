@@ -167,6 +167,9 @@ class SessionsView(BaseModel):
 
 class OpeningRuleView(FactView):
     rule_id: str
+    basis: Literal["dated", "regular"]
+    closed: bool
+    rule_ids: list[str]
     place_id: str
     business_date: Date | None
     opens_at: datetime | None

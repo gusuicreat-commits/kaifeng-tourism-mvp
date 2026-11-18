@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -15,6 +15,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     Text,
+    Time,
     UniqueConstraint,
     func,
     text,
@@ -209,6 +210,34 @@ class OpeningRule(FactColumns, Base):
     opens_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closes_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_entry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reentry: Mapped[str] = mapped_column(Text, default="unknown", server_default="unknown")
+    reservation: Mapped[str] = mapped_column(Text, default="unknown", server_default="unknown")
+    ticket_required: Mapped[bool | None] = mapped_column(Boolean)
+    ticket_scope: Mapped[str | None] = mapped_column(Text)
+    raw_text: Mapped[str | None] = mapped_column(Text)
+
+
+class RegularOpeningRule(FactColumns, Base):
+    __tablename__ = "regular_opening_rules"
+    __table_args__ = (
+        CheckConstraint("cardinality(weekdays) > 0 AND weekdays <@ ARRAY[1,2,3,4,5,6,7]", name="ck_regular_weekdays"),
+        CheckConstraint("valid_to IS NULL OR valid_to >= valid_from", name="ck_regular_valid_dates"),
+        CheckConstraint("(season_start_md IS NULL) = (season_end_md IS NULL)", name="ck_regular_season_pair"),
+    )
+
+    regular_rule_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    place_id: Mapped[str] = mapped_column(ForeignKey("places.place_id"), index=True)
+    weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=[1, 2, 3, 4, 5, 6, 7], server_default="{1,2,3,4,5,6,7}")
+    opens_time: Mapped[time | None] = mapped_column(Time)
+    closes_time: Mapped[time | None] = mapped_column(Time)
+    last_entry_time: Mapped[time | None] = mapped_column(Time)
+    closes_next_day: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    last_entry_next_day: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    closed: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    valid_from: Mapped[date] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    season_start_md: Mapped[str | None] = mapped_column(Text)
+    season_end_md: Mapped[str | None] = mapped_column(Text)
     reentry: Mapped[str] = mapped_column(Text, default="unknown", server_default="unknown")
     reservation: Mapped[str] = mapped_column(Text, default="unknown", server_default="unknown")
     ticket_required: Mapped[bool | None] = mapped_column(Boolean)
