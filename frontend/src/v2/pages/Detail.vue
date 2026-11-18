@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight, Drama, MapPin, Utensils, Store } from 'lucide-vue-next'
 import Cover from '../components/Cover.vue'
+import SupplyBasis from '../components/SupplyBasis.vue'
+import { foodPriceText, type SupplyEvidence } from '../foodDetail'
 import { travel } from '../store'
 import { dateTime, localDate, timeOf, TYPE_LABELS } from '../utils'
 import type { Json, Priority } from '../types'
@@ -29,16 +31,16 @@ const foodEntries = computed(() => {
     if (group) group.push(entry)
     else groups.set(key, [entry])
   }
-  return [...groups.values()].map(([entry, ...others]) => ({ entry, evidence: [entry, ...others] }))
+  return [...groups.values()].map(([entry, ...others]) => ({
+    entry,
+    evidence: [entry, ...others].map((item) => (item.supply ?? item) as SupplyEvidence),
+    price: foodPriceText(entry.price_band_text),
+  }))
 })
 let initialized = false
 const eat = computed(() => ['food', 'vendor'].includes(detail.value?.item_type))
 function add(itemId: string) {
   void travel.run(() => travel.basketWrite(itemId, { priority: priority.value }))
-}
-function priceText(value?: string | null) {
-  const text = value?.trim()
-  return text && !['unknown', '未知', '待补', '暂无资料'].includes(text.toLowerCase()) ? text : ''
 }
 let generation = 0
 async function load() {
@@ -131,7 +133,7 @@ void initialize().catch((e) => {
         <p v-if="!foodEntries.length" class="v2-muted">{{ detail.item_type === 'food' ? '供应门店资料待补' : '供餐资料待补' }}</p>
         <div id="v2-food-list">
           <article
-            v-for="{ entry, evidence } in foodEntries.slice(0, showAllFood ? undefined : sectionLimit)"
+            v-for="{ entry, evidence, price } in foodEntries.slice(0, showAllFood ? undefined : sectionLimit)"
             :key="entry.vendor_id || entry.food_id"
             class="v2-related-card v2-food-related-card"
           >
@@ -142,28 +144,20 @@ void initialize().catch((e) => {
             <h3>{{ entry.vendor_name || entry.name }}</h3>
             <template v-if="detail.item_type === 'food'">
               <p class="v2-related-meta"><MapPin :size="14" aria-hidden="true" />{{ entry.address || '地址待补' }}</p>
-              <p v-if="!entry.opening?.items?.length">营业时间待补</p>
-              <p v-for="rule in entry.opening?.items || []" :key="rule.rule_id">
-                {{ rule.basis === 'regular' ? '常规营业时间' : '当日营业时间' }}：
+              <p v-if="!entry.opening?.items?.length" class="v2-food-fact">营业时间待补</p>
+              <p v-for="rule in entry.opening?.items || []" :key="rule.rule_id" class="v2-food-fact">
                 <template v-if="rule.closed">停业</template>
                 <template v-else-if="rule.opens_at && rule.closes_at">
                   {{ timeOf(rule.opens_at) }}–{{ timeOf(rule.closes_at) }}{{ rule.closes_at.slice(0, 10) > date ? '（次日）' : '' }}
                 </template>
-                <template v-else>待核实</template>
-                <small v-if="rule.basis === 'regular'" class="v2-block v2-muted">{{ rule.planning_note }}</small>
+                <template v-else>营业时间待核实</template>
+                <template v-if="rule.basis === 'regular'"> · 常规时间，出发前请核实</template>
+                <template v-else> · 当日资料{{ rule.status.validation_status === 'verified' ? '已核验' : '待核实' }}</template>
               </p>
-              <p v-if="priceText(entry.price_band_text)">价格参考：{{ priceText(entry.price_band_text) }}</p>
-              <small v-for="record in evidence" :key="record.supply_id" class="v2-block v2-muted">
-                供应依据：{{ record.planning_note || record.evidence_note || '待补' }} ·
-                {{ record.status.validation_status === 'verified' ? '已核验' : '未核验' }}
-                <template v-if="record.planning_note && record.evidence_note"> · {{ record.evidence_note }}</template>
-              </small>
+              <p v-if="price" class="v2-food-fact">{{ price }}</p>
             </template>
-            <template v-else>
-              <p v-if="entry.description" class="v2-muted">{{ entry.description }}</p>
-              <small class="v2-block v2-muted">{{ entry.supply.evidence_note || '供应依据待补' }} ·
-                {{ entry.status.validation_status === 'verified' ? '已核验' : '未核验' }}</small>
-            </template>
+            <p v-else-if="entry.description" class="v2-muted">{{ entry.description }}</p>
+            <SupplyBasis :evidence="evidence" />
             <div class="v2-inline v2-food-actions">
               <button v-if="detail.item_type === 'food'" class="button primary" :disabled="travel.state.busy"
                 @click="add(`vendor:${entry.vendor_id}`)">去这家吃</button>
@@ -281,8 +275,8 @@ void initialize().catch((e) => {
           </div>
         </article>
       </section>
-      <section class="v2-panel">
-        <h2>资料来源与核验</h2>
+      <section class="v2-panel" aria-labelledby="v2-detail-sources">
+        <h2 id="v2-detail-sources">资料来源与核验</h2>
         <p>
           {{ detail.status.validation_status === 'verified' ? '已核验' : '未核验' }} ·
           {{
@@ -291,7 +285,14 @@ void initialize().catch((e) => {
               : detail.status.planning_status
           }}
         </p>
-        <p v-if="detail.planning_note">{{ detail.planning_note }}</p>
+        <template v-if="eat">
+          <p>营业时间与菜品供应请在出发前向门店核实。人均价格仅供参考，实际费用以店内菜单和点单为准。</p>
+          <details v-if="detail.planning_note">
+            <summary>查看原始资料说明</summary>
+            <p>{{ detail.planning_note }}</p>
+          </details>
+        </template>
+        <p v-else-if="detail.planning_note">{{ detail.planning_note }}</p>
         <ul v-if="detail.sources?.length">
           <li v-for="source in detail.sources" :key="source.source_id">
             {{ source.name }} <small>{{ source.url || source.source_id }}</small>
