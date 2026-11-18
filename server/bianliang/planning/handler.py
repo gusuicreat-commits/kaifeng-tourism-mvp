@@ -1,5 +1,6 @@
 from datetime import time
 
+from bianliang.assistant.client import OpenAICompatibleClient
 from bianliang.config import Settings
 from bianliang.jobs.errors import JobInterrupted, UnsupportedCapability
 from bianliang.jobs.handlers import HandlerRegistry, registry
@@ -12,7 +13,7 @@ from bianliang.providers.service import ProviderService
 from bianliang.providers.snapshots import SnapshotStore
 
 
-def make_handler(*, provider=None, engine=solve, weather=None):
+def make_handler(*, provider=None, engine=solve, weather=None, model_client=None):
     def initial(ctx):
         if ctx.job.kind not in ("initial", "resume_after_facts", "alternative", "replan", "trial"):
             raise UnsupportedCapability(ctx.job.kind)
@@ -21,7 +22,7 @@ def make_handler(*, provider=None, engine=solve, weather=None):
 
             return run_trial(ctx, engine)
         if provider is not None:
-            return plan(ctx, provider, engine, weather)
+            return plan(ctx, provider, engine, weather, model_client)
         settings = Settings()
         document = ctx.input_snapshot.requirement_document
         windows = value(document, "day_windows")
@@ -36,7 +37,7 @@ def make_handler(*, provider=None, engine=solve, weather=None):
                                              departure_by_date={day: time.fromisoformat(window["start"])
                                                                 for day, window in windows.get("overrides", {}).items()})
             return plan(ctx, transfers if settings.amap_web_service_key.get_secret_value() else UnavailableTransferProvider(),
-                        engine, weather or service.qweather)
+                        engine, weather or service.qweather, model_client or OpenAICompatibleClient())
 
     return initial
 

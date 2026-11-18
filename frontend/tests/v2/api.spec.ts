@@ -114,19 +114,15 @@ test('frontend store integration: real catalog to immutable itinerary, idempoten
   expect(travel.state.itinerary?.lifecycle).toBe('finished')
 })
 
-test('frontend store integration: missing duration and target-date fact gaps stay distinct', async () => {
+test('frontend store integration: estimates allow planning while a new date still requires facts', async () => {
   const { travel, park, program } = await setup(false)
   let job = await finished(travel, (await travel.startJob()).job_id)
-  expect(job.business_result).toBe('need_user_info')
-  expect(job.result_ref?.needs).toContainEqual(
-    expect.objectContaining({ field: 'visit_durations', item_id: park.item_id }),
+  expect(job.business_result).toBe('feasible')
+  expect(job.result_ref?.needs).toEqual([])
+  expect(job.result_ref?.visit_duration_estimates).toContainEqual(
+    expect.objectContaining({ item_id: park.item_id, minutes: 180, basis: 'type_default' }),
   )
   await travel.saveRequirements([
-    fieldChange('visit_durations', {
-      state: 'value',
-      value: { [park.item_id]: { minutes: 240 } },
-      strength: null,
-    }),
     fieldChange('dates', {
       state: 'value',
       value: { start_date: '2026-11-20', end_date: '2026-11-20' },

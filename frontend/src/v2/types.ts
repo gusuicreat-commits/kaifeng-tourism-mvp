@@ -144,10 +144,18 @@ export interface Job {
     needs?: Gap[]
     gaps?: Gap[]
     coverage_exception_offers?: Json[]
+    visit_duration_estimates?: (VisitDuration & { item_id: string; title: string })[]
   } | null
   error: { code: string; detail?: string } | null
   events: Json[]
   input: Json
+}
+export interface VisitDuration {
+  minutes: number
+  min: number
+  max: number
+  basis: 'user' | 'data' | 'model_estimate' | 'meal_default' | 'type_default'
+  explanation: string
 }
 export interface Activity extends Json {
   activity_id: string
@@ -158,6 +166,8 @@ export interface Activity extends Json {
   origin: string
   parent_activity_id: string | null
   selected_vendor: Json | null
+  item_id?: string | null
+  visit_duration?: VisitDuration | null
   progress?: { state: string; at: string | null; last_event_id: string | null }
 }
 export interface Transfer {

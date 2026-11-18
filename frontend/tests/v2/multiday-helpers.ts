@@ -7,9 +7,11 @@ export function memoryStore() {
   return createTravelStore(((url, init) => fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch,
     safeStorage(() => { throw new Error('isolated F3 session') }))
 }
-export async function multidaySetup(travel = memoryStore()) {
+export async function multidaySetup(travel = memoryStore(), estimateDurations = false) {
   await travel.ensureTrip()
-  for (const item of ['place:f3_garden', 'place:f3_fu']) await travel.basketWrite(item, { priority: 'must' })
+  const items = ['place:f3_garden', 'place:f3_fu']
+  if (estimateDurations) items.push('vendor:f3_diyilou', 'vendor:f3_huangjia')
+  for (const item of items) await travel.basketWrite(item, { priority: 'must' })
   await travel.confirmInterests()
   const point = (id: string, label: string) => ({ place_id: id, label, coordinate_system: 'unknown' })
   const values: Json = {
@@ -17,7 +19,7 @@ export async function multidaySetup(travel = memoryStore()) {
     day_windows: { default: { start: '09:00', end: '21:00' }, overrides: { '2026-10-28': { start: '09:30', end: '20:00' } } },
     start_point: point('f3_garden', '清明上河园'), end_point: point('f3_fu', '开封府'),
     party: { size: 2 }, transport_modes: ['taxi'],
-    visit_durations: { 'place:f3_garden': { minutes: 120 }, 'place:f3_fu': { minutes: 120 } },
+    ...(!estimateDurations ? { visit_durations: { 'place:f3_garden': { minutes: 120 }, 'place:f3_fu': { minutes: 120 } } } : {}),
     budget: { amount_minor: 100000, currency: 'CNY', per: 'group', period: 'trip', mode: 'total',
       categories: ['tickets', 'food', 'local_transport', 'lodging'] },
   }

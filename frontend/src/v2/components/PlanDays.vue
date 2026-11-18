@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import Timeline from './Timeline.vue'
 import { weatherText } from '../tripDetails'
 import type { PlanDay, Weather } from '../types'
-const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; affected?: { activity_id: string; reason: string }[] }>()
+const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; affected?: { activity_id: string; reason: string }[]; adjustDurations?: boolean }>()
 const activeDate = ref(props.days[0]?.date || '')
 watch(() => props.days, (days) => {
   if (!days.some((day) => day.date === activeDate.value)) activeDate.value = days[0]?.date || ''
@@ -31,7 +31,8 @@ function moveTab(event: KeyboardEvent, index: number) {
     </div>
     <section v-if="selected" :id="`day-panel-${selected.date}`" role="tabpanel" :aria-labelledby="`day-tab-${selected.date}`">
       <div class="v2-weather v2-notice" data-testid="day-weather"><strong>{{ selected.date }} 天气</strong><p>{{ weatherText(weather?.find((row) => row.date === selected!.date)) }}</p></div>
-      <Timeline :activities="selected.activities" :transfers="selected.transfers" :start="selected.start" :end="selected.end" :affected="affected">
+      <Timeline :activities="selected.activities" :transfers="selected.transfers" :start="selected.start" :end="selected.end"
+        :affected="affected" :adjust-durations="adjustDurations">
         <template #default="{ activity }"><slot :activity="activity" /></template>
       </Timeline>
     </section>

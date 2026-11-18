@@ -98,8 +98,16 @@ class Validation:
                 if successor is not None and not isinstance(successor, str):
                     errors.append(issue("invalid_structure", "superseded_by"))
             return errors
+        payload = change.payload
+        if current and change.object_type == "place" and change.operation == "update":
+            if set(payload) == {"suggested_stay_range"}:
+                if current["publish_status"] != "published":
+                    return errors + [issue("reference_target_not_published", "suggested_stay_range")]
+                payload = {**current, **payload}
+            elif "suggested_stay_range" not in payload:
+                payload = {**payload, "suggested_stay_range": current.get("suggested_stay_range")}
         try:
-            parsed = record_schema(change.object_type).model_validate(change.payload).model_dump(mode="json")
+            parsed = record_schema(change.object_type).model_validate(payload).model_dump(mode="json")
         except ValidationError as error:
             return errors + [issue("invalid_structure", errors=error.errors(include_url=False, include_context=False, include_input=False))]
         if identity(change.object_type, parsed) != change.object_id:

@@ -15,7 +15,7 @@ from tests.test_planning_jobs import never_solve, outcome
 
 
 @pytest.mark.realdata
-def test_real_garden_program_keeps_actual_missing_duration_session_end_and_transfers(db_session):
+def test_real_garden_estimates_visit_and_keeps_session_end_and_transfer_gaps(db_session):
     root = Path(__file__).resolve().parents[2]
     path = root / "data/tourism.sqlite3"
     assert path.is_file(), "The S5 real-data acceptance requires the local S1 snapshot"
@@ -40,12 +40,12 @@ def test_real_garden_program_keeps_actual_missing_duration_session_end_and_trans
     sessions = sessionmaker(bind=db_session.get_bind(), expire_on_commit=False, join_transaction_mode="create_savepoint")
     worker(sessions, provider=UnavailableTransferProvider(), engine=never_solve).run_once()
     view = outcome(sessions, job.job_id)
-    # Missing user-confirmed duration takes precedence; facts are returned at the same time.
-    assert view["business_result"] == "need_user_info" and view["status"] == "succeeded"
-    assert {gap["field"] for gap in view["result_ref"]["gaps"]} == {"visit_durations", "session_end", "transfer"}
-    assert any(gap["field"] == "visit_durations" and gap["suggestion"] is None for gap in view["result_ref"]["needs"])
+    assert view["business_result"] == "need_facts" and view["status"] == "succeeded"
+    assert {gap["field"] for gap in view["result_ref"]["gaps"]} == {"session_end", "transfer"}
+    assert not view["result_ref"]["needs"]
     db_session.expire_all()
     snapshot = db_session.get(PlanningInputSnapshot, job.input_snapshot_id).fact_snapshot
-    assert snapshot["transfers"] == [] and snapshot["activities"] == [] and snapshot["planner_input"] is None
+    assert snapshot["transfers"] == [] and snapshot["planner_input"] is None
+    assert {row["kind"] for row in snapshot["activities"]} == {"park_visit"}
     assert snapshot["facts"]["place"][park.place_id]["validation_status"] == park.validation_status
     assert db_session.scalar(select(func.count()).select_from(CandidatePlan)) == 0
