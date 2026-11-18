@@ -1,6 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
+import { mockEndpoints, selectEndpoint } from './endpoint-helpers'
 
 async function screenshot(page: Page, info: TestInfo, name: string) {
   const directory = path.resolve('test-results/v2-screens')
@@ -92,6 +93,7 @@ async function interests(page: Page, info?: TestInfo) {
   return { park, program }
 }
 async function conditions(page: Page, park: any, duration: boolean) {
+  await mockEndpoints(page)
   await expect(page.getByLabel('日期设置', { exact: true })).toBeVisible()
   for (const label of ['日期', '每日时间窗', '起点', '终点', '人数', '交通方式'])
     await page.getByLabel(`${label}设置`, { exact: true }).selectOption('value')
@@ -99,8 +101,8 @@ async function conditions(page: Page, park: any, duration: boolean) {
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-27')
   await page.getByLabel('每日开始', { exact: true }).fill('09:00')
   await page.getByLabel('每日结束', { exact: true }).fill('21:00')
-  await page.getByLabel('起点地点', { exact: true }).selectOption(park.place_id)
-  await page.getByLabel('终点地点', { exact: true }).selectOption(park.place_id)
+  await selectEndpoint(page.locator('#start_point'), '起点', park.title, '目录地点')
+  await page.locator('#end_point').getByRole('button', { name: '与起点相同' }).click()
   await page.getByLabel('人数', { exact: true }).fill('2')
   await page.getByLabel('补餐授权设置', { exact: true }).selectOption('unlimited')
   await page.getByLabel('预算设置', { exact: true }).selectOption('unlimited')

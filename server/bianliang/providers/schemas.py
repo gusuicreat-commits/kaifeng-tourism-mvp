@@ -6,7 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, model_validator
 
 Provider = Literal["amap", "qweather", "flyai"]
-Capability = Literal["route", "poi_search", "weather_daily", "hotel_search"]
+Capability = Literal["route", "poi_search", "regeo", "weather_daily", "hotel_search"]
 Status = Literal["ok", "empty", "not_configured", "unavailable", "timeout", "rate_limited",
                  "invalid_response", "out_of_range", "upstream_error"]
 Mode = Literal["walk", "drive", "taxi", "transit"]

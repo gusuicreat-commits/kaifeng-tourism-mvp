@@ -4,6 +4,7 @@ import path from 'node:path'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
 import { fieldChange } from '../../src/v2/requirements'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
+import { home, inn, mockEndpoints, selectEndpoint } from './endpoint-helpers'
 
 async function seedPage(page: Page) {
   await page.goto('/me')
@@ -35,6 +36,7 @@ async function generate(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
+  await mockEndpoints(page, [inn, home])
 })
 
 test('two-day lodging, weather and costs flow through preview, itinerary and a paid-lodging regeneration', async ({ page }, info) => {
@@ -48,11 +50,7 @@ test('two-day lodging, weather and costs flow through preview, itinerary and a p
   const card = page.getByTestId('lodging-card')
   await expect(card).toBeVisible()
   await card.getByLabel('住宿方式').selectOption('user_booked')
-  await card.getByLabel('住宿名称').fill('汴梁测试客栈')
-  await card.getByLabel('住宿位置方式').selectOption('coordinates')
-  await card.getByLabel('住宿经度').fill('114.35')
-  await card.getByLabel('住宿纬度').fill('34.8')
-  await card.getByLabel('住宿坐标系').selectOption('gcj02')
+  await selectEndpoint(card, '住宿', inn.name, '高德地点')
   await card.getByLabel('住宿每晚价格').fill('200')
   await card.getByRole('button', { name: '保存该晚住宿' }).click()
   await expect(card.getByTestId('lodging-choice')).toContainText('我已订好')
@@ -132,10 +130,7 @@ test('offline hotel search, selection, deletion and stale lodging revision stay 
   await travel.refresh()
   await travel.saveOvernight('2099-12-30', { ...lodging, place: { ...lodging.place, label: '另一窗口保存的酒店' } })
   await card.getByLabel('住宿方式').selectOption('custom_location')
-  await card.getByLabel('住宿名称').fill('亲友家')
-  await card.getByLabel('住宿经度').fill('114.35')
-  await card.getByLabel('住宿纬度').fill('34.8')
-  await card.getByLabel('住宿坐标系').selectOption('gcj02')
+  await selectEndpoint(card, '住宿', home.name, '高德地点')
   let writes = 0
   page.on('request', (request) => { if (request.method() === 'PUT' && request.url().includes('/overnights/')) writes++ })
   await card.getByRole('button', { name: '保存该晚住宿' }).click()
@@ -161,12 +156,10 @@ test('three-day overrides, custom lodging and condition-page expenses preserve u
   await page.getByLabel('人数', { exact: true }).fill('3')
   const row = page.getByTestId('overnight-row').first()
   await row.getByLabel('住宿方式').selectOption('custom_location')
-  await row.getByLabel('住宿名称').fill('亲友家')
+  await row.getByRole('combobox', { name: '搜索住宿' }).fill(home.name)
   await row.getByRole('button', { name: '保存该晚住宿' }).click()
-  await expect(row).toContainText('请同时填写经纬度')
-  await row.getByLabel('住宿经度').fill('114.35')
-  await row.getByLabel('住宿纬度').fill('34.8')
-  await row.getByLabel('住宿坐标系').selectOption('wgs84')
+  await expect(row).toContainText('请先选择住宿地点')
+  await selectEndpoint(row, '住宿', home.name, '高德地点')
   await row.getByRole('button', { name: '保存该晚住宿' }).click()
   await expect(row.getByTestId('lodging-choice')).toContainText('其他落脚点')
   await expect(page.getByLabel('人数', { exact: true })).toHaveValue('3')
