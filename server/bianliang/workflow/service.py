@@ -9,6 +9,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select, text
 
 from bianliang.assistant.agent import run_agent
+from bianliang.assistant.client import redact_model_text
 from bianliang.assistant.tools import ReadTools, tool_schemas
 from bianliang.requirements.service import empty_document, missing_fields
 from bianliang.workspace.service import create_trip, get_trip
@@ -166,6 +167,21 @@ def audit_calls(calls):
             for row in calls]
 
 
+def token_count(usage, key):
+    count = usage.get(key)
+    return count if type(count) is int and count >= 0 else None
+
+
+def model_call_audit(calls):
+    keys = ("index", "purpose", "start_ms", "started_at", "first_token_ms", "latency_ms", "status", "retry",
+            "streaming", "http_status", "output_length", "output_preview")
+    return [{**{key: call[key] for key in keys},
+             "input_tokens": token_count(call["usage"], "prompt_tokens"),
+             "output_tokens": token_count(call["usage"], "completion_tokens"),
+             "model_name": redact_model_text(call["model_name"]), "request_id": redact_model_text(call["request_id"])}
+            for call in calls]
+
+
 def persist_turn(session, run, conversation, message, context, outcome, client, response, latest):
     run.trip_id, run.stage, run.versions = conversation.trip_id, latest["stage"], latest["versions"]
     run.waiting_for = waiting_refs(latest, response["proposals"])
@@ -175,6 +191,7 @@ def persist_turn(session, run, conversation, message, context, outcome, client, 
                      allowed_tools=context["allowed_tools"], context_digest=jsonable_encoder(context), tool_calls=audit_calls(outcome.tool_calls),
                      result=outcome.raw_result, applied={"effects": response["applied"], "response": response}, rejected=response["rejected"],
                      stop_reason=outcome.stop_reason, model_name=client.model_name, latency_ms=outcome.latency_ms,
+                     model_calls=model_call_audit(outcome.model_calls),
                      usage={**outcome.usage, **({"corrections": outcome.corrections} if outcome.corrections else {})})
     session.add(turn)
     session.flush()

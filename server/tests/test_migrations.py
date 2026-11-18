@@ -21,7 +21,7 @@ from tests.conftest import run_command
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0017_visit_durations (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0018_agent_model_calls (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -30,14 +30,14 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "check"], url)
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0016_regular_opening_rules"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0017_visit_durations"
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "downgrade", "base"], url)
             assert inspect(engine).get_table_names() == ["alembic_version"]
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0017_visit_durations"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0018_agent_model_calls"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1
