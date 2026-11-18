@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import ParkProgramRow from './ParkProgramRow.vue'
-import type { ParkProgram } from '../types'
+import type { ParkProgram, Priority } from '../types'
 
-const props = defineProps<{ programs: ParkProgram[]; date: string; busy: boolean }>()
-const emit = defineEmits<{ add: [itemId: string] }>()
+const props = defineProps<{ programs: ParkProgram[]; date: string; priority: Priority }>()
 const query = ref('')
 const showAll = ref(false)
 const showUnscheduled = ref(false)
@@ -32,7 +31,7 @@ watch(query, () => {
     <p v-if="!matches.length">没有匹配的节目</p>
     <div id="v2-program-list">
       <ParkProgramRow v-for="program in scheduled.slice(0, showAll ? undefined : limit)"
-        :key="program.item_id" :program="program" :date="date" :busy="busy" @add="emit('add', $event)" />
+        :key="program.item_id" :program="program" :date="date" :priority="priority" />
     </div>
     <button v-if="scheduled.length > limit" type="button" class="button v2-section-toggle"
       aria-controls="v2-program-list" :aria-expanded="showAll" @click="showAll = !showAll"
@@ -43,7 +42,7 @@ watch(query, () => {
     <div v-if="showUnscheduled && unscheduled.length" id="v2-program-unscheduled">
       <p class="v2-muted">所选日期没有这些节目的场次资料，暂时无法从这里加入素材篮。</p>
       <ParkProgramRow v-for="program in unscheduled.slice(0, showAllUnscheduled ? undefined : limit)"
-        :key="program.item_id" :program="program" :date="date" :busy="busy" />
+        :key="program.item_id" :program="program" :date="date" :priority="priority" />
       <button v-if="unscheduled.length > limit" type="button" class="button v2-section-toggle"
         :aria-expanded="showAllUnscheduled" @click="showAllUnscheduled = !showAllUnscheduled"
       >{{ showAllUnscheduled ? '收起无场次节目' : `展开剩余 ${unscheduled.length - limit} 项` }}</button>

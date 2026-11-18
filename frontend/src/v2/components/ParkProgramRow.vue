@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { MapPin } from 'lucide-vue-next'
-import type { ParkProgram, ParkSession } from '../types'
+import AddBasketButton from './AddBasketButton.vue'
+import type { ParkProgram, ParkSession, Priority } from '../types'
 import { timeOf } from '../utils'
 
-const props = defineProps<{ program: ParkProgram; date: string; busy: boolean }>()
-const emit = defineEmits<{ add: [itemId: string] }>()
+const props = defineProps<{ program: ParkProgram; date: string; priority: Priority }>()
 const first = computed(() => props.program.sessions[0])
 const stages = computed(() => [...new Set(props.program.sessions.map(stage))])
 
@@ -41,7 +41,7 @@ function timing(session: ParkSession) {
       </details>
       <p v-else-if="first" class="v2-program-times">{{ timing(first) }}</p>
     </div>
-    <button v-if="first" type="button" class="button" :disabled="busy"
-      :aria-label="`加入素材篮：${program.name}`" @click="emit('add', program.item_id)">加入素材篮</button>
+    <AddBasketButton v-if="first" :item-id="program.item_id" :priority="priority"
+      :accessible-name="program.name" />
   </article>
 </template>

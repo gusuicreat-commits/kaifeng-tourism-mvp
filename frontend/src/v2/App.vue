@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Compass,
@@ -7,9 +7,10 @@ import {
   CalendarDays,
   MapPinned,
   UserRound,
-  ShoppingBasket,
 } from 'lucide-vue-next'
 import AssistantChat from './components/AssistantChat.vue'
+import BasketAccess from './components/BasketAccess.vue'
+import { pendingBasketItem } from './basketFeedback'
 import { travel } from './store'
 const route = useRoute()
 const router = useRouter()
@@ -36,14 +37,6 @@ function openAssistant() {
   if (window.matchMedia('(max-width: 768px)').matches) void router.push('/assistant')
   else assistantOpen.value = true
 }
-const count = computed(() =>
-  travel.state.trip
-    ? Object.values(travel.state.trip.basket).reduce(
-        (n, group) => n + Object.values(group).flat().length,
-        0,
-      )
-    : 0,
-)
 onMounted(() => {
   void travel.run(() => travel.ensureTrip())
 })
@@ -74,15 +67,13 @@ function reconnect() {
             <RouterLink to="/guide" active-class="active"><MapPinned :size="17" />地图</RouterLink>
             <RouterLink to="/me" active-class="active"><UserRound :size="17" />我的</RouterLink>
           </nav>
-          <RouterLink to="/basket" class="v2-basket-link" :aria-label="`旅行素材篮（${count} 项）`"
-            ><ShoppingBasket :size="18" aria-hidden="true" /><span aria-hidden="true">{{ count }}</span></RouterLink
-          >
         </div>
       </div>
     </header>
+    <BasketAccess />
     <div class="v2-feedback" aria-live="polite">
-      <p v-if="travel.state.notice" class="v2-notice" role="status">{{ travel.state.notice }}</p>
-      <p v-if="travel.state.error" class="v2-error" role="alert">
+      <p v-if="travel.state.notice && !pendingBasketItem" class="v2-notice" role="status">{{ travel.state.notice }}</p>
+      <p v-if="travel.state.error && !pendingBasketItem" class="v2-error" role="alert">
         {{ travel.state.error }}
         <button v-if="!travel.state.trip" :disabled="travel.state.busy" @click="reconnect()">
           重新连接

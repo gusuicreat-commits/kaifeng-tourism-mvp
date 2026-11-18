@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight, MapPin, Utensils, Store } from 'lucide-vue-next'
+import AddBasketButton from '../components/AddBasketButton.vue'
 import Cover from '../components/Cover.vue'
 import ParkPrograms from '../components/ParkPrograms.vue'
 import SupplyBasis from '../components/SupplyBasis.vue'
@@ -41,9 +42,7 @@ const foodEntries = computed(() => {
 })
 let initialized = false
 const eat = computed(() => ['food', 'vendor'].includes(detail.value?.item_type))
-function add(itemId: string) {
-  void travel.run(() => travel.basketWrite(itemId, { priority: priority.value }))
-}
+const cover = computed(() => detail.value?.media?.find((media: Json) => media.kind === 'image'))
 let generation = 0
 async function load() {
   const id = ++generation
@@ -108,7 +107,7 @@ void initialize().catch((e) => {
       <div class="v2-detail-hero">
         <div class="v2-detail-art">
           <Cover
-            :media="detail.media?.find((m: Json) => m.kind === 'image')"
+            :media="cover"
             :title="detail.title"
             :type="detail.item_type"
           />
@@ -131,9 +130,7 @@ void initialize().catch((e) => {
                 <option value="want">{{ eat ? '想吃' : '想去' }}</option>
                 <option value="backup">候补</option>
               </select></label
-            ><button class="button primary" :disabled="travel.state.busy" @click="add(detail.item_id)">
-              加入素材篮
-            </button>
+            ><AddBasketButton class="primary" :item-id="detail.item_id" :priority="priority" :media="cover" />
           </div>
           <small v-if="detail.item_type === 'food'" class="v2-block v2-muted">
             加入素材篮会收藏这道菜，由系统规划顺路门店；「去这家吃」会收藏指定门店。
@@ -172,8 +169,8 @@ void initialize().catch((e) => {
             <p v-else-if="entry.description" class="v2-muted">{{ entry.description }}</p>
             <SupplyBasis :evidence="evidence" />
             <div class="v2-inline v2-food-actions">
-              <button v-if="detail.item_type === 'food'" class="button primary" :disabled="travel.state.busy"
-                @click="add(`vendor:${entry.vendor_id}`)">去这家吃</button>
+              <AddBasketButton v-if="detail.item_type === 'food'" class="primary" label="去这家吃"
+                :item-id="`vendor:${entry.vendor_id}`" :priority="priority" />
               <RouterLink class="button" :to="{
                 path: `/item/${detail.item_type === 'food' ? 'vendor:' + entry.vendor_id : 'food:' + entry.food_id}`,
                 query: { date },
@@ -242,7 +239,7 @@ void initialize().catch((e) => {
         <p v-else class="v2-error" role="alert">{{ error }} <button @click="load()">重试</button></p>
       </section>
       <ParkPrograms v-else-if="detail.programs?.length" :programs="detail.programs" :date="date"
-        :busy="travel.state.busy" @add="add" />
+        :priority="priority" />
       <section v-else-if="detail.item_type === 'place'" class="v2-detail-section" aria-labelledby="v2-program-heading">
         <h2 id="v2-program-heading">园内节目</h2>
         <p class="v2-muted">暂无园内节目资料。</p>
