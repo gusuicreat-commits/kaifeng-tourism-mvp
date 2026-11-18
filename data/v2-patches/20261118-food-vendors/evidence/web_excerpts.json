@@ -1,0 +1,79 @@
+{
+  "xing_dishes": {
+    "name": "邢家锅贴老店（大梁门总店）｜Trip.com 菜色",
+    "source_type": "platform_listing",
+    "url": "https://tw.trip.com/restaurant/china/kaifeng/detail/xing-jia-guo-tie-29954153/",
+    "collected_at": "2026-11-18T16:02:00+08:00",
+    "raw_text": "邢家锅贴老店·非遗·开封菜(大梁门总店)。熱門餐點图文条目：羊肉炕饃。"
+  },
+  "huang_review": {
+    "name": "黄家老店（西司店）｜携程点评",
+    "source_type": "travel_review",
+    "url": "https://you.ctrip.com/food/kaifeng165/11438620-dianping.html",
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "raw_text": "黄家老店(西司店)。食客说在黄家老店吃了灌汤包，点了猪肉馅和三鲜馅；另一位食客评价桶子鸡的份量及口味。"
+  },
+  "huang_dishes": {
+    "name": "黄家老店（西司店）｜Trip.com 菜式",
+    "source_type": "platform_listing",
+    "url": "https://hk.trip.com/restaurant/china/kaifeng/detail/huang-s-restaurant-20824704/",
+    "collected_at": "2026-11-18T15:59:00+08:00",
+    "raw_text": "黃家老店(西司店)｜西司門街16號。人氣菜式圖文條目：炒紅薯泥、鯉魚焙面。"
+  },
+  "huasan_review": {
+    "name": "化三驴肉汤馆（总店）｜携程点评",
+    "source_type": "travel_review",
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/12814379.html",
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "raw_text": "化三驴肉汤馆(总店)｜金耀路首座时代（园林小区大门对面）。点评：点的驴肉汤和火烧都很美味。"
+  },
+  "ximen_review": {
+    "name": "西门郑羊双肠（大梁路店）｜携程点评",
+    "source_type": "travel_review",
+    "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/33211195.html",
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "raw_text": "西门郑羊双肠(大梁路店)｜大梁路1号。食客评价羊双肠汤的汤头，提到配锅盔泡食。"
+  },
+  "song_review": {
+    "name": "宋风雅宴（双龙巷店）｜携程点评",
+    "source_type": "travel_review",
+    "url": "https://you.ctrip.com/food/Kaifeng165/144559420.html",
+    "collected_at": "2026-11-18T15:57:00+08:00",
+    "raw_text": "食客在双龙巷历史文化街区街口的宋风雅宴吃正餐：我们所点的双人套餐里面已经有汴京烤鸭和灌汤包这样的开封特色美食。"
+  },
+  "tankao_dishes": {
+    "name": "贪烤｜Trip.com 菜式",
+    "source_type": "platform_listing",
+    "url": "https://jp.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/",
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "raw_text": "FIRE TANKAO / 贪烤｜夷山大街佳和世家1号楼14号铺1层。人気料理图文条目：德克薩斯煙熏慢烤豬肋排。"
+  },
+  "tankao_review": {
+    "name": "贪烤｜Trip.com 点评",
+    "source_type": "travel_review",
+    "url": "https://sg.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/",
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "raw_text": "FIRE TANKAO / 贪烤｜夷山大街佳和世家1号楼14号铺1层。2026-08-17 的点评（页面译文）说晚饭点了烤肉拼盘，吃到了带烟熏风味的猪肋排。"
+  },
+  "liangshan_dishes": {
+    "name": "梁山烤肉（东京总店）｜Trip.com 菜色",
+    "source_type": "platform_listing",
+    "url": "https://tw.trip.com/restaurant/china/kaifeng/detail/restaurant-42269656/",
+    "collected_at": "2026-11-18T15:59:00+08:00",
+    "raw_text": "梁山烤肉(東京總店)｜萬勝路8號（大梁路與黃河大街交叉口西北角西郊鄉政府西隔壁）。熱門餐點图文条目：招牌爆汁嫩牛肉。"
+  },
+  "xingshengde_retail": {
+    "name": "兴盛德花生老店（中山路店）｜携程点评",
+    "source_type": "travel_review",
+    "url": "https://you.ctrip.com/food/165/7577515.html",
+    "collected_at": "2026-11-18T16:00:00+08:00",
+    "raw_text": "兴盛德花生老店(中山路店)。点评称兴盛德熟食店，记录了买花生、礼袋以及花生糕和桶子鸡等熟食特产零售。"
+  },
+  "xingshengde_brand": {
+    "name": "兴盛德：百年沉淀 开封味道｜河南日报",
+    "source_type": "news_article",
+    "url": "https://dzb.henandaily.cn/html5/2026-04/22/content_13_1789935.htm",
+    "collected_at": "2026-11-18T15:57:00+08:00",
+    "raw_text": "报道提到中山路门店升级、开封味道伴手礼礼盒。报道将供应传统豫菜的融合型直营店定位在龙亭湖旁。"
+  }
+}

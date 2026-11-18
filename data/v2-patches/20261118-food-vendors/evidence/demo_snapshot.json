@@ -1,0 +1,370 @@
+{
+    "foods": {
+        "food_guotie": "锅贴",
+        "food_siweicai": "四味菜",
+        "food_tongziji": "桶子鸡",
+        "food_hongshuni": "红薯泥",
+        "food_siwei_cai": "四味菜",
+        "food_wb_000001": "灌汤包",
+        "food_wb_000002": "鲤鱼焙面",
+        "food_wb_000003": "桶子鸡",
+        "food_wb_000004": "炒凉粉",
+        "food_wb_000005": "杏仁茶",
+        "food_wb_000006": "花生糕",
+        "food_wb_000007": "羊肉炕馍",
+        "food_wb_000008": "锅贴",
+        "food_wb_000009": "三狠汤",
+        "food_wb_000010": "黄焖鱼",
+        "food_wb_000011": "朱仙镇豆干丝",
+        "food_wb_000012": "炸八块",
+        "food_wb_000013": "炸八件",
+        "food_wb_000014": "炒红薯泥",
+        "food_wb_000015": "胡辣汤",
+        "food_wb_000016": "羊双肠",
+        "food_wb_000017": "五香豆沫",
+        "food_wb_000018": "驴肉汤",
+        "food_wb_000019": "麻辣花生",
+        "food_wb_000020": "汴京果木烤鸭",
+        "food_wb_000021": "四味菜",
+        "food_wb_000022": "羊肉胡辣汤",
+        "food_wb_000023": "玉米糁",
+        "food_wb_000024": "鸡蛋布袋",
+        "food_wb_000025": "宫廷豌豆糕",
+        "food_wb_000026": "开封传统米线",
+        "food_taohuasuni": "炒红薯泥",
+        "food_xingrencha": "杏仁茶",
+        "food_guantangbao": "小笼灌汤包子",
+        "food_sanhen_tang": "三狠汤",
+        "food_chaoliangfen": "炒凉粉",
+        "food_liyu_beimian": "黄河鲤鱼焙面",
+        "food_yangrou_kangmo": "羊肉炕馍",
+        "food_huanghe_liyu_beimian": "黄河鲤鱼焙面",
+        "food_xiaolong_guantangbao": "小笼灌汤包子"
+    },
+    "vendors": {
+        "ven_wb_000001": "第一楼·中华老字号（寺后街总店）",
+        "ven_wb_000002": "黄家老店（宋城路店）",
+        "ven_wb_000003": "黄家老店（晋安路店）",
+        "ven_wb_000004": "楼中楼酒店（汴梁小宋城店）",
+        "ven_wb_000005": "中兴楼（汴京路店）",
+        "ven_wb_000006": "梅利汴京烤鸭·开封豫菜地标店（东司门店）",
+        "ven_wb_000007": "稻香居锅贴（宋都御街店）",
+        "ven_wb_000008": "兴盛德花生老店（中山路店）",
+        "ven_wb_000009": "李小记羊肉胡辣汤（清真店）",
+        "ven_wb_000010": "邢家锅贴老店（大梁门总店）",
+        "ven_wb_000011": "邢家锅贴老店（苹果园店）",
+        "ven_wb_000012": "宋都禾源灌汤包子（鼎立店）",
+        "ven_wb_000013": "宋园灌汤小笼包子（集英街店）",
+        "ven_wb_000014": "闫记灌汤包",
+        "ven_wb_000015": "马豫兴桶子鸡（金玉斋牛肉万宝店）",
+        "ven_wb_000016": "黄家老店（西司店）",
+        "ven_wb_000017": "张记逍遥胡辣汤（大坑沿街店）",
+        "ven_wb_000018": "化三驴肉汤馆（总店）",
+        "ven_wb_000019": "西门郑羊双肠（大梁路店）",
+        "ven_wb_000020": "李记五香豆沫",
+        "ven_wb_000021": "宋园灌汤小笼包（黄河路店）",
+        "ven_wb_000022": "宋风雅宴·宋文化餐厅（双龙巷店）",
+        "ven_wb_000023": "李记四味菜馆（书店街店）",
+        "ven_wb_000024": "宋都禾源·灌汤包子（汉兴路直营店）",
+        "ven_wb_000025": "贪烤",
+        "ven_wb_000026": "梁山烤肉（东京总店）",
+        "ven_wb_000027": "开封市福兴斋清真食品厂（福兴斋品牌）",
+        "ven_wb_000028": "宜生斋",
+        "ven_wb_000029": "庞记桶子鸡（旗舰店）",
+        "ven_wb_000030": "三胜街田庆辉田记米线",
+        "ven_wb_000031": "益品虾皇（鼎立总店）",
+        "ven_wb_000032": "楼上楼灌汤包子馆（大梁路店）"
+    },
+    "supplies": [
+        [
+            "supp_b3_liji_wuxiangdoumo",
+            "ven_wb_000020",
+            "food_wb_000017"
+        ],
+        [
+            "vf_wb_000001",
+            "ven_wb_000001",
+            "food_wb_000001"
+        ],
+        [
+            "vf_wb_000002",
+            "ven_wb_000001",
+            "food_wb_000002"
+        ],
+        [
+            "vf_wb_000003",
+            "ven_wb_000001",
+            "food_wb_000012"
+        ],
+        [
+            "vf_wb_000004",
+            "ven_wb_000001",
+            "food_wb_000009"
+        ],
+        [
+            "vf_wb_000005",
+            "ven_wb_000001",
+            "food_wb_000005"
+        ],
+        [
+            "vf_wb_000006",
+            "ven_wb_000001",
+            "food_wb_000025"
+        ],
+        [
+            "vf_wb_000007",
+            "ven_wb_000001",
+            "food_wb_000003"
+        ],
+        [
+            "vf_wb_000008",
+            "ven_wb_000002",
+            "food_wb_000004"
+        ],
+        [
+            "vf_wb_000009",
+            "ven_wb_000002",
+            "food_wb_000011"
+        ],
+        [
+            "vf_wb_000010",
+            "ven_wb_000002",
+            "food_wb_000010"
+        ],
+        [
+            "vf_wb_000011",
+            "ven_wb_000002",
+            "food_wb_000003"
+        ],
+        [
+            "vf_wb_000012",
+            "ven_wb_000003",
+            "food_wb_000004"
+        ],
+        [
+            "vf_wb_000013",
+            "ven_wb_000003",
+            "food_wb_000003"
+        ],
+        [
+            "vf_wb_000014",
+            "ven_wb_000003",
+            "food_wb_000005"
+        ],
+        [
+            "vf_wb_000015",
+            "ven_wb_000003",
+            "food_wb_000001"
+        ],
+        [
+            "vf_wb_000016",
+            "ven_wb_000004",
+            "food_wb_000002"
+        ],
+        [
+            "vf_wb_000017",
+            "ven_wb_000004",
+            "food_wb_000007"
+        ],
+        [
+            "vf_wb_000018",
+            "ven_wb_000004",
+            "food_wb_000005"
+        ],
+        [
+            "vf_wb_000019",
+            "ven_wb_000004",
+            "food_wb_000010"
+        ],
+        [
+            "vf_wb_000020",
+            "ven_wb_000004",
+            "food_wb_000014"
+        ],
+        [
+            "vf_wb_000021",
+            "ven_wb_000005",
+            "food_wb_000002"
+        ],
+        [
+            "vf_wb_000022",
+            "ven_wb_000005",
+            "food_wb_000013"
+        ],
+        [
+            "vf_wb_000023",
+            "ven_wb_000005",
+            "food_wb_000009"
+        ],
+        [
+            "vf_wb_000024",
+            "ven_wb_000006",
+            "food_wb_000020"
+        ],
+        [
+            "vf_wb_000025",
+            "ven_wb_000006",
+            "food_wb_000001"
+        ],
+        [
+            "vf_wb_000026",
+            "ven_wb_000006",
+            "food_wb_000002"
+        ],
+        [
+            "vf_wb_000027",
+            "ven_wb_000006",
+            "food_wb_000012"
+        ],
+        [
+            "vf_wb_000028",
+            "ven_wb_000006",
+            "food_wb_000004"
+        ],
+        [
+            "vf_wb_000029",
+            "ven_wb_000006",
+            "food_wb_000009"
+        ],
+        [
+            "vf_wb_000030",
+            "ven_wb_000006",
+            "food_wb_000005"
+        ],
+        [
+            "vf_wb_000031",
+            "ven_wb_000007",
+            "food_wb_000008"
+        ],
+        [
+            "vf_wb_000032",
+            "ven_wb_000007",
+            "food_wb_000014"
+        ],
+        [
+            "vf_wb_000033",
+            "ven_wb_000007",
+            "food_wb_000003"
+        ],
+        [
+            "vf_wb_000034",
+            "ven_wb_000007",
+            "food_wb_000002"
+        ],
+        [
+            "vf_wb_000035",
+            "ven_wb_000007",
+            "food_wb_000010"
+        ],
+        [
+            "vf_wb_000036",
+            "ven_wb_000008",
+            "food_wb_000019"
+        ],
+        [
+            "vf_wb_000037",
+            "ven_wb_000008",
+            "food_wb_000006"
+        ],
+        [
+            "vf_wb_000038",
+            "ven_wb_000008",
+            "food_wb_000003"
+        ],
+        [
+            "vf_wb_000039",
+            "ven_wb_000009",
+            "food_wb_000015"
+        ],
+        [
+            "vf_wb_000040",
+            "ven_wb_000009",
+            "food_wb_000022"
+        ],
+        [
+            "vf_wb_000041",
+            "ven_wb_000009",
+            "food_wb_000023"
+        ],
+        [
+            "vf_wb_000042",
+            "ven_wb_000009",
+            "food_wb_000024"
+        ],
+        [
+            "vf_wb_000043",
+            "ven_wb_000010",
+            "food_wb_000008"
+        ],
+        [
+            "vf_wb_000044",
+            "ven_wb_000015",
+            "food_wb_000003"
+        ],
+        [
+            "vf_wb_000045",
+            "ven_wb_000029",
+            "food_wb_000003"
+        ],
+        [
+            "vf_wb_000046",
+            "ven_wb_000030",
+            "food_wb_000026"
+        ],
+        [
+            "vf_wb_000047",
+            "ven_wb_000028",
+            "food_wb_000003"
+        ],
+        [
+            "vf_wb_000048",
+            "ven_wb_000023",
+            "food_wb_000021"
+        ]
+    ],
+    "retail_vendor": {
+        "cuisine": "面包蛋糕",
+        "is_demo": false,
+        "place_id": "pl_wb_vendor_000008",
+        "reviewer": null,
+        "revision": 5,
+        "legacy_id": "ven_wb_000008",
+        "spiciness": "mild",
+        "vendor_id": "ven_wb_000008",
+        "taste_tags": [
+            "藤椒味",
+            "麻香",
+            "咸香酥脆"
+        ],
+        "legacy_kind": "vendor",
+        "observed_at": "2026-11-18T09:42:48.788097+08:00",
+        "verified_at": null,
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "meal_periods": [
+            "breakfast",
+            "lunch",
+            "dinner",
+            "late_night"
+        ],
+        "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。",
+        "rights_status": "internal_only",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "business_status": "active",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "price_band_text": "33元/人",
+        "unresolved_refs": {
+        },
+        "meal_periods_raw": [
+        ],
+        "signature_dishes": [
+            "麻辣花生",
+            "花生糕",
+            "红皮鸭",
+            "红皮鸡"
+        ],
+        "validation_status": "unverified",
+        "business_hours_text": "08:00-21:00（高德2026-11-18今日字段；未来日期另核对）",
+        "verification_method": null
+    }
+}

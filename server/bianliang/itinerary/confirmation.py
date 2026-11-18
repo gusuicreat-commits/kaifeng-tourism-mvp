@@ -1,4 +1,5 @@
 from copy import deepcopy
+from datetime import date
 from hashlib import sha256
 import json
 from uuid import UUID
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from bianliang.itinerary.errors import ItineraryError
 from bianliang.content.models import TicketCoverage
+from bianliang.content.opening import matches_opening, opening_for_place
 from bianliang.content.maintenance.records import PUBLICATION_LOCK
 from bianliang.itinerary.models import ConfirmationReceipt, ItineraryVersion
 from bianliang.itinerary.schemas import ConfirmationView, ConfirmItinerary
@@ -78,6 +80,21 @@ def check_status(candidate):
         raise ItineraryError(422, "candidate_not_confirmable", issues=candidate.review.get("issues", []))
     if candidate.status != "confirmable":
         raise ItineraryError(409, "candidate_not_current")
+
+
+def check_opening_selection(session, frozen, candidate):
+    from bianliang.planning.replan import review_schedule
+
+    schedule = [{**row, "date": row.get("date", day["date"])} for day in candidate.days or [candidate.day]
+                for row in day["activities"]]
+    for row in review_schedule(frozen, schedule):
+        detail = frozen["activity_details"].get(row["activity_id"], {})
+        if not detail.get("opening_rule_id"):
+            continue
+        day = date.fromisoformat(row["date"])
+        rules, _ = opening_for_place(session, detail["place_id"], day)
+        if not any(matches_opening(rule, detail) for rule in rules):
+            raise ItineraryError(409, "facts_changed", place_id=detail["place_id"], date=day.isoformat())
 
 
 def precheck(session, trip_id, owner, body):
@@ -182,4 +199,5 @@ def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary)
         check_freshness(session, refs)
         session.refresh(candidate)
         check_status(candidate)
+        check_opening_selection(session, snapshot.fact_snapshot, candidate)
         return publish(session, trip, candidate, snapshot, refs, body), True

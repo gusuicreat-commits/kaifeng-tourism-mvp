@@ -1,18 +1,19 @@
 from copy import deepcopy
-from datetime import date, datetime
+from datetime import date, time
 from decimal import Decimal
 from functools import lru_cache
 import json
 from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, ConfigDict, Field, StrictBool, StrictInt, StrictStr, create_model
-from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, Text, select
+from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, Text, Time, select
 from sqlalchemy.dialects.postgresql import ARRAY
 
 from bianliang.content import models as m
 
 MODELS = {
     "place": m.Place, "program": m.Program, "show_session": m.ShowSession, "opening_rule": m.OpeningRule,
+    "regular_opening_rule": m.RegularOpeningRule,
     "food": m.Food, "vendor": m.Vendor, "food_supply": m.FoodSupply, "price_rule": m.PriceRule,
     "ticket_product": m.TicketProduct, "ticket_coverage": m.TicketCoverage, "place_entrance": m.PlaceEntrance,
     "catalog_item": m.CatalogItem, "source": m.Source, "fact_evidence": m.FactEvidence,
@@ -36,7 +37,7 @@ def canonical(kind):
 
 
 def json_value(value):
-    if isinstance(value, (date, datetime)):
+    if isinstance(value, (date, time)):
         return value.isoformat()
     if isinstance(value, Decimal):
         return float(value)
@@ -75,7 +76,7 @@ def column_type(column):
     if column.key in ENUMS:
         return ENUMS[column.key]
     if isinstance(column.type, ARRAY):
-        return list[StrictStr]
+        return list[StrictInt] if isinstance(column.type.item_type, Integer) else list[StrictStr]
     if isinstance(column.type, Boolean):
         return StrictBool
     if isinstance(column.type, Integer):
@@ -86,6 +87,8 @@ def column_type(column):
         return AwareDatetime
     if isinstance(column.type, Date):
         return date
+    if isinstance(column.type, Time):
+        return time
     if isinstance(column.type, Text):
         return StrictStr
     return dict[str, Any] if column.key != "media" else list[dict[str, Any]]

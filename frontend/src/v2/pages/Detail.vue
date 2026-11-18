@@ -113,9 +113,13 @@ void initialize().catch((e) => {
         <h2>{{ date }} 开放时间</h2>
         <p v-if="!detail.opening?.items?.length">该日期开放时间待补</p>
         <p v-for="rule in detail.opening?.items || []" :key="rule.rule_id">
-          {{ timeOf(rule.opens_at) }} — {{ timeOf(rule.closes_at) }} ·
-          {{ rule.status.validation_status === 'verified' ? '已核验' : '未核验'
-          }}<small class="v2-block"
+          <template v-if="rule.closed">闭馆 / 停业</template>
+          <template v-else-if="rule.opens_at && rule.closes_at">
+            {{ timeOf(rule.opens_at) }} — {{ timeOf(rule.closes_at) }}{{ rule.closes_at.slice(0, 10) > date ? '（次日）' : '' }}
+          </template>
+          <template v-else>开放时段待核实</template>
+          · {{ rule.basis === 'regular' ? rule.planning_note : rule.status.validation_status === 'verified' ? '已核验' : '未核验' }}
+          <small class="v2-block"
             >再入园：{{ rule.reentry === 'unknown' ? '未知' : rule.reentry }} · 预约：{{
               rule.reservation === 'unknown' ? '未知' : rule.reservation
             }}

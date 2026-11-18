@@ -6,6 +6,7 @@ from sqlalchemy import exists, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
+from bianliang.content.opening import REGULAR_KIND, opening_for_place
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 STATUS_FIELDS = ("planning_status", "validation_status", "is_demo", "business_status", "publish_status")
@@ -14,6 +15,7 @@ FACT_TYPES = {
     m.Place: "place", m.Program: "program", m.Food: "food", m.Vendor: "vendor",
     m.PlaceEntrance: "entrance", m.PlaceHighlight: "highlight", m.PlaceFacility: "facility",
     m.ShowSession: "show_session", m.FoodSupply: "supply", m.OpeningRule: "open_rule",
+    m.RegularOpeningRule: REGULAR_KIND,
 }
 EVIDENCE_ALIASES = {"food_supply": "supply", "opening_rule": "open_rule", "place_entrance": "entrance"}
 
@@ -189,13 +191,16 @@ def sessions_at_place(session: Session, place_id: str, business_date: date,
 
 
 def opening_for_date(session: Session, place: m.Place, business_date: date) -> dict[str, Any]:
-    rows = list(session.scalars(select(m.OpeningRule).where(
-        m.OpeningRule.place_id == place.place_id, m.OpeningRule.business_date == business_date,
-        m.OpeningRule.publish_status == "published"
-    ).order_by(m.OpeningRule.opens_at.asc().nulls_last(), m.OpeningRule.rule_id)))
-    sources = evidence_map(session, rows)
-    return {"date": business_date, "items": [fact_view(row, sources) for row in rows],
-            "availability": "listed" if rows else "no_rule_for_date",
+    rules, records = opening_for_place(session, place.place_id, business_date, include_demo=True)
+    sources = evidence_map(session, records)
+    items = []
+    for rule in rules:
+        kind = REGULAR_KIND if rule["basis"] == "regular" else "open_rule"
+        linked = {source["source_id"]: source for identity in rule["rule_ids"]
+                  for source in sources.get((kind, identity), [])}
+        items.append({**rule, "status": {key: rule[key] for key in STATUS_FIELDS}, "sources": list(linked.values())})
+    return {"date": business_date, "items": items,
+            "availability": "listed" if items else "no_rule_for_date",
             "hours_text": place.business_hours_text,
             "hours_text_note": "营业时间原文，未展开成当天事实" if place.business_hours_text else None}
 
