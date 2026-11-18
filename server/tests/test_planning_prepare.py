@@ -176,20 +176,22 @@ def test_backup_park_requires_program_specific_entry_and_stays_backup(db_session
     assert snapshot["outcomes"]["place:park"]["status"] == "backup_not_used"
 
 
-def test_missing_duration_has_no_guessed_suggestion_and_user_info_takes_precedence(db_session, planning_catalog):
+def test_missing_duration_uses_default_but_transfer_remains_a_fact_gap(db_session, planning_catalog):
     snapshot = prepared(db_session, [("place:park", "must")], document(visit_durations={}), UnavailableTransferProvider())
-    assert snapshot["business_result"] == "need_user_info" and snapshot["activities"] == []
-    gap = next(gap for gap in snapshot["gaps"] if gap["field"] == "visit_durations")
-    assert gap["suggestion"] is None
+    assert snapshot["business_result"] == "need_facts"
+    activity, = snapshot["activities"]
+    assert activity["duration_min"] == 90
+    assert snapshot["activity_details"][activity["activity_id"]]["visit_duration"]["basis"] == "type_default"
+    assert not snapshot["needs"]
     assert any(gap["field"] == "transfer" for gap in snapshot["gaps"])
 
 
-def test_missing_duration_for_want_does_not_block_or_drop_its_outcome(db_session, planning_catalog):
+def test_missing_duration_for_want_remains_a_plannable_option(db_session, planning_catalog):
     snapshot = prepared(db_session, [("place:park", "want"), ("vendor:vendor1", "must")], document(
         visit_durations={"vendor:vendor1": {"minutes": 45}}))
     assert snapshot["business_result"] is None
-    assert snapshot["outcomes"]["place:park"]["status"] == "user_info_missing"
-    assert not run(snapshot)[1]["confirmable"]
+    assert "place:park" not in snapshot["outcomes"]
+    assert any(row["item_id"] == "place:park" and row["duration_min"] == 90 for row in snapshot["activities"])
 
 
 def test_missing_session_end_is_not_guessed_and_partial_sessions_stay_usable(db_session, planning_catalog):

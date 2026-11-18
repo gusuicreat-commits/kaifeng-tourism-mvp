@@ -141,20 +141,30 @@ watch(
   { immediate: true },
 )
 watch(days, ensureMeals)
-async function focusField(name: string) {
+const adjustedItem = computed(() => route.hash === '#visit_durations' && typeof route.query.duration_item === 'string'
+  ? route.query.duration_item : null)
+const suggestedMinutes = computed(() => {
+  const minutes = Number(route.query.duration_minutes)
+  return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : ''
+})
+async function focusField(name: string, itemId: string | null = null) {
+  if (itemId) expanded.add(name)
   await nextTick()
   if (typeof document === 'undefined') return
   const card = document.getElementById(name)
   if (!card) return
   card.scrollIntoView({ block: 'start' })
-  const control = card.querySelector<HTMLElement>(
+  const itemInput = itemId && [...card.querySelectorAll<HTMLInputElement>('[data-duration-item]')]
+    .find((input) => input.dataset.durationItem === itemId)
+  const control = itemInput || card.querySelector<HTMLElement>(
     'input:not(:disabled), select:not(:disabled), textarea:not(:disabled)',
   ) || card.querySelector<HTMLElement>('button:not(:disabled)')
   const target = control || card
   target.focus({ preventScroll: true })
 }
-watch(() => route.hash, (hash) => {
-  if (hash) void focusField(hash.slice(1))
+watch([() => route.hash, adjustedItem, () => travel.state.requirements?.revision, durationTargets], ([hash, itemId]) => {
+  if (hash && (!itemId || durationTargets.value.some((target) => target.item_id === itemId)))
+    void focusField(hash.slice(1), itemId)
 }, { immediate: true })
 
 const chosenMeals = computed(() => Object.values(mealDrafts).filter((meal) => meal.enabled))
@@ -506,7 +516,8 @@ void loadPlaces().catch((error) => {
                 type="number"
                 min="10"
                 max="600"
-                :value="fields[name].value[target.item_id]?.minutes ?? ''"
+                :value="fields[name].value[target.item_id]?.minutes ?? (target.item_id === adjustedItem ? suggestedMinutes : '')"
+                :data-duration-item="target.item_id"
                 :aria-label="`${target.title}停留分钟`"
                 @input="
                   fields[name].value[target.item_id] = {
@@ -516,7 +527,7 @@ void loadPlaces().catch((error) => {
                         : Number(($event.target as HTMLInputElement).value),
                   }
                 " /></label
-            ><small>这是你确认的规划参数，不代表景区官方建议。</small></template
+            ><small>留空时由系统估计。填写后，保存出行条件并重新生成方案。</small></template
           >
           <template v-else-if="name === 'crowd_preferences'"
             ><label class="v2-check"

@@ -15,11 +15,13 @@ from bianliang.content.maintenance.records import record_schema
 from bianliang.content.opening import REGULAR_KIND, REGULAR_NOTE, effective_opening_rules
 from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.models import PlanningInputSnapshot
+from bianliang.planning.facts import load_facts
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.transfers import FixtureTransferProvider
+from bianliang.planning.visit_durations import model_requests
 from tests.itinerary_helpers import OWNER_REF, confirm
 from tests.maintenance_helpers import fact, import_records, maintainer, publish, validate
-from tests.planning_helpers import PlanningCatalog, document, enqueue, worker
+from tests.planning_helpers import PlanningCatalog, document, enqueue, entries, worker
 from tests.test_workspace import OWNER
 
 
@@ -124,6 +126,30 @@ def run_plan(db_session, selections, requirements):
     sessions = sessionmaker(bind=db_session.get_bind(), expire_on_commit=False, join_transaction_mode="create_savepoint")
     assert worker(sessions, provider=FixtureTransferProvider(default_minutes=15)).run_once()
     return job, db_session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+
+
+def test_regular_hours_keep_estimated_stay_for_basket_visits(client, db_session, maintainer):
+    seed = PlanningCatalog(db_session)
+    seed.place("park")
+    seed.place("restaurant", kind="restaurant", catalog=False)
+    seed.vendor("lunch", "restaurant", meals=["lunch"])
+    rows = [fact(**regular(f"regular-{place_id}", place_id=place_id)) for place_id in ("park", "restaurant")]
+    publish(client, validate(client, import_records(client, REGULAR_KIND, rows)))
+    requirements = day_document(SATURDAY, [])
+    selections = [("place:park", "must"), ("vendor:lunch", "must")]
+    requests = model_requests(entries(db_session, selections), requirements, load_facts(db_session), "fixture")
+    assert requests["park"][1]["opening_windows_minutes"] == [(480, 1200)]
+    _, candidate = run_plan(db_session, selections, requirements)
+
+    assert candidate is not None and candidate.status == "confirmable"
+    activities = {activity["item_id"]: activity for activity in candidate.day["activities"]}
+    assert {item_id: activity["visit_duration"]["basis"] for item_id, activity in activities.items()} == {
+        "place:park": "type_default", "vendor:lunch": "meal_default",
+    }
+    assert all(any(ref.get("object_type") == REGULAR_KIND for ref in activity["evidence"])
+               for activity in activities.values())
+    assert {"code": "regular_opening_hours", "detail": REGULAR_NOTE} in candidate.assumptions
+    confirm(client, candidate)
 
 
 @pytest.mark.parametrize("changed", [None, "revision", "dated_override"])

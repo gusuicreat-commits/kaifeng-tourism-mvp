@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import VisitDuration from './VisitDuration.vue'
 import { minuteToClock, PROGRESS_LABELS } from '../utils'
 import type { Activity, Endpoint, Transfer } from '../types'
 const props = defineProps<{
@@ -8,6 +9,7 @@ const props = defineProps<{
   start?: Endpoint | null
   end?: Endpoint | null
   affected?: { activity_id: string; reason: string }[]
+  adjustDurations?: boolean
 }>()
 const rows = computed(() =>
   props.activities.filter((row) => !row.parent_activity_id).sort((a, b) => a.start - b.start),
@@ -93,6 +95,8 @@ const affectedLabels: Record<string, string> = {
             </h3>
             <span class="pill">{{ row.origin === 'basket' ? '素材' : '系统补充' }}</span>
           </div>
+          <VisitDuration v-if="row.visit_duration" :estimate="row.visit_duration" :item-id="row.item_id"
+            :scheduled="row.end - row.start" :adjust="adjustDurations" />
           <p v-if="row.selected_vendor">
             选中门店：{{
               row.selected_vendor.name || row.selected_vendor.title || row.selected_vendor.vendor_id

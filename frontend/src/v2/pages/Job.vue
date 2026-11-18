@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { travel } from '../store'
 import CoverageException from '../components/CoverageException.vue'
+import VisitDuration from '../components/VisitDuration.vue'
 import { errorMessage } from '../client'
 import { fieldLabel, requirementLink } from '../utils'
 import type { Job, Json } from '../types'
@@ -14,6 +15,9 @@ const report = ref<Json | null>(null),
 let disposed = false,
   timer: ReturnType<typeof setTimeout> | undefined
 const job = ref<Job | null>(travel.state.job?.job_id === id ? travel.state.job : null)
+const decisions = computed(() => (job.value?.result_ref?.needs || []).filter(
+  (need) => need.field !== 'visit_durations' && need.requirement !== 'advisory',
+))
 const active = computed(
   () => job.value && ['queued', 'preparing', 'solving', 'reviewing'].includes(job.value.status),
 )
@@ -123,13 +127,13 @@ void poll()
         <CoverageException :offers="job.result_ref?.coverage_exception_offers || []" :trip-id="job.trip_id"
           :job-id="job.job_id" :current="job.is_current_input" />
         <section
-          v-if="job.business_result === 'need_user_info'"
+          v-if="job.business_result === 'need_user_info' && decisions.length"
           class="v2-panel"
           data-testid="need-user-info"
         >
           <h2>还需要你补充</h2>
           <div
-            v-for="(need, index) in job.result_ref?.needs || []"
+            v-for="(need, index) in decisions"
             :key="index"
             class="v2-list-row"
           >
@@ -202,6 +206,14 @@ void poll()
             >预览方案 →</RouterLink
           >
         </section>
+        <details v-if="job.result_ref?.visit_duration_estimates?.length" class="v2-panel" data-testid="duration-estimates">
+          <summary>可调整的估计</summary>
+          <div v-for="estimate in job.result_ref.visit_duration_estimates" :key="estimate.item_id" class="v2-list-row">
+            <div><strong>{{ estimate.title }}</strong>
+              <VisitDuration :estimate="estimate" :item-id="estimate.item_id" adjust />
+            </div>
+          </div>
+        </details>
       </template>
     </template>
     <RouterLink class="text-link" to="/trip/requirements">返回出行条件</RouterLink>

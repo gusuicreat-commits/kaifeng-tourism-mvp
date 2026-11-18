@@ -69,7 +69,7 @@ void load().catch((error) => {
       </p>
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
-      <PlanDays :days="days" :weather="candidate.weather" /><PlanDetails
+      <PlanDays :days="days" :weather="candidate.weather" :adjust-durations="candidate.is_current_input" /><PlanDetails
         :plan="candidate"
         :activities="activities"
       />
