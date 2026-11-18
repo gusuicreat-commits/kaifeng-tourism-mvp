@@ -7,6 +7,7 @@ from ortools.sat.python import cp_model
 
 from bianliang.content import models as content
 from bianliang.planner.contract import PlannerInput
+from bianliang.planner.policy import POLICY
 from bianliang.planner.solver import solve
 from bianliang.planning.facts import load_facts
 from bianliang.planning.prepare import prepare
@@ -66,7 +67,7 @@ def test_two_days_use_overnight_endpoints_date_rules_and_daily_overrides(db_sess
     dates_by_item = {row["item_id"]: day["date"] for day in days for row in day["activities"]}
     assert dates_by_item == {"place:park": str(DAY), "program:show1": str(DAY), "place:otherpark": str(second)}
     assert all(row["start"] >= 720 and row["end"] <= 960 for row in days[1]["activities"])
-    assert snapshot["planner_input"]["policy_version"] == "s18-v1"
+    assert snapshot["planner_input"]["policy_version"] == "s18-v2"
     forged = [row.model_dump(mode="json") for row in result.schedule]
     forged[-1]["date"] = str(DAY)
     assert "activity_date" in {row["code"] for row in review(snapshot, forged)["issues"]}
@@ -109,6 +110,22 @@ def test_must_once_want_at_most_once_across_all_days_and_tiny_limit_is_not_proof
     request.budget.max_seconds = 1e-9
     unfinished = solve(request)
     assert unfinished.status == "not_found_yet" and unfinished.conflict is None
+
+
+def test_day_coverage_does_not_trade_away_a_wanted_session():
+    first, second = str(DAY), str(DAY + timedelta(days=1))
+    day = problem().model_dump(mode="json")["day"]
+    activities = [activity("other-visit", date=first),
+                  activity("park-first", kind="park_visit", item_id="park", satisfies_items=["park"], date=first),
+                  activity("park-second", kind="park_visit", item_id="park", satisfies_items=["park"], date=second),
+                  activity("show", 30, kind="session", parent_activity_id="park-first", date=first,
+                           fixed_start=660, fixed_end=690)]
+    request = problem(activities, priorities={"show": "want"}, days=[day, {**day, "date": second}])
+    result = solve(request)
+    assert result.stop_reason == "optimal"
+    assert {row.activity_id for row in result.schedule} == {"other-visit", "park-first", "show"}
+    assert {row.date for row in result.schedule} == {DAY}
+    assert POLICY.empty_interest_day_weight == 1
 
 
 def test_engine_contract_cannot_add_fourth_day_or_use_nonconsecutive_days():
