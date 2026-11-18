@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { finished, lodging, multidaySetup } from './multiday-helpers'
 
 async function ready(page: Page) {
   await page.goto('/me')
@@ -127,6 +128,32 @@ test('draft/current-input gates and version conflicts prevent confirmation from 
   await expect(page.getByRole('alert')).toHaveText('版本已变化，请重新预览')
   await expect(page.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
   expect(writes).toBe(1)
+})
+
+test('adding optional advice keeps the frozen candidate confirmable', async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
+  const travel = await multidaySetup(undefined, '2031-11-21', '2031-11-22')
+  await travel.saveOvernight('2031-11-21', lodging)
+  const job = await finished(travel)
+  const candidateId = job.result_ref!.candidate_id!
+  await page.addInitScript(({ owner, tripId }) => {
+    localStorage.setItem('bl-v2-owner', owner)
+    localStorage.setItem('bl-v2-trip', tripId)
+  }, { owner: travel.state.owner, tripId: travel.state.trip!.trip_id })
+
+  await page.goto(`/trip/candidates/${candidateId}`)
+  const confirm = page.getByRole('button', { name: '确认这个方案' })
+  await expect(confirm).toBeEnabled()
+  const advice = page.getByTestId('free-time-suggestions').filter({ hasText: '书店街夜市' })
+  await advice.getByRole('button', { name: '加入想去' }).click()
+  await expect(advice.getByRole('button', { name: '已在素材篮' })).toBeDisabled()
+  await page.reload()
+  await expect(page.getByText('确认这个方案不会包含新加的项。', { exact: false })).toBeVisible()
+  await expect(page.getByRole('link', { name: '去确认兴趣' })).toBeVisible()
+  await confirm.click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(page.getByTestId('free-time-suggestions')).toContainText('书店街夜市')
+  await expect(page.locator('.v2-activity').filter({ hasText: '书店街夜市' })).toHaveCount(0)
 })
 
 test('form preserves unconfirmed meals, partial adoption and prerequisites links', async ({

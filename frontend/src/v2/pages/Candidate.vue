@@ -23,7 +23,6 @@ const candidate = computed(() =>
 const confirmable = computed(
   () =>
     ready.value &&
-    !travel.state.trip?.needs_interest_confirmation &&
     candidate.value?.status === 'confirmable' &&
     candidate.value.is_current_input &&
     candidate.value.confirmable,
@@ -83,6 +82,9 @@ void load().catch((error) => {
       />
       <div class="v2-map-placeholder">地图将在后续版本接入</div>
       <section class="v2-panel">
+        <p v-if="confirmable && travel.state.trip?.needs_interest_confirmation" class="v2-notice">
+          素材有变化。确认这个方案不会包含新加的项。想加入这些项，请先确认兴趣并重新生成。
+        </p>
         <button
           v-if="confirmable"
           class="button primary"
