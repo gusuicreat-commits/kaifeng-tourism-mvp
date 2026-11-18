@@ -74,6 +74,7 @@ void load().catch((error) => {
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
       <PlanDays :days="days" :weather="candidate.weather" :adjust-durations="candidate.is_current_input"
+        :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
       <PlanDetails
         :plan="candidate"
@@ -81,6 +82,9 @@ void load().catch((error) => {
       />
       <div class="v2-map-placeholder">地图将在后续版本接入</div>
       <section class="v2-panel">
+        <p v-if="confirmable && travel.state.trip?.needs_interest_confirmation" class="v2-notice">
+          素材有变化。确认这个方案不会包含新加的项。想加入这些项，请先确认兴趣并重新生成。
+        </p>
         <button
           v-if="confirmable"
           class="button primary"

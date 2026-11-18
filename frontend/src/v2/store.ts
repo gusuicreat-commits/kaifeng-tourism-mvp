@@ -163,7 +163,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       state.busy = false
     }
   }
-  async function basketWrite(item: string, values: Partial<BasketItem> | null) {
+  async function basketWrite(item: string, values: (Partial<BasketItem> & {
+    expression?: { channel: 'card'; quote: string }
+  }) | null) {
     await ensureTrip()
     const path = `/trips/${tripId}/basket/items/${encodeURIComponent(item)}`
     state.trip =
