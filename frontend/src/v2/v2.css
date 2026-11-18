@@ -685,6 +685,20 @@
 .v2-related-card h3 { margin: 2px 0; font-size: 21px; font-weight: 500; }
 .v2-related-meta { color: var(--ink-soft); font-size: 12px; margin: 3px 0 10px; }
 .v2-related-card p:last-child { margin-bottom: 0; }
+#v2-program-heading { scroll-margin-top: 20px; }
+.v2-program-search { display: block; max-width: 24rem; }
+.v2-park-program {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  overflow-wrap: anywhere;
+}
+.v2-park-program > div { min-width: 0; }
+.v2-program-times { margin: 0; color: var(--ink-soft); }
+.v2-program-times summary { cursor: pointer; }
+.v2-program-times ul { margin: 6px 0 0; padding-inline-start: 1.25rem; }
 .v2-food-related-card { overflow-wrap: anywhere; }
 .v2-food-fact { margin: 3px 0; font-size: 14px; }
 .v2-supply-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

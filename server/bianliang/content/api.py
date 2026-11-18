@@ -21,14 +21,17 @@ def catalog(
     offset: Annotated[int, Query(ge=0)] = 0,
     has_vendor: bool | None = None,
     include_vendors: bool = True,
+    include_programs: bool = True,
 ) -> dict:
-    return repo.list_catalog(session, type, q, limit, offset, has_vendor=has_vendor, include_vendors=include_vendors)
+    return repo.list_catalog(session, type, q, limit, offset, has_vendor=has_vendor,
+                             include_vendors=include_vendors, include_programs=include_programs)
 
 
 @router.get("/{item_id}", response_model=schemas.CatalogDetail)
-def catalog_detail(session: DatabaseSession, item_id: str, date: Date | None = None) -> dict:
+def catalog_detail(session: DatabaseSession, item_id: str, date: Date | None = None,
+                   include_program_sessions: bool = False) -> dict:
     business_date = date or datetime.now(ZoneInfo("Asia/Shanghai")).date()
-    detail = repo.get_catalog_item(session, item_id, business_date)
+    detail = repo.get_catalog_item(session, item_id, business_date, include_program_sessions=include_program_sessions)
     if detail is None:
         raise HTTPException(status_code=404, detail="catalog_item_not_found")
     return detail
