@@ -1,0 +1,78 @@
+[
+  {
+    "source_id": "src_d2_duration_giant_horse",
+    "program_id": "prg_hist_qms_program_001",
+    "title": "开封清明上河园攻略 · 中华巨马演出",
+    "publisher": "花菜阿良（搜狐号）",
+    "source_type": "other",
+    "url": "https://www.sohu.com/a/435264695_120761495",
+    "collected_at": "2026-11-18T13:43:00+08:00",
+    "published_date": "2020-11-30",
+    "excerpt": "中华巨马演出｜时长：约10分钟",
+    "duration_minutes": 10,
+    "context": "文章为同一巨马列出多场和单场参考时长。历史地点和开演时间仅用于识别出处，演示周地点、开场和检修日沿用 D1。",
+    "sha256": "0ae39842c434344837bf59d7cf44965d233ed4077aa912340eef0c29663436d4"
+  },
+  {
+    "program_id": "prg_hist_qms_program_001",
+    "title": "清明上河园游客记录 · 中华巨马展演",
+    "publisher": "木乃伊之眼（新浪）",
+    "url": "https://www.sina.cn/news/detail/4993782951711172.html",
+    "collected_at": "2026-11-18T13:42:00+08:00",
+    "published_date": "2024-01-24",
+    "excerpt": "中华巨马展演，10分钟左右，为神马历险记的巨马。",
+    "context": "节目身份与约 10 分钟的独立旁证。文章另列《神马历险记》之出征，两个节目分开处理。",
+    "sha256": "9e35a519205aa9a396bb44792cac95127231e77e1535549a5dabb5f2d6363e7d"
+  },
+  {
+    "source_id": "src_d2_duration_yue_fei_match",
+    "program_id": "prg_wb_000005",
+    "title": "一朝步入画卷，一日梦回千年：开封清明上河园全攻略",
+    "publisher": "开封市旅游（同程旅行）",
+    "source_type": "other",
+    "url": "https://m.ly.com/trip/detail/6001561",
+    "collected_at": "2026-11-18T13:45:00+08:00",
+    "published_date": "2026-11-10",
+    "excerpt": "《岳飞枪挑小梁王》｜单场约30分钟",
+    "duration_minutes": 30,
+    "context": "同名校场日间实景演出。攻略另外列出了游览时间和提前占位建议，本包只取单场时长。",
+    "sha256": "66928005194897279fb92cc66ff6331a1881df7c8ccba9a069fac3079e9193c0"
+  },
+  {
+    "source_id": "src_d2_duration_defense_of_dongjing",
+    "program_id": "prg_wb_000006",
+    "title": "第一次去开封正确的玩法是什么？ · 清明上河园演出安排",
+    "publisher": "去哪儿旅行攻略",
+    "source_type": "other",
+    "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-correct-travel-guide",
+    "collected_at": "2026-11-18T13:45:00+08:00",
+    "excerpt": "《东京保卫战》，时长15分钟",
+    "duration_minutes": 15,
+    "context": "通用攻略单列剧目时长，与 2026 年九龙桥西南侧同剧观演记录相符。另有写成 30 分钟的攻略，标的地点为景龙湖东岸，与官网地点不符。",
+    "sha256": "0cdf0d21a8ff6c5efcfb85d9652113af08a12eb4079f4a4fa87d84a49e40836a"
+  },
+  {
+    "program_id": "prg_wb_000006",
+    "title": "河南开封★清明上河园★万岁山武侠城",
+    "publisher": "Barotu（什么值得买转载）",
+    "url": "https://post.smzdm.com/p/anvw8390/",
+    "collected_at": "2026-11-18T13:45:00+08:00",
+    "excerpt": "东京保卫战（九龙桥西南侧露天场地）｜表演时长15分钟",
+    "context": "搜索索引可见的同名、同舞台旁证。",
+    "sha256": "6d14dd3b8b07648c7d82d900cc032aed5ecd9d232b8cdb3e8e35ec8907d8603a"
+  },
+  {
+    "source_id": "src_d2_duration_yue_fei_yancheng",
+    "program_id": "prg_hist_qms_program_150",
+    "title": "《岳飞·郾城大捷》演出介绍",
+    "publisher": "开封清明上河园景区（荆楚网转载）",
+    "source_type": "official",
+    "url": "https://www.cnhubei.com/content/2024-04/25/content_17788283.html",
+    "collected_at": "2026-11-18T13:42:00+08:00",
+    "published_date": "2024-04-25",
+    "excerpt": "六幕四场，演出时长近三十分钟！",
+    "duration_minutes": 30,
+    "context": "景区介绍全剧时长。官网现有同名详情，演示周只沿用 D1 开演时刻。",
+    "sha256": "16db1e6844eff2afa8d4b627806974757aeabf4fd5502e17088779bcf93ddfa1"
+  }
+]
