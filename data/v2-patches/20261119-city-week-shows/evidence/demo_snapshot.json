@@ -1,0 +1,22 @@
+{
+  "database": "bianliang_demo",
+  "observed_on": "2026-11-18",
+  "places": {
+    "pl_wb_000002": {"name": "万岁山武侠城", "program_count": 382, "week_programs": 0, "week_sessions": 0},
+    "pl_wb_000003": {"name": "开封府", "program_count": 31, "week_programs": 0, "week_sessions": 0},
+    "pl_wb_000004": {"name": "龙亭景区", "program_count": 32, "week_programs": 0, "week_sessions": 0},
+    "pl_wb_000006": {"name": "铁塔景区", "program_count": 19, "week_programs": 0, "week_sessions": 0},
+    "pl_wb_000010": {"name": "开封城墙", "program_count": 2, "week_programs": 0, "week_sessions": 0},
+    "pl_wb_000016": {"name": "汴梁小宋城", "program_count": 1, "week_programs": 0, "week_sessions": 0}
+  },
+  "programs": {
+    "prg_wb_000011": {"name": "三打祝家庄", "place_id": "pl_wb_000002", "stage_name": "城寨沙场"},
+    "prg_wb_000020": {"name": "开衙迎宾", "place_id": "pl_wb_000003", "stage_name": "府门广场"},
+    "prg_wb_000021": {"name": "包公断案（铡美案）", "place_id": "pl_wb_000003", "stage_name": "大堂"}
+  },
+  "stages": {
+    "pl_hist_wss_map_13": {"name": "城寨沙场", "parent_place_id": "pl_wb_000002"},
+    "pl_hist_kaifengfu_official_026": {"name": "府门广场", "parent_place_id": "pl_wb_000003"},
+    "pl_hist_kaifengfu_official_027": {"name": "大堂", "parent_place_id": "pl_wb_000003"}
+  }
+}
