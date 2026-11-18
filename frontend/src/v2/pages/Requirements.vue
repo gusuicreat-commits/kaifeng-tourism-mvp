@@ -9,20 +9,23 @@ import ExpenseEntry from '../components/ExpenseEntry.vue'
 import BudgetSummary from '../components/BudgetSummary.vue'
 import { ApiError, errorMessage } from '../client'
 import {
-  defaultFields,
   dateRange,
+  draftState,
+  emptyFormFields,
   fieldChange,
+  isRequiredField,
   MEAL_SUGGESTIONS,
-  REQUIRED_FIELDS,
+  UNLIMITED_LABELS,
   VARIABLE_STRENGTH,
 } from '../requirements'
 import { travel } from '../store'
 import { fieldLabel, requirementLink } from '../utils'
 import { CATEGORY_LABELS, needsPartyBreakdown } from '../tripDetails'
-import type { CatalogItem, FieldState, FieldValue, Gap, Json } from '../types'
+import type { CatalogItem, FieldValue, Gap, Json } from '../types'
 const router = useRouter(),
   route = useRoute()
-const fields = reactive(defaultFields()),
+const fields = reactive(emptyFormFields()),
+  expanded = reactive(new Set<string>()),
   dirty = reactive(new Set<string>()),
   errors = ref<Record<string, string[]>>({})
 const places = ref<CatalogItem[]>([]),
@@ -30,7 +33,7 @@ const places = ref<CatalogItem[]>([]),
   saving = ref(false)
 const taste = ref(''),
   exclusions = ref(''),
-  budgetAmount = ref<string | number>(100),
+  budgetAmount = ref<string | number>(''),
   breakdown = ref(false)
 const breakdownValues = reactive<Json>({ adult: 0, child: 0, senior: 0, student: 0 })
 const mealDrafts = reactive<Record<string, Json>>({})
@@ -63,7 +66,7 @@ const entryGaps = computed<Gap[]>(() =>
 const names = computed(() =>
   Object.keys(fields).filter(
     (name) =>
-      name !== 'entry_authorizations' || entryGaps.value.length || fields[name].state === 'value',
+      name !== 'entry_authorizations' || entryGaps.value.length || fields[name].state !== 'unset' || expanded.has(name),
   ),
 )
 const fieldGroups = [
@@ -75,7 +78,8 @@ const fieldGroups = [
 const mealNames: Record<string, string> = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' }
 const categoryNames = CATEGORY_LABELS
 function hydrate() {
-  const defaults = defaultFields()
+  const defaults = emptyFormFields()
+  expanded.clear()
   for (const name of Object.keys(defaults)) {
     const saved = travel.state.requirements?.fields[name]
     fields[name] = saved
@@ -87,10 +91,11 @@ function hydrate() {
               : defaults[name].value,
         }
       : defaults[name]
+    if (saved?.state === 'value' && !isRequiredField(name)) expanded.add(name)
   }
   taste.value = fields.taste_preferences.value.join('、')
   exclusions.value = fields.dietary_exclusions.value.map((v: Json) => v.text).join('、')
-  budgetAmount.value = fields.budget.value.amount_minor / 100
+  budgetAmount.value = fields.budget.value.amount_minor === '' ? '' : fields.budget.value.amount_minor / 100
   breakdown.value = !!fields.party.value.breakdown
   Object.assign(
     breakdownValues,
@@ -129,18 +134,87 @@ function ensureMeals() {
 }
 watch(
   () => `${travel.state.trip?.trip_id}:${travel.state.requirements?.revision}`,
-  async () => {
+  () => {
     if (!saving.value) hydrate()
     ensureMeals()
-    await nextTick()
-    if (route.hash)
-      document.getElementById(decodeURIComponent(route.hash.slice(1)))?.scrollIntoView()
   },
   { immediate: true },
 )
 watch(days, ensureMeals)
+async function focusField(name: string) {
+  await nextTick()
+  if (typeof document === 'undefined') return
+  const card = document.getElementById(name)
+  if (!card) return
+  card.scrollIntoView({ block: 'start' })
+  const control = card.querySelector<HTMLElement>(
+    'input:not(:disabled), select:not(:disabled), textarea:not(:disabled)',
+  ) || card.querySelector<HTMLElement>('button:not(:disabled)')
+  const target = control || card
+  target.focus({ preventScroll: true })
+}
+watch(() => route.hash, (hash) => {
+  if (hash) void focusField(hash.slice(1))
+}, { immediate: true })
+
+const chosenMeals = computed(() => Object.values(mealDrafts).filter((meal) => meal.enabled))
+function splitEntries(text: string) {
+  return text.split(/[、,，]/).map((entry) => entry.trim()).filter(Boolean)
+}
+function draftValue(name: string): Json {
+  const value = fields[name].value
+  switch (name) {
+    case 'party': return { ...value, breakdown: breakdown.value ? { ...breakdownValues } : null }
+    case 'taste_preferences': return splitEntries(taste.value)
+    case 'dietary_exclusions': return splitEntries(exclusions.value).map((text) => ({ text }))
+    case 'budget': return { ...value, amount_minor: budgetAmount.value === '' ? '' : Math.round(Number(budgetAmount.value) * 100) }
+    case 'visit_durations': return Object.fromEntries(Object.entries(value).filter(
+      ([, duration]) => (duration as Json).minutes !== '' && (duration as Json).minutes !== null,
+    ))
+    case 'meal_authorizations': return {
+      meals: chosenMeals.value.map(({ date, meal, window, stay_min }) => ({ date, meal, window, stay_min })),
+      snack_substitutions: chosenMeals.value.filter((meal) => meal.snack_item)
+        .map(({ date, meal, snack_item }) => ({ date, meal, item_id: snack_item })),
+    }
+    default: return value
+  }
+}
+function validWindow(window: Json) {
+  return !!window.start && !!window.end && window.start < window.end
+}
+function validDraft(name: string) {
+  if (errors.value[name]?.length) return false
+  if (!dirty.has(name) || fields[name].state !== 'value') return true
+  const value = draftValue(name)
+  switch (name) {
+    case 'dates': return !!days.value.length
+    case 'day_windows': return validWindow(value.default) && Object.values<Json>(value.overrides).every(validWindow)
+    case 'party': {
+      const counts = Object.values(breakdownValues).map((count) => count ?? 0)
+      return Number.isInteger(value.size) && value.size >= 1 && value.size <= 20 && (!breakdown.value || (
+        counts.every((count) => Number.isInteger(count) && count >= 0) &&
+        counts.reduce((total, count) => total + count, 0) === value.size
+      ))
+    }
+    case 'budget': return value.amount_minor > 0
+    case 'walking_limit': return value.max_km > 0
+    case 'meal_authorizations': return chosenMeals.value.every((meal) =>
+      meal.confirmed && validWindow(meal.window) && Number.isInteger(meal.stay_min) && meal.stay_min > 0,
+    )
+    case 'visit_durations': return Object.values(value).every((duration) => {
+      const minutes = (duration as Json).minutes
+      return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600
+    })
+    case 'rest': return !value.needed || value.windows.every((window: Json) =>
+      validWindow(window) && Number.isInteger(window.duration_min) && window.duration_min > 0,
+    )
+    default: return true
+  }
+}
 function edit(name: string) {
-  fields[name].state = 'value'
+  if (UNLIMITED_LABELS[name] && fields[name].state === 'unlimited') return
+  fields[name].state = draftState(name, draftValue(name))
+  delete errors.value[name]
   dirty.add(name)
 }
 function confirmMeal(key: string) {
@@ -159,8 +233,21 @@ function removeRest(index: string | number) {
   fields.rest.value.windows.splice(Number(index), 1)
   edit('rest')
 }
-function setState(name: string, state: string) {
-  fields[name].state = state as FieldState
+function toggleUnlimited(name: string, checked: boolean) {
+  fields[name].state = draftState(name, draftValue(name), checked)
+  delete errors.value[name]
+  dirty.add(name)
+}
+function clearField(name: string) {
+  fields[name] = emptyFormFields()[name]
+  expanded.delete(name)
+  delete errors.value[name]
+  if (name === 'party') {
+    breakdown.value = false
+    Object.assign(breakdownValues, { adult: 0, child: 0, senior: 0, student: 0 })
+  }
+  if (name === 'taste_preferences') taste.value = ''
+  if (name === 'dietary_exclusions') exclusions.value = ''
   dirty.add(name)
 }
 function setStrength(name: string, strength: string) {
@@ -168,7 +255,7 @@ function setStrength(name: string, strength: string) {
   edit(name)
 }
 function changeStart() {
-  if (fields.dates.value.end_date < fields.dates.value.start_date)
+  if (fields.dates.value.end_date && fields.dates.value.end_date < fields.dates.value.start_date)
     fields.dates.value.end_date = fields.dates.value.start_date
 }
 function changeRest() {
@@ -187,49 +274,15 @@ async function save() {
     errors.value.dates = ['请选择连续 1–3 天']
   for (const name of dirty) {
     if (name === 'dates' && errors.value.dates) continue
-    let field: FieldValue = JSON.parse(JSON.stringify(fields[name]))
+    const field: FieldValue = { ...fields[name] }
     if (field.state === 'value') {
-      if ((name === 'start_point' || name === 'end_point') && !field.value.label?.trim()) {
-        errors.value[name] = ['请先选择地点']
+      if (name === 'meal_authorizations' && chosenMeals.value.some((meal) => !meal.confirmed)) {
+        errors.value[name] = ['请逐餐确认建议窗口与停留时长后再保存']
         continue
       }
-      if (name === 'party') field.value.breakdown = breakdown.value ? { ...breakdownValues } : null
-      if (name === 'taste_preferences')
-        field.value = taste.value
-          .split(/[、,，]/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-      if (name === 'dietary_exclusions')
-        field.value = exclusions.value
-          .split(/[、,，]/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .map((text) => ({ text }))
-      if (name === 'budget') field.value.amount_minor = Math.round(Number(budgetAmount.value) * 100)
-      if (name === 'visit_durations')
-        field.value = Object.fromEntries(
-          Object.entries(field.value).filter(
-            ([, value]) => (value as Json).minutes !== '' && (value as Json).minutes !== null,
-          ),
-        )
-      if (name === 'meal_authorizations') {
-        const chosen = Object.values(mealDrafts).filter((meal) => meal.enabled)
-        if (chosen.some((meal) => !meal.confirmed)) {
-          errors.value[name] = ['请逐餐确认建议窗口与停留时长后再保存']
-          continue
-        }
-        field.value.meals = chosen.map(({ date, meal, window, stay_min }) => ({
-          date,
-          meal,
-          window,
-          stay_min,
-        }))
-        field.value.snack_substitutions = chosen
-          .filter((meal) => meal.snack_item)
-          .map(({ date, meal, snack_item }) => ({ date, meal, item_id: snack_item }))
-      }
+      field.value = draftValue(name)
     }
-    changes.push(fieldChange(name, field))
+    changes.push(JSON.parse(JSON.stringify(fieldChange(name, field))))
   }
   if (!changes.length) {
     if (!dirty.size) travel.state.notice = '没有未保存的条件'
@@ -294,6 +347,7 @@ void loadPlaces().catch((error) => {
           v-for="name in travel.state.requirements?.missing_key_requirements"
           :key="name"
           :to="requirementLink(name)"
+          @click="focusField(name)"
           class="text-link"
           >填写{{ fieldLabel(name) }} →</RouterLink
         >
@@ -317,12 +371,16 @@ void loadPlaces().catch((error) => {
           :name="name"
           :class="{ 'v2-needs-attention': name === 'party' && partyNeeded }"
           :field="fields[name]"
-          :required="REQUIRED_FIELDS.has(name)"
+          :required="isRequiredField(name)"
+          :expanded="expanded.has(name)"
+          :valid="validDraft(name)"
           :strength="VARIABLE_STRENGTH.has(name)"
           :errors="errors[name]"
-          :unlimited-label="name === 'meal_authorizations' ? '不用安排 / 不限' : undefined"
+          :unlimited-label="UNLIMITED_LABELS[name]"
           @edit="edit(name)"
-          @state="setState(name, $event)"
+          @expand="expanded.add(name)"
+          @clear="clearField(name)"
+          @unlimited="toggleUnlimited(name, $event)"
           @strength="setStrength(name, $event)"
         >
           <template v-if="name === 'dates'"
@@ -340,8 +398,8 @@ void loadPlaces().catch((error) => {
                   aria-label="结束日期"
               /></label>
             </div>
-            <p v-if="!days.length" class="v2-error">请选择连续 1–3 天</p>
-            <small v-else>连续 {{ days.length }} 天；多日行程需要填写每晚住宿。</small></template
+            <p v-if="fields.dates.state === 'value' && !days.length" class="v2-error">请选择连续 1–3 天</p>
+            <small v-else-if="days.length">连续 {{ days.length }} 天；多日行程需要填写每晚住宿。</small></template
           >
           <template v-else-if="name === 'day_windows'"
             ><div class="v2-form-grid">
@@ -393,11 +451,12 @@ void loadPlaces().catch((error) => {
               </div></details
           ></template>
           <EndpointInput
-            v-else-if="(name === 'start_point' || name === 'end_point') && fields[name].state === 'value'"
+            v-else-if="name === 'start_point' || name === 'end_point'"
             :model-value="fields[name].value"
             :name="name"
             :places="places"
             :start-point="fields.start_point.state === 'value' ? fields.start_point.value : null"
+            @input="$event.stopPropagation()"
             @update:model-value="fields[name].value = $event; edit(name)"
           />
           <template v-else-if="name === 'party'"
@@ -448,6 +507,7 @@ void loadPlaces().catch((error) => {
           >
           <label v-else-if="name === 'pace'"
             >节奏<select v-model="fields[name].value" aria-label="节奏">
+              <option value="" disabled>请选择节奏</option>
               <option value="more">多逛一些</option>
               <option value="balanced">均衡安排</option>
               <option value="relaxed">轻松为主</option>
@@ -455,6 +515,7 @@ void loadPlaces().catch((error) => {
           >
           <label v-else-if="name === 'play_eat_focus'"
             >侧重<select v-model="fields[name].value" aria-label="游玩美食侧重">
+              <option value="" disabled>请选择侧重</option>
               <option value="balanced">两者兼顾</option>
               <option value="play">游玩为主</option>
               <option value="eat">美食为主</option>
@@ -470,6 +531,7 @@ void loadPlaces().catch((error) => {
           /></label>
           <label v-else-if="name === 'spiciness'"
             >辣度上限<select v-model="fields[name].value.max" aria-label="辣度">
+              <option value="" disabled>请选择辣度</option>
               <option value="none">不辣</option>
               <option value="mild">微辣</option>
               <option value="hot">可接受辣</option>
@@ -486,6 +548,7 @@ void loadPlaces().catch((error) => {
           /></label>
           <template v-else-if="name === 'meal_authorizations'"
             ><p class="v2-muted">选择交给系统安排的餐次，再确认时间与时长。</p>
+            <p v-if="!days.length" class="v2-muted">先填写旅行日期，再选择餐次。</p>
             <div v-if="outdatedMeals.length" class="v2-notice">
               旧补餐授权已超出当前旅行日期：{{
                 outdatedMeals.map((meal) => `${meal.date} ${mealNames[meal.meal]}`).join('、')
@@ -697,6 +760,7 @@ void loadPlaces().catch((error) => {
           v-for="field in reason.fields || []"
           :key="field"
           :to="requirementLink(field)"
+          @click="focusField(field)"
           class="text-link v2-block"
           >去填{{ fieldLabel(field) }} →</RouterLink
         >

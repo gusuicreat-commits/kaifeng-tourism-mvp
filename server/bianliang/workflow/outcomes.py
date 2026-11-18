@@ -79,7 +79,7 @@ REASONS = {
     "invalid_provenance": "修改依据不符合要求",
     "card_channel_reserved": "请通过对应卡片提交答案",
     "value_required": "缺少具体条件值",
-    "value_must_be_null": "未设置或不限的条件不能同时携带具体值",
+    "value_must_be_null": "清空或选了不限的条件，不能同时带具体内容",
     "unlimited_not_allowed": "该条件需要明确填写，不能选择不限",
     "invalid_date_range": "日期须为连续一至三天",
     "window_crosses_midnight": "结束时间须晚于开始时间，且不能跨日",
@@ -118,7 +118,7 @@ STOP_REASONS = {"time_budget": "达到耗时上限", "model_error": "模型调�
 def field_text(field, condition, name=lambda item: item):
     label, render = FIELD_TEMPLATES[field]
     state = condition["state"]
-    brief = {"unset": "未设置", "unlimited": "不限"}.get(state)
+    brief = {"unset": "未填写", "unlimited": "不限"}.get(state)
     if state == "unlimited" and field == "meal_authorizations":
         brief = "不安排系统用餐"
     if state == "value":

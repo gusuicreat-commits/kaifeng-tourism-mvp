@@ -141,7 +141,7 @@ test('grouped conditions protect the last action and the formal itinerary render
   await page.goto('/trip/requirements')
   for (const name of groupNames) await expect(page.getByRole('group', { name, exact: true })).toBeVisible()
   await expect(page.getByRole('group', { name: '出发与返回' }).getByTestId('lodging-card')).toBeVisible()
-  await expect(page.getByLabel('步行上限设置', { exact: true })).toHaveValue('unset')
+  await expect(page.getByLabel('步行上限状态：可不填', { exact: true })).toBeVisible()
   const walking = page.locator('#walking_limit input')
   await expect(walking).toBeHidden()
   await screenshot(page, info, 'requirements')

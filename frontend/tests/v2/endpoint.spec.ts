@@ -2,10 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { mockEndpoints, inn, selectEndpoint, station } from './endpoint-helpers'
 
-async function openRequirements(page: Page, fields: string[]) {
+async function openRequirements(page: Page) {
   await page.goto('/trip/requirements')
   await expect(page.getByRole('link', { name: '填写起点 →' })).toBeVisible()
-  for (const field of fields) await page.getByLabel(`${field}设置`, { exact: true }).selectOption('value')
 }
 
 async function currentTrip(page: Page) {
@@ -32,7 +31,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('choose a station, confirm the map fallback, and persist GCJ-02 and POI identity', async ({ page }) => {
-  await openRequirements(page, ['起点'])
+  await openRequirements(page)
   const start = page.locator('#start_point')
   await selectEndpoint(start, '起点', station.name, '高德地点')
   const card = start.locator('.v2-endpoint-confirmation')
@@ -49,7 +48,7 @@ test('choose a station, confirm the map fallback, and persist GCJ-02 and POI ide
 })
 
 test('save a catalog destination with the keyboard, then copy the start point', async ({ page }, info) => {
-  await openRequirements(page, ['起点', '终点'])
+  await openRequirements(page)
   const start = page.locator('#start_point'), end = page.locator('#end_point')
   await selectEndpoint(start, '起点', station.name, '高德地点')
   await expect(start.getByRole('link', { name: '在高德地图中查看' })).toBeVisible()
@@ -77,7 +76,7 @@ test('save a catalog destination with the keyboard, then copy the start point', 
 
 test('catalog selection remains clickable when Amap fails, including on mobile', async ({ page }) => {
   await mockEndpoints(page, [], true)
-  await openRequirements(page, ['起点'])
+  await openRequirements(page)
   const start = page.locator('#start_point')
   await start.getByRole('combobox', { name: '搜索起点' }).fill('开封府')
   await expect(start.getByText('高德搜索暂时不可用')).toBeVisible()
@@ -89,7 +88,7 @@ test('catalog selection remains clickable when Amap fails, including on mobile',
 })
 
 test('booked lodging uses the same POI selection and saves a room-night choice', async ({ page }) => {
-  await openRequirements(page, ['日期'])
+  await openRequirements(page)
   await page.getByLabel('开始日期', { exact: true }).fill('2099-12-30')
   await page.getByLabel('结束日期', { exact: true }).fill('2099-12-31')
   await saveRequirements(page)
@@ -109,7 +108,7 @@ test('booked lodging uses the same POI selection and saves a room-night choice',
 })
 
 test('legacy coordinates open in the saved-location card with a link only for GCJ-02', async ({ page }) => {
-  await openRequirements(page, [])
+  await openRequirements(page)
   const { owner, trip } = await currentTrip(page)
   const response = await page.request.patch(`/api/v2/trips/${trip}/requirements`, {
     headers: { 'X-BL-Owner': owner },
@@ -179,7 +178,7 @@ test('map picking and dragging preserve the SDK container and map instance', asy
     window.AMap = { Map, Marker };
     })();
   ` }))
-  await openRequirements(page, ['起点'])
+  await openRequirements(page)
   const start = page.locator('#start_point')
   await selectEndpoint(start, '起点', station.name, '高德地点')
   const mapFrame = start.locator('.v2-endpoint-map')

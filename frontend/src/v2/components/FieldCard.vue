@@ -1,32 +1,57 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { FieldValue } from '../types'
+import { formFieldStatus } from '../requirements'
 import { fieldLabel } from '../utils'
-defineProps<{
+const props = defineProps<{
   name: string
   field: FieldValue
+  expanded?: boolean
   required?: boolean
+  valid: boolean
   strength?: boolean
   errors?: string[]
   unlimitedLabel?: string
 }>()
-const emit = defineEmits<{ edit: []; state: [value: string]; strength: [value: string] }>()
+const emit = defineEmits<{
+  edit: []; clear: []; expand: []; unlimited: [checked: boolean]; strength: [value: string]
+}>()
+const status = computed(() => formFieldStatus(
+  props.field.state, !!props.required, !!props.expanded, props.valid,
+))
+function editOnInput(event: Event) {
+  const target = event.target
+  if (target instanceof HTMLSelectElement ||
+    (target instanceof HTMLInputElement && ['checkbox', 'radio'].includes(target.type))) return
+  emit('edit')
+}
 </script>
 <template>
-  <section :id="name" class="v2-field-card v2-field-row" tabindex="-1" @change="emit('edit')">
+  <section :id="name" class="v2-field-card v2-field-row" tabindex="-1">
     <div class="v2-field-heading">
       <h2>{{ fieldLabel(name) }}<small v-if="required"> · 必填</small></h2>
-      <select
-        :value="field.state"
-        :aria-label="`${fieldLabel(name)}设置`"
-        @change.stop="emit('state', ($event.target as HTMLSelectElement).value)"
-      >
-        <option value="unset">未设置</option>
-        <option v-if="!required" value="unlimited">{{ unlimitedLabel || '不限 / 无偏好' }}</option>
-        <option value="value">明确填写</option>
-      </select>
+      <span
+        class="v2-field-status"
+        :class="{ 'is-pending': status === '待填写', 'is-complete': status === '已填写' || status === '不限' }"
+        :aria-label="`${fieldLabel(name)}状态：${status}`"
+        role="group"
+      >{{ status }}</span>
     </div>
-    <div v-if="field.state !== 'unlimited'" v-show="field.state === 'value'" class="v2-field-inputs">
-      <slot /><label v-if="strength"
+    <div v-if="!required && !expanded" class="v2-field-options">
+      <small class="v2-muted">不填就不做限制</small>
+      <button type="button" class="text-link" @click="emit('expand')">
+        {{ field.state === 'unlimited' ? '改为填写' : '添加要求' }}
+      </button>
+    </div>
+    <label v-if="unlimitedLabel" class="v2-check v2-field-unlimited">
+      <input type="checkbox" :checked="field.state === 'unlimited'"
+        @change="emit('unlimited', ($event.target as HTMLInputElement).checked)" />{{ unlimitedLabel }}
+    </label>
+    <fieldset v-if="required || expanded" class="v2-field-inputs"
+      :disabled="!!unlimitedLabel && field.state === 'unlimited'"
+      @input="editOnInput" @change="emit('edit')">
+      <slot />
+      <label v-if="strength"
         >约束强度<select
           :value="field.strength || 'soft'"
           :aria-label="`${fieldLabel(name)}强度`"
@@ -36,6 +61,12 @@ const emit = defineEmits<{ edit: []; state: [value: string]; strength: [value: s
           <option value="hard">硬条件 / 硬上限</option>
         </select></label
       >
+    </fieldset>
+    <div v-if="(!required && expanded) || (required && !unlimitedLabel && field.state === 'value')"
+      class="v2-field-options">
+      <button type="button" class="text-link" @click="emit('clear')">
+        {{ required ? '清空' : '不设要求' }}
+      </button>
     </div>
     <p v-for="error in errors || []" :key="error" class="v2-error" role="alert">{{ error }}</p>
   </section>
