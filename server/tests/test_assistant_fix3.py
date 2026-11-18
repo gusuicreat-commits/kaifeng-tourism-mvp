@@ -53,7 +53,9 @@ def test_query_first_once_for_nonfactual_question_and_logged(planning_sessions):
     assert response["answer"]["text"] == final["answer"]["text"] and len(model.calls) == 2
     assert diagnostics["model_calls"][1]["nudge"] == "query_first"
     with planning_sessions() as session:
-        assert session.get(AgentTurn, UUID(response["turn_id"])).usage == {
+        turn = session.get(AgentTurn, UUID(response["turn_id"]))
+        assert [call["purpose"] for call in turn.model_calls] == ["normal", "query_first"]
+        assert turn.usage == {
             "total_tokens": 8, "corrections": [{"nudge": "query_first", "after_model_call": 0}]}
 
 
@@ -100,7 +102,8 @@ def test_prevalidation_once_with_original_time_and_usage(seconds, step, expected
     outcome = asyncio.run(query_loop(model, [], [], None, lambda: {}, {}, prevalidate=validate,
                                     clock=lambda: now[0], max_seconds=seconds))
     assert outcome.stop_reason == expected and len(model.calls) == 2 and outcome.usage["total_tokens"] == 10
-    assert outcome.model_calls[1]["repair"] == "prevalidate" and len(checks) == (2 if expected == "final" else 1)
+    assert outcome.model_calls[1]["repair"] == outcome.model_calls[1]["purpose"] == "prevalidate"
+    assert len(checks) == (2 if expected == "final" else 1)
 
 
 def test_prevalidation_correction_spends_query_budget():

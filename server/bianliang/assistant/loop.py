@@ -1,9 +1,12 @@
 import asyncio
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 import json
 import time
 
-from bianliang.assistant.client import ModelError
+from bianliang.assistant.client import (
+    RETRY_MIN_REMAINING_SECONDS, TURN_BUDGET_SECONDS, ModelCallTrace, ModelError, redact_model_text, trace_model_call,
+)
 from bianliang.assistant.contract import AgentResult, parse_result
 
 
@@ -22,7 +25,7 @@ class LoopOutcome:
 
 
 async def query_loop(client, messages, tools, execute, versions, expected_versions, *,
-                     max_tool_calls=8, max_seconds=40, clock=time.monotonic, prevalidate=None):
+                     max_tool_calls=8, max_seconds=TURN_BUDGET_SECONDS, clock=time.monotonic, prevalidate=None):
     start, outcome = clock(), LoopOutcome()
     seen_calls, seen_data, stagnant, repairs, failures = set(), set(), 0, 0, 0
     query_nudged, prevalidated, correction_cost = False, False, 0
@@ -50,48 +53,67 @@ async def query_loop(client, messages, tools, execute, versions, expected_versio
         return True
 
     while True:
-        remaining = max_seconds - (clock() - start)
-        if remaining <= 0:
+        if clock() - start >= max_seconds:
             return stop("time_budget")
         if changed():
             return stop("version_changed")
         tick = clock()
-        timeout = min(remaining, 20)
-        model_record = {"index": len(outcome.model_calls), "repair": "format" if format_mode else False,
+        remaining = max_seconds - (tick - start)
+        if remaining <= 0:
+            return stop("time_budget")
+        if failures and remaining < RETRY_MIN_REMAINING_SECONDS:
+            return stop("model_unresponsive")
+        index = len(outcome.model_calls)
+        purpose = "retry" if failures else request_marker.get("repair") or request_marker.get("nudge") or "normal"
+        model_record = {"index": index, "purpose": purpose, "repair": "format" if format_mode else False,
                         "tools_enabled": bool(tools) and not format_mode, **request_marker,
-                        "retry": bool(failures), "timeout_seconds": timeout,
-                        "usage": {}, "raw_final_output": None, "tool_calls": []}
+                        "retry": bool(failures), "timeout_seconds": remaining, "tool_calls": [],
+                        "start_ms": max(0, int((tick - start) * 1000)),
+                        "started_at": datetime.now(UTC).isoformat(), "model_name": client.model_name}
+        trace, reply, failure = ModelCallTrace(clock, tick), None, None
+        budget = asyncio.timeout(remaining)
         try:
-            request = client.complete(messages, [], json_object=True) if format_mode else client.complete(messages, tools)
-            reply = await asyncio.wait_for(request, timeout=timeout)
-        except (ModelError, TimeoutError) as error:
-            model_record.update(status="timeout" if isinstance(error, TimeoutError) else "model_error",
-                                latency_ms=max(0, int((clock() - tick) * 1000)))
-            outcome.model_calls.append(model_record)
-            remaining = max_seconds - (clock() - start)
-            if remaining <= 0:
+            with trace_model_call(trace):
+                async with budget:
+                    reply = (await client.complete(messages, [], json_object=True) if format_mode
+                             else await client.complete(messages, tools))
+        except ModelError as error:
+            failure = error
+        except TimeoutError:
+            failure = ModelError("model_timeout", status="first_token_timeout", unresponsive=True)
+        remaining = max_seconds - (clock() - start)
+        cut = budget.expired() or remaining <= 0
+        output = trace.output_text(reply)
+        model_record.update(status="budget_cut" if cut else failure.status if failure else "ok",
+                            latency_ms=max(0, int((clock() - tick) * 1000)), first_token_ms=trace.first_token_ms,
+                            streaming=trace.streaming, http_status=trace.http_status, request_id=trace.request_id,
+                            usage=reply.usage if reply is not None else trace.usage,
+                            raw_final_output=reply.final if reply is not None else None,
+                            output_length=len(output), output_preview=redact_model_text(output, limit=200))
+        outcome.model_calls.append(model_record)
+        if failure:
+            if cut:
                 return stop("time_budget")
             failures += 1
-            if failures > 1 or (isinstance(error, TimeoutError) and remaining < 15):
-                return stop("model_error")
-            continue
+            if (index == 0 and failures == 1 and failure.unresponsive and not outcome.tool_calls
+                    and remaining >= RETRY_MIN_REMAINING_SECONDS):
+                continue
+            return stop("model_unresponsive" if failure.unresponsive else "model_error")
         failures = 0
         request_marker = {}
-        model_record.update(status="ok", latency_ms=max(0, int((clock() - tick) * 1000)),
-                            usage=reply.usage, raw_final_output=reply.final,
-                            tool_calls=[{"name": call.name, "arguments": call.arguments, "status": "not_executed"}
-                                        for call in reply.tool_calls])
-        outcome.model_calls.append(model_record)
+        model_record["tool_calls"] = [{"name": call.name, "arguments": call.arguments, "status": "not_executed"}
+                                      for call in reply.tool_calls]
         if not reply.tool_calls:
             outcome.raw_final_output = reply.final
         for key, value in reply.usage.items():
             if isinstance(value, (int, float)):
                 outcome.usage[key] = outcome.usage.get(key, 0) + value
-        if clock() - start >= max_seconds:
+        if cut:
             return stop("time_budget")
         if changed():
             return stop("version_changed")
         if format_mode and reply.tool_calls:
+            model_record["status"] = "invalid_output"
             for trace in model_record["tool_calls"]:
                 trace["status"] = "invalid_output"
             return stop("invalid_output")
@@ -99,6 +121,7 @@ async def query_loop(client, messages, tools, execute, versions, expected_versio
             try:
                 outcome.result, outcome.rejected, outcome.raw_result = parse_result(reply.final)
             except (ValueError, TypeError):
+                model_record["status"] = "invalid_output"
                 repairs += 1
                 if repairs > 1:
                     return stop("invalid_output")

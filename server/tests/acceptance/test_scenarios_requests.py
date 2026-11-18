@@ -119,7 +119,7 @@ def test_model_unavailable_preserves_workspace_and_formal_and_returns_retry(clie
                        current_document(db_session, trip)))
     result, model = send(client, trip=candidate.trip_id, text="改为公交并重新规划", event="failed-model",
                          script=[ModelError("offline"), ModelError("offline")])
-    assert result["stop_reason"] == "model_error" and len(model.calls) == 2
+    assert result["stop_reason"] == "model_error" and len(model.calls) == 1
     assert not result["applied"] and not result["proposals"]
     assert "重试" in result["display_text"] and "模型调用失败" in result["display_text"]
     db_session.expire_all()
