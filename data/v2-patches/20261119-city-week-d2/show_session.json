@@ -1,0 +1,2080 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_551af6d0016fc14d9d23",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T08:40:00+08:00",
+        "ends_at": "2026-11-19T08:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_55ac3b83569e0c51d922",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T09:40:00+08:00",
+        "ends_at": "2026-11-19T09:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_d5ccaf3685093035aa70",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T11:30:00+08:00",
+        "ends_at": "2026-11-19T11:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_b3f60dbc1392ad144eee",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T15:10:00+08:00",
+        "ends_at": "2026-11-19T15:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_f9dbf282e8d07a29cb08",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T17:10:00+08:00",
+        "ends_at": "2026-11-19T17:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_9556462024783b5756d2",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T18:00:00+08:00",
+        "ends_at": "2026-11-19T18:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_be267c8ca506386a3327",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T20:00:00+08:00",
+        "ends_at": "2026-11-19T20:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_f3e12f798551388a2b21",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T21:00:00+08:00",
+        "ends_at": "2026-11-19T21:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_54df5216f07582ecb0a1",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T08:40:00+08:00",
+        "ends_at": "2026-11-20T08:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_a2354896c7a3b2839fd1",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T09:40:00+08:00",
+        "ends_at": "2026-11-20T09:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_1512b27878fea60e0782",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T11:30:00+08:00",
+        "ends_at": "2026-11-20T11:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_40281458a94717ee581e",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T15:10:00+08:00",
+        "ends_at": "2026-11-20T15:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_e19cb28886a017ce314f",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T17:10:00+08:00",
+        "ends_at": "2026-11-20T17:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_6ccd9cdf9b3b6894e03f",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T18:00:00+08:00",
+        "ends_at": "2026-11-20T18:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_eb317027e3b424d3492e",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T20:00:00+08:00",
+        "ends_at": "2026-11-20T20:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_c738abb44bb1c97dcbcf",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T21:00:00+08:00",
+        "ends_at": "2026-11-20T21:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_f330396fbace7038ad2c",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T08:40:00+08:00",
+        "ends_at": "2026-11-21T08:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_36a6dd8bebb81b826751",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T09:40:00+08:00",
+        "ends_at": "2026-11-21T09:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_89e28330d9354d24690c",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T11:30:00+08:00",
+        "ends_at": "2026-11-21T11:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_d96fb429cad252892552",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T15:10:00+08:00",
+        "ends_at": "2026-11-21T15:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_445b38f3658657732db8",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T17:10:00+08:00",
+        "ends_at": "2026-11-21T17:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_97aab27348db1cb1c870",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T18:00:00+08:00",
+        "ends_at": "2026-11-21T18:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_1e1029a4cb3055422174",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T20:00:00+08:00",
+        "ends_at": "2026-11-21T20:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_198556002cfb6efd0e8a",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T21:00:00+08:00",
+        "ends_at": "2026-11-21T21:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_f8846b40c43191d66734",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T08:40:00+08:00",
+        "ends_at": "2026-11-22T08:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_fc8ea7a1235810c26cc5",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T09:40:00+08:00",
+        "ends_at": "2026-11-22T09:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_af37de23ece5cfa6a1a1",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T11:30:00+08:00",
+        "ends_at": "2026-11-22T11:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_1034a7bf244352d6e01c",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T15:10:00+08:00",
+        "ends_at": "2026-11-22T15:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_3d8f0dae3d5d496b742f",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T17:10:00+08:00",
+        "ends_at": "2026-11-22T17:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_72fcd7e4ed1ec95135a7",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T18:00:00+08:00",
+        "ends_at": "2026-11-22T18:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_99b0a276de423bdc9f46",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T20:00:00+08:00",
+        "ends_at": "2026-11-22T20:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_c3681b3612d062586a97",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T21:00:00+08:00",
+        "ends_at": "2026-11-22T21:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_aecffe1df34dc4e29eb1",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T08:40:00+08:00",
+        "ends_at": "2026-11-24T08:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_5c2144edeb6d7a48e8a8",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T09:40:00+08:00",
+        "ends_at": "2026-11-24T09:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_cf77efaefbef1b9fec5e",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T11:30:00+08:00",
+        "ends_at": "2026-11-24T11:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_336e959f18b4b0b0ce3c",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T15:10:00+08:00",
+        "ends_at": "2026-11-24T15:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_b5908c3f7c9334ff2e32",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T17:10:00+08:00",
+        "ends_at": "2026-11-24T17:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_7bf05fb825b0c7f9e311",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T18:00:00+08:00",
+        "ends_at": "2026-11-24T18:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_6368c02530a7916a2d9a",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T20:00:00+08:00",
+        "ends_at": "2026-11-24T20:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_3e08e2ba10f22b5f4aa0",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T21:00:00+08:00",
+        "ends_at": "2026-11-24T21:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_aab2cf96b6749330f9b5",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T08:40:00+08:00",
+        "ends_at": "2026-11-25T08:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_d86cd88a5103010c0819",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T09:40:00+08:00",
+        "ends_at": "2026-11-25T09:50:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_6b394b8e928b256b36f0",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T11:30:00+08:00",
+        "ends_at": "2026-11-25T11:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_5ab32aad3b42b983b88d",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T15:10:00+08:00",
+        "ends_at": "2026-11-25T15:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_50159e8ad9d2c0f07c4e",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T17:10:00+08:00",
+        "ends_at": "2026-11-25T17:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_124599aa1bb4c2407fbc",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T18:00:00+08:00",
+        "ends_at": "2026-11-25T18:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_f0a6f9142ed24f7e0fdb",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T20:00:00+08:00",
+        "ends_at": "2026-11-25T20:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_968803040a9f977b3bf4",
+        "program_id": "prg_hist_qms_program_001",
+        "stage_place_id": "pl_hist_qms_venue_001",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T21:00:00+08:00",
+        "ends_at": "2026-11-25T21:10:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_giant_horse"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：中华巨马演出｜时长：约10分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_75d9c9464bdab8086b39",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T10:00:00+08:00",
+        "ends_at": "2026-11-19T10:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_a25a97d2d34511334ea9",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T17:00:00+08:00",
+        "ends_at": "2026-11-19T17:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_0d439b7c2ea478f05215",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T10:00:00+08:00",
+        "ends_at": "2026-11-20T10:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_9758be68ba9e0c3fcf70",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T17:00:00+08:00",
+        "ends_at": "2026-11-20T17:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_5102abc1c91d9759c10f",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T10:00:00+08:00",
+        "ends_at": "2026-11-21T10:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_f4717c7fc0b0e6aa137c",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T17:00:00+08:00",
+        "ends_at": "2026-11-21T17:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_34d50da515fd3e7ecf72",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T10:00:00+08:00",
+        "ends_at": "2026-11-22T10:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_a8b9037fbef409ef5000",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T17:00:00+08:00",
+        "ends_at": "2026-11-22T17:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_1f44432808ee8a25247d",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-23",
+        "starts_at": "2026-11-23T10:00:00+08:00",
+        "ends_at": "2026-11-23T10:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-23T00:00:00+08:00",
+        "effective_to": "2026-11-24T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_5a806f478b7a0b8c825e",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-23",
+        "starts_at": "2026-11-23T17:00:00+08:00",
+        "ends_at": "2026-11-23T17:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-23T00:00:00+08:00",
+        "effective_to": "2026-11-24T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_f4d8352bb6aeb483f024",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T10:00:00+08:00",
+        "ends_at": "2026-11-24T10:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_cbb96dd1c7d9d1f9013c",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T17:00:00+08:00",
+        "ends_at": "2026-11-24T17:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_905500c26f9b1d6fcb91",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T10:00:00+08:00",
+        "ends_at": "2026-11-25T10:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_1e2a6e091735e007599d",
+        "program_id": "prg_wb_000006",
+        "stage_place_id": "pl_hist_qms_venue_005",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T17:00:00+08:00",
+        "ends_at": "2026-11-25T17:15:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_defense_of_dongjing"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《东京保卫战》，时长15分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_8cb39beafaaba61576fd",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T10:50:00+08:00",
+        "ends_at": "2026-11-19T11:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_b4ff566e34cf322a3027",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T15:50:00+08:00",
+        "ends_at": "2026-11-19T16:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_7c28586658f541a6e212",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T10:50:00+08:00",
+        "ends_at": "2026-11-20T11:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_d073a2f112623d2fe038",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T15:50:00+08:00",
+        "ends_at": "2026-11-20T16:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_51f2e090be0ff12ca413",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T10:50:00+08:00",
+        "ends_at": "2026-11-21T11:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_cf72a80d461ebb823117",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T15:50:00+08:00",
+        "ends_at": "2026-11-21T16:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_590749aa5e772c4f84a5",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T10:50:00+08:00",
+        "ends_at": "2026-11-22T11:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_d175fa8be554a8065298",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T15:50:00+08:00",
+        "ends_at": "2026-11-22T16:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_92cbfef04366a2c61b8e",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-23",
+        "starts_at": "2026-11-23T10:50:00+08:00",
+        "ends_at": "2026-11-23T11:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-23T00:00:00+08:00",
+        "effective_to": "2026-11-24T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_ebc6065c4da732cc41fa",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-23",
+        "starts_at": "2026-11-23T15:50:00+08:00",
+        "ends_at": "2026-11-23T16:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-23T00:00:00+08:00",
+        "effective_to": "2026-11-24T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_d51f665b2b89c7797b44",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T10:50:00+08:00",
+        "ends_at": "2026-11-24T11:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_9dc83b2ece46eb4f5c66",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T15:50:00+08:00",
+        "ends_at": "2026-11-24T16:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_b37963d4195639b9e55d",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T10:50:00+08:00",
+        "ends_at": "2026-11-25T11:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_1e887db967ccf3e21952",
+        "program_id": "prg_wb_000005",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T15:50:00+08:00",
+        "ends_at": "2026-11-25T16:20:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_match"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：《岳飞枪挑小梁王》｜单场约30分钟。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_fdeba3b281c399d9b452",
+        "program_id": "prg_hist_qms_program_150",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-19",
+        "starts_at": "2026-11-19T19:10:00+08:00",
+        "ends_at": "2026-11-19T19:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_yancheng"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：六幕四场，演出时长近三十分钟！。按单场参考时长估算。",
+        "effective_from": "2026-11-19T00:00:00+08:00",
+        "effective_to": "2026-11-20T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_7b656162933d81074e6b",
+        "program_id": "prg_hist_qms_program_150",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-20",
+        "starts_at": "2026-11-20T19:10:00+08:00",
+        "ends_at": "2026-11-20T19:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_yancheng"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：六幕四场，演出时长近三十分钟！。按单场参考时长估算。",
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": "2026-11-21T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_b78040baa41f005cd269",
+        "program_id": "prg_hist_qms_program_150",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-21",
+        "starts_at": "2026-11-21T19:10:00+08:00",
+        "ends_at": "2026-11-21T19:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_yancheng"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：六幕四场，演出时长近三十分钟！。按单场参考时长估算。",
+        "effective_from": "2026-11-21T00:00:00+08:00",
+        "effective_to": "2026-11-22T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_3612dd945b47b0ae4c08",
+        "program_id": "prg_hist_qms_program_150",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-22",
+        "starts_at": "2026-11-22T19:10:00+08:00",
+        "ends_at": "2026-11-22T19:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_yancheng"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：六幕四场，演出时长近三十分钟！。按单场参考时长估算。",
+        "effective_from": "2026-11-22T00:00:00+08:00",
+        "effective_to": "2026-11-23T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_7daa2742bd037b6b4daf",
+        "program_id": "prg_hist_qms_program_150",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-23",
+        "starts_at": "2026-11-23T19:10:00+08:00",
+        "ends_at": "2026-11-23T19:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_yancheng"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：六幕四场，演出时长近三十分钟！。按单场参考时长估算。",
+        "effective_from": "2026-11-23T00:00:00+08:00",
+        "effective_to": "2026-11-24T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_6b1ede6b0d1c08fdced0",
+        "program_id": "prg_hist_qms_program_150",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-24",
+        "starts_at": "2026-11-24T19:10:00+08:00",
+        "ends_at": "2026-11-24T19:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_yancheng"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：六幕四场，演出时长近三十分钟！。按单场参考时长估算。",
+        "effective_from": "2026-11-24T00:00:00+08:00",
+        "effective_to": "2026-11-25T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "payload": {
+        "session_id": "show_d1_26b4b17c01f3de21b16a",
+        "program_id": "prg_hist_qms_program_150",
+        "stage_place_id": "pl_hist_qms_venue_039",
+        "business_date": "2026-11-25",
+        "starts_at": "2026-11-25T19:10:00+08:00",
+        "ends_at": "2026-11-25T19:40:00+08:00",
+        "source_ids": [
+          "src_b4_20261118_qms_program",
+          "src_d2_duration_yue_fei_yancheng"
+        ],
+        "rights_status": "internal_only",
+        "observed_at": "2026-11-18T11:03:14.065044+08:00",
+        "business_status": "unknown",
+        "planning_note": "按清园官网 2026-11-18 更新的每日节目单展开，出发前请以景区当日公示为准。 时长依据：六幕四场，演出时长近三十分钟！。按单场参考时长估算。",
+        "effective_from": "2026-11-25T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "is_demo": false
+      }
+    }
+  ]
+}
