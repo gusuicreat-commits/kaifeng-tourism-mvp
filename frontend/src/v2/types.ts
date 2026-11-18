@@ -246,6 +246,27 @@ export interface PlanDay {
   start?: Endpoint | null
   end?: Endpoint | null
   overnight?: PlannedStay
+  free_time_suggestions?: FreeTimePeriod[]
+}
+export interface FreeTimeItem {
+  item_id: string
+  item_type: 'place' | 'food' | 'vendor'
+  title: string
+  category_label: string
+  venue: string | null
+  distance_m: number
+  anchor: string
+  opening: { start: number; end: number; last_entry: number | null; note: string }
+  visit_duration: { minutes: number; explanation: string }
+  supply_note: string | null
+  reason: string
+}
+export interface FreeTimePeriod {
+  date: string
+  start: number
+  end: number
+  minutes: number
+  items: FreeTimeItem[]
 }
 export interface Weather {
   date: string

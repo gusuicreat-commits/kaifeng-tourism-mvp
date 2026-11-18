@@ -19,6 +19,7 @@ from bianliang.workspace.models import InterestSnapshot
 FIRST = date(2026, 10, 27)
 S15_FIRST = date(2031, 11, 19)
 S17_DAY = date(2026, 11, 21)
+S18_FIRST = date(2031, 11, 21)
 
 
 def seed():
@@ -39,6 +40,12 @@ def seed():
             if day:
                 catalog.opening(identity, day=day)
                 catalog.opening(identity, day=S15_FIRST + (day - FIRST))
+                catalog.opening(identity, day=S18_FIRST + (day - FIRST))
+        market = catalog.place("s18_market", "night_market")
+        market.name = "书店街夜市 · S18 合成用例"
+        market.longitude, market.latitude, market.coordinate_system = 114.351, 34.8, "gcj02"
+        session.get(content.CatalogItem, "place:s18_market").title = market.name
+        catalog.opening(market.place_id, "16:00", "21:00", day=S18_FIRST)
         session.get(content.Place, "f3_fu").suggested_stay_range = {"min_minutes": 120, "max_minutes": 180}
         for identity, name, day in (("f3_diyilou", "第一楼", FIRST),
                                     ("f3_huangjia", "黄家老店", FIRST + timedelta(days=1))):
