@@ -4,7 +4,7 @@ from time import monotonic
 from ortools.sat.python import cp_model
 
 from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity
-from .policy import ENGINE_VERSION, POLICY, POLICY_VERSION, interest_score
+from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, interest_score
 from .capabilities import capabilities
 
 
@@ -200,6 +200,23 @@ class Model:
             if activity.kind == "meal":
                 cp.add(self.intervals[activity.activity_id].present <= sum(covers_by_activity[activity.activity_id]))
 
+    def interest_days(self):
+        if len(self.days) == 1 or self.problem.policy_version == LEGACY_POLICY_VERSION:
+            return []
+        interests = {interest.item_id for interest in self.problem.interests if interest.priority != "backup"}
+        options_by_date = {day: [] for day in self.days}
+        for activity in self.problem.activities:
+            if interests.intersection(activity.satisfies_items):
+                identity = activity.activity_id
+                options_by_date[self.object_dates[identity]].append(self.intervals[identity].present)
+        covered_days = []
+        for day, options in options_by_date.items():
+            if options:
+                covered = self.cp.new_bool_var(f"has_interest:{day}")
+                self.cp.add_max_equality(covered, options)
+                covered_days.append(covered)
+        return covered_days
+
     def route(self):
         for day in self.problem.trip_days:
             self.day_route(day)
@@ -219,11 +236,15 @@ class Model:
         window_minutes = sum(day.window_end - day.window_start for day in self.problem.trip_days)
         park_limit = window_minutes if self.park_minutes else 0
         tie_scale = 1 + park_limit + sum(delay_limits.values())
-        primary_scale = 1 + max(POLICY.idle_minute_penalty, POLICY.travel_minute_penalty) * window_minutes
+        minute_cost_limit = max(POLICY.idle_minute_penalty, POLICY.travel_minute_penalty) * window_minutes
+        covered_days = self.interest_days()
+        empty_day_cost = POLICY.empty_interest_day_weight * (minute_cost_limit + 1)
+        empty_day_penalty = empty_day_cost * (len(covered_days) - sum(covered_days))
+        primary_scale = 1 + minute_cost_limit + empty_day_cost * len(covered_days)
         primary_score = sum(self.objective)
         idle_penalty = POLICY.idle_minute_penalty * sum(self.idle_minutes)
         travel_penalty = POLICY.travel_minute_penalty * sum(self.travel_minutes)
-        self.cp.maximize(tie_scale * (primary_scale * primary_score - idle_penalty - travel_penalty)
+        self.cp.maximize(tie_scale * (primary_scale * primary_score - empty_day_penalty - idle_penalty - travel_penalty)
                          - sum(self.park_minutes) - sum(session_delays))
 
     def day_route(self, day):
@@ -344,7 +365,7 @@ def solve(problem: PlannerInput) -> PlannerResult:
     started = monotonic()
     metadata = dict(input_snapshot_id=problem.input_snapshot_id, engine_version=ENGINE_VERSION,
                     policy_version=problem.policy_version)
-    if problem.policy_version != POLICY_VERSION:
+    if problem.policy_version not in (POLICY_VERSION, LEGACY_POLICY_VERSION):
         return PlannerResult(**metadata, status="unsupported", stop_reason="policy_version", solve_seconds=0)
     model = Model(problem)
     model.activities()

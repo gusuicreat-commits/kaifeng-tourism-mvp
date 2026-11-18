@@ -54,7 +54,7 @@ def test_worker_publishes_frozen_inputs_candidate_and_coverage_without_changing_
     assert not saved.coverage["eat"]["participating"] and saved.coverage["eat"]["covered_items"] == []
     assert saved.interest_outcomes[-1]["status"] == "backup_not_used"
     assert len(saved.interest_outcomes) == len(selections)
-    assert saved.engine_version == ENGINE_VERSION and saved.policy_version == "s18-v1" and saved.contract_version == "1"
+    assert saved.engine_version == ENGINE_VERSION and saved.policy_version == "s18-v2" and saved.contract_version == "1"
     assert saved.costs["known_total_minor"] == 0 and saved.costs["unknown_count"]
     assert any(row["origin"] == "system" and row["kind"] == "meal" for row in saved.day["activities"])
     assert saved.meals[0]["satisfied"]

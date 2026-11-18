@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import UUID
 
 import pytest
@@ -9,9 +9,12 @@ from bianliang.content.models import Place
 from bianliang.expenses.service import budget_summary
 from bianliang.itinerary.confirmation import confirm
 from bianliang.itinerary.schemas import ConfirmItinerary
-from bianliang.jobs.models import PlanningJob
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.planner.contract import PlannerInput
+from bianliang.planner.solver import solve
 from bianliang.planning.lodging import recommend
 from bianliang.planning.models import CandidatePlan
+from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.providers.schemas import Outcome, Source, failure
 from bianliang.providers.snapshots import SnapshotStore
@@ -19,7 +22,7 @@ from bianliang.workspace.lodging import put_overnight
 from bianliang.workspace.lodging_models import OvernightChoice
 from bianliang.workspace.lodging_schemas import OvernightWrite
 from bianliang.workspace.models import Trip
-from tests.planning_helpers import DAY, enqueue
+from tests.planning_helpers import DAY, document, enqueue
 from tests.test_multiday import trip_document
 from tests.test_workspace import OWNER
 
@@ -55,14 +58,12 @@ def setup_job(sessions, doc=None, *, selections=(("place:park", "must"),)):
         return enqueue(session, selections, doc or trip_document())
 
 
-def run_job(sessions, hotels, job_id, *, model_client=None):
+def run_job(sessions, hotels, job_id, *, model_client=None, provider=None):
     from bianliang.jobs.handlers import HandlerRegistry
     from bianliang.jobs.worker import Worker
     from bianliang.planning.handler import make_handler
-    from bianliang.planning.transfers import FixtureTransferProvider
-
     handlers = HandlerRegistry()
-    handlers.register("plan", make_handler(provider=FixtureTransferProvider(default_minutes=5), hotels=hotels,
+    handlers.register("plan", make_handler(provider=provider or FixtureTransferProvider(default_minutes=5), hotels=hotels,
                                            model_client=model_client))
     assert Worker(sessions, handlers=handlers).run_once()
     with sessions() as session:
@@ -141,6 +142,57 @@ def test_two_days_recommend_lodging_and_freeze_visit_estimates(planning_catalog,
         assert created and saved_first["overnight"]["booking"] == "not_booked"
         assert saved_first["activities"][0]["visit_duration"] == first["activities"][0]["visit_duration"]
         assert saved_second["activities"][0]["visit_duration"] == second["activities"][0]["visit_duration"]
+
+
+def test_two_days_distribute_four_must_interests_across_recommended_hotel(planning_catalog, planning_sessions):
+    first, second = date(2026, 11, 21), date(2026, 11, 22)
+    for identity, name, kind, opens, minutes in [
+        ("garden", "清明上河园", "theme_park", "09:00", 240),
+        ("prefecture", "开封府", "scenic", "09:00", 140),
+        ("first-restaurant", "第一楼", "restaurant", "12:00", None),
+        ("huang-restaurant", "黄家老店（宋城路店）", "restaurant", "13:00", None),
+    ]:
+        place = planning_catalog.place(identity, kind, catalog=kind != "restaurant")
+        place.name, place.suggested_stay_min = name, minutes
+        for day in (first, second):
+            planning_catalog.opening(identity, opens, "20:00", day=day)
+    planning_catalog.vendor("first", "first-restaurant")
+    planning_catalog.vendor("huang", "huang-restaurant")
+    planning_catalog.session.commit()
+    station = {"place_id": "start", "label": "开封北站", "coordinate_system": "unknown"}
+    doc = document(dates={"start_date": str(first), "end_date": str(second)},
+                   day_windows={"default": {"start": "09:00", "end": "20:00"}, "overrides": {}},
+                   start_point=station, end_point=station, visit_durations={})
+    items = ["place:garden", "place:prefecture", "vendor:first", "vendor:huang"]
+    job = setup_job(planning_sessions, doc, selections=[(item, "must") for item in items])
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [hotel("fixture-hotel", 11900)]}))
+    stay = "coordinates:gcj02:34.8:114.35"
+    provider = FixtureTransferProvider({
+        (origin, target): Estimate(minutes, "walk", {"kind": "fixture"})
+        for origin, target, minutes in [
+            ("place:start", "place:prefecture", 36), ("place:prefecture", "place:first-restaurant", 18),
+            ("place:first-restaurant", "place:huang-restaurant", 19), ("place:huang-restaurant", "place:garden", 21),
+            ("place:garden", stay, 5), (stay, "place:start", 5),
+        ]
+    }, default_minutes=45)
+
+    result, saved = run_job(planning_sessions, hotels, job.job_id, provider=provider)
+
+    assert result.business_result == "feasible" and saved.status == "confirmable"
+    assert hotels.calls == [(first, second, 2)]
+    outward, returning = saved.days
+    assert outward["start"]["place_id"] == returning["end"]["place_id"] == "start"
+    assert outward["end"] == returning["start"]
+    assert outward["overnight"]["selection"] == "system_recommended"
+    scheduled = [[item for row in day["activities"] for item in row["satisfies_items"]] for day in saved.days]
+    assert sorted(scheduled[0] + scheduled[1]) == sorted(items)
+    assert all(scheduled), scheduled
+
+    with planning_sessions() as session:
+        frozen = session.get(PlanningInputSnapshot, job.input_snapshot_id).fact_snapshot["planner_input"]
+    original = solve(PlannerInput.model_validate({**frozen, "policy_version": "s18-v1"}))
+    assert original.stop_reason == "optimal"
+    assert [(row.date, row.start) for row in original.schedule] == [(first, 576), (first, 734), (first, 798), (first, 864)]
 
 
 def test_flyai_display_price_with_unlabelled_coordinates_is_costed_as_an_estimate(planning_sessions):

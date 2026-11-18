@@ -204,6 +204,38 @@ def test_two_day_suggestions_are_frozen_and_never_join_schedule(planning_session
     assert without.days == normal_days
 
 
+def test_three_days_with_two_interests_use_two_days_and_suggest_on_empty_day(planning_sessions, planning_catalog):
+    monday = SUNDAY + timedelta(days=1)
+    mark_location(planning_catalog.session.get(content.Place, "start"))
+    mark_location(planning_catalog.place("promenade", "street"))
+    for day in (SATURDAY, SUNDAY, monday):
+        for place in ("park", "otherpark", "promenade"):
+            planning_catalog.opening(place, day=day)
+    planning_catalog.session.commit()
+    doc = date_document(SATURDAY, monday)
+    doc["end_point"] = doc["start_point"]
+    selections = [("place:park", "must"), ("place:otherpark", "want")]
+    with planning_sessions.begin() as session:
+        initial = enqueue(session, selections, doc)
+        for revision, night in enumerate((SATURDAY, SUNDAY)):
+            lodging.put_overnight(session, initial.trip_id, OWNER_REF, night, OvernightWrite(
+                expected_lodging_revision=revision, kind="custom_location",
+                place={"place_id": "start", "label": "住宿", "coordinate_system": "unknown"},
+                provenance={"channel": "card"}))
+        job, _ = jobs.create_job(session, initial.trip_id, OWNER_REF, job_schemas.CreateJob(
+            kind="initial", idempotency_key="two-interests-three-days"))
+
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = candidate(planning_sessions, job.job_id)
+    assert saved and saved.review["confirmable"]
+    assert len(saved.days) == 3
+    occupied = [day for day in saved.days if day["activities"]]
+    assert len(occupied) == 2 and all(len(day["activities"]) == 1 for day in occupied)
+    assert {day["activities"][0]["item_id"] for day in occupied} == {item for item, _ in selections}
+    empty = next(day for day in saved.days if not day["activities"])
+    assert [item["item_id"] for slot in empty["free_time_suggestions"] for item in slot["items"]] == ["place:promenade"]
+
+
 def test_candidate_advice_uses_existing_agent_and_basket_workflow(client, planning_sessions, planning_catalog):
     mark_location(planning_catalog.session.get(content.Place, "park"))
     mark_location(planning_catalog.place("promenade", "street")).name = "河边街区"
