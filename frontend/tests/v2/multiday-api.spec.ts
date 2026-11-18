@@ -47,7 +47,7 @@ test('S9 integration: missing night, two dated days, hotel transfers, weather, c
   expect(summary.paid_included_minor).toBe(20000)
 })
 
-test('hotel queries use an offline adapter; past dates fail early and display-only prices remain unknown', async () => {
+test('hotel queries reject past dates and save display prices as references', async () => {
   const travel = await multidaySetup()
   await expect(travel.hotelOptions('2026-10-27', 2)).rejects.toMatchObject({ status: 422, code: 'night_in_past' })
   const future = '2099-12-30'
@@ -57,7 +57,23 @@ test('hotel queries use an offline adapter; past dates fail early and display-on
   expect(result.data?.price_basis).toBe('display_only')
   await travel.saveOvernight(future, hotelValues(result.data!.hotels[0], result.snapshot_id))
   expect(travel.state.trip?.overnights).toContainEqual(expect.objectContaining({ night_date: future, booked: false,
-    kind: 'hotel_candidate', quote: { known: false, amount_minor: null, unit: 'room_night' } }))
+    kind: 'hotel_candidate', quote: { known: true, amount_minor: 20000, unit: 'room_night', price_basis: 'display_reference' } }))
   await travel.saveOvernight(future, null)
   expect(travel.state.trip?.overnights?.some((row) => row.night_date === future)).toBe(false)
+})
+
+test('S15 synthetic adapter prepares a hotel and confirmation saves it as unbooked', async () => {
+  const travel = await multidaySetup(undefined, '2031-11-19', '2031-11-20')
+  const job = await finished(travel)
+  expect(job.business_result).toBe('feasible')
+  await travel.loadCandidate(job.result_ref!.candidate_id!)
+  const candidate = travel.state.candidate!
+  const stay = candidate.days![0].overnight!
+  expect(stay).toMatchObject({ selection: 'system_recommended', booked: false, place: { label: '近景客栈' },
+    quote: { known: true, amount_minor: 15000, price_basis: 'display_reference' } })
+  expect(stay.alternatives?.map((item) => item.place.label)).toContain('备选客栈')
+  expect(travel.state.trip?.overnights).toEqual([])
+  await travel.confirmCandidate(candidate, crypto.randomUUID(), null, 0)
+  expect(travel.state.trip?.overnights).toMatchObject([{ booked: false, place: { label: '近景客栈' } }])
+  expect(travel.state.itinerary!.days![0].overnight).toMatchObject({ selection: 'selected', booking: 'not_booked' })
 })

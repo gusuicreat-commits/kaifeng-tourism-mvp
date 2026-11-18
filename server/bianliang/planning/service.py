@@ -49,7 +49,9 @@ def freeze_preparation(session: Session, ctx, prepared: dict) -> dict:
     return prepared
 
 
-def prepare_snapshot(ctx, provider, weather=None, model_client=None) -> dict:
+def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, model_client=None) -> dict:
+    from bianliang.planning.multiday import commitment_entries
+
     with ctx.sessions() as session:
         snapshot = session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id)
         if snapshot.fact_snapshot:
@@ -63,16 +65,42 @@ def prepare_snapshot(ctx, provider, weather=None, model_client=None) -> dict:
         expenses = frozen_expenses(session, session.get(Trip, snapshot.trip_id), snapshot.expense_revision)
     document = ctx.input_snapshot.requirement_document
     day = date.fromisoformat(value(document, "dates")["start_date"])
-    from bianliang.planning.multiday import commitment_entries
-
-    lodging = ctx.input_snapshot.lodging_snapshot
-    estimated_entries = commitment_entries(entries, (lodging or {}).get("commitments", []), facts)
+    lodging = ctx.input_snapshot.lodging_snapshot or {}
+    estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
     model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
-    prepared = prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
-                       lodging=lodging, expense_context=expenses, weather=weather, model_estimates=model_estimates,
-                       replan=ctx.input_snapshot.context.get("replan"),
+
+    def build(lodging, *, provisional=False, failures=None):
+        return prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
+                       lodging=lodging, expense_context=expenses, weather=None if provisional else weather,
+                       replan=ctx.input_snapshot.context.get("replan"), lodging_failures=failures, provisional=provisional,
+                       model_estimates=model_estimates,
                        coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
                        interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id))
+
+    failures = None
+    if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts"):
+        from bianliang.planning.lodging import recommend, search_missing
+        from bianliang.planning.multiday import trip_dates
+
+        def before_query():
+            if ctx.should_stop():
+                raise JobInterrupted()
+            ctx.heartbeat()
+
+        options, failures = search_missing(trip_dates(document), document, lodging, hotels, before_query)
+        if options:
+            draft = build(lodging, provisional=True)
+            provisional_result = call_engine(ctx, engine, PlannerInput.model_validate(draft["planner_input"])) if draft["planner_input"] else None
+            if provisional_result is not None and provisional_result.schedule is not None:
+                days = candidate_days(draft, provisional_result.schedule)
+            else:
+                days = [{"date": str(current), "activities": [], "start": (part or {}).get("start"),
+                         "end": (part or {}).get("end"), "transfers": []}
+                        for current, part in zip(trip_dates(document), draft["days"])]
+            selected, selection_failures = recommend(options, days, document, expenses, candidate_costs(draft, days))
+            lodging = {**lodging, "overnights": [*lodging.get("overnights", []), *selected]}
+            failures.update(selection_failures)
+    prepared = build(lodging, failures=failures)
     return ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
 
 
@@ -205,10 +233,10 @@ def save_conflict(session, ctx, snapshot, result, report_id):
         generate_adjustments(session, ctx, snapshot, session.get(ConflictReport, report_id))
 
 
-def plan(ctx, provider, engine, weather=None, model_client=None) -> HandlerOutcome:
+def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None) -> HandlerOutcome:
     dates = value(ctx.input_snapshot.requirement_document, "dates")
     ctx.advance("preparing")
-    snapshot = prepare_snapshot(ctx, provider, weather, model_client)
+    snapshot = prepare_snapshot(ctx, provider, weather, hotels=hotels, engine=engine, model_client=model_client)
     from bianliang.planning.capabilities import require_capabilities
 
     require_capabilities(engine, snapshot)

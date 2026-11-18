@@ -14,6 +14,7 @@ const route = useRoute(),
 const key = crypto.randomUUID(),
   base = ref<string | null>(null),
   progress = ref(0),
+  lodgingRevision = ref<number>(),
   ready = ref(false),
   submitting = ref(false)
 const candidate = computed(() =>
@@ -29,10 +30,13 @@ const confirmable = computed(
 const days = computed(() => candidate.value ? planDays(candidate.value) : [])
 const activities = computed(() => days.value.flatMap((day) => day.activities))
 async function load() {
+  await travel.ensureTrip()
+  await travel.refresh()
   await travel.loadCandidate(id)
   const job = await travel.request<Job>(`/planning-jobs/${candidate.value!.job_id}`)
   base.value = job.input.base_itinerary_version_id
   progress.value = job.input.progress_version
+  lodgingRevision.value = job.input.lodging_revision
   ready.value = true
 }
 async function confirm() {
@@ -69,7 +73,9 @@ void load().catch((error) => {
       </p>
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
-      <PlanDays :days="days" :weather="candidate.weather" :adjust-durations="candidate.is_current_input" /><PlanDetails
+      <PlanDays :days="days" :weather="candidate.weather" :adjust-durations="candidate.is_current_input"
+        :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
+      <PlanDetails
         :plan="candidate"
         :activities="activities"
       />

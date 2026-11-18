@@ -6,7 +6,7 @@ import { fieldChange } from '../../src/v2/requirements'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
 import { home, inn, mockEndpoints, selectEndpoint } from './endpoint-helpers'
 
-async function seedPage(page: Page, estimateDurations = false) {
+async function seedPage(page: Page, startDate?: string, endDate?: string, estimateDurations = false) {
   await page.goto('/me')
   await expect(page.getByRole('button', { name: '换一个身份' })).toBeEnabled()
   const identity = await page.evaluate(() => ({ owner: localStorage.getItem('bl-v2-owner')!, trip: localStorage.getItem('bl-v2-trip')! }))
@@ -14,7 +14,7 @@ async function seedPage(page: Page, estimateDurations = false) {
   persistence.set('bl-v2-owner', identity.owner)
   persistence.set('bl-v2-trip', identity.trip)
   const travel = createTravelStore(((url, init) => fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch, persistence)
-  return multidaySetup(travel, estimateDurations)
+  return multidaySetup(travel, startDate, endDate, estimateDurations)
 }
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -39,8 +39,34 @@ test.beforeEach(async ({ page }) => {
   await mockEndpoints(page, [inn, home])
 })
 
+test('S15 推荐住宿可改选，确认后保留未预订状态', async ({ page }) => {
+  const travel = await seedPage(page, '2031-11-19', '2031-11-20')
+  expect(travel.state.trip!.overnights).toEqual([])
+  await page.goto('/trip/requirements')
+  await generate(page)
+  const stay = page.getByTestId('planned-stay')
+  await expect(stay).toContainText('近景客栈')
+  await expect(stay).toContainText('系统推荐 · 未预订')
+  await expect(stay).toContainText('参考价 ¥150 / 晚（飞猪展示价，以预订页为准）')
+  await stay.getByRole('button', { name: '更换酒店' }).click()
+  await noOverflow(page)
+  await stay.getByRole('button', { name: '改选 备选客栈' }).click()
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('link', { name: '预览方案 →' }).click()
+  await expect(page.getByTestId('day-end')).toContainText('备选客栈')
+  await expect(stay).toContainText('已选 · 未预订')
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(stay).toContainText('备选客栈')
+  await expect(stay).toContainText('已选 · 未预订')
+  await expect(stay).toContainText('参考价 ¥180 / 晚（飞猪展示价，以预订页为准）')
+  await noOverflow(page)
+  await page.getByRole('tab').nth(1).click()
+  await expect(page.getByTestId('day-start')).toContainText('备选客栈')
+})
+
 test('two days estimate four interests and regenerate an adjusted stay without horizontal overflow', async ({ page }) => {
-  const travel = await seedPage(page, true)
+  const travel = await seedPage(page, undefined, undefined, true)
   await travel.saveOvernight('2026-10-27', lodging)
   await page.goto('/trip/requirements')
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
@@ -155,10 +181,10 @@ test('offline hotel search, selection, deletion and stale lodging revision stay 
   await card.getByRole('button', { name: '查询酒店' }).click()
   await expect(card).toContainText('汴梁测试客栈')
   await expect(card).toContainText('F3 合成地址')
-  await expect(card).toContainText('展示价，以平台为准')
+  await expect(card).toContainText('参考价 ¥200 / 晚（飞猪展示价，以预订页为准）')
   await card.getByRole('button', { name: '选择此酒店' }).click()
   await expect(card.getByTestId('lodging-choice')).toContainText('已选择，未预订')
-  await expect(card.getByTestId('lodging-choice')).toContainText('价格未知，不视为免费')
+  await expect(card.getByTestId('lodging-choice')).toContainText('参考价 ¥200 / 晚（飞猪展示价，以预订页为准）')
   await card.getByRole('button', { name: '删除该晚住宿' }).click()
   await expect(card.getByTestId('lodging-choice')).toHaveCount(0)
   await travel.refresh()

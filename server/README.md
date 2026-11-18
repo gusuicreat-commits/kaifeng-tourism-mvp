@@ -157,11 +157,11 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 候选增加 `days` 和逐日 `weather`；`day` 保留首日兼容。正式版本保存全部日期，行程页和进度入口覆盖这些活动。天气沿用 S8 快照，缺失或超范围写明原因，仅供展示解释，不取消必去。
 
-`costs` 返回 `{items,known_total_minor,unknown_count,by_category}`。票种按所选场次覆盖数、已知价格排序；已持票覆盖对象为零并标明“已持票”，通票包含的节目用 covered_by 记录，另售票单列，同一日同票种不重复收费。价格使用有来源且适用日期的 price_rules；分人群但缺 breakdown 时保留 unknown/party_breakdown_needed 并返回提示，不默认成人。公交按人、打车按车每段一次；住宿只采用明确的 room_night 报价，飞猪展示起价不自动转为间夜报价。
+`costs` 返回 `{items,known_total_minor,unknown_count,by_category}`。票种按所选场次覆盖数、已知价格排序；已持票覆盖对象为零并标明“已持票”，通票包含的节目用 covered_by 记录，另售票单列，同一日同票种不重复收费。价格使用有来源且适用日期的 price_rules；分人群但缺 breakdown 时保留 unknown/party_breakdown_needed 并返回提示，不默认成人。公交按人、打车按车每段一次。住宿按单间夜核算，飞猪展示价以 `price_basis: "display_reference"` 计入估计费用。
 
 费用记录按 covered_item_id 或住宿 covered_dates/category 冲抵估价，标 covered_by_expense_id；已付金额与明确尚欠只计一次，删站不退款。预算汇总和独立复核共用 calculation：total 核算已付、尚欠和预计待付，remaining 持续使用服务端保存的费用基准。计入类别缺价或尚欠未知时硬预算保留草案；已知金额超额为 budget_exceeded。此阶段仅做离线适配器替身与临时 PostgreSQL 验证，不代表真实多日旅游资料已验收。
 
-F3 接入：正式行程读取增加 `source_candidate_id`，供预算汇总引用。当前正式版本的来源候选在兴趣、条件、费用和住宿修订仍一致时可继续读取预算；确认及进度变化本身不使冻结估价失效，跳过不推断退款。任一上述输入变更、或候选已不是当前正式版本来源，仍拒绝旧预算；此规则仅用于费用读取，不放宽候选确认。前端以 `days` 展示每日时间轴、天气和住宿端点，以 `costs.items` 与分类小计展示全程费用。住宿选择与已付费用分别保存；展示价不自动转成间夜报价。
+F3 接入：正式行程读取增加 `source_candidate_id`，供预算汇总引用。当前正式版本的来源候选在兴趣、条件、费用和住宿修订仍一致时可继续读取预算；确认及进度变化本身不使冻结估价失效，跳过不推断退款。任一上述输入变更、或候选已不是当前正式版本来源，仍拒绝旧预算；此规则仅用于费用读取，不放宽候选确认。前端以 `days` 展示每日时间轴、天气和住宿端点，以 `costs.items` 与分类小计展示全程费用。住宿选择与已付费用分别保存。
 
 F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v2:unit`（单元、SSR、临时库 API 集成，不启动浏览器）。桌面与手机用例：`BL_TEST_FRONTEND_PORT=5189 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:e2e:v2 -- multiday.spec.ts`。测试启动器从空临时库迁移，合成事实只写带随机后缀的 `bianliang_v2_e2e_*` 库，交通、天气、酒店用显式测试替身，结束删库；截图写 `frontend/test-results/v2-screens/{desktop,mobile}-f3-{preview,lodging,costs}.png`，浏览器未执行不代表已有截图或视觉验收通过。
 
@@ -222,7 +222,7 @@ AgentResult 的 `replan_request` 支持 `dates` 或 `day_refs`（`today` / `tomo
 
 S5 以当日时间窗起点作为各地点对的参考出发时刻（`source_ref.departure_basis=day_window_start`），保留全部允许方式的估时及失败引用，选最快的可用方式。drive/taxi 共用一次请求。查询间检查取消并续租；同一 park_visit 内不查询外部交通。补餐每顿最多 5 家，按与已选景区/门店及起终点的最小直线距离排序、无坐标在后、vendor_id 破同序；只作候选筛选，并在 assumptions 中说明。起终点反向地点对不查，缺口按五字段去重。
 
-天气缺字段保留 null，不推断停演。酒店 `data.hotels` 保留展示起价、可解析的人民币分、未知坐标系的原坐标和评分；`booked=false`、`occupancy_verified=false`。人数进入查询依据和缓存键，当前官方 CLI 参数不证明人数适配，也不锁定库存。
+天气缺字段保留 null，不推断停演。酒店 `data.hotels` 保留展示起价、可解析的人民币分、经纬度和评分；`booked=false`、`occupancy_verified=false`。人数进入查询依据和缓存键，当前官方 CLI 参数不证明人数适配，也不锁定库存。
 
 由 Claude 在配置真实凭据、迁移目标库后执行联调（当前实现仅用 MockTransport 和假 CLI 验证）：
 
@@ -233,6 +233,21 @@ cd server
 ```
 
 命令读取库中“清明上河园”和“开封府”的实际坐标，分别查询步行、公交、开封北站 POI、今日天气及明日入住/后日离店/2 人酒店。只打印 provider、capability、status、from_cache、数字摘要和 reason（优先 error.code，其次 data.reason，无原因时为 `-`）；未配置的项继续下一项。无坐标明确返回缺口，不补造测试坐标。真实密钥权限、上游当前响应及真实业务适用性仍须本命令联调验收。
+
+### 多日住宿推荐（S15）
+
+方案准备阶段按缺失的夜晚查询飞猪。候选须有市区可用坐标及 `price_minor`，市区筛查与按初排前日末站、次日首站排序的规则不变。未标注坐标系的飞猪坐标按 `gcj02` 使用，`coordinate_basis` 为“飞猪坐标与高德 POI 实测一致（2026-11-18，偏差 ≤12 米）”。
+
+可解析的展示价按单间夜作为参考估计计入预算，候选 `quote.price_basis` 为 `display_reference`，住宿卡显示“参考价 ¥154 / 晚（飞猪展示价，以预订页为准）”。预算汇总在待付估计含此类住宿费用时说明来源。无价格不参与选取。同行人数进入查询参数及快照，房型容量和最终成交价以预订页为准。确认方案后保存住宿选择、价格依据及快照引用，预订状态保持未预订。
+
+Claude 可在已迁移的隔离库及现有飞猪进程环境中执行以下探针。省略 `--night` 时查明晚，也可传入未来日期。输出包含快照 ID、可采用候选数及降级原因。
+
+```sh
+cd server
+../.venv/bin/python -m bianliang.providers.live_check --hotels-only --adults 2
+```
+
+可用候选大于零时，用同夜、双日行程验证预览的住宿卡、跨日接续、改选后重新生成和确认后的未预订状态。前端合成用例可用 `cd frontend && npm run test:e2e:v2 -- multiday.spec.ts -g S15` 运行，包含 390px 视口。
 
 ## 地点确认（F5）
 

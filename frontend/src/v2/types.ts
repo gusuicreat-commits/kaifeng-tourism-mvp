@@ -196,11 +196,17 @@ export interface Endpoint {
   coordinate_system: 'gcj02' | 'wgs84' | 'unknown'
 }
 export type LodgingKind = 'hotel_candidate' | 'user_booked' | 'custom_location'
+export interface LodgingQuote {
+  known: boolean
+  amount_minor: number | null
+  unit: 'room_night'
+  price_basis?: 'display_reference'
+}
 export interface Overnight {
   night_date: string
   kind: LodgingKind
   place: Endpoint
-  quote: { known: boolean; amount_minor: number | null; unit: 'room_night' }
+  quote: LodgingQuote
   booked: boolean
   provider_snapshot_id?: string | null
 }
@@ -211,6 +217,7 @@ export interface HotelOption {
   price_display: string | null
   price_minor: number | null
   price_basis?: string
+  booking_url?: string | null
   location: Omit<Endpoint, 'label'> | null
 }
 export interface HotelOptions {
@@ -218,8 +225,17 @@ export interface HotelOptions {
   reason?: string | null
   error?: { code: string } | null
   snapshot_id: string
+  fetched_at?: string
   price_basis?: string
   data: { hotels: HotelOption[]; price_basis?: string } | null
+}
+export interface PlannedStay extends Overnight {
+  hotel_id?: string
+  quoted_at?: string | null
+  booking_url?: string | null
+  selection?: 'system_recommended' | 'selected'
+  booking: 'not_booked' | 'user_booked'
+  alternatives?: PlannedStay[]
 }
 export interface PlanDay {
   date: string
@@ -227,6 +243,7 @@ export interface PlanDay {
   transfers?: Transfer[] | null
   start?: Endpoint | null
   end?: Endpoint | null
+  overnight?: PlannedStay
 }
 export interface Weather {
   date: string
@@ -263,6 +280,7 @@ export interface BudgetSummary {
   remaining_minor: number | null
   complete: boolean
   can_claim_within_hard_budget: boolean
+  notes?: string[]
 }
 export interface Candidate extends Json {
   candidate_id: string

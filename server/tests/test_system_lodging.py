@@ -1,0 +1,238 @@
+from datetime import timedelta
+from uuid import UUID
+
+import pytest
+from sqlalchemy import select
+
+from bianliang.assistant.client import ScriptedModelClient
+from bianliang.content.models import Place
+from bianliang.expenses.service import budget_summary
+from bianliang.itinerary.confirmation import confirm
+from bianliang.itinerary.schemas import ConfirmItinerary
+from bianliang.jobs.models import PlanningJob
+from bianliang.planning.lodging import recommend
+from bianliang.planning.models import CandidatePlan
+from bianliang.providers.models import ProviderSnapshot
+from bianliang.providers.schemas import Outcome, Source, failure
+from bianliang.providers.snapshots import SnapshotStore
+from bianliang.workspace.lodging import put_overnight
+from bianliang.workspace.lodging_models import OvernightChoice
+from bianliang.workspace.lodging_schemas import OvernightWrite
+from bianliang.workspace.models import Trip
+from tests.planning_helpers import DAY, enqueue
+from tests.test_multiday import trip_document
+from tests.test_workspace import OWNER
+
+
+def hotel(identity, price, *, lon=114.35, rating=4, stars=3, basis="room_night", crs="gcj02"):
+    return {"hotel_id": identity, "name": identity, "address": "测试地址", "price_minor": price,
+            "price_basis": basis, "location": {"lon": lon, "lat": 34.8, "coordinate_system": crs},
+            "rating": rating, "stars": stars, "booking_url": "https://hotel.fliggy.com/test"}
+
+
+class Hotels:
+    def __init__(self, sessions, outcome):
+        self.store = SnapshotStore(sessions)
+        self.outcome = outcome
+        self.calls = []
+
+    def flyai_hotel_search(self, check_in, check_out, adults):
+        self.calls.append((check_in, check_out, adults))
+        return self.store.query("flyai", "hotel_search", {"check_in": str(check_in), "check_out": str(check_out), "adults": adults},
+                                Source(name="synthetic", endpoint_path="fixture"), timedelta(0), lambda: self.outcome)
+
+
+def budget(price, *, per="group", categories=("lodging",), mode="total"):
+    return {"state": "value", "strength": "soft", "value": {"amount_minor": price, "currency": "CNY", "per": per,
+            "period": "trip", "categories": list(categories), "mode": mode, "baseline_expense_revision": 0}}
+
+
+def setup_job(sessions, doc=None, *, selections=(("place:park", "must"),)):
+    with sessions.begin() as session:
+        for identity in ("start", "end", "park"):
+            row = session.get(Place, identity)
+            row.longitude, row.latitude, row.coordinate_system = 114.35, 34.8, "gcj02"
+        return enqueue(session, selections, doc or trip_document())
+
+
+def run_job(sessions, hotels, job_id, *, model_client=None):
+    from bianliang.jobs.handlers import HandlerRegistry
+    from bianliang.jobs.worker import Worker
+    from bianliang.planning.handler import make_handler
+    from bianliang.planning.transfers import FixtureTransferProvider
+
+    handlers = HandlerRegistry()
+    handlers.register("plan", make_handler(provider=FixtureTransferProvider(default_minutes=5), hotels=hotels,
+                                           model_client=model_client))
+    assert Worker(sessions, handlers=handlers).run_once()
+    with sessions() as session:
+        return session.get(PlanningJob, job_id), session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job_id))
+
+
+def test_recommends_median_of_nearby_prices_and_confirms_in_same_transaction(planning_sessions):
+    job = setup_job(planning_sessions)
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [hotel("nearest", 10000), hotel("mid", 20000, lon=114.351),
+        hotel("third", 30000, lon=114.352), hotel("far", 15000, lon=114.38), hotel("outside", 5000, lon=115.4)]}))
+    result, candidate = run_job(planning_sessions, hotels, job.job_id)
+    assert result.business_result == "feasible", (result.business_result, result.error)
+    assert candidate.status == "confirmable"
+    assert hotels.calls == [(DAY, DAY + timedelta(days=1), 2)]
+    stay = candidate.days[0]["overnight"]
+    assert stay["hotel_id"] == "mid"
+    assert stay["selection"] == "system_recommended" and stay["booking"] == "not_booked"
+    assert stay["booking_url"] and stay["quoted_at"] and stay["place"]["address"]
+    assert [row["hotel_id"] for row in stay["alternatives"]] == ["nearest", "third", "far"]
+    assert candidate.days[0]["end"] == candidate.days[1]["start"]
+    assert candidate.days[0]["end"]["label"] == "mid"
+    assert not result.result_ref["needs"]
+    request = ConfirmItinerary(candidate_id=candidate.candidate_id, idempotency_key="recommendation-confirm",
+                               expected_base_itinerary_version_id=None, expected_progress_version=0)
+    with planning_sessions() as session:
+        assert session.scalar(select(OvernightChoice).where(OvernightChoice.trip_id == job.trip_id)) is None
+        assert session.get(ProviderSnapshot, UUID(stay["provider_snapshot_id"])).params["check_in"] == str(DAY)
+        receipt, created = confirm(session, job.trip_id, OWNER["X-BL-Owner"], request)
+        again, repeated = confirm(session, job.trip_id, OWNER["X-BL-Owner"], request)
+        assert created and not repeated and receipt.receipt.receipt_id == again.receipt.receipt_id
+        chosen = session.scalar(select(OvernightChoice).where(OvernightChoice.trip_id == job.trip_id))
+        assert chosen.kind == "hotel_candidate" and not chosen.booked and chosen.revision == 1
+        assert chosen.provenance["source"] == "plan_confirmation"
+        assert receipt.itinerary_version.content["days"][0]["overnight"]["selection"] == "selected"
+        summary = budget_summary(session, session.get(Trip, job.trip_id), candidate.candidate_id)
+        assert summary.estimated_pending.known_total_minor == 20000
+
+
+def test_two_days_recommend_lodging_and_freeze_visit_estimates(planning_catalog, planning_sessions):
+    second_day = DAY + timedelta(days=1)
+    second_stop = planning_catalog.place("second-stop")
+    second_stop.suggested_stay_range = {"min_minutes": 60, "max_minutes": 120}
+    planning_catalog.opening("second-stop", day=second_day)
+    doc = trip_document(visit_durations={"state": "unset", "value": None})
+    job = setup_job(planning_sessions, doc, selections=[("place:park", "must"), ("place:second-stop", "must")])
+    hotels = Hotels(planning_sessions, Outcome("ok", {"price_basis": "display_only", "hotels": [
+        hotel("first", 12000, basis="display_only"), hotel("middle", 15000, basis="display_only"),
+        hotel("last", 18000, basis="display_only"),
+    ]}))
+    explanation = "按景区活动规模估计。"
+    model = ScriptedModelClient([{"park": {"minutes": 110, "explanation": explanation}}])
+
+    result, candidate = run_job(planning_sessions, hotels, job.job_id, model_client=model)
+
+    assert result.business_result == "feasible", (result.business_result, result.error)
+    assert candidate.status == "confirmable"
+    assert not result.result_ref["needs"]
+    assert not any(gap["field"] == "visit_durations" for gap in result.result_ref["gaps"])
+    assert hotels.calls == [(DAY, second_day, 2)] and len(model.calls) == 1
+    first, second = candidate.days
+    assert first["end"] == second["start"]
+    stay = first["overnight"]
+    assert stay["hotel_id"] == "middle" and stay["selection"] == "system_recommended"
+    assert stay["booking"] == "not_booked" and stay["quote"]["price_basis"] == "display_reference"
+    assert stay["place"]["coordinate_system"] == "gcj02"
+    assert [(activity["item_id"], activity["duration_min"], activity["visit_duration"]["basis"])
+            for day in candidate.days for activity in day["activities"]] == [
+        ("place:park", 110, "model_estimate"), ("place:second-stop", 90, "data"),
+    ]
+    assert first["activities"][0]["visit_duration"]["explanation"] == explanation
+    request = ConfirmItinerary(candidate_id=candidate.candidate_id, idempotency_key="hotel-and-duration-confirm",
+                               expected_base_itinerary_version_id=None, expected_progress_version=0)
+    with planning_sessions() as session:
+        receipt, created = confirm(session, job.trip_id, OWNER["X-BL-Owner"], request)
+        saved_first, saved_second = receipt.itinerary_version.content["days"]
+        assert created and saved_first["overnight"]["booking"] == "not_booked"
+        assert saved_first["activities"][0]["visit_duration"] == first["activities"][0]["visit_duration"]
+        assert saved_second["activities"][0]["visit_duration"] == second["activities"][0]["visit_duration"]
+
+
+def test_flyai_display_price_with_unlabelled_coordinates_is_costed_as_an_estimate(planning_sessions):
+    job = setup_job(planning_sessions, trip_document(budget=budget(17000)))
+    display_hotel = {"hotel_id": "flyai:76046703", "name": "如家华驿精选酒店(开封清明上河园鼓楼夜市店)",
+                     "address": "省府西街33号", "price_minor": 15400, "price_display": "¥154",
+                     "location": {"lat": 34.794937, "lon": 114.344236, "coordinate_system": "unknown"},
+                     "booking_url": "https://router.feizhu.com/test"}
+    options = {"price_basis": "display_only", "hotels": [display_hotel, hotel("missing", None)]}
+    result, candidate = run_job(planning_sessions, Hotels(planning_sessions, Outcome("ok", options)), job.job_id)
+    assert result.business_result == "feasible" and candidate.status == "confirmable"
+    stay = candidate.days[0]["overnight"]
+    quote = {"amount_minor": 15400, "unit": "room_night", "known": True, "price_basis": "display_reference"}
+    assert stay["hotel_id"] == "flyai:76046703" and stay["quote"] == quote and not stay["alternatives"]
+    assert stay["place"]["coordinate_system"] == "gcj02"
+    assert candidate.days[0]["end"] == candidate.days[1]["start"]
+    request = ConfirmItinerary(candidate_id=candidate.candidate_id, idempotency_key="reference-price-confirm",
+                               expected_base_itinerary_version_id=None, expected_progress_version=0)
+    with planning_sessions() as session:
+        summary = budget_summary(session, session.get(Trip, job.trip_id), candidate.candidate_id)
+        assert summary.estimated_pending.known_total_minor == 15400
+        assert summary.estimated_pending.unknown_count == 0 and summary.can_claim_within_hard_budget
+        assert summary.estimated_pending.items[0]["price_basis"] == "display_reference"
+        assert "住宿估计费用含飞猪展示参考价，以预订页为准。" in summary.notes
+        receipt, _ = confirm(session, job.trip_id, OWNER["X-BL-Owner"], request)
+        chosen = session.scalar(select(OvernightChoice).where(OvernightChoice.trip_id == job.trip_id))
+        assert chosen.quote == quote and not chosen.booked
+        assert chosen.provenance["coordinate_basis"] == stay["coordinate_basis"]
+        assert receipt.itinerary_version.content["days"][0]["overnight"]["quote"] == quote
+
+
+@pytest.mark.parametrize("outcome,reason,message", [
+    (failure("not_configured", "not_configured"), "hotel_not_configured", "暂时查不到合适的酒店"),
+    (failure("timeout", "timeout"), "hotel_query_failed", "暂时查不到合适的酒店"),
+    (Outcome("empty"), "hotel_no_quote", "飞猪暂未返回可用于规划的参考价"),
+    (Outcome("ok", {"hotels": [hotel("no-price", None)]}), "hotel_no_quote", "飞猪暂未返回可用于规划的参考价"),
+    (Outcome("ok", {"hotels": [hotel("outside", 10000, lon=115.4, crs="unknown")]}),
+     "hotel_no_usable_location", "有价格的酒店缺少可用于市区路线的坐标"),
+    (Outcome("ok", {"hotels": [hotel("over-budget", 30000, basis="display_reference")]}),
+     "hotel_over_budget", "按当前价格估算，查询到的酒店超出住宿可用预算"),
+])
+def test_missing_hotel_reports_the_actual_reason(planning_sessions, outcome, reason, message):
+    job = setup_job(planning_sessions, trip_document(budget=budget(10000)))
+    result, candidate = run_job(planning_sessions, Hotels(planning_sessions, outcome), job.job_id)
+    assert result.business_result == "need_user_info" and candidate is None
+    need = next(row for row in result.result_ref["needs"] if row["field"] == "overnights")
+    assert need["nights"] == [str(DAY)] and need["lodging_reason"] == reason
+    assert need["message"] == f"{message}，请自己选择或填写已订酒店"
+    with planning_sessions() as session:
+        assert session.get(ProviderSnapshot, UUID(need["provider_snapshot_id"])).status == outcome.status
+
+
+@pytest.mark.parametrize("kind", ["hotel_candidate", "user_booked"])
+def test_replacement_regenerates_the_route_and_keeps_user_choice(planning_sessions, kind):
+    job = setup_job(planning_sessions, trip_document(budget=budget(30000)))
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [hotel("primary", 14000),
+        hotel("alternate", 11050, lon=114.38, basis="display_reference")]}))
+    _, candidate = run_job(planning_sessions, hotels, job.job_id)
+    option = candidate.days[0]["overnight"]["alternatives"][0]
+    with planning_sessions.begin() as session:
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(
+            expected_lodging_revision=0, kind=kind, place=option["place"], quote=option["quote"],
+            provider_snapshot_id=option["provider_snapshot_id"], provenance={"channel": "plan_preview"}))
+        regeneration = enqueue(session, [], trip_id=job.trip_id)
+    _, updated = run_job(planning_sessions, hotels, regeneration.job_id)
+    assert len(hotels.calls) == 1 and updated.status == "confirmable"
+    assert updated.days[0]["end"] == updated.days[1]["start"]
+    assert updated.days[0]["end"]["label"] == "alternate"
+    stay = updated.days[0]["overnight"]
+    assert stay["selection"] == "selected" and stay["booked"] == (kind == "user_booked")
+    assert stay["quote"]["price_basis"] == "display_reference"
+
+
+def test_budget_uses_party_remaining_costs_and_reserves_the_second_night():
+    dates = [str(DAY + timedelta(days=index)) for index in range(3)]
+    first = {"lon": 114.34, "lat": 34.8, "coordinate_system": "gcj02"}
+    last = {**first, "lon": 114.36}
+    days = [{"date": day, "start": first, "end": first, "activities": [
+        {"place": last, "kind": "visit"}]} for day in dates]
+
+    def option(name, price, *, lon=114.35, rating=4, stars=3):
+        return {"hotel_id": name, "quote": {"amount_minor": price}, "place": {**first, "lon": lon},
+                "rating": rating, "stars": stars, "provider_snapshot_id": "snapshot"}
+
+    options = {dates[0]: [option("costly", 25000, rating=5), option("lower-rating", 13000),
+                          option("lower-star", 13000, rating=4.8), option("best", 13000, rating=4.8, stars=4),
+                          option("far", 3000, lon=114.41, rating=5)],
+               dates[1]: [option("night-two", 10000)]}
+    costs = {"items": [{"category": "tickets", "amount_minor": 3000, "known": True}]}
+    doc = trip_document(3, budget=budget(15000, per="person", categories=("lodging", "tickets")))
+    selected, failures = recommend(options, days, doc, {"records": []}, costs)
+    assert not failures and [row["hotel_id"] for row in selected] == ["best", "night-two"]
+    excluded = trip_document(3, budget=budget(1, categories=("tickets",)))
+    selected, failures = recommend(options, days, excluded, {"records": []}, costs)
+    assert not failures and len(selected) == 2

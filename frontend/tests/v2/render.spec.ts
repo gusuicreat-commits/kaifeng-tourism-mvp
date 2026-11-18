@@ -248,7 +248,8 @@ test('job rendering keeps all five business results distinct', async () => {
       cancel_requested: false,
       result_ref: {
         candidate_id: 'render-candidate',
-        needs: [{ field: 'visit_durations' }, { field: 'overnights', requirement: 'blocking' }],
+        needs: [{ field: 'visit_durations' }, { field: 'overnights', requirement: 'blocking', lodging_reason: 'hotel_no_quote',
+          message: '飞猪暂未返回可用于规划的参考价，请自己选择或填写已订酒店', nights: ['2026-11-21'] }],
         gaps: [{ field: 'opening_rules', date: '2026-11-20' }],
         visit_duration_estimates: [{ item_id: 'place:park', title: '测试景区', minutes: 150,
           min: 120, max: 180, basis: 'data', explanation: '参考范围' }],
@@ -259,7 +260,10 @@ test('job rendering keeps all five business results distinct', async () => {
     travel.state.job = payload
     const html = await render('Job', '/trip/jobs/render')
     expect(html).toContain(title)
-    if (result === 'need_user_info') expect(html).toContain('/trip/requirements#overnights')
+    if (result === 'need_user_info') {
+      expect(html).toContain('/trip/requirements#overnights')
+      expect(html.match(/飞猪暂未返回可用于规划的参考价/g)).toHaveLength(1)
+    }
     expect(html).toContain('可调整的估计')
     expect(html).toContain('景区建议 2–3 小时')
     expect(html).not.toContain('去补停留时长')
@@ -409,6 +413,20 @@ test('S9 cost labels distinguish missing prices, explicit zero and a partially p
       expect(html).not.toContain('按当前估价核算')
     }
   }
+})
+
+test('planned stay renders the FlyAI reference price and labels its time as a query', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/PlannedStayCard.vue')).default
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
+  const app = createSSRApp(component, { stay: {
+    night_date: '2026-11-21', kind: 'hotel_candidate', booked: false, selection: 'system_recommended',
+    place: { label: '候选客栈' }, quoted_at: '2026-11-18T08:00:00Z',
+    quote: { known: true, amount_minor: 15400, unit: 'room_night', price_basis: 'display_reference' },
+  } })
+  app.use(router)
+  const html = await renderToString(app)
+  expect(html).toContain('参考价 ¥154 / 晚（飞猪展示价，以预订页为准）')
+  expect(html).toContain('查询</small>')
 })
 
 test('multiday rendering keeps endpoints, lodging transfer legs, weather and all cost units', async () => {

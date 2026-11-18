@@ -4,7 +4,7 @@ import EndpointInput from './EndpointInput.vue'
 import { emptyEndpoint } from '../endpoint'
 import { travel } from '../store'
 import { localDate } from '../utils'
-import { formatMoney, hotelValues, lodgingValues, moneyToMinor, providerReason, validateLodging } from '../tripDetails'
+import { hotelQuote, hotelValues, lodgingPriceText, lodgingValues, moneyToMinor, providerReason, validateLodging } from '../tripDetails'
 import type { LodgingDraft } from '../tripDetails'
 import type { CatalogItem, HotelOption, HotelOptions, Overnight } from '../types'
 
@@ -16,12 +16,17 @@ const draft = reactive<LodgingDraft>({
 })
 const adults = ref<string | number>(props.adultCount ?? ''), maxPrice = ref<string | number>('')
 const errors = ref<string[]>([]), result = ref<HotelOptions | null>(null), searched = ref(false)
+const pricedHotels = computed(() => (result.value?.data?.hotels || []).flatMap(hotel => {
+  const quote = hotelQuote(hotel, result.value?.data?.price_basis)
+  return quote.known ? [{ hotel, quote }] : []
+}))
 const past = computed(() => props.night < localDate())
 const pastMessage = '该晚已过，无法查询在售酒店，可选择“我已订好”'
 watch(() => props.choice, (choice) => {
   if (!choice) return
   Object.assign(draft, {
-    kind: choice.kind, place: { ...choice.place }, price: choice.quote.known ? choice.quote.amount_minor! / 100 : '',
+    kind: choice.kind, place: { ...choice.place },
+    price: choice.quote.known && choice.quote.price_basis !== 'display_reference' ? choice.quote.amount_minor! / 100 : '',
   })
 }, { immediate: true })
 function changeKind() {
@@ -53,7 +58,7 @@ function remove() {
 }
 function chooseHotel(hotel: HotelOption) {
   if (!result.value) return
-  const values = hotelValues(hotel, result.value.snapshot_id)
+  const values = hotelValues(hotel, result.value.snapshot_id, result.value.data?.price_basis)
   void travel.run(() => travel.saveOvernight(props.night, values))
 }
 </script>
@@ -64,7 +69,7 @@ function chooseHotel(hotel: HotelOption) {
     <div v-if="choice" class="v2-notice" data-testid="lodging-choice">
       <strong>{{ choice.place.label }}</strong>
       <p>{{ choice.kind === 'hotel_candidate' ? '已选择，未预订' : choice.kind === 'user_booked' ? '我已订好' : '其他落脚点' }}</p>
-      <p>每间夜：{{ choice.quote.known ? formatMoney(choice.quote.amount_minor) : '价格未知，不视为免费' }}</p>
+      <p>{{ lodgingPriceText(choice.quote, '价格未知，不视为免费') }}</p>
       <button class="button" :disabled="travel.state.busy || !datesSaved"
         @click="remove">删除该晚住宿</button>
     </div>
@@ -81,14 +86,13 @@ function chooseHotel(hotel: HotelOption) {
         </div>
         <button class="button" :disabled="travel.state.busy || !datesSaved">查询酒店</button>
       </form>
-      <p v-if="searched && !result?.data?.hotels.length" class="v2-notice">
-        {{ result?.status === 'ok' ? '暂无酒店候选' : providerReason(result?.reason || result?.error?.code || result?.status) }}
+      <p v-if="searched && !pricedHotels.length" class="v2-notice">
+        {{ providerReason(result?.status === 'ok' ? 'hotel_no_quote' : result?.reason || result?.error?.code || result?.status) }}
       </p>
-      <ul v-if="!past && result?.data?.hotels.length" class="v2-hotel-options">
-        <li v-for="hotel in result.data.hotels" :key="hotel.hotel_id">
+      <ul v-if="!past && pricedHotels.length" class="v2-hotel-options">
+        <li v-for="{ hotel, quote } in pricedHotels" :key="hotel.hotel_id">
           <strong>{{ hotel.name }}</strong><p>{{ hotel.address || '地址资料待补' }}</p>
-          <p>{{ hotel.price_display || (hotel.price_minor != null ? formatMoney(hotel.price_minor) : '展示价未知') }}</p>
-          <small v-if="(hotel.price_basis || result.data.price_basis || result.price_basis || 'display_only') === 'display_only'">展示价，以平台为准</small>
+          <p>{{ lodgingPriceText(quote) }}</p>
           <p v-if="!hotel.location || hotel.location.coordinate_system === 'unknown'" class="v2-muted">位置资料待补，可能需要确认地点后才能规划。</p>
           <button class="button" :disabled="travel.state.busy || !datesSaved"
             @click="chooseHotel(hotel)">选择此酒店</button>

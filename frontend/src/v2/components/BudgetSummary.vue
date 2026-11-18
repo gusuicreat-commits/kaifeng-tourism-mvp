@@ -41,7 +41,7 @@ watch(() => [props.candidateId, props.stale, hasBudget.value, travel.state.trip?
         <div><dt>{{ remaining !== null && remaining < 0 ? '超出（按已知部分）' : '剩余（扣除已知待付后）' }}</dt><dd>{{ remaining === null ? '未知' : formatMoney(Math.abs(remaining)) }}</dd></div>
       </dl>
       <p :class="!summary.complete ? 'v2-notice' : remaining !== null && remaining < 0 ? 'v2-error' : ''">{{ budgetStatus(summary) }}</p>
-      <p class="v2-muted">已支付历史仅反映已记录的费用；实际消费可能变化。</p>
+      <p v-for="note in summary.notes" :key="note" class="v2-muted">{{ note }}</p>
     </template>
   </section>
 </template>

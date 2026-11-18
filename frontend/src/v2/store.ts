@@ -221,10 +221,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     if (maxPrice !== undefined && String(maxPrice).trim()) query.set('max_price', String(maxPrice))
     return request<HotelOptions>(`/trips/${tripId}/hotel-options?${query}`)
   }
-  async function saveOvernight(night: string, values: Json | null) {
+  async function saveOvernight(night: string, values: Json | null, expectedRevision?: number) {
     await ensureTrip()
     const path = `/trips/${tripId}/overnights/${night}`
-    const revision = state.trip!.lodging_revision
+    const revision = expectedRevision ?? state.trip!.lodging_revision
     if (values === null)
       await request(`${path}?expected_lodging_revision=${revision}`, 'DELETE')
     else await request(path, 'PUT', { ...values, expected_lodging_revision: revision })

@@ -267,13 +267,15 @@ class Review:
         from bianliang.planning.presentation import candidate_days
 
         budget = value(self.document, "budget")
-        if budget and self.document["budget"].get("strength") == "hard":
+        hard_budget = budget and self.document["budget"].get("strength") == "hard"
+        recommended_stay = any(row.get("selection") == "system_recommended" for row in self.snapshot.get("overnights", []))
+        if hard_budget or (budget and recommended_stay):
             costs = candidate_costs(self.snapshot, candidate_days(self.snapshot, self.schedule))
             checked = calculate(self.document, (self.snapshot.get("expense_context") or {}).get("records", []), costs)
-            if not checked["complete"]:
+            if hard_budget and not checked["complete"]:
                 self.issue("budget_incomplete", unknown_items=[row for row in costs["items"] if not row["known"]],
                            unknown_outstanding=checked["unknown_outstanding"])
-            if checked["budget_exceeded"]:
+            if checked["budget_exceeded"] and (hard_budget or "lodging" in checked["included_categories"]):
                 self.issue("budget_exceeded", known_minor=checked["estimated_total_minor"],
                            cap_minor=checked["cap_minor"], remaining_minor=checked["remaining_minor"])
         if value(self.document, "walking_limit") and self.document["walking_limit"].get("strength") == "hard":

@@ -523,12 +523,13 @@ class Preparation:
 
 def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict,
             provider: TransferProvider, *, lodging=None, expense_context=None, weather=None, replan=None,
-            coverage_exceptions=(), interest_snapshot_id=None, model_estimates=None) -> dict:
+            coverage_exceptions=(), interest_snapshot_id=None, lodging_failures=None, provisional=False,
+            model_estimates=None) -> dict:
     from .multiday import prepare_trip
 
     snapshot = prepare_trip(snapshot_id, entries, document, groups, day, facts, provider,
                             lodging=lodging or {}, expense_context=expense_context, weather=weather, replan=replan,
-                            model_estimates=model_estimates)
+                            lodging_failures=lodging_failures, provisional=provisional, model_estimates=model_estimates)
     snapshot["coverage_exceptions"] = list(coverage_exceptions)
     snapshot["interest_snapshot_id"] = interest_snapshot_id
     if snapshot["planner_input"]:

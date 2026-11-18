@@ -1,4 +1,5 @@
 from datetime import date
+from uuid import UUID
 
 from sqlalchemy import select
 
@@ -46,6 +47,25 @@ def changed(session, trip):
     session.flush()
     invalidate_stale_jobs(session, trip.trip_id, "lodging_changed")
     return trip.lodging_revision
+
+
+def confirm_recommended_stays(session, trip, days):
+    recommended = [day["overnight"] for day in days if day.get("overnight", {}).get("selection") == "system_recommended"]
+    if not recommended:
+        return
+    trip.lodging_revision += 1
+    for stay in recommended:
+        night = date.fromisoformat(stay["night_date"])
+        provenance = {"source": "plan_confirmation", "hotel_id": stay["hotel_id"],
+                      "quoted_at": stay["quoted_at"], "booking_url": stay.get("booking_url")}
+        if "coordinate_basis" in stay:
+            provenance["coordinate_basis"] = stay["coordinate_basis"]
+        row = OvernightChoice(trip_id=trip.trip_id, night_date=night, kind="hotel_candidate",
+                              place=stay["place"], quote=stay["quote"], booked=False, provenance=provenance,
+                              provider_snapshot_id=UUID(stay["provider_snapshot_id"]), revision=trip.lodging_revision)
+        session.add(row)
+        stay.update(selection="selected", provenance=provenance)
+        stay.pop("alternatives", None)
 
 
 def put_overnight(session, trip_id, owner, night, body):

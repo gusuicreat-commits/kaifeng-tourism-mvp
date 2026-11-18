@@ -98,7 +98,7 @@ def fixed_commitments(snapshot, snapshot_id):
 
 
 def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *, lodging, expense_context, weather,
-                 replan=None, model_estimates=None):
+                 replan=None, lodging_failures=None, provisional=False, model_estimates=None):
     dates = trip_dates(document)
     nights = {row["night_date"]: row for row in lodging.get("overnights", [])}
     missing = [str(day) for day in dates[:-1] if str(day) not in nights]
@@ -125,7 +125,13 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
             gap["requirement"] = "advisory"
     for item in usable_items:
         snapshot["outcomes"].pop(item, None)
-    if missing:
+    if missing and lodging_failures is not None:
+        from bianliang.planning.lodging import LODGING_MESSAGE
+
+        for night in missing:
+            details = lodging_failures.get(night, {"lodging_reason": "hotel_no_usable_location", "message": LODGING_MESSAGE})
+            snapshot["gaps"].append(trip_gap(snapshot_id, night, "overnights", "overnights_required", nights=[night], **details))
+    elif missing and not provisional:
         snapshot["gaps"].append(trip_gap(snapshot_id, dates[0], "overnights", "overnights_required", nights=missing))
     from bianliang.planning.costs import prepare_costs
 

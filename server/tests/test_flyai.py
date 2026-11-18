@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from bianliang.providers.flyai import cli_outcome
+from bianliang.providers.flyai import COORDINATE_BASIS, cli_outcome
 
 
 @pytest.fixture
@@ -20,18 +20,20 @@ def test_real_cli_sample_keeps_all_three_hotels(sample):
     result = outcome(sample)
     assert result.status == "ok" and result.error is None
     data = result.data
-    assert data["dropped"] == 0 and data["price_basis"] == "display_only"
+    assert data["dropped"] == 0 and data["price_basis"] == "display_reference"
     assert data["booked"] is False and data["occupancy_verified"] is False
     hotels = data["hotels"]
     assert [hotel["hotel_id"] for hotel in hotels] == ["flyai:76046703", "flyai:76623032", "flyai:90812216"]
     assert [hotel["price_minor"] for hotel in hotels] == [13300, 8100, 10200]
     assert [hotel["price_display"] for hotel in hotels] == ["¥133", "¥81", "¥102"]
+    assert all(hotel["price_basis"] == "display_reference" for hotel in hotels)
     assert all(hotel["rating"] is None for hotel in hotels)
     assert [hotel["location"] for hotel in hotels] == [
-        {"lon": 114.344236, "lat": 34.794937, "coordinate_system": "unknown"},
-        {"lon": 114.289212, "lat": 34.786692, "coordinate_system": "unknown"},
-        {"lon": 114.327637, "lat": 34.79662, "coordinate_system": "unknown"},
+        {"lon": 114.344236, "lat": 34.794937, "coordinate_system": "gcj02"},
+        {"lon": 114.289212, "lat": 34.786692, "coordinate_system": "gcj02"},
+        {"lon": 114.327637, "lat": 34.79662, "coordinate_system": "gcj02"},
     ]
+    assert all(hotel["coordinate_basis"] == COORDINATE_BASIS for hotel in hotels)
     assert [hotel["name"] for hotel in hotels] == [row["name"] for row in sample["data"]["itemList"]]
     assert [hotel["address"] for hotel in hotels] == [row["address"] for row in sample["data"]["itemList"]]
 
@@ -55,6 +57,27 @@ def test_success_status_does_not_hide_process_failure(sample):
     assert result.status == "upstream_error" and result.data is None
 
 
+def test_only_explicit_per_night_price_is_a_quote(sample):
+    hotel = sample["data"]["itemList"][0]
+    hotel.update(priceBasis="room_night", coordinateSystem="GCJ-02", star="4", detailUrl="https://hotel.fliggy.com/test")
+    row = outcome(sample).data["hotels"][0]
+    assert row["price_basis"] == "room_night" and row["location"]["coordinate_system"] == "gcj02"
+    assert row["stars"] == 4 and row["booking_url"] == "https://hotel.fliggy.com/test"
+    hotel.update(price="¥133起", detailUrl="javascript:alert(1)")
+    row = outcome(sample).data["hotels"][0]
+    assert row["price_basis"] == "display_reference" and "booking_url" not in row
+
+
+def test_explicit_other_coordinate_system_is_not_relabelled(sample):
+    hotel = sample["data"]["itemList"][0]
+    hotel["coordinateSystem"] = "WGS-84"
+    row = outcome(sample).data["hotels"][0]
+    assert row["location"]["coordinate_system"] == "wgs84" and "coordinate_basis" not in row
+    hotel["coordinateSystem"] = "BD-09"
+    row = outcome(sample).data["hotels"][0]
+    assert row["location"] is None and "coordinate_basis" not in row
+
+
 @pytest.mark.parametrize("display,expected", [
     ("¥133起", 13300), ("￥133.50起/晚", 13350), (" 133.05 元起 ", 13305),
     ("询价", None), ("", None), ("¥133.555", None), ("-133", None),
@@ -62,10 +85,11 @@ def test_success_status_does_not_hide_process_failure(sample):
 def test_display_price_suffixes_and_unparseable_text(sample, display, expected):
     sample["data"]["itemList"][0]["price"] = display
     result = outcome(sample)
-    assert result.status == "ok" and result.data["price_basis"] == "display_only"
+    assert result.status == "ok" and result.data["price_basis"] == "display_reference"
     hotel = result.data["hotels"][0]
     assert hotel["price_minor"] == expected
     assert hotel["price_display"] == display
+    assert hotel.get("price_basis") == ("display_reference" if expected is not None else None)
 
 
 @pytest.mark.parametrize("field,value,normalized", [

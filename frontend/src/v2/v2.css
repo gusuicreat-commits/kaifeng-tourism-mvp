@@ -785,6 +785,13 @@
   padding-top: 12px;
   border-top: 1px solid #dfd2bd;
 }
+.v2-planned-stay {
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.v2-planned-stay .v2-inline {
+  flex-wrap: wrap;
+}
 .v2-overnight form > .button,
 #expenses form > .button {
   margin-top: 14px;
