@@ -257,7 +257,9 @@ cd server
 
 上传支持原始请求体：`Content-Type: text/csv` 或 `application/json`，同时传查询参数 `object_type`，可选 `title`、`source_note`。JSON 是记录数组，或 `{records:[...]}`。多文件用 `multipart/form-data` 的 `files`（单文件也支持 `file`），文件名为对象类型或表名，例如 `places.csv`、`show_session.json`；单类型也可用表单/查询参数 `object_type`。编码为 UTF-8，可带 BOM。CSV 的数组、JSON 对象用 JSON 文本，布尔值用 `true/false`，空单元格或 `null` 保留为空值，数值按对应表字段解析。
 
-支持 `place/program/show_session/opening_rule/food/vendor/food_supply/price_rule/ticket_product/ticket_coverage/place_entrance/catalog_item/source/fact_evidence`。记录字段与表列对应；create/update 都是完整记录的语义，必填字段须提供，允许后补的字段留 null 或默认值，update 不采用局部 PATCH 语义。`revision/publish_status/created_at/updated_at` 由发布服务管理，不靠输入推进版本。每条事实可用附加字段 `source_ids:[source_id]`，也可引用已有或同批新增的 `fact_evidence`；来源必须存在或同批新建。source 本身不嵌套引用来源，fact_evidence 自带 source_id，目录项可沿用目标的来源。发布自动建立缺少的来源关联和目录项，不将 unverified 改成 verified。
+支持 `place/program/show_session/opening_rule/regular_opening_rule/food/vendor/food_supply/price_rule/ticket_product/ticket_coverage/place_entrance/catalog_item/source/fact_evidence`。记录字段与表列对应；create/update 都是完整记录的语义，必填字段须提供，允许后补的字段留 null 或默认值，update 不采用局部 PATCH 语义。`revision/publish_status/created_at/updated_at` 由发布服务管理，不靠输入推进版本。每条事实可用附加字段 `source_ids:[source_id]`，也可引用已有或同批新增的 `fact_evidence`；来源必须存在或同批新建。source 本身不嵌套引用来源，fact_evidence 自带 source_id，目录项可沿用目标的来源。发布自动建立缺少的来源关联和目录项，不将 unverified 改成 verified。
+
+`regular_opening_rule` 从 `valid_from` 起适用，`valid_to` 为空时长期有效。`weekdays` 按周一到周日使用 1–7，省略时适用全周。可用 `MM-DD` 表示每年重复的季节区间，时刻采用北京时间。休息日提供 `closed: true`。跨午夜用 `closes_next_day` 和 `last_entry_next_day` 表示。已发布的逐日规则优先，重叠的常规时段取交集。目录返回 `basis` 与所用规则 ID，规划候选冻结规则与来源的版本。
 
 每条记录可加 `operation:create|update|withdraw`（默认 create）与 `base_revision`；也可用 `{operation, object_id, base_revision, payload:{...}}`。update/withdraw 必须提供对象当前 base_revision，否则不能发布；发生冲突返回 `409 revision_conflict` 与 objects，整批回滚。withdraw 的 payload 通常为 `{}`，地点合并可含 `superseded_by`；它只停用，不删除。ticket_coverage 的 object_id 是三项主键的紧凑 JSON 数组字符串，例如 `["ticket","program","show"]`；普通记录可自动由主键计算。fact_evidence 的 object_id 是 evidence_id 的十进制字符串。
 

@@ -6,6 +6,7 @@ from sqlalchemy import select
 from bianliang.content.maintenance.records import canonical
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planning.availability import available_prices
+from bianliang.content.opening import REGULAR_KIND, regular_matches
 from bianliang.planning.facts import Facts, load_facts
 from bianliang.planning.prepare import prepare, value
 from bianliang.planning.transfers import Estimate, Gap
@@ -68,7 +69,7 @@ def linked_targets(kind, object_id, row, rows):
         targets.add((target, row.get(str(target) + "_id")))
     if kind == "show_session":
         targets.add(("program", row.get("program_id")))
-    elif kind in ("opening_rule", "place_entrance", "vendor"):
+    elif kind in ("opening_rule", REGULAR_KIND, "place_entrance", "vendor"):
         targets.add(("place", row.get("place_id")))
     elif kind == "food_supply":
         targets.update({("food", row.get("food_id")), ("vendor", row.get("vendor_id"))})
@@ -116,21 +117,24 @@ def relevant(gap, published_objects, rows):
         for row in (event.get("before"), event.get("after")):
             if not row:
                 continue
-            dated_row = row
+            schedule_row, schedule_kind = row, kind
             if kind == "fact_evidence":
                 target = canonical(row["object_type"])
-                key = {"show_session": "session", "food_supply": "supply", "catalog_item": "catalog"}.get(target, target)
-                dated_row = rows.get(key, {}).get(row["object_id"], row)
-                if target == "show_session" and family(gap.field) != "sessions":
+                lookup = {"show_session": "session", "food_supply": "supply", "catalog_item": "catalog"}.get(target, target)
+                schedule_row = rows.get(lookup, {}).get(row["object_id"], row)
+                schedule_kind = target
+            if schedule_row.get("business_date") and gap.target_date and schedule_row["business_date"] != gap.target_date.isoformat():
+                continue
+            if schedule_kind == REGULAR_KIND and gap.target_date and "valid_from" in schedule_row and not regular_matches(schedule_row, gap.target_date):
+                continue
+            if schedule_kind == "show_session" and family(gap.field) != "sessions":
+                continue
+            if schedule_kind in ("opening_rule", REGULAR_KIND):
+                if gap.field == "meal_vendor":
+                    if any(vendor["place_id"] == schedule_row.get("place_id") for vendor in rows["vendor"].values()):
+                        return True
+                elif gap.field != "opening_rules":
                     continue
-                if target == "opening_rule" and gap.field != "opening_rules":
-                    continue
-            if dated_row.get("business_date") and gap.target_date and dated_row["business_date"] != gap.target_date.isoformat():
-                continue
-            if kind == "show_session" and family(gap.field) != "sessions":
-                continue
-            if kind == "opening_rule" and gap.field != "opening_rules":
-                continue
             if kind == "food_supply" and gap.field not in ("supply", "opening_rules", "diet_unverified"):
                 continue
             if kind == "price_rule" and family(gap.field) != "price":
@@ -167,17 +171,18 @@ def check_gap(session, gap, rows, prepared_cache):
     if job is None or job.trip_id != gap.trip_id:
         return False, ["planning_input_required"]
     snapshot = session.get(PlanningInputSnapshot, job.input_snapshot_id)
-    if job_id not in prepared_cache:
+    cache_key = (job_id, gap.target_date)
+    if cache_key not in prepared_cache:
         frozen = snapshot.fact_snapshot
         if not frozen:
             return False, ["fact_snapshot_required"]
-        prepared_cache[job_id] = prepare(str(snapshot.input_snapshot_id), frozen["entries"], snapshot.requirement_document,
-                                       frozen["participating_groups"], date.fromisoformat(frozen["date"]), rows, FrozenTransfers(frozen),
+        prepared_cache[cache_key] = prepare(str(snapshot.input_snapshot_id), frozen["entries"], snapshot.requirement_document,
+                                       frozen["participating_groups"], gap.target_date or date.fromisoformat(frozen["date"]), rows, FrozenTransfers(frozen),
                                        lodging=snapshot.lodging_snapshot, expense_context=frozen.get("expense_context"),
                                        coverage_exceptions=snapshot.context.get("coverage_exceptions", []),
                                        interest_snapshot_id=str(snapshot.interest_snapshot_id),
                                        replan=snapshot.context.get("replan"))
-    prepared = prepared_cache[job_id]
+    prepared = prepared_cache[cache_key]
     old = original_gap(snapshot, gap)
     pending = matching_gaps(prepared, old)
     if old.get("item_id"):
