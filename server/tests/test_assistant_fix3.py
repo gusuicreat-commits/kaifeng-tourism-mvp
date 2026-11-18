@@ -203,7 +203,8 @@ def test_budget_scope_needs_current_message_evidence(client, db_session, missing
     trip = db_session.get(Trip, UUID(response["trip_id"]))
     field = requirements.current_document(db_session, trip)["budget"]
     if missing is None:
-        assert field["value"]["amount_minor"] == 40000 and not response["questions"]
+        assert field["value"]["amount_minor"] == 40000
+        assert [row["fields"] for row in response["questions"]] == [["dates", "day_windows", "party"]]
         assert field["value"]["per"] == "person" and not response["rejected"]
     else:
         assert field["state"] == "unset" and trip.requirement_revision == 0
@@ -327,10 +328,11 @@ def test_stopped_query_names_objects_and_omits_pending_generic_question(client, 
     assert "请补充" not in response["display_text"] and len(response["questions"]) == 1
 
 
-def test_question_outcome_uses_fields_instead_of_model_title(client):
+def test_question_outcome_uses_workflow_group_fields_instead_of_model_title(client):
     response, _ = send(client, {"questions": [{"fields": ["dates", "start_point", "end_point"],
         "card": {"title": "请补充条件"}, "reason": "missing"}]})
-    assert response["display_text"] == "请补充：出发日期、起点、终点"
+    assert response["display_text"] == "请补充：出发日期、每日时间、人数"
+    assert [row["card"]["title"] for row in response["questions"]] == ["先定时间和人数"]
 
 
 def test_unknown_query_at_nonfinal_stop_still_returns_chinese_explanation(client):

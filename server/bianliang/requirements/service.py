@@ -21,8 +21,12 @@ VALUE_REASONS = {
 }
 
 
+def empty_document() -> dict[str, Any]:
+    return {field: schemas.FieldValue().model_dump() for field in FIELD_REGISTRY}
+
+
 def current_document(session: Session, trip: Trip) -> dict[str, Any]:
-    document = {field: schemas.FieldValue().model_dump() for field in FIELD_REGISTRY}
+    document = empty_document()
     if trip.requirement_revision:
         revision = session.scalar(select(RequirementRevision).where(
             RequirementRevision.trip_id == trip.trip_id, RequirementRevision.revision_no == trip.requirement_revision,
@@ -203,10 +207,16 @@ def preview_change(session: Session, trip: Trip, raw: Any, document: dict[str, A
 
 
 def _supersede_questions(session: Session, trip: Trip, document: dict[str, Any], answering: Question | None) -> None:
+    missing = set(missing_fields(document))
     for question in list_questions(session, trip.trip_id):
         if answering is not None and question.question_id == answering.question_id:
             continue
-        if all(document[name]["state"] != "unset" and document[name]["updated_revision"] > question.asked_at_revision for name in question.fields):
+        if question.card.get("purpose") == "requirement_gap":
+            resolved = missing.isdisjoint(question.fields)
+        else:
+            resolved = all(document[name]["state"] != "unset" and document[name]["updated_revision"] > question.asked_at_revision
+                           for name in question.fields)
+        if resolved:
             question.status = "superseded"
             question.superseded_by_revision = trip.requirement_revision
 
@@ -250,8 +260,13 @@ def apply_changes(
         ))
         trip.requirement_revision += 1
         _supersede_questions(session, trip, document, question)
-    if question is not None and all(document[name]["state"] != "unset" for name in question.fields):
-        question.status, question.answered_revision = "answered", trip.requirement_revision
+    if question is not None:
+        if question.card.get("purpose") == "requirement_gap":
+            resolved = set(missing_fields(document)).isdisjoint(question.fields)
+        else:
+            resolved = all(document[name]["state"] != "unset" for name in question.fields)
+        if resolved:
+            question.status, question.answered_revision = "answered", trip.requirement_revision
     session.flush()
     if changed:
         from bianliang.jobs.service import invalidate_stale_jobs
@@ -279,6 +294,8 @@ def ask_question(session: Session, trip_id: UUID, fields: list[str], card: dict[
     if not unanswered:
         return schemas.AlreadyAnswered(fields=list(dict.fromkeys(fields)))
     for question in list_questions(session, trip_id):
+        if card.get("purpose") == "requirement_gap" and question.card.get("purpose") in ("replan_location", "replan_dates"):
+            continue
         if set(question.fields) == set(unanswered):
             return question
     question = Question(trip_id=trip_id, fields=unanswered, card=deepcopy(card), asked_at_revision=trip.requirement_revision)
@@ -287,16 +304,30 @@ def ask_question(session: Session, trip_id: UUID, fields: list[str], card: dict[
     return question
 
 
-def answer_question(session: Session, question_id: UUID, owner_ref: str, body: schemas.AnswerQuestion) -> schemas.PatchResult:
+def answer_question(session: Session, question_id: UUID, owner_ref: str, body: schemas.AnswerQuestion) -> schemas.AnswerResult:
+    from bianliang.workflow.gaps import BEFORE_DEPARTURE, REPLAN_QUESTION_PURPOSES, continue_after_answer
+    from bianliang.workflow.models import Conversation
+
     question = session.scalar(select(Question).join(Trip).where(Question.question_id == question_id, Trip.owner_ref == owner_ref))
     if question is None:
         raise RequirementError(404, "question_not_found")
+    conversation = None
+    if question.conversation_ref is not None:
+        conversation = session.scalar(select(Conversation).where(
+            Conversation.conversation_id == question.conversation_ref,
+            Conversation.trip_id == question.trip_id, Conversation.owner_ref == owner_ref,
+        ).with_for_update())
     trip = get_trip(session, question.trip_id, owner_ref, lock=True)
     session.refresh(question)
     if question.status != "open":
         raise RequirementError(409, "question_not_open", status=question.status)
-    if question.card.get("purpose") in ("replan_location", "replan_dates"):
+    if question.card.get("purpose") in REPLAN_QUESTION_PURPOSES:
         from bianliang.workflow.replan_questions import answer_replan_question
 
-        return answer_replan_question(session, trip, question, owner_ref, body)
-    return apply_changes(session, trip, body.expected_revision, body.answers, question=question)
+        patch = answer_replan_question(session, trip, question, owner_ref, body)
+        return schemas.AnswerResult(**patch.model_dump())
+    patch = apply_changes(session, trip, body.expected_revision, body.answers, question=question)
+    result = schemas.AnswerResult(**patch.model_dump())
+    if conversation and question.status == "answered" and trip.lifecycle in BEFORE_DEPARTURE:
+        return continue_after_answer(session, trip, conversation, result)
+    return result

@@ -8,11 +8,13 @@ from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.requirements import service as requirements
 from bianliang.requirements.errors import InvalidChange, RequirementError
+from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.requirements.models import Question
 from bianliang.workspace.models import BasketItem, InterestSnapshot
 from bianliang.workspace.service import get_trip
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workflow.budget import resolve_budget, quoted
+from bianliang.workflow.gaps import BEFORE_DEPARTURE, ensure_gap_question, requests_planning
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
 
@@ -222,7 +224,14 @@ def save_proposals(session, trip, turn_id, candidates, grouped, groups, original
 
 
 def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected):
+    planning_requested = requests_planning(result)
+    key_fields = {field for field, spec in FIELD_REGISTRY.items() if spec.key}
+    collect_gaps = trip.lifecycle in BEFORE_DEPARTURE
+    ask_for_gaps = planning_requested or any(row["kind"] == "requirement" and row["field"] in key_fields for row in applied)
     for request in result.questions:
+        if collect_gaps and not key_fields.isdisjoint(request.fields):
+            ask_for_gaps = True
+            continue
         try:
             question = requirements.ask_question(session, trip.trip_id, request.fields, request.card.model_dump(exclude_none=True))
             if isinstance(question, Question):
@@ -230,7 +239,12 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
                 applied.append({"kind": "question", "question_id": str(question.question_id)})
         except RequirementError as error:
             rejected.append({"kind": "question", "reason": error.body["detail"], "s3_reason": error.body["detail"]})
-    if result.planning_request:
+    if collect_gaps and ask_for_gaps:
+        missing = requirements.missing_fields(requirements.current_document(session, trip))
+        question, created = ensure_gap_question(session, trip, conversation_id, missing)
+        if created:
+            applied.append({"kind": "question", "question_id": str(question.question_id)})
+    if result.planning_request or (collect_gaps and planning_requested):
         try:
             job, created = jobs.create_job(session, trip.trip_id, owner, job_schemas.CreateJob(kind="initial", idempotency_key=str(turn_id)))
             applied.append({"kind": "job", "job_id": str(job.job_id), "created": created})

@@ -10,8 +10,10 @@ from sqlalchemy import select, text
 
 from bianliang.assistant.agent import run_agent
 from bianliang.assistant.tools import ReadTools, tool_schemas
+from bianliang.requirements.service import empty_document, missing_fields
 from bianliang.workspace.service import create_trip, get_trip
 from bianliang.workflow.apply import apply_result
+from bianliang.workflow.gaps import next_gap_group, requests_planning
 from bianliang.workflow.grounding import grounded_items
 from bianliang.workflow.models import AgentTurn, Conversation, Message, WorkflowRun
 from bianliang.workflow.outcomes import outcome_lines, stopped_text
@@ -34,6 +36,11 @@ def get_conversation(session, identity, owner, *, lock=False):
 def summarize(state):
     digest = deepcopy(state)
     digest.pop("trip", None)
+    requirements = digest.get("requirements")
+    missing = requirements["missing_key_requirements"] if requirements else missing_fields(empty_document())
+    group = next_gap_group(missing)
+    digest["missing_key_requirements"] = missing
+    digest["next_gap_group"] = group[1] if group else []
     if digest.get("candidate"):
         row = digest["candidate"]
         digest["candidate"] = {key: row[key] for key in ("candidate_id", "status", "confirmable", "is_current_input", "coverage", "costs")}
@@ -185,7 +192,7 @@ def prepare_application(session, owner, conversation, trip, state, outcome):
         if version_refs(trip) != state["versions"]:
             outcome.stop_reason = "version_changed"
     elif (outcome.result.interest_changes or outcome.result.requirement_changes or outcome.result.questions
-          or outcome.result.planning_request or outcome.result.replan_request or outcome.result.coverage_exception):
+          or requests_planning(outcome.result) or outcome.result.replan_request or outcome.result.coverage_exception):
         trip = create_trip(session, owner, "kaifeng")
         conversation.trip_id = trip.trip_id
     return trip
@@ -243,6 +250,8 @@ def visible_answer_text(response):
 def history_message(message, applied):
     result = {key: getattr(message, key) for key in ("message_id", "role", "channel", "content", "turn_id", "created_at")}
     if message.role == "assistant":
+        if message.outcome_lines is not None:
+            return {**result, "visible_answer": None, "outcome_lines": message.outcome_lines}
         response = (applied or {}).get("response", {})
         result["visible_answer"] = visible_answer_text(response)
         if "outcome_lines" in response:

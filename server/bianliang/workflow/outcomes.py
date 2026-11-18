@@ -1,5 +1,6 @@
 from bianliang.content.models import CatalogItem
 from bianliang.workflow.budget import BUDGET_PARTS
+from bianliang.workflow.gaps import BEFORE_DEPARTURE, planning_next_step
 from datetime import date
 
 
@@ -211,6 +212,13 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         lines.append({"kind": "question", "text": prefix + labels + ("（" + " / ".join(options) + "）" if options else "")})
     lines.extend({"kind": "question", "text": "请澄清：" + entry.text} for entry in clarifications if final)
     for row in rejected:
+        if (row.get("kind") == "planning_request" and row.get("detail") == "planning_prerequisites_failed"
+                and (latest.get("trip") or {}).get("lifecycle") in BEFORE_DEPARTURE):
+            codes = {reason["code"] for reason in row.get("reasons", [])}
+            if codes and codes <= {"missing_key_requirements", "interests_not_confirmed"}:
+                missing = latest["requirements"]["missing_key_requirements"]
+                lines.append(planning_next_step(missing=missing).model_dump(exclude_none=True))
+                continue
         field = row.get("field")
         label = FIELD_TEMPLATES[field][0] if field in FIELD_TEMPLATES else {"answer": "回答", "group": "关联修改", "planning_request": "规划请求"}.get(row.get("kind"), "修改")
         reason = REASONS.get(row.get("reason", row.get("detail")), "未通过业务校验，请核对本次输入")

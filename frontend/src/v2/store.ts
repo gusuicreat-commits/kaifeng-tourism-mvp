@@ -14,6 +14,7 @@ import type {
   OutcomeLine,
   PageContext,
   Question,
+  QuestionAnswer,
   Requirements,
   Snapshot,
   Trip,
@@ -412,7 +413,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function answerQuestion(id: string, answers: Json[]) {
     state.answerRejections = []
-    let result: Requirements & { applied: Json[]; rejected: Json[] }
+    let result: QuestionAnswer
     try {
       result = await request<typeof result>(`/questions/${id}/answers`, 'POST', {
         expected_revision: state.requirements!.revision,
@@ -423,6 +424,16 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       throw error
     }
     state.answerRejections = result.rejected
+    const { next_question, next_step, follow_up_message_id } = result
+    if (next_question || next_step) {
+      state.requirements = result
+      state.questions = state.questions.filter((question) => question.question_id !== id)
+      if (next_question && !state.questions.some((question) => question.question_id === next_question.question_id))
+        state.questions.push(next_question)
+      if (next_step && follow_up_message_id)
+        state.messages.push({ id: follow_up_message_id, role: 'assistant', text: next_step.text,
+          visible_answer: null, outcome_lines: [next_step] })
+    }
     await refresh()
     state.notice = result.rejected.length ? '部分条件已保存，请检查未采用原因' : '出行条件已保存'
     return result

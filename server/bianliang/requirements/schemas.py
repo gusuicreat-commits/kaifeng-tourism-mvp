@@ -85,6 +85,18 @@ class PatchResult(BaseModel):
     missing_key_requirements: list[str]
 
 
+class NextStep(BaseModel):
+    kind: Literal["next_step"] = "next_step"
+    text: str
+    action: Literal["confirm_interests", "generate_plan"] | None = None
+
+
+class AnswerResult(PatchResult):
+    next_question: QuestionView | None = None
+    next_step: NextStep | None = None
+    follow_up_message_id: UUID | None = None
+
+
 class RevisionView(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

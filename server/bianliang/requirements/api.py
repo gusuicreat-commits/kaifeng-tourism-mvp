@@ -41,7 +41,7 @@ def get_questions(
     return {"questions": [schemas.QuestionView.model_validate(question) for question in service.list_questions(session, trip_id, status)]}
 
 
-@router.post("/questions/{question_id}/answers", response_model=schemas.PatchResult)
+@router.post("/questions/{question_id}/answers", response_model=schemas.AnswerResult)
 def answer_question(question_id: UUID, body: schemas.AnswerQuestion, owner_ref: OwnerRef, session: DatabaseSession):
     with transaction(session):
         return service.answer_question(session, question_id, owner_ref, body)

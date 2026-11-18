@@ -68,11 +68,20 @@ export type OutcomeKind =
   | 'replanning'
   | 'proposal'
   | 'question'
+  | 'next_step'
   | 'not_applied'
   | 'confirmation_required'
 export interface OutcomeLine {
   kind: OutcomeKind
   text: string
+  action?: 'confirm_interests' | 'generate_plan' | null
+}
+export interface QuestionAnswer extends Requirements {
+  applied: Json[]
+  rejected: Json[]
+  next_question?: Question | null
+  next_step?: OutcomeLine | null
+  follow_up_message_id?: string | null
 }
 export interface Question {
   question_id: string

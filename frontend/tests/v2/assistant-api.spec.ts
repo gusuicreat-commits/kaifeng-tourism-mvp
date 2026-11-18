@@ -87,7 +87,9 @@ test('ambiguous budget becomes a current question; typed card saves the requeste
     },
   ])
   expect(result.rejected).toEqual([])
-  expect(travel.state.questions).toEqual([])
+  expect(result.next_question).toMatchObject({ fields: ['dates', 'day_windows', 'party'], card: { title: '先定时间和人数' } })
+  expect(travel.state.questions).toEqual([result.next_question])
+  expect(travel.state.questions[0].question_id).not.toBe(question.question_id)
   expect(travel.state.requirements?.fields.budget.value).toMatchObject({
     amount_minor: 30000,
     per: 'group',
