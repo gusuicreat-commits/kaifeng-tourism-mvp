@@ -71,6 +71,7 @@ REASONS = {
     "activity_not_grounded": "本轮没有对应正式活动的依据",
     "invalid_evidence": "查询依据不足，请补充查询对象或日期",
     "quote_not_in_message": "未找到对应的用户原话依据",
+    "time_not_in_quote": "没有找到你说的具体时间",
     "malformed_item": "内容格式不符合要求",
     "unknown_field": "条件字段不受支持",
     "invalid_change": "修改内容格式有误",

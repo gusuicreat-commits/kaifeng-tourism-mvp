@@ -83,6 +83,45 @@ def test_three_clear_conditions_and_date_applied_in_one_revision(client, db_sess
     assert not result["rejected"]
 
 
+@pytest.mark.parametrize(("quote", "start"), [("玩一天", "09:00"), ("十点出发", "10:00")])
+def test_unspoken_endpoint_stays_unset_and_triggers_first_card(client, db_session, quote, start):
+    result, _ = send(client, {"requirement_changes": [
+        req("day_windows", {"default": {"start": start, "end": "18:00"}}, quote),
+    ], "planning_request": True}, text=f"下周六{quote}，帮我排个行程")
+    trip = db_session.get(Trip, UUID(result["trip_id"]))
+    assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
+    assert trip.requirement_revision == 0
+    assert any(row.get("reason") == "time_not_in_quote" for row in result["rejected"])
+    assert "没有找到你说的具体时间" in result["display_text"]
+    assert result["questions"][0]["fields"] == ["dates", "day_windows", "party"]
+    assert result["questions"][0]["card"]["title"] == "先定时间和人数"
+
+
+def test_spoken_window_saves_and_third_day_change_only_moves_departure(client, db_session):
+    default = {"start": "09:00", "end": "20:00"}
+    result, _ = send(client, {"requirement_changes": [
+        req("dates", {"start_date": "2026-11-21", "end_date": "2026-11-23"}, "周六到周一"),
+        req("day_windows", {"default": default}, "早上九点到晚上八点"),
+    ]}, text="周六到周一，早上九点到晚上八点")
+    trip = db_session.get(Trip, UUID(result["trip_id"]))
+    assert not result["rejected"]
+    assert current_document(db_session, trip)["day_windows"]["value"] == {"default": default, "overrides": {}}
+
+    quote = "第三天十点出发"
+    day = "2026-11-23"
+    for override in ({"start": "10:00", "end": "21:00"}, {"start": "09:00", "end": "10:00"}):
+        result, _ = send(client, {"requirement_changes": [req("day_windows", {
+            "default": default, "overrides": {day: override},
+        }, quote)]}, text=quote, trip=trip.trip_id)
+        assert any(row.get("reason") == "time_not_in_quote" for row in result["rejected"])
+        assert trip.requirement_revision == 1
+
+    windows = {"default": default, "overrides": {day: {"start": "10:00", "end": "20:00"}}}
+    result, _ = send(client, {"requirement_changes": [req("day_windows", windows, quote)]}, text=quote, trip=trip.trip_id)
+    assert not result["rejected"]
+    assert current_document(db_session, trip)["day_windows"]["value"] == windows
+
+
 def test_interruption_keeps_budget_question_and_job_current(client, db_session, planning_catalog):
     job = enqueue(db_session, [("place:park", "want")])
     trip = db_session.get(Trip, job.trip_id)

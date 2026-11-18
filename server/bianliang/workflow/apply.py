@@ -17,6 +17,7 @@ from bianliang.workflow.budget import resolve_budget, quoted
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, ensure_gap_question, requests_planning
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
+from bianliang.workflow.time_quotes import day_windows_match_quote
 
 CHANGE_KINDS = ("requirement_changes", "interest_changes")
 
@@ -108,13 +109,16 @@ def group_layout(outcome, rejected):
     return grouped, groups, originals
 
 
-def checked_requirement(session, trip, change, channel, document):
+def checked_requirement(session, trip, change, channel, document, text):
     previous = document.get(change.field)
     if previous and previous["strength"] == "hard" and change.state == "value" and change.strength is None:
         change = change.model_copy(update={"strength": "hard"})
     raw = raw_requirement(change, channel)
     parsed, adopted = requirements.preview_change(session, trip, raw, document)
     if adopted["state"] == "value":
+        if change.field == "day_windows" and not day_windows_match_quote(
+                previous["value"], adopted["value"], change.quote, text):
+            raise InvalidChange("time_not_in_quote")
         checked_requirement_items(session, change.field, adopted["value"])
     payload = {"change": change.model_dump(), "object": change.field, "from": previous,
                "to": {key: adopted[key] for key in ("state", "value", "strength")}}
@@ -169,7 +173,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                         card["strength"] = "hard"
                     budget_questions.append(card)
                     continue
-                raw, adopted, payload, relaxation = checked_requirement(session, trip, change, channel, draft)
+                raw, adopted, payload, relaxation = checked_requirement(session, trip, change, channel, draft, text)
                 if (change.field == "session_preferences" and adopted["state"] == "value"
                         and not set(adopted["value"]).issubset(identities)):
                     raise InvalidChange("item_not_grounded")
