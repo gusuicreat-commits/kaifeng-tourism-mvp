@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
 from bianliang.content.opening import REGULAR_KIND, opening_for_place
-from bianliang.planning.facts import Facts, load_facts
+from bianliang.content.program_duration_facts import load_show_duration_facts
 from bianliang.planning.show_durations import ShowDurations
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
@@ -260,7 +260,7 @@ def dated_program_sessions(session: Session, program_ids: list[str], business_da
                m.ShowSession.business_status.not_in(("cancelled", "closed", "superseded")))
         .order_by(m.ShowSession.starts_at, m.ShowSession.session_id)
     ).all()
-    durations = ShowDurations(Facts(load_facts(session))) if any(row.ends_at is None for row, _ in rows) else None
+    durations = ShowDurations(load_show_duration_facts(session)) if any(row.ends_at is None for row, _ in rows) else None
     dated = defaultdict(list)
     for row, stage_name in rows:
         estimate = None
@@ -362,11 +362,11 @@ def get_catalog_item(session: Session, item_id: str, business_date: date, *,
     fact = session.get(TARGETS[item.item_type], getattr(item, f"{item.item_type}_id"))
     if fact is None or fact.publish_status != "published":
         return None
-    place = session.get(m.Place, fact.place_id) if getattr(fact, "place_id", None) else None
-    sources = evidence_map(session, [fact, place])
     if item.item_type == "place":
         detail = place_detail(session, fact, business_date, include_program_sessions=include_program_sessions)
     else:
+        place = session.get(m.Place, fact.place_id) if getattr(fact, "place_id", None) else None
+        sources = evidence_map(session, [fact, place])
         detail = fact_view(fact, sources)
         if item.item_type == "program":
             detail.update(place=place_ref(place, sources), sessions=sessions_for_date(session, fact.program_id, business_date))
