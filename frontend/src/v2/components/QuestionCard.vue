@@ -83,7 +83,7 @@ async function submit() {
       <section v-for="name in question.fields" :key="name" class="v2-question-field">
         <label
           >{{ fieldLabel(name) }}设置<select v-model="fields[name].state">
-            <option value="value">明确填写</option>
+            <option value="value">填写要求</option>
             <option v-if="!REQUIRED_FIELDS.has(name)" value="unlimited">不限 / 无偏好</option>
           </select></label
         >

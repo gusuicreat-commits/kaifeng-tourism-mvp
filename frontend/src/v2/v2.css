@@ -827,7 +827,8 @@
 }
 .v2-field-row { padding: 12px 0; min-width: 0; }
 .v2-field-row + .v2-field-row { border-top: 1px solid var(--line-soft); }
-.v2-field-inputs { margin-top: 12px; }
+.v2-field-inputs { min-width: 0; border: 0; padding: 0; margin: 12px 0 0; }
+.v2-field-inputs:disabled { opacity: 0.55; }
 .v2-field-inputs label,
 .v2-field-inputs .v2-form-grid > * { min-width: 0; }
 .v2-form-group #overnights { padding: 15px; margin: 0 0 10px; }
@@ -847,11 +848,20 @@
   font-size: 17px;
   margin: 0;
 }
-.v2-field-heading > select {
-  max-width: 150px;
+.v2-field-status {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border: 1px solid #ded8cc;
+  border-radius: 999px;
+  background: #f1eee8;
+  color: #655f53;
   font-size: 12px;
-  margin: 0;
 }
+.v2-field-status.is-pending { border-color: #b18536; background: #fff9ec; color: #785819; }
+.v2-field-status.is-complete { border-color: #345a42; background: #345a42; color: #fff; }
+.v2-field-options { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
+.v2-field-options button { border: 0; padding: 4px 0; background: transparent; cursor: pointer; }
+.v2-field-unlimited { margin-top: 8px; }
 .v2-check {
   display: flex !important;
   align-items: center;
@@ -1078,9 +1088,6 @@
   }
   .v2-shell .header-inner {
     padding: 0 18px;
-  }
-  .v2-field-heading > select {
-    max-width: 135px;
   }
   .v2-field-heading h2 {
     font-size: 16px;

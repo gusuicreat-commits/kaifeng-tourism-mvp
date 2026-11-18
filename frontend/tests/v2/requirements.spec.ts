@@ -1,0 +1,190 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mockEndpoints, selectEndpoint, station, home } from './endpoint-helpers'
+
+const day = '2026-10-27'
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => route.abort())
+  await mockEndpoints(page, [station, home])
+})
+
+async function openRequirements(page: Page) {
+  await page.goto('/trip/requirements')
+  await expect(page.getByRole('link', { name: '填写日期 →', exact: true })).toBeVisible()
+}
+
+async function saveRequirements(page: Page) {
+  const receipt = page.waitForResponse((response) =>
+    response.url().endsWith('/requirements') && response.request().method() === 'PATCH',
+  )
+  await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
+  const response = await receipt
+  expect(response.ok(), await response.text()).toBe(true)
+  const result = await response.json()
+  expect(result.rejected).toEqual([])
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toBeEnabled()
+  return result.fields
+}
+
+async function fill(page: Page, label: string, value: string) {
+  const input = page.getByLabel(label, { exact: true })
+  await input.fill(value)
+  await expect(input).toHaveValue(value)
+}
+
+async function expand(page: Page, field: string) {
+  const card = page.locator(`#${field}`)
+  await card.getByRole('button', { name: '添加要求', exact: true }).click()
+  return card
+}
+
+test('transport and budget categories keep first choices, clear to unset and can be selected again', async ({ page }) => {
+  await openRequirements(page)
+  const walk = page.getByLabel('步行', { exact: true })
+  const transit = page.getByLabel('公交', { exact: true })
+  await expect(walk).not.toBeChecked()
+  await walk.check()
+  await transit.check()
+  await expect(walk).toBeChecked()
+  await expect(transit).toBeChecked()
+
+  const budget = page.locator('#budget')
+  const shopping = budget.getByLabel('购物', { exact: true })
+  await expect(budget.getByLabel('预算状态：待填写')).toBeVisible()
+  await shopping.check()
+  await fill(page, '预算金额', '120.5')
+  await expect(shopping).toBeChecked()
+  for (const label of ['门票', '餐饮', '市内交通', '住宿']) {
+    const category = budget.getByLabel(label, { exact: true })
+    await expect(category).toBeChecked()
+    await category.uncheck()
+  }
+  const filled = await saveRequirements(page)
+  expect(filled.transport_modes).toMatchObject({ state: 'value', value: ['walk', 'transit'] })
+  expect(filled.budget).toMatchObject({ state: 'value', value: { amount_minor: 12050, categories: ['shopping'] } })
+
+  await walk.uncheck()
+  await transit.uncheck()
+  await shopping.uncheck()
+  const cleared = await saveRequirements(page)
+  expect(cleared.transport_modes).toMatchObject({ state: 'unset', value: null })
+  expect(cleared.budget).toMatchObject({ state: 'unset', value: null })
+  await expect(page.getByLabel('预算金额', { exact: true })).toHaveValue('120.5')
+
+  await transit.check()
+  await shopping.check()
+  const reselected = await saveRequirements(page)
+  expect(reselected.transport_modes).toMatchObject({ state: 'value', value: ['transit'] })
+  expect(reselected.budget).toMatchObject({ state: 'value', value: { amount_minor: 12050, categories: ['shopping'] } })
+})
+
+test('first dates, times, party, endpoints and meal edits stay visible and submit their values', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await expect(page.getByLabel('日期状态：待填写')).toBeVisible()
+  await fill(page, '结束日期', day)
+  await fill(page, '每日开始', '09:00')
+  await expect(page.getByLabel('每日时间窗状态：待填写')).toBeVisible()
+  await fill(page, '每日结束', '21:00')
+  await page.getByText('逐日调整时间窗', { exact: true }).click()
+  await page.getByLabel(day, { exact: true }).check()
+  await fill(page, `${day}结束`, '20:00')
+  const breakdown = page.getByLabel('填写人群构成（可不填）', { exact: true })
+  await breakdown.check()
+  await fill(page, '人数', '2')
+  await fill(page, '成人人数', '2')
+  await expect(breakdown).toBeChecked()
+  await selectEndpoint(page.locator('#start_point'), '起点', station.name, '高德地点')
+  await selectEndpoint(page.locator('#end_point'), '终点', home.name, '高德地点')
+  await expect(page.locator('#start_point')).toContainText(station.name)
+  await expect(page.locator('#end_point')).toContainText(home.name)
+
+  const lunch = page.getByLabel('午餐', { exact: true })
+  await lunch.check()
+  await fill(page, `${day}午餐开始`, '12:00')
+  await fill(page, `${day}午餐结束`, '13:00')
+  await fill(page, `${day}午餐停留分钟`, '30')
+  await expect(lunch).toBeChecked()
+  await page.getByRole('button', { name: '确认此餐时间与时长', exact: true }).click()
+
+  const fields = await saveRequirements(page)
+  expect(fields).toMatchObject({
+    dates: { state: 'value', value: { start_date: day, end_date: day } },
+    day_windows: { state: 'value', value: {
+      default: { start: '09:00', end: '21:00' }, overrides: { [day]: { start: '09:00', end: '20:00' } },
+    } },
+    party: { state: 'value', value: { size: 2, breakdown: { adult: 2 } } },
+    start_point: { state: 'value', value: { poi_id: station.poi_id } },
+    end_point: { state: 'value', value: { poi_id: home.poi_id } },
+    meal_authorizations: { state: 'value', value: {
+      meals: [{ date: day, meal: 'lunch', window: { start: '12:00', end: '13:00' }, stay_min: 30 }],
+    } },
+  })
+})
+
+test('expanded optional controls submit the first edit from an unset field', async ({ page }) => {
+  const target = { item_id: 'place:f6-regression', item_type: 'place', title: '测试景区' }
+  const entry = { place_id: 'f6-regression', date: day, for_item_id: 'program:f6-regression' }
+  await page.route(/\/api\/v2\/trips\/[^/]+$/, async (route) => {
+    const response = await route.fetch()
+    const trip = await response.json()
+    await route.fulfill({ response, json: {
+      ...trip,
+      current_interest_snapshot: { snapshot_id: 'f6-regression' },
+      latest_job: { job_id: 'f6-regression' },
+    } })
+  })
+  await page.route('**/interests/snapshots/f6-regression', (route) => route.fulfill({ json: { entries: [target] } }))
+  await page.route('**/planning-jobs/f6-regression', (route) => route.fulfill({ json: {
+    is_current_input: true,
+    result_ref: { needs: [{ field: 'entry_authorizations', object_id: 'entry-test', ...entry }] },
+  } }))
+  await openRequirements(page)
+
+  for (const [name, label, value] of [
+    ['pace', '节奏', 'relaxed'], ['play_eat_focus', '游玩美食侧重', 'eat'], ['spiciness', '辣度', 'none'],
+  ]) {
+    const select = (await expand(page, name)).getByLabel(label, { exact: true })
+    await expect(select).toHaveValue('')
+    await select.selectOption(value)
+    await expect(select).toHaveValue(value)
+  }
+  for (const [name, label, value] of [
+    ['walking_limit', '最多步行公里', '3.5'], ['taste_preferences', '口味', '咸鲜、清淡'],
+    ['dietary_exclusions', '忌口', '花生'], ['visit_durations', '测试景区停留分钟', '45'],
+  ]) {
+    await expand(page, name)
+    await fill(page, label, value)
+  }
+  const rest = await expand(page, 'rest')
+  const restNeeded = rest.getByLabel('需要固定休息', { exact: true })
+  await restNeeded.check()
+  await expect(restNeeded).toBeChecked()
+  await rest.getByRole('button', { name: '添加休息时段', exact: true }).click()
+  await fill(page, '分钟', '25')
+  const crowd = (await expand(page, 'crowd_preferences')).getByLabel('尽量少排队', { exact: true })
+  const authorize = (await expand(page, 'entry_authorizations')).getByLabel('允许必要进入（不增加完整游览目标）', { exact: true })
+  await crowd.check()
+  await authorize.check()
+  await expect(crowd).toBeChecked()
+  await expect(authorize).toBeChecked()
+
+  const fields = await saveRequirements(page)
+  expect(fields).toMatchObject({
+    pace: { state: 'value', value: 'relaxed' },
+    play_eat_focus: { state: 'value', value: 'eat' },
+    spiciness: { state: 'value', value: { max: 'none' } },
+    walking_limit: { state: 'value', value: { max_km: 3.5 } },
+    taste_preferences: { state: 'value', value: ['咸鲜', '清淡'] },
+    dietary_exclusions: { state: 'value', value: [{ text: '花生' }] },
+    visit_durations: { state: 'value', value: { [target.item_id]: { minutes: 45 } } },
+    rest: { state: 'value', value: { needed: true, windows: [{ start: '14:00', end: '16:00', duration_min: 25 }] } },
+    crowd_preferences: { state: 'value', value: { avoid_crowds: false, avoid_queues: true } },
+    entry_authorizations: { state: 'value', value: [entry] },
+  })
+  await crowd.uncheck()
+  await authorize.uncheck()
+  const cleared = await saveRequirements(page)
+  expect(cleared.crowd_preferences).toMatchObject({ state: 'unset', value: null })
+  expect(cleared.entry_authorizations).toMatchObject({ state: 'unset', value: null })
+})

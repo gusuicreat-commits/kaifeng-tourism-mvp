@@ -14,7 +14,7 @@ from bianliang.requirements import service as requirements
 from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.workflow import service as workflow
 from bianliang.workflow.models import ChangeProposal, Message
-from bianliang.workflow.outcomes import FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, proposal_text
+from bianliang.workflow.outcomes import FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, outcome_lines, proposal_text
 from bianliang.workspace.models import Trip
 from tests.assistant_helpers import interest, req, send
 from tests.itinerary_helpers import confirm, s6_candidate
@@ -32,8 +32,15 @@ def test_templates_cover_every_registered_field_and_persisted_proposal_kind():
         value = spec.value_model.model_validate(VALUES[field]).model_dump(mode="json")
         text = field_text(field, {"state": "value", "value": value, "strength": "hard"}, lambda _: "目标")
         assert text.startswith(FIELD_TEMPLATES[field][0] + "：") and len(text) > len(FIELD_TEMPLATES[field][0]) + 1
-        assert "未设置" in field_text(field, {"state": "unset"})
+        assert "未填写" in field_text(field, {"state": "unset"})
         assert ("不安排系统用餐" if field == "meal_authorizations" else "不限") in field_text(field, {"state": "unlimited"})
+
+
+def test_non_value_condition_with_content_explains_rejection():
+    lines = outcome_lines(None, {"questions": []}, [], [],
+                          [{"field": "budget", "reason": "value_must_be_null"}], [])
+    assert len(lines) == 1 and lines[0]["kind"] == "not_applied"
+    assert "清空或选了不限的条件，不能同时带具体内容" in lines[0]["text"]
 
 
 def test_saved_lines_cover_all_fields_using_actual_saved_values(client, db_session, imported_data):

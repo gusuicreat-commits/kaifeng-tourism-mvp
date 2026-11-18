@@ -1,4 +1,4 @@
-import type { FieldValue, Json } from './types'
+import type { FieldState, FieldValue, Json } from './types'
 import { localDate } from './utils'
 
 export const REQUIRED_FIELDS = new Set([
@@ -9,6 +9,13 @@ export const REQUIRED_FIELDS = new Set([
   'party',
   'transport_modes',
 ])
+export const UNLIMITED_LABELS: Record<string, string> = {
+  meal_authorizations: '不用帮我安排吃饭',
+  budget: '预算不限',
+}
+export function isRequiredField(name: string) {
+  return REQUIRED_FIELDS.has(name) || Object.hasOwn(UNLIMITED_LABELS, name)
+}
 export const VARIABLE_STRENGTH = new Set([
   'walking_limit',
   'spiciness',
@@ -62,6 +69,49 @@ export function defaultFields(): Record<string, FieldValue> {
     ]),
   )
 }
+
+export function emptyFormFields(): Record<string, FieldValue> {
+  const fields = defaultFields()
+  fields.dates.value = { start_date: '', end_date: '' }
+  fields.day_windows.value.default = { start: '', end: '' }
+  fields.party.value.size = ''
+  fields.transport_modes.value = []
+  fields.budget.value.amount_minor = ''
+  fields.walking_limit.value.max_km = ''
+  fields.pace.value = ''
+  fields.play_eat_focus.value = ''
+  fields.spiciness.value.max = ''
+  return fields
+}
+
+export function draftState(name: string, value: Json, unlimited = false): FieldState {
+  if (unlimited && Object.hasOwn(UNLIMITED_LABELS, name)) return 'unlimited'
+  switch (name) {
+    case 'dates': return value.start_date && value.end_date ? 'value' : 'unset'
+    case 'day_windows': return value.default.start && value.default.end ? 'value' : 'unset'
+    case 'start_point':
+    case 'end_point': return value.label?.trim() ? 'value' : 'unset'
+    case 'party': return value.size === '' ? 'unset' : 'value'
+    case 'budget': return value.amount_minor !== '' && value.categories.length ? 'value' : 'unset'
+    case 'meal_authorizations': return value.meals.length ? 'value' : 'unset'
+    case 'walking_limit': return value.max_km === '' ? 'unset' : 'value'
+    case 'spiciness': return value.max ? 'value' : 'unset'
+    case 'pace':
+    case 'play_eat_focus': return value ? 'value' : 'unset'
+    case 'visit_durations': return Object.keys(value).length ? 'value' : 'unset'
+    case 'crowd_preferences': return value.avoid_crowds || value.avoid_queues ? 'value' : 'unset'
+    default: return Array.isArray(value) && !value.length ? 'unset' : 'value'
+  }
+}
+
+export function formFieldStatus(
+  state: FieldState, required: boolean, expanded: boolean, valid: boolean,
+) {
+  if (state === 'unlimited') return required ? '不限' : '无偏好'
+  if (state === 'value' && valid) return '已填写'
+  return required || expanded ? '待填写' : '可不填'
+}
+
 export function fieldChange(name: string, field: FieldValue): Json {
   return {
     field: name,

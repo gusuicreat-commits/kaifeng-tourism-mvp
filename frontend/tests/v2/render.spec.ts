@@ -201,9 +201,34 @@ test('requirements render all registered cards without silently adopting suggest
     '忌口',
   ])
     expect(html).toContain(name)
-  expect(html).toContain('<select value="unset"')
-  expect(html).toContain('不用安排 / 不限')
-  expect(html).toContain('请先确认素材篮中的景区或美食目标')
+  expect(html).toContain('日期状态：待填写')
+  expect(html).toContain('开始日期')
+  expect(html).toContain('不用帮我安排吃饭')
+  expect(html).toContain('停留时长状态：可不填')
+  expect(html).not.toContain('日期设置')
+  expect(html).not.toMatch(/未设置|明确填写/)
+})
+
+test('saved optional unlimited stays collapsed and saved values open their controls', async () => {
+  const saved = travel.state.requirements
+  travel.state.requirements = {
+    ...saved,
+    fields: {
+      ...saved.fields,
+      walking_limit: { state: 'unlimited', value: null, strength: null },
+      visit_durations: { state: 'value', value: {}, strength: null },
+    },
+  }
+  try {
+    const html = await render('Requirements', '/trip/requirements')
+    expect(html).toContain('步行上限状态：无偏好')
+    expect(html).toContain('改为填写')
+    expect(html).not.toContain('最多步行公里')
+    expect(html).toContain('停留时长状态：已填写')
+    expect(html).toContain('请先确认素材篮中的景区或美食目标')
+  } finally {
+    travel.state.requirements = saved
+  }
 })
 
 test('job rendering keeps all five business results distinct', async () => {

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { ApiError, createClient, errorMessage } from '../../src/v2/client'
 import { clockToMinute, minuteToClock, OUTCOME_LABELS } from '../../src/v2/utils'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
-import { dateRange, fieldChange } from '../../src/v2/requirements'
+import { dateRange, draftState, emptyFormFields, fieldChange, formFieldStatus } from '../../src/v2/requirements'
 import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
 import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults } from '../../src/v2/endpoint'
@@ -205,6 +205,53 @@ test('requirements preserve unset/unlimited/value and keep dates within three da
     strength: 'hard',
     provenance: { channel: 'text' },
   })
+})
+
+test('direct edits map filled and cleared controls to value and unset', () => {
+  const blanks = emptyFormFields()
+  const filled = {
+    dates: { start_date: '2026-11-17', end_date: '2026-11-18' },
+    day_windows: { default: { start: '09:00', end: '21:00' }, overrides: {} },
+    start_point: { label: '开封北站' },
+    end_point: { label: '开封府' },
+    party: { size: 2, breakdown: null },
+    transport_modes: ['walk'],
+    budget: { ...blanks.budget.value, amount_minor: 12000 },
+    meal_authorizations: { meals: [{ meal: 'lunch' }] },
+    walking_limit: { max_km: 3 },
+    pace: 'relaxed',
+    play_eat_focus: 'eat',
+    spiciness: { max: 'none' },
+    taste_preferences: ['清淡'],
+    dietary_exclusions: [{ text: '花生' }],
+    visit_durations: { 'place:park': { minutes: 45 } },
+    crowd_preferences: { avoid_crowds: false, avoid_queues: true },
+    entry_authorizations: [{ place_id: 'park', date: '2026-11-17', for_item_id: 'program:show' }],
+  }
+  for (const [name, value] of Object.entries(filled)) {
+    const state = draftState(name, value)
+    expect(fieldChange(name, { ...blanks[name], state, value })).toMatchObject({ state: 'value', value })
+    expect(draftState(name, blanks[name].value)).toBe('unset')
+    expect(fieldChange(name, blanks[name])).toMatchObject({ state: 'unset', value: null, strength: null })
+  }
+  expect(draftState('dates', { start_date: '2026-11-17', end_date: '' })).toBe('unset')
+  expect(draftState('day_windows', { default: { start: '', end: '21:00' } })).toBe('unset')
+  expect(draftState('party', { size: 0 })).toBe('value')
+  expect(draftState('budget', { ...filled.budget, categories: [] })).toBe('unset')
+})
+
+test('only budget and meals can opt out, and saved optional unlimited remains visible', () => {
+  const value = { ...emptyFormFields().budget.value, amount_minor: 12000 }
+  const budget = { state: draftState('budget', value, true), value, strength: 'hard' as const }
+  expect(fieldChange('budget', budget)).toMatchObject({ state: 'unlimited', value: null, strength: null })
+  expect(draftState('budget', value, false)).toBe('value')
+  expect(draftState('meal_authorizations', { meals: [] }, true)).toBe('unlimited')
+  expect(draftState('walking_limit', { max_km: 3 }, true)).toBe('value')
+  expect(formFieldStatus('unlimited', false, false, true)).toBe('无偏好')
+  expect(formFieldStatus('unlimited', true, false, true)).toBe('不限')
+  expect(formFieldStatus('unset', false, false, true)).toBe('可不填')
+  expect(formFieldStatus('value', true, false, false)).toBe('待填写')
+  expect(formFieldStatus('value', true, false, true)).toBe('已填写')
 })
 
 test('store restores latest job and conflict refresh adopts latest revision without replay', async () => {
