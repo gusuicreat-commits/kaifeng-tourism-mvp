@@ -686,6 +686,40 @@
 .v2-related-meta { color: var(--ink-soft); font-size: 12px; margin: 3px 0 10px; }
 .v2-related-card p:last-child { margin-bottom: 0; }
 .v2-food-related-card { overflow-wrap: anywhere; }
+.v2-food-fact { margin: 3px 0; font-size: 14px; }
+.v2-supply-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.v2-supply-tag {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.v2-supply-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  text-decoration: underline;
+}
+.v2-supply-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.v2-supply-notes {
+  margin: 4px 0 8px;
+  padding: 8px 12px;
+  border-inline-start: 2px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.v2-supply-notes p, .v2-supply-notes ul { margin: 4px 0; }
+.v2-supply-notes ul { padding-inline-start: 20px; }
+.v2-supply-notes > div + div { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
 .v2-food-actions { margin-top: 12px; flex-wrap: wrap; }
 .v2-section-toggle { margin-top: 16px; }
 .v2-list-row {
