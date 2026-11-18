@@ -685,6 +685,8 @@
 .v2-related-card h3 { margin: 2px 0; font-size: 21px; font-weight: 500; }
 .v2-related-meta { color: var(--ink-soft); font-size: 12px; margin: 3px 0 10px; }
 .v2-related-card p:last-child { margin-bottom: 0; }
+.v2-food-related-card { overflow-wrap: anywhere; }
+.v2-food-actions { margin-top: 12px; flex-wrap: wrap; }
 .v2-section-toggle { margin-top: 16px; }
 .v2-list-row {
   display: flex;

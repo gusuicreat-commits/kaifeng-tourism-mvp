@@ -53,13 +53,15 @@ test('home rails and detail sections retain directory and dated program navigati
   await page.goto('/')
   const tabs = page.getByLabel('类型筛选')
   await expect(tabs.getByRole('button', { name: '全部', exact: true })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.v2-catalog-groups .v2-rail-heading h2')).toHaveText(['游览景点', '演出节目', '美食', '门店'])
+  await expect(page.locator('.v2-catalog-groups .v2-rail-heading h2')).toHaveText(['游览景点', '演出节目', '美食'])
+  await expect(tabs.getByRole('button', { name: '门店', exact: true })).toHaveCount(0)
   await expect(page.locator('.v2-catalog-groups article').first()).toBeVisible()
-  expect(catalogRequests.map((params) => params.get('type')).sort()).toEqual(['food', 'place', 'program', 'vendor'])
+  expect(catalogRequests.map((params) => params.get('type')).sort()).toEqual(['food', 'place', 'program'])
   for (const params of catalogRequests) {
     expect(params.get('offset')).toBe('0')
     expect(params.get('limit')).toBe('48')
   }
+  expect(catalogRequests.find((params) => params.get('type') === 'food')?.get('has_vendor')).toBe('true')
   const scenicRail = page.getByRole('region', { name: '游览景点' })
   await expect(scenicRail.getByRole('article')).toHaveCount(12)
   for (const [title, file] of [['清明上河园', 'qingming'], ['万岁山武侠城', 'wansui']]) {

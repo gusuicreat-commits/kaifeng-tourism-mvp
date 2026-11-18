@@ -19,8 +19,10 @@ def catalog(
     q: str | None = None,
     limit: Annotated[int, Query(ge=1)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
+    has_vendor: bool | None = None,
+    include_vendors: bool = True,
 ) -> dict:
-    return repo.list_catalog(session, type, q, limit, offset)
+    return repo.list_catalog(session, type, q, limit, offset, has_vendor=has_vendor, include_vendors=include_vendors)
 
 
 @router.get("/{item_id}", response_model=schemas.CatalogDetail)

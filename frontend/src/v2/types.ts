@@ -15,6 +15,7 @@ export interface CatalogItem {
   category: string | null
   summary: string | null
   cover: Media | null
+  vendor_count?: number | null
   status: Json
   place: { place_id: string; name: string } | null
 }

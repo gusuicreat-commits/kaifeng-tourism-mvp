@@ -92,6 +92,8 @@ def child(role):
     if role == "--seed-f3":
         from f3_fixture import seed
         seed()
+        from f8_fixture import seed as seed_f8
+        seed_f8()
         return
     import httpx
 

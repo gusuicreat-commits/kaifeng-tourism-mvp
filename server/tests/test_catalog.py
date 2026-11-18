@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -8,6 +8,7 @@ from sqlalchemy.exc import OperationalError
 from bianliang.content import api, models as m
 from bianliang.db import get_session
 from bianliang.main import app
+from tests.planning_helpers import COMMON
 
 
 def get_json(client, path, **params):
@@ -153,6 +154,53 @@ def test_food_and_vendor_follow_only_supply_relationships(client, imported_data)
     assert vendor["place"]["name"] == "测试店"
     assert [row["food_id"] for row in vendor["foods"]] == ["f1"]
     assert vendor["foods"][0]["supply"]["evidence_note"] == supply["evidence_note"]
+
+
+def test_vendor_count_filters_before_pagination_and_keeps_vendor_search(client, db_session, imported_data):
+    db_session.add_all([
+        m.Food(food_id="lonely", name="无门店", **COMMON),
+        m.FoodSupply(supply_id="second-evidence", food_id="f1", vendor_id="v1", **COMMON),
+        m.Vendor(vendor_id="unpublished", publish_status="withdrawn", **COMMON),
+    ])
+    db_session.flush()
+    db_session.add_all([
+        m.CatalogItem(item_id="food:lonely", item_type="food", title="无门店", food_id="lonely", sort_order=0),
+        m.FoodSupply(supply_id="withdrawn-vendor", food_id="lonely", vendor_id="unpublished", **COMMON),
+        m.FoodSupply(supply_id="withdrawn-supply", food_id="lonely", vendor_id="v1", publish_status="withdrawn", **COMMON),
+    ])
+    db_session.flush()
+    available = get_json(client, "/api/v2/catalog", type="food", has_vendor=True, limit=1)
+    assert available["total"] == 1
+    assert [(item["item_id"], item["vendor_count"]) for item in available["items"]] == [("food:f1", 1)]
+    unavailable = get_json(client, "/api/v2/catalog", type="food", has_vendor=False)
+    assert [(item["item_id"], item["vendor_count"]) for item in unavailable["items"]] == [("food:lonely", 0)]
+    browse = get_json(client, "/api/v2/catalog", include_vendors=False, has_vendor=True)
+    assert browse["total"] == 6 and all(item["item_type"] != "vendor" for item in browse["items"])
+    search = get_json(client, "/api/v2/catalog", q="测试店")
+    assert [(item["item_id"], item["item_type"]) for item in search["items"]] == [("vendor:v1", "vendor")]
+
+
+def test_food_vendor_details_use_s14_rules_and_preserve_evidence(client, db_session, imported_data):
+    db_session.get(m.Place, "restaurant").address = "测试地址"
+    db_session.get(m.Vendor, "v1").price_band_text = "人均 25 元"
+    db_session.get(m.FoodSupply, "supply").planning_note = "依据店名，未见菜单"
+    db_session.add_all([
+        m.RegularOpeningRule(regular_rule_id="vendor-regular", place_id="restaurant", valid_from=date(2026, 11, 17),
+                             opens_time=time(10), closes_time=time(20), **COMMON),
+        m.OpeningRule(rule_id="vendor-closed", place_id="restaurant", business_date=date(2026, 11, 18),
+                      **{**COMMON, "business_status": "closed"}),
+    ])
+    db_session.flush()
+    supply = get_json(client, "/api/v2/catalog/food:f1", date="2026-11-17")["supplies"][0]
+    assert supply["address"] == "测试地址" and supply["price_band_text"] == "人均 25 元"
+    assert supply["planning_note"] == "依据店名，未见菜单"
+    opening = supply["opening"]["items"][0]
+    assert opening["basis"] == "regular" and opening["opens_at"] == "2026-11-17T10:00:00+08:00"
+    assert opening["status"]["validation_status"] == "unverified"
+    dated = get_json(client, "/api/v2/catalog/food:f1", date="2026-11-18")["supplies"][0]["opening"]
+    assert [(row["basis"], row["closed"]) for row in dated["items"]] == [("dated", True)]
+    vendor = get_json(client, "/api/v2/catalog/vendor:v1", date="2026-11-18")
+    assert vendor["opening"] == dated and vendor["foods"][0]["food_id"] == "f1"
 
 
 def test_unpublished_date_and_related_facts_are_hidden(client, db_session, imported_data):

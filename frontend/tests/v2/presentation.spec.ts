@@ -71,7 +71,6 @@ test('covers use HTTPS media, real-data illustrations and type placeholders', as
     await illustration.scrollIntoViewIfNeeded()
     await expect.poll(() => illustration.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0)
   }
-  await expect(page.getByRole('region', { name: '门店', exact: true })).toContainText('暂无资料')
   for (const [title, label] of [
     ['无图美食', '美食'],
     ['失效节目', '节目'],
@@ -81,4 +80,8 @@ test('covers use HTTPS media, real-data illustrations and type placeholders', as
     await expect(card).toContainText(`${label}图片待补`)
     await expect(card.locator('.v2-cover img')).toHaveCount(0)
   }
+  await page.unroute('**/api/v2/catalog?**')
+  await page.route('**/api/v2/catalog?**', (route) => route.fulfill({ json: { items: [], total: 0 } }))
+  await page.reload()
+  await expect(page.getByRole('region', { name: '美食', exact: true })).toContainText('暂无资料')
 })
