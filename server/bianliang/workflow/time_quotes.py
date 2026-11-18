@@ -1,6 +1,11 @@
 import re
 from unicodedata import normalize
 
+from pydantic import Field, ValidationError
+
+from bianliang.requirements.errors import InvalidChange
+from bianliang.requirements.fields import CalendarDate, ClockTime, EndTime, ValueModel
+
 _DIGITS = {digit: number for number, digit in enumerate("零一二三四五六七八九")} | {"〇": 0, "两": 2}
 _NONZERO = "一二两三四五六七八九"
 _NUMBER = rf"(?:[0-9]{{1,2}}|[{_NONZERO}]?十[{_NONZERO}]?|[零〇{_NONZERO}])"
@@ -66,15 +71,42 @@ def clock_times_in_quote(quote: str, message: str | None = None) -> dict[str, se
     return times
 
 
-def day_windows_match_quote(previous: dict | None, proposed: dict, quote: str, message: str | None = None) -> bool:
+class TimedEdges(ValueModel):
+    start: ClockTime | None = None
+    end: EndTime | None = None
+
+
+class ProposedDayWindows(ValueModel):
+    default: TimedEdges = Field(default_factory=TimedEdges)
+    overrides: dict[CalendarDate, TimedEdges] = Field(default_factory=dict)
+
+
+def retain_quoted_day_windows(previous: dict | None, proposed, quote: str, message: str | None = None) -> dict:
+    try:
+        proposed = ProposedDayWindows.model_validate(proposed).model_dump(mode="json", exclude_none=True, exclude_unset=True)
+    except ValidationError as error:
+        raise InvalidChange("invalid_value") from error
     times = clock_times_in_quote(quote, message)
-    old = previous or {}
-    old_default, new_default = old.get("default", {}), proposed["default"]
-    old_overrides, new_overrides = old.get("overrides", {}), proposed["overrides"]
-    if any(clock != old_default.get(edge) and clock not in times[edge] for edge, clock in new_default.items()):
-        return False
-    return all(
-        clock == old_overrides.get(day, old_default).get(edge) or clock in times[edge]
-        for day in old_overrides.keys() | new_overrides.keys()
-        for edge, clock in new_overrides.get(day, new_default).items()
-    )
+    previous = previous or {}
+    old_default, old_overrides = previous.get("default", {}), previous.get("overrides", {})
+    grounded_default = {edge: clock for edge, clock in proposed.get("default", {}).items() if clock in times[edge]}
+    grounded_overrides = {
+        day: {edge: clock for edge, clock in window.items() if clock in times[edge]}
+        for day, window in proposed.get("overrides", {}).items()
+    }
+    if not grounded_default and not any(grounded_overrides.values()):
+        raise InvalidChange("time_not_in_quote")
+    default = {**old_default, **grounded_default}
+    overrides = dict(old_overrides)
+    for day, window in grounded_overrides.items():
+        if window:
+            overrides[day] = {**old_overrides.get(day, old_default), **window}
+    if "overrides" in proposed:
+        for day in old_overrides.keys() - grounded_overrides.keys():
+            if old_overrides[day] != default and {**old_overrides[day], **grounded_default} == default:
+                overrides.pop(day)
+    return {"default": default, "overrides": overrides}
+
+
+def incomplete_day_windows(windows):
+    return [window for window in (windows["default"], *windows["overrides"].values()) if len(window) != 2]

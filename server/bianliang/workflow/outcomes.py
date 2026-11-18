@@ -1,6 +1,7 @@
 from bianliang.content.models import CatalogItem
 from bianliang.workflow.budget import BUDGET_PARTS
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, planning_next_step
+from bianliang.workflow.time_quotes import incomplete_day_windows
 from datetime import date
 
 
@@ -71,7 +72,7 @@ REASONS = {
     "activity_not_grounded": "本轮没有对应正式活动的依据",
     "invalid_evidence": "查询依据不足，请补充查询对象或日期",
     "quote_not_in_message": "未找到对应的用户原话依据",
-    "time_not_in_quote": "没有找到你说的具体时间",
+    "time_not_in_quote": "你没有说具体几点，我先不填每日时间",
     "malformed_item": "内容格式不符合要求",
     "unknown_field": "条件字段不受支持",
     "invalid_change": "修改内容格式有误",
@@ -206,7 +207,20 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             continue
         options = [str(option.get("label", option.get("text", option.get("value", "待选择"))))
                    if isinstance(option, dict) else str(option) for option in card.get("options") or []]
-        labels = "、".join("出发日期" if field == "dates" else FIELD_TEMPLATES[field][0] for field in question["fields"])
+        question_fields = question["fields"]
+        if (prefill := card.get("day_windows_prefill")) and "day_windows" in question_fields and "day_windows" in latest["requirements"]["missing_key_requirements"]:
+            for window in incomplete_day_windows(prefill):
+                if "start" in window:
+                    text = f"已记下 {window['start']} 出发，还差结束时间，请在下面的卡片里补上"
+                elif "end" in window:
+                    text = f"已记下 {window['end']} 结束，还差出发时间，请在下面的卡片里补上"
+                else:
+                    continue
+                lines.append({"kind": "question", "text": text})
+            question_fields = [field for field in question_fields if field != "day_windows"]
+        if not question_fields:
+            continue
+        labels = "、".join("出发日期" if field == "dates" else FIELD_TEMPLATES[field][0] for field in question_fields)
         prefix = "请补充："
         if card.get("missing_parts") and question["fields"] == ["budget"]:
             prefix, labels = "预算口径待确认：", "、".join(BUDGET_PARTS[key] for key in card["missing_parts"])
@@ -223,7 +237,8 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         field = row.get("field")
         label = FIELD_TEMPLATES[field][0] if field in FIELD_TEMPLATES else {"answer": "回答", "group": "关联修改", "planning_request": "规划请求"}.get(row.get("kind"), "修改")
         reason = REASONS.get(row.get("reason", row.get("detail")), "未通过业务校验，请核对本次输入")
-        lines.append({"kind": "not_applied", "text": f"未采用的{label}：{reason}。"})
+        text = reason if row.get("reason") == "time_not_in_quote" else f"未采用的{label}：{reason}"
+        lines.append({"kind": "not_applied", "text": f"{text}。"})
     if ((latest.get("candidate") or {}).get("confirmable") or latest.get("formal")
             or (not applied and any(intent.kind == "feedback" for intent in intents))):
         lines.append({"kind": "confirmation_required", "text":
