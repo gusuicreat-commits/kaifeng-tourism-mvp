@@ -43,7 +43,7 @@ def test_tool_budget_records_completed_queries():
 
 
 def test_model_retries_once_and_records_usage():
-    assert loop([ModelError("unavailable"), {}]).stop_reason == "final"
+    assert loop([ModelError("unavailable", unresponsive=True), {}]).stop_reason == "final"
     assert loop([ModelError("one"), ModelError("two")]).stop_reason == "model_error"
     assert loop([ModelReply(final={}, usage={"total_tokens": 7})]).usage == {"total_tokens": 7}
 
@@ -221,75 +221,79 @@ def test_repair_cannot_execute_tools():
 
 
 def test_model_diagnostics_include_errors_and_timeouts():
-    outcome = loop([ModelError("private error"), {}])
+    outcome = loop([ModelError("private error", unresponsive=True), {}])
     assert [call["status"] for call in outcome.model_calls] == ["model_error", "ok"]
     assert "private error" not in str(outcome.model_calls)
     async def slow(messages, tools):
         await asyncio.sleep(1)
     outcome = loop([slow], max_seconds=0.01)
-    assert outcome.model_calls[0]["status"] == "timeout" and outcome.model_calls[0]["usage"] == {}
+    assert outcome.model_calls[0]["status"] == "budget_cut" and outcome.model_calls[0]["usage"] == {}
     assert outcome.model_calls[0]["latency_ms"] >= 0
 
 
 @pytest.mark.parametrize("seconds,first_elapsed,expected_timeouts,stop", [
-    (40, 20, [20, 20], "final"), (35, 20, [20, 15], "final"),
-    (34, 20, [20], "model_error"), (20, 20, [20], "time_budget"), (8, 8, [8], "time_budget"),
+    (40, 8, [40, 32], "final"), (20, 8, [20, 12], "final"),
+    (19, 8, [19], "model_unresponsive"), (8, 8, [8], "time_budget"),
 ])
-def test_single_call_timeout_and_retry_threshold(monkeypatch, seconds, first_elapsed, expected_timeouts, stop):
-    now, timeouts = [0], []
-
-    async def fake_wait_for(request, *, timeout):
-        timeouts.append(timeout)
-        return await request
+def test_single_call_timeout_and_retry_threshold(seconds, first_elapsed, expected_timeouts, stop):
+    now = [0]
 
     async def timeout_once(messages, tools):
         now[0] += first_elapsed
         raise TimeoutError()
 
-    monkeypatch.setattr("bianliang.assistant.loop.asyncio.wait_for", fake_wait_for)
     client = ScriptedModelClient([timeout_once, {}])
     messages, tools = [{"role": "user", "content": "测试"}], [{"type": "function"}]
     outcome = asyncio.run(query_loop(client, messages, tools, None, lambda: {}, {}, max_seconds=seconds, clock=lambda: now[0]))
-    assert outcome.stop_reason == stop and timeouts == expected_timeouts
-    assert [row["retry"] for row in outcome.model_calls] == ([False, True] if len(timeouts) == 2 else [False])
+    assert outcome.stop_reason == stop
+    assert [row["retry"] for row in outcome.model_calls] == ([False, True] if len(expected_timeouts) == 2 else [False])
     assert [row["timeout_seconds"] for row in outcome.model_calls] == expected_timeouts
-    if len(timeouts) == 2:
+    if len(expected_timeouts) == 2:
         assert client.calls[0] == client.calls[1]
 
 
-def test_second_timeout_stops_even_with_time_remaining(monkeypatch):
+def test_second_timeout_stops_even_with_time_remaining():
     now = [0]
 
-    async def fake_wait_for(request, *, timeout):
-        assert timeout == 20
-        return await request
-
     async def timeout(messages, tools):
-        now[0] += 20
+        now[0] += 8
         raise TimeoutError()
 
-    monkeypatch.setattr("bianliang.assistant.loop.asyncio.wait_for", fake_wait_for)
     client = ScriptedModelClient([timeout, timeout, {}])
     outcome = asyncio.run(query_loop(client, [], [], None, lambda: {}, {}, max_seconds=65, clock=lambda: now[0]))
-    assert outcome.stop_reason == "model_error" and now[0] == 40
+    assert outcome.stop_reason == "model_unresponsive" and now[0] == 16
     assert len(client.calls) == 2 and [row["retry"] for row in outcome.model_calls] == [False, True]
 
 
-def test_retry_marker_resets_after_successful_query(monkeypatch):
+def test_remaining_budget_rechecked_after_retry_version_lookup():
     now = [0]
 
-    async def fake_wait_for(request, *, timeout):
-        return await request
+    async def timeout(messages, tools):
+        now[0] += 8
+        raise TimeoutError()
+
+    client = ScriptedModelClient([timeout, {}])
+
+    def versions():
+        if client.calls:
+            now[0] += 1
+        return {}
+
+    outcome = asyncio.run(query_loop(client, [], [], None, versions, {}, max_seconds=20, clock=lambda: now[0]))
+    assert outcome.stop_reason == "model_unresponsive" and len(client.calls) == 1
+
+
+def test_retry_marker_resets_after_successful_query():
+    now = [0]
 
     async def timeout(messages, tools):
-        now[0] += 20
+        now[0] += 8
         raise TimeoutError()
 
     async def execute(name, args):
         return result(data={"found": True})
 
-    monkeypatch.setattr("bianliang.assistant.loop.asyncio.wait_for", fake_wait_for)
     client = ScriptedModelClient([timeout, call(q="x"), timeout, {}])
     outcome = asyncio.run(query_loop(client, [], [], execute, lambda: {}, {}, max_seconds=80, clock=lambda: now[0]))
-    assert outcome.stop_reason == "final"
-    assert [row["retry"] for row in outcome.model_calls] == [False, True, False, True]
+    assert outcome.stop_reason == "model_unresponsive"
+    assert [row["retry"] for row in outcome.model_calls] == [False, True, False]

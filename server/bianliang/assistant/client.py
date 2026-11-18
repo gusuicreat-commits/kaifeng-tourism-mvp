@@ -1,4 +1,9 @@
+import asyncio
 from collections import deque
+from collections.abc import Callable
+from contextlib import asynccontextmanager, contextmanager
+from contextvars import ContextVar
+from copy import copy
 from dataclasses import dataclass, field
 import json
 import os
@@ -6,11 +11,21 @@ from typing import Any, Protocol
 
 import httpx
 
-from bianliang.providers.security import protect_http_logs
+from bianliang.providers.security import protect_http_logs, redactor
+
+
+# Only visitor-visible content and tool fragments reset the inactivity deadline.
+FIRST_TOKEN_TIMEOUT_SECONDS = 8
+STALL_TIMEOUT_SECONDS = 8
+RETRY_MIN_REMAINING_SECONDS = 12
+TURN_BUDGET_SECONDS = 40
 
 
 class ModelError(Exception):
-    pass
+    def __init__(self, code, *, status="model_error", unresponsive=False):
+        super().__init__(code)
+        self.status = status
+        self.unresponsive = unresponsive
 
 
 @dataclass
@@ -25,6 +40,49 @@ class ModelReply:
     final: Any = None
     tool_calls: list[ToolCall] = field(default_factory=list)
     usage: dict = field(default_factory=dict)
+
+
+@dataclass
+class ModelCallTrace:
+    clock: Callable[[], float]
+    started: float
+    first_token_ms: int | None = None
+    streaming: bool = False
+    http_status: int | None = None
+    request_id: str | None = None
+    usage: dict = field(default_factory=dict)
+    output: list[str] = field(default_factory=list)
+
+    def observe(self, fragments):
+        if self.first_token_ms is None:
+            self.first_token_ms = max(0, int((self.clock() - self.started) * 1000))
+        self.output.extend(fragments)
+
+    def output_text(self, reply):
+        if self.output or reply is None:
+            return "".join(self.output)
+        parts = [reply.final] if reply.final is not None else []
+        for call in reply.tool_calls:
+            parts.extend((call.call_id, call.name, call.arguments))
+        return "".join(part if isinstance(part, str) else json.dumps(part, ensure_ascii=False) for part in parts)
+
+
+def redact_model_text(value, *, limit=None):
+    if value is None:
+        return None
+    return redactor.clean(value).encode("utf-8", "replace").decode().replace("\x00", "\ufffd")[:limit]
+
+
+_active_trace: ContextVar[ModelCallTrace | None] = ContextVar("model_call_trace", default=None)
+
+
+@contextmanager
+def trace_model_call(trace):
+    token = _active_trace.set(trace)
+    try:
+        yield
+    finally:
+        _active_trace.reset(token)
 
 
 class ModelClient(Protocol):
@@ -60,37 +118,153 @@ class OpenAICompatibleClient:
         self.model_name = model if model is not None else os.environ.get("TOURISM_LLM_MODEL", "")
         self.thinking = (thinking if thinking is not None else os.environ.get("TOURISM_LLM_THINKING", "off")).strip().lower()
         self.transport = transport
+        self._http = None
         protect_http_logs(self._key)
+
+    @asynccontextmanager
+    async def session(self):
+        if self._http is not None:
+            yield self
+            return
+        async with httpx.AsyncClient(timeout=30, transport=self.transport, follow_redirects=False) as http:
+            scoped = copy(self)
+            scoped._http = http
+            yield scoped
+
+    def _payload(self, messages, tools, json_object):
+        payload = {"model": self.model_name, "messages": messages, "stream": True,
+                   "stream_options": {"include_usage": True}}
+        if self.thinking != "on":
+            model = self.model_name.lower()
+            if model.startswith("qwen"):
+                payload["enable_thinking"] = False
+            elif model == "kimi-k2.6":
+                payload["thinking"] = {"type": "disabled"}
+        if tools:
+            payload.update(tools=tools, tool_choice="auto")
+        elif json_object:
+            payload["response_format"] = {"type": "json_object"}
+        return payload
 
     async def complete(self, messages, tools, *, json_object=False):
         if not all((self.base_url, self._key, self.model_name)):
             raise ModelError("model_not_configured")
+        trace = _active_trace.get()
+        loop = asyncio.get_running_loop()
+        state = trace if trace is not None else ModelCallTrace(loop.time, loop.time())
+        idle = asyncio.timeout(FIRST_TOKEN_TIMEOUT_SECONDS)
         try:
-            async with httpx.AsyncClient(timeout=30, transport=self.transport, follow_redirects=False) as client:
-                payload = {"model": self.model_name, "messages": messages}
-                if self.thinking != "on":
-                    model = self.model_name.lower()
-                    if model.startswith("qwen"):
-                        payload["enable_thinking"] = False
-                    elif model == "kimi-k2.6":
-                        payload["thinking"] = {"type": "disabled"}
-                if tools:
-                    payload.update(tools=tools, tool_choice="auto")
-                elif json_object:
-                    payload["response_format"] = {"type": "json_object"}
-                response = await client.post(f"{self.base_url}/chat/completions", json=payload,
-                                             headers={"Authorization": f"Bearer {self._key}"})
-                response.raise_for_status()
-                body = response.json()
-                message = body["choices"][0]["message"]
-                calls = []
-                for call in message.get("tool_calls", []):
-                    arguments = call["function"]["arguments"]
-                    try:
-                        arguments = json.loads(arguments)
-                    except (ValueError, TypeError):
-                        pass
-                    calls.append(ToolCall(call["function"]["name"], arguments, call["id"]))
-                return ModelReply(final=message.get("content"), tool_calls=calls, usage=body.get("usage", {}))
-        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+            async with idle, self.session() as client:
+                return await client._request(self._payload(messages, tools, json_object), state, idle)
+        except TimeoutError:
+            if not idle.expired():
+                raise
+            status = "first_token_timeout" if state.first_token_ms is None else "stall_timeout"
+            raise ModelError(status, status=status, unresponsive=True) from None
+        except (httpx.NetworkError, httpx.ConnectTimeout, httpx.ProxyError):
+            raise ModelError("model_connection_failed", unresponsive=True) from None
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, AttributeError):
             raise ModelError("model_request_failed") from None
+
+    async def _request(self, payload, trace, idle):
+        trace.streaming = True
+        async with self._http.stream("POST", f"{self.base_url}/chat/completions", json=payload,
+                                     headers={"Authorization": f"Bearer {self._key}"}) as response:
+            trace.http_status = response.status_code
+            trace.request_id = next((response.headers[name] for name in (
+                "x-request-id", "request-id", "x-dashscope-request-id", "x-acs-request-id"
+            ) if name in response.headers), None)
+            response.raise_for_status()
+            if response.headers.get("content-type", "").split(";", 1)[0].strip().lower() == "text/event-stream":
+                return await stream_reply(response, trace, idle)
+            trace.streaming = False
+            await response.aread()
+            return json_reply(response.json(), trace)
+
+
+def json_reply(body, trace):
+    message = body["choices"][0]["message"]
+    trace.usage = model_usage(body.get("usage"))
+    content = message.get("content")
+    fragments = [content] if isinstance(content, str) and content else []
+    calls = []
+    for call in message.get("tool_calls") or []:
+        function = call["function"]
+        name, arguments, call_id = function["name"], function["arguments"], call["id"]
+        calls.append(tool_call(name, arguments, call_id))
+        fragments.extend((call_id, name, arguments if isinstance(arguments, str) else json.dumps(arguments, ensure_ascii=False)))
+    if fragments:
+        trace.observe(fragments)
+    return ModelReply(content, calls, trace.usage)
+
+
+def tool_call(name, arguments, call_id):
+    try:
+        arguments = json.loads(arguments)
+    except (ValueError, TypeError):
+        pass
+    return ToolCall(name, arguments, call_id)
+
+
+def model_usage(value):
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ModelError("model_usage_invalid")
+    return value
+
+
+async def sse_data(response):
+    lines = []
+    async for line in response.aiter_lines():
+        if not line and lines:
+            yield "\n".join(lines)
+            lines.clear()
+        elif line == "data" or line.startswith("data:"):
+            lines.append(line[5:].removeprefix(" "))
+    if lines:
+        yield "\n".join(lines)
+
+
+async def stream_reply(response, trace, idle):
+    content, tools, finished = [], {}, False
+    deadline = asyncio.get_running_loop().time
+    async for data in sse_data(response):
+        if data.strip() == "[DONE]":
+            finished = True
+            break
+        packet = json.loads(data)
+        if packet.get("error"):
+            raise ModelError("model_stream_failed")
+        if packet.get("usage") is not None:
+            trace.usage = model_usage(packet["usage"])
+        for choice in packet.get("choices") or []:
+            if choice.get("index", 0) != 0:
+                continue
+            delta = choice.get("delta") or {}
+            fragments = merge_delta(delta, content, tools)
+            if fragments:
+                trace.observe(fragments)
+                idle.reschedule(deadline() + STALL_TIMEOUT_SECONDS)
+            finished |= bool(choice.get("finish_reason"))
+    if not finished:
+        raise ModelError("model_stream_incomplete")
+    calls = [tool_call("".join(parts["name"]), "".join(parts["arguments"]), "".join(parts["id"]))
+             for _, parts in sorted(tools.items())]
+    return ModelReply("".join(content) if content else None, calls, trace.usage)
+
+
+def merge_delta(delta, content, tools):
+    fragments = []
+    if isinstance(delta.get("content"), str):
+        content.append(delta["content"])
+        if delta["content"]:
+            fragments.append(delta["content"])
+    for call in delta.get("tool_calls") or []:
+        parts = tools.setdefault(call["index"], {"id": [], "name": [], "arguments": []})
+        function = call.get("function") or {}
+        for name, value in (("id", call.get("id")), ("name", function.get("name")), ("arguments", function.get("arguments"))):
+            if value:
+                parts[name].append(value)
+                fragments.append(value)
+    return fragments

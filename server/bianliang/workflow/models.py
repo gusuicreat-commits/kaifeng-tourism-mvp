@@ -67,6 +67,7 @@ class AgentTurn(Base):
     model_name: Mapped[str] = mapped_column(Text)
     latency_ms: Mapped[int] = mapped_column(Integer)
     usage: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    model_calls: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
