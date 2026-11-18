@@ -3,7 +3,7 @@ from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision = "0017_visit_durations"
-down_revision = "0015_message_outcomes"
+down_revision = "0016_regular_opening_rules"
 branch_labels = None
 depends_on = None
 

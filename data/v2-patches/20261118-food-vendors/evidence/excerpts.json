@@ -1,0 +1,170 @@
+{
+  "huang_dishes": {
+    "collected_at": "2026-11-18T15:59:00+08:00",
+    "name": "黄家老店（西司店）｜Trip.com 菜式",
+    "raw_text": "黃家老店(西司店)｜西司門街16號。人氣菜式圖文條目：炒紅薯泥、鯉魚焙面。",
+    "sha256": "e7aa9e7ce4980746de24827d777e3e73d47531e3773b2a84938477097ccfdbab",
+    "source_type": "platform_listing",
+    "url": "https://hk.trip.com/restaurant/china/kaifeng/detail/huang-s-restaurant-20824704/"
+  },
+  "huang_review": {
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "name": "黄家老店（西司店）｜携程点评",
+    "raw_text": "黄家老店(西司店)。食客说在黄家老店吃了灌汤包，点了猪肉馅和三鲜馅；另一位食客评价桶子鸡的份量及口味。",
+    "sha256": "408224e2ebdc217e3f4f1a04ca2a60d00cd11d5b3cb4eac5f3f4cab6db2a6c33",
+    "source_type": "travel_review",
+    "url": "https://you.ctrip.com/food/kaifeng165/11438620-dianping.html"
+  },
+  "huasan_review": {
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "name": "化三驴肉汤馆（总店）｜携程点评",
+    "raw_text": "化三驴肉汤馆(总店)｜金耀路首座时代（园林小区大门对面）。点评：点的驴肉汤和火烧都很美味。",
+    "sha256": "61d5af4a80a620696fef2eae2b2417eca01b5673d9aa05f63dc286125cdaaa4b",
+    "source_type": "travel_review",
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/12814379.html"
+  },
+  "liangshan_dishes": {
+    "collected_at": "2026-11-18T15:59:00+08:00",
+    "name": "梁山烤肉（东京总店）｜Trip.com 菜色",
+    "raw_text": "梁山烤肉(東京總店)｜萬勝路8號（大梁路與黃河大街交叉口西北角西郊鄉政府西隔壁）。熱門餐點图文条目：招牌爆汁嫩牛肉。",
+    "sha256": "facb98315a4b50629a89e366befcd0cad765bb13e95b0599a925bfb61d2685e0",
+    "source_type": "platform_listing",
+    "url": "https://tw.trip.com/restaurant/china/kaifeng/detail/restaurant-42269656/"
+  },
+  "name_000011": {
+    "collected_at": "2026-11-18T09:42:51.478705+08:00",
+    "name": "邢家锅贴老店(苹果园店)",
+    "original_path": "raw/amap_146e03b11f9895d0.json",
+    "original_sha256": "13b3cc958340e3012cf13e8b08358ff57685303d0e72e348c0715dd9d8e8717d",
+    "raw_text": "邢家锅贴老店(苹果园店)｜东环北路40号",
+    "sha256": "d559454d24f212aef8a34f70b8b49c47fd3831384cdb28a779dbc19f8b134d4f",
+    "source_type": "map",
+    "url": "https://www.amap.com/place/B017A0NNWI"
+  },
+  "name_000012": {
+    "collected_at": "2026-11-18T09:42:52.333876+08:00",
+    "name": "宋都禾源灌汤包子(鼎立店)",
+    "original_path": "raw/amap_6aebf213f67124de.json",
+    "original_sha256": "0497d66e56b677f5aaaea413d2008e6fc3ffb67f92ab1801539da1ae70529731",
+    "raw_text": "宋都禾源灌汤包子(鼎立店)｜黄河路北段鼎立·国际城",
+    "sha256": "b80211265de4defe8e6d0f7cf8b1d553b9d14b4b609dc761021982ca8006b801",
+    "source_type": "map",
+    "url": "https://www.amap.com/place/B0FFK26VO8"
+  },
+  "name_000013": {
+    "collected_at": "2026-11-18T09:42:53.259379+08:00",
+    "name": "宋园灌汤小笼包子(集英街店)",
+    "original_path": "raw/amap_a5fd8f42a32a9de1.json",
+    "original_sha256": "e228ef2b7df60bc75ab83109311975c1d5101b7f834b00ce2e0841d5f06962a8",
+    "raw_text": "宋园灌汤小笼包子(集英街店)｜汉兴路与集英街交叉口路西",
+    "sha256": "05fa534e1c9c721527f69c7836cea8d77d33a9288443a49ff61df4e8480a800e",
+    "source_type": "map",
+    "url": "https://www.amap.com/place/B0FFIIMUD7"
+  },
+  "name_000014": {
+    "collected_at": "2026-11-18T09:42:54.134840+08:00",
+    "name": "闫记灌汤包",
+    "original_path": "raw/amap_4ab128aa11a37087.json",
+    "original_sha256": "375f70e0c75895402cf36e04e13adb7023e4f1a8a13cdc23eec593d3deea12dd",
+    "raw_text": "闫记灌汤包｜金耀路186-187号",
+    "sha256": "da6e73839ec7a7217432e6c989b5e079fa589eeee518f84c6ce5f22353bc583e",
+    "source_type": "map",
+    "url": "https://www.amap.com/place/B0IBFS1EZM"
+  },
+  "name_000017": {
+    "collected_at": "2026-11-18T09:42:56.835666+08:00",
+    "name": "张记逍遥胡辣汤(大坑沿街店)",
+    "original_path": "raw/amap_b7a7eddc09480106.json",
+    "original_sha256": "a5d18fd100ecff0543b2bfff8f2d8a522ccfcd857a84fc87eb7e7e4a617f9fc1",
+    "raw_text": "张记逍遥胡辣汤(大坑沿街店)｜大坑沿街80号",
+    "sha256": "076aaad4e99f2042c5e7069b97e2edccfdd34b38bec1c74fa53cab76ac056dd9",
+    "source_type": "map",
+    "url": "https://www.amap.com/place/B017A0NLAB"
+  },
+  "name_000021": {
+    "collected_at": "2026-11-18T09:43:00.280744+08:00",
+    "name": "宋园灌汤小笼包(黄河路店)",
+    "original_path": "raw/amap_e787197975f62ee6.json",
+    "original_sha256": "8fd7a14852f9e599ea415fadd82d843afb91c6843a97c70767f88ff6877a9971",
+    "raw_text": "宋园灌汤小笼包(黄河路店)｜黄河大街北段81号阳光新天地小区1号楼临街房",
+    "sha256": "5e1279623ba8a8dbd4cc62573c3770909db9e4e97ae5256d2e59a1976b9f50c2",
+    "source_type": "map",
+    "url": "https://www.amap.com/place/B0FFJZMWQW"
+  },
+  "name_000024": {
+    "collected_at": "2026-11-18T09:43:02.873587+08:00",
+    "name": "宋都禾源灌汤包子(汉兴路店)",
+    "original_path": "raw/amap_c9701001aafafe9d.json",
+    "original_sha256": "73319778f7731989ff9ecd0a909b2740bd9aa0e9c35625852909ba966afdae35",
+    "raw_text": "宋都禾源灌汤包子(汉兴路店)｜汉兴路与黄河大街交叉口东北角",
+    "sha256": "b877fd699b08fbc462e8b431a968804f104c3326b5947395efbfd2db3f637a04",
+    "source_type": "map",
+    "url": "https://www.amap.com/place/B0G107FUYJ"
+  },
+  "name_000032": {
+    "collected_at": "2026-11-18T09:43:09.898906+08:00",
+    "name": "楼上楼灌汤包子馆(大梁路店)",
+    "original_path": "raw/amap_f5e949e7d3156d2d.json",
+    "original_sha256": "0131fccbe7900e2f00af1ed53ee48b20039bded30a8a8018b8f520c305ca535c",
+    "raw_text": "楼上楼灌汤包子馆(大梁路店)｜航天大酒店对面大梁路与武夷路交叉口东南角",
+    "sha256": "7d3532612d8f6418b4a5875ab83e167e68e836091a5a09fe2564797f47d25dfa",
+    "source_type": "map",
+    "url": "https://www.amap.com/place/B0GRGOROMS"
+  },
+  "song_review": {
+    "collected_at": "2026-11-18T15:57:00+08:00",
+    "name": "宋风雅宴（双龙巷店）｜携程点评",
+    "raw_text": "食客在双龙巷历史文化街区街口的宋风雅宴吃正餐：我们所点的双人套餐里面已经有汴京烤鸭和灌汤包这样的开封特色美食。",
+    "sha256": "dc1605b00dc3ae9ecfda413717ec90109319c9e5438ffb914910e0fd550bae83",
+    "source_type": "travel_review",
+    "url": "https://you.ctrip.com/food/Kaifeng165/144559420.html"
+  },
+  "tankao_dishes": {
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "name": "贪烤｜Trip.com 菜式",
+    "raw_text": "FIRE TANKAO / 贪烤｜夷山大街佳和世家1号楼14号铺1层。人気料理图文条目：德克薩斯煙熏慢烤豬肋排。",
+    "sha256": "e11d2c09f4457c82ba89b198eb2b4163e83980a69c126a8e75849d42f86c25a8",
+    "source_type": "platform_listing",
+    "url": "https://jp.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/"
+  },
+  "tankao_review": {
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "name": "贪烤｜Trip.com 点评",
+    "raw_text": "FIRE TANKAO / 贪烤｜夷山大街佳和世家1号楼14号铺1层。2026-08-17 的点评（页面译文）说晚饭点了烤肉拼盘，吃到了带烟熏风味的猪肋排。",
+    "sha256": "cac03718a6d0e0207d69a75979923f46d51ef87690813109b864453f5aa329f6",
+    "source_type": "travel_review",
+    "url": "https://sg.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/"
+  },
+  "ximen_review": {
+    "collected_at": "2026-11-18T15:58:00+08:00",
+    "name": "西门郑羊双肠（大梁路店）｜携程点评",
+    "raw_text": "西门郑羊双肠(大梁路店)｜大梁路1号。食客评价羊双肠汤的汤头，提到配锅盔泡食。",
+    "sha256": "b96cc0ffc192a4dd7fb0db4f826346667ea43774f18c5e7251cda1345a161012",
+    "source_type": "travel_review",
+    "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/33211195.html"
+  },
+  "xing_dishes": {
+    "collected_at": "2026-11-18T16:02:00+08:00",
+    "name": "邢家锅贴老店（大梁门总店）｜Trip.com 菜色",
+    "raw_text": "邢家锅贴老店·非遗·开封菜(大梁门总店)。熱門餐點图文条目：羊肉炕饃。",
+    "sha256": "c49e131da3a1501b1654d84763c7b930b2e677c6a1b3cf33522bd42a5ae7dd65",
+    "source_type": "platform_listing",
+    "url": "https://tw.trip.com/restaurant/china/kaifeng/detail/xing-jia-guo-tie-29954153/"
+  },
+  "xingshengde_brand": {
+    "collected_at": "2026-11-18T15:57:00+08:00",
+    "name": "兴盛德：百年沉淀 开封味道｜河南日报",
+    "raw_text": "报道提到中山路门店升级、开封味道伴手礼礼盒。报道将供应传统豫菜的融合型直营店定位在龙亭湖旁。",
+    "sha256": "67ba2c467280b5ec58fce77437e3094fa9f2617326d44db4362b1d14567f50a6",
+    "source_type": "news_article",
+    "url": "https://dzb.henandaily.cn/html5/2026-04/22/content_13_1789935.htm"
+  },
+  "xingshengde_retail": {
+    "collected_at": "2026-11-18T16:00:00+08:00",
+    "name": "兴盛德花生老店（中山路店）｜携程点评",
+    "raw_text": "兴盛德花生老店(中山路店)。点评称兴盛德熟食店，记录了买花生、礼袋以及花生糕和桶子鸡等熟食特产零售。",
+    "sha256": "0b26dfe15d6afa95ba402166f9fd016e25afdf633e248fde7f84cff914ce7497",
+    "source_type": "travel_review",
+    "url": "https://you.ctrip.com/food/165/7577515.html"
+  }
+}

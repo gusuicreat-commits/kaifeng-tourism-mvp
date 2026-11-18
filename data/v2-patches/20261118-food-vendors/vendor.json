@@ -1,0 +1,47 @@
+[
+  {
+    "base_revision": 5,
+    "operation": "update",
+    "payload": {
+      "business_hours_text": "08:00-21:00（高德2026-11-18今日字段；未来日期另核对）",
+      "business_status": "active",
+      "cuisine": "面包蛋糕",
+      "effective_from": "2026-11-19T00:00:00+08:00",
+      "effective_to": "2026-11-26T00:00:00+08:00",
+      "external_poi_id": null,
+      "is_demo": false,
+      "legacy_id": "ven_wb_000008",
+      "legacy_kind": "vendor",
+      "meal_periods": [],
+      "meal_periods_raw": [],
+      "observed_at": "2026-11-18T09:42:48.788097+08:00",
+      "place_id": "pl_wb_vendor_000008",
+      "planning_note": "队员采集餐厅参考资料，以店内为准；本轮仅补充：营业文本及人均参考；不补辣度、忌口或供应安全承诺；其它历史字段未重新核验。 中山路店公开资料支持花生、糕点和熟食零售；堂食正餐无足够依据，保留为小吃及特产采购点。",
+      "planning_status": "reference",
+      "price_band_text": "33元/人",
+      "reviewer": null,
+      "rights_status": "internal_only",
+      "signature_dishes": [
+        "麻辣花生",
+        "花生糕",
+        "红皮鸭",
+        "红皮鸡"
+      ],
+      "source_ids": [
+        "src_d3_xingshengde_retail",
+        "src_d3_xingshengde_brand"
+      ],
+      "spiciness": "mild",
+      "taste_tags": [
+        "藤椒味",
+        "麻香",
+        "咸香酥脆"
+      ],
+      "unresolved_refs": {},
+      "validation_status": "unverified",
+      "vendor_id": "ven_wb_000008",
+      "verification_method": null,
+      "verified_at": null
+    }
+  }
+]

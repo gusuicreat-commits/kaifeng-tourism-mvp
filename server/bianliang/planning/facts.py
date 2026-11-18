@@ -6,12 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
+from bianliang.content.opening import REGULAR_KIND, effective_opening_rules
 
 TABLES = {
     "place": (m.Place, "place_id"), "program": (m.Program, "program_id"),
     "session": (m.ShowSession, "session_id"), "food": (m.Food, "food_id"),
     "vendor": (m.Vendor, "vendor_id"), "supply": (m.FoodSupply, "supply_id"),
     "opening_rule": (m.OpeningRule, "rule_id"), "catalog": (m.CatalogItem, "item_id"),
+    REGULAR_KIND: (m.RegularOpeningRule, "regular_rule_id"),
     "source": (m.Source, "source_id"), "evidence": (m.FactEvidence, "evidence_id"),
     "price_rule": (m.PriceRule, "price_rule_id"), "ticket_product": (m.TicketProduct, "ticket_product_id"),
 }
@@ -71,6 +73,17 @@ class Facts:
             result.append({"source_id": evidence["source_id"], "revision": source["revision"] if source else None,
                            "field": evidence["field"], "note": evidence["note"]})
         return result
+
+    def opening(self, place_id, day):
+        return effective_opening_rules(place_id, day, self.rows.get("opening_rule", {}).values(),
+                                       self.rows.get(REGULAR_KIND, {}).values())
+
+    def opening_references(self, rule):
+        return [ref for identity in rule["rule_ids"] for ref in self.reference(opening_kind(rule), identity)]
+
+
+def opening_kind(rule):
+    return REGULAR_KIND if rule["basis"] == "regular" else "opening_rule"
 
 
 def usable(row):

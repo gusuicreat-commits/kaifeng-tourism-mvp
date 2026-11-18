@@ -1,5 +1,4 @@
 import asyncio
-from datetime import date
 from hashlib import sha256
 import json
 
@@ -71,7 +70,7 @@ def matches_meal(vendor, item_id, is_food, meal, authorization):
         for sub in authorization.get("snack_substitutions", [])))
 
 
-def model_context(facts, place):
+def model_context(facts, place, dates):
     parent = facts.get("place", place.get("parent_place_id"))
     visited, descendants = set(), {place["place_id"]}
     while descendants - visited:
@@ -81,9 +80,10 @@ def model_context(facts, place):
     programs = {row["program_id"]: row.get("revision") for place_id in sorted(descendants)
                 for row in facts.find("program", place_id=place_id) if usable(row)}
     windows = set()
-    for rule in facts.find("opening_rule", place_id=place["place_id"]):
-        if rule.get("business_date") and (window := opening_window(facts, rule, date.fromisoformat(rule["business_date"]))):
-            windows.add(window[:2])
+    for day in dates:
+        for rule in facts.opening(place["place_id"], day):
+            if window := opening_window(facts, rule, day):
+                windows.add(window[:2])
     context = {"place_id": place["place_id"], "name": place["name"], "type": place["place_type"],
                "parent": parent["name"] if usable(parent) else None, "description": place.get("description"),
                "program_count": len(programs), "opening_windows_minutes": sorted(windows),
@@ -92,7 +92,10 @@ def model_context(facts, place):
 
 
 def model_requests(entries, document, rows, model_name):
+    from bianliang.planning.multiday import trip_dates
+
     facts, requests = Facts(rows), {}
+    dates = trip_dates(document)
     condition = document.get("visit_durations", {})
     overrides = condition["value"] if condition.get("state") == "value" else {}
     for entry in entries:
@@ -104,7 +107,7 @@ def model_requests(entries, document, rows, model_name):
         place = facts.get("place", item["place_id"])
         if not usable(place) or data_estimate(place) or place["place_id"] in requests:
             continue
-        context, versions = model_context(facts, place)
+        context, versions = model_context(facts, place, dates)
         fingerprint = json.dumps([1, model_name, context, versions], sort_keys=True, ensure_ascii=False)
         requests[place["place_id"]] = (sha256(fingerprint.encode()).hexdigest(), context)
     return requests

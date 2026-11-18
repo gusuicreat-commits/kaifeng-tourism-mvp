@@ -1,0 +1,32 @@
+[
+  {
+    "aliases": [
+      "德克萨斯烟熏慢烤猪肋排"
+    ],
+    "business_status": "unknown",
+    "description": "贪烤在平台菜式中列出的烟熏慢烤猪肋排。",
+    "food_id": "food_d3_smoked_pork_ribs",
+    "name": "烟熏慢烤猪肋排",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_tankao_dishes"
+    ],
+    "validation_status": "unverified"
+  },
+  {
+    "aliases": [
+      "爆汁嫩牛肉"
+    ],
+    "business_status": "unknown",
+    "description": "梁山烤肉东京总店在平台菜式中列出的烤牛肉。",
+    "food_id": "food_d3_grilled_beef",
+    "name": "招牌爆汁嫩牛肉",
+    "planning_status": "reference",
+    "rights_status": "internal_only",
+    "source_ids": [
+      "src_d3_liangshan_dishes"
+    ],
+    "validation_status": "unverified"
+  }
+]

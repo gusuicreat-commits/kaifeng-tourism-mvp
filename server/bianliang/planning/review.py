@@ -1,9 +1,11 @@
 from collections import Counter
 
+from bianliang.content.opening import matches_opening
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import POLICY
-from bianliang.planning.availability import dated_minute
+from bianliang.planning.availability import dated_minute, opening_window
+from bianliang.planning.facts import Facts
 from bianliang.planning.prepare import diet_issues, in_session_window, session_preference, value
 
 
@@ -13,6 +15,7 @@ class Review:
         self.problem = PlannerInput.model_validate(snapshot["planner_input"])
         self.day = self.problem.day.date
         self.facts = snapshot["facts"]
+        self.opening_facts = Facts(self.facts)
         self.document = snapshot["document"]
         self.activities = {a.activity_id: a for a in self.problem.activities}
         self.details = snapshot["activity_details"]
@@ -49,16 +52,15 @@ class Review:
             self.issue("activity_duration", row)
         detail = self.details[row.activity_id]
         if detail.get("opening_rule_id"):
-            rule = self.fact("opening_rule", detail["opening_rule_id"])
-            if rule is None or rule["business_date"] != self.day.isoformat():
+            rules = self.opening_facts.opening(detail["place_id"], self.day)
+            rule = next((rule for rule in rules if matches_opening(rule, detail)), None)
+            if rule is None:
                 self.issue("opening_date", row)
                 return
-            opens = dated_minute(rule["opens_at"], self.day)
-            closes = dated_minute(rule["closes_at"], self.day, closing=True)
-            last = dated_minute(rule["last_entry_at"], self.day)
-            if opens is None or closes is None or row.start < opens or row.end > closes:
+            window = opening_window(self.opening_facts, rule, self.day)
+            if window is None or row.start < window[0] or row.end > window[1]:
                 self.issue("opening_window", row)
-            if rule["last_entry_at"] is not None and (last is None or row.start > last):
+            if window is not None and window[2] is not None and row.start > window[2]:
                 self.issue("last_entry", row)
         if activity.item_id and activity.kind in ("park_visit", "visit", "food"):
             duration = value(self.document, "visit_durations", {}).get(activity.item_id)

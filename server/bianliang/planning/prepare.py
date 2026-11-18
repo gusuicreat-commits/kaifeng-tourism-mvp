@@ -1,11 +1,12 @@
 from copy import deepcopy
 from datetime import date
 
+from bianliang.content.opening import opening_identity
 from bianliang.planner.contract import Activity, Day, Interest, Location, MealNeed, PlannerInput, Rest, Transfer
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import MEAL_SUGGESTIONS, POLICY
-from bianliang.planning.facts import Facts, usable
 from bianliang.planning.availability import available_supply, dated_minute, opening_window, session_window
+from bianliang.planning.facts import Facts, usable
 from bianliang.planning.transfers import Gap, TransferProvider
 from bianliang.planning.visit_durations import data_estimate, matches_meal, meal_estimate, place_estimate, user_estimate, vendor_estimate
 from bianliang.providers.coordinates import distance_m, gcj02_point
@@ -96,11 +97,14 @@ class Preparation:
 
     def opening_rules(self, place_id):
         result = []
-        for rule in self.facts.find("opening_rule", place_id=place_id, business_date=self.day.isoformat()):
+        for rule in self.facts.opening(place_id, self.day):
             window = opening_window(self.facts, rule, self.day)
             if window is not None:
                 result.append((rule, *window))
         return result
+
+    def opening_gap_reason(self, place_id, missing):
+        return "place_closed" if any(rule["closed"] for rule in self.facts.opening(place_id, self.day)) else missing
 
     def duration(self, entry):
         return user_estimate(value(self.document, "visit_durations", {}).get(entry["item_id"]))
@@ -119,7 +123,8 @@ class Preparation:
         place = self.facts.get("place", item["place_id"])
         rules = self.opening_rules(item["place_id"])
         if not rules:
-            self.gap("opening_rules", "dated_rule_missing", entry=entry, object_type="place", object_id=item["place_id"])
+            self.gap("opening_rules", self.opening_gap_reason(item["place_id"], "dated_rule_missing"),
+                     entry=entry, object_type="place", object_id=item["place_id"])
         if not usable(place):
             self.gap("location", "place_unavailable", entry=entry)
         if not rules or not usable(place):
@@ -132,9 +137,9 @@ class Preparation:
                 activity_id=identity, kind=kind, item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
                 loc_id=self.location(place["place_id"]), earliest_start=opens, latest_end=closes, last_entry=last,
                 duration_min=duration["minutes"], origin="basket",
-                evidence=self.facts.reference("place", place["place_id"]) + self.facts.reference("opening_rule", rule["rule_id"]),
+                evidence=self.facts.reference("place", place["place_id"]) + self.facts.opening_references(rule),
             )
-            self.add(activity, title=item["title"], place_id=place["place_id"], opening_rule_id=rule["rule_id"],
+            self.add(activity, title=item["title"], place_id=place["place_id"], **opening_identity(rule),
                      visit_duration=duration)
             if kind == "park_visit":
                 self.parks.setdefault(place["place_id"], []).append(activity)
@@ -158,7 +163,8 @@ class Preparation:
             return []
         rules = self.opening_rules(park["place_id"])
         if not rules:
-            self.gap("opening_rules", "dated_rule_missing", entry=entry, object_type="place", object_id=park["place_id"])
+            self.gap("opening_rules", self.opening_gap_reason(park["place_id"], "dated_rule_missing"),
+                     entry=entry, object_type="place", object_id=park["place_id"])
         result = []
         for rule, opens, closes, last in rules:
             activity = Activity(
@@ -166,9 +172,9 @@ class Preparation:
                 item_id=None, satisfies_items=[], loc_id=self.location(park["place_id"]), earliest_start=opens,
                 latest_end=closes, last_entry=last, duration_min=duration + POLICY.entry_overhead_min,
                 origin="system", entry_only=True,
-                evidence=self.facts.reference("place", park["place_id"]) + self.facts.reference("opening_rule", rule["rule_id"]),
+                evidence=self.facts.reference("place", park["place_id"]) + self.facts.opening_references(rule),
             )
-            self.add(activity, title=park["name"], place_id=park["place_id"], opening_rule_id=rule["rule_id"],
+            self.add(activity, title=park["name"], place_id=park["place_id"], **opening_identity(rule),
                      for_item_id=entry["item_id"], entry_only=True)
             result.append(activity)
         return result
@@ -257,7 +263,8 @@ class Preparation:
                 continue
             rules = self.opening_rules(vendor["place_id"])
             if not rules:
-                self.gap("opening_rules", "vendor_dated_rule_missing", entry=entry, object_type="vendor", object_id=vendor_id, blocking=False)
+                self.gap("opening_rules", self.opening_gap_reason(vendor["place_id"], "vendor_dated_rule_missing"),
+                         entry=entry, object_type="vendor", object_id=vendor_id, blocking=False)
             for rule, opens, closes, last in rules:
                 valid.append((vendor, supply, rule, opens, closes, last))
         if not valid:
@@ -288,7 +295,7 @@ class Preparation:
                 if start + meal["stay_min"] <= end and (last is None or start <= last):
                     options.append((meal["meal"], start, end, meal_estimate(meal)))
         for meal_name, start, end, estimate in options:
-            evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.reference("opening_rule", rule["rule_id"])
+            evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
             if supply:
                 evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
             activity = Activity(
@@ -298,7 +305,7 @@ class Preparation:
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
             )
             self.add(activity, title=catalog["title"], place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
-                     opening_rule_id=rule["rule_id"], supply_id=supply["supply_id"] if supply else None,
+                     **opening_identity(rule), supply_id=supply["supply_id"] if supply else None,
                      food_id=food_id, visit_duration=estimate, estimated_meal=meal_name,
                      selected_vendor={"vendor_id": vendor["vendor_id"], "place_id": vendor["place_id"],
                                                     "title": self.locations[activity.loc_id].label})
@@ -388,9 +395,9 @@ class Preparation:
                         activity_id=f"system:{need_id}:{vendor_id}:{rule['rule_id']}", kind="meal", item_id=None,
                         satisfies_items=[], satisfies_meals=[need_id], loc_id=self.location(vendor["place_id"]),
                         earliest_start=opens, latest_end=closes, last_entry=last, duration_min=need.stay_min, origin="system",
-                        evidence=self.facts.reference("vendor", vendor_id) + self.facts.reference("opening_rule", rule["rule_id"]),
+                        evidence=self.facts.reference("vendor", vendor_id) + self.facts.opening_references(rule),
                     ), title=self.locations[f"place:{vendor['place_id']}"].label, place_id=vendor["place_id"], vendor_id=vendor_id,
-                        opening_rule_id=rule["rule_id"], selected_vendor={"vendor_id": vendor_id, "place_id": vendor["place_id"],
+                        **opening_identity(rule), selected_vendor={"vendor_id": vendor_id, "place_id": vendor["place_id"],
                                                                     "title": self.locations[f"place:{vendor['place_id']}"].label})
             if not any(need_id in a.satisfies_meals for a in self.activities):
                 self.gap("meal_vendor", "no_usable_meal_vendor", meal=meal["meal"])

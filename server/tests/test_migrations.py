@@ -28,6 +28,10 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             assert set(inspect(engine).get_table_names()) == set(Base.metadata.tables) | {"alembic_version"}
             run_command(["-m", "alembic", "check"], url)
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            with engine.connect() as conn:
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0016_regular_opening_rules"
+            run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "downgrade", "base"], url)
             assert inspect(engine).get_table_names() == ["alembic_version"]
             run_command(["-m", "alembic", "upgrade", "head"], url)
