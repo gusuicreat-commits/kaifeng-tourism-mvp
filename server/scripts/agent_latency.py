@@ -13,6 +13,7 @@ HOURLY_LATENCY = text("""
            percentile_cont(ARRAY[0.5, 0.9, 0.95, 0.99]) WITHIN GROUP (ORDER BY call.latency_ms) AS total_ms,
            count(*) FILTER (WHERE call.status IN ('first_token_timeout', 'stall_timeout')) AS timeouts,
            count(*) FILTER (WHERE call.status = 'budget_cut') AS budget_cuts,
+           count(*) FILTER (WHERE call.status = 'output_cap') AS output_caps,
            count(*) FILTER (WHERE call.retry) AS retries
     FROM agent_turns
     CROSS JOIN LATERAL jsonb_to_recordset(agent_turns.model_calls)
