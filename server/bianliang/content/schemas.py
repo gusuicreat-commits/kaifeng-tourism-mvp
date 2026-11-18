@@ -89,6 +89,7 @@ class CatalogSummary(CatalogFields, FactRef):
     cover: Media | None
     place: PlaceRef | None
     data_level: DataLevel
+    vendor_count: int | None = None
 
 
 class CatalogPage(BaseModel):
@@ -219,6 +220,10 @@ class SupplyView(FactRef):
     vendor_name: str
     place: PlaceRef | None
     evidence_note: str | None
+    planning_note: str | None
+    address: str | None
+    price_band_text: str | None
+    opening: OpeningView | None
 
 
 class FoodDetail(FactView, CatalogFields):
@@ -258,6 +263,7 @@ class VendorDetail(FactView, CatalogFields):
     external_poi_id: str | None
     place: PlaceRef | None
     foods: list[FoodLink]
+    opening: OpeningView | None
 
 
 CatalogDetail = PlaceDetail | ProgramDetail | FoodDetail | VendorDetail

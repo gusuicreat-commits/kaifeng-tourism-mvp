@@ -497,7 +497,7 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
   }
 })
 
-test('home rails request four filtered first pages, while catalog and search use a single grid request', async () => {
+test('home rails request three filtered first pages, while catalog and search use a single grid request', async () => {
   const originalFetch = globalThis.fetch
   const requests: Record<string, string>[] = []
   globalThis.fetch = async (url) => {
@@ -509,22 +509,36 @@ test('home rails request four filtered first pages, while catalog and search use
   try {
     const home = await render('Catalog', '/')
     expect(requests.splice(0)).toEqual(
-      ['place', 'program', 'food', 'vendor'].map((type) => ({ type, q: '', offset: '0', limit: '48' })),
+      ['place', 'program', 'food'].map((type) => ({ type, q: '', offset: '0', limit: '48',
+        ...(type === 'food' ? { has_vendor: 'true' } : {}),
+      })),
     )
     expect(home).toContain('v2-catalog-groups')
     expect(home).not.toContain('v2-pagination')
-    for (const [path, type, q] of [
-      ['/?type=place', 'place', ''],
-      [`/?q=${encodeURIComponent('炒凉粉')}`, '', '炒凉粉'],
-      ['/catalog', '', ''],
-    ]) {
+    for (const [path, type, q, filters] of [
+      ['/?type=place', 'place', '', {}],
+      [`/?q=${encodeURIComponent('炒凉粉')}`, '', '炒凉粉', {}],
+      [`/?q=${encodeURIComponent('第一楼')}`, '', '第一楼', {}],
+      ['/catalog', '', '', { has_vendor: 'true', include_vendors: 'false' }],
+    ] as const) {
       const grid = await render('Catalog', path)
-      expect(requests.splice(0)).toEqual([{ type, q, offset: '0', limit: '12' }])
+      expect(requests.splice(0)).toEqual([{ type, q, offset: '0', limit: '12', ...filters }])
       expect(grid).not.toContain('v2-catalog-groups')
       expect(grid).toContain('v2-pagination')
     }
   } finally {
     globalThis.fetch = originalFetch
+  }
+})
+
+test('catalog cards show a food vendor count only when a shop sells the dish', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CatalogCard.vue')).default
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/item/:id', component }] })
+  await router.push('/item/food:fixture')
+  for (const vendorCount of [0, 2]) {
+    const item = { item_id: 'food:fixture', item_type: 'food', title: '测试菜', vendor_count: vendorCount, status: {} }
+    const html = await renderToString(createSSRApp(component, { item }).use(router))
+    expect(html.includes(`${vendorCount} 家店有售`)).toBe(vendorCount > 0)
   }
 })
 

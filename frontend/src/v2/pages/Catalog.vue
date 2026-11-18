@@ -24,8 +24,8 @@ const sections = [
   { type: 'place', label: '游览景点' },
   { type: 'program', label: '演出节目' },
   { type: 'food', label: '美食' },
-  { type: 'vendor', label: '门店' },
 ] as const
+const tabs = [['', '全部'], ...sections.map(({ type }) => [type, TYPE_LABELS[type]])]
 const railItems = ref<Partial<Record<ItemType, CatalogItem[]>>>({})
 const grouped = computed(() => sections.map((section) => ({
   ...section,
@@ -39,6 +39,8 @@ function scrollRail(event: MouseEvent, direction: number) {
 let generation = 0
 function requestPage(type: string, query = '', offset = 0, limit = pageSize) {
   const params = new URLSearchParams({ q: query, type, offset: String(offset), limit: String(limit) })
+  if (type === 'food' || (!type && !query)) params.set('has_vendor', 'true')
+  if (!type && !query) params.set('include_vendors', 'false')
   return travel.request<{ items: CatalogItem[]; total: number }>(`/catalog?${params}`)
 }
 async function load() {
@@ -74,6 +76,10 @@ function search() {
   railItems.value = {}
   void load()
 }
+function submitSearch() {
+  if (type.value && query.value.trim()) type.value = ''
+  else search()
+}
 function paginate(delta: number) {
   offset.value += delta
   void load()
@@ -103,10 +109,10 @@ void load()
         >继续查看方案任务</RouterLink
       >
     </div>
-    <form class="explore-toolbar" @submit.prevent="search">
+    <form class="explore-toolbar" @submit.prevent="submitSearch">
       <div class="discovery-tabs" aria-label="类型筛选">
         <button
-          v-for="[value, label] in [['', '全部'], ...Object.entries(TYPE_LABELS)]"
+          v-for="[value, label] in tabs"
           :key="value"
           type="button"
           :class="{ active: type === value }"
