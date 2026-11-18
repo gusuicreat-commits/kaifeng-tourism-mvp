@@ -24,6 +24,8 @@ class Model:
         self.intervals: dict[str, Interval] = {}
         self.assumptions: dict[int, tuple[str, str]] = {}
         self.objective = []
+        self.idle_minutes = []
+        self.travel_minutes = []
         self.park_minutes = []
         self.days = {day.date: day for day in problem.trip_days}
         self.object_dates = {row.activity_id: row.date or problem.day.date for row in problem.activities}
@@ -91,7 +93,7 @@ class Model:
             if not children:
                 cp.add(parent.size == max(park.park_empty_min or 0, park.duration_min))
                 continue
-            starts, ends, presences = [], [], []
+            starts, ends, presences, durations = [], [], [], []
             for child in children:
                 interval = self.intervals[child.activity_id]
                 cp.add_implication(interval.present, parent.present)
@@ -110,6 +112,7 @@ class Model:
                 starts.append(first)
                 ends.append(last)
                 presences.append(interval.present)
+                durations.append(child.duration_min * interval.present)
             for index, left in enumerate(children):
                 for right in children[index + 1:]:
                     self.separate_park_projects(left, right)
@@ -147,6 +150,14 @@ class Model:
                 self.park_minutes.append(occupied)
             else:
                 cp.add_max_equality(parent.size, [park.duration_min, span, entry_wait])
+            free_tour = park.park_base_min or POLICY.entry_overhead_min
+            occupied_min = cp.new_int_var(0, 1440, f"park_occupied:{park.activity_id}")
+            cp.add_max_equality(occupied_min, [park.duration_min, free_tour + sum(durations)
+                               + POLICY.in_park_transition_min * (sum(presences) - any_session)])
+            idle = cp.new_int_var(0, 1440, f"park_idle:{park.activity_id}")
+            cp.add(idle == parent.size - occupied_min).only_enforce_if(any_session)
+            cp.add(idle == 0).only_enforce_if(~any_session)
+            self.idle_minutes.append(idle)
 
     def separate_park_projects(self, left, right):
         first, second = self.intervals[left.activity_id], self.intervals[right.activity_id]
@@ -192,11 +203,28 @@ class Model:
     def route(self):
         for day in self.problem.trip_days:
             self.day_route(day)
+        session_delays, delay_limits = [], {}
+        interests = {interest.item_id for interest in self.problem.interests}
         for activity in self.problem.activities:
+            present = self.intervals[activity.activity_id].present
             if "session_window_miss" in activity.policy_penalties:
-                self.objective.append(-POLICY.session_window_miss_penalty * self.intervals[activity.activity_id].present)
-        scale = 1 + sum(day.window_end - day.window_start for day in self.problem.trip_days) if self.park_minutes else 1
-        self.cp.maximize(scale * sum(self.objective) - sum(self.park_minutes))
+                self.objective.append(-POLICY.session_window_miss_penalty * present)
+            if activity.kind == "session":
+                day = self.days[self.object_dates[activity.activity_id]]
+                delay = POLICY.session_start_tiebreak * max(0, activity.fixed_start - day.window_start)
+                session_delays.append(delay * present)
+                group = next((item for item in activity.satisfies_items if item in interests), None)
+                key = ("interest", group) if group else ("activity", activity.activity_id)
+                delay_limits[key] = max(delay_limits.get(key, 0), delay)
+        window_minutes = sum(day.window_end - day.window_start for day in self.problem.trip_days)
+        park_limit = window_minutes if self.park_minutes else 0
+        tie_scale = 1 + park_limit + sum(delay_limits.values())
+        primary_scale = 1 + max(POLICY.idle_minute_penalty, POLICY.travel_minute_penalty) * window_minutes
+        primary_score = sum(self.objective)
+        idle_penalty = POLICY.idle_minute_penalty * sum(self.idle_minutes)
+        travel_penalty = POLICY.travel_minute_penalty * sum(self.travel_minutes)
+        self.cp.maximize(tie_scale * (primary_scale * primary_score - idle_penalty - travel_penalty)
+                         - sum(self.park_minutes) - sum(session_delays))
 
     def day_route(self, day):
         cp = self.cp
@@ -220,8 +248,15 @@ class Model:
         walking = {(t.from_loc, t.to_loc): t.walking_m for t in scoped_transfers}
         walking_known = all(t.walking_m is not None for t in scoped_transfers)
         arcs = [(1, 0, cp.new_constant(1))]
+        last_end = cp.new_int_var(day.window_start, day.window_end, f"last_end:{day.date}")
+        occupied, inbound_travel = [], []
         for index in range(2, len(intervals)):
-            arcs.append((index, index, ~intervals[index].present))
+            interval = intervals[index]
+            arcs.append((index, index, ~interval.present))
+            used = cp.new_int_var(0, day.window_end - day.window_start, f"occupied:{day.date}:{index}")
+            cp.add(used == interval.size).only_enforce_if(interval.present)
+            cp.add(used == 0).only_enforce_if(~interval.present)
+            occupied.append(used)
         for source in [0, *range(2, len(intervals))]:
             for target in [1, *range(2, len(intervals))]:
                 if source == target:
@@ -236,10 +271,14 @@ class Model:
                 source_end = day.window_start if source == 0 else intervals[source].end
                 target_start = day.window_end if target == 1 else intervals[target].start
                 cp.add(target_start >= source_end + travel).only_enforce_if(arc)
-                cost = cp.new_int_var(0, 100_000, f"travel_cost:{source}:{target}")
+                cost = cp.new_int_var(0, day.window_end - day.window_start, f"travel_cost:{source}:{target}")
                 cp.add(cost == travel).only_enforce_if(arc)
                 cp.add(cost == 0).only_enforce_if(~arc)
-                self.objective.append(-POLICY.travel_minute_penalty * cost)
+                self.travel_minutes.append(cost)
+                if target == 1:
+                    cp.add(last_end == source_end).only_enforce_if(arc)
+                else:
+                    inbound_travel.append(cost)
                 if day.date in self.problem.reduce_walking_dates and walking_known:
                     distance = self.arc_travel(source, target, locations, is_rest, location_ids, walking)
                     meters = cp.new_int_var(0, 100_000_000, f"walking:{day.date}:{source}:{target}")
@@ -247,6 +286,9 @@ class Model:
                     cp.add(meters == 0).only_enforce_if(~arc)
                     self.objective.append(-POLICY.walking_meter_penalty * meters)
         cp.add_circuit(arcs)
+        idle = cp.new_int_var(0, day.window_end - day.window_start, f"idle:{day.date}")
+        cp.add(idle == last_end - day.window_start - sum(occupied) - sum(inbound_travel))
+        self.idle_minutes.append(idle)
         for activity in top:
             score = -POLICY.station_penalty
             if self.problem.pace == "relaxed":

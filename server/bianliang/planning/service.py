@@ -12,6 +12,7 @@ from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
 from bianliang.planning.facts import load_facts
+from bianliang.planning.free_time import annotate_days
 from bianliang.planning.models import CandidatePlan, ConflictReport
 from bianliang.planning.presentation import candidate_days, duration_suggestions
 from bianliang.planning.costs import candidate_costs
@@ -178,6 +179,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
     from bianliang.planning.replan import canonical_days, diff, merge_days
 
     canonical_days(snapshot, days, costs)
+    annotate_days(session, days, snapshot, ctx.input_snapshot)
     for meal in meals:
         meal["activity_ids"] = [snapshot.get("stable_ids", {}).get(identity, identity) for identity in meal["activity_ids"]]
     days = merge_days(snapshot, days)
