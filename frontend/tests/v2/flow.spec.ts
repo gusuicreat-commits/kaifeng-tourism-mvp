@@ -36,7 +36,7 @@ async function initial(page: Page) {
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
   await expect(page.locator('.v2-catalog-grid article').first()).toBeVisible()
 }
-async function interests(page: Page, info?: TestInfo) {
+async function interests(page: Page, info?: TestInfo, missingEnd = false) {
   await initial(page)
   if (info) await screenshot(page, info, 'home')
   await page.getByRole('link', { name: '发现', exact: true }).click()
@@ -61,13 +61,15 @@ async function interests(page: Page, info?: TestInfo) {
   )
   let program: any = null
   for (const brief of park.programs) {
+    if (missingEnd && brief.program_id !== 'prg_hist_qms_program_055') continue
     const detail = await api(page, `/catalog/program:${brief.program_id}?date=2026-10-27`)
+    if (missingEnd && detail.sessions.items.some((session: any) => session.ends_at)) continue
     if (
       detail.sessions.items.some(
         (session: any) =>
-          session.ends_at &&
+          (missingEnd ? !session.ends_at : !!session.ends_at) &&
           session.starts_at.slice(11, 16) >= '09:00' &&
-          session.ends_at.slice(11, 16) <= '21:00',
+          (missingEnd ? session.starts_at.slice(11, 16) <= '18:00' : session.ends_at.slice(11, 16) <= '21:00'),
       )
     ) {
       program = detail
@@ -76,13 +78,14 @@ async function interests(page: Page, info?: TestInfo) {
   }
   expect(
     program,
-    'Imported real garden data must have a dated program with an actual end',
+    `Imported garden data must have a dated program ${missingEnd ? 'without' : 'with'} an end`,
   ).toBeTruthy()
   const programs = page.getByRole('region', { name: '园内节目', exact: true })
   const programLink = programs.getByRole('link', { name: program.title })
   if (!(await programLink.count())) await programs.getByRole('button', { name: /^展开全部 \d+ 项$/ }).click()
   await programLink.first().click()
   await expect(page.getByTestId('dated-session').first()).toBeVisible()
+  if (missingEnd) await page.getByLabel('兴趣等级').selectOption('must')
   await page.getByRole('button', { name: '加入素材篮' }).click()
   await expect(page.getByRole('status')).toContainText('素材篮已更新')
   await page.getByRole('link', { name: /^旅行素材篮（2 项）$/ }).click()
@@ -203,7 +206,7 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
     )
       oldRequests.push(request.url())
   })
-  const { park } = await interests(page, info)
+  const { park } = await interests(page, info, true)
   await conditions(page, park, true)
   await screenshot(page, info, 'requirements')
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
@@ -220,7 +223,7 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   await expect(
     page.locator('[data-activity-kind=park_visit] [data-activity-kind=session]'),
   ).toHaveCount(1)
-  await expect(page.getByText(/园内场次间隔为估计缓冲/)).toBeVisible()
+  await expect(page.getByText(/园内项目移动预留 15 分钟/)).toBeVisible()
   await screenshot(page, info, 'candidate')
   let confirmations = 0
   page.on('request', (request) => {
@@ -276,7 +279,8 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
 test('estimated duration links to adjustment; changing date still exposes missing facts', async ({
   page,
 }, info) => {
-  const { park, program } = await interests(page)
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
+  const { park, program } = await interests(page, undefined, true)
   await conditions(page, park, false)
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
   await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
@@ -284,10 +288,20 @@ test('estimated duration links to adjustment; changing date still exposes missin
   const estimates = page.getByTestId('duration-estimates')
   await expect(estimates).not.toHaveAttribute('open', '')
   await estimates.getByText('可调整的估计').click()
-  await expect(estimates.getByTestId('visit-duration')).toContainText('停留约 180 分钟（依据：默认值）')
-  await estimates.getByRole('link', { name: '调整', exact: true }).click()
+  await expect(estimates.getByText(/约 \d+ 分钟（估计：/)).toBeVisible()
+  await expect(estimates.getByText(/按你选的 1 个项目估算：入园 45 分钟/)).toBeVisible()
+  const jobUrl = page.url()
+  await page.getByRole('link', { name: '预览方案' }).click()
+  await expect(page.getByText('演出时长为估计值，以现场为准')).toBeVisible()
+  await expect(page.getByText(/按你选的 1 个项目估算：入园 45 分钟/)).toBeVisible()
+  await screenshot(page, info, 's17-estimated-show')
+  await page.goto(jobUrl)
+  await estimates.getByText('可调整的估计').click()
+  const adjust = estimates.getByRole('link', { name: '调整', exact: true })
+  const minutes = new URL(await adjust.getAttribute('href') ?? '', page.url()).searchParams.get('duration_minutes')!
+  await adjust.click()
   await expect(page).toHaveURL(/duration_item=.*#visit_durations$/)
-  await expect(page.getByLabel(`${park.title}停留分钟`, { exact: true })).toHaveValue('180')
+  await expect(page.getByLabel(`${park.title}停留分钟`, { exact: true })).toHaveValue(minutes)
   await page.getByLabel('开始日期', { exact: true }).fill('2026-11-20')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-11-20')
   await page.getByRole('button', { name: '保存出行条件' }).click()
@@ -302,4 +316,39 @@ test('estimated duration links to adjustment; changing date still exposes missin
   )
   await expect(page.getByTestId('dated-session')).toHaveCount(0)
   await screenshot(page, info, 'detail-no-date')
+})
+
+test('scripted show estimates and project totals stay readable on the candidate and itinerary', async ({ page }, info) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
+  await initial(page)
+  const result = await page.evaluate(async () => {
+    const storePath = '/src/v2/store.ts'
+    const requirementsPath = '/src/v2/requirements.ts'
+    const { travel } = await import(storePath)
+    const { fieldChange } = await import(requirementsPath)
+    const date = '2026-11-21'
+    const endpoint = { place_id: 's17_garden', label: '清明上河园 · S17 合成用例', coordinate_system: 'unknown' }
+    for (const item of ['place:s17_garden', 'program:s17_show1', 'program:s17_show2'])
+      await travel.basketWrite(item, { priority: 'must' })
+    await travel.confirmInterests()
+    const values = { dates: { start_date: date, end_date: date }, party: { size: 1 }, transport_modes: ['walk'],
+      day_windows: { default: { start: '09:00', end: '18:00' } }, start_point: endpoint, end_point: endpoint }
+    const requirements = await travel.saveRequirements([
+      ...Object.entries(values).map(([field, value]) => fieldChange(field, { state: 'value', value, strength: null })),
+      ...['meal_authorizations', 'budget'].map((field) => fieldChange(field, { state: 'unlimited', value: null, strength: null })),
+    ])
+    return { rejected: requirements.rejected, job: await travel.startJob() }
+  })
+  expect(result.rejected).toEqual([])
+  await page.goto(`/trip/jobs/${result.job.job_id}`)
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('link', { name: '预览方案' }).click()
+  await expect(page.getByText('约 25 分钟（估计：小汴梁估计）')).toBeVisible()
+  await expect(page.getByText('约 20 分钟（估计：小汴梁估计）')).toBeVisible()
+  await expect(page.getByText(/按你选的 2 个项目估算.*入园 45 分钟.*等候 20 分钟/)).toBeVisible()
+  await screenshot(page, info, 's17-scripted-candidate')
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary/)
+  await expect(page.getByText('演出时长为估计值，以现场为准')).toHaveCount(2)
+  await screenshot(page, info, 's17-scripted-itinerary')
 })

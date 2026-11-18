@@ -194,18 +194,26 @@ def test_missing_duration_for_want_remains_a_plannable_option(db_session, planni
     assert any(row["item_id"] == "place:park" and row["duration_min"] == 90 for row in snapshot["activities"])
 
 
-def test_missing_session_end_is_not_guessed_and_partial_sessions_stay_usable(db_session, planning_catalog):
+def test_missing_session_end_uses_default_then_program_evidence(db_session, planning_catalog):
     row = db_session.scalar(select(m.ShowSession).where(m.ShowSession.program_id == "show1"))
     row.ends_at = None
     selections = [("place:park", "must"), ("program:show1", "must")]
     snapshot = prepared(db_session, selections)
-    assert snapshot["business_result"] == "need_facts"
-    assert all(a["kind"] != "session" for a in snapshot["activities"])
+    assert snapshot["gaps"] == []
+    assert run(snapshot)[1]["confirmable"]
+    estimate = next(detail["visit_duration"] for detail in snapshot["activity_details"].values()
+                    if detail.get("session_id") == row.session_id)
+    assert (estimate["basis"], estimate["minutes"]) == ("type_default", 20)
     planning_catalog.show_session("show1", "10:45", "11:15", identity="valid-second")
     snapshot = prepared(db_session, selections)
     result, checked = run(snapshot)
     assert checked["confirmable"]
-    assert all(detail.get("session_id") != row.session_id for detail in snapshot["activity_details"].values())
+    estimates = {detail["session_id"]: detail["visit_duration"] for detail in snapshot["activity_details"].values()
+                 if detail.get("session_id")}
+    assert estimates[row.session_id]["basis"] == "program_evidence"
+    assert estimates[row.session_id]["minutes"] == 30
+    assert estimates["valid-second"]["basis"] == "session"
+    assert row.ends_at is None
 
 
 def test_in_park_session_pairs_do_not_query_city_transfer_provider(db_session, planning_catalog):
@@ -257,12 +265,14 @@ def test_early_last_entry_can_extend_park_interval_until_a_late_session(db_sessi
     rule.last_entry_at = at("09:30")
     session = db_session.scalar(select(m.ShowSession).where(m.ShowSession.program_id == "show1"))
     session.starts_at, session.ends_at = at("16:00"), at("16:30")
-    snapshot = prepared(db_session, [("place:park", "must"), ("program:show1", "must")],
-                        document(visit_durations={"place:park": {"minutes": 60}}))
+    selections = [("place:park", "must"), ("program:show1", "must")]
+    snapshot = prepared(db_session, selections, document(visit_durations={}))
     result, checked = run(snapshot)
     assert checked["confirmable"]
     parent = next(row for row in result.schedule if row.activity_id.startswith("visit:"))
     assert parent.start <= 570 and parent.end >= 990 and parent.end - parent.start > 60
+    fixed = prepared(db_session, selections, document(visit_durations={"place:park": {"minutes": 60}}))
+    assert solve(PlannerInput.model_validate(fixed["planner_input"])).status == "proven_conflict"
 
 
 def test_food_dependency_on_backup_vendor_requires_exact_necessary_entry_choice(db_session, planning_catalog):

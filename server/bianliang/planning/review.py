@@ -4,8 +4,9 @@ from bianliang.content.opening import matches_opening
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import POLICY
-from bianliang.planning.availability import dated_minute, opening_window
+from bianliang.planning.availability import dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts
+from bianliang.planning.park_durations import ancestor_park
 from bianliang.planning.prepare import diet_issues, in_session_window, session_preference, value
 
 
@@ -48,7 +49,8 @@ class Review:
             self.issue("activity_window", row)
         if activity.last_entry is not None and row.start > activity.last_entry:
             self.issue("last_entry", row)
-        if row.end - row.start < activity.duration_min or (activity.kind != "park_visit" and row.end - row.start != activity.duration_min):
+        if row.end - row.start < activity.duration_min or (
+                (activity.kind != "park_visit" or activity.park_duration_fixed) and row.end - row.start != activity.duration_min):
             self.issue("activity_duration", row)
         detail = self.details[row.activity_id]
         if detail.get("opening_rule_id"):
@@ -67,18 +69,6 @@ class Review:
             if duration and row.end - row.start < duration["minutes"]:
                 self.issue("user_duration", row, activity.item_id)
 
-    def ancestor_park(self, place_id):
-        seen = set()
-        while place_id and place_id not in seen:
-            seen.add(place_id)
-            place = self.fact("place", place_id)
-            if place is None:
-                return None
-            if place["place_type"] in ("scenic", "night_visit"):
-                return place_id
-            place_id = place["parent_place_id"]
-        return None
-
     def check_session(self, row, activity):
         detail = self.details[row.activity_id]
         session = self.fact("session", detail.get("session_id"))
@@ -87,30 +77,46 @@ class Review:
             self.issue("session_date", row)
             return
         start = dated_minute(session["starts_at"], self.day)
-        end = dated_minute(session["ends_at"], self.day, closing=True)
-        if row.start != start or row.end != end or row.start != activity.fixed_start or row.end != activity.fixed_end:
+        duration = detail.get("visit_duration") or {}
+        minutes = duration.get("minutes") if duration.get("basis") in (
+            "program_evidence", "similar_programs", "model_estimate", "type_default") else None
+        if (session_window(self.opening_facts, session, self.day, estimated_minutes=minutes) != (row.start, row.end)
+                or (row.start, row.end) != (activity.fixed_start, activity.fixed_end)):
             self.issue("session_time", row)
         preference = session_preference(self.document, activity.item_id, self.day)
         if preference and self.document["session_preferences"].get("strength") == "hard" and not in_session_window(preference, start):
             self.issue("session_preferences", row, activity.item_id)
-        park_id = self.ancestor_park(program["place_id"]) if program else None
+        park = ancestor_park(self.opening_facts, program["place_id"]) if program else None
         parent = self.rows.get(activity.parent_activity_id)
-        if park_id:
-            if parent is None or self.details[parent.activity_id].get("place_id") != park_id:
+        if park:
+            if parent is None or self.details[parent.activity_id].get("place_id") != park["place_id"]:
                 self.issue("session_parent_missing", row)
         elif activity.parent_activity_id:
             self.issue("unexpected_session_parent", row)
-        if activity.parent_activity_id and (parent is None or parent.start > row.start or row.end > parent.end):
-            self.issue("session_outside_park", row)
+        deadline = dated_minute(session.get("admission_deadline"), self.day)
+        if parent is not None and deadline is not None and parent.start > deadline:
+            self.issue("session_admission_deadline", row)
+
+    def check_project_parent(self, row, activity):
+        parent = self.rows.get(activity.parent_activity_id)
+        if parent is None or parent.start > row.start or row.end > parent.end:
+            self.issue("session_outside_park" if activity.kind == "session" else "visit_outside_park", row)
+        if parent and activity.kind == "visit":
+            place = self.fact("place", self.details[row.activity_id]["place_id"])
+            park = ancestor_park(self.opening_facts, place.get("parent_place_id")) if place else None
+            if park is None or self.details[parent.activity_id].get("place_id") != park["place_id"]:
+                self.issue("visit_parent_missing", row)
 
     def check_park(self, row, activity):
         children = [child for child in self.schedule if child.activity_id in self.activities
                     and self.activities[child.activity_id].parent_activity_id == row.activity_id]
         children.sort(key=lambda child: child.start)
-        if children:
-            span = children[-1].end - children[0].start + POLICY.entry_overhead_min
+        if children and not activity.park_duration_fixed:
+            span = max(child.end for child in children) - children[0].start + (activity.park_base_min or POLICY.entry_overhead_min)
             if row.end - row.start < max(activity.duration_min, span):
                 self.issue("park_session_span", row)
+        elif activity.park_empty_min is not None and row.end - row.start < activity.park_empty_min:
+            self.issue("park_empty_duration", row)
         for left, right in zip(children, children[1:]):
             if right.start < left.end + POLICY.in_park_transition_min:
                 self.issue("in_park_transition", right)
@@ -295,6 +301,8 @@ class Review:
             self.check_interval(row, activity)
             if activity.kind == "session":
                 self.check_session(row, activity)
+            if activity.parent_activity_id:
+                self.check_project_parent(row, activity)
             if activity.kind == "park_visit":
                 self.check_park(row, activity)
             self.check_diet(row, activity)

@@ -96,7 +96,8 @@ const affectedLabels: Record<string, string> = {
             <span class="pill">{{ row.origin === 'basket' ? '素材' : '系统补充' }}</span>
           </div>
           <VisitDuration v-if="row.visit_duration" :estimate="row.visit_duration" :item-id="row.item_id"
-            :scheduled="row.end - row.start" :adjust="adjustDurations" />
+            :scheduled="row.end - row.start" :adjust="adjustDurations" :kind="row.kind" :date="row.date"
+            :suggest-projects="row.suggest_park_projects" />
           <p v-if="row.selected_vendor">
             选中门店：{{
               row.selected_vendor.name || row.selected_vendor.title || row.selected_vendor.vendor_id
@@ -118,15 +119,17 @@ const affectedLabels: Record<string, string> = {
             <li
               v-for="child in children(row.activity_id)"
               :key="child.activity_id"
-              data-activity-kind="session"
+              :data-activity-kind="child.kind"
             >
               <div class="v2-inline">
                 <strong>{{ minuteToClock(child.start) }} — {{ minuteToClock(child.end) }}</strong
                 ><span class="pill">{{ child.origin === 'basket' ? '素材' : '系统补充' }}</span>
               </div>
               <h4>{{ child.title }}</h4>
-              <small>园内场次 · 包含在景区游览段中</small
-              ><span v-if="child.progress" class="v2-progress" data-testid="progress-state">{{
+              <small>{{ child.kind === 'session' ? '园内场次' : '园内景点' }} · 包含在景区游览段中</small>
+              <VisitDuration v-if="child.visit_duration" :estimate="child.visit_duration" :item-id="child.item_id"
+                :kind="child.kind" :adjust="adjustDurations" />
+              <span v-if="child.progress" class="v2-progress" data-testid="progress-state">{{
                 PROGRESS_LABELS[child.progress.state]
               }}</span>
               <p

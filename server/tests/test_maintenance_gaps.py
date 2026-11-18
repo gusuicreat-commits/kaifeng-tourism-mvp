@@ -53,16 +53,15 @@ def test_publishing_dated_session_resolves_gap_and_ready_without_starting_job(cl
     assert any(row["object_type"] == "show_session" and row["revision"] == 1 for row in gap.resolution["objects"])
 
 
-def test_session_without_end_stays_open_with_reason_then_update_resolves(client, planning_sessions, maintainer, db_session):
+def test_session_without_end_resolves_gap_and_preserves_missing_fact(client, planning_sessions, maintainer, db_session):
     original = need_facts(planning_sessions)
     incomplete = publish(client, validate(client, import_records(client, "show_session", [new_session(end=None)])))
-    assert incomplete["gap_recheck"] == {"checked": 1, "resolved": 0}
+    assert incomplete["gap_recheck"] == {"checked": 1, "resolved": 1}
     gap = db_session.scalar(select(FactGap).where(FactGap.job_ref == str(original.job_id)))
-    assert gap.status == "open" and gap.resolution["checked"]
-    assert "all_sessions_unusable" in gap.resolution["reasons"]
+    assert gap.status == "resolved" and gap.resolution["change_set_id"] == incomplete["change_set_id"]
     row = db_session.get(m.ShowSession, new_session()["session_id"])
-    update = {**snapshot(row), "ends_at": new_session()["ends_at"], "operation": "update", "base_revision": 1}
-    publish(client, validate(client, import_records(client, "show_session", [update])))
+    assert row.ends_at is None
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 1
     assert trip_view(client, original.trip_id)["facts_resume"]["state"] == "ready"
 
 

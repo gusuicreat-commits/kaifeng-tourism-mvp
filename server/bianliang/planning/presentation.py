@@ -1,17 +1,21 @@
 from bianliang.planner.contract import ScheduledActivity
 from bianliang.planning.lodging import planned_stay
+from bianliang.planning.park_durations import park_estimate
 
 
 def duration_suggestions(snapshot, schedule=None):
-    selected = {row.activity_id for row in schedule} if schedule is not None else None
+    rows = (snapshot["activities"] if schedule is None else
+            [row for day in candidate_days(snapshot, schedule) for row in day["activities"]])
     estimates = {}
-    for row in snapshot["activities"]:
-        if not row["item_id"] or (selected is not None and row["activity_id"] not in selected):
+    for row in rows:
+        if not row["item_id"]:
             continue
-        detail = snapshot["activity_details"][row["activity_id"]]
+        detail = snapshot["activity_details"][row["activity_id"]] if schedule is None else row
         estimate = detail.get("visit_duration")
-        if estimate and estimate["basis"] != "user":
-            estimates.setdefault(row["item_id"], {"item_id": row["item_id"], "title": detail["title"], **estimate})
+        if estimate and estimate["basis"] not in ("user", "session"):
+            estimates.setdefault(row["item_id"], {"item_id": row["item_id"], "title": detail["title"],
+                                                  "kind": row["kind"], "date": row.get("date"),
+                                                  "suggest_park_projects": detail.get("suggest_park_projects", False), **estimate})
     return list(estimates.values())
 
 
@@ -42,6 +46,15 @@ def candidate_days(snapshot, schedule):
                          "place": snapshot["locations"].get(activity["loc_id"]),
                          "visit_duration": detail.get("visit_duration"),
                          "selected_vendor": detail.get("selected_vendor"), "entry_only": activity["entry_only"]})
+        for row in rows:
+            detail = snapshot["activity_details"].get(row["activity_id"], {})
+            duration = row.get("visit_duration")
+            if not detail.get("project_park") or not duration or duration["basis"] == "user":
+                continue
+            children = [child for child in rows if child.get("parent_activity_id") == row["activity_id"]]
+            if children and row.get("park_base_min"):
+                row["visit_duration"] = park_estimate(row["park_base_min"], children, row["end"] - row["start"])
+            row["suggest_park_projects"] = not children
         transfers = {(row["from_loc"], row["to_loc"]): row for row in snapshot["transfers"]
                      if (row.get("date") or snapshot["date"]) == day["date"]}
         legs, location, previous = [], day["start"]["loc_id"], None

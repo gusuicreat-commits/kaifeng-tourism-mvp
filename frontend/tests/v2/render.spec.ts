@@ -357,6 +357,8 @@ test('candidate and formal timeline render nested sessions and honest cost/assum
       end: 780,
       origin: 'basket',
       parent_activity_id: null,
+      visit_duration: { minutes: 75, min: 75, max: 75, basis: 'park_projects',
+        explanation: '按你选的 1 个项目估算：入园 45 分钟 + 节目 30 分钟 ≈ 75 分钟。' },
     },
     {
       activity_id: 'show',
@@ -366,6 +368,7 @@ test('candidate and formal timeline render nested sessions and honest cost/assum
       end: 630,
       origin: 'basket',
       parent_activity_id: 'park',
+      visit_duration: { minutes: 30, min: 30, max: 30, basis: 'similar_programs', explanation: '参考同类演出。' },
     },
   ]
   const html = await renderToString(createSSRApp(component, { activities }))
@@ -373,6 +376,9 @@ test('candidate and formal timeline render nested sessions and honest cost/assum
   expect(html).toContain('10:00')
   expect(html).toContain('v2-nested-sessions')
   expect(html).toContain('园内场次 · 包含在景区游览段中')
+  expect(html).toContain('约 30 分钟（估计：参照同类节目）')
+  expect(html).toContain('演出时长为估计值，以现场为准')
+  expect(html).toContain('入园 45 分钟 + 节目 30 分钟')
   const details = (await server.ssrLoadModule('/src/v2/components/PlanDetails.vue')).default
   const explanation = await renderToString(
     createSSRApp(details, {
@@ -390,7 +396,22 @@ test('candidate and formal timeline render nested sessions and honest cost/assum
   expect(explanation).toContain('另有 1 项价格未知，不视为免费')
   expect(explanation).toContain('暂无已知价格')
   expect(explanation).not.toContain('¥0.00')
-  expect(explanation).toContain('园内场次间隔为估计缓冲：15 分钟')
+  expect(explanation).toContain('园内项目移动预留 15 分钟（估计值，无路网依据）')
+})
+
+test('capped park duration links to its dated program list', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/VisitDuration.vue')).default
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/:pathMatch(.*)*', component: { render: () => null } },
+  ] })
+  await router.push('/')
+  const html = await renderToString(createSSRApp(component, {
+    estimate: { minutes: 240, min: 240, max: 240, basis: 'data', capped: true }, itemId: 'place:garden',
+    kind: 'park_visit', date: '2026-11-21', suggestProjects: true,
+  }).use(router))
+  expect(html).toContain('240 分钟（依据：未选园内项目时的时长上限）')
+  expect(html).toContain('选几个想看的演出或景点，我按项目帮你算时间')
+  expect(html).toContain('href="/item/place%3Agarden?date=2026-11-21#v2-program-heading"')
 })
 
 test('S9 cost labels distinguish missing prices, explicit zero and a partially priced plan', async () => {

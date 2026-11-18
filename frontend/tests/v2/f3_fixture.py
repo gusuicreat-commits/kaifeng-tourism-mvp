@@ -18,6 +18,7 @@ from bianliang.workspace.models import InterestSnapshot
 
 FIRST = date(2026, 10, 27)
 S15_FIRST = date(2031, 11, 19)
+S17_DAY = date(2026, 11, 21)
 
 
 def seed():
@@ -47,6 +48,15 @@ def seed():
             catalog.opening(identity, day=day)
         catalog.add(content.PriceRule, price_rule_id="f3-garden-price", object_type="place",
                     object_id="f3_garden", amount_minor=10000, unit="person")
+        park = catalog.place("s17_garden")
+        park.name = "清明上河园 · S17 合成用例"
+        park.suggested_stay_min = 360
+        session.get(content.CatalogItem, "place:s17_garden").title = park.name
+        catalog.opening(park.place_id, day=S17_DAY)
+        for identity, name, start in (("s17_show1", "测试短剧甲", "10:00"), ("s17_show2", "测试短剧乙", "11:00")):
+            show = catalog.program(identity, park.place_id, start, None, day=S17_DAY)
+            show.name = name
+            session.get(content.CatalogItem, f"program:{identity}").title = name
 
 
 class Transfers:
@@ -112,9 +122,18 @@ def handlers():
     }]))
     s15 = make_handler(provider=Transfers(), weather=Weather(), hotels=Hotels(SnapshotStore(SessionLocal)))
 
+    def s17(ctx):
+        model = ScriptedModelClient([{
+            "s17_show1": {"minutes": 25, "explanation": "按测试短剧甲的演出类型估算。"},
+            "s17_show2": {"minutes": 20, "explanation": "按测试短剧乙的演出类型估算。"},
+        }])
+        return make_handler(provider=Transfers(), model_client=model)(ctx)
+
     def plan(ctx):
         with ctx.sessions() as session:
             entries = session.get(InterestSnapshot, ctx.input_snapshot.interest_snapshot_id).entries
+        if any(row["item_id"] == "place:s17_garden" for row in entries):
+            return s17(ctx)
         if ctx.input_snapshot.requirement_document["dates"]["value"] == {
             "start_date": str(S15_FIRST), "end_date": str(S15_FIRST + timedelta(days=1))
         } and any(row["item_id"].startswith("place:f3_") for row in entries):
