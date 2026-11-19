@@ -73,7 +73,7 @@ const names = computed(() =>
   ),
 )
 const fieldGroups = [
-  { id: 'departure', title: '出发与返回', fields: ['dates', 'day_windows', 'start_point', 'end_point'] },
+  { id: 'departure', title: '出发与返回', fields: ['dates', 'day_windows', 'free_days', 'start_point', 'end_point'] },
   { id: 'transport', title: '同行与交通', fields: ['party', 'transport_modes', 'walking_limit'] },
   { id: 'food', title: '吃什么', fields: ['meal_authorizations', 'spiciness', 'taste_preferences', 'dietary_exclusions'] },
   { id: 'pace', title: '预算与节奏', fields: ['budget', 'pace', 'rest', 'play_eat_focus', 'visit_durations', 'crowd_preferences', 'entry_authorizations'] },
@@ -140,7 +140,13 @@ watch(
   },
   { immediate: true },
 )
-watch(days, ensureMeals)
+watch(days, () => {
+  ensureMeals()
+  if (dirty.has('dates') && days.value.length && fields.free_days.value.some((day: string) => !days.value.includes(day))) {
+    fields.free_days.value = fields.free_days.value.filter((day: string) => days.value.includes(day))
+    edit('free_days')
+  }
+})
 const adjustedItem = computed(() => route.hash === '#visit_durations' && typeof route.query.duration_item === 'string'
   ? route.query.duration_item : null)
 const suggestedMinutes = computed(() => {
@@ -346,7 +352,7 @@ void loadPlaces().catch((error) => {
           :class="{ 'v2-needs-attention': name === 'party' && partyNeeded }"
           :field="fields[name]"
           :required="isRequiredField(name)"
-          :expanded="expanded.has(name)"
+          :expanded="expanded.has(name) || name === 'free_days' || (name === 'rest' && fields.pace.value === 'relaxed')"
           :valid="validDraft(name)"
           :strength="VARIABLE_STRENGTH.has(name)"
           :errors="errors[name]"
@@ -362,6 +368,12 @@ void loadPlaces().catch((error) => {
             <p v-if="fields.dates.state === 'value' && !days.length" class="v2-error">请选择连续 1–3 天</p>
             <small v-else-if="days.length">连续 {{ days.length }} 天；多日行程需要填写每晚住宿。</small></template
           >
+          <template v-else-if="name === 'free_days'">
+            <label v-for="day in days" :key="day" class="v2-check">
+              <input v-model="fields.free_days.value" type="checkbox" :value="day" />{{ day }} 这天留空 / 自由活动
+            </label>
+            <small v-if="!days.length">选好旅行日期后可标记自由活动日。</small>
+          </template>
           <template v-else-if="name === 'day_windows'">
             <RequirementInputs :name="name" :field="fields[name]" />
             <details>
@@ -431,6 +443,14 @@ void loadPlaces().catch((error) => {
                   :aria-label="label + '人数'"
               /></label></div
           ></template>
+          <template v-else-if="name === 'rest' && fields.pace.value === 'relaxed'">
+            <p>轻松节奏每天最多 4 站，系统安排的正餐除外。没有固定休息要求时，默认休息共 60 分钟，优先安排在 12:00–17:00。</p>
+            <label v-if="!fields.rest.value.needed" class="v2-check">
+              <input type="checkbox" :checked="fields.rest.state === 'value'"
+                @change.stop="($event.target as HTMLInputElement).checked ? edit('rest') : clearField('rest')" />关闭默认休息
+            </label>
+            <RequirementInputs :name="name" :field="fields[name]" @edit="edit(name)" />
+          </template>
           <RequirementInputs v-else-if="['transport_modes', 'pace', 'walking_limit', 'rest', 'budget'].includes(name)"
             :name="name" :field="fields[name]" @edit="edit(name)" />
           <label v-else-if="name === 'play_eat_focus'"

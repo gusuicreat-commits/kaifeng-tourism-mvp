@@ -1,4 +1,5 @@
 from collections import Counter
+from bianliang.planner.policy import POLICY_VERSION
 
 from bianliang.content.opening import matches_opening
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
@@ -152,9 +153,10 @@ class Review:
             self.issue("coverage_exceptions_mismatch")
         exempt = {row["group"] for row in exceptions if row["status"] == "active"
                   and row["interest_snapshot_id"] == self.snapshot.get("interest_snapshot_id")}
-        if exempt and not any(selected[entry["item_id"]] and entry["priority"] in ("must", "want") for entry in self.snapshot["entries"]):
+        enforce_coverage = self.problem.policy_version != POLICY_VERSION or not self.snapshot.get("replan")
+        if enforce_coverage and exempt and not any(selected[entry["item_id"]] and entry["priority"] in ("must", "want") for entry in self.snapshot["entries"]):
             self.issue("no_interest_covered")
-        for group in sorted(groups - exempt):
+        for group in sorted(groups - exempt) if enforce_coverage else []:
             if not any(selected[entry["item_id"]] and entry["interest_group"] == group and entry["priority"] in ("must", "want")
                        for entry in self.snapshot["entries"]):
                 self.issue("group_not_covered", group=group)
@@ -185,8 +187,13 @@ class Review:
     def check_route(self):
         for day in self.problem.trip_days:
             self.check_day_route(day)
-        for identity in self.rests:
-            if identity not in self.rows:
+            options = [row for row in self.rests.values() if row.default and row.date == day.date]
+            defaults = [row.duration_min for row in options if row.rest_id in self.rows]
+            allowed = ([options[0].duration_min],) if len(options) == 1 else ([60], [30, 30])
+            if options and defaults not in allowed:
+                self.issue("default_rest_missing", date=str(day.date))
+        for identity, rest in self.rests.items():
+            if not rest.default and identity not in self.rows:
                 self.issue("rest_missing", rest_id=identity)
 
     def check_day_route(self, day):
@@ -197,6 +204,14 @@ class Review:
                       (row.activity_id in self.activities and self.activities[row.activity_id].parent_activity_id is None)],
                      key=lambda row: (row.start, row.end, row.activity_id))
         top = [row for row in top if row.activity_id in dated]
+        if self.problem.policy_version == POLICY_VERSION:
+            stops = [self.activities[row.activity_id] for row in top if row.activity_id in self.activities]
+            if self.problem.pace == "relaxed" and sum(row.origin != "system" or row.kind != "meal" for row in stops) > 4:
+                self.issue("relaxed_stop_cap", date=str(day.date))
+            if day.date in self.problem.free_days and any(row.activity_id in dated and (activity := self.activities.get(row.activity_id))
+                                                         and activity.origin == "basket" and activity.satisfies_items
+                                                         for row in self.schedule):
+                self.issue("free_day_has_interest", date=str(day.date))
         estimates = {(transfer.from_loc, transfer.to_loc): transfer.minutes for transfer in self.problem.transfers
                      if (transfer.date or self.problem.day.date) == day.date}
         previous_end, location = day.window_start, day.start.loc_id
@@ -284,8 +299,15 @@ class Review:
             if checked["budget_exceeded"] and (hard_budget or "lodging" in checked["included_categories"]):
                 self.issue("budget_exceeded", known_minor=checked["estimated_total_minor"],
                            cap_minor=checked["cap_minor"], remaining_minor=checked["remaining_minor"])
-        if value(self.document, "walking_limit") and self.document["walking_limit"].get("strength") == "hard":
+        if self.problem.policy_version != POLICY_VERSION and value(self.document, "walking_limit") and self.document["walking_limit"].get("strength") == "hard":
             self.issue("walking_unverified")
+        if self.problem.walking_hard:
+            for day, planned in zip(self.problem.trip_days, candidate_days(self.snapshot, self.schedule)):
+                if any(leg["estimate"] is None or leg["estimate"].get("walking_m") is None for leg in planned["transfers"]):
+                    continue
+                meters = sum(leg["estimate"]["walking_m"] for leg in planned["transfers"])
+                if meters > self.problem.walking_limit_m:
+                    self.issue("walking_limit_exceeded", date=str(day.date), meters=meters, limit_m=self.problem.walking_limit_m)
 
     def run(self):
         counts = Counter(row.activity_id for row in self.schedule)

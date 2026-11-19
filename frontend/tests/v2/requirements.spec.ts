@@ -38,6 +38,27 @@ async function expand(page: Page, field: string) {
   return card
 }
 
+test('S19 saves a free day and allows disabling relaxed default rest', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', '2026-10-29')
+  const free = page.getByLabel('2026-10-28 这天留空 / 自由活动')
+  await free.check()
+  const pace = await expand(page, 'pace')
+  await pace.getByLabel('节奏', { exact: true }).selectOption('relaxed')
+  await expect(page.getByText(/默认休息共 60 分钟/)).toBeVisible()
+  const rest = page.getByLabel('关闭默认休息')
+  await rest.check()
+  const saved = await saveRequirements(page)
+  expect(saved.free_days).toMatchObject({ state: 'value', strength: 'soft', value: ['2026-10-28'] })
+  expect(saved.rest.value).toEqual({ needed: false, windows: [] })
+  await rest.uncheck()
+  await free.uncheck()
+  const cleared = await saveRequirements(page)
+  expect(cleared.free_days.state).toBe('unset')
+  expect(cleared.rest.state).toBe('unset')
+})
+
 test('transport and budget categories keep first choices, clear to unset and can be selected again', async ({ page }) => {
   await openRequirements(page)
   const walk = page.getByLabel('步行', { exact: true })
@@ -164,7 +185,9 @@ test('expanded optional controls submit the first edit from an unset field', asy
     await expand(page, name)
     await fill(page, label, value)
   }
-  const rest = await expand(page, 'rest')
+  const rest = page.locator('#rest')
+  await expect(rest.getByText(/默认休息共 60 分钟/)).toBeVisible()
+  await expect(rest.getByRole('checkbox', { name: '关闭默认休息', exact: true })).toBeVisible()
   const restNeeded = rest.getByLabel('需要固定休息', { exact: true })
   await restNeeded.check()
   await expect(restNeeded).toBeChecked()

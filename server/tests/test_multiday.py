@@ -67,7 +67,7 @@ def test_two_days_use_overnight_endpoints_date_rules_and_daily_overrides(db_sess
     dates_by_item = {row["item_id"]: day["date"] for day in days for row in day["activities"]}
     assert dates_by_item == {"place:park": str(DAY), "program:show1": str(DAY), "place:otherpark": str(second)}
     assert all(row["start"] >= 720 and row["end"] <= 960 for row in days[1]["activities"])
-    assert snapshot["planner_input"]["policy_version"] == "s18-v2"
+    assert snapshot["planner_input"]["policy_version"] == "s19-v1"
     forged = [row.model_dump(mode="json") for row in result.schedule]
     forged[-1]["date"] = str(DAY)
     assert "activity_date" in {row["code"] for row in review(snapshot, forged)["issues"]}

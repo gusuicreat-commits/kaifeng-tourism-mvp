@@ -25,6 +25,7 @@ export const VARIABLE_STRENGTH = new Set([
 ])
 export const SOFT_FIELDS = new Set([
   'pace',
+  'free_days',
   'play_eat_focus',
   'taste_preferences',
   'crowd_preferences',
@@ -44,6 +45,7 @@ export function defaultFields(): Record<string, FieldValue> {
     party: { size: 2, breakdown: null },
     transport_modes: ['walk'],
     pace: 'balanced',
+    free_days: [],
     walking_limit: { max_km: 3 },
     rest: { needed: false, windows: [] },
     play_eat_focus: 'balanced',

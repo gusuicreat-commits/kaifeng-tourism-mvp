@@ -57,6 +57,7 @@ export const FIELD_LABELS: Record<string, string> = {
   visit_durations: '停留时长',
   entry_authorizations: '必要进入授权',
   session_preferences: '场次偏好',
+  free_days: '自由活动日',
   opening_rules: '开放时间',
   sessions: '场次',
   show_sessions: '场次',

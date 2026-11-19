@@ -6,7 +6,9 @@ from sqlalchemy import select
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planner.solver import solve
+from bianliang.planning.presentation import candidate_days
 from bianliang.planning.review import review
+from bianliang.planning.timing_notices import session_tradeoffs
 from bianliang.content.models import ShowSession
 from bianliang.requirements.service import apply_changes, current_document
 from bianliang.requirements.models import RequirementRevision
@@ -112,8 +114,8 @@ def test_soft_window_scores_nested_sessions_and_prefers_matching_option(db_sessi
     snapshot = prepared(db_session, [("place:park", "must"), ("program:show1", "must")], session_document("soft"))
     options = {row["fixed_start"]: row for row in snapshot["activities"] if row["kind"] == "session"}
     assert options[600]["policy_penalties"] == ["session_window_miss"]
-    assert options[840]["policy_penalties"] == []
-    assert POLICY.policy_version == "s18-v2" and POLICY.session_window_miss_penalty > 0
+    assert options[840]["policy_penalties"] == ["session_window_hit"]
+    assert POLICY.policy_version == "s19-v1"
     result = solve(PlannerInput.model_validate(snapshot["planner_input"]))
     assert [row["fixed_start"] for row in chosen_sessions(snapshot, result)] == [840]
     assert review(snapshot, result.schedule)["confirmable"]
@@ -129,7 +131,9 @@ def test_soft_window_never_blocks_required_session_outside_window(db_session, pl
     unpenalized = deepcopy(problem)
     for activity in unpenalized.activities:
         activity.policy_penalties = []
-    assert solve(unpenalized).objective - result.objective == POLICY.session_window_miss_penalty
+    assert solve(unpenalized).objective == result.objective
+    notice, = session_tradeoffs(snapshot, candidate_days(snapshot, result.schedule))
+    assert notice["reason"] == "session_preference_unmet" and "本次安排在 10:00" in notice["text"]
 
 
 def test_preference_for_other_date_does_not_filter_or_penalize_today(db_session, planning_catalog):

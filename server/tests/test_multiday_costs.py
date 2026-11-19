@@ -176,6 +176,26 @@ def test_hotel_paid_400_cap_1600_pending_1000_total_1400_and_candidate_budget_ap
         assert result["paid_included_minor"] == 40000 and result["remaining_minor"] == 120000
 
 
+def test_shared_paid_ticket_uses_the_same_first_activity_as_review(planning_sessions, planning_catalog):
+    ticket(planning_catalog, "shared-pass", [("place", "park"), ("place", "otherpark")], 10000)
+    doc = document(budget={"state": "value", "strength": "hard", "value": {**BUDGET, "amount_minor": 20000, "categories": ["tickets"]}})
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must"), ("place:otherpark", "must")], doc)
+        trip = session.get(Trip, job.trip_id)
+        expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+            expected_expense_revision=trip.expense_revision, kind="payment", amount_minor=20000, category="tickets",
+            currency="CNY", payment_scope="full", covered_item_id="place:park", provenance={"channel": "text"}))
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    provider = FixtureTransferProvider({("place:start", "place:park"): Estimate(20, "walk", {"kind": "fixture"})}, default_minutes=5)
+    assert worker(planning_sessions, provider=provider).run_once(job_id=job.job_id)
+    with planning_sessions() as session:
+        saved = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+        assert saved and saved.status == "confirmable"
+        assert [row["item_id"] for row in saved.day["activities"]] == ["place:park", "place:otherpark"]
+        costs = saved.costs["by_category"]["tickets"]
+        assert costs == {"known_total_minor": 0, "unknown_count": 0}
+
+
 def test_remaining_800_pay_100_then_replan_stays_700(planning_sessions):
     with planning_sessions.begin() as session:
         first = enqueue(session, [("place:park", "must")])
@@ -217,7 +237,12 @@ def test_hard_budget_review_uses_all_days_paid_costs_and_unknowns(db_session, pl
         price(planning_catalog, "expensive", "place", "park", amount)
     doc = trip_document(budget={"state": "value", "strength": "hard", "value": {**BUDGET, "amount_minor": 160000}})
     snapshot = trip_prepared(db_session, [("place:park", "must")], doc, nights=[overnight()], provider=known_walk_provider())
-    result = solve(PlannerInput.model_validate(snapshot["planner_input"]))
+    request = PlannerInput.model_validate(snapshot["planner_input"])
+    result = solve(request)
+    if expected == "budget_exceeded":
+        assert result.status == "proven_conflict" and "budget:known_cost" in result.conflict.constraints
+        request.cost_rules.remaining_minor = None
+        result = solve(request)
     assert result.status == "feasible"
     issues = {row["code"] for row in review(snapshot, result.schedule)["issues"]}
     assert expected in issues

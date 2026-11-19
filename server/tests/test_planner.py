@@ -8,7 +8,7 @@ from ortools.sat.python import cp_model
 from pydantic import ValidationError
 
 from bianliang.planner.contract import Activity, PlannerInput, PlannerResult
-from bianliang.planner.policy import ENGINE_VERSION, POLICY, interest_score
+from bianliang.planner.policy import ENGINE_VERSION, POLICY, ranked_key
 from bianliang.planner.solver import solve
 
 
@@ -74,7 +74,7 @@ def test_contract_pydantic_round_trip_and_versions():
     response = solve(request)
     assert PlannerResult.model_validate_json(response.model_dump_json()) == response
     assert response.contract_version == "1" and response.engine_version == ENGINE_VERSION
-    assert response.policy_version == "s18-v2" and response.stop_reason == "optimal"
+    assert response.policy_version == "s19-v1" and response.stop_reason == "optimal"
 
 
 @pytest.mark.parametrize("change", [
@@ -138,15 +138,14 @@ def test_rank_focus_and_pace_scores_cannot_override_a_must():
     request.interests[1].rank = 1
     result = solve(request)
     assert [row.activity_id for row in result.schedule] == ["required"]
-    assert interest_score(request.interests[1], "play") > interest_score(request.interests[1], "eat")
+    assert result.interest_reasons["preferred"]["reason"] == "no_feasible_time"
 
 
 def test_same_rank_same_score_and_rank_one_is_highest():
     request = problem([activity("one"), activity("two"), activity("unset")])
     first, second, unset = request.interests
     first.rank = second.rank = 1
-    assert interest_score(first, "balanced") == interest_score(second, "balanced")
-    assert interest_score(first, "balanced") > interest_score(unset, "balanced")
+    assert sorted([second, unset, first], key=lambda row: ranked_key(row, "balanced")) == [first, second, unset]
 
 
 def test_route_includes_start_and_end_transfer_and_missing_arcs_are_unavailable():

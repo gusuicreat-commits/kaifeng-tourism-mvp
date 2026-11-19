@@ -1,9 +1,10 @@
 from datetime import date
 
-from bianliang.planner.policy import POLICY
+from bianliang.planner.policy import POLICY, POLICY_VERSION
 from bianliang.planning.availability import opening_window
 from bianliang.planning.facts import Facts
 from bianliang.planning.multiday import planner_timing, trip_dates
+from bianliang.planning.prepare import in_session_window, value
 
 DAY_LABELS = ("第一天", "第二天", "第三天")
 
@@ -112,6 +113,7 @@ def time_reason(snapshot, timing, labels, identity, title):
 
 def timing_tradeoffs(snapshot, days):
     notices = []
+    independent = (snapshot.get("planner_input") or {}).get("policy_version") == POLICY_VERSION
     for entry in snapshot["entries"]:
         timing = planner_timing(entry, snapshot["document"])
         if not timing or entry["priority"] == "backup":
@@ -123,14 +125,41 @@ def timing_tradeoffs(snapshot, days):
         missed = []
         if timing.date and not on_date:
             missed.append(labels.get("date_label") or str(timing.date))
-        if timing.start is not None and not any(
-            timing.start <= row["start"] < (timing.end or timing.start + 1) for row in on_date
-        ):
+        time_missed = timing.start is not None and not any(
+            timing.start <= row["start"] < (timing.end or timing.start + 1) for row in (rows if independent else on_date)
+        )
+        if time_missed:
             missed.append(labels.get("time_label") or labels["start"])
         if missed:
             title = entry.get("title", identity)
-            reason = time_reason(snapshot, timing, labels, identity, title)
-            reason = reason or ("期望时段未能与本次条件及其他安排同时满足" if rows else "此项未排入本次方案")
+            reason = time_reason(snapshot, timing, labels, identity, title) if time_missed else None
+            if not reason:
+                reason = ("期望日期或时段未能与本次其他安排同时满足" if rows and not time_missed else
+                          "期望时段未能与本次条件及其他安排同时满足" if rows else "此项未排入本次方案")
             notices.append({"item_id": identity, "reason": "timing_preference_unmet", "date": rows[0]["date"] if rows else None,
                             "text": f"{title}未能排在{' · '.join(missed)}。{reason}。"})
+    return notices
+
+
+def session_tradeoffs(snapshot, days):
+    document = snapshot["document"]
+    if document.get("session_preferences", {}).get("strength") != "soft":
+        return []
+    preferences = value(document, "session_preferences", {})
+    notices = []
+    for entry in snapshot["entries"]:
+        identity = entry["item_id"]
+        preference = preferences.get(identity)
+        if not preference or entry["priority"] == "backup":
+            continue
+        selected = [row for day in days for row in day["activities"]
+                    if row["kind"] == "session" and identity in row["satisfies_items"]]
+        target, window = preference["date"], preference["window"]
+        if any(target in (None, row["date"]) and in_session_window(preference, row["start"]) for row in selected):
+            continue
+        requested = f"{target} {window['start']}–{window['end']}" if target else f"{window['start']}–{window['end']}"
+        title = entry.get("title") or identity
+        actual = f"本次安排在 {clock_text(selected[0]['start'])}。" if selected else "本次未安排该节目。"
+        notices.append({"item_id": identity, "reason": "session_preference_unmet", "date": selected[0]["date"] if selected else None,
+                        "text": f"{title}未排在偏好的场次时段（{requested}）。{actual}"})
     return notices

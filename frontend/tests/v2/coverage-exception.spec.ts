@@ -25,11 +25,14 @@ async function setup(page: Page, confirm = true) {
   const offers = [{ group: 'play', allowed: true, blocking_must_items: [] }]
   const job = {
     job_id: 'coverage', trip_id: identity.trip, kind: 'initial', status: 'succeeded',
-    business_result: 'feasible', is_current_input: true,
+    business_result: 'proven_conflict', is_current_input: true,
     input: { base_itinerary_version_id: null, progress_version: 0 },
-    result_ref: { candidate_id: 'draft', coverage_exception_offers: offers }, events: [],
+    result_ref: { conflict_report_id: 'coverage-report', coverage_exception_offers: offers }, events: [],
   }
   await page.route('**/api/v2/planning-jobs/coverage', (route) => route.fulfill({ json: job }))
+  await page.route('**/api/v2/conflict-reports/coverage-report', (route) => route.fulfill({
+    json: { scope: '本次条件与候选范围', involved: { items: [] }, constraints: ['coverage:play'], explanation_facts: {} },
+  }))
   await page.route('**/api/v2/candidates/draft', (route) => route.fulfill({
     json: {
       candidate_id: 'draft', trip_id: identity.trip, job_id: 'coverage', status: 'draft',

@@ -225,3 +225,52 @@ def candidate_costs(snapshot, days):
                      or row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))
         items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())
     return summarize(apply_payments(items, (snapshot.get("expense_context") or {}).get("records", [])))
+
+
+def planner_costs(snapshot):
+    from bianliang.expenses.calculation import calculate
+
+    document = snapshot["document"]
+    party = document["party"]["value"]
+    records = (snapshot.get("expense_context") or {}).get("records", [])
+    budget = calculate(document, records)
+    hard = document["budget"].get("strength") == "hard"
+    categories = set(budget["included_categories"]) if hard else None
+    facts = Facts(snapshot["facts"])
+    details = snapshot["activity_details"]
+    children = {}
+    for activity in snapshot["activities"]:
+        children.setdefault(activity["parent_activity_id"], []).append(activity["activity_id"])
+    days = [{"date": day["date"], "activities": [], "transfers": []} for day in snapshot["days"]]
+    fixed = candidate_costs(snapshot, days)["items"]
+    options = {}
+    for row in snapshot["activities"]:
+        identity = row["activity_id"]
+        detail = details[identity]
+        day = date.fromisoformat(row["date"] or snapshot["date"])
+        vendor = detail.get("vendor_id")
+        category = "food" if vendor else "tickets"
+        tickets = tickets_for(facts, detail, day) if not vendor else []
+        held = {item["ticket_product_id"] for item in snapshot.get("commitments", [])
+                if item["kind"] == "held_ticket" and item["date"] == str(day)}
+        held_options = sorted(held.intersection(tickets))
+        priced = [(ticket, price(facts, "ticket_product", ticket, day, party)) for ticket in tickets]
+        priced.sort(key=lambda pair: (not pair[1]["known"], pair[1]["amount_minor"] or 0, pair[0]))
+        if held_options:
+            priced = [(held_options[0], {"known": True, "amount_minor": 0})]
+        if not priced:
+            priced = [(None, price(facts, "vendor" if vendor else "place", vendor or detail.get("place_id"), day, party))]
+        options[identity] = []
+        for ticket, item in priced:
+            cost = apply_payments([{**item, "item_id": row["item_id"], "date": str(day), "category": category}], records)[0]
+            options[identity].append({"ticket": ticket, "known_minor": included_cost(cost, categories),
+                                      "covers": [child for child in children.get(identity, [])
+                                                 if ticket and covers(facts, ticket, details[child])]})
+    for leg in snapshot["transfers"]:
+        leg["known_cost_minor"] = included_cost({**transfer_cost(leg, party), "category": "local_transport"}, categories)
+    return {"activity_options": options, "fixed_minor": sum(included_cost(item, categories) for item in fixed),
+            "remaining_minor": budget["remaining_minor"] if hard else None}
+
+
+def included_cost(item, categories):
+    return (item["amount_minor"] or 0) if categories is None or item["category"] in categories else 0

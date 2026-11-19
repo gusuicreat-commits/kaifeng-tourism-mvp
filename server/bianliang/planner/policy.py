@@ -2,15 +2,17 @@ from dataclasses import dataclass
 
 from .contract import Interest
 
-POLICY_VERSION = "s18-v2"
+POLICY_VERSION = "s19-v1"
+PREVIOUS_POLICY_VERSION = "s18-v2"
 LEGACY_POLICY_VERSION = "s18-v1"
-ENGINE_VERSION = "cpsat-s18-1"
+ENGINE_VERSION = "cpsat-s19-1"
+PACE_LIMIT = {"more": None, "balanced": 60, "relaxed": 20}
 
 
 @dataclass(frozen=True)
 class PlanningPolicy:
     policy_version: str = POLICY_VERSION
-    max_seconds: float = 5.0
+    max_seconds: float = 19.0
     workers: int = 1
     max_adjustments_per_kind: int = 3
     max_trials: int = 6
@@ -49,3 +51,7 @@ def interest_score(interest: Interest, focus: str) -> int:
     rank = interest.rank if interest.rank is not None else POLICY.rank_middle
     score = POLICY.want_base + (POLICY.rank_cap - min(rank, POLICY.rank_cap)) * POLICY.rank_step
     return score * (POLICY.focus_multiplier if interest.group == focus else 1)
+
+
+def ranked_key(interest: Interest, focus: str):
+    return (interest.rank is None, interest.rank or 0, focus != "balanced" and interest.group != focus, interest.item_id)

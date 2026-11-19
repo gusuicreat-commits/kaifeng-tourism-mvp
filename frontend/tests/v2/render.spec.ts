@@ -439,6 +439,19 @@ test('S9 cost labels distinguish missing prices, explicit zero and a partially p
   }
 })
 
+test('S19 candidate displays the explanation instead of its reason code', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/PlanDetails.vue')).default
+  const text = '多去龙亭约增加 70 分钟交通和等待，按均衡节奏未排入。'
+  const html = await renderToString(createSSRApp(component, { activities: [], plan: {
+    interest_outcomes: [{ item_id: 'place:longting', group: 'play', status: 'not_selected_soft',
+      reason: 'pace_cost_exceeded', reason_text: text }],
+    assumptions: [{ code: 'walking_data_missing', detail: '缺步行数据，未按少走路优化。' }],
+  } }))
+  expect(html).toContain(text)
+  expect(html).toContain('缺步行数据，未按少走路优化。')
+  expect(html).not.toContain('pace_cost_exceeded')
+})
+
 test('planned stay renders the FlyAI reference price and labels its time as a query', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/PlannedStayCard.vue')).default
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })

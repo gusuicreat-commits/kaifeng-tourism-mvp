@@ -348,8 +348,11 @@ def test_two_day_scope_moves_stable_activity_ids_and_reports_diff(client, planni
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
     before = {row["activity_id"] for day in old.content["days"] for row in day["activities"]}
-    assert {row["activity_id"] for day in saved.days for row in day["activities"]} == before
-    assert len(saved.diff["moved_day"]) == 2 and not saved.diff["added"] and not saved.diff["removed"]
+    assert {row["activity_id"] for day in saved.days for row in day["activities"] if row["kind"] != "rest"} == before
+    added_rests = [row for day in saved.days for row in day["activities"] if row["kind"] == "rest"]
+    assert len(saved.diff["moved_day"]) == 2 and not saved.diff["removed"]
+    assert set(saved.diff["added"]) == {row["activity_id"] for row in added_rests}
+    assert all(sum(row["end"] - row["start"] for row in added_rests if row["date"] == day["date"]) == 60 for day in saved.days)
     with planning_sessions() as session:
         result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved))
         assert result.itinerary_version.version_no == 2
@@ -654,9 +657,10 @@ def test_time_adjustment_still_over_known_hard_budget_is_still_conflict(client, 
     budget = {"state": "value", "strength": "hard", "value": {"amount_minor": 100, "currency": "CNY", "per": "group",
               "period": "trip", "mode": "total", "categories": ["tickets"]}}
     _, _, proposals = conflict(planning_sessions, budget=budget)
-    selected = next(row for row in proposals if row.payload["adjustment"] == "shorten_stay" and row.trial_job_id)
+    selected = next(row for row in proposals if row.payload["adjustment"] == "extend_window" and row.trial_job_id)
     worker(planning_sessions).run_once(job_id=selected.trial_job_id)
     with planning_sessions() as session:
         checked = session.get(ChangeProposal, selected.proposal_id)
         assert checked.validation_status == "still_conflict"
-        assert any(row["code"] == "budget_exceeded" for row in checked.trial_result["review"]["issues"])
+        report = session.get(ConflictReport, UUID(checked.trial_result["conflict_report_id"]))
+        assert "budget:known_cost" in report.constraints

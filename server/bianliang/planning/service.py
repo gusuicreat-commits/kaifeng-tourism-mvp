@@ -143,9 +143,34 @@ def interest_outcomes(snapshot, result):
             # An alternative engine's missing must is a review error, never a soft choice.
             outcome = {"status": "review_rejected", "reason": "engine_omitted_must"}
         else:
-            outcome = {"status": "not_selected_soft", "reason": "not_selected_in_this_solution"}
+            reason = result.interest_reasons.get(item, {"reason": "not_selected_in_this_solution"})
+            outcome = {"status": "not_selected_soft", **reason}
+            text = omission_text(snapshot, entry, reason)
+            if text:
+                outcome["reason_text"] = text
         outcomes.append({"item_id": item, "priority": entry["priority"], "group": entry["interest_group"], **outcome})
     return outcomes
+
+
+def omission_text(snapshot, entry, detail):
+    reason = detail["reason"]
+    titles = {row["item_id"]: row.get("title") or row["item_id"] for row in snapshot["entries"]}
+    title = titles[entry["item_id"]]
+    related = [titles.get(item, item) for item in detail.get("related_items", []) if item != entry["item_id"]]
+    if reason == "pace_cost_exceeded":
+        pace = "轻松" if snapshot["planner_input"]["pace"] == "relaxed" else "均衡"
+        walking = "（含步行折算）" if snapshot["planner_input"].get("reduce_walking_dates") else ""
+        return f"多去{title}约增加 {detail['delta_minutes']} 分钟交通和等待{walking}，按{pace}节奏未排入。"
+    if reason == "displaced_by_stated_preference":
+        return (f"为了满足{'、'.join(related)}的日期或时段偏好，{title}未排入。" if related else
+                f"为了优先满足你选定的日期或时段，{title}未排入。")
+    if reason == "displaced_by_higher_rank" and related:
+        return f"与排名更靠前的{related[0]}无法同时安排，{title}未排入。"
+    if reason == "relaxed_stop_cap":
+        return f"轻松节奏每天最多 4 站，{title}未排入。"
+    if reason == "no_feasible_time":
+        return f"按当前时间和条件，排不进{title}。"
+    return None
 
 
 def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
@@ -196,9 +221,9 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         dates = {day["date"] for day in base_days(comparison) + days}
         comparison["scope"] = {"dates": sorted(dates), "full_trip": True}
     difference = diff(comparison, days, costs) if comparison else {}
-    from bianliang.planning.timing_notices import timing_tradeoffs
+    from bianliang.planning.timing_notices import session_tradeoffs, timing_tradeoffs
 
-    timing_notices = timing_tradeoffs(snapshot, days)
+    timing_notices = timing_tradeoffs(snapshot, days) + session_tradeoffs(snapshot, days)
     for row in outcomes:
         reasons = [notice["text"] for notice in timing_notices if notice["item_id"] == row["item_id"]]
         if reasons:
@@ -213,7 +238,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
     if difference:
         titles = {entry["item_id"]: entry.get("title", entry["item_id"]) for entry in snapshot["entries"]}
         difference["soft_tradeoffs"] = [*timing_notices, *[
-            {"item_id": row["item_id"], "reason": row["reason"], "text": f"{titles[row['item_id']]}未排入本次方案，保留在素材篮。"}
+            {"item_id": row["item_id"], "reason": row["reason"], "text": row.get("reason_text") or f"{titles[row['item_id']]}未排入本次方案，保留在素材篮。"}
             for row in outcomes if row["status"] == "not_selected_soft"]]
     if ctx.job.kind != "trial":
         from bianliang.jobs.models import PlanningJob
@@ -312,5 +337,16 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
     elif result.status == "proven_conflict":
         report_id = uuid4()
         references["conflict_report_id"] = str(report_id)
+        groups = [group for group in snapshot["participating_groups"] if f"coverage:{group}" in result.conflict.constraints]
+        if groups and ctx.job.kind != "trial":
+            from bianliang.workspace.coverage import exception_offer
+
+            with ctx.sessions() as session:
+                interests = session.get(InterestSnapshot, ctx.input_snapshot.interest_snapshot_id)
+                offers = [exception_offer(session, interests, group) for group in groups]
+            references["coverage"] = {group: {"participating": True, "covered_items": []} for group in groups}
+            references["coverage_exception_offers"] = offers
+            if len(offers) == 1:
+                references["coverage_exception_offer"] = offers[0]
         ctx.save_on_success(lambda session: save_conflict(session, ctx, snapshot, result, report_id))
     return HandlerOutcome(business_result=result.status, result_ref=references)

@@ -1,0 +1,311 @@
+from collections import defaultdict
+from time import monotonic
+
+from ortools.sat.python import cp_model
+
+from .policy import PACE_LIMIT, ranked_key
+
+
+def conjunction(cp, conditions, name):
+    result = cp.new_bool_var(name)
+    cp.add_bool_and(conditions).only_enforce_if(result)
+    cp.add_bool_or([~condition for condition in conditions]).only_enforce_if(~result)
+    return result
+
+
+def first_ticket_charges(model, uses):
+    cp = model.cp
+    varies = len({amount for _, amount, _ in uses}) > 1
+    for index, (row, amount, literal) in enumerate(uses):
+        if not amount:
+            continue
+        blockers = []
+        for other_index, (other, _, other_selected) in enumerate(uses):
+            if index == other_index:
+                continue
+            if not varies:
+                if other_index < index:
+                    blockers.append(other_selected)
+                continue
+            nested = row.parent_activity_id is not None
+            other_nested = other.parent_activity_id is not None
+            if nested != other_nested:
+                if nested:
+                    blockers.append(other_selected)
+                continue
+            current = model.intervals[row.activity_id]
+            previous = model.intervals[other.activity_id]
+            current_order = 1441 * current.start - current.end
+            previous_order = 1441 * previous.start - previous.end
+            tie = int(other.activity_id > row.activity_id)
+            before = cp.new_bool_var(f"ticket_order:{literal.index}:{other_selected.index}")
+            cp.add(previous_order + tie <= current_order).only_enforce_if(before)
+            cp.add(previous_order + tie > current_order).only_enforce_if(~before)
+            blockers.append(conjunction(cp, [other_selected, before], f"ticket_prior:{literal.index}:{other_selected.index}"))
+        charged = conjunction(cp, [literal, *[~prior for prior in blockers]], f"ticket_charge:{literal.index}") if blockers else literal
+        yield amount * charged
+
+
+def known_cost(model):
+    rules = model.problem.cost_rules
+    if rules is None:
+        return sum((row.cost.amount_minor or 0) * model.intervals[row.activity_id].present
+                   for row in model.problem.activities)
+    cp = model.cp
+    used_tickets = defaultdict(list)
+    chosen = {}
+    terms = [rules.fixed_minor]
+    for row in sorted(model.problem.activities, key=lambda row: row.parent_activity_id is not None):
+        identity = row.activity_id
+        options = rules.activity_options[identity]
+        present = model.intervals[identity].present
+        covered = [literal for option, literal in chosen.get(row.parent_activity_id, []) if identity in option.covers]
+        eligible = conjunction(cp, [present, *[~literal for literal in covered]], f"charge:{identity}") if covered else present
+        counts = [sum(model.intervals[child].present for child in option.covers) for option in options]
+        choices = [cp.new_bool_var(f"ticket:{identity}:{index}") for index in range(len(options))] if len(options) > 1 else [eligible]
+        if len(options) > 1:
+            cp.add(sum(choices) == eligible)
+            for index, literal in enumerate(choices):
+                for other, count in enumerate(counts):
+                    if other != index:
+                        cp.add(counts[index] >= count + (other < index)).only_enforce_if(literal)
+        chosen[identity] = list(zip(options, choices))
+        for option, literal in chosen[identity]:
+            if option.ticket:
+                used_tickets[model.object_dates[identity], option.ticket].append((row, option.known_minor, literal))
+            elif option.known_minor:
+                terms.append(option.known_minor * literal)
+    for uses in used_tickets.values():
+        terms.extend(first_ticket_charges(model, uses))
+    return sum(terms)
+
+
+class Stages:
+    def __init__(self, model, started):
+        self.model = model
+        self.cp = model.cp
+        self.deadline = started + min(model.problem.budget.max_seconds, 20)
+        self.base = list(model.assumptions)
+        self.fixed = []
+        self.ranked = []
+        self.reasons = {}
+        self.deferred = []
+        self.best = None
+        self.cost = (50 * (2 * sum(model.travel_minutes) + sum(model.idle_minutes)) + 2 * sum(model.walking_cost))
+        self.limit = PACE_LIMIT[model.problem.pace]
+
+    def run(self, objective, *, extra=(), assumptions=None, hint=None, conflict_core=False):
+        self.cp.clear_assumptions()
+        for index in [*(self.base + self.fixed if assumptions is None else assumptions), *extra]:
+            self.cp.add_assumption(self.cp.get_bool_var_from_proto_index(index) if isinstance(index, int) else index)
+        self.cp.clear_hints()
+        if hint is not None:
+            for interval in self.model.intervals.values():
+                self.cp.add_hint(interval.present, hint.value(interval.present))
+                if hint.boolean_value(interval.present):
+                    self.cp.add_hint(interval.start, hint.value(interval.start))
+                    self.cp.add_hint(interval.end, hint.value(interval.end))
+        if isinstance(objective, int) and objective == 0:
+            self.cp.clear_objective()
+        else:
+            self.cp.minimize(objective)
+        solver = cp_model.CpSolver()
+        solver.parameters.max_time_in_seconds = max(0, self.deadline - monotonic())
+        solver.parameters.num_search_workers = 1 if conflict_core else self.model.problem.budget.workers
+        if conflict_core:
+            solver.parameters.cp_model_presolve = False
+        return solver, solver.solve(self.cp)
+
+    def fix(self, constraint, name):
+        guard = self.cp.new_bool_var(name)
+        self.cp.add(constraint).only_enforce_if(guard)
+        self.fixed.append(guard.index)
+        return guard.index
+
+    def compare(self, interest, baseline):
+        selected = self.model.selected[interest.item_id]
+        present = baseline.boolean_value(selected)
+        if self.limit is None and present:
+            return True, baseline, None
+        opposite, status = self.run(self.cost if self.limit is not None else 0,
+                                    extra=[~selected if present else selected], hint=baseline)
+        if status == cp_model.INFEASIBLE:
+            if not present:
+                self.deferred.append((interest.item_id, selected, self.fixed.copy(), self.ranked.copy()))
+            return present, baseline, None
+        if status != cp_model.OPTIMAL:
+            return None, baseline, None
+        included, excluded = (baseline, opposite) if present else (opposite, baseline)
+        delta = included.value(self.cost) - excluded.value(self.cost)
+        if self.limit is None or delta <= 100 * self.limit:
+            return True, included, None
+        hits = self.model.preference_by_item.get(interest.item_id, [])
+        if hits:
+            hit = self.cp.new_bool_var(f"pace_exemption:{interest.item_id}")
+            self.cp.add(sum(hits) >= 1).only_enforce_if(hit)
+            preferred, status = self.run(0, extra=[hit], hint=included)
+            if status == cp_model.OPTIMAL:
+                return True, preferred, sum(hits)
+            if status != cp_model.INFEASIBLE:
+                return None, baseline, None
+        self.reasons[interest.item_id] = {"reason": "pace_cost_exceeded", "delta_minutes": (delta + 250) // 500 * 5}
+        return False, excluded, None
+
+    def diagnose(self):
+        without_stop_cap = [index for index in self.base if self.model.assumptions[index][0] != "relaxed_stop_cap"]
+        for item, selected, prior, higher in self.deferred:
+            reason = {"reason": "no_feasible_time"}
+            self.reasons[item] = reason
+            if monotonic() >= self.deadline:
+                continue
+            if len(without_stop_cap) != len(self.base):
+                _, status = self.run(0, assumptions=without_stop_cap + prior, extra=[selected])
+                if status == cp_model.OPTIMAL:
+                    reason["reason"] = "relaxed_stop_cap"
+                    continue
+            _, status = self.run(0, assumptions=self.base, extra=[selected])
+            if status == cp_model.OPTIMAL:
+                preference = prior[:1] if self.model.timing_hits else []
+                _, status = self.run(0, assumptions=self.base + preference, extra=[selected])
+                if status == cp_model.INFEASIBLE:
+                    alternate, checked = self.run(-sum(self.model.timing_hits), assumptions=self.base, extra=[selected])
+                    lost = [identity for identity, hits in self.model.preference_by_item.items()
+                            if checked == cp_model.OPTIMAL and self.best.value(sum(hits)) > alternate.value(sum(hits))]
+                    reason.update(reason="displaced_by_stated_preference", related_items=lost)
+                elif status == cp_model.OPTIMAL and higher:
+                    prefix = self.base + preference
+                    for identity, guard, included in higher:
+                        prefix.append(guard)
+                        _, status = self.run(0, assumptions=prefix, extra=[selected])
+                        if status == cp_model.INFEASIBLE:
+                            if included:
+                                reason.update(reason="displaced_by_higher_rank", related_items=[identity])
+                            break
+                        if status != cp_model.OPTIMAL:
+                            break
+
+    def preferences(self):
+        preferred = sum(self.model.timing_hits)
+        first, status = self.run(-preferred if self.model.timing_hits else self.cost)
+        if status != cp_model.OPTIMAL:
+            if status == cp_model.INFEASIBLE and monotonic() < self.deadline:
+                diagnosis, diagnosis_status = self.run(0, conflict_core=True)
+                if diagnosis_status == cp_model.INFEASIBLE:
+                    first = diagnosis
+            if status == cp_model.FEASIBLE:
+                self.best = first
+            self.first = first
+            return status
+        self.best = first
+        if not self.model.timing_hits:
+            return status
+        self.fix(preferred == self.best.value(preferred), "stated_preferences")
+        if self.limit is not None and self.model.selected:
+            return self.advance(self.cost)
+        return status
+
+    def advance(self, objective):
+        solver, status = self.run(objective, hint=self.best)
+        if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            self.best = solver
+        return status
+
+    def wants(self):
+        wanted = sorted((row for row in self.model.problem.interests if row.priority == "want"),
+                        key=lambda row: ranked_key(row, self.model.problem.play_eat_focus))
+        unranked = []
+        for interest in wanted:
+            if interest.rank is None:
+                unranked.append(interest)
+                continue
+            if not self.choose_ranked(interest):
+                return False
+        return self.choose_unranked(unranked)
+
+    def choose_ranked(self, interest):
+        selected = self.model.selected[interest.item_id]
+        chosen, baseline, hit = self.compare(interest, self.best)
+        if chosen is None:
+            return False
+        self.best = baseline
+        guard = self.fix(selected == int(chosen), f"rank:{interest.item_id}")
+        self.ranked.append((interest.item_id, guard, chosen))
+        if hit is not None:
+            self.cp.add(hit >= 1).only_enforce_if(self.cp.get_bool_var_from_proto_index(guard))
+            return self.advance(self.cost) == cp_model.OPTIMAL
+        return True
+
+    def choose_unranked(self, interests):
+        if not interests:
+            return True
+        count = sum(self.model.selected[row.item_id] for row in interests)
+        if self.limit is not None:
+            eligibility = []
+            for interest in interests:
+                chosen, _, hit = self.compare(interest, self.best)
+                if chosen is None:
+                    return False
+                eligibility.append((interest, chosen, hit))
+            for interest, chosen, hit in eligibility:
+                if not chosen:
+                    self.fix(self.model.selected[interest.item_id] == 0, f"unranked_excluded:{interest.item_id}")
+                elif hit is not None:
+                    self.cp.add(hit >= 1).only_enforce_if(self.model.selected[interest.item_id])
+        else:
+            self.deferred.extend((row.item_id, self.model.selected[row.item_id], self.fixed.copy(), self.ranked.copy())
+                                 for row in interests)
+        if self.advance(-count) != cp_model.OPTIMAL:
+            return False
+        self.fix(count == self.best.value(count), "unranked_count")
+        return True
+
+    def finish(self):
+        supplements = [self.model.intervals[row.activity_id].present for row in self.model.problem.activities
+                       if row.kind == "meal" and row.origin == "system"]
+        if supplements:
+            count = sum(supplements)
+            if self.advance(count) != cp_model.OPTIMAL:
+                return False
+            self.fix(count == self.best.value(count), "avoid_duplicate_meals")
+        if self.model.rest_hits:
+            rest = sum(self.model.rest_hits)
+            if self.advance(-rest) != cp_model.OPTIMAL:
+                return False
+            self.fix(rest == self.best.value(rest), "afternoon_rest")
+        if self.model.covered_days:
+            covered = sum(self.model.covered_days)
+            if self.advance(-covered) != cp_model.OPTIMAL:
+                return False
+            self.fix(covered == self.best.value(covered), "interest_day_coverage")
+        if self.advance(self.cost) != cp_model.OPTIMAL:
+            return False
+        tie_breaks = [sum(self.model.session_delays), self.model.cost]
+        if self.model.problem.cost_rules and self.model.problem.cost_rules.remaining_minor is not None:
+            tie_breaks.pop()
+        previous = self.cost
+        for objective in tie_breaks:
+            if isinstance(objective, int):
+                continue
+            self.fix(previous == self.best.value(previous), "route_tie")
+            if self.advance(objective) != cp_model.OPTIMAL:
+                return False
+            previous = objective
+        return True
+
+
+def optimize(model, started):
+    stages = Stages(model, started)
+    status = stages.preferences()
+    if status == cp_model.OPTIMAL:
+        complete = stages.wants() and stages.finish()
+        status = cp_model.OPTIMAL if complete else cp_model.FEASIBLE
+        stages.deferred = [row for row in stages.deferred if not stages.best.boolean_value(row[1])]
+        stages.diagnose()
+        if complete:
+            for item, selected in model.selected.items():
+                if not stages.best.boolean_value(selected):
+                    stages.reasons.setdefault(item, {"reason": "no_feasible_time"})
+    if status == cp_model.UNKNOWN and stages.best is not None:
+        status = cp_model.FEASIBLE
+    objective = stages.best.value(stages.cost) / 100 if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
+    return stages.best or stages.first, status, stages.reasons, objective

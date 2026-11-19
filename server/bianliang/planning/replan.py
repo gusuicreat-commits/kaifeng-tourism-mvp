@@ -222,7 +222,7 @@ def protect_and_rename(snapshot, context):
         rests.append(row)
     existing_rests = {row["rest_id"] for row in rests}
     for old in original:
-        if (old["kind"] == "rest" and old["date"] in context["scope"]["dates"]
+        if (old["kind"] == "rest" and not old["activity_id"].startswith("rest:default:") and old["date"] in context["scope"]["dates"]
                 and old["activity_id"] not in historical_ids | existing_rests):
             rests.append({"rest_id": old["activity_id"], "date": old["date"], "window_start": old["start"],
                           "window_end": old["end"], "duration_min": old["end"] - old["start"]})

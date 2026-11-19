@@ -102,7 +102,6 @@ def test_food_cannot_cover_meal_if_substitution_is_removed(db_session, planning_
 @pytest.mark.parametrize("field,val,expected", [
     ("budget", {"amount_minor": 100000, "currency": "CNY", "per": "group", "period": "trip", "mode": "total",
                 "categories": ["tickets", "food", "local_transport", "lodging"]}, "budget_incomplete"),
-    ("walking_limit", {"max_km": 3}, "walking_unverified"),
 ])
 def test_unknown_prices_and_walking_cannot_pass_hard_review(db_session, planning_catalog, field, val, expected):
     snapshot = prepared(db_session, [("place:park", "must")], document(**{field: {"state": "value", "value": val, "strength": "hard"}}))
@@ -115,8 +114,11 @@ def test_system_meal_does_not_count_for_interest_group_coverage(db_session, plan
     snapshot = prepared(db_session, [("place:park", "want")], document(
         day_windows={"default": {"start": "12:00", "end": "13:00"}, "overrides": {}}, meal_authorizations=lunch()))
     result = solve(PlannerInput.model_validate(snapshot["planner_input"]))
-    assert result.status == "feasible"
-    assert "group_not_covered" in codes(snapshot, result.schedule)
+    assert result.status == "proven_conflict"
+    assert "coverage:play" in result.conflict.constraints
+    legacy = solve(PlannerInput.model_validate({**snapshot["planner_input"], "policy_version": "s18-v2"}))
+    assert legacy.status == "feasible"
+    assert "group_not_covered" in codes(snapshot, legacy.schedule)
 
 
 def test_rest_must_be_present_and_stay_in_its_window(db_session, planning_catalog):
