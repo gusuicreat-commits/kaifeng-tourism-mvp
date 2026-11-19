@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.planner.policy import POLICY
 from bianliang.planning.prepare import value
+from bianliang.planning.replan import base_days
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workflow.state import proposal_versions
 from bianliang.workspace.models import Trip
@@ -17,6 +18,7 @@ def clock(minutes):
 def changes_for(snapshot, report):
     document = snapshot["document"]
     dates = [day["date"] for day in snapshot["days"]]
+    free_days = set(value(document, "free_days", []))
     involved = set(report.involved["items"])
     options = [row for row in snapshot["activities"] if set(row["satisfies_items"]) & involved]
     affected_dates = sorted({row["date"] for row in options}) or dates
@@ -25,7 +27,7 @@ def changes_for(snapshot, report):
     fixed = {row["item_id"] for row in snapshot.get("commitments", []) if row["kind"] in ("booked_session", "booked_activity")}
     free_day_conflicts = {constraint.partition(":")[2] for constraint in report.constraints if constraint.startswith("free_day:")}
     for day in sorted(free_day_conflicts):
-        if day in value(document, "free_days", []):
+        if day in free_days:
             yield {"adjustment": "cancel_free_day", "date": day}
     if any(constraint.startswith("default_rest:") for constraint in report.constraints):
         yield {"adjustment": "close_default_rest"}
@@ -37,6 +39,8 @@ def changes_for(snapshot, report):
     time_conflict = ("available_window_min" in report.explanation_facts if hasattr(report, "explanation_facts") else False) or any(
         token in constraint for constraint in report.constraints for token in ("must:", "rest:", "meal:", "commitment:", "time", "window", "session", "path"))
     for day in affected_dates if time_conflict else []:
+        if day in free_days:
+            continue
         window = next(row for row in snapshot["days"] if row["date"] == day)
         for minutes in (30, 60):
             if window["window_end"] + minutes <= 1440:
@@ -56,13 +60,19 @@ def changes_for(snapshot, report):
         if duration and duration["minutes"] > 30 and eligible and identity not in fixed:
             yield {"adjustment": "shorten_stay", "item_id": identity,
                    "minutes": max(30, int(duration["minutes"] * .75 / 5) * 5)}
+    assignments = value(document, "day_assignments", {})
+    replan = snapshot.get("replan")
+    original_dates = {identity: day["date"] for day in base_days(replan) for row in day["activities"]
+                      for identity in row["satisfies_items"]} if replan else {}
     for entry in entries:
-        if entry["item_id"] in fixed:
+        identity = entry["item_id"]
+        if identity in fixed:
             continue
-        available = sorted({row["date"] for row in options if row["item_id"] == entry["item_id"]})
-        for day in available:
-            if len(available) > 1:
-                yield {"adjustment": "move_to_other_day", "item_id": entry["item_id"], "date": day}
+        source_date = assignments.get(identity) or original_dates.get(identity)
+        available = {row["date"] for row in options if identity in row["satisfies_items"]}
+        if source_date or len(available) > 1:
+            for day in sorted((available & set(dates)) - free_days - {source_date}):
+                yield {"adjustment": "move_to_other_day", "item_id": identity, "date": day}
     span = value(document, "dates")
     start, end = (date.fromisoformat(span[key]) for key in ("start_date", "end_date"))
     if (end - start).days < 2 and str(end) in dates:

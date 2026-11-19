@@ -91,7 +91,7 @@ class Model:
                     whole, first, second = [self.intervals[rest.rest_id] for rest in defaults]
                     cp.add(first.present == second.present)
                     cp.add(whole.present + first.present == 1).only_enforce_if(self.assumption("default_rest", str(day)))
-                    cp.add(first.start < second.start).only_enforce_if(first.present, second.present)
+                    cp.add(first.end < second.start).only_enforce_if(first.present, second.present)
         for interest in self.problem.interests:
             options = [self.intervals[a.activity_id].present for a in self.problem.activities
                        if interest.item_id in a.satisfies_items]

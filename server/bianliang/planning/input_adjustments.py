@@ -21,12 +21,14 @@ def formal_base(session, trip):
     return None
 
 
-def pending_scope(session, trip):
+def pending_scope(session, trip, *, cancelled_free_days=()):
     job = session.scalar(select(PlanningJob).join(PlanningInputSnapshot).where(
         PlanningJob.trip_id == trip.trip_id, PlanningJob.kind.in_(("replan", "alternative", "resume_after_facts")),
         PlanningInputSnapshot.base_itinerary_version_id == trip.current_itinerary_version_id,
     ).order_by(PlanningJob.created_at.desc(), PlanningJob.job_id.desc()).limit(1))
     if job and (job.status in ACTIVE | {"succeeded"} or job.invalidated_reason in ("inputs_changed", "lodging_changed")):
+        if cancelled_free_days and only_reversed_free_days(session, trip, job, cancelled_free_days):
+            return {}
         return job.scope
     return {}
 
@@ -35,17 +37,65 @@ def changed_keys(before, after):
     return {key for key in before.keys() | after.keys() if before.get(key) != after.get(key)}
 
 
-def requirement_dates(before, after, dates):
+def added_free_days(before, after):
+    return set(value(after, "free_days", [])) - set(value(before, "free_days", [])) if before is not None else set()
+
+
+def requirement_changed(previous, current):
+    return any(previous[key] != current[key] for key in ("state", "value", "strength"))
+
+
+def only_reversed_free_days(session, trip, job, cancelled):
+    scope = job.scope
+    if (job.kind != "replan" or not scope.get("input_changes")
+            or any(scope.get(field) for field in ("walking", "full_trip", "overnight_nights", "stay_extensions"))):
+        return False
+    source = session.get(PlanningInputSnapshot, job.input_snapshot_id)
+    base = session.get(ItineraryVersion, trip.current_itinerary_version_id)
+    original = session.get(PlanningInputSnapshot, base.input_snapshot_id)
+    if (source.interest_snapshot_id != original.interest_snapshot_id or source.lodging_revision != original.lodging_revision):
+        return False
+    before, after = original.requirement_document, source.requirement_document
+    added = added_free_days(before, after)
+    return bool(added and added <= cancelled and not any(
+        requirement_changed(before[field], after[field]) for field in changed_keys(before, after) - {"free_days"}
+    ))
+
+
+def departure_time(document, day):
+    windows = value(document, "day_windows", {})
+    return windows.get("overrides", {}).get(day, windows.get("default", {})).get("start")
+
+
+def before_departure(document, now):
+    start = departure_time(document, str(now.date()))
+    return bool(start and now.strftime("%H:%M") <= start)
+
+
+def planned_start_anchor(document, base, now):
+    today = str(now.date())
+    original = next((day for day in base_days({"base": base.content}) if day["date"] == today), None)
+    if original and before_departure(document, now):
+        point = original["start"]
+        return {**{key: point[key] for key in ("place_id", "label", "lat", "lon", "coordinate_system") if key in point},
+                "time": departure_time(document, today)}
+    return None
+
+
+def requirement_dates(before, after, dates, now):
     affected, global_change = set(), False
     for field in changed_keys(before, after):
         previous, current = before[field], after[field]
-        if all(previous[key] == current[key] for key in ("state", "value", "strength")):
+        if not requirement_changed(previous, current):
             continue
         old, new = value(before, field) or {}, value(after, field) or {}
         if field == "day_windows" and old.get("default") == new.get("default"):
             affected.update(changed_keys(old.get("overrides", {}), new.get("overrides", {})))
         elif field == "free_days":
             affected.update(set(old) ^ set(new))
+            if set(new) - set(old):
+                today = str(now.date())
+                affected.update(day for day in dates if day > today or (day == today and before_departure(before, now)))
         elif field in ("day_assignments", "session_preferences", "meal_authorizations"):
             if field == "meal_authorizations":
                 old, new = ({(kind, row["date"], row["meal"]): row
@@ -101,17 +151,20 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
     from bianliang.workspace.models import InterestSnapshot
 
     base = formal_base(session, trip)
-    prior = pending_scope(session, trip) if base else {}
+    document = current_document(session, trip) if base else None
+    cancelled = added_free_days(document, requirements_before) if requirements_before is not None else set()
+    prior = pending_scope(session, trip, cancelled_free_days=cancelled) if base else {}
     jobs.invalidate_stale_jobs(session, trip.trip_id, reason)
     if not base or defer:
         return None
-    document = current_document(session, trip)
     if not value(document, "dates"):
         return None
+    now = (now or current_time()).astimezone(ZoneInfo("Asia/Shanghai"))
     dates = [str(day) for day in trip_dates(document)]
+    free_days = added_free_days(requirements_before, document)
     affected, global_change = set(lodging_dates), False
     if requirements_before is not None:
-        requested, global_change = requirement_dates(requirements_before, document, dates)
+        requested, global_change = requirement_dates(requirements_before, document, dates, now)
         affected.update(requested)
     if interests_before is not None:
         current = session.get(InterestSnapshot, trip.current_interest_snapshot_id)
@@ -120,7 +173,6 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
         global_change |= interest_global
     if not (affected or global_change or prior.get("dates")):
         return None
-    now = (now or current_time()).astimezone(ZoneInfo("Asia/Shanghai"))
     today = str(now.date())
     wanted = (set(dates) if global_change else affected) | set(prior.get("dates", []))
     selected = sorted(day for day in dates if day >= today and day in wanted)
@@ -129,14 +181,8 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
     if today in selected:
         days = base_days({"base": base.content})
         anchor = current_location(session, trip, [row for day in days for row in day["activities"]], now)
-        if trip.lifecycle == "confirmed" and not anchor:
-            original = next((day for day in days if day["date"] == today), None)
-            window = value(document, "day_windows", {})
-            start = window.get("overrides", {}).get(today, window.get("default", {})).get("start")
-            if original and start and now.strftime("%H:%M") <= start:
-                point = original["start"]
-                anchor = {key: point[key] for key in ("place_id", "label", "lat", "lon", "coordinate_system") if key in point}
-                anchor["time"] = start
+        if not anchor and (trip.lifecycle == "confirmed" or free_days):
+            anchor = planned_start_anchor(document, base, now)
         if anchor:
             scope["anchor"] = anchor
         else:
@@ -163,12 +209,14 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
                 accepted_adjustment=bool(trip.current_interest_snapshot_id), today=now.date())
     except JobError as error:
         return {"detail": error.body["detail"]}
-    return adjustment_receipt(job, created, dates[0], global_change, needs_location=needs_location)
+    return adjustment_receipt(job, created, dates[0], global_change, needs_location=needs_location, free_days=free_days)
 
 
-def adjustment_receipt(job, created, start_date, global_change=False, *, needs_location=False):
+def adjustment_receipt(job, created, start_date, global_change=False, *, needs_location=False, free_days=()):
     adjustment = {"job_id": str(job.job_id), "created": created, "dates": job.scope["dates"],
                   "start_date": start_date, "global_change": global_change, "needs_location": needs_location}
+    if free_days:
+        adjustment["free_days"] = sorted(free_days)
     return {**adjustment, "text": adjustment_text(adjustment)}
 
 
@@ -176,5 +224,9 @@ def adjustment_text(adjustment):
     dates = "、".join(day[5:] for day in adjustment["dates"])
     scope = "新条件影响全部剩余日期。" if adjustment.get("global_change") else ""
     queued = f"已按新条件重新安排 {dates}，结果生成后请查看并确认。" if dates else ""
+    if dates and adjustment.get("free_days"):
+        start = date.fromisoformat(adjustment["start_date"])
+        days = "、".join(f"第{'一二三'[(date.fromisoformat(day) - start).days]}天" for day in adjustment["free_days"])
+        queued = f"已把{days}设为自由活动，并重新安排 {dates}。结果生成后请查看并确认。"
     location = "要调整今天剩余行程，请告诉小汴梁你现在在哪里。" if adjustment.get("needs_location") else ""
     return scope + queued + location

@@ -3,6 +3,7 @@ from datetime import date
 from uuid import UUID
 
 import pytest
+from sqlalchemy import select
 
 from bianliang.content.models import CatalogItem, Place
 from bianliang.jobs.models import PlanningJob
@@ -11,10 +12,11 @@ from bianliang.planner.contract import Activity
 from bianliang.planning.timing_notices import earliest_visit_end, timing_tradeoffs
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.requirements.service import ask_question, current_document
+from bianliang.workflow.models import ChangeProposal
 from bianliang.workspace.models import Trip
 from bianliang.workflow.interest_timing import interest_timing
 from tests.assistant_helpers import accept, interest, req, search_catalog, send
-from tests.itinerary_helpers import lifecycle
+from tests.itinerary_helpers import confirm as confirm_itinerary, lifecycle
 from tests.planning_helpers import at, document, worker
 from tests.test_lodging import lodging_body
 from tests.test_replan_s10 import formal, job_result, saved_candidate
@@ -114,16 +116,76 @@ def test_soft_walking_limit_changes_equal_time_route_on_automatic_replan(client,
     assert sum(leg["estimate"]["walking_m"] for leg in first_day["transfers"]) == 300
 
 
-def test_free_day_structured_write_requires_quote_and_replans_affected_day(client, planning_sessions, confirmed_trip):
+def test_free_day_structured_write_requires_quote(client, planning_sessions, confirmed_trip):
     old, _ = confirmed_trip
     changes = {"requirement_changes": [req("free_days", [str(SECOND)], "第二天自由活动")]}
     send(client, changes, text="你好", trip=old.trip_id)
     with planning_sessions() as session:
         assert current_document(session, session.get(Trip, old.trip_id))["free_days"]["state"] == "unset"
-    response, _ = send(client, changes, text="第二天自由活动", trip=old.trip_id)
-    job = queued(planning_sessions, response["job"]["job_id"], [SECOND])
+
+
+@pytest.mark.parametrize("scenario", ["moves", "conflict", "started", "cancel_pending"])
+def test_declaring_second_day_free_replans_unstarted_days(client, planning_sessions, planning_catalog, monkeypatch, scenario):
+    first, second = date(2026, 11, 20), date(2026, 11, 21)
+    monkeypatch.setattr("tests.test_replan_s10.DAY", first)
+    now = at("13:00", first) if scenario == "started" else at("08:00", first)
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: now)
+    targets = {"place:park", "vendor:vendor1", "place:end"}
+    with planning_sessions.begin() as session:
+        catalog = type(planning_catalog)(session)
+        catalog.opening("otherpark", start="09:00", day=first)
+        for identity, item, title in (("park", "place:park", "开封府"), ("restaurant1", "vendor:vendor1", "第一楼"),
+                                      ("end", "place:end", "龙亭")):
+            catalog.opening(identity, day=second)
+            session.get(CatalogItem, item).title = title
+    old, version = formal(planning_sessions, [(item, "must") for item in sorted(targets | {"place:otherpark"})],
+        document(dates={"start_date": str(first), "end_date": str(second)},
+                 day_windows={"default": {"start": "09:00", "end": "20:00"}, "overrides": {}},
+                 visit_durations={"place:park": {"minutes": 120}, "vendor:vendor1": {"minutes": 45},
+                                  "place:end": {"minutes": 90}, "place:otherpark": {"minutes": 600 if scenario == "conflict" else 90}}),
+        nights=1)
+    assert {row["item_id"] for row in version.content["days"][1]["activities"]} == targets
+    with planning_sessions.begin() as session:
+        catalog = type(planning_catalog)(session)
+        for identity in ("park", "restaurant1", "end"):
+            catalog.opening(identity, day=first)
+
+    text = "第二天我们想自由活动，不安排景点了"
+    model = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [req("free_days", [str(second)], text)]}
+    if scenario == "moves":
+        model["replan_request"] = {"day_refs": ["day:2"], "quote": text}
+    response, _ = send(client, model, text=text, trip=old.trip_id)
+    dates = [second] if scenario == "started" else [first, second]
+    job = queued(planning_sessions, response["job"]["job_id"], dates)
+    rendered_dates = "11-21" if scenario == "started" else "11-20、11-21"
+    assert any(f"已把第二天设为自由活动，并重新安排 {rendered_dates}" in row["text"] for row in response["outcome_lines"])
+    cancel = "第二天取消自由活动，重新安排"
+    cancellation = {"requirement_changes": [req("free_days", [], cancel)]}
+    if scenario == "cancel_pending":
+        response, _ = send(client, cancellation, text=cancel, trip=old.trip_id)
+        queued(planning_sessions, response["job"]["job_id"], [second])
+        assert job_result(planning_sessions, job)["status"] == "invalidated"
+        return
     assert worker(planning_sessions).run_once(job_id=job.job_id)
-    assert job_result(planning_sessions, job)["business_result"] == "proven_conflict"
+    if scenario == "moves":
+        candidate = saved_candidate(planning_sessions, job)
+        assert candidate and candidate.status == "confirmable", job_result(planning_sessions, job)
+        assert {row["item_id"] for row in candidate.days[0]["activities"]} >= targets
+        assert not any(row["item_id"] in targets for row in candidate.days[1]["activities"])
+        confirm_itinerary(client, candidate, base=version.itinerary_version_id)
+        response, _ = send(client, cancellation, text=cancel, trip=old.trip_id)
+        queued(planning_sessions, response["job"]["job_id"], [second])
+    else:
+        assert job_result(planning_sessions, job)["business_result"] == "proven_conflict"
+        with planning_sessions() as session:
+            options = [row.payload for row in session.scalars(select(ChangeProposal).where(ChangeProposal.trip_id == old.trip_id))]
+        assert any(row["adjustment"] == "cancel_free_day" for row in options)
+        assert all(row.get("date") != str(second) for row in options if row["adjustment"] == "extend_window")
+        moves = [row for row in options if row["adjustment"] == "move_to_other_day"]
+        if scenario == "conflict":
+            assert moves and all(row["date"] == str(first) and row["item_id"] in targets for row in moves)
+        else:
+            assert moves == []
 
 
 def test_structured_replan_cannot_narrow_global_input_change(client, planning_sessions, confirmed_trip):

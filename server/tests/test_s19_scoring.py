@@ -6,7 +6,8 @@ import pytest
 from bianliang.planner.contract import PlannerInput, default_rests
 from bianliang.planner.policy import ranked_key
 from bianliang.planner.solver import solve
-from bianliang.planning.review import review
+from bianliang.planning.review import Review, review
+from bianliang.planning.service import omission_text
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.workflow.adjustments import apply_hypotheses, changes_for
 from tests.planning_helpers import DAY, document, prepared
@@ -42,6 +43,21 @@ def test_pace_boundaries_include_round_trip_and_use_inclusive_limit(pace, delta,
     assert ("detour" in ids(result)) is include
     if not include:
         assert result.interest_reasons["detour"] == {"reason": "pace_cost_exceeded", "delta_minutes": delta}
+
+
+@pytest.mark.parametrize("walking_m,expected", [(5, 25), (150, 25), (350, 30)])
+def test_relaxed_omission_minutes_round_up_above_inclusive_limit(walking_m, expected):
+    request = problem([fixed("required", 540, 570), activity("detour", 30, loc_id="away")],
+                      priorities={"detour": "want"}, pace="relaxed", default_rest=False, reduce_walking_dates=[DAY],
+                      transfers=[leg("here", "away", 10, walking_m), leg("away", "here", 10, 0)])
+    request.interests[1].rank = 1
+    result = solve(request)
+    assert ids(result) == {"required"}
+    detail = result.interest_reasons["detour"]
+    assert detail == {"reason": "pace_cost_exceeded", "delta_minutes": expected}
+    entry = {"item_id": "detour", "title": "万岁山武侠城"}
+    snapshot = {"entries": [entry], "planner_input": request.model_dump(mode="json")}
+    assert f"约增加 {expected} 分钟" in omission_text(snapshot, entry, detail)
 
 
 def test_rank_one_beats_four_and_five_unranked_cannot_displace_ranked():
@@ -90,6 +106,35 @@ def test_relaxed_cap_explains_excluding_fifth_of_five_ranked_wants():
     assert result.interest_reasons[identities[-1]]["reason"] == "relaxed_stop_cap"
 
 
+def test_relaxed_four_stop_diagnosis_reconsiders_omitted_intermediate_stop():
+    ranks = ["longting", "iron-tower", "wansuishan", "hanyuan", "baogong"]
+    request = problem([
+        activity("kaifengfu", 100, latest_end=1200), activity("diyilou", 60, kind="food", latest_end=1200),
+        activity("longting", 150, latest_end=1200), activity("iron-tower", 150, latest_end=1200),
+        activity("wansuishan", 220, loc_id="wansuishan", latest_end=1200),
+        activity("hanyuan", 30, loc_id="hanyuan", latest_end=1200),
+        activity("baogong", 90, loc_id="baogong", latest_end=1200),
+    ], priorities=dict.fromkeys(["diyilou", *ranks], "want"), pace="relaxed",
+        day={**problem().day.model_dump(mode="json"), "date": "2026-11-20", "window_end": 1200},
+        budget={"max_seconds": 5, "workers": 1}, participating_groups=["play", "eat"],
+        transfers=[leg("here", "wansuishan", 50), leg("wansuishan", "here", 50),
+                   leg("here", "hanyuan", 10), leg("hanyuan", "here", 10),
+                   leg("here", "baogong", 60), leg("baogong", "here", 5), leg("hanyuan", "baogong", 5)])
+    for interest in request.interests:
+        if interest.item_id == "diyilou":
+            interest.group, interest.rank = "eat", 1
+        elif interest.item_id in ranks:
+            interest.rank = ranks.index(interest.item_id) + 1
+
+    result = solve(request)
+    assert {identity for identity in ids(result) if not identity.startswith("rest:")} == {
+        "kaifengfu", "diyilou", "longting", "iron-tower"}
+    assert result.interest_reasons["hanyuan"]["reason"] == "relaxed_stop_cap"
+    assert result.interest_reasons["baogong"]["reason"] == "relaxed_stop_cap"
+    assert result.interest_reasons["wansuishan"]["reason"] == "displaced_by_higher_rank"
+    assert "baogong" in ids(solve(request.model_copy(update={"pace": "balanced"})))
+
+
 @pytest.mark.parametrize("visits,expected", [
     ([fixed("start", 540, 570)], [60]),
     ([fixed("before", 540, 720), fixed("middle", 750, 990)], [30, 30]),
@@ -99,7 +144,22 @@ def test_relaxed_default_rest_is_afternoon_and_can_split_or_disable(visits, expe
     rests = [row for row in result.schedule if row.activity_id.startswith("rest:default:")]
     assert [row.end - row.start for row in rests] == expected
     assert all(720 <= row.start < row.end <= 1020 for row in rests)
+    if len(rests) == 2:
+        assert rests[0].end < rests[1].start
     assert ids(solve(problem(visits, pace="relaxed", default_rest=False))) == {row["activity_id"] for row in visits}
+
+
+def test_adjacent_default_rests_use_one_interval_that_passes_route_review():
+    request = problem([fixed("morning", 540, 769), fixed("afternoon", 829, 1020)], pace="relaxed")
+    request.rests = default_rests(request.day)
+    result = solve(request)
+    assert result.status == "feasible"
+    rest, = [row for row in result.schedule if row.activity_id.startswith("rest:default:")]
+    assert (rest.start, rest.end) == (769, 829)
+    checked = Review({"planner_input": request.model_dump(mode="json"), "facts": {}, "document": document(pace="relaxed"),
+                      "activity_details": {}}, result.schedule)
+    checked.check_route()
+    assert checked.issues == []
 
 
 def test_timing_date_and_evening_override_rank_and_pace():
