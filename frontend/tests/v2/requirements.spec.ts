@@ -185,7 +185,9 @@ test('expanded optional controls submit the first edit from an unset field', asy
     await expand(page, name)
     await fill(page, label, value)
   }
-  const rest = await expand(page, 'rest')
+  const rest = page.locator('#rest')
+  await expect(rest.getByText(/默认休息共 60 分钟/)).toBeVisible()
+  await expect(rest.getByRole('checkbox', { name: '关闭默认休息', exact: true })).toBeVisible()
   const restNeeded = rest.getByLabel('需要固定休息', { exact: true })
   await restNeeded.check()
   await expect(restNeeded).toBeChecked()
