@@ -1,7 +1,8 @@
 from copy import deepcopy
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from hashlib import sha256
 import json
+import re
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -215,6 +216,29 @@ def prepare_application(session, owner, conversation, trip, state, outcome):
     return trip
 
 
+def previous_interest_question(session, message):
+    previous = session.execute(
+        select(Message, AgentTurn).outerjoin(AgentTurn, AgentTurn.message_id == Message.message_id)
+        .where(Message.conversation_id == message.conversation_id, Message.role == "user",
+               Message.message_id != message.message_id)
+        .order_by(Message.created_at.desc(), Message.message_id.desc()).limit(1)
+    ).first()
+    if previous is None:
+        return None
+    user_message, turn = previous
+    if turn is None or turn.stop_reason != "final" or turn.applied.get("effects") != []:
+        return None
+    intents = {item.get("kind") for item in turn.result.get("intents", []) if isinstance(item, dict)}
+    if not intents.intersection(("interest_change", "question")) or turn.result.get("interest_changes"):
+        return None
+    response = turn.applied["response"]
+    answer = (response.get("answer") or {}).get("text", "").strip()
+    if not (answer.endswith(("？", "?")) or re.search(r"(?:请(?:选|从|告诉我)|你想(?:选|加))[^。！？!?]*[。！!]?$", answer)
+            or any(line["kind"] == "question" for line in response.get("outcome_lines", []))):
+        return None
+    return user_message.content, date.fromisoformat(turn.context_digest["today"])
+
+
 async def send_message(session, owner, body, client, *, budgets=None, provider_query=None, diagnostics=None, clock=None):
     conversation, existing = load_event(session, owner, body)
     if existing:
@@ -245,9 +269,14 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     turn_id = uuid4()
     trip = prepare_application(session, owner, conversation, trip, state, outcome)
     if outcome.stop_reason == "final":
+        from bianliang.workflow.interest_timing import has_timing_reference
+
+        previous_timing = None
+        if outcome.result.interest_changes and not has_timing_reference(body.text):
+            previous_timing = previous_interest_question(session, message)
         applied, rejected = apply_result(session, trip, owner, conversation.conversation_id, turn_id,
                                          body.text, body.channel, outcome, grounded_items(context, outcome.tool_calls),
-                                         context=context, now=clock() if clock else None)
+                                         context=context, now=clock() if clock else None, previous_timing=previous_timing)
     else:
         applied, rejected = [], list(outcome.rejected)
     latest = read_state(session, conversation.trip_id, owner)

@@ -196,7 +196,9 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         dates = {day["date"] for day in base_days(comparison) + days}
         comparison["scope"] = {"dates": sorted(dates), "full_trip": True}
     difference = diff(comparison, days, costs) if comparison else {}
-    timing_notices = timing_tradeoffs(snapshot["entries"], days, snapshot["document"])
+    from bianliang.planning.timing_notices import timing_tradeoffs
+
+    timing_notices = timing_tradeoffs(snapshot, days)
     for row in outcomes:
         reasons = [notice["text"] for notice in timing_notices if notice["item_id"] == row["item_id"]]
         if reasons:
@@ -233,29 +235,6 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         session.add(JobEvent(job_id=ctx.job.job_id, from_status="reviewing", to_status="reviewing",
                              detail={"reason": "review_rejected", "issues": checked["issues"]}))
     session.flush()
-
-
-def timing_tradeoffs(entries, days, document):
-    from bianliang.planning.multiday import planner_timing
-
-    notices = []
-    for entry in entries:
-        timing = planner_timing(entry, document)
-        if not timing or entry["priority"] == "backup":
-            continue
-        identity = entry["item_id"]
-        rows = [row for day in days for row in day["activities"] if identity in row["satisfies_items"]]
-        labels = entry["expression"]["timing"]
-        missed = []
-        if timing.date and not any(row["date"] == str(timing.date) for row in rows):
-            missed.append(labels.get("date_label") or str(timing.date))
-        if timing.start is not None and not any(timing.start <= row["start"] < (timing.end or timing.start + 1) for row in rows):
-            missed.append(labels.get("time_label") or labels["start"])
-        if missed:
-            reason = "期望时段未能与本次条件及其他安排同时满足" if rows else "此项未排入本次方案"
-            notices.append({"item_id": identity, "reason": "timing_preference_unmet", "date": rows[0]["date"] if rows else None,
-                            "text": f"{entry.get('title', identity)}未能排在{' · '.join(missed)}，原因：{reason}。"})
-    return notices
 
 
 def save_conflict(session, ctx, snapshot, result, report_id):

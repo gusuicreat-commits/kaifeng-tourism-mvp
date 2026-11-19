@@ -31,6 +31,7 @@ class Expression(TypedDict, total=False):
     quote: str
     timing: TimingExpression
     timing_quote: str
+    quote_turn: Literal["previous"]
 
 
 class RequestBody(BaseModel):

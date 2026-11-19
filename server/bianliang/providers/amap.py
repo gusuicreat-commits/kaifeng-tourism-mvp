@@ -1,5 +1,7 @@
 from datetime import date, time, timedelta
 from decimal import ROUND_CEILING
+from random import uniform
+from time import sleep
 
 import httpx
 
@@ -15,6 +17,7 @@ from bianliang.providers.snapshots import SnapshotStore
 PATHS = {"walk": "/v5/direction/walking", "drive": "/v5/direction/driving",
          "taxi": "/v5/direction/driving", "transit": "/v5/direction/transit/integrated"}
 RATE_CODES = {"10003", "10004", "10014", "10019", "10020", "10021", "10044"}
+RETRY_DELAYS = (0.5, 1.2)
 NOTE = "交通耗时为参考估计；道路拥堵不等于景区排队。"
 REGEO_PATH = "/v3/geocode/regeo"
 
@@ -44,8 +47,31 @@ class AmapProvider:
         self.limiter = limiter if limiter is not None else amap_limiter(settings.amap_qps)
         protect_http_logs(self.key)
 
-    def request(self, path, params):
+    def request(self, path, params, *, before_retry=None):
+        outcome = self.request_once(path, params)
+        for delay in RETRY_DELAYS:
+            if (not isinstance(outcome, Outcome) or outcome.status != "rate_limited"
+                    or outcome.error is None or not outcome.error.retryable):
+                break
+            self.wait_for_retry(delay + uniform(0, 0.1), before_retry)
+            outcome = self.request_once(path, params, before_send=before_retry)
+        return outcome
+
+    @staticmethod
+    def wait_for_retry(delay, check_stop):
+        if check_stop is None:
+            sleep(delay)
+            return
+        while delay > 0:
+            check_stop()
+            interval = min(delay, 0.1)
+            sleep(interval)
+            delay -= interval
+
+    def request_once(self, path, params, *, before_send=None):
         self.limiter.acquire()
+        if before_send is not None:
+            before_send()
         payload = get_json(self.client, "https://restapi.amap.com" + path,
                            params={**params, "key": self.key}, timeout=self.settings.provider_timeout_seconds)
         if isinstance(payload, Outcome):
@@ -61,7 +87,7 @@ class AmapProvider:
         return self.store.query("amap", capability, params, source, timedelta(0),
                                 lambda: failure("empty", "coordinate_unavailable"))
 
-    def route(self, origin, destination, mode: Mode, day: date, departure: time) -> ProviderResult:
+    def route(self, origin, destination, mode: Mode, day: date, departure: time, *, before_retry=None) -> ProviderResult:
         bucket = departure.replace(minute=departure.minute//30*30, second=0, microsecond=0).strftime("%H:%M")
         params = {"origin": point_text(origin), "destination": point_text(destination), "mode": mode,
                   "date": day.isoformat(), "time": bucket if mode != "walk" else None}
@@ -69,14 +95,14 @@ class AmapProvider:
             return self.coordinate_gap("route", params, route_source(mode))
         ttl = timedelta(days=7 if mode == "walk" else 1)
         return self.store.query("amap", "route", params, route_source(mode), ttl,
-                                lambda: self.fetch_route(params), configured=bool(self.key))
+                                lambda: self.fetch_route(params, before_retry=before_retry), configured=bool(self.key))
 
-    def fetch_route(self, params):
+    def fetch_route(self, params, *, before_retry=None):
         mode = params["mode"]
         query = {"origin": params["origin"], "destination": params["destination"], "show_fields": "cost"}
         if mode == "transit":
             query.update(city1="410200", city2="410200", date=params["date"], time=params["time"])
-        payload = self.request(PATHS[mode], query)
+        payload = self.request(PATHS[mode], query, before_retry=before_retry)
         if isinstance(payload, Outcome):
             return payload
         try:
@@ -196,7 +222,7 @@ class AmapTransferProvider:
                 continue
             if self.before_query is not None:
                 self.before_query()
-            result = self.amap.route(first, second, mode, day, departure)
+            result = self.amap.route(first, second, mode, day, departure, before_retry=self.before_query)
             if result.status != "ok":
                 affected = ["drive", "taxi"] if mode == "drive" and "taxi" in requested else [mode]
                 failures.extend({"mode": item, "status": result.status, "snapshot_id": str(result.snapshot_id)} for item in affected)
