@@ -7,6 +7,63 @@ import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
 import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults } from '../../src/v2/endpoint'
 import { foodPriceText, supplyBasis } from '../../src/v2/foodDetail'
+import { gcjPosition, type AmapSdk } from '../../src/v2/amap'
+import { locationUsable, navigationUrl, type MapLocation } from '../../src/v2/mapLocation'
+import { tripMapStops } from '../../src/v2/tripMap'
+import type { Activity } from '../../src/v2/types'
+
+const position: MapLocation = { lon: 114.35, lat: 34.8, label: '我的位置', coordinate_system: 'gcj02',
+  accuracy_m: 200, obtained_at: new Date().toISOString(), method: 'gps' }
+
+test('Amap navigation encodes targets, modes and only usable origins', () => {
+  for (const [mode, expected] of [['walk', 'walk'], ['taxi', 'car'], ['drive', 'car'], ['transit', 'bus'],
+    ['bike', 'ride'], [undefined, 'car']]) {
+    const url = new URL(navigationUrl([114.4, 34.9], '景区,东门', mode, position))
+    expect(url.origin + url.pathname).toBe('https://uri.amap.com/navigation')
+    expect(Object.fromEntries(url.searchParams)).toEqual({ to: '114.4,34.9,景区，东门', mode: expected,
+      from: '114.35,34.8,我的位置', coordinate: 'gaode', src: 'bianliangyouji', callnative: '1' })
+  }
+  for (const from of [undefined, { ...position, method: 'IP' }, { ...position, accuracy_m: 201 }]) {
+    expect(new URL(navigationUrl([114.4, 34.9], '景区', 'walk', from)).searchParams.has('from')).toBe(false)
+  }
+})
+
+test('location accuracy and age have inclusive 200m and exclusive 15 minute limits', () => {
+  const obtained = Date.parse(position.obtained_at)
+  expect(locationUsable(position, obtained + 14 * 60000 + 59000)).toBe(true)
+  expect(locationUsable(position, obtained + 15 * 60000)).toBe(false)
+  for (const change of [{ accuracy_m: 201 }, { accuracy_m: null }, { method: 'coarse_ip' }, { lon: 181 },
+    { coordinate_system: 'wgs84' }, { obtained_at: 'invalid' }]) {
+    expect(locationUsable({ ...position, ...change }, obtained)).toBe(false)
+  }
+})
+
+test('map numbering and next stop use planned order and recorded progress', () => {
+  const activity = (id: string, start: number, state?: string): Activity => ({ activity_id: id, title: id, kind: 'visit',
+    start, end: start + 30, origin: 'basket', parent_activity_id: null, selected_vendor: null,
+    ...(state ? { progress: { state, at: null, last_event_id: null } } : {}) })
+  const stops = tripMapStops({ date: '2026-01-01', activities: [activity('active', 60, 'in_progress'),
+    activity('later', 180), activity('skipped', 90, 'skipped'), activity('first pending', 0),
+    activity('done', 120, 'completed'), activity('arrived', 30, 'arrived')] })
+  expect(stops.map(({ id, badge, state }) => [id, badge, state])).toEqual([
+    ['first pending', '1', 'next'], ['arrived', '2', 'pending'], ['active', '3', 'in_progress'],
+    ['skipped', '4', 'skipped'], ['done', '5', 'completed'], ['later', '6', 'pending'],
+  ])
+})
+
+test('only WGS84 is converted to GCJ02 and unknown coordinates stay off the map', async () => {
+  let calls = 0
+  const sdk = { convertFrom: (point, kind, callback) => {
+    calls++
+    expect(point).toEqual([114.35, 34.8])
+    expect(kind).toBe('gps')
+    callback('complete', { locations: [{ lng: 114.356, lat: 34.797 }] })
+  } } satisfies Pick<AmapSdk, 'convertFrom'>
+  expect(await gcjPosition(position)).toEqual([114.35, 34.8])
+  expect(await gcjPosition({ ...position, coordinate_system: 'unknown' })).toBeNull()
+  expect(await gcjPosition({ ...position, coordinate_system: 'wgs84' }, sdk as AmapSdk)).toEqual([114.356, 34.797])
+  expect(calls).toBe(1)
+})
 
 test('supply labels reflect the recorded basis and prefer the strongest of multiple supplies', () => {
   const menu = { planning_note: '分店平台菜式有图文条目，实际供应以店内为准。' }

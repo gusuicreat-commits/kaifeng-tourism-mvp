@@ -188,6 +188,7 @@ export interface Activity extends Json {
   parent_activity_id: string | null
   selected_vendor: Json | null
   item_id?: string | null
+  place?: Endpoint | null
   visit_duration?: VisitDuration | null
   suggest_park_projects?: boolean
   progress?: { state: string; at: string | null; last_event_id: string | null }

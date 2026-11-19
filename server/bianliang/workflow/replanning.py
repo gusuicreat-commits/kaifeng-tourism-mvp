@@ -104,8 +104,12 @@ def current_location(session, trip, rows, now, *, notices=None):
     states = progress_by_activity(events)
     active = next((row for row in rows if row["date"] == str(now.date())
                    and states.get(row["activity_id"], {}).get("state") == "in_progress"), None)
+    latest_completion = max((state["at"] for state in states.values() if state["state"] == "completed"
+                             and state["at"].astimezone(now.tzinfo).date() == now.date()), default=None)
     latest = next((row.location for row in reversed(events) if row.location and row.kind != "skipped"
-                   and row.corrected_kind not in ("skipped", "void")), None)
+                   and row.corrected_kind not in ("skipped", "void")
+                   and timedelta(0) <= now - row.occurred_at <= timedelta(minutes=15)
+                   and (latest_completion is None or row.occurred_at >= latest_completion)), None)
     completed = completed_place(rows, states, now) if active is None and latest is None else None
     for location in (active.get("place") if active else None, latest, completed):
         if not isinstance(location, dict):

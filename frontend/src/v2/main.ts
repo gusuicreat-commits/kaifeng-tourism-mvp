@@ -7,7 +7,6 @@ import '../details.css'
 import './v2.css'
 
 const catalog = () => import('./pages/Catalog.vue')
-const placeholder = () => import('./pages/Placeholder.vue')
 const router = createRouter({
   history: createWebHistory(),
   scrollBehavior: (to) => (to.hash ? { el: to.hash, top: 20 } : { top: 0 }),
@@ -28,7 +27,7 @@ const router = createRouter({
     { path: '/city-trip/:id?', redirect: '/trip/itinerary' },
     { path: '/me', component: () => import('./pages/MyPage.vue') },
     { path: '/assistant', component: () => import('./pages/Assistant.vue') },
-    { path: '/guide', component: placeholder },
+    { path: '/guide', component: () => import('./pages/Guide.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

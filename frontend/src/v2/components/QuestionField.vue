@@ -6,7 +6,7 @@ import RequirementInputs from './RequirementInputs.vue'
 import { travel } from '../store'
 import { MEAL_LABELS as mealNames, MEAL_SUGGESTIONS } from '../requirements'
 import type { CatalogItem, Endpoint, FieldValue, Json } from '../types'
-const props = defineProps<{ name: string; field: FieldValue; days: string[]; startPoint?: Endpoint | null }>()
+const props = defineProps<{ name: string; field: FieldValue; days: string[]; startPoint?: Endpoint | null; allowLocation?: boolean }>()
 const emit = defineEmits<{ edit: [] }>()
 const places = ref<CatalogItem[]>([]),
   loadError = ref('')
@@ -54,6 +54,7 @@ function toggleMeal(date: string, meal: string, enabled: boolean) {
     <template v-else-if="name === 'start_point' || name === 'end_point'">
       <p v-if="loadError" class="v2-error">{{ loadError }}</p>
       <EndpointInput :model-value="field.value" :name="name" :places="places"
+        :allow-location="allowLocation"
         :start-point="startPoint === undefined ? travel.state.requirements?.fields.start_point?.value : startPoint"
         @input="$event.stopPropagation()" @update:model-value="field.value = $event; emit('edit')" />
     </template>
