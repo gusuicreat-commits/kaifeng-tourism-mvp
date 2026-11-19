@@ -1,4 +1,5 @@
 from copy import deepcopy
+from collections import Counter
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from typing import Literal
@@ -31,7 +32,11 @@ class Scope(ValueModel):
     dates: list[CalendarDate] = Field(min_length=1, max_length=3)
     anchor: Anchor | None = None
     walking: Literal["reduce"] | None = None
+    walking_dates: list[CalendarDate] | None = Field(default=None, max_length=3)
     stay_extensions: list[StayExtension] = Field(default_factory=list, max_length=1)
+    input_changes: bool = False
+    full_trip: bool = False
+    overnight_nights: list[CalendarDate] = Field(default_factory=list, max_length=2)
 
 
 def validate_scope(raw, document, *, today=None):
@@ -43,13 +48,18 @@ def validate_scope(raw, document, *, today=None):
     today = today or local_today()
     allowed = value(document, "dates")
     if (len(dates) != len(scope.dates) or any(day < today or not allowed["start_date"] <= str(day) <= allowed["end_date"] for day in dates)
-            or any(right != left + timedelta(days=1) for left, right in zip(dates, dates[1:]))):
+            or (not scope.input_changes and any(right != left + timedelta(days=1) for left, right in zip(dates, dates[1:])))
+            or any(night not in dates or night + timedelta(days=1) not in dates for night in scope.overnight_nights)
+            or (scope.walking_dates is not None and (not scope.walking or not set(scope.walking_dates) <= set(dates)))):
         raise JobError(422, "invalid_scope")
     if today in dates and scope.anchor is None:
         raise JobError(422, "anchor_required", fields=["scope.anchor.time", "scope.anchor.place_id or lat/lon+coordinate_system"])
     return {"dates": [str(day) for day in dates], **({"anchor": scope.anchor.model_dump(mode="json")} if scope.anchor else {}),
             **({"walking": scope.walking} if scope.walking else {}),
-            **({"stay_extensions": [row.model_dump() for row in scope.stay_extensions]} if scope.stay_extensions else {})}
+            **({"walking_dates": sorted(set(map(str, scope.walking_dates)))} if scope.walking_dates is not None else {}),
+            **({"stay_extensions": [row.model_dump() for row in scope.stay_extensions]} if scope.stay_extensions else {}),
+            **({"input_changes": True} if scope.input_changes else {}), **({"full_trip": True} if scope.full_trip else {}),
+            **({"overnight_nights": [str(night) for night in scope.overnight_nights]} if scope.overnight_nights else {})}
 
 
 def freeze_context(session, trip, scope):
@@ -69,6 +79,7 @@ def freeze_context(session, trip, scope):
     activities = [row for day in base.content.get("days") or [base.content["day"]] for row in day["activities"]]
     validate_extensions(activities, states, scope, extensions)
     return {"base": deepcopy(base.content), "base_preparation": preparation, "stay_extensions": deepcopy(extensions),
+            "base_document": deepcopy(source.requirement_document),
             "states": {identity: {key: json_value(val) for key, val in state.items()} for identity, state in states.items()},
             "scope": scope}
 
@@ -110,6 +121,13 @@ def daily_document(document, context, day):
     original = next((row for row in base_days(context) if row["date"] == str(day)), None)
     if original:
         for field, key in (("start_point", "start"), ("end_point", "end")):
+            night = str(day - timedelta(days=1)) if key == "start" else str(day)
+            if night in context["scope"].get("overnight_nights", []):
+                continue
+            old_dates = value(context.get("base_document", {}), "dates", {})
+            edge = "start_date" if key == "start" else "end_date"
+            if (str(day) == old_dates.get(edge) and value(context["base_document"], field) != value(document, field)):
+                continue
             point = {name: val for name, val in original[key].items() if name in Endpoint.model_fields}
             daily[field] = {"state": "value", "value": point, "strength": None}
     anchor = context["scope"].get("anchor")
@@ -119,7 +137,7 @@ def daily_document(document, context, day):
         window = windows.get("overrides", {}).get(str(day), windows["default"])
         start = clock_minute(anchor["time"])
         active = [row for row in history if context["states"].get(row["activity_id"], {}).get("state") == "in_progress"]
-        start = max([start, *[row["end"] for row in active]])
+        start = max([start, clock_minute(window["start"]), *[row["end"] for row in active]])
         point = {key: val for key, val in anchor.items() if key != "time"}
         if active and start > clock_minute(anchor["time"]) and active[-1].get("place"):
             point = {key: val for key, val in active[-1]["place"].items() if key in Endpoint.model_fields}
@@ -273,6 +291,11 @@ def merge_days(snapshot, days):
         rows = [deepcopy(row) for row in history if row["date"] == day["date"]]
         day = deepcopy(day)
         day["activities"] = sorted(rows + day["activities"], key=lambda row: (row["start"], -row["end"], row["activity_id"]))
+        original = old.get(day["date"])
+        if original and day["date"] not in context["scope"].get("overnight_nights", []):
+            day.pop("overnight", None)
+            if "overnight" in original:
+                day["overnight"] = original["overnight"]
         old[day["date"]] = day
     return [old[key] for key in sorted(old)]
 
@@ -289,14 +312,32 @@ def diff(context, days, costs):
                           for key in sorted(common) if before[key]["date"] != after[key]["date"]],
             "time_changed": [{"activity_id": key, "from": {k: before[key][k] for k in ("start", "end")},
                               "to": {k: after[key][k] for k in ("start", "end")}}
-                             for key in sorted(common) if (before[key]["start"], before[key]["end"]) != (after[key]["start"], after[key]["end"])],
-            "cost_change": {"before_known": sum(row["amount_minor"] or 0 for row in old_costs),
-                            "after_known": sum(row["amount_minor"] or 0 for row in new_costs),
-                            "unknown_delta": sum(not row["known"] for row in new_costs) - sum(not row["known"] for row in old_costs)},
+                             for key in sorted(common) if any(abs(before[key][edge] - after[key][edge]) >= 5 for edge in ("start", "end"))],
+            "cost_change": cost_difference(old_costs, new_costs),
             "soft_tradeoffs": []}
+    changed = set(result["added"]) | set(result["removed"]) | {row["activity_id"] for key in ("moved_day", "time_changed") for row in result[key]}
+    result["activities"] = {key: {"title": (after.get(key) or before[key]).get("title", key),
+                                  **{label: {field: rows[key][field] for field in ("date", "start", "end")}
+                                     for label, rows in (("before", before), ("after", after)) if key in rows}}
+                            for key in sorted(changed)}
+    old_days = {day["date"]: day for day in base_days(context)}
+    result["unchanged_dates"] = [day["date"] for day in days if day == old_days.get(day["date"])]
+    result["full_trip"] = bool(context["scope"].get("full_trip"))
+    result["dates"] = dates
     if context["scope"].get("walking") == "reduce":
         result["walking_change"] = walking_change(context, days)
     return result
+
+
+def cost_difference(before, after):
+    def unknown_items(rows):
+        return Counter(tuple(row.get(key) for key in ("date", "category", "activity_id", "transfer", "night"))
+                       for row in rows if not row["known"])
+
+    old_unknown, new_unknown = unknown_items(before), unknown_items(after)
+    return {"before_known": sum(row["amount_minor"] or 0 for row in before if row["known"]),
+            "after_known": sum(row["amount_minor"] or 0 for row in after if row["known"]),
+            "unknown_delta": new_unknown.total() - old_unknown.total(), "unknown_changed": new_unknown != old_unknown}
 
 
 def walking_km(day, *, historical=()):
@@ -319,7 +360,7 @@ def walking_km(day, *, historical=()):
 
 
 def walking_change(context, days):
-    dates = context["scope"]["dates"]
+    dates = context["scope"].get("walking_dates", context["scope"]["dates"])
     historical = {identity for identity, state in context.get("states", {}).items()
                   if state["state"] in ("completed", "skipped", "in_progress")}
     before = {day["date"]: walking_km(day, historical=historical) for day in base_days(context) if day["date"] in dates}

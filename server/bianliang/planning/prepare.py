@@ -577,7 +577,8 @@ def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: 
     snapshot["interest_snapshot_id"] = interest_snapshot_id
     if snapshot["planner_input"]:
         snapshot["planner_input"].update(coverage_exceptions=list(coverage_exceptions), interest_snapshot_id=interest_snapshot_id,
-            reduce_walking_dates=replan["scope"]["dates"] if replan and replan["scope"].get("walking") == "reduce" else [])
+            reduce_walking_dates=replan["scope"].get("walking_dates", replan["scope"]["dates"])
+            if replan and replan["scope"].get("walking") == "reduce" else [])
     return snapshot
 
 

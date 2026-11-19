@@ -34,6 +34,32 @@ async function generate(page: Page) {
   await expect(page.getByRole('heading', { name: '方案预览' })).toBeVisible()
 }
 
+test('R1 adjusts only the second day through chat and confirms the new version', async ({ page }) => {
+  const travel = await seedPage(page, '2031-11-19', '2031-11-20')
+  await travel.saveOvernight('2031-11-19', lodging)
+  await page.goto('/trip/requirements')
+  await generate(page)
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(page.getByRole('heading', { name: '版本 1' })).toBeVisible()
+  await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
+  await page.getByLabel('给小汴梁的消息').fill('第二天我们想十点再出发')
+  await page.getByRole('button', { name: '发送', exact: true }).click()
+  await expect(page.getByText('已按新条件重新安排 11-20，结果生成后请查看并确认。')).toBeVisible()
+  await page.goto('/trip/itinerary')
+  await page.getByRole('link', { name: '查看调整方案' }).click()
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('link', { name: '预览方案 →' }).click()
+  const comparison = page.getByRole('region', { name: '与当前行程相比' })
+  await expect(comparison).toContainText('11-19 未改动')
+  await expect(comparison).toContainText('开始时间')
+  await noOverflow(page)
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(page.getByRole('heading', { name: '版本 2' })).toBeVisible()
+  await noOverflow(page)
+})
+
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   await mockEndpoints(page, [inn, home])
@@ -124,7 +150,7 @@ test('two days estimate four interests and regenerate an adjusted stay without h
   await noOverflow(page)
 })
 
-test('two-day lodging, weather and costs flow through preview, itinerary and a paid-lodging regeneration', async ({ page }, info) => {
+test('two-day lodging, weather and costs update on the itinerary after recording payment', async ({ page }, info) => {
   const travel = await seedPage(page)
   const missing = await finished(travel)
   await page.goto(`/trip/jobs/${missing.job_id}`)
@@ -167,18 +193,30 @@ test('two-day lodging, weather and costs flow through preview, itinerary and a p
   await page.getByRole('tab').nth(1).click()
   await expect(page.getByTestId('day-start')).toContainText('汴梁测试客栈')
   await noOverflow(page)
+  await travel.refresh()
+  const latestJobId = travel.state.trip?.latest_job?.job_id
+  expect(latestJobId).toBeTruthy()
+  const planningRequests: string[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && /\/planning-jobs(?:\/|$)/.test(new URL(request.url()).pathname))
+      planningRequests.push(request.url())
+  })
   const entry = page.getByTestId('expense-entry')
   await entry.getByRole('button', { name: '记一笔已付费用' }).click()
   await entry.getByLabel('已付金额', { exact: true }).fill('200')
   await entry.getByLabel('费用覆盖 2026-10-27', { exact: true }).check()
   await entry.getByRole('button', { name: '记录已付费用' }).click()
-  await expect(page.locator('.v2-feedback [role=status]')).toContainText('已记录；已有方案可能需要重新生成')
-  await page.getByRole('link', { name: '出行条件', exact: true }).click()
-  await generate(page)
+  await expect(page.locator('.v2-feedback [role=status]')).toContainText('已记录，费用已更新')
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(page.getByRole('heading', { name: '版本 1' })).toBeVisible()
   await expect(page.getByTestId('costs-card').locator('[data-cost-category=lodging]')).toContainText('已付，已冲抵')
   await expect(page.getByTestId('costs-card').locator('[data-cost-category=lodging]')).toContainText('¥0.00')
-  await expect(page.getByTestId('budget-summary')).toContainText('¥200.00')
+  await expect(costs).toContainText(/已按 \d+ 月 \d+ 日记录的已付费用冲抵/)
+  await expect(page.getByTestId('budget-summary').locator('dl > div').filter({ hasText: '已付（计入）' })).toContainText('¥200.00')
   await noOverflow(page)
+  await travel.refresh()
+  expect(travel.state.trip?.latest_job?.job_id).toBe(latestJobId)
+  expect(planningRequests).toEqual([])
 })
 
 test('past hotel nights show the explanation and never send a hotel query', async ({ page }) => {

@@ -131,7 +131,7 @@ def message_response(session, conversation, message, turn_id, latest, proposals,
     answer = answer_for(session, outcome, rejected)
     visible_answer = answer["text"] if answer else None
     lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
-                          final=outcome.stop_reason == "final", intents=outcome.result.intents)
+                          final=outcome.stop_reason == "final", intents=outcome.result.intents, text=message.content)
     display = "\n\n".join(part for part in ((answer or {}).get("text", ""), "\n".join(row["text"] for row in lines)) if part)
     return jsonable_encoder({"conversation_id": conversation.conversation_id, "message_id": message.message_id,
         "trip_id": conversation.trip_id, "stage": latest["stage"], "answer": answer,

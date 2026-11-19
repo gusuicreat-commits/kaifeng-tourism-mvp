@@ -468,10 +468,12 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
   expect(html).toContain('起点 · 我的出发点')
   expect(html).toContain('终点 · 已订酒店')
   expect(html.match(/data-testid="transfer-row"/g)).toHaveLength(2)
-  const costs = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const details = (await server.ssrLoadModule('/src/v2/components/PlanDetails.vue')).default
   const costRouter = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }] })
   await costRouter.push('/')
-  const result = await renderToString(createSSRApp(costs, { days, activities: transferActivities, costs: {
+  const offsetNote = '已按 11 月 19 日记录的已付费用冲抵'
+  const costs = {
+    expense_offset_note: offsetNote,
     known_total_minor: 1500, unknown_count: 1,
     by_category: { lodging: { known_total_minor: 0, unknown_count: 0 }, local_transport: { known_total_minor: 1500, unknown_count: 0 } },
     items: [{ night: '2026-10-27', date: '2026-10-27', category: 'lodging', unit: 'room_night', quantity: 1,
@@ -479,9 +481,18 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
     { transfer: 'trip-leg', date: '2026-10-27', category: 'local_transport', unit: 'vehicle', quantity: 1, known: true, amount_minor: 1500 },
     { activity_id: 'park', date: '2026-10-27', category: 'tickets', unit: 'person', quantity: 2,
       known: false, amount_minor: null, reason: 'party_breakdown_needed' }],
-  } }).use(costRouter))
+  }
+  const budgetSummary = { budget: { state: 'value' }, paid_included_minor: 20000, known_outstanding_minor: 0,
+    unknown_outstanding: [], estimated_pending: { state: 'unknown', known_total_minor: 1500, unknown_count: 1 },
+    remaining_minor: 80000, complete: false, notes: [offsetNote] }
+  const result = await renderToString(createSSRApp(details, { activities: transferActivities,
+    plan: { days, costs, budget_summary: budgetSummary, is_current_input: false } }).use(costRouter))
   for (const text of ['已订酒店', '每间夜', '每车', '每人', '已付，已冲抵', '未知 · 请填写人群构成', '另有 1 项价格未知，不视为免费'])
     expect(result).toContain(text)
+  expect(result).toContain('data-testid="budget-summary"')
+  expect(result).toContain('已付（计入）</dt><dd>¥200.00')
+  expect(result).toContain(offsetNote)
+  expect(result).not.toContain('方案依据已变化，请重新生成后核算预算')
 })
 
 test('covers preserve HTTPS media and local static paths and show typed placeholders without media', async () => {

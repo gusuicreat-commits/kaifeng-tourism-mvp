@@ -14,17 +14,23 @@ from bianliang.workspace.models import InterestSnapshot, Trip
 from bianliang.workspace.service import get_trip, needs_interest_confirmation
 
 
-def is_current_input(snapshot: PlanningInputSnapshot, trip: Trip) -> bool:
+def is_current_input(snapshot: PlanningInputSnapshot, trip: Trip, *, ignore_expenses: bool = False) -> bool:
     return (
         snapshot.interest_snapshot_id == trip.current_interest_snapshot_id
         and snapshot.requirement_revision_no == trip.requirement_revision
-        and snapshot.expense_revision == trip.expense_revision
+        and (ignore_expenses or snapshot.expense_revision == trip.expense_revision)
         and snapshot.lodging_revision == trip.lodging_revision
         and snapshot.coverage_revision == trip.coverage_revision
         and snapshot.base_itinerary_version_id == trip.current_itinerary_version_id
         and snapshot.progress_version == trip.progress_version
         and (not snapshot.replan_scope or snapshot.replan_scope == trip.replan_scope)
     )
+
+
+def can_preview_adjustment(job: PlanningJob, snapshot: PlanningInputSnapshot, trip: Trip) -> bool:
+    return bool(trip.current_itinerary_version_id and job.kind in {"replan", "alternative", "resume_after_facts"}
+                and job.scope.get("dates") and job.status == "succeeded" and (job.result_ref or {}).get("candidate_id")
+                and is_current_input(snapshot, trip, ignore_expenses=True))
 
 
 def get_job(session: Session, job_id: UUID, owner_ref: str, *, lock: bool = False) -> PlanningJob:
@@ -227,7 +233,8 @@ def job_view(session: Session, job: PlanningJob) -> schemas.JobView:
         business_result=job.business_result, result_ref=job.result_ref, error=job.error,
         cancel_requested=job.cancel_requested_at is not None, invalidated_reason=job.invalidated_reason,
         retry_of_job_id=job.retry_of_job_id, attempt=job.attempt, input=snapshot,
-        is_current_input=is_current_input(snapshot, trip), events=list(reversed(events)),
+        is_current_input=is_current_input(snapshot, trip), can_preview_adjustment=can_preview_adjustment(job, snapshot, trip),
+        events=list(reversed(events)),
     )
 
 

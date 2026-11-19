@@ -163,9 +163,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       state.busy = false
     }
   }
-  async function basketWrite(item: string, values: (Partial<BasketItem> & {
-    expression?: { channel: 'card'; quote: string }
-  }) | null) {
+  async function basketWrite(item: string, values: Partial<BasketItem> | null) {
     await ensureTrip()
     const path = `/trips/${tripId}/basket/items/${encodeURIComponent(item)}`
     state.trip =
@@ -200,11 +198,13 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     )
     state.requirements = result
     await refresh()
-    state.notice = result.rejected.length ? '部分条件已保存，请检查标注的项目' : '出行条件已保存'
+    const saved = result.rejected.length ? '部分条件已保存，请检查标注的项目。' : '出行条件已保存'
+    state.notice = result.rejected.length ? saved + (result.adjustment?.text || '') : result.adjustment?.text || saved
     return result
   }
   async function startJob(retryId?: string, key = crypto.randomUUID()) {
     await ensureTrip()
+    if (!retryId && state.trip?.latest_adjustment) return loadJob(state.trip.latest_adjustment.job_id)
     const result = retryId
       ? await request<{ job: Job }>(`/planning-jobs/${retryId}/retry`, 'POST', {
           idempotency_key: key,
@@ -227,11 +227,11 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     await ensureTrip()
     const path = `/trips/${tripId}/overnights/${night}`
     const revision = expectedRevision ?? state.trip!.lodging_revision
-    if (values === null)
-      await request(`${path}?expected_lodging_revision=${revision}`, 'DELETE')
-    else await request(path, 'PUT', { ...values, expected_lodging_revision: revision })
+    const result = values === null
+      ? await request<{ adjustment?: Requirements['adjustment'] }>(`${path}?expected_lodging_revision=${revision}`, 'DELETE')
+      : await request<{ adjustment?: Requirements['adjustment'] }>(path, 'PUT', { ...values, expected_lodging_revision: revision })
     await refresh()
-    state.notice = values === null ? '住宿已删除；已有方案可能需要重新生成' : '住宿已保存；已有方案可能需要重新生成'
+    state.notice = result.adjustment?.text || (values === null ? '住宿已删除；已有方案可能需要重新生成' : '住宿已保存；已有方案可能需要重新生成')
   }
   async function recordExpense(values: Json) {
     await ensureTrip()
@@ -239,7 +239,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       ...values, expected_expense_revision: state.trip!.expense_revision,
     })
     await refresh()
-    state.notice = '已记录；已有方案可能需要重新生成'
+    state.notice = state.trip?.current_itinerary_version_id
+      ? '已记录，费用已更新'
+      : '已记录；已有方案可能需要重新生成'
   }
   async function budgetSummary(candidateId?: string) {
     await ensureTrip()
@@ -394,7 +396,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function acceptProposal(id: string) {
     await ensureTrip()
-    const result = await request<{ accepted_proposal_ids: string[] }>(
+    const result = await request<{ accepted_proposal_ids: string[]; adjustment?: Requirements['adjustment'] }>(
       `/trips/${tripId}/proposals/${id}/confirm`,
       'POST',
       {
@@ -411,7 +413,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       }
     }
     await refresh()
-    state.notice = '提议已接受，旅行内容已更新'
+    state.notice = result.adjustment?.text || '提议已接受，旅行内容已更新'
   }
   async function answerQuestion(id: string, answers: Json[]) {
     state.answerRejections = []
@@ -437,7 +439,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
           visible_answer: null, outcome_lines: [next_step] })
     }
     await refresh()
-    state.notice = result.rejected.length ? '部分条件已保存，请检查未采用原因' : '出行条件已保存'
+    state.notice = result.rejected.length ? '部分条件已保存，请检查未采用原因。' + (result.adjustment?.text || '')
+      : result.adjustment?.text || '出行条件已保存'
     return result
   }
   async function transcribe(audio: Blob) {

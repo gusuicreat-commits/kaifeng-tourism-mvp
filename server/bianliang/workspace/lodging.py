@@ -1,10 +1,9 @@
-from datetime import date
+from datetime import date, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
 
 from bianliang.content.models import CatalogItem, Place, ShowSession, TicketProduct
-from bianliang.jobs.service import invalidate_stale_jobs
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.requirements.errors import RequirementError
 from bianliang.requirements.service import current_document, dates_value
@@ -42,11 +41,14 @@ def lock_revision(session, trip_id, owner, expected):
     return trip
 
 
-def changed(session, trip):
+def changed(session, trip, dates, *, nights=()):
+    from bianliang.planning.input_adjustments import queue_adjustment
+
     trip.lodging_revision += 1
     session.flush()
-    invalidate_stale_jobs(session, trip.trip_id, "lodging_changed")
-    return trip.lodging_revision
+    adjustment = queue_adjustment(session, trip, lodging_dates=map(str, dates), overnight_nights=map(str, nights),
+                                  reason="lodging_changed")
+    return {"lodging_revision": trip.lodging_revision, "adjustment": adjustment}
 
 
 def confirm_recommended_stays(session, trip, days):
@@ -79,17 +81,18 @@ def put_overnight(session, trip_id, owner, night, body):
                 or snapshot.params.get("check_in") != night.isoformat()):
             raise RequirementError(422, "invalid_hotel_snapshot")
     row = session.scalar(select(OvernightChoice).where(OvernightChoice.trip_id == trip_id, OvernightChoice.night_date == night))
+    updates = {**body.model_dump(mode="python", exclude={"expected_lodging_revision", "place", "quote"}),
+               "place": body.place.model_dump(mode="json"), "quote": body.quote.model_dump(mode="json"),
+               "booked": body.kind == "user_booked"}
+    if row and all(getattr(row, key) == val for key, val in updates.items()):
+        return {"lodging_revision": trip.lodging_revision, "overnight": columns(row)}
     if row is None:
         row = OvernightChoice(trip_id=trip_id, night_date=night)
         session.add(row)
-    for key, val in body.model_dump(mode="python", exclude={"expected_lodging_revision"}).items():
+    for key, val in updates.items():
         setattr(row, key, val)
-    row.place = body.place.model_dump(mode="json")
-    row.quote = body.quote.model_dump(mode="json")
-    row.booked = body.kind == "user_booked"
     row.revision = trip.lodging_revision + 1
-    revision = changed(session, trip)
-    return {"lodging_revision": revision, "overnight": columns(row)}
+    return {**changed(session, trip, (night, night + timedelta(days=1)), nights=(night,)), "overnight": columns(row)}
 
 
 def delete_overnight(session, trip_id, owner, night, expected):
@@ -99,7 +102,7 @@ def delete_overnight(session, trip_id, owner, night, expected):
     if row is None:
         raise WorkspaceError(404, "overnight_not_found")
     session.delete(row)
-    return {"lodging_revision": changed(session, trip)}
+    return changed(session, trip, (night, night + timedelta(days=1)), nights=(night,))
 
 
 def put_commitment(session, trip_id, owner, identity, body):
@@ -117,13 +120,17 @@ def put_commitment(session, trip_id, owner, identity, body):
     row = session.get(TripCommitment, identity)
     if row is not None and row.trip_id != trip_id:
         raise WorkspaceError(404, "commitment_not_found")
+    updates = body.model_dump(exclude={"expected_lodging_revision"})
+    if row and all(getattr(row, key) == val for key, val in updates.items()):
+        return {"lodging_revision": trip.lodging_revision, "commitment": columns(row)}
+    affected = (row.date, body.date) if row else (body.date,)
     if row is None:
         row = TripCommitment(commitment_id=identity, trip_id=trip_id)
         session.add(row)
-    for key, val in body.model_dump(exclude={"expected_lodging_revision"}).items():
+    for key, val in updates.items():
         setattr(row, key, val)
     row.revision = trip.lodging_revision + 1
-    return {"lodging_revision": changed(session, trip), "commitment": columns(row)}
+    return {**changed(session, trip, affected), "commitment": columns(row)}
 
 
 def delete_commitment(session, trip_id, owner, identity, expected):
@@ -132,4 +139,4 @@ def delete_commitment(session, trip_id, owner, identity, expected):
     if row is None or row.trip_id != trip_id:
         raise WorkspaceError(404, "commitment_not_found")
     session.delete(row)
-    return {"lodging_revision": changed(session, trip)}
+    return changed(session, trip, (row.date,))

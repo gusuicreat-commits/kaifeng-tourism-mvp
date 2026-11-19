@@ -36,6 +36,7 @@ function title(item: Costs['items'][number]) {
         <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason) }}</p>
       </li>
     </ul>
+    <p v-if="costs?.expense_offset_note" class="v2-muted">{{ costs.expense_offset_note }}</p>
     <p v-if="hasKnownPrices" class="v2-muted">逐项金额为按数量计算后的合计；按当前估价核算，以实际消费为准。</p>
     <RouterLink v-if="items.some((item) => item.reason === 'party_breakdown_needed')" to="/trip/requirements#party" class="text-link">请填写人群构成（成人 / 儿童 / 老人…） →</RouterLink>
   </section>

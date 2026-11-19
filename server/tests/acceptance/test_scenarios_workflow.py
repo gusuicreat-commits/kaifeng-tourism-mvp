@@ -32,7 +32,10 @@ def test_spoken_nonspicy_requirement_keeps_unknown_vendor_as_fact_gap(client, pl
     assert client.get(f"/api/v2/trips/{job.trip_id}", headers=OWNER).json()["current_itinerary_version_id"] is None
 
 
-def test_spoken_demotion_preserves_old_snapshot_and_formal_until_new_confirmation(client, s6_candidate, planning_sessions, db_session):
+def test_spoken_demotion_preserves_old_snapshot_and_formal_until_new_confirmation(client, s6_candidate, planning_sessions, db_session, monkeypatch):
+    from datetime import datetime
+
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: datetime.fromisoformat("2026-11-16T09:00:00+08:00"))
     candidate = s6_candidate
     formal = confirm(client, candidate)["itinerary_version"]["itinerary_version_id"]
     trip = db_session.get(Trip, candidate.trip_id)
@@ -47,6 +50,7 @@ def test_spoken_demotion_preserves_old_snapshot_and_formal_until_new_confirmatio
     assert next(row for row in db_session.get(InterestSnapshot, original.snapshot_id).entries if row["item_id"] == "place:park")["priority"] == "must"
     resumed, _ = send(client, {"planning_request": True}, trip=trip.trip_id, text="按新兴趣重新规划")
     assert resumed["job"]["is_current_input"]
+    assert resumed["job"]["kind"] == "replan" and accepted["job_id"] == resumed["job"]["job_id"]
     assert worker(planning_sessions).run_once(job_id=UUID(resumed["job"]["job_id"]))
     assert client.get(f"/api/v2/trips/{trip.trip_id}", headers=OWNER).json()["current_itinerary_version_id"] == formal
 

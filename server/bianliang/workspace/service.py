@@ -101,11 +101,11 @@ def remove_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, e
 def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_revision: int) -> tuple[InterestSnapshot, Trip]:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     _check_revision(trip, expected_revision)
+    previous = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
     snapshot = session.scalar(select(InterestSnapshot).where(
         InterestSnapshot.trip_id == trip_id, InterestSnapshot.basket_revision == trip.basket_revision,
         InterestSnapshot.is_partial.is_(False),
     ))
-    created = snapshot is None
     if snapshot is None:
         entries = [
             {"item_id": item.item_id, "item_type": catalog.item_type, "interest_group": item.interest_group,
@@ -124,10 +124,10 @@ def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_
         session.flush()
     trip.current_interest_snapshot_id = snapshot.snapshot_id
     session.flush()
-    if created:
-        from bianliang.jobs.service import invalidate_stale_jobs
+    if previous != snapshot:
+        from bianliang.planning.input_adjustments import queue_adjustment
 
-        invalidate_stale_jobs(session, trip_id, "inputs_changed")
+        queue_adjustment(session, trip, interests_before=previous)
     return snapshot, trip
 
 
@@ -143,7 +143,9 @@ def get_snapshot(session: Session, trip_id: UUID, owner_ref: str, snapshot_id: U
 
 def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     from bianliang.workspace.lodging import choices, commitments, columns
-    from bianliang.jobs.service import latest_job_view
+    from bianliang.jobs.service import can_preview_adjustment, latest_job_view
+    from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+    from bianliang.jobs.state import ACTIVE
     from bianliang.requirements.service import requirement_summary
     from bianliang.workspace.fact_gaps import facts_resume
 
@@ -159,6 +161,14 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     open_gaps = session.scalar(select(func.count()).select_from(FactGap).where(
         FactGap.trip_id == trip.trip_id, FactGap.status == "open",
     ))
+    latest_job = latest_job_view(session, trip)
+    latest_adjustment = None
+    if latest_job and latest_job["status"] in ACTIVE | {"succeeded"}:
+        job = session.get(PlanningJob, latest_job["job_id"])
+        if job.kind in ("replan", "alternative", "resume_after_facts") and job.scope.get("dates"):
+            snapshot_inputs = session.get(PlanningInputSnapshot, job.input_snapshot_id)
+            if latest_job["is_current_input"] or can_preview_adjustment(job, snapshot_inputs, trip):
+                latest_adjustment = latest_job
     return schemas.TripView(
         trip_id=trip.trip_id, city=trip.city, lifecycle=trip.lifecycle, basket_revision=trip.basket_revision,
         needs_interest_confirmation=needs_interest_confirmation(trip, snapshot),
@@ -168,7 +178,8 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
         commitments=[columns(row) for row in commitments(session, trip.trip_id)],
         basket=basket, current_interest_snapshot=snapshot, open_fact_gaps=open_gaps,
         current_itinerary_version_id=trip.current_itinerary_version_id,
-        latest_job=latest_job_view(session, trip),
+        latest_job=latest_job,
+        latest_adjustment=latest_adjustment,
         facts_resume=facts_resume(session, trip.trip_id),
     )
 
@@ -177,7 +188,7 @@ def needs_interest_confirmation(trip: Trip, snapshot: InterestSnapshot | None) -
     return snapshot is None or snapshot.is_partial or snapshot.basket_revision != trip.basket_revision
 
 
-def adopt_interest_differences(session: Session, trip: Trip, owner: str, differences: list[dict]) -> InterestSnapshot:
+def adopt_interest_differences(session: Session, trip: Trip, owner: str, differences: list[dict], *, defer_adjustment=False) -> InterestSnapshot:
     previous = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
     entries = {entry["item_id"]: deepcopy(entry) for entry in previous.entries} if previous else {}
     changed_ids = {diff["item_id"] for diff in differences}
@@ -214,7 +225,7 @@ def adopt_interest_differences(session: Session, trip: Trip, owner: str, differe
     session.flush()
     trip.current_interest_snapshot_id = snapshot.snapshot_id
     session.flush()
-    from bianliang.jobs.service import invalidate_stale_jobs
+    from bianliang.planning.input_adjustments import queue_adjustment
 
-    invalidate_stale_jobs(session, trip.trip_id, "inputs_changed")
+    queue_adjustment(session, trip, interests_before=previous, defer=defer_adjustment)
     return snapshot

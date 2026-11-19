@@ -107,7 +107,12 @@ void poll()
           {{ job.cancel_requested ? '正在取消' : '取消' }}
         </button>
       </section>
-      <section v-if="invalid" class="v2-panel">
+      <section v-if="invalid && job.can_preview_adjustment" class="v2-panel">
+        <h2>已付费用已更新</h2>
+        <p>可查看冲抵后的费用。确认调整前需要重新核算方案。</p>
+        <RouterLink class="button primary" :to="`/trip/candidates/${job.result_ref?.candidate_id}`">预览方案 →</RouterLink>
+      </section>
+      <section v-else-if="invalid" class="v2-panel">
         <h2>条件已变化，此结果作废</h2>
         <RouterLink class="button primary" to="/trip/requirements">查看当前条件</RouterLink>
       </section>

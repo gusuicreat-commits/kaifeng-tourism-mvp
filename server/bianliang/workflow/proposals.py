@@ -90,6 +90,8 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
     if selected.group_id and premise_status(session, selected.premise)[0] != "satisfied":
         raise HTTPException(409, "premise_not_satisfied")
     rows.sort(key=lambda row: row.payload.get("action_order", 0))
+    previous = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
+    before = requirements.current_document(session, trip)
     diffs, changes = [], []
     for row in rows:
         if row.kind == "relax_requirement":
@@ -103,19 +105,37 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
             item = session.get(CatalogItem, diff["item_id"])
             if diff["action"] != "remove" and (item is None or item.publish_status != "published"):
                 raise HTTPException(409, "catalog_item_unavailable")
-            diff["expression"] = {"channel": "card", "quote": diff.pop("quote")}
+            existing = (row.payload.get("from") or {}).get("expression", {})
+            new_timing = diff.pop("timing", {})
+            timing = {**existing.get("timing", {}), **new_timing}
+            diff["expression"] = {**existing, "channel": "card", "quote": diff.pop("quote")}
+            if timing:
+                if "start" in new_timing and "end" not in new_timing:
+                    timing.pop("end", None)
+                if "date" in new_timing:
+                    timing.pop("trip_day", None)
+                elif "trip_day" in new_timing:
+                    timing.pop("date", None)
+                diff["expression"]["timing"] = timing
+                diff["expression"]["timing_quote"] = row.payload["change"].get("timing_quote") or existing.get("timing_quote")
             diffs.append(diff)
     if changes:
         revision = requirements.apply_changes(session, trip, trip.requirement_revision, changes,
-                    proposal_ids=frozenset(row.proposal_id for row in rows if row.kind == "relax_requirement"))
+                    proposal_ids=frozenset(row.proposal_id for row in rows if row.kind == "relax_requirement"),
+                    defer_adjustment=True)
         if revision.rejected:
             raise HTTPException(409, "proposal_change_invalid")
-    snapshot = adopt_interest_differences(session, trip, owner, diffs) if diffs else None
+    snapshot = adopt_interest_differences(session, trip, owner, diffs, defer_adjustment=True) if diffs else None
+    from bianliang.planning.input_adjustments import queue_adjustment
+
+    adjustment = queue_adjustment(session, trip, requirements_before=before if changes else None,
+                                  interests_before=previous if diffs else None)
     session.flush()
     response = jsonable_encoder({"accepted_proposal_ids": [row.proposal_id for row in rows],
                 "snapshot": {"snapshot_id": snapshot.snapshot_id, "entries": snapshot.entries,
                              "basket_revision": snapshot.basket_revision, "is_partial": snapshot.is_partial} if snapshot else None,
                 "requirement_revision": trip.requirement_revision, "versions": proposal_versions(trip),
+                "adjustment": adjustment, "job_id": adjustment.get("job_id") if adjustment else None,
                 "needs_interest_confirmation": snapshot.is_partial if snapshot else (
                     trip.current_interest_snapshot_id is None or session.get(InterestSnapshot, trip.current_interest_snapshot_id).is_partial
                     or session.get(InterestSnapshot, trip.current_interest_snapshot_id).basket_revision != trip.basket_revision),

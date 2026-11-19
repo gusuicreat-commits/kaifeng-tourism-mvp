@@ -16,6 +16,7 @@ const activities = computed(() => days.value.flatMap((day) => day.activities))
 const current = computed(
   () => itinerary.value?.itinerary_version_id === travel.state.trip?.current_itinerary_version_id,
 )
+const adjustment = computed(() => travel.state.trip?.latest_adjustment)
 const lifecycleLabels: Record<string, string> = {
   confirmed: '待出发',
   in_progress: '旅行中',
@@ -55,6 +56,9 @@ void load().catch((error) => {
           <span class="pill">{{ lifecycleLabels[itinerary.lifecycle] }}</span>
         </div>
         <p>{{ itinerary.date }} · {{ current ? '当前正式版本' : '历史版本（仅查看）' }}</p>
+        <RouterLink v-if="current && adjustment" class="button" :to="`/trip/jobs/${adjustment.job_id}`">
+          查看调整方案
+        </RouterLink>
         <label
           >版本历史<select v-model="version" aria-label="版本历史">
             <option value="">当前版本</option>

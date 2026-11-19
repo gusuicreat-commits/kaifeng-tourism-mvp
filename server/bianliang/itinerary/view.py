@@ -5,9 +5,11 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
+from bianliang.expenses.service import live_plan_expenses
 from bianliang.itinerary.errors import ItineraryError
 from bianliang.itinerary.models import ItineraryVersion
 from bianliang.itinerary.progress import activity_progress, effective_events, events_for_trip, progress_by_activity
+from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.workspace.service import get_trip
 
 
@@ -56,12 +58,16 @@ def itinerary_view(session, trip_id, owner, now, version_no=None):
         for activity in day["activities"]:
             activity["progress"] = states.get(activity["activity_id"], activity_progress([]))
     day = days[0]
+    content = {key: deepcopy(value) for key, value in version.content.items() if key not in ("day", "days")}
+    if version.itinerary_version_id == trip.current_itinerary_version_id and "costs" in content:
+        snapshot = session.get(PlanningInputSnapshot, version.input_snapshot_id)
+        content.update(live_plan_expenses(session, trip, content["costs"], snapshot, version.created_at))
     return {
         "itinerary_version_id": version.itinerary_version_id, "version_no": version.version_no,
         "source_candidate_id": version.source_candidate_id,
         "lifecycle": trip.lifecycle, "progress_version": trip.progress_version, "created_at": version.created_at,
         "day": day["activities"], "date": day["date"], "transfers": day["transfers"],
-        **{key: deepcopy(value) for key, value in version.content.items() if key not in ("day", "days")}, "days": days,
+        **content, "days": days,
         "affected": [affected for day in days for affected in affected_activities(day, events, states, now)],
         "versions": [{"itinerary_version_id": row.itinerary_version_id, "version_no": row.version_no,
                       "created_at": row.created_at} for row in versions],

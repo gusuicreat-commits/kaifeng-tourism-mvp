@@ -154,7 +154,7 @@ def test_existing_turn_history_and_replay_use_saved_filtered_answer(client, monk
 
 
 @pytest.mark.parametrize("route_state", ["candidate", "invalidated", "formal"])
-def test_confirmation_notice_uses_current_route_state(client, db_session, s6_candidate, route_state):
+def test_ordinary_message_does_not_offer_confirmation_notice(client, db_session, s6_candidate, route_state):
     trip = db_session.get(Trip, s6_candidate.trip_id)
     if route_state == "formal":
         confirm(client, s6_candidate)
@@ -164,7 +164,7 @@ def test_confirmation_notice_uses_current_route_state(client, db_session, s6_can
         db_session.commit()
     response, _ = send(client, {"intents": [{"kind": "smalltalk"}],
         "answer": {"text": "你好。", "basis": "none"}}, trip=trip.trip_id)
-    assert any(row["kind"] == "confirmation_required" for row in response["outcome_lines"]) == (route_state != "invalidated")
+    assert all(row["kind"] != "confirmation_required" for row in response["outcome_lines"])
     assert any(row["kind"] == "candidate" for row in response["confirmation_buttons"]) == (route_state == "candidate")
     assert bool(response["itinerary_version_id"]) == (route_state == "formal")
 
