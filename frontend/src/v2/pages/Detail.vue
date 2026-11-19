@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight, MapPin, Utensils, Store } from 'lucide-vue-next'
 import AddBasketButton from '../components/AddBasketButton.vue'
 import Cover from '../components/Cover.vue'
+import DetailMap from '../components/DetailMap.vue'
 import ParkPrograms from '../components/ParkPrograms.vue'
 import SupplyBasis from '../components/SupplyBasis.vue'
 import { foodPriceText, type SupplyEvidence } from '../foodDetail'
@@ -138,6 +139,11 @@ void initialize().catch((e) => {
           <RouterLink class="text-link" to="/basket">查看旅行素材篮 →</RouterLink>
         </div>
       </div>
+      <DetailMap v-if="detail.item_type === 'place' || detail.item_type === 'vendor'"
+        :key="detail.item_id" :name="detail.title"
+        :coordinates="detail.item_type === 'place' ? { longitude: detail.longitude, latitude: detail.latitude,
+          coordinate_system: detail.coordinate_system, address: detail.address } : null"
+        :place-id="detail.item_type === 'vendor' && detail.place?.has_coordinates ? detail.place.place_id : null" />
       <section v-if="eat" class="v2-detail-section" aria-labelledby="v2-food-heading">
         <h2 id="v2-food-heading">{{ detail.item_type === 'food' ? '哪里能吃到' : '招牌菜' }}</h2>
         <p v-if="!foodEntries.length" class="v2-muted">{{ detail.item_type === 'food' ? '供应门店资料待补' : '供餐资料待补' }}</p>

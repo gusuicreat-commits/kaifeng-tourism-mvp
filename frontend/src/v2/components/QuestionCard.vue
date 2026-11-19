@@ -149,6 +149,7 @@ async function submit() {
           :name="name"
           :field="fields[name]"
           :days="days"
+          :allow-location="name === 'start_point' && question.card.purpose === 'replan_location'"
           :start-point="fields.start_point ? (fields.start_point.state === 'value' ? fields.start_point.value : null) : undefined"
           @edit="edit(name)"
         />

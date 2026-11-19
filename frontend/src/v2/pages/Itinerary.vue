@@ -5,6 +5,7 @@ import PlanDays from '../components/PlanDays.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import ProgressActions from '../components/ProgressActions.vue'
+import TripMap from '../components/TripMap.vue'
 import { travel } from '../store'
 import { planDays } from '../tripDetails'
 defineEmits<{ 'open-assistant': [] }>()
@@ -12,6 +13,7 @@ const version = ref(''),
   ready = ref(false)
 const itinerary = computed(() => travel.state.itinerary)
 const days = computed(() => itinerary.value ? planDays(itinerary.value) : [])
+const timeline = ref<InstanceType<typeof PlanDays>>()
 const activities = computed(() => days.value.flatMap((day) => day.activities))
 const current = computed(
   () => itinerary.value?.itinerary_version_id === travel.state.trip?.current_itinerary_version_id,
@@ -95,6 +97,7 @@ void load().catch((error) => {
         可以让小汴梁重新安排今天后面的行程
       </button>
       <PlanDays
+        ref="timeline"
         :days="days"
         :weather="itinerary.weather"
         :lodging-revision="current && itinerary.lifecycle === 'confirmed' ? travel.state.trip?.lodging_revision : undefined"
@@ -106,7 +109,7 @@ void load().catch((error) => {
             :activity="activity"
             :enabled="!!current && itinerary!.lifecycle === 'in_progress'" /></template
       ></PlanDays>
-      <div class="v2-map-placeholder">地图将在后续版本接入</div>
+      <TripMap :days="days" jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
       <PlanDetails :plan="itinerary" :activities="activities" :historical="!current" />
       <ExpenseEntry v-if="current" />
     </template>

@@ -18,9 +18,14 @@ export const emptyEndpoint = (): Endpoint => ({ label: '', coordinate_system: 'u
 
 export function gcjPoint(location: PlaceLocation | null): MapPoint | null {
   const lon = location?.lon, lat = location?.lat
-  return location?.coordinate_system.trim().toLowerCase() === 'gcj02' &&
+  return location?.coordinate_system?.trim().toLowerCase() === 'gcj02' &&
     typeof lon === 'number' && typeof lat === 'number' && Math.abs(lon) <= 180 && Math.abs(lat) <= 90
     ? [lon, lat] : null
+}
+
+export function hasMapCoordinates(location?: PlaceLocation | null): boolean {
+  return !!(location && (gcjPoint(location) || (location.coordinate_system === 'wgs84' &&
+    gcjPoint({ ...location, coordinate_system: 'gcj02' }))))
 }
 
 export function searchResults(query: string, places: CatalogItem[], pois: AmapPoi[]): SearchResult[] {

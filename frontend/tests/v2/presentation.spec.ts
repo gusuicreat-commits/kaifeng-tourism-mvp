@@ -24,10 +24,12 @@ test('mobile home fills the content width and the assistant remains reachable wi
   await expect(launcher).toBeVisible()
   await expect(launcher).toHaveAccessibleName('问小汴梁')
   await page.getByRole('link', { name: '地图', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '还没有行程，先去生成方案' })).toBeVisible()
   await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
   await expect(page.getByRole('heading', { name: '小汴梁', exact: true })).toBeVisible()
   if (mobile) await expect(page).toHaveURL(/\/assistant$/)
   else await expect(page.getByRole('dialog', { name: '小汴梁对话面板' })).toBeVisible()
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
 test('covers use HTTPS media, real-data illustrations and type placeholders', async ({ page }) => {

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import EndpointMap from './EndpointMap.vue'
+import { locateAmap } from '../amap'
+import { LOCATION_FAILED, LOCATION_ROUGH, locationUsable } from '../mapLocation'
 import { travel } from '../store'
 import { amapMarkerLink, emptyEndpoint, endpointFromMap, endpointFromResult, gcjPoint, searchResults } from '../endpoint'
 import type { AmapPoi, CatalogLocation, MapPoint, SearchResult } from '../endpoint'
@@ -8,6 +10,7 @@ import type { CatalogItem, Endpoint } from '../types'
 
 const props = defineProps<{
   name: string; modelValue?: Endpoint | null; places: CatalogItem[]; startPoint?: Endpoint | null; allowNameOnly?: boolean
+  allowLocation?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: Endpoint] }>()
 const prefix = computed(() => props.name === 'start_point' ? '起点' : props.name === 'end_point' ? '终点' : '住宿')
@@ -21,6 +24,7 @@ const listVisible = computed(() => searching.value && showResults.value && resul
 const catalogLocation = ref<CatalogLocation | null>(null)
 const mapFailed = ref(false), regeoPending = ref(false), regeoMissing = ref(false)
 const draftLabel = ref('')
+const locating = ref(false), locationStatus = ref('')
 let pickRevision = 0
 let editingName = false
 
@@ -109,6 +113,36 @@ function confirmSelection(event: KeyboardEvent) {
   const selected = results.value[activeIndex.value < 0 ? 0 : activeIndex.value]
   if (selected) choose(selected)
 }
+function reverseGeocode(position: MapPoint) {
+  return travel.request<{ status: string; data: {
+    formatted_address: string; nearest_poi?: { name: string; poi_id: string }
+  } | null }>(`/providers/regeo?${new URLSearchParams({ lon: String(position[0]), lat: String(position[1]) })}`)
+}
+async function useLocation() {
+  const revision = ++pickRevision
+  locating.value = true
+  locationStatus.value = ''
+  try {
+    const location = await locateAmap()
+    if (revision !== pickRevision) return
+    travel.setMapLocation(location)
+    if (!locationUsable(location)) {
+      locationStatus.value = LOCATION_ROUGH
+      return
+    }
+    const point: MapPoint = [location.lon, location.lat]
+    const response = await reverseGeocode(point)
+    if (revision !== pickRevision) return
+    const name = response.data?.nearest_poi?.name || response.data?.formatted_address
+    if (response.status === 'ok' && name) {
+      replace(endpointFromMap(point, name, response.data?.formatted_address))
+    } else locationStatus.value = '暂未查到附近地点，请手动选择当前位置'
+  } catch {
+    if (revision === pickRevision) locationStatus.value = LOCATION_FAILED
+  } finally {
+    locating.value = false
+  }
+}
 async function pick(position: MapPoint) {
   const revision = ++pickRevision
   editingName = false
@@ -118,9 +152,7 @@ async function pick(position: MapPoint) {
   regeoPending.value = true
   regeoMissing.value = false
   try {
-    const response = await travel.request<{ status: string; data: {
-      formatted_address: string; nearest_poi?: { name: string; poi_id: string }
-    } | null }>(`/providers/regeo?${new URLSearchParams({ lon: String(position[0]), lat: String(position[1]) })}`)
+    const response = await reverseGeocode(position)
     if (revision !== pickRevision) return
     const selected = props.modelValue
     if (selected?.source !== 'map_pick' || selected.lon !== position[0] || selected.lat !== position[1]) return
@@ -150,6 +182,10 @@ onBeforeUnmount(() => { pickRevision++ })
 
 <template>
   <div class="v2-endpoint" @change.stop>
+    <button v-if="allowLocation" type="button" class="button v2-endpoint-action" :disabled="locating" @click="useLocation">
+      {{ locating ? '正在定位…' : '使用当前定位' }}
+    </button>
+    <p v-if="locationStatus" role="status">{{ locationStatus }}</p>
     <div v-if="searching" class="v2-endpoint-search">
       <label>
         搜索{{ prefix === '住宿' ? '住宿地点' : prefix }}

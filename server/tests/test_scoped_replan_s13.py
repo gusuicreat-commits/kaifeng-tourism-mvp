@@ -229,7 +229,8 @@ def test_spoken_two_day_walking_scope_moves_activities_and_reports_kilometers(cl
     lifecycle(client, candidate.trip_id, "start")
     monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: at("09:30"))
     protected = next(row for row in candidate.days[0]["activities"] if row["item_id"] == "place:completed")
-    post_event(client, candidate, protected["activity_id"], "completed", location={"place_id": "start"})
+    post_event(client, candidate, protected["activity_id"], "completed", location={"place_id": "start"},
+               occurred_at=at("09:20").isoformat())
     response = message(client, candidate.trip_id, "今天和明天都少走路", day_refs=["today", "tomorrow"], walking="reduce")
     fresh = response_job(planning_sessions, response)
     assert fresh.scope["dates"] == [str(DAY), str(second)] and fresh.scope["walking"] == "reduce"
@@ -361,7 +362,8 @@ def test_shanghai_clock_converts_today_across_utc_date_boundary(client, planning
     from datetime import datetime
     candidate, _ = formal(planning_sessions)
     lifecycle(client, candidate.trip_id, "start")
-    post_event(client, candidate, candidate.day["activities"][0]["activity_id"], "arrived", location={"place_id": "park"})
+    post_event(client, candidate, candidate.day["activities"][0]["activity_id"], "arrived", location={"place_id": "park"},
+               occurred_at=at("07:20").isoformat())
     monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: datetime.fromisoformat("2026-11-16T23:30:00+00:00"))
     response = message(client, candidate.trip_id, "今天少走路", day_refs=["today"], walking="reduce")
     job = response_job(planning_sessions, response)
@@ -549,6 +551,36 @@ def test_latest_recent_completed_place_anchors_replan(client, planning_sessions,
     else:
         assert response["questions"][0]["card"]["purpose"] == "replan_location"
         assert not any(row["kind"] == "replan" for row in response["applied"])
+
+
+@pytest.mark.parametrize(("elapsed", "newer_completion", "uses_position"), [
+    (10, False, True), (15, False, True), (16, False, False), (10, True, False),
+])
+def test_progress_position_must_be_recent_and_at_least_as_new_as_last_completion(
+    client, planning_sessions, monkeypatch, elapsed, newer_completion, uses_position,
+):
+    with planning_sessions.begin() as session:
+        place = session.get(Place, "park")
+        place.latitude, place.longitude, place.coordinate_system = 34.8, 114.3, "gcj02"
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    park = next(row for row in candidate.day["activities"] if row["item_id"] == "place:park")
+    position = {"lat": 34.81, "lon": 114.31, "coordinate_system": "gcj02", "label": "我的位置",
+                "accuracy_m": 30, "obtained_at": at("09:00").isoformat()}
+    if newer_completion:
+        post_event(client, candidate, park["activity_id"], "arrived", occurred_at=at("09:00").isoformat(), location=position)
+        post_event(client, candidate, park["activity_id"], "completed", version=1, occurred_at=at("09:05").isoformat())
+    else:
+        post_event(client, candidate, park["activity_id"], "completed", occurred_at=at("09:00").isoformat(), location=position)
+    now = at("09:00") + timedelta(minutes=elapsed)
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: now)
+    response = message(client, candidate.trip_id, "调整今天后面的行程", day_refs=["today"])
+    assert not response["questions"]
+    anchor = response_job(planning_sessions, response).scope["anchor"]
+    if uses_position:
+        assert anchor["label"] == position["label"] and anchor["lon"] == position["lon"]
+    else:
+        assert anchor["place_id"] == "park" and "按刚完成的park作为当前位置" in response["display_text"]
 
 
 @pytest.mark.parametrize("mode", ["resume", "stale", "mixed", "no_question"])

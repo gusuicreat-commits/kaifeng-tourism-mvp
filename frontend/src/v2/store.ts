@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import { ApiError, createClient } from './client'
+import { LOCATION_MAX_AGE, locationUsable, type MapLocation } from './mapLocation'
 import type {
   BasketItem,
   BudgetSummary,
@@ -59,6 +60,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     job: null as Job | null,
     candidate: null as Candidate | null,
     itinerary: null as Itinerary | null,
+    mapLocation: null as MapLocation | null,
     busy: false,
     error: '',
     notice: '',
@@ -287,14 +289,28 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     })
     await refresh()
   }
+  let locationExpiry: ReturnType<typeof setTimeout> | undefined
+  function setMapLocation(location: MapLocation | null) {
+    clearTimeout(locationExpiry)
+    state.mapLocation = locationUsable(location) ? location : null
+    if (state.mapLocation)
+      locationExpiry = setTimeout(() => { state.mapLocation = null }, Date.parse(state.mapLocation.obtained_at) + LOCATION_MAX_AGE - Date.now())
+  }
   async function recordProgress(activityId: string, kind: string, extra: Json = {}) {
+    const { mapLocation } = state
+    const now = new Date()
+    const location = ['arrived', 'started', 'completed'].includes(kind) && locationUsable(mapLocation, now.getTime())
+      ? { lat: mapLocation.lat, lon: mapLocation.lon, coordinate_system: 'gcj02', label: '我的位置',
+          accuracy_m: mapLocation.accuracy_m, obtained_at: mapLocation.obtained_at }
+      : undefined
     await request(`/trips/${tripId}/progress-events`, 'POST', {
       activity_id: activityId,
       kind,
-      occurred_at: new Date().toISOString(),
+      occurred_at: now.toISOString(),
       expected_progress_version: state.itinerary!.progress_version,
       idempotency_key: crypto.randomUUID(),
       provenance: { channel: 'card' },
+      ...(location ? { location } : {}),
       ...extra,
     })
     await refresh()
@@ -449,6 +465,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     return request<{ text: string }>('/speech/transcriptions', 'POST', body)
   }
   function resetIdentity() {
+    setMapLocation(null)
     if (state.busy || loading) return
     state.owner = `dev-${crypto.randomUUID()}`
     persistence.set('bl-v2-owner', state.owner)
@@ -486,6 +503,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     loadItinerary,
     lifecycle,
     recordProgress,
+    setMapLocation,
     resetIdentity,
     loadConversation,
     sendAssistant,
