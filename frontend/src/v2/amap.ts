@@ -21,7 +21,8 @@ type MapInstance = MapEvents & {
 }
 export type AmapSdk = {
   Map: new (container: HTMLElement, options: { center: MapPoint; zoom: number }) => MapInstance
-  Marker: new (options: { position: MapPoint; draggable?: boolean; title?: string; content?: HTMLElement; anchor?: string }) => Marker
+  Marker: new (options: { position: MapPoint; draggable?: boolean; title?: string; content?: HTMLElement; anchor?: string;
+    zIndex?: number }) => Marker
   Polyline: new (options: { path: MapPoint[]; strokeColor: string; strokeWeight: number; strokeStyle: 'dashed' }) => Overlay
   Circle: new (options: { center: MapPoint; radius: number; strokeColor: string; fillColor: string; fillOpacity: number }) => Overlay
   plugin(name: string, ready: () => void): void

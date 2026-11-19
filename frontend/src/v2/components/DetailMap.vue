@@ -3,7 +3,7 @@ import { computed, shallowRef, watch } from 'vue'
 import { gcjPosition } from '../amap'
 import { useMap } from '../mapView'
 import { gcjPoint, hasMapCoordinates, type AmapPoi, type CatalogLocation, type MapPoint } from '../endpoint'
-import { amapSearchUrl } from '../mapLocation'
+import { amapSearchUrl, markerUrl } from '../mapLocation'
 import { travel } from '../store'
 import NavigationLink from './NavigationLink.vue'
 
@@ -17,6 +17,7 @@ const coordinate = computed(() => result.value ? {
 } : null)
 const fallback = computed(() => result.value !== undefined && !hasMapCoordinates(coordinate.value)
   ? amapSearchUrl(props.name) : undefined)
+const positionLink = computed(() => point.value ? markerUrl(point.value, props.name) : fallback.value)
 const searchNotice = shallowRef('')
 let marker: object | undefined
 
@@ -78,8 +79,8 @@ watch([map, sdk, coordinate, fallback, () => props.name], async ([view, amap, lo
     <p v-if="fallback" class="v2-muted">位置与入口以高德搜索结果为准</p>
     <p v-if="searchNotice" role="status">{{ searchNotice }}</p>
     <div class="v2-inline v2-map-actions">
-      <NavigationLink :point="point" :name="name" :fallback="fallback" label="高德位置" />
-      <NavigationLink :point="point" :name="name" :fallback="fallback" label="前往路线" />
+      <a v-if="positionLink" class="text-link" :href="positionLink" target="_blank" rel="noopener noreferrer">高德位置</a>
+      <NavigationLink :point="point" :name="name" :fallback="fallback" :label="fallback ? '在高德搜索路线' : '前往路线'" />
     </div>
   </section>
 </template>

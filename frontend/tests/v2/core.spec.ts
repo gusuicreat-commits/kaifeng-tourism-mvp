@@ -5,11 +5,11 @@ import { createTravelStore, safeStorage } from '../../src/v2/store'
 import { dateRange, draftState, emptyFormFields, fieldChange, formFieldStatus } from '../../src/v2/requirements'
 import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
-import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults } from '../../src/v2/endpoint'
+import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults, type MapPoint } from '../../src/v2/endpoint'
 import { foodPriceText, supplyBasis } from '../../src/v2/foodDetail'
 import { gcjPosition, type AmapSdk } from '../../src/v2/amap'
-import { locationUsable, navigationUrl, type MapLocation } from '../../src/v2/mapLocation'
-import { tripMapStops } from '../../src/v2/tripMap'
+import { locationUsable, markerUrl, navigationUrl, type MapLocation } from '../../src/v2/mapLocation'
+import { groupMapMarkers, tripMapStops, type MapStop } from '../../src/v2/tripMap'
 import type { Activity } from '../../src/v2/types'
 
 const position: MapLocation = { lon: 114.35, lat: 34.8, label: '我的位置', coordinate_system: 'gcj02',
@@ -26,6 +26,13 @@ test('Amap navigation encodes targets, modes and only usable origins', () => {
   for (const from of [undefined, { ...position, method: 'IP' }, { ...position, accuracy_m: 201 }]) {
     expect(new URL(navigationUrl([114.4, 34.9], '景区', 'walk', from)).searchParams.has('from')).toBe(false)
   }
+})
+
+test('Amap marker links encode the position and a comma in the name', () => {
+  const url = new URL(markerUrl([114.4, 34.9], '景区,东门 & 售票处'))
+  expect(url.origin + url.pathname).toBe('https://uri.amap.com/marker')
+  expect(Object.fromEntries(url.searchParams)).toEqual({ position: '114.4,34.9', name: '景区，东门 & 售票处',
+    coordinate: 'gaode', src: 'bianliangyouji', callnative: '1' })
 })
 
 test('location accuracy and age have inclusive 200m and exclusive 15 minute limits', () => {
@@ -49,6 +56,23 @@ test('map numbering and next stop use planned order and recorded progress', () =
     ['first pending', '1', 'next'], ['arrived', '2', 'pending'], ['active', '3', 'in_progress'],
     ['skipped', '4', 'skipped'], ['done', '5', 'completed'], ['later', '6', 'pending'],
   ])
+})
+
+test('map merges boundary markers only when every pair is under 30 meters', () => {
+  const start: MapStop = { id: 'start', name: '车站', badge: '起', state: 'boundary' }
+  const end: MapStop = { id: 'end', name: '车站出口', badge: '终', state: 'boundary' }
+  const stay: MapStop = { id: 'stay', name: '酒店', badge: '住', state: 'boundary' }
+  const visit: MapStop = { id: 'activity', name: '景区', badge: '1', state: 'next' }
+  const north = (meters: number): MapPoint => [114.3, (meters / 6_371_008.8) / (Math.PI / 180)]
+  const badges = (stops: MapStop[], points: (MapPoint | null)[]) =>
+    groupMapMarkers(stops, points).map((group) => group.map(({ stop }) => stop.badge).join(' / '))
+
+  expect(badges([start, end], [north(0), north(29)])).toEqual(['起 / 终'])
+  expect(badges([start, end], [north(0), north(30)])).toEqual(['起', '终'])
+  expect(badges([start, end, stay, visit], [north(0), north(30), north(30), north(30)])).toEqual(['起', '终 / 住', '1'])
+  expect(badges([start, end, stay], [north(0), north(29), north(58)])).toEqual(['起 / 终', '住'])
+  expect(badges([start, end, stay], [north(0), null, north(0)])).toEqual(['起 / 住'])
+  expect(badges([start, end, stay], [north(0), north(0), north(0)])).toEqual(['起 / 终 / 住'])
 })
 
 test('only WGS84 is converted to GCJ02 and unknown coordinates stay off the map', async () => {

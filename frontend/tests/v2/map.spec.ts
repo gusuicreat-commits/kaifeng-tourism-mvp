@@ -34,7 +34,10 @@ async function mockAmap(page: Page, mode: 'gps' | 'denied' | 'failed' = 'gps') {
         }
         remove(value) { for (const overlay of [value].flat()) overlay.node?.remove(); }
         setCenter(point) { this.node.dataset.center = point.join(','); }
-        setFitView() {}
+        setFitView(overlays, immediately, padding) {
+          this.node.dataset.fitPoints = JSON.stringify(overlays.map((overlay) => overlay.options.position).sort());
+          this.node.dataset.fitPadding = padding.join(',');
+        }
         setZoom() {}
         destroy() { this.node.replaceChildren(); }
       }
@@ -59,7 +62,8 @@ async function mockAmap(page: Page, mode: 'gps' | 'denied' | 'failed' = 'gps') {
   }))
 }
 
-async function mockTrip(page: Page, { formal = true, question = false }: { formal?: boolean; question?: boolean } = {}) {
+async function mockTrip(page: Page, { formal = true, question = false, itineraryDays = days }:
+  { formal?: boolean; question?: boolean; itineraryDays?: typeof days } = {}) {
   const writes: { kind: string; location?: unknown }[] = []
   const answers: unknown[] = []
   let state = 'pending'
@@ -88,8 +92,9 @@ async function mockTrip(page: Page, { formal = true, question = false }: { forma
         break
       case '/trips/map-trip/itinerary':
         json = { itinerary_version_id: 'formal', lifecycle: 'in_progress', date: today, version_no: 1,
-          progress_version: writes.length, versions: [], affected: [], days: [days[0], { ...day,
-            activities: [{ ...row, progress: { state } }, day.activities[1]] }] }
+          progress_version: writes.length, versions: [], affected: [], days: itineraryDays.map((planDay) => ({ ...planDay,
+            activities: planDay.activities.map((item) => item.activity_id === row.activity_id ? { ...item, progress: { state } } : item),
+          })) }
         break
       case '/trips/map-trip/progress-events': {
         const event = route.request().postDataJSON()
@@ -165,7 +170,48 @@ test('itinerary map dates, marker, line, timeline and navigation share the curre
   await expect(map.getByRole('button', { name: /1 前一日景区/ })).toBeVisible()
 })
 
-test('map location draws the accuracy circle and attaches position only to explicit progress', async ({ page }) => {
+test('map merges a shared origin and destination into one marker with both meanings', async ({ page }) => {
+  const sharedEndpoint = { ...day, end: { ...day.start, label: '测试终点' },
+    activities: [row, ...Array.from({ length: 4 }, (_, index) => activity(`extra-${index}`, `测试站点 ${index + 2}`,
+      650 + index * 60, { ...park, lon: 114.35 + index * 0.01 }))] }
+  await mockTrip(page, { itineraryDays: [sharedEndpoint] })
+  await mockAmap(page)
+  await page.goto('/trip/itinerary')
+  const map = page.getByRole('region', { name: '行程地图' })
+  const canvas = map.getByLabel('行程站点')
+  const boundary = canvas.locator('button.is-boundary')
+  await expect(canvas.locator('button.v2-map-marker')).toHaveCount(6)
+  await expect(boundary).toHaveCount(1)
+  await expect(boundary).toHaveText('起 / 终')
+  await boundary.click()
+  const popup = map.getByRole('group', { name: '站点详情' })
+  await expect(popup.getByRole('listitem')).toHaveText([/起点\s+测试起点/, /终点\s+测试终点/])
+})
+
+test('map fits all points before and after locating and when changing dates', async ({ page }) => {
+  const end = { ...day.start, lon: 114.3001, label: '附近终点' }
+  const stay = { ...park, lon: 114.32, label: '测试住宿' }
+  const withStay = { ...day, end, overnight: { place: stay, night_date: today, booked: false,
+    kind: 'custom_location', booking: 'not_booked', quote: { known: false, unit: 'room_night' } } }
+  await mockTrip(page, { itineraryDays: [days[0], withStay] })
+  await mockAmap(page)
+  await page.goto('/trip/itinerary')
+  const map = page.getByRole('region', { name: '行程地图' })
+  const canvas = map.getByLabel('行程站点')
+  const dayPoints = [day.start, park, end, stay].map(({ lon, lat }) => [lon, lat])
+  const locationPoint = [114.34, 34.82]
+  const fitPoints = (...points: number[][]) => JSON.stringify(points.sort())
+
+  await expect(canvas).toHaveAttribute('data-fit-points', fitPoints(...dayPoints))
+  await expect(canvas).toHaveAttribute('data-fit-padding', '32,32,32,32')
+  await map.getByRole('button', { name: '定位我的位置' }).click()
+  await expect(canvas).toHaveAttribute('data-fit-points', fitPoints(...dayPoints, locationPoint))
+  await expect(canvas).not.toHaveAttribute('data-center', /.+/)
+  await map.getByLabel('地图日期').selectOption(yesterday)
+  await expect(canvas).toHaveAttribute('data-fit-points', fitPoints([park.lon, park.lat], locationPoint))
+})
+
+test('map location draws a textless dot and an accuracy circle and attaches position only to explicit progress', async ({ page }) => {
   const { writes } = await mockTrip(page)
   await mockAmap(page)
   await page.goto('/trip/itinerary')
@@ -175,7 +221,20 @@ test('map location draws the accuracy circle and attaches position only to expli
   await expect(station.getByTestId('progress-state')).toHaveText('已到达')
   expect(writes[0]).not.toHaveProperty('location')
   await page.getByRole('button', { name: '定位我的位置' }).click()
-  await expect(page.getByText('我的位置', { exact: true })).toBeVisible()
+  const map = page.getByRole('region', { name: '行程地图' })
+  const dot = map.getByLabel('行程站点').getByRole('button', { name: '我的位置', exact: true })
+  const popup = map.getByRole('group', { name: '定位详情' })
+  await expect(dot).toBeVisible()
+  await expect(dot).toHaveText('')
+  await expect(map.getByLabel('地图图例')).toContainText('我的位置')
+  await expect(popup).toBeHidden()
+  await dot.hover()
+  await expect(popup).toHaveText('我的位置')
+  await map.getByRole('heading', { name: '行程地图' }).hover()
+  await expect(popup).toBeHidden()
+  await dot.click()
+  await map.getByRole('heading', { name: '行程地图' }).hover()
+  await expect(popup).toHaveText('我的位置')
   await expect(page.locator('[data-accuracy="200"]')).toHaveCount(1)
   expect((await navigation(page.getByTestId('transfer-row').getByRole('link'))).get('from')).toBe('114.34,34.82,我的位置')
   await station.getByRole('button', { name: '开始', exact: true }).click()
@@ -237,10 +296,20 @@ test('detail maps use catalog coordinates or scoped Amap name search', async ({ 
   await page.goto('/item/place:park')
   const map = page.getByRole('region', { name: '地点地图' })
   await expect(map.locator('[data-marker-title="测试景区"]')).toHaveCount(1)
-  expect((await navigation(map.getByRole('link', { name: '前往路线' }))).get('to')).toBe('114.31,34.81,测试景区')
+  const position = map.getByRole('link', { name: '高德位置' })
+  const directions = map.getByRole('link', { name: '前往路线' })
+  await expect(position).toHaveAttribute('href', /^https:\/\/uri\.amap\.com\/marker\?/)
+  await expect(directions).toHaveAttribute('href', /^https:\/\/uri\.amap\.com\/navigation\?/)
+  expect(Object.fromEntries(await navigation(position))).toEqual({ position: '114.31,34.81', name: '测试景区',
+    coordinate: 'gaode', src: 'bianliangyouji', callnative: '1' })
+  expect((await navigation(directions)).get('to')).toBe('114.31,34.81,测试景区')
   await page.goto('/item/vendor:shop')
   await expect(map.getByText('位置与入口以高德搜索结果为准')).toBeVisible()
   await expect(map.locator('[data-marker-title="测试门店"]')).toHaveCount(1)
-  const search = await navigation(map.getByRole('link', { name: '高德位置' }))
+  await expect(position).toHaveAttribute('href', /^https:\/\/uri\.amap\.com\/search\?/)
+  const search = await navigation(position)
   expect(Object.fromEntries(search)).toEqual({ keyword: '测试门店', city: '开封' })
+  const searchDirections = map.getByRole('link', { name: '在高德搜索路线' })
+  await expect(searchDirections).toHaveAttribute('href', (await position.getAttribute('href'))!)
+  await expect(directions).toHaveCount(0)
 })

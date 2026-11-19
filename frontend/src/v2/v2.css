@@ -1195,6 +1195,8 @@ html:has(.v2-shell) {
   border-radius: 8px;
   scroll-margin-bottom: 120px;
 }
+.v2-map-boundaries { margin: 0; padding-inline-start: 20px; }
+.v2-map-boundaries .text-link { margin-inline-start: 8px; }
 .v2-map-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1221,8 +1223,8 @@ button.v2-map-marker { cursor: pointer; box-shadow: 0 1px 5px #0006; }
 .v2-map-marker.is-next { background: #a34c27; }
 .v2-map-marker.is-completed { background: #536c31; }
 .v2-map-marker.is-skipped { background: #62656b; }
-.v2-map-marker.is-boundary { border-radius: 6px; background: #493661; }
-.v2-map-marker.is-user { border-radius: 12px; background: #2566aa; }
+.v2-map-marker.is-boundary { border-radius: 6px; background: #493661; white-space: nowrap; }
+.v2-map-marker.is-user { min-width: 16px; height: 16px; padding: 0; aspect-ratio: 1; background: #2566aa; }
 .v2-map-legend .v2-map-marker { min-width: 13px; height: 13px; padding: 0; }
 .v2-timeline-transfer .text-link { margin-inline-start: 8px; }
 .v2-facts {
