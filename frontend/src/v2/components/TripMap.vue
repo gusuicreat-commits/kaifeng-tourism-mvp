@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { gcjPosition, locateAmap, type AmapSdk } from '../amap'
 import { useMap } from '../mapView'
 import { LOCATION_FAILED, LOCATION_ROUGH, locationUsable } from '../mapLocation'
-import { tripMapStops, STATION_LABELS, type MapStop } from '../tripMap'
+import { BOUNDARY_LABELS, groupMapMarkers, tripMapStops, STATION_LABELS, type MapMarkerGroup, type MapStop } from '../tripMap'
 import { localDate } from '../utils'
 import { travel } from '../store'
 import NavigationLink from './NavigationLink.vue'
@@ -22,32 +22,60 @@ const stops = computed(() => {
   const day = props.days.find((day) => day.date === date.value)
   return day ? tripMapStops(day) : []
 })
-const selectedId = ref<string>()
+const userLocationId = Symbol()
+const selectedId = ref<string | symbol>()
 const popup = ref<HTMLElement>()
-const positions = ref<Record<string, MapPoint | null>>({})
+const positions = shallowRef<Partial<Record<string, MapPoint | null>>>({})
 const missing = computed(() => stops.value.filter((stop) => !hasMapCoordinates(stop.place)))
 const failedConversion = computed(() => stops.value.filter((stop) => hasMapCoordinates(stop.place) && positions.value[stop.id] === null))
-const selected = computed(() => stops.value.find((stop) => stop.id === selectedId.value))
-const selectedPoint = computed(() => selected.value && positions.value[selected.value.id])
+const markerGroups = computed(() => groupMapMarkers(stops.value, stops.value.map((stop) => positions.value[stop.id] ?? null)))
+const selected = computed(() => markerGroups.value.find(([first]) => first.stop.id === selectedId.value))
+const selectedStop = computed(() => selected.value?.[0])
+const usableLocation = computed(() => {
+  const location = travel.state.mapLocation
+  return locationUsable(location) ? location : null
+})
+const initialLocation = usableLocation.value
+const locationHovered = ref(false)
 const locating = ref(false)
 const locationStatus = ref('')
 let overlays: object[] = []
-let userOverlays: object[] = []
+let routeFrame: { rows: MapStop[]; points: (MapPoint | null)[]; markers: object[] } | undefined
+let userOverlay: { marker: object; circle: object; point: MapPoint } | undefined
 let fitted = ''
 let active = true
 
-function marker(amap: AmapSdk, stop: MapStop, position: MapPoint) {
+function openPopup(id: string | symbol) {
+  selectedId.value = id
+  void nextTick(() => popup.value?.scrollIntoView({ block: 'nearest' }))
+}
+
+function marker(amap: AmapSdk, group: MapMarkerGroup) {
+  const [{ stop, point }] = group
+  const badge = group.map((member) => member.stop.badge).join(' / ')
+  const description = group.length > 1
+    ? group.map((member) => `${BOUNDARY_LABELS[member.stop.id]} ${member.stop.name}`).join('；')
+    : `${stop.name}${stop.state === 'boundary' ? '' : ` · ${STATION_LABELS[stop.state]}`}`
   const button = document.createElement('button')
   button.type = 'button'
   button.className = `v2-map-marker is-${stop.state}`
-  button.textContent = stop.badge
-  button.setAttribute('aria-label', `${stop.badge} ${stop.name}${stop.state === 'boundary' ? '' : ` · ${STATION_LABELS[stop.state]}`}`)
+  button.textContent = badge
+  button.setAttribute('aria-label', `${badge} ${description}`)
   button.addEventListener('click', (event) => {
     event.stopPropagation()
-    selectedId.value = stop.id
-    void nextTick(() => popup.value?.scrollIntoView({ block: 'nearest' }))
+    openPopup(stop.id)
   })
-  return new amap.Marker({ position, content: button, anchor: 'center' })
+  return new amap.Marker({ position: point, content: button, anchor: 'center' })
+}
+
+function fitMap(view: InstanceType<AmapSdk['Map']>) {
+  if (routeFrame?.rows !== stops.value) return
+  const location = usableLocation.value === initialLocation ? undefined : userOverlay
+  const key = JSON.stringify([date.value, routeFrame.points, location?.point, location && usableLocation.value?.obtained_at])
+  if (fitted === key) return
+  const markers = location ? [...routeFrame.markers, location.marker] : routeFrame.markers
+  if (markers.length) view.setFitView(markers, true, [32, 32, 32, 32], 16)
+  fitted = key
 }
 
 watch(date, () => { selectedId.value = undefined; positions.value = {} })
@@ -63,30 +91,44 @@ watch([map, sdk, stops], async ([view, amap, rows], _, onCleanup) => {
     return point && previous ? [new amap.Polyline({ path: [previous, point], strokeColor: '#94643a',
       strokeWeight: 3, strokeStyle: 'dashed' })] : []
   })
-  const markers = rows.flatMap((row, index) => points[index] ? [marker(amap, row, points[index])] : [])
+  const markers = markerGroups.value.map((group) => marker(amap, group))
+  const mergedPositions = markerGroups.value.flatMap(([first, ...others]) => others
+    .filter(({ point }) => point[0] !== first.point[0] || point[1] !== first.point[1])
+    .map(({ point }) => new amap.Marker({ position: point })))
   if (overlays.length) view.remove(overlays)
   overlays = [...lines, ...markers]
   if (overlays.length) view.add(overlays)
-  const key = JSON.stringify([date.value, points])
-  if (markers.length && fitted !== key) view.setFitView(markers, true, [32, 32, 32, 32], 16)
-  fitted = key
+  routeFrame = { rows, points, markers: [...markers, ...mergedPositions] }
+  fitMap(view)
 }, { immediate: true })
 
-watch([map, sdk, () => travel.state.mapLocation], ([view, amap, location]) => {
+watch([map, sdk, usableLocation], ([view, amap, location]) => {
   if (!view || !amap) return
-  if (userOverlays.length) view.remove(userOverlays)
-  userOverlays = []
-  if (!locationUsable(location)) return
-  const point: MapPoint = [location.lon, location.lat]
-  const label = document.createElement('span')
-  label.className = 'v2-map-marker is-user'
-  label.textContent = location.label
-  userOverlays = [new amap.Circle({ center: point, radius: location.accuracy_m!,
-    strokeColor: '#2566aa', fillColor: '#75a9de', fillOpacity: 0.22 }),
-    new amap.Marker({ position: point, content: label, anchor: 'center' })]
-  view.add(userOverlays)
-  view.setCenter(point)
-}, { flush: 'post' })
+  if (userOverlay) view.remove([userOverlay.circle, userOverlay.marker])
+  userOverlay = undefined
+  locationHovered.value = false
+  if (location) {
+    const point: MapPoint = [location.lon, location.lat]
+    const dot = document.createElement('button')
+    dot.type = 'button'
+    dot.className = 'v2-map-marker is-user'
+    dot.setAttribute('aria-label', location.label)
+    dot.addEventListener('mouseenter', () => { locationHovered.value = true })
+    dot.addEventListener('mouseleave', () => { locationHovered.value = false })
+    dot.addEventListener('click', (event) => {
+      event.stopPropagation()
+      openPopup(userLocationId)
+    })
+    userOverlay = {
+      point,
+      circle: new amap.Circle({ center: point, radius: location.accuracy_m!,
+        strokeColor: '#2566aa', fillColor: '#75a9de', fillOpacity: 0.22 }),
+      marker: new amap.Marker({ position: point, content: dot, anchor: 'center', zIndex: 110 }),
+    }
+    view.add([userOverlay.circle, userOverlay.marker])
+  }
+  fitMap(view)
+})
 
 async function locate() {
   locating.value = true
@@ -119,12 +161,24 @@ onBeforeUnmount(() => { active = false })
     <div v-show="!error" ref="container" class="v2-map-canvas" aria-label="行程站点" />
     <p v-if="error" role="status">{{ error }}</p>
     <p v-else-if="!map" role="status">地图加载中…</p>
-    <div v-if="map && selected && selectedPoint" ref="popup" class="v2-map-popup" role="group" aria-label="站点详情">
-      <strong>{{ selected.name }}</strong>
-      <span v-if="selected.time">{{ selected.time }}</span>
-      <NavigationLink :point="selectedPoint" :name="selected.name" :mode="selected.mode" label="导航到这里" />
-      <button v-if="jumpToTimeline && selected.activityId" type="button" class="button"
-        @click="emit('station', date, selected.activityId)">查看时间轴</button>
+    <div v-if="map && usableLocation && (locationHovered || selectedId === userLocationId)" ref="popup"
+      class="v2-map-popup" role="group" aria-label="定位详情">
+      <strong>{{ usableLocation.label }}</strong>
+    </div>
+    <div v-else-if="map && selected && selectedStop" ref="popup" class="v2-map-popup" role="group" aria-label="站点详情">
+      <ul v-if="selected.length > 1" class="v2-map-boundaries">
+        <li v-for="{ stop, point } in selected" :key="stop.id">
+          <strong>{{ BOUNDARY_LABELS[stop.id] }}</strong> {{ stop.name }}
+          <NavigationLink :point="point" :name="stop.name" :mode="stop.mode" :label="`导航到${BOUNDARY_LABELS[stop.id]}`" />
+        </li>
+      </ul>
+      <template v-else>
+        <strong>{{ selectedStop.stop.name }}</strong>
+        <span v-if="selectedStop.stop.time">{{ selectedStop.stop.time }}</span>
+        <NavigationLink :point="selectedStop.point" :name="selectedStop.stop.name" :mode="selectedStop.stop.mode" label="导航到这里" />
+        <button v-if="jumpToTimeline && selectedStop.stop.activityId" type="button" class="button"
+          @click="emit('station', date, selectedStop.stop.activityId)">查看时间轴</button>
+      </template>
     </div>
     <template v-if="map">
       <ul class="v2-map-legend" aria-label="地图图例">
@@ -132,6 +186,7 @@ onBeforeUnmount(() => { active = false })
           <span class="v2-map-marker" :class="`is-${state}`" aria-hidden="true" />{{ label }}
         </li>
         <li><span class="v2-map-marker is-boundary" aria-hidden="true" />起点 / 终点 / 住宿</li>
+        <li><span class="v2-map-marker is-user" aria-hidden="true" />我的位置</li>
       </ul>
       <p class="v2-muted">连线为示意，实际路线以导航为准</p>
     </template>

@@ -1,4 +1,4 @@
-import { gcjPoint, type MapPoint, type PlaceLocation } from './endpoint'
+import { amapMarkerLink, gcjPoint, type MapPoint, type PlaceLocation } from './endpoint'
 
 export const KAIFENG_CENTER: MapPoint = [114.307, 34.799]
 export const LOCATION_MAX_AGE = 15 * 60 * 1000
@@ -25,12 +25,17 @@ export function locationUsable(location: MapLocation | null, now = Date.now()): 
 const navigationModes: Record<string, string> = {
   walk: 'walk', taxi: 'car', drive: 'car', transit: 'bus', bike: 'ride',
 }
+const uriParams = { coordinate: 'gaode', src: 'bianliangyouji', callnative: '1' }
+
+export function markerUrl(point: MapPoint, name: string) {
+  return `${amapMarkerLink(point, name.replaceAll(',', '，'))}&${new URLSearchParams(uriParams)}`
+}
 
 export function navigationUrl(to: MapPoint, name: string, mode?: string | null, from?: MapLocation | null) {
   if (!gcjPoint({ lon: to[0], lat: to[1], coordinate_system: 'gcj02' })) return ''
   const params = new URLSearchParams({
     to: `${to[0]},${to[1]},${name.replaceAll(',', '，')}`, mode: navigationModes[mode || ''] || 'car',
-    coordinate: 'gaode', src: 'bianliangyouji', callnative: '1',
+    ...uriParams,
   })
   if (from && locationUsable(from)) params.set('from', `${from.lon},${from.lat},${from.label}`)
   return `https://uri.amap.com/navigation?${params}`
