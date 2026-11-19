@@ -107,6 +107,8 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
                 raise HTTPException(409, "catalog_item_unavailable")
             existing = (row.payload.get("from") or {}).get("expression", {})
             new_timing = diff.pop("timing", {})
+            timing_quote = diff.pop("timing_quote", None)
+            quote_turn = diff.pop("quote_turn", None)
             timing = {**existing.get("timing", {}), **new_timing}
             diff["expression"] = {**existing, "channel": "card", "quote": diff.pop("quote")}
             if timing:
@@ -117,7 +119,11 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
                 elif "trip_day" in new_timing:
                     timing.pop("date", None)
                 diff["expression"]["timing"] = timing
-                diff["expression"]["timing_quote"] = row.payload["change"].get("timing_quote") or existing.get("timing_quote")
+                diff["expression"]["timing_quote"] = timing_quote or existing.get("timing_quote")
+                if quote_turn:
+                    diff["expression"]["quote_turn"] = quote_turn
+                elif new_timing:
+                    diff["expression"].pop("quote_turn", None)
             diffs.append(diff)
     if changes:
         revision = requirements.apply_changes(session, trip, trip.requirement_revision, changes,

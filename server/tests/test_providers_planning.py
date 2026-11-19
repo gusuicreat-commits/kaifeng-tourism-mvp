@@ -1,4 +1,5 @@
 from datetime import time
+from types import SimpleNamespace
 from uuid import UUID
 
 import httpx
@@ -13,11 +14,11 @@ from bianliang.planner.contract import Location
 from bianliang.planner.policy import POLICY
 from bianliang.planning.handler import make_handler
 from bianliang.planning.models import CandidatePlan
-from bianliang.planning.transfers import FixtureTransferProvider, Gap
+from bianliang.planning.transfers import Estimate, FixtureTransferProvider, Gap
 from bianliang.providers.amap import AmapTransferProvider
 from bianliang.providers.models import ProviderSnapshot
 from tests.planning_helpers import DAY, document, enqueue, lunch, prepared
-from tests.provider_helpers import SECRET
+from tests.provider_helpers import SECRET, success_response
 from tests.test_providers import providers  # noqa: F401
 
 
@@ -69,6 +70,71 @@ def test_transfer_checks_worker_before_each_mode_and_stops_queries(providers):
     with pytest.raises(JobInterrupted):
         provider.estimate(start, end, ["walk", "transit", "taxi"], DAY)
     assert len(providers.calls) == 1 and len(progress) == 2
+
+
+@pytest.mark.parametrize(("failure", "expected_calls", "expected_status"), [
+    ("recover", 3, "ok"), ("rate", 3, "rate_limited"), ("timeout", 1, "timeout"),
+    ("invalid", 1, "invalid_response"),
+])
+def test_amap_transfer_retries_only_rate_limits(providers, monkeypatch, failure, expected_calls, expected_status):
+    delays, permits = [], []
+    monkeypatch.setattr("bianliang.providers.amap.sleep", delays.append)
+    monkeypatch.setattr("bianliang.providers.amap.uniform", lambda *args: 0)
+
+    def upstream(request):
+        assert len(permits) == len(providers.calls)
+        if failure == "timeout":
+            raise httpx.ReadTimeout("timeout", request=request)
+        if failure == "invalid":
+            return httpx.Response(200, text="invalid")
+        if failure == "recover" and len(providers.calls) == 3:
+            return success_response(request)
+        return httpx.Response(200, json={"status": "0", "infocode": "10021"})
+
+    service = providers(upstream)
+    service.amap.limiter = SimpleNamespace(acquire=lambda: permits.append(True))
+    provider = AmapTransferProvider(service.amap, departure_time=time(9))
+    start = Location(loc_id="a", place_id=None, label="A", lon=114.33, lat=34.8, coordinate_system="gcj02")
+    end = Location(loc_id="b", place_id=None, label="B", lon=114.35, lat=34.8, coordinate_system="gcj02")
+    result = provider.estimate(start, end, ["taxi"], DAY)
+    assert len(providers.calls) == expected_calls
+    assert delays == ([0.5, 1.2] if expected_calls == 3 else [])
+    if expected_status == "ok":
+        assert isinstance(result, Estimate) and result.minutes == 5 and not result.source_ref["failures"]
+        assert provider.estimate(start, end, ["taxi"], DAY) == result
+        assert len(providers.calls) == expected_calls
+    else:
+        assert isinstance(result, Gap) and result.reason == "provider_unavailable"
+        assert result.source_ref["failures"][0]["status"] == expected_status
+        assert isinstance(provider.estimate(start, end, ["taxi"], DAY), Gap)
+        assert len(providers.calls) == expected_calls * 2
+
+
+def test_cancel_running_job_during_amap_backoff(planning_sessions, db_session, providers, monkeypatch):
+    from bianliang.jobs.service import cancel_job
+    from bianliang.planning import handler
+    from tests.test_workspace import OWNER
+
+    locate_catalog(db_session)
+    service = providers(lambda request: httpx.Response(429))
+    monkeypatch.setenv("AMAP_WEB_SERVICE_KEY", SECRET)
+    monkeypatch.setattr(handler, "ProviderService", lambda *args, **kwargs: service)
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], document(transport_modes=["taxi"]))
+    delays = []
+
+    def cancel_during_sleep(delay):
+        delays.append(delay)
+        with planning_sessions.begin() as session:
+            assert cancel_job(session, job.job_id, OWNER["X-BL-Owner"])[1] == 202
+
+    monkeypatch.setattr("bianliang.providers.amap.sleep", cancel_during_sleep)
+    handlers = HandlerRegistry()
+    handlers.register("plan", make_handler())
+    assert Worker(planning_sessions, handlers=handlers).run_once(job_id=job.job_id)
+    with planning_sessions() as session:
+        assert session.get(PlanningJob, job.job_id).status == "cancelled"
+    assert len(providers.calls) == 1 and delays == [0.1]
 
 
 @pytest.mark.parametrize("success", [True, False])

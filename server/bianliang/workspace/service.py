@@ -59,6 +59,9 @@ def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body
     _check_revision(trip, body.expected_revision)
     item = _active_item(session, trip_id, item_id)
     changes = body.model_dump(exclude_unset=True, exclude={"expected_revision"})
+    expression = changes.get("expression", {})
+    if not expression.get("timing"):
+        expression.pop("quote_turn", None)
     next_revision = trip.basket_revision + 1
     if item is None:
         catalog = session.scalar(select(CatalogItem).where(
@@ -68,7 +71,7 @@ def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body
             raise WorkspaceError(422, "catalog_item_unavailable")
         item = BasketItem(
             trip_id=trip_id, item_id=item_id, interest_group=ITEM_GROUPS[catalog.item_type],
-            priority=body.priority, rank=body.rank, note=body.note, expression=dict(body.expression),
+            priority=body.priority, rank=body.rank, note=body.note, expression=expression,
             added_revision=next_revision, updated_revision=next_revision,
         )
         session.add(item)

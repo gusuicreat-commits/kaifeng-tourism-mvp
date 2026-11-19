@@ -17,6 +17,18 @@ DATE_REF = re.compile(
 CLAUSE = re.compile(r"[，。；！？、,;!?\n]")
 
 
+def has_timing_reference(message):
+    text = normalize("NFKC", message)
+    return bool(DATE_REF.search(text) or any(word in text for word in PERIODS) or _CLOCK.search(text))
+
+
+def timing_qualifier(fragment):
+    text = fragment.strip()
+    reference = DATE_REF.match(text)
+    remainder = text[reference.end():].strip() if reference else text
+    return bool((reference and not remainder) or remainder in PERIODS or _CLOCK.fullmatch(remainder))
+
+
 def date_references(text, span, today):
     if not span:
         return {}
@@ -48,11 +60,13 @@ def interest_timing(message, quote, span, today):
     clauses = CLAUSE.split(text)
     positions = [index for index, part in enumerate(clauses) if fragment in part]
     text = clauses[positions[0]] if len(positions) == 1 else fragment
-    if len(positions) == 1 and positions[0] > 0:
-        prefix = clauses[positions[0] - 1].strip()
-        reference = DATE_REF.match(prefix)
-        if reference and (prefix[reference.end():].strip() in ("", *PERIODS)):
-            text = f"{prefix} {text}"
+    if len(positions) == 1:
+        index = positions[0]
+        if index > 0 and timing_qualifier(clauses[index - 1]):
+            text = f"{clauses[index - 1]} {text}"
+        elif (index + 1 < len(clauses) and not any(part.strip() for part in clauses[index + 2:])
+              and timing_qualifier(clauses[index + 1])):
+            text = f"{text} {clauses[index + 1]}"
     dates = date_references(text, span, today)
     period = next((word for word in PERIODS if word in text), None)
     clocks = [match for match in _CLOCK.finditer(text) if _clock_value(match) not in (None, "24:00")]

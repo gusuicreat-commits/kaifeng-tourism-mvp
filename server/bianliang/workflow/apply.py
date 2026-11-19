@@ -137,7 +137,8 @@ def checked_requirement_items(session, field, value):
             raise InvalidChange("catalog_item_unavailable")
 
 
-def check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities, *, now=None):
+def check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities, *,
+                  now=None, previous_timing=None):
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, candidates, budget_questions = [], {}, []
@@ -165,9 +166,15 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     if change.action != "remove":
                         from bianliang.workflow.replanning import local_time
 
-                        timing = interest_timing(text, change.quote, requirements.dates_value(document), local_time(now).date())
+                        dates = requirements.dates_value(document)
+                        timing = interest_timing(text, change.quote, dates, local_time(now).date())
                         if timing:
                             payload["change"].update(timing=timing, timing_quote=text)
+                        elif previous_timing:
+                            previous_text, previous_day = previous_timing
+                            timing = interest_timing(previous_text, previous_text, dates, previous_day)
+                            if timing:
+                                payload["change"].update(timing=timing, timing_quote=previous_text, quote_turn="previous")
                     candidates[key] = (proposal_kind, payload)
                     continue
                 group_id = membership.get(key)
@@ -288,14 +295,16 @@ def record_adjustment(adjustment, applied, rejected):
             applied.append({"kind": "adjustment", **adjustment})
 
 
-def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities, *, context=None, now=None):
+def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities, *,
+                 context=None, now=None, previous_timing=None):
     applied, rejected = [], list(outcome.rejected)
     if trip is None:
         return applied, rejected
     trip = get_trip(session, trip.trip_id, owner, lock=True)
     grouped, groups, originals = group_layout(outcome, rejected)
     direct, candidates, budget_questions, day_windows_prefill = check_changes(
-        session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities, now=now)
+        session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
+        now=now, previous_timing=previous_timing)
     if outcome.result.replan_request:
         from bianliang.workflow.replanning import filter_time_changes
 
