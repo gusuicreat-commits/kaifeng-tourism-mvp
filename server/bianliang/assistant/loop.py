@@ -19,6 +19,7 @@ class LoopOutcome:
     tool_calls: list[dict] = field(default_factory=list)
     model_calls: list[dict] = field(default_factory=list)
     corrections: list[dict] = field(default_factory=list)
+    normalized: list[dict] = field(default_factory=list)
     raw_final_output: object = None
     stop_reason: str = "final"
     usage: dict = field(default_factory=dict)
@@ -26,7 +27,8 @@ class LoopOutcome:
 
 
 async def query_loop(client: ModelClient, messages, tools, execute, versions, expected_versions, *,
-                     max_tool_calls=8, max_seconds=TURN_BUDGET_SECONDS, clock=time.monotonic, prevalidate=None):
+                     max_tool_calls=8, max_seconds=TURN_BUDGET_SECONDS, clock=time.monotonic, prevalidate=None,
+                     user_text=None):
     start, outcome = clock(), LoopOutcome()
     seen_calls, seen_data, stagnant, repairs, failures = set(), set(), 0, 0, 0
     query_nudged, prevalidated, correction_cost = False, False, 0
@@ -128,9 +130,13 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                 trace["status"] = "invalid_output"
             return stop("invalid_output")
         if not reply.tool_calls:
+            normalized = []
             try:
-                outcome.result, outcome.rejected, outcome.raw_result = parse_result(reply.final)
+                outcome.result, outcome.rejected, outcome.raw_result = parse_result(
+                    reply.final, user_text=user_text, normalized=normalized)
             except (ValueError, TypeError):
+                if normalized:
+                    model_record["normalized"] = normalized
                 if not trace.output_capped:
                     model_record["status"] = "invalid_output"
                 repairs += 1
@@ -140,6 +146,9 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                 if not correct("输出不符合 AgentResult 契约，请修复为一个 JSON 对象，不调用工具。", {"repair": "format"}):
                     return stop("tool_budget")
                 continue
+            outcome.normalized = normalized
+            if normalized:
+                model_record["normalized"] = normalized
             format_mode = False
             if (not query_nudged and not outcome.tool_calls and outcome.result.answer is not None
                     and outcome.result.answer.basis == "none"

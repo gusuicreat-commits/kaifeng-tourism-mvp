@@ -13,6 +13,7 @@ from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planner.capabilities import capabilities
 from bianliang.planner.solver import solve
 from bianliang.planning.models import CandidatePlan, ConflictReport
+from bianliang.planning.replan import check_preserved
 from bianliang.requirements import service as requirements
 from bianliang.requirements.models import RequirementRevision
 from bianliang.workflow.models import ChangeProposal
@@ -22,7 +23,7 @@ from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
 from bianliang.workspace.service import put_item
 from bianliang.workspace.schemas import BasketItemWrite
 from tests.itinerary_helpers import frozen_body, lifecycle, post_event
-from tests.planning_helpers import DAY, document, enqueue, worker
+from tests.planning_helpers import DAY, at, document, enqueue, worker
 from tests.s3_helpers import change
 from tests.test_workspace import OWNER
 
@@ -358,17 +359,37 @@ def test_two_day_scope_moves_stable_activity_ids_and_reports_diff(client, planni
         assert result.itinerary_version.version_no == 2
 
 
-def test_in_progress_activity_is_kept_until_later_of_end_and_anchor(client, planning_sessions):
+@pytest.mark.parametrize("anchor", ["10:00", "13:00"])
+def test_in_progress_activity_keeps_planned_end_on_early_start_and_respects_anchor(client, planning_sessions, anchor):
     candidate, _ = formal(planning_sessions)
     lifecycle(client, candidate.trip_id, "start")
     park = next(row for row in candidate.day["activities"] if row["item_id"] == "place:park")
-    post_event(client, candidate, park["activity_id"], "started")
-    job = replan(planning_sessions, candidate.trip_id, anchor="10:00")
+    actual = at("09:00")
+    actual_start = actual.hour * 60 + actual.minute
+    assert actual_start < park["start"]
+    post_event(client, candidate, park["activity_id"], "started", occurred_at=actual.isoformat())
+    job = replan(planning_sessions, candidate.trip_id, anchor=anchor)
     worker(planning_sessions).run_once(job_id=job.job_id)
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
-    assert next(row for row in saved.day["activities"] if row["activity_id"] == park["activity_id"]) == park
-    assert all(row["start"] >= max(600, park["end"]) for row in saved.day["activities"] if row["activity_id"] != park["activity_id"])
+    assert next(row for row in saved.day["activities"] if row["activity_id"] == park["activity_id"]) == {
+        **park, "start": actual_start,
+    }
+    anchor_at = at(anchor)
+    anchor_minute = anchor_at.hour * 60 + anchor_at.minute
+    later = [row for row in saved.day["activities"] if row["activity_id"] != park["activity_id"]]
+    assert later and all(row["start"] >= max(anchor_minute, park["end"]) for row in later)
+
+
+@pytest.mark.parametrize(("anchor", "expected_end"), [("11:20", 690), ("12:00", 720)])
+def test_legacy_replan_snapshot_preserves_its_precomputed_activity_window(anchor, expected_end):
+    day = str(DAY)
+    original = {"activity_id": "park", "date": day, "start": 600, "end": 660, "title": "Park"}
+    context = {"base": {"day": {"date": day, "activities": [original]}},
+               "scope": {"dates": [day], "anchor": {"time": anchor}},
+               "states": {"park": {"state": "in_progress", "at": at("10:00").isoformat()}},
+               "stay_extensions": [{"activity_id": "park", "minutes": 30}]}
+    assert check_preserved({"replan": context}, [{"date": day, "activities": [{**original, "end": expected_end}]}]) == []
 
 
 @pytest.mark.parametrize("mutation", ["progress", "budget"])
@@ -476,8 +497,6 @@ def test_completed_interests_need_not_be_scheduled_again(client, planning_sessio
 
 
 def test_missed_session_stays_marked_until_new_route_confirmation(client, planning_sessions, monkeypatch):
-    from tests.planning_helpers import at
-
     candidate, old = formal(planning_sessions, [("place:park", "must"), ("program:show1", "want")])
     monkeypatch.setattr("bianliang.itinerary.view.current_time", lambda: at("12:00"))
     job = replan(planning_sessions, candidate.trip_id, anchor="12:00")

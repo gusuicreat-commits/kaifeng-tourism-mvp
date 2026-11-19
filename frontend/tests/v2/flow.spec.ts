@@ -275,6 +275,42 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   expect(errors).toEqual([])
 })
 
+test('R2 affected itinerary shows delay and opens the existing assistant', async ({ page }, info) => {
+  const { park } = await interests(page, info, true)
+  await conditions(page, park, true)
+  await page.getByRole('button', { name: '生成方案', exact: true }).click()
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('link', { name: '预览方案' }).click()
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await page.getByRole('button', { name: '出发', exact: true }).click()
+  await expect(page.getByText('旅行中', { exact: true })).toBeVisible()
+  await page.route('**/api/v2/trips/*/itinerary', async (route) => {
+    try {
+      const response = await route.fetch()
+      const itinerary = await response.json()
+      const activity = itinerary.days.flatMap((day: { activities: { activity_id: string }[] }) => day.activities)
+      await route.fulfill({ response, json: { ...itinerary, affected: [
+        { activity_id: activity[0].activity_id, reason: 'projected_late', minutes: 25 },
+        { activity_id: activity[1].activity_id, reason: 'time_passed' },
+      ] } })
+    } catch {
+      await route.continue().catch(() => {})
+    }
+  })
+  try {
+    await page.reload()
+    const adjust = page.getByRole('button', { name: '可以让小汴梁重新安排今天后面的行程' })
+    await adjust.waitFor({ state: 'visible', timeout: 10000 })
+    await expect(page.getByText('预计晚到约 25 分钟', { exact: true })).toBeVisible()
+    await expect(page.getByText('计划时间已过', { exact: true })).toBeVisible()
+    await adjust.click()
+    await expect(page.getByRole('heading', { name: '小汴梁', exact: true })).toBeVisible()
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  }
+})
+
 test('estimated duration links to adjustment; changing date still exposes missing facts', async ({
   page,
 }, info) => {

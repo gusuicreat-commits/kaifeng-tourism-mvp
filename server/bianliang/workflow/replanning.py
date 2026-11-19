@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 
 from bianliang.itinerary.models import ItineraryVersion
 from bianliang.itinerary.progress import events_for_trip, progress_by_activity
+from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.jobs import schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.planning.prepare import value
@@ -11,7 +12,8 @@ from bianliang.planning.multiday import trip_dates
 from bianliang.planning.input_adjustments import (
     added_free_days, adjustment_receipt, pending_scope, planned_start_anchor, requirement_dates,
 )
-from bianliang.planning.replan import Anchor, validate_extensions, validate_scope
+from bianliang.planning.replan import Anchor, preserved, validate_extensions, validate_scope
+from bianliang.requirements.models import Question
 from bianliang.requirements import service as requirements
 from bianliang.workflow.budget import quoted
 from bianliang.workflow.interest_timing import date_references
@@ -72,32 +74,67 @@ def filter_time_changes(session, trip, request, changes, context, now, rejected)
 
 
 def ask_replan_question(session, trip, conversation_id, turn_id, text, field, title, request, applied):
+    purpose = "replan_location" if field == "start_point" else "replan_dates"
     for previous in requirements.list_questions(session, trip.trip_id):
-        if previous.fields == [field]:
-            previous.status, previous.superseded_by_revision = "superseded", trip.requirement_revision
-    question = requirements.ask_question(session, trip.trip_id, [field],
-        {"title": title, "purpose": "replan_location" if field == "start_point" else "replan_dates",
-         "replan_request": request.model_dump(), "source_text": text, "source_turn_id": str(turn_id),
-         "expected_versions": version_refs(trip)}, reask=True)
-    question.conversation_ref = conversation_id
+        if previous.conversation_ref == conversation_id and previous.card.get("purpose") == purpose:
+            previous.status = "cancelled"
+    question = Question(trip_id=trip.trip_id, conversation_ref=conversation_id, fields=[field],
+                        asked_at_revision=trip.requirement_revision,
+                        card={"title": title, "purpose": purpose, "replan_request": request.model_dump(),
+                              "source_text": text, "source_turn_id": str(turn_id), "expected_versions": version_refs(trip)})
+    session.add(question)
+    session.flush()
     applied.append({"kind": "question", "question_id": str(question.question_id)})
 
 
-def current_location(session, trip, rows, now):
+def completed_place(rows, states, now):
+    latest = max(((identity, state) for identity, state in states.items()
+                  if state["at"] and state["at"].astimezone(now.tzinfo).date() == now.date()),
+                 key=lambda entry: entry[1]["at"], default=None)
+    if not latest or latest[1]["state"] != "completed" or not timedelta(0) <= now - latest[1]["at"] <= timedelta(hours=1):
+        return None
+    place = next((row.get("place") for row in rows if row["activity_id"] == latest[0] and row["date"] == str(now.date())), None)
+    if place and place.get("lat") is not None and place.get("lon") is not None:
+        return place
+    return None
+
+
+def current_location(session, trip, rows, now, *, notices=None):
     events = events_for_trip(session, trip.trip_id)
     states = progress_by_activity(events)
     active = next((row for row in rows if row["date"] == str(now.date())
                    and states.get(row["activity_id"], {}).get("state") == "in_progress"), None)
-    latest = next((row.location for row in reversed(events) if row.location), None)
-    for location in (active.get("place") if active else None, latest):
+    latest = next((row.location for row in reversed(events) if row.location and row.kind != "skipped"
+                   and row.corrected_kind not in ("skipped", "void")), None)
+    completed = completed_place(rows, states, now) if active is None and latest is None else None
+    for location in (active.get("place") if active else None, latest, completed):
         if not isinstance(location, dict):
             continue
         allowed = ("place_id", "lat", "lon", "coordinate_system", "label")
         try:
-            return Anchor.model_validate({**{key: val for key, val in location.items() if key in allowed}, "time": now.strftime("%H:%M")}).model_dump(mode="json")
+            anchor = Anchor.model_validate({**{key: val for key, val in location.items() if key in allowed},
+                                            "time": now.strftime("%H:%M")}).model_dump(mode="json")
         except ValueError:
             continue
+        if completed is not None and notices is not None:
+            notices.append(f"按刚完成的{anchor['label']}作为当前位置。")
+        return anchor
     return None
+
+
+def timing_notices(session, job):
+    context = session.get(PlanningInputSnapshot, job.input_snapshot_id).context["replan"]
+    originals = {row["activity_id"]: row for day in context["base"].get("days") or [context["base"]["day"]]
+                 for row in day["activities"]}
+    notices = []
+    for row in preserved(context):
+        original = originals[row["activity_id"]]
+        if (row["start"], row["end"]) == (original["start"], original["end"]):
+            continue
+        start, end = (f"{minute // 60:02}:{minute % 60:02}" for minute in (row["start"], row["end"]))
+        follow_up = "，后面的安排将按新的结束时间重排" if row["end"] > original["end"] else ""
+        notices.append(f"{row['title']} {start} 开始，预计 {end} 结束{follow_up}。")
+    return notices
 
 
 def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, context, tool_calls, applied, rejected,
@@ -162,9 +199,10 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
                 scope.update(walking="reduce", walking_dates=sorted(walking_dates & set(dates)))
         if extension:
             validate_extensions(rows, progress_by_activity(events_for_trip(session, trip.trip_id)), scope, [extension.model_dump()])
+        notices = []
         if str(now.date()) in dates:
             location = ({**location_override, "time": now.strftime("%H:%M")} if location_override
-                        else current_location(session, trip, rows, now))
+                        else current_location(session, trip, rows, now, notices=notices))
             if not location and free_days:
                 location = planned_start_anchor(document, base, now)
             if not location:
@@ -178,6 +216,10 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
             job, created = jobs.create_job(session, trip.trip_id, owner, schemas.CreateJob(
                 kind="replan", scope=scope, stay_extensions=[extension] if extension else [], idempotency_key=str(turn_id)),
                 accepted_adjustment=bool(prior.get("input_changes") or affected), today=now.date())
-        applied.append({"kind": "replan", **adjustment_receipt(job, created, trip_day_keys[0], global_change, free_days=free_days)})
+        if location_override and str(now.date()) in dates:
+            notices.append(f"已按你在{scope['anchor']['label']}重新安排今天后面的行程。")
+        notices.extend(timing_notices(session, job))
+        applied.append({"kind": "replan", **adjustment_receipt(job, created, trip_day_keys[0], global_change, free_days=free_days),
+                        "notices": notices})
     except (JobError, ValueError) as error:
         rejected.append({"kind": "replan_request", **(error.body if isinstance(error, JobError) else {"detail": "invalid_scope"})})

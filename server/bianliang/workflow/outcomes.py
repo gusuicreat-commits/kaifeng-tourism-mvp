@@ -109,6 +109,8 @@ REASONS = {
     "invalid_premise": "关联修改的前提不合法，整组未应用",
     "duplicate_group_reference": "同一动作出现在多个关联位置，整组未应用",
     "group_item_rejected": "组内存在无效动作，关联修改均未应用",
+    "replan_question_stale": "这张追问卡已失效，请重新告诉小汴梁要怎样调整行程",
+    "invalid_replan_answer": "补充的信息无法用于调整行程",
     "premise_failed": "前提不成立，关联修改均未应用",
     "premise_pending": "前提资料不足，关联修改等待核对，请补充目标日期的场次或时间资料",
     "planning_prerequisites_failed": "规划尚未创建，请补齐兴趣确认和条件缺口",
@@ -207,6 +209,8 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.append({"kind": "replanning", "text": "已开始重新安排 " + "、".join(labels) + "，生成后请在预览页确认。"})
         elif row["kind"] in ("adjustment", "replan"):
             lines.append({"kind": "next_step", "text": row["text"]})
+        if row["kind"] == "replan":
+            lines.extend({"kind": "replanning", "text": notice} for notice in row.get("notices", []))
     lines.extend({"kind": "proposal", "text": proposal_text(row, name)} for row in proposals)
     for question in latest["questions"] if final else []:
         card = question["card"]

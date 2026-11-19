@@ -79,6 +79,8 @@ def interest_diff(session, trip, change):
 
 def original_indexes(outcome, kind):
     malformed = {row["index"] for row in outcome.rejected if row.get("kind") == kind}
+    if kind == "groups":
+        malformed.update(row["group_index"] for row in outcome.normalized if row["action"] == "removed_empty")
     return [i for i in range(len(outcome.raw_result.get(kind, []))) if i not in malformed]
 
 
@@ -138,7 +140,7 @@ def checked_requirement_items(session, field, value):
 
 
 def check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities, *,
-                  now=None, previous_timing=None):
+                  now=None, previous_timing=None, replan_answer_index=None):
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, candidates, budget_questions = [], {}, []
@@ -148,6 +150,8 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
         if kind == "requirement_changes":
             ordered.sort(key=lambda pair: pair[1].field != "dates")
         for index, change in ordered:
+            if kind == "requirement_changes" and index == replan_answer_index:
+                continue
             key = (kind, index)
             target = {"field": change.field} if kind == "requirement_changes" else {}
             if not quoted(change.quote, text):
@@ -295,27 +299,50 @@ def record_adjustment(adjustment, applied, rejected):
             applied.append({"kind": "adjustment", **adjustment})
 
 
+def conversation_replan_answer(session, trip, question, index, outcome, grouped, originals, text, channel, rejected):
+    from bianliang.requirements.schemas import AnswerQuestion
+    from bianliang.workflow.replan_questions import validate_replan_answer
+
+    change = outcome.result.requirement_changes[index]
+    try:
+        if not quoted(change.quote, text):
+            raise RequirementError(422, "quote_not_in_message")
+        if ("requirement_changes", originals["requirement_changes"][index]) in grouped:
+            raise RequirementError(422, "invalid_replan_answer")
+        return validate_replan_answer(session, trip, question, AnswerQuestion(
+            expected_revision=trip.requirement_revision, answers=[raw_requirement(change, channel)]))
+    except RequirementError as error:
+        rejected.append({"kind": "replan_request", **error.body})
+        return None
+
+
 def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities, *,
                  context=None, now=None, previous_timing=None):
+    from bianliang.workflow.replan_questions import pending_replan_answer, resume_replan_question
+
     applied, rejected = [], list(outcome.rejected)
     if trip is None:
         return applied, rejected
     trip = get_trip(session, trip.trip_id, owner, lock=True)
     grouped, groups, originals = group_layout(outcome, rejected)
+    replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, outcome.result) or (None, None)
+    answer = conversation_replan_answer(session, trip, replan_question, answer_index, outcome, grouped, originals,
+                                       text, channel, rejected) if replan_question is not None else None
     direct, candidates, budget_questions, day_windows_prefill = check_changes(
         session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
-        now=now, previous_timing=previous_timing)
+        now=now, previous_timing=previous_timing, replan_answer_index=answer_index)
     if outcome.result.replan_request:
         from bianliang.workflow.replanning import filter_time_changes
 
         direct = filter_time_changes(session, trip, outcome.result.replan_request, direct, context or {}, now, rejected)
     before = None
+    defer_adjustment = bool(outcome.result.replan_request or answer is not None)
     if direct:
         try:
-            previous = requirements.current_document(session, trip) if outcome.result.replan_request else None
+            previous = requirements.current_document(session, trip) if defer_adjustment else None
             revision = trip.requirement_revision
             patch = requirements.apply_changes(session, trip, trip.requirement_revision, direct,
-                                               defer_adjustment=bool(outcome.result.replan_request), now=now)
+                                               defer_adjustment=defer_adjustment, now=now)
             if revision != patch.revision:
                 before = previous
             applied.extend({"kind": "requirement", "field": row["field"], "revision": patch.revision} for row in patch.applied)
@@ -331,7 +358,15 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         question.conversation_ref = conversation_id
         applied.append({"kind": "question", "question_id": str(question.question_id)})
     result = outcome.result
-    if result.replan_request:
+    if answer is not None:
+        try:
+            with session.begin_nested():
+                resumed = resume_replan_question(session, trip, replan_question, owner, answer, turn_id=turn_id,
+                                                 now=now, requirements_before=before)
+            applied.extend(resumed)
+        except RequirementError as error:
+            rejected.append({"kind": "replan_request", **error.body})
+    elif result.replan_request:
         from bianliang.workflow.replanning import apply_replan
 
         time_requested = any(row.field == "day_windows" for row in result.requirement_changes)
@@ -343,15 +378,15 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         else:
             apply_replan(session, trip, owner, conversation_id, turn_id, text, result.replan_request,
                          context or {}, outcome.tool_calls, applied, rejected, now=now, requirements_before=before)
-        if before is not None and not any(row["kind"] == "replan" for row in applied):
-            from bianliang.planning.input_adjustments import queue_adjustment
+    if before is not None and not any(row["kind"] == "replan" for row in applied):
+        from bianliang.planning.input_adjustments import queue_adjustment
 
-            record_adjustment(queue_adjustment(session, trip, requirements_before=before, now=now), applied, rejected)
+        record_adjustment(queue_adjustment(session, trip, requirements_before=before, now=now), applied, rejected)
     if result.coverage_exception:
         from bianliang.workflow.coverage import propose_exception
 
         propose_exception(session, trip, turn_id, text, result.coverage_exception, applied, rejected)
-    if not result.replan_request:
+    if not result.replan_request and replan_question is None:
         apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
                                      day_windows_prefill, text=text, context=context, now=now)
     session.flush()

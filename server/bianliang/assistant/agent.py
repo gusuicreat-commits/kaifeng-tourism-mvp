@@ -12,4 +12,5 @@ async def run_agent(client, context, tool_schemas, execute, versions, **budgets)
     messages = [{"role": "system", "content": PROMPT},
                 {"role": "user", "content": json.dumps(context, ensure_ascii=False, default=str)}]
     async with client.session() if isinstance(client, OpenAICompatibleClient) else nullcontext(client) as scoped:
-        return await query_loop(scoped, messages, tool_schemas, execute, versions, context["versions"], **budgets)
+        return await query_loop(scoped, messages, tool_schemas, execute, versions, context["versions"],
+                                user_text=context.get("current_message"), **budgets)

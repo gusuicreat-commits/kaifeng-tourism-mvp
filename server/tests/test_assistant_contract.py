@@ -49,6 +49,24 @@ def test_format_extraction_does_not_repair_semantics():
     assert "input" not in json.dumps(rejected)
 
 
+def test_explicit_replan_wins_over_misplaced_duplicates():
+    data = {"replan_request": {"quote": "今天重排", "day_refs": ["today"], "dates": None},
+            "planning_request": {"day_refs": ["tomorrow"]},
+            "groups": [{"group_key": "adjust", "actions": [{"kind": "replan_request", "request": {"dates": []}}]}]}
+    normalized = []
+    parsed, rejected, raw = parse_result(data, normalized=normalized)
+    assert not rejected and raw == data
+    assert not parsed.planning_request and not parsed.groups
+    assert parsed.replan_request.day_refs == ["today"] and parsed.replan_request.dates == []
+    assert [row["action"] for row in normalized] == ["discarded_duplicate", "discarded_duplicate", "removed_empty", "null_to_empty"]
+
+
+@pytest.mark.parametrize("payload", [{"unrelated": True}, {"dates": "not-a-list"}, {"dates": [], "quote": None}])
+def test_misplaced_replan_normalization_still_rejects_invalid_content(payload):
+    with pytest.raises(ValueError):
+        parse_result({"planning_request": payload}, user_text="调整今天")
+
+
 def test_requirement_hint_covers_registry_and_valid_examples():
     lines = requirement_hints().splitlines()
     assert len(lines) == len(FIELD_REGISTRY)

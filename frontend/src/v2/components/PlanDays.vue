@@ -4,9 +4,9 @@ import Timeline from './Timeline.vue'
 import PlannedStayCard from './PlannedStayCard.vue'
 import FreeTimeSuggestions from './FreeTimeSuggestions.vue'
 import { weatherText } from '../tripDetails'
-import type { PlanDay, Weather } from '../types'
+import type { AffectedActivity, PlanDay, Weather } from '../types'
 const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; lodgingRevision?: number;
-  affected?: { activity_id: string; reason: string }[]; adjustDurations?: boolean; addSuggestions?: boolean }>()
+  affected?: AffectedActivity[]; adjustDurations?: boolean; addSuggestions?: boolean }>()
 const activeDate = ref(props.days[0]?.date || '')
 watch(() => props.days, (days) => {
   if (!days.some((day) => day.date === activeDate.value)) activeDate.value = days[0]?.date || ''
