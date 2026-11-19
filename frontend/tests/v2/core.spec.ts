@@ -7,10 +7,34 @@ import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
 import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults, type MapPoint } from '../../src/v2/endpoint'
 import { foodPriceText, supplyBasis } from '../../src/v2/foodDetail'
+import { changeSetActions, formatFactValue, maintenanceErrorMessage, safeMaintenanceMessage } from '../../src/v2/maintenance'
 import { gcjPosition, type AmapSdk } from '../../src/v2/amap'
 import { locationUsable, markerUrl, navigationUrl, type MapLocation } from '../../src/v2/mapLocation'
 import { groupMapMarkers, tripMapStops, type MapStop } from '../../src/v2/tripMap'
 import type { Activity } from '../../src/v2/types'
+
+test('maintenance buttons follow validation status and error count', () => {
+  expect(changeSetActions('draft', 0)).toEqual({ canValidate: true, canPublish: false })
+  expect(changeSetActions('validated', 0)).toEqual({ canValidate: true, canPublish: true })
+  expect(changeSetActions('validated', 1)).toEqual({ canValidate: true, canPublish: false })
+  expect(changeSetActions('published', 0)).toEqual({ canValidate: false, canPublish: false })
+  expect(changeSetActions('rejected', 0)).toEqual({ canValidate: false, canPublish: false })
+})
+
+test('maintenance diffs distinguish unknown, null, zero and false', () => {
+  expect([formatFactValue('unknown'), formatFactValue(null), formatFactValue(0), formatFactValue(false)])
+    .toEqual(['未知', '空', '0', 'false'])
+  expect(JSON.parse(formatFactValue({ values: ['unknown', null, 0] }))).toEqual({ values: ['未知', '空', 0] })
+})
+
+test('maintenance requests show fixed error copy without echoing diagnostics', () => {
+  expect(maintenanceErrorMessage(401, 'synthetic-secret')).toBe('维护口令不正确')
+  expect(maintenanceErrorMessage(503, 'maintenance_disabled'))
+    .toBe('维护功能未开启：需要在服务器环境变量中设置 BL_MAINTAINER_TOKEN 后重启后端')
+  expect(maintenanceErrorMessage(503, 'synthetic-secret')).toBe('维护请求失败，请刷新页面后重试。')
+  expect(safeMaintenanceMessage(new Error('synthetic-secret'))).toBe('维护请求失败，请刷新页面后重试。')
+})
+
 
 const position: MapLocation = { lon: 114.35, lat: 34.8, label: '我的位置', coordinate_system: 'gcj02',
   accuracy_m: 200, obtained_at: new Date().toISOString(), method: 'gps' }
