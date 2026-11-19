@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from types import SimpleNamespace
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -105,44 +107,74 @@ def frozen_expenses(session, trip, revision=None):
                          for row in list_records(session, trip) if revision is None or row.expense_revision <= revision]}
 
 
-def _current_itinerary_costs(session: Session, trip: Trip, candidate, snapshot) -> bool:
+def _current_itinerary(session: Session, trip: Trip, candidate, snapshot):
     from bianliang.itinerary.models import ItineraryVersion
 
     version = session.get(ItineraryVersion, trip.current_itinerary_version_id) if trip.current_itinerary_version_id else None
-    # Confirmation and progress change the planning base, not the frozen cost inputs.
-    return bool(version and candidate.status == "confirmed" and version.source_candidate_id == candidate.candidate_id
-                and snapshot.interest_snapshot_id == trip.current_interest_snapshot_id
-                and snapshot.requirement_revision_no == trip.requirement_revision
-                and snapshot.expense_revision == trip.expense_revision
-                and version.content.get("lodging_revision", snapshot.lodging_revision) == trip.lodging_revision)
+    if (version and candidate.status == "confirmed" and version.source_candidate_id == candidate.candidate_id
+            and snapshot.interest_snapshot_id == trip.current_interest_snapshot_id
+            and snapshot.requirement_revision_no == trip.requirement_revision
+            and version.content.get("lodging_revision", snapshot.lodging_revision) == trip.lodging_revision):
+        return version
+    return None
+
+
+def live_plan_expenses(session: Session, trip: Trip, costs: dict, snapshot, created_at: datetime) -> dict:
+    from bianliang.planning.costs import apply_payments, before_payment, summarize
+
+    records = frozen_expenses(session, trip)["records"]
+    costs = summarize(apply_payments([before_payment(item) for item in costs["items"]], records))
+    covered = {item["covered_by_expense_id"] for item in costs["items"] if item.get("covered_by_expense_id")}
+    payments = effective_payments([SimpleNamespace(**record) for record in records])
+    days = sorted({datetime.fromisoformat(payments[identity].effective.created_at).astimezone(ZoneInfo("Asia/Shanghai")).date()
+                   for identity in covered})
+    if days:
+        recorded = "、".join(f"{day.month} 月 {day.day} 日" for day in days)
+        costs["expense_offset_note"] = f"已按 {recorded}记录的已付费用冲抵"
+    as_of = max(created_at, datetime.fromisoformat(records[-1]["created_at"])) if records else created_at
+    summary = _summarize_budget(trip, snapshot.requirement_document, records, costs, snapshot.requirement_revision_no,
+                                as_of=as_of)
+    return {"costs": costs, "budget_summary": summary}
 
 
 def budget_summary(session: Session, trip: Trip, candidate_id=None) -> schemas.BudgetSummary:
-    from bianliang.expenses.calculation import calculate
-
     costs = None
     if candidate_id is not None:
-        from bianliang.jobs.models import PlanningInputSnapshot
-        from bianliang.jobs.service import is_current_input
+        from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+        from bianliang.jobs.service import can_preview_adjustment, is_current_input
         from bianliang.planning.models import CandidatePlan
 
         candidate = session.get(CandidatePlan, candidate_id)
         if candidate is None or candidate.trip_id != trip.trip_id:
             raise WorkspaceError(404, "candidate_not_found")
         snapshot = session.get(PlanningInputSnapshot, candidate.input_snapshot_id)
-        if not is_current_input(snapshot, trip) and not _current_itinerary_costs(session, trip, candidate, snapshot):
+        version = _current_itinerary(session, trip, candidate, snapshot)
+        if version is not None:
+            return live_plan_expenses(session, trip, version.content["costs"], snapshot, version.created_at)["budget_summary"]
+        job = session.get(PlanningJob, candidate.job_id)
+        if can_preview_adjustment(job, snapshot, trip) and candidate.status in {"draft", "confirmable"}:
+            return live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at)["budget_summary"]
+        if not is_current_input(snapshot, trip):
             raise WorkspaceError(409, "candidate_not_current")
         costs = candidate.costs
-    document = current_document(session, trip)
-    calculated = calculate(document, frozen_expenses(session, trip)["records"], costs)
+    return _summarize_budget(trip, current_document(session, trip), frozen_expenses(session, trip)["records"],
+                             costs, trip.requirement_revision)
+
+
+def _summarize_budget(trip, document, records, costs, requirement_revision, *, as_of=None):
+    from bianliang.expenses.calculation import calculate
+
+    calculated = calculate(document, records, costs)
     calculated.pop("budget_exceeded")
     notes = ["按当前估价核算，实际消费可能变化。"] if costs is not None else ["尚未生成候选方案，待支付费用未知。"]
     if any(item.get("price_basis") == "display_reference" and not item.get("covered_by_expense_id")
            for item in calculated["estimated_pending"].get("items", [])):
         notes.append("住宿估计费用含飞猪展示参考价，以预订页为准。")
+    if costs and costs.get("expense_offset_note"):
+        notes.append(costs["expense_offset_note"])
     notes.append("已支付历史仅反映已记录的费用。")
     return schemas.BudgetSummary(
-        as_of=datetime.now(UTC), requirement_revision=trip.requirement_revision, expense_revision=trip.expense_revision,
+        as_of=as_of or datetime.now(UTC), requirement_revision=requirement_revision, expense_revision=trip.expense_revision,
         **calculated,
         notes=notes,
     )

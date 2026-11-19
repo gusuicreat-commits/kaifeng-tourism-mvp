@@ -3,6 +3,29 @@ import { fieldChange } from '../../src/v2/requirements'
 import { hotelValues } from '../../src/v2/tripDetails'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
 
+test('confirmed lodging payment updates the store without creating another planning job', async () => {
+  const travel = await multidaySetup()
+  await travel.saveOvernight('2026-10-27', lodging)
+  const job = await finished(travel)
+  await travel.loadCandidate(job.result_ref!.candidate_id!)
+  const candidate = travel.state.candidate!
+  await travel.confirmCandidate(candidate, crypto.randomUUID(), null, 0)
+  const before = travel.state.itinerary!
+  await travel.recordExpense({ kind: 'payment', amount_minor: 20000, currency: 'CNY', category: 'lodging',
+    covered_dates: ['2026-10-27'], payment_scope: 'full', provenance: { channel: 'card' } })
+  const after = travel.state.itinerary!
+  expect(travel.state.notice).toBe('已记录，费用已更新')
+  expect(travel.state.trip?.latest_job?.job_id).toBe(job.job_id)
+  expect(after.itinerary_version_id).toBe(before.itinerary_version_id)
+  expect(after.days).toEqual(before.days)
+  expect(after.costs.items).toContainEqual(expect.objectContaining({ category: 'lodging', amount_minor: 0,
+    estimated_before_payment_minor: 20000, covered_by_expense_id: expect.any(String) }))
+  expect(after.costs.expense_offset_note).toMatch(/已按 \d+ 月 \d+ 日记录的已付费用冲抵/)
+  expect(after.budget_summary.paid_included_minor).toBe(20000)
+  expect(after.budget_summary.estimated_pending.known_total_minor)
+    .toBe(before.budget_summary.estimated_pending.known_total_minor - 20000)
+})
+
 test('S9 integration: missing night, two dated days, hotel transfers, weather, costs, payment and immutable confirmation', async () => {
   const travel = await multidaySetup()
   let job = await finished(travel)

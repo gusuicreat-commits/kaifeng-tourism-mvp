@@ -143,8 +143,8 @@ def get_snapshot(session: Session, trip_id: UUID, owner_ref: str, snapshot_id: U
 
 def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     from bianliang.workspace.lodging import choices, commitments, columns
-    from bianliang.jobs.service import latest_job_view
-    from bianliang.jobs.models import PlanningJob
+    from bianliang.jobs.service import can_preview_adjustment, latest_job_view
+    from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
     from bianliang.jobs.state import ACTIVE
     from bianliang.requirements.service import requirement_summary
     from bianliang.workspace.fact_gaps import facts_resume
@@ -163,10 +163,12 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     ))
     latest_job = latest_job_view(session, trip)
     latest_adjustment = None
-    if latest_job and latest_job["is_current_input"] and latest_job["status"] in ACTIVE | {"succeeded"}:
+    if latest_job and latest_job["status"] in ACTIVE | {"succeeded"}:
         job = session.get(PlanningJob, latest_job["job_id"])
         if job.kind in ("replan", "alternative", "resume_after_facts") and job.scope.get("dates"):
-            latest_adjustment = latest_job
+            snapshot_inputs = session.get(PlanningInputSnapshot, job.input_snapshot_id)
+            if latest_job["is_current_input"] or can_preview_adjustment(job, snapshot_inputs, trip):
+                latest_adjustment = latest_job
     return schemas.TripView(
         trip_id=trip.trip_id, city=trip.city, lifecycle=trip.lifecycle, basket_revision=trip.basket_revision,
         needs_interest_confirmation=needs_interest_confirmation(trip, snapshot),

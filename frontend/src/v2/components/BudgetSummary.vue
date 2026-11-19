@@ -3,21 +3,23 @@ import { computed, ref, watch } from 'vue'
 import { travel } from '../store'
 import { budgetBalance, budgetStatus, formatMoney } from '../tripDetails'
 import type { BudgetSummary } from '../types'
-const props = defineProps<{ candidateId?: string; stale?: boolean }>()
-const summary = ref<BudgetSummary | null>(null), error = ref(''), loading = ref(false)
-const hasBudget = computed(() => travel.state.requirements?.fields.budget?.state === 'value')
+const props = defineProps<{ candidateId?: string; stale?: boolean; planSummary?: BudgetSummary }>()
+const fetched = ref<BudgetSummary | null>(null), error = ref(''), loading = ref(false)
+const summary = computed(() => props.planSummary ?? fetched.value)
+const hasBudget = computed(() => (props.planSummary?.budget ?? travel.state.requirements?.fields.budget)?.state === 'value')
 const remaining = computed(() => summary.value ? budgetBalance(summary.value) : null)
 let generation = 0
-watch(() => [props.candidateId, props.stale, hasBudget.value, travel.state.trip?.trip_id,
+watch(() => [props.candidateId, props.stale, props.planSummary, hasBudget.value, travel.state.trip?.trip_id,
   travel.state.requirements?.revision, travel.state.trip?.expense_revision, travel.state.trip?.lodging_revision], async () => {
   const current = ++generation
-  summary.value = null
+  fetched.value = null
   error.value = ''
-  if (!hasBudget.value || !travel.state.trip || props.stale) return
+  loading.value = false
+  if (props.planSummary || !hasBudget.value || !travel.state.trip || props.stale) return
   loading.value = true
   try {
     const result = await travel.budgetSummary(props.candidateId)
-    if (current === generation) summary.value = result
+    if (current === generation) fetched.value = result
   } catch (failure) {
     if (current === generation) error.value = (failure as Error).message
   } finally {

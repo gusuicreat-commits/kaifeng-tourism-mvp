@@ -29,7 +29,8 @@ function assumptionText(assumption: Json) {
 </script>
 <template>
   <CostsCard :costs="plan.costs" :activities="activities" :days="plan.days" />
-  <BudgetSummary v-if="!historical" :candidate-id="plan.candidate_id || plan.source_candidate_id" :stale="plan.is_current_input === false" />
+  <BudgetSummary v-if="!historical" :candidate-id="plan.candidate_id || plan.source_candidate_id"
+    :plan-summary="plan.budget_summary" :stale="!plan.budget_summary && plan.is_current_input === false" />
   <section class="v2-panel">
     <h2>兴趣去向</h2>
     <div

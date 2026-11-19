@@ -80,6 +80,7 @@ class JobView(BaseModel):
     attempt: int
     input: JobInputView
     is_current_input: bool
+    can_preview_adjustment: bool = Field(default=False, exclude_if=lambda value: not value)
     events: list[JobEventView]
 
 

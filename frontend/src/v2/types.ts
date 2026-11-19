@@ -156,6 +156,7 @@ export interface Job {
   status: string
   business_result: string | null
   is_current_input: boolean
+  can_preview_adjustment?: boolean
   cancel_requested: boolean
   result_ref: {
     candidate_id?: string
@@ -309,12 +310,14 @@ export interface CostItem extends Json {
   reason?: string | null
 }
 export interface Costs {
+  expense_offset_note?: string
   items: CostItem[]
   known_total_minor: number
   unknown_count: number
   by_category: Record<string, { known_total_minor: number; unknown_count: number }>
 }
 export interface BudgetSummary {
+  budget?: { state: string }
   paid_included_minor: number
   known_outstanding_minor: number
   unknown_outstanding: string[]

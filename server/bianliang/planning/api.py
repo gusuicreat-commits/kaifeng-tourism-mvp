@@ -3,8 +3,9 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
-from bianliang.jobs.models import PlanningInputSnapshot
-from bianliang.jobs.service import is_current_input
+from bianliang.expenses.service import live_plan_expenses
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.jobs.service import can_preview_adjustment, is_current_input
 from bianliang.planning.models import CandidatePlan, ConflictReport
 from bianliang.workspace.api import DatabaseSession, OwnerRef
 from bianliang.workspace.models import Trip
@@ -32,7 +33,11 @@ def get_candidate(candidate_id: UUID, owner: OwnerRef, session: DatabaseSession)
     trip = session.get(Trip, candidate.trip_id)
     current = is_current_input(snapshot, trip)
     offers = [row["coverage_exception_offer"] for row in candidate.coverage.values() if row.get("coverage_exception_offer")]
-    return {**columns(candidate), "is_current_input": current,
+    content = columns(candidate)
+    job = session.get(PlanningJob, candidate.job_id)
+    if candidate.status in {"draft", "confirmable"} and can_preview_adjustment(job, snapshot, trip):
+        content.update(live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at))
+    return {**content, "is_current_input": current,
             "coverage_exception_offers": offers,
             "coverage_exception_offer": offers[0] if len(offers) == 1 else None,
             "interest_snapshot_id": snapshot.interest_snapshot_id,

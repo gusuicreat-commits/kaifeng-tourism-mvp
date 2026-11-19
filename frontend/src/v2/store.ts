@@ -239,7 +239,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       ...values, expected_expense_revision: state.trip!.expense_revision,
     })
     await refresh()
-    state.notice = '已记录；已有方案可能需要重新生成'
+    state.notice = state.trip?.current_itinerary_version_id
+      ? '已记录，费用已更新'
+      : '已记录；已有方案可能需要重新生成'
   }
   async function budgetSummary(candidateId?: string) {
     await ensureTrip()
