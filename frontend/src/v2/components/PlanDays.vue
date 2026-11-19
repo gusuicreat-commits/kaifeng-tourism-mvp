@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Timeline from './Timeline.vue'
 import PlannedStayCard from './PlannedStayCard.vue'
 import FreeTimeSuggestions from './FreeTimeSuggestions.vue'
@@ -12,6 +12,14 @@ watch(() => props.days, (days) => {
   if (!days.some((day) => day.date === activeDate.value)) activeDate.value = days[0]?.date || ''
 })
 const selected = computed(() => props.days.find((day) => day.date === activeDate.value) || props.days[0])
+async function showActivity(date: string, activityId: string) {
+  activeDate.value = date
+  await nextTick()
+  const row = document.getElementById(`activity-${activityId}`)
+  row?.focus({ preventScroll: true })
+  row?.scrollIntoView({ block: 'center' })
+}
+defineExpose({ showActivity })
 function moveTab(event: KeyboardEvent, index: number) {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()

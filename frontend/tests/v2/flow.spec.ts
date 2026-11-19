@@ -3,6 +3,13 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { mockEndpoints, selectEndpoint } from './endpoint-helpers'
 
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
+})
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 async function screenshot(page: Page, info: TestInfo, name: string) {
   const directory = path.resolve('test-results/v2-screens')
   await mkdir(directory, { recursive: true })
@@ -121,7 +128,6 @@ async function conditions(page: Page, park: any, duration: boolean) {
 }
 
 test('direct conditions persist values, clear fields and stay within the viewport', async ({ page }, info) => {
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   await page.goto('/trip/requirements')
   const missing = page.locator('.v2-missing')
   const firstDate = page.getByLabel('开始日期', { exact: true })
@@ -258,7 +264,7 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   await page.getByRole('button', { name: '结束旅行', exact: true }).click()
   await expect(page.getByText('旅行已结束', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: '地图', exact: true }).click()
-  await expect(page.getByRole('heading', { name: '地图将在后续版本接入' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '行程地图', exact: true })).toBeVisible()
   await screenshot(page, info, 'map')
   const mobile = page.viewportSize()!.width <= 768
   await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
@@ -314,7 +320,6 @@ test('R2 affected itinerary shows delay and opens the existing assistant', async
 test('estimated duration links to adjustment; changing date still exposes missing facts', async ({
   page,
 }, info) => {
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   const { park, program } = await interests(page, undefined, true)
   await conditions(page, park, false)
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
@@ -354,7 +359,6 @@ test('estimated duration links to adjustment; changing date still exposes missin
 })
 
 test('scripted show estimates and project totals stay readable on the candidate and itinerary', async ({ page }, info) => {
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   await initial(page)
   const result = await page.evaluate(async () => {
     const storePath = '/src/v2/store.ts'
@@ -389,7 +393,6 @@ test('scripted show estimates and project totals stay readable on the candidate 
 })
 
 test('S17 candidate without selected park projects jumps to the dated park programs', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   await initial(page)
   const job = await page.evaluate(async () => {
     const storePath = '/src/v2/store.ts'

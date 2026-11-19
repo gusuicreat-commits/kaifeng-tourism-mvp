@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import VisitDuration from './VisitDuration.vue'
+import NavigationLink from './NavigationLink.vue'
+import { hasMapCoordinates } from '../endpoint'
 import { minuteToClock, PROGRESS_LABELS } from '../utils'
 import type { Activity, AffectedActivity, Endpoint, Transfer } from '../types'
 const props = defineProps<{
@@ -23,23 +25,25 @@ const modeLabels: Record<string, string> = {
   drive: '自驾',
   bike: '骑行',
 }
+type TransferRow = {
+  to?: string | null
+  label: string
+  mode?: string | null
+  source?: NonNullable<Transfer['estimate']>['source_ref']
+}
 const transferRows = computed(() =>
-  (props.transfers ?? []).flatMap((transfer) => {
+  (props.transfers ?? []).flatMap<TransferRow>((transfer) => {
     const estimate = transfer?.estimate
     const fromBoundary = transfer?.from_activity_id === null && !!props.start
     const toBoundary = transfer?.to_activity_id === null && !!props.end
     const from = fromBoundary ? -1 : rows.value.findIndex((row) => row.activity_id === transfer?.from_activity_id)
     const to = toBoundary ? rows.value.length : rows.value.findIndex((row) => row.activity_id === transfer?.to_activity_id)
-    if (
-      (!fromBoundary && from < 0) ||
-      to <= from ||
-      !estimate?.mode ||
-      typeof estimate.minutes !== 'number' ||
-      !Number.isFinite(estimate.minutes) ||
-      estimate.minutes < 0 ||
-      (estimate.from_loc && estimate.from_loc === estimate.to_loc)
-    )
-      return []
+    if ((!fromBoundary && from < 0) || to <= from || (estimate?.from_loc && estimate.from_loc === estimate.to_loc)) return []
+    const destination = toBoundary ? props.end : rows.value[to]?.place
+    if (!estimate?.mode || typeof estimate.minutes !== 'number' || !Number.isFinite(estimate.minutes) || estimate.minutes < 0) {
+      return hasMapCoordinates(destination) ? [{ to: toBoundary ? '__end__' : transfer.to_activity_id,
+        label: '交通详情待补', mode: estimate?.mode }] : []
+    }
     const distance = estimate.source_ref?.modes?.[estimate.mode]?.distance_m
     const distanceLabel =
       typeof distance === 'number' && Number.isFinite(distance) && distance >= 0
@@ -50,6 +54,7 @@ const transferRows = computed(() =>
         to: toBoundary ? '__end__' : transfer.to_activity_id,
         label: `${modeLabels[estimate.mode] || estimate.mode} · 约 ${estimate.minutes} 分钟${distanceLabel}`,
         source: estimate.source_ref,
+        mode: estimate.mode,
       },
     ]
   }),
@@ -86,9 +91,11 @@ function affectedLabel(mark: AffectedActivity) {
         class="v2-timeline-item v2-timeline-transfer"
         data-testid="transfer-row"
       >
-        <span>{{ transfer.label }}</span>
+        <span>{{ transfer.label }}
+          <NavigationLink :place="row.place" :name="row.place?.label || row.title" :mode="transfer.mode" />
+        </span>
       </li>
-      <li class="v2-timeline-item" :data-activity-kind="row.kind">
+      <li :id="`activity-${row.activity_id}`" tabindex="-1" class="v2-timeline-item" :data-activity-kind="row.kind">
         <div class="v2-timeline-time">
           <strong>{{ minuteToClock(row.start) }}</strong
           ><small>{{ minuteToClock(row.end) }}</small>
@@ -125,6 +132,8 @@ function affectedLabel(mark: AffectedActivity) {
             <li
               v-for="child in children(row.activity_id)"
               :key="child.activity_id"
+              :id="`activity-${child.activity_id}`"
+              tabindex="-1"
               :data-activity-kind="child.kind"
             >
               <div class="v2-inline">
@@ -153,7 +162,11 @@ function affectedLabel(mark: AffectedActivity) {
       </li>
     </template>
     <li v-for="(transfer, index) in transferRows.filter((row) => row.to === '__end__')" :key="`end-${index}`"
-      class="v2-timeline-item v2-timeline-transfer" data-testid="transfer-row"><span>{{ transfer.label }}</span></li>
+      class="v2-timeline-item v2-timeline-transfer" data-testid="transfer-row">
+      <span>{{ transfer.label }}
+        <NavigationLink v-if="end" :place="end" :name="end.label" :mode="transfer.mode" />
+      </span>
+    </li>
     <li v-if="end" class="v2-timeline-endpoint" data-testid="day-end">终点 · {{ end.label }}</li>
   </ol>
   <p v-if="transferNote" class="v2-transfer-note">{{ transferNote }}</p>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import TripMap from '../components/TripMap.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { SlidersHorizontal } from 'lucide-vue-next'
 import PlanDays from '../components/PlanDays.vue'
@@ -83,7 +84,7 @@ void load().catch((error) => {
         :plan="candidate"
         :activities="activities"
       />
-      <div class="v2-map-placeholder">地图将在后续版本接入</div>
+      <TripMap :days="days" />
       <section class="v2-panel">
         <p v-if="confirmable && travel.state.trip?.needs_interest_confirmation" class="v2-notice">
           素材有变化。确认这个方案不会包含新加的项。想加入这些项，请先确认兴趣并重新生成。
