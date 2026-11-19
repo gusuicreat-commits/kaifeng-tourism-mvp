@@ -144,7 +144,7 @@ def test_two_days_recommend_lodging_and_freeze_visit_estimates(planning_catalog,
         assert saved_second["activities"][0]["visit_duration"] == second["activities"][0]["visit_duration"]
 
 
-def test_two_days_keep_four_must_interests_with_recommended_hotel(planning_catalog, planning_sessions):
+def test_two_days_distribute_four_must_interests_across_recommended_hotel(planning_catalog, planning_sessions):
     first, second = date(2026, 11, 21), date(2026, 11, 22)
     for identity, name, kind, opens, minutes in [
         ("garden", "清明上河园", "theme_park", "09:00", 240),
@@ -186,7 +186,7 @@ def test_two_days_keep_four_must_interests_with_recommended_hotel(planning_catal
     assert outward["overnight"]["selection"] == "system_recommended"
     scheduled = [[item for row in day["activities"] for item in row["satisfies_items"]] for day in saved.days]
     assert sorted(scheduled[0] + scheduled[1]) == sorted(items)
-    assert scheduled == [["place:prefecture", "vendor:first", "vendor:huang", "place:garden"], []]
+    assert all(scheduled), scheduled
 
     with planning_sessions() as session:
         frozen = session.get(PlanningInputSnapshot, job.input_snapshot_id).fact_snapshot["planner_input"]

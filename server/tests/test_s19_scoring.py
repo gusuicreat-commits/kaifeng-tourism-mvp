@@ -200,6 +200,21 @@ def test_default_rest_remainder_uses_a_new_id_after_a_preserved_half_hour():
     assert rest.activity_id != used and rest.end - rest.start == 30
 
 
+def test_declared_second_day_stays_free_with_zero_route_cost():
+    day = problem().model_dump(mode="json")["day"]
+    second = DAY + timedelta(days=1)
+    request = problem([activity("first", date=DAY),
+                       activity("target-first", date=DAY, satisfies_items=["target"], item_id="target"),
+                       activity("target-second", date=second, satisfies_items=["target"], item_id="target")],
+                      days=[day | {"date": DAY}, day | {"date": second}], free_days=[second])
+
+    result = solve(request)
+
+    assert ids(result) == {"first", "target-first"}
+    assert {row.date for row in result.schedule} == {DAY}
+    assert result.stop_reason == "optimal" and result.objective == 0
+
+
 def test_free_day_is_skipped_and_required_item_conflict_offers_cancellation():
     day = problem().model_dump(mode="json")["day"]
     dates = [str(DAY + timedelta(days=index)) for index in range(3)]

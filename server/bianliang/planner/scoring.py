@@ -3,7 +3,7 @@ from time import monotonic
 
 from ortools.sat.python import cp_model
 
-from .policy import EMPTY_DAY_PENALTY, PACE_LIMIT, ranked_key
+from .policy import PACE_LIMIT, ranked_key
 
 
 def conjunction(cp, conditions, name):
@@ -272,13 +272,17 @@ class Stages:
             if self.advance(-rest) != cp_model.OPTIMAL:
                 return False
             self.fix(rest == self.best.value(rest), "afternoon_rest")
-        route = self.cost - 50 * EMPTY_DAY_PENALTY * sum(self.model.covered_days)
-        if self.advance(route) != cp_model.OPTIMAL:
+        if self.model.covered_days:
+            covered = sum(self.model.covered_days)
+            if self.advance(-covered) != cp_model.OPTIMAL:
+                return False
+            self.fix(covered == self.best.value(covered), "interest_day_coverage")
+        if self.advance(self.cost) != cp_model.OPTIMAL:
             return False
         tie_breaks = [sum(self.model.session_delays), self.model.cost]
         if self.model.problem.cost_rules and self.model.problem.cost_rules.remaining_minor is not None:
             tie_breaks.pop()
-        previous = route
+        previous = self.cost
         for objective in tie_breaks:
             if isinstance(objective, int):
                 continue

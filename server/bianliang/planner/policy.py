@@ -7,7 +7,6 @@ PREVIOUS_POLICY_VERSION = "s18-v2"
 LEGACY_POLICY_VERSION = "s18-v1"
 ENGINE_VERSION = "cpsat-s19-1"
 PACE_LIMIT = {"more": None, "balanced": 60, "relaxed": 20}
-EMPTY_DAY_PENALTY = 40
 
 
 @dataclass(frozen=True)
