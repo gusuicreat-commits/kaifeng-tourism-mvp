@@ -152,9 +152,8 @@ def test_cake_only_covers_lunch_after_explicit_snack_substitution(db_session, pl
 def test_both_groups_need_interest_coverage_but_only_eat_group_does_not_need_play(db_session, planning_catalog):
     doc = document(day_windows={"default": {"start": "12:00", "end": "13:00"}, "overrides": {}})
     snapshot = prepared(db_session, [("place:park", "want"), ("vendor:vendor1", "want")], doc)
-    result, checked = run(snapshot)
-    assert not checked["confirmable"]
-    assert any(issue["code"] == "group_not_covered" and issue["detail"]["group"] == "play" for issue in checked["issues"])
+    result = solve(PlannerInput.model_validate(snapshot["planner_input"]))
+    assert result.status == "proven_conflict" and "coverage:play" in result.conflict.constraints
     snapshot = prepared(db_session, [("vendor:vendor1", "want"), ("place:park", "backup")], doc)
     assert run(snapshot)[1]["confirmable"]
 

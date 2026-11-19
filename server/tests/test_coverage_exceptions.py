@@ -33,9 +33,9 @@ def food_only_result(sessions, *, must=False):
         job = enqueue(session, [("place:park", "must" if must else "want"), ("vendor:vendor1", "must")], doc)
 
     def engine(problem):
+        problem = problem.model_copy(deep=True, update={"is_replan": True})
         if must:
             # Exercise independent review of a substituted engine that omits a must.
-            problem = problem.model_copy(deep=True)
             problem.interests[0].priority = "want"
         return solve(problem)
     worker(sessions, engine=engine).run_once(job_id=job.job_id)
@@ -112,8 +112,9 @@ def test_changed_interest_snapshot_stops_applying_old_exception(client, planning
         assert session.get(PlanningInputSnapshot, fresh.input_snapshot_id).context["coverage_exceptions"] == []
     worker(planning_sessions).run_once(job_id=fresh.job_id)
     saved = saved_candidate(planning_sessions, fresh)
-    assert saved and saved.status == "draft"
-    assert any(row["code"] == "group_not_covered" for row in saved.review["issues"])
+    result = job_result(planning_sessions, fresh)
+    assert saved is None and result["business_result"] == "proven_conflict"
+    assert any(row["group"] == "play" for row in result["result_ref"]["coverage_exception_offers"])
     assert accept_exception(client, job, snapshot_id, status=409)["detail"] == "interest_snapshot_changed"
 
 

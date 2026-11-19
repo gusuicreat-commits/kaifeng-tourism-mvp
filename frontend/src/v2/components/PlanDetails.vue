@@ -52,7 +52,9 @@ function assumptionText(assumption: Json) {
         <strong>{{ title(outcome.item_id) }}</strong
         ><span>{{ OUTCOME_LABELS[outcome.status] || outcome.status }}</span
         ><small v-if="outcomeDates(outcome)">{{ outcomeDates(outcome) }}</small><small
-          v-if="
+          v-if="outcome.reason_text"
+          >{{ outcome.reason_text }}</small
+        ><small v-else-if="
             outcome.reason &&
             !['selected', 'backup_not_used', 'not_selected_in_this_solution'].includes(
               outcome.reason,

@@ -20,7 +20,7 @@ from bianliang.planning.transfers import UnavailableTransferProvider
 from bianliang.requirements import schemas as requirement_schemas, service as requirements
 from bianliang.workspace.models import BasketItem, FactGap, Trip
 from tests.conftest import run_command
-from tests.planning_helpers import PlanningCatalog, document, enqueue, lunch, worker
+from tests.planning_helpers import PlanningCatalog, document, enqueue, lunch, prepared, worker
 from tests.s3_helpers import change
 from tests.test_workspace import OWNER
 
@@ -54,7 +54,7 @@ def test_worker_publishes_frozen_inputs_candidate_and_coverage_without_changing_
     assert not saved.coverage["eat"]["participating"] and saved.coverage["eat"]["covered_items"] == []
     assert saved.interest_outcomes[-1]["status"] == "backup_not_used"
     assert len(saved.interest_outcomes) == len(selections)
-    assert saved.engine_version == ENGINE_VERSION and saved.policy_version == "s18-v2" and saved.contract_version == "1"
+    assert saved.engine_version == ENGINE_VERSION and saved.policy_version == "s19-v1" and saved.contract_version == "1"
     assert saved.costs["known_total_minor"] == 0 and saved.costs["unknown_count"]
     assert any(row["origin"] == "system" and row["kind"] == "meal" for row in saved.day["activities"])
     assert saved.meals[0]["satisfied"]
@@ -65,6 +65,25 @@ def test_worker_publishes_frozen_inputs_candidate_and_coverage_without_changing_
         assert snapshot.fact_snapshot["facts"]["place"]["park"]["validation_status"] == "unverified"
         assert [dict(row) for row in session.execute(select(BasketItem.__table__)).mappings()] == basket
         assert session.get(Trip, job.trip_id).current_itinerary_version_id is None
+
+
+def test_new_policy_leaves_legacy_candidate_version_and_schedule_unchanged(planning_sessions):
+    selections = [("place:park", "must")]
+    with planning_sessions.begin() as session:
+        old_job = enqueue(session, selections)
+        frozen = prepared(session, selections)
+        frozen["input_snapshot_id"] = frozen["planner_input"]["input_snapshot_id"] = str(old_job.input_snapshot_id)
+        frozen["planner_input"]["policy_version"] = "s18-v2"
+        session.get(PlanningInputSnapshot, old_job.input_snapshot_id).fact_snapshot = frozen
+    assert worker(planning_sessions).run_once(job_id=old_job.job_id)
+    old = candidate(planning_sessions, old_job.job_id)
+    assert old.policy_version == "s18-v2" and old.engine_version == "cpsat-s18-1"
+    with planning_sessions.begin() as session:
+        new_job = enqueue(session, selections, trip_id=old_job.trip_id)
+    assert worker(planning_sessions).run_once(job_id=new_job.job_id)
+    assert candidate(planning_sessions, new_job.job_id).policy_version == "s19-v1"
+    retained = candidate(planning_sessions, old_job.job_id)
+    assert (retained.policy_version, retained.engine_version, retained.days) == (old.policy_version, old.engine_version, old.days)
 
 
 @pytest.mark.parametrize("provider,doc,expected", [
@@ -88,17 +107,18 @@ def test_preparation_gaps_are_recorded_once_and_do_not_create_drafts(planning_se
         assert session.scalar(select(func.count()).select_from(ConflictReport)) == 0
 
 
-def test_want_gaps_remain_in_candidate_outcomes_and_fact_gaps(planning_sessions):
+def test_want_gaps_remain_in_conflict_outcomes_and_fact_gaps(planning_sessions):
     with planning_sessions.begin() as session:
         session.execute(content.FoodSupply.__table__.delete())
         job = enqueue(session, [("place:park", "must"), ("food:cake", "want"), ("place:otherpark", "backup")])
     worker(planning_sessions).run_once()
-    saved = candidate(planning_sessions, job.job_id)
-    assert saved.status == "draft"
-    outcomes = {row["item_id"]: row for row in saved.interest_outcomes}
-    assert outcomes["food:cake"]["status"] == "facts_missing" and outcomes["food:cake"]["reason"] == "supply"
-    assert outcomes["place:otherpark"]["status"] == "backup_not_used"
+    view = outcome(planning_sessions, job.job_id)
+    assert view["business_result"] == "proven_conflict"
     with planning_sessions() as session:
+        report = session.get(ConflictReport, UUID(view["result_ref"]["conflict_report_id"]))
+        outcomes = {row["item_id"]: row for row in report.involved["interest_outcomes"]}
+        assert outcomes["food:cake"]["status"] == "facts_missing" and outcomes["food:cake"]["reason"] == "supply"
+        assert outcomes["place:otherpark"]["status"] == "backup_not_used"
         assert session.scalar(select(FactGap).where(FactGap.field == "supply")).requirement == "advisory"
 
 
@@ -371,10 +391,15 @@ def test_saved_candidate_enforces_coverage_for_participating_groups_only(plannin
         job = enqueue(session, selections, document(day_windows={"default": {"start": "12:00", "end": "13:00"}, "overrides": {}}))
     worker(planning_sessions).run_once()
     saved = candidate(planning_sessions, job.job_id)
-    assert saved.status == ("draft" if include_play else "confirmable")
-    assert saved.coverage["play"]["participating"] is include_play
     if include_play:
-        assert any(issue["code"] == "group_not_covered" and issue["detail"]["group"] == "play" for issue in saved.review["issues"])
+        assert saved is None
+        view = outcome(planning_sessions, job.job_id)
+        assert view["business_result"] == "proven_conflict"
+        with planning_sessions() as session:
+            report = session.scalar(select(ConflictReport).where(ConflictReport.job_id == job.job_id))
+            assert view["result_ref"].get("coverage_exception_offer") == {"group": "play", "allowed": True, "blocking_must_items": []}, report.constraints
+    else:
+        assert saved.status == "confirmable" and not saved.coverage["play"]["participating"]
 
 
 def test_cancel_during_long_engine_call_stops_publication(planning_database):

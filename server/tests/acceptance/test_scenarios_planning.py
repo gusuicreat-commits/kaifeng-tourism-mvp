@@ -75,6 +75,8 @@ def test_food_focus_optimizes_competing_wants_after_both_groups_and_musts():
                       pace="more", play_eat_focus="eat")
     request.day.window_end = 720
     for item in request.interests:
+        if item.priority == "want":
+            item.rank = 1
         if item.item_id.startswith("eat"):
             item.group, item.item_type = "eat", "vendor"
     result = solve(request)

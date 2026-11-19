@@ -273,8 +273,8 @@ class Preparation:
                     parent_activity_id=parent.activity_id if parent else None, fixed_start=start, fixed_end=end,
                     admission_deadline=dated_minute(session.get("admission_deadline"), self.day),
                     earliest_start=start, latest_end=end, duration_min=end - start, origin="basket",
-                    policy_penalties=["session_window_miss"] if preference and strength == "soft"
-                    and not in_session_window(preference, start) else [],
+                    policy_penalties=["session_window_hit" if in_session_window(preference, start) else "session_window_miss"]
+                    if preference and strength == "soft" else [],
                     evidence=self.facts.reference("program", program["program_id"]) + self.facts.reference("session", session["session_id"]),
                 ), title=item["title"], place_id=session["stage_place_id"] or park["place_id"], session_id=session["session_id"],
                     program_id=program["program_id"], parent_place_id=park["place_id"] if park else None,
@@ -576,10 +576,57 @@ def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: 
     snapshot["coverage_exceptions"] = list(coverage_exceptions)
     snapshot["interest_snapshot_id"] = interest_snapshot_id
     if snapshot["planner_input"]:
-        snapshot["planner_input"].update(coverage_exceptions=list(coverage_exceptions), interest_snapshot_id=interest_snapshot_id,
-            reduce_walking_dates=replan["scope"].get("walking_dates", replan["scope"]["dates"])
-            if replan and replan["scope"].get("walking") == "reduce" else [])
+        add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id)
     return snapshot
+
+
+def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
+    from bianliang.planner.contract import default_rests
+    from bianliang.planning.costs import planner_costs
+
+    document = snapshot["document"]
+    problem = snapshot["planner_input"]
+    days = [Day.model_validate(row) for row in snapshot["days"]]
+    dates = {str(day.date) for day in days}
+    context = snapshot.get("replan")
+    scope = context["scope"] if context else {}
+    walking = value(document, "walking_limit")
+    walking_hard = bool(walking and document["walking_limit"].get("strength") == "hard")
+    reduce_walking = dates if walking and not walking_hard else set()
+    if scope.get("walking") == "reduce":
+        reduce_walking |= set(scope.get("walking_dates", scope["dates"])) & dates
+    default_rest = document.get("rest", {}).get("state", "unset") == "unset"
+    if default_rest and problem["pace"] == "relaxed":
+        from bianliang.planning.replan import preserved
+
+        history = [row for row in preserved(context) if row["kind"] == "rest"] if context else []
+        for day in days:
+            dated_history = [row for row in history if row["date"] == str(day.date)]
+            counted = sum(row["end"] - row["start"] for row in dated_history if row["end"] - row["start"] >= 30
+                          and context["states"].get(row["activity_id"], {}).get("state") != "skipped")
+            remaining = 60 - counted - sum(row["duration_min"] for row in snapshot["rests"] if row["date"] == str(day.date)
+                                           and row["duration_min"] >= 30)
+            reserved = {row["activity_id"] for row in dated_history}
+            snapshot["rests"].extend(rest.model_dump(mode="json") for rest in default_rests(day, remaining, reserved))
+        snapshot["assumptions"].append({"code": "default_rest", "detail": "轻松节奏每天预留共 60 分钟休息，优先安排在 12:00–17:00。"})
+    costs = planner_costs(snapshot)
+    problem.update(coverage_exceptions=list(coverage_exceptions), interest_snapshot_id=interest_snapshot_id,
+                   is_replan=bool(context), covered_items=snapshot.get("covered_items", []),
+                   free_days=sorted(dates.intersection(value(document, "free_days", []))),
+                   rests=snapshot["rests"], default_rest=False, transfers=snapshot["transfers"],
+                   reduce_walking_dates=sorted(reduce_walking), walking_hard=walking_hard,
+                   walking_limit_m=int(walking["max_km"] * 1000) if walking else None, cost_rules=costs)
+    validated = PlannerInput.model_validate(problem)
+    for day in days:
+        if not validated.walking_unknown(day.date):
+            continue
+        if walking_hard or str(day.date) in reduce_walking:
+            detail = ("部分候选路段缺步行数据，含这些路段的路线无法完整核对步行上限。" if walking_hard else
+                      "缺步行数据，未按少走路优化。")
+            snapshot["assumptions"].append({"code": "walking_data_missing", "date": str(day.date), "detail": detail})
+            snapshot["gaps"].append({"field": "walking_limit", "reason": "walking_data_missing", "kind": "facts",
+                                     "object_type": "trip", "object_id": snapshot["input_snapshot_id"],
+                                     "date": str(day.date), "requirement": "advisory", "item_id": None})
 
 
 def walking_distance(mode, source):

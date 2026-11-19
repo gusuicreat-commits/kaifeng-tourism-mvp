@@ -127,6 +127,8 @@ def _parse_change(raw: Any, question: Question | None, proposal_id: UUID | None 
 
 def _validate_dependencies(session: Session, name: str, value: Any, document: dict[str, Any]) -> None:
     dates = dates_value(document)
+    if name == "free_days" and outside_dates(value, dates):
+        raise InvalidChange("outside_dates")
     if name == "day_assignments":
         if outside_dates(value.values(), dates):
             raise InvalidChange("outside_dates")

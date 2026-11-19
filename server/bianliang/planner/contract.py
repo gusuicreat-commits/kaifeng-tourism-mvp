@@ -108,7 +108,7 @@ class Activity(ContractModel):
     cost: Cost = Field(default_factory=Cost)
     evidence: list[dict[str, Any]] = Field(default_factory=list)
     entry_only: bool = False
-    policy_penalties: list[Literal["session_window_miss"]] = Field(default_factory=list)
+    policy_penalties: list[Literal["session_window_miss", "session_window_hit"]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def fixed_interval(self):
@@ -143,6 +143,7 @@ class Transfer(ContractModel):
     mode: str
     source_ref: dict[str, Any]
     walking_m: Annotated[int, Field(strict=True, ge=0)] | None = None
+    known_cost_minor: int = Field(default=0, ge=0)
 
 
 class MealNeed(ContractModel):
@@ -160,6 +161,7 @@ class Rest(ContractModel):
     window_start: Minute
     window_end: Minute
     duration_min: Duration
+    default: bool = False
 
 
 class CoverageException(ContractModel):
@@ -167,6 +169,18 @@ class CoverageException(ContractModel):
     group: Group
     interest_snapshot_id: str
     status: Literal["active"]
+
+
+class CostOption(ContractModel):
+    ticket: str | None = None
+    known_minor: int = Field(ge=0)
+    covers: list[str] = Field(default_factory=list)
+
+
+class CostRules(ContractModel):
+    remaining_minor: int | None = None
+    fixed_minor: int = Field(default=0, ge=0)
+    activity_options: dict[str, list[CostOption]] = Field(default_factory=dict)
 
 
 class PlannerInput(ContractModel):
@@ -189,6 +203,13 @@ class PlannerInput(ContractModel):
     reduce_walking_dates: list[CalendarDate] = Field(default_factory=list, max_length=3)
     required_options: list[list[str]] = Field(default_factory=list)
     scoped_dates: bool = False
+    is_replan: bool = False
+    covered_items: list[str] = Field(default_factory=list)
+    free_days: list[CalendarDate] = Field(default_factory=list)
+    default_rest: bool = True
+    walking_limit_m: int | None = Field(default=None, ge=0)
+    walking_hard: bool = False
+    cost_rules: CostRules | None = None
 
     @model_validator(mode="after")
     def references(self):
@@ -202,6 +223,8 @@ class PlannerInput(ContractModel):
             raise ValueError("coverage_exception_snapshot_mismatch")
         if not set(self.reduce_walking_dates) <= dates:
             raise ValueError("walking_scope_outside_days")
+        if not set(self.free_days) <= dates:
+            raise ValueError("free_days_outside_trip")
         ids = [activity.activity_id for activity in self.activities] + [rest.rest_id for rest in self.rests]
         items = {item.item_id for item in self.interests}
         needs = {meal.need_id for meal in self.meal_needs}
@@ -233,6 +256,23 @@ class PlannerInput(ContractModel):
     @property
     def trip_days(self):
         return self.days or [self.day]
+
+    def walking_unknown(self, day):
+        return any(transfer.walking_m is None and (transfer.date or self.day.date) == day
+                   for transfer in self.transfers)
+
+    def coverage_required(self):
+        return not self.is_replan
+
+
+def default_rests(day, remaining=60, reserved=()):
+    if remaining <= 0:
+        return []
+    durations = (60, 30, 30) if remaining == 60 else (max(30, remaining),)
+    identities = (f"rest:default:{day.date}:{index}" for index in range(len(reserved) + len(durations)))
+    return [Rest(rest_id=identity, date=day.date,
+                 window_start=day.window_start, window_end=day.window_end, duration_min=duration, default=True)
+            for identity, duration in zip((identity for identity in identities if identity not in reserved), durations)]
 
 
 class ScheduledActivity(ContractModel):
@@ -266,6 +306,7 @@ class PlannerResult(ContractModel):
     schedule: list[ScheduledActivity] | None = None
     conflict: Conflict | None = None
     not_selected: list[NotSelected] = Field(default_factory=list)
+    interest_reasons: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def result_shape(self):

@@ -10,7 +10,7 @@ from bianliang.planning.replan import check_preserved, diff
 from bianliang.planner.contract import Activity
 from bianliang.planning.timing_notices import earliest_visit_end, timing_tradeoffs
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
-from bianliang.requirements.service import ask_question
+from bianliang.requirements.service import ask_question, current_document
 from bianliang.workspace.models import Trip
 from bianliang.workflow.interest_timing import interest_timing
 from tests.assistant_helpers import accept, interest, req, search_catalog, send
@@ -90,6 +90,40 @@ def test_walking_and_taxi_are_global_and_replace_queued_work(client, planning_se
     assert any("影响全部剩余日期" in row["text"] for row in response["outcome_lines"])
     with planning_sessions() as session:
         assert session.get(PlanningJob, UUID(first["job"]["job_id"])).status == "invalidated"
+
+
+def test_soft_walking_limit_changes_equal_time_route_on_automatic_replan(client, planning_sessions, confirmed_trip):
+    old, _ = confirmed_trip
+    response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 1}, "每天少走路", strength="soft")]},
+                       text="每天少走路", trip=old.trip_id)
+    job = queued(planning_sessions, response["job"]["job_id"], [FIRST, SECOND])
+    assert not job.scope.get("walking")
+
+    class WalkingFixture(FixtureTransferProvider):
+        def estimate(self, origin, destination, modes, day):
+            short = (origin.loc_id, destination.loc_id) in {("place:start", "place:restaurant1"),
+                                                           ("place:restaurant1", "place:park"),
+                                                           ("place:park", "place:start")}
+            return Estimate(5, "walk", {"kind": "fixture", "walking_m": 100 if short else 800})
+
+    assert worker(planning_sessions, provider=WalkingFixture()).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    assert candidate and candidate.status == "confirmable", job_result(planning_sessions, job)
+    first_day = candidate.days[0]
+    assert [row["item_id"] for row in first_day["activities"]] == ["vendor:vendor1", "place:park"]
+    assert sum(leg["estimate"]["walking_m"] for leg in first_day["transfers"]) == 300
+
+
+def test_free_day_structured_write_requires_quote_and_replans_affected_day(client, planning_sessions, confirmed_trip):
+    old, _ = confirmed_trip
+    changes = {"requirement_changes": [req("free_days", [str(SECOND)], "第二天自由活动")]}
+    send(client, changes, text="你好", trip=old.trip_id)
+    with planning_sessions() as session:
+        assert current_document(session, session.get(Trip, old.trip_id))["free_days"]["state"] == "unset"
+    response, _ = send(client, changes, text="第二天自由活动", trip=old.trip_id)
+    job = queued(planning_sessions, response["job"]["job_id"], [SECOND])
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    assert job_result(planning_sessions, job)["business_result"] == "proven_conflict"
 
 
 def test_structured_replan_cannot_narrow_global_input_change(client, planning_sessions, confirmed_trip):
@@ -271,6 +305,15 @@ def test_undated_evening_preference_checks_every_day_window():
     notice, = timing_tradeoffs(snapshot, days)
     assert "第一天行程 17:00 结束，晚上时段放不下" in notice["text"]
     assert "第二天行程 17:00 结束，晚上时段放不下" in notice["text"]
+
+
+def test_date_miss_does_not_count_a_matched_time_as_another_miss():
+    entry = {"item_id": "market", "title": "夜市", "priority": "want", "expression": {"timing": {
+        "date": str(SECOND), "date_label": "第二天", "start": "18:00", "end": "22:00", "time_label": "晚上"}}}
+    snapshot = {"entries": [entry], "document": document(dates=SPAN), "planner_input": {"policy_version": "s19-v1"}}
+    days = [{"activities": [{"satisfies_items": ["market"], "date": str(FIRST), "start": 1080}]}]
+    notice, = timing_tradeoffs(snapshot, days)
+    assert "未能排在第二天。" in notice["text"] and "晚上" not in notice["text"]
 
 
 def test_earliest_visit_end_includes_required_park_entry_time():

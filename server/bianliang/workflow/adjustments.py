@@ -23,6 +23,17 @@ def changes_for(snapshot, report):
     entries = [entry for entry in snapshot["entries"] if entry["item_id"] in involved and entry["priority"] == "must"
                and entry["item_id"] not in snapshot.get("covered_items", [])]
     fixed = {row["item_id"] for row in snapshot.get("commitments", []) if row["kind"] in ("booked_session", "booked_activity")}
+    free_day_conflicts = {constraint.partition(":")[2] for constraint in report.constraints if constraint.startswith("free_day:")}
+    for day in sorted(free_day_conflicts):
+        if day in value(document, "free_days", []):
+            yield {"adjustment": "cancel_free_day", "date": day}
+    if any(constraint.startswith("default_rest:") for constraint in report.constraints):
+        yield {"adjustment": "close_default_rest"}
+        yield {"adjustment": "shorten_rest", "minutes": 30}
+    elif any(constraint.startswith("rest:") for constraint in report.constraints):
+        windows = value(document, "rest", {}).get("windows", [])
+        if any(window["duration_min"] > 15 for window in windows):
+            yield {"adjustment": "shorten_rest", "minutes": 15}
     time_conflict = ("available_window_min" in report.explanation_facts if hasattr(report, "explanation_facts") else False) or any(
         token in constraint for constraint in report.constraints for token in ("must:", "rest:", "meal:", "commitment:", "time", "window", "session", "path"))
     for day in affected_dates if time_conflict else []:
@@ -30,7 +41,7 @@ def changes_for(snapshot, report):
         for minutes in (30, 60):
             if window["window_end"] + minutes <= 1440:
                 yield {"adjustment": "extend_window", "date": day, "end": clock(window["window_end"] + minutes)}
-            if window["window_start"] - minutes >= 0 and not (snapshot.get("replan", {}).get("scope", {}).get("anchor") and day == dates[0]):
+            if window["window_start"] - minutes >= 0 and not ((snapshot.get("replan") or {}).get("scope", {}).get("anchor") and day == dates[0]):
                 yield {"adjustment": "extend_window", "date": day, "start": clock(window["window_start"] - minutes)}
     for entry in entries:
         if entry["item_id"] in fixed:
@@ -80,6 +91,19 @@ def apply_hypotheses(document, entries, payloads, *, new_value=None):
         elif kind == "add_day":
             field = "dates"
             document[field]["value"]["end_date"] = payload["date"]
+        elif kind == "cancel_free_day":
+            field = "free_days"
+            document[field]["value"] = [day for day in value(document, field, []) if day != payload["date"]]
+        elif kind in ("close_default_rest", "shorten_rest"):
+            field = "rest"
+            windows = value(document, field, {}).get("windows", [])
+            if kind == "shorten_rest":
+                windows = windows or [{"start": "00:00", "end": "24:00", "duration_min": payload["minutes"]}]
+                for window in windows:
+                    window["duration_min"] = min(window["duration_min"], payload["minutes"])
+            else:
+                windows = []
+            document[field] = {"state": "value", "value": {"needed": bool(windows), "windows": windows}, "strength": None}
         elif kind == "downgrade_must":
             if payload["priority"] == "remove":
                 entries = [entry for entry in entries if entry["item_id"] != payload["item_id"]]

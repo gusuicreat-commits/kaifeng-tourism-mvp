@@ -3,9 +3,10 @@ from time import monotonic
 
 from ortools.sat.python import cp_model
 
-from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity
-from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, interest_score
+from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, default_rests
+from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, interest_score
 from .capabilities import capabilities
+from .scoring import known_cost, optimize
 
 
 @dataclass
@@ -28,6 +29,15 @@ class Model:
         self.idle_minutes = []
         self.travel_minutes = []
         self.park_minutes = []
+        self.current = problem.policy_version == POLICY_VERSION
+        self.selected = {}
+        self.preference_by_item = {}
+        self.rest_hits = []
+        self.walking_cost = []
+        self.transfer_cost = []
+        self.cost = 0
+        self.session_delays = []
+        self.covered_days = []
         self.days = {day.date: day for day in problem.trip_days}
         self.object_dates = {row.activity_id: row.date or problem.day.date for row in problem.activities}
         self.object_dates.update({row.rest_id: row.date or problem.day.date for row in problem.rests})
@@ -68,7 +78,20 @@ class Model:
                 cp.add(interval.present == 1)
         for rest in self.problem.rests:
             interval = self.interval(rest.rest_id, rest.duration_min, rest.window_start, rest.window_end)
-            cp.add(interval.present == 1).only_enforce_if(self.assumption("rest", rest.rest_id))
+            if self.current and rest.default:
+                self.rest_hits.append(rest.duration_min * self.window_hit(interval, 720, 1020 - rest.duration_min, rest.rest_id))
+            else:
+                cp.add(interval.present == 1).only_enforce_if(self.assumption("rest", rest.rest_id))
+        if self.current:
+            for day in self.days:
+                defaults = [rest for rest in self.problem.rests if rest.default and rest.date == day]
+                if len(defaults) == 1:
+                    cp.add(self.intervals[defaults[0].rest_id].present == 1).only_enforce_if(self.assumption("default_rest", str(day)))
+                elif defaults:
+                    whole, first, second = [self.intervals[rest.rest_id] for rest in defaults]
+                    cp.add(first.present == second.present)
+                    cp.add(whole.present + first.present == 1).only_enforce_if(self.assumption("default_rest", str(day)))
+                    cp.add(first.start < second.start).only_enforce_if(first.present, second.present)
         for interest in self.problem.interests:
             options = [self.intervals[a.activity_id].present for a in self.problem.activities
                        if interest.item_id in a.satisfies_items]
@@ -77,7 +100,11 @@ class Model:
             else:
                 cp.add(sum(options) <= (0 if interest.priority == "backup" else 1))
             if interest.priority == "want":
-                self.objective.append(interest_score(interest, self.problem.play_eat_focus) * sum(options))
+                if self.current:
+                    selected = self.selected[interest.item_id] = cp.new_bool_var(f"want:{interest.item_id}")
+                    cp.add(selected == sum(options))
+                else:
+                    self.objective.append(interest_score(interest, self.problem.play_eat_focus) * sum(options))
             if interest.timing and interest.priority != "backup":
                 self.preferred_timing(interest)
         for index, options in enumerate(self.problem.required_options):
@@ -85,6 +112,34 @@ class Model:
                 self.assumption("commitment", str(index)))
         self.nested_projects()
         self.meals()
+        if self.current:
+            self.coverage_and_free_days()
+
+    def coverage_and_free_days(self):
+        interests = {row.item_id: row for row in self.problem.interests if row.priority != "backup"}
+        eligible = [activity for activity in self.problem.activities if activity.origin == "basket"
+                    and interests.keys() & set(activity.satisfies_items)]
+        if self.problem.coverage_required():
+            exempt = {row.group for row in self.problem.coverage_exceptions}
+            for group in sorted(set(self.problem.participating_groups) - exempt):
+                present = [self.intervals[row.activity_id].present for row in eligible if any(
+                    interests[item].group == group for item in row.satisfies_items if item in interests)]
+                self.cp.add(sum(present) >= 1).only_enforce_if(self.assumption("coverage", group))
+            if exempt:
+                self.cp.add(sum(self.intervals[row.activity_id].present for row in eligible) >= 1).only_enforce_if(
+                    self.assumption("coverage", "any"))
+        for day in self.problem.free_days:
+            free = self.assumption("free_day", str(day))
+            present = [self.intervals[row.activity_id].present for row in eligible if self.object_dates[row.activity_id] == day]
+            self.cp.add(sum(present) == 0).only_enforce_if(free)
+            self.timing_hits.append(free)
+
+    def window_hit(self, interval, first, last, identity):
+        hit = self.cp.new_bool_var(f"timing:{identity}")
+        self.cp.add_implication(hit, interval.present)
+        self.cp.add(interval.start >= first).only_enforce_if(hit)
+        self.cp.add(interval.start <= last).only_enforce_if(hit)
+        return hit
 
     def preferred_timing(self, interest):
         timing = interest.timing
@@ -94,13 +149,12 @@ class Model:
             interval = self.intervals[activity.activity_id]
             if timing.date == self.object_dates[activity.activity_id]:
                 self.timing_hits.append(interval.present)
+                self.preference_by_item.setdefault(interest.item_id, []).append(interval.present)
             if timing.start is not None:
-                hit = self.cp.new_bool_var(f"timing:{interest.item_id}:{activity.activity_id}")
-                self.cp.add_implication(hit, interval.present)
-                self.cp.add(interval.start >= timing.start).only_enforce_if(hit)
                 last_start = timing.start if timing.end is None else timing.end - 1
-                self.cp.add(interval.start <= last_start).only_enforce_if(hit)
+                hit = self.window_hit(interval, timing.start, last_start, f"{interest.item_id}:{activity.activity_id}")
                 self.timing_hits.append(hit)
+                self.preference_by_item.setdefault(interest.item_id, []).append(hit)
 
     def nested_projects(self):
         cp = self.cp
@@ -230,7 +284,7 @@ class Model:
                 options_by_date[self.object_dates[identity]].append(self.intervals[identity].present)
         covered_days = []
         for day, options in options_by_date.items():
-            if options:
+            if options and day not in self.problem.free_days:
                 covered = self.cp.new_bool_var(f"has_interest:{day}")
                 self.cp.add_max_equality(covered, options)
                 covered_days.append(covered)
@@ -239,6 +293,22 @@ class Model:
     def route(self):
         for day in self.problem.trip_days:
             self.day_route(day)
+        if self.current:
+            self.covered_days = self.interest_days()
+            for activity in self.problem.activities:
+                present = self.intervals[activity.activity_id].present
+                if "session_window_hit" in activity.policy_penalties:
+                    self.timing_hits.append(present)
+                    for item in activity.satisfies_items:
+                        self.preference_by_item.setdefault(item, []).append(present)
+                if activity.kind == "session":
+                    day_offset = (self.object_dates[activity.activity_id] - self.problem.day.date).days * 1440
+                    self.session_delays.append((day_offset + activity.fixed_start) * present)
+            self.cost = known_cost(self) + sum(self.transfer_cost)
+            if self.problem.cost_rules and self.problem.cost_rules.remaining_minor is not None:
+                self.cp.add(self.cost <= self.problem.cost_rules.remaining_minor).only_enforce_if(
+                    self.assumption("budget", "known_cost"))
+            return
         session_delays, delay_limits = [], {}
         interests = {interest.item_id for interest in self.problem.interests}
         for activity in self.problem.activities:
@@ -287,8 +357,13 @@ class Model:
         transfers = {(t.from_loc, t.to_loc): t.minutes for t in self.problem.transfers
                      if (t.date or self.problem.day.date) == day.date}
         scoped_transfers = [t for t in self.problem.transfers if (t.date or self.problem.day.date) == day.date]
-        walking = {(t.from_loc, t.to_loc): t.walking_m for t in scoped_transfers}
+        walking = {(t.from_loc, t.to_loc): t.walking_m or 0 for t in scoped_transfers}
+        missing_walks = {(t.from_loc, t.to_loc): int(t.walking_m is None) for t in scoped_transfers}
         walking_known = all(t.walking_m is not None for t in scoped_transfers)
+        prices = {(t.from_loc, t.to_loc): t.known_cost_minor for t in scoped_transfers}
+        hard_walking = self.current and self.problem.walking_hard and self.problem.walking_limit_m is not None
+        prefer_walking = walking_known and day.date in self.problem.reduce_walking_dates
+        distances, unknown_distances = [], []
         arcs = [(1, 0, cp.new_constant(1))]
         last_end = cp.new_int_var(day.window_start, day.window_end, f"last_end:{day.date}")
         occupied, inbound_travel = [], []
@@ -313,24 +388,49 @@ class Model:
                 source_end = day.window_start if source == 0 else intervals[source].end
                 target_start = day.window_end if target == 1 else intervals[target].start
                 cp.add(target_start >= source_end + travel).only_enforce_if(arc)
-                cost = cp.new_int_var(0, day.window_end - day.window_start, f"travel_cost:{source}:{target}")
-                cp.add(cost == travel).only_enforce_if(arc)
-                cp.add(cost == 0).only_enforce_if(~arc)
+                cost = self.arc_value(arc, travel, day.window_end - day.window_start)
                 self.travel_minutes.append(cost)
                 if target == 1:
                     cp.add(last_end == source_end).only_enforce_if(arc)
                 else:
                     inbound_travel.append(cost)
-                if day.date in self.problem.reduce_walking_dates and walking_known:
+                if hard_walking or prefer_walking:
                     distance = self.arc_travel(source, target, locations, is_rest, location_ids, walking)
-                    meters = cp.new_int_var(0, 100_000_000, f"walking:{day.date}:{source}:{target}")
-                    cp.add(meters == distance).only_enforce_if(arc)
-                    cp.add(meters == 0).only_enforce_if(~arc)
-                    self.objective.append(-POLICY.walking_meter_penalty * meters)
+                    distances.append(self.arc_value(arc, distance, max(walking.values(), default=0)))
+                if hard_walking and not walking_known:
+                    missing = self.arc_travel(source, target, locations, is_rest, location_ids, missing_walks)
+                    unknown_distances.append(self.arc_value(arc, missing, 1))
+                if self.current and any(prices.values()):
+                    price = self.arc_travel(source, target, locations, is_rest, location_ids, prices)
+                    self.transfer_cost.append(self.arc_value(arc, price, max(prices.values())))
         cp.add_circuit(arcs)
         idle = cp.new_int_var(0, day.window_end - day.window_start, f"idle:{day.date}")
         cp.add(idle == last_end - day.window_start - sum(occupied) - sum(inbound_travel))
         self.idle_minutes.append(idle)
+        if self.current:
+            if hard_walking or prefer_walking:
+                total = sum(distances)
+                limit = self.problem.walking_limit_m
+                if hard_walking:
+                    guards = [self.assumption("walking_limit", str(day.date))]
+                    if unknown_distances:
+                        has_missing = cp.new_bool_var(f"walking_incomplete:{day.date}")
+                        cp.add(sum(unknown_distances) > 0).only_enforce_if(has_missing)
+                        cp.add(sum(unknown_distances) == 0).only_enforce_if(~has_missing)
+                        guards.append(~has_missing)
+                    cp.add(total <= limit).only_enforce_if(guards)
+                if prefer_walking:
+                    self.walking_cost.append(total)
+                    if limit is not None and not self.problem.walking_hard:
+                        excess = cp.new_int_var(0, max(walking.values(), default=0) * len(locations), f"walking_excess:{day.date}")
+                        cp.add_max_equality(excess, [0, total - limit])
+                        self.walking_cost.append(excess)
+            if self.problem.pace == "relaxed":
+                stops = [self.intervals[row.activity_id].present for row in top
+                         if not (row.origin == "system" and row.kind == "meal")]
+                cp.add(sum(stops) <= 4).only_enforce_if(self.assumption("relaxed_stop_cap", str(day.date)))
+            return
+        self.objective.append(-POLICY.walking_meter_penalty * sum(distances))
         for activity in top:
             score = -POLICY.station_penalty
             if self.problem.pace == "relaxed":
@@ -342,6 +442,14 @@ class Model:
                 score = -POLICY.system_station_penalty
             self.objective.append(score * self.intervals[activity.activity_id].present)
 
+    def arc_value(self, arc, value, upper):
+        if isinstance(value, int):
+            return value * arc
+        result = self.cp.new_int_var(0, upper, f"arc_value:{arc.index}:{value.index}")
+        self.cp.add(result == value).only_enforce_if(arc)
+        self.cp.add(result == 0).only_enforce_if(~arc)
+        return result
+
     def arc_travel(self, source, target, locations, is_rest, location_ids, transfers):
         if is_rest[target]:
             return 0
@@ -350,7 +458,7 @@ class Model:
             source_loc = location_ids[locations[source]]
             return 0 if source_loc == target_loc else transfers.get((source_loc, target_loc))
         values = [0 if loc == target_loc else transfers.get((loc, target_loc), 100_000) for loc in location_ids]
-        travel = self.cp.new_int_var(0, 100_000, f"rest_transfer:{source}:{target}")
+        travel = self.cp.new_int_var(min(values), max(values), f"rest_transfer:{source}:{target}")
         self.cp.add_element(locations[source], values, travel)
         return travel
 
@@ -384,17 +492,27 @@ class Model:
 
 def solve(problem: PlannerInput) -> PlannerResult:
     started = monotonic()
-    metadata = dict(input_snapshot_id=problem.input_snapshot_id, engine_version=ENGINE_VERSION,
+    current = problem.policy_version == POLICY_VERSION
+    metadata = dict(input_snapshot_id=problem.input_snapshot_id, engine_version=ENGINE_VERSION if current else "cpsat-s18-1",
                     policy_version=problem.policy_version)
-    if problem.policy_version not in (POLICY_VERSION, LEGACY_POLICY_VERSION):
+    if problem.policy_version not in (POLICY_VERSION, PREVIOUS_POLICY_VERSION, LEGACY_POLICY_VERSION):
         return PlannerResult(**metadata, status="unsupported", stop_reason="policy_version", solve_seconds=0)
+    if current and problem.pace == "relaxed" and problem.default_rest:
+        rests = [rest for day in problem.trip_days if not any((row.date or problem.day.date) == day.date for row in problem.rests)
+                 for rest in default_rests(day)]
+        problem = problem.model_copy(update={"rests": [*problem.rests, *rests]})
     model = Model(problem)
     model.activities()
     model.route()
-    solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = problem.budget.max_seconds
-    solver.parameters.num_search_workers = problem.budget.workers
-    status = solver.solve(model.cp)
+    reasons = {}
+    if current:
+        solver, status, reasons, objective = optimize(model, started)
+    else:
+        solver = cp_model.CpSolver()
+        solver.parameters.max_time_in_seconds = problem.budget.max_seconds
+        solver.parameters.num_search_workers = problem.budget.workers
+        status = solver.solve(model.cp)
+        objective = solver.value(sum(model.objective)) if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
     elapsed = monotonic() - started
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         schedule = sorted([
@@ -404,7 +522,7 @@ def solve(problem: PlannerInput) -> PlannerResult:
         ], key=lambda row: (row.date, row.start, -row.end, row.activity_id))
         return PlannerResult(
             **metadata, status="feasible", stop_reason="optimal" if status == cp_model.OPTIMAL else "time_limit_feasible",
-            solve_seconds=elapsed, objective=solver.value(sum(model.objective)), schedule=schedule,
+            solve_seconds=elapsed, objective=objective, schedule=schedule, interest_reasons=reasons,
             not_selected=[NotSelected(activity_id=identity, reason="not_selected_in_this_solution")
                           for identity, interval in model.intervals.items() if not solver.boolean_value(interval.present)],
         )

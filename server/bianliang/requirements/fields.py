@@ -116,6 +116,15 @@ class WalkingLimit(ValueModel):
     max_km: Annotated[float, Field(strict=True, gt=0)]
 
 
+class FreeDays(RootModel[list[CalendarDate]]):
+    root: Annotated[list[CalendarDate], Field(max_length=3)]
+
+    @model_validator(mode="after")
+    def unique_dates(self):
+        self.root = sorted(set(self.root))
+        return self
+
+
 class RestWindow(TimeWindow):
     duration_min: PositiveInt
 
@@ -255,6 +264,7 @@ FIELD_REGISTRY: dict[str, FieldSpec] = {
     "pace": FieldSpec(Pace, strength="soft"),
     "walking_limit": FieldSpec(WalkingLimit, strength="variable"),
     "rest": FieldSpec(Rest),
+    "free_days": FieldSpec(FreeDays, strength="soft"),
     "play_eat_focus": FieldSpec(PlayEatFocus, strength="soft"),
     "spiciness": FieldSpec(Spiciness, strength="variable"),
     "taste_preferences": FieldSpec(TastePreferences, strength="soft"),

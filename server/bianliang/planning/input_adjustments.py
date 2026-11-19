@@ -44,6 +44,8 @@ def requirement_dates(before, after, dates):
         old, new = value(before, field) or {}, value(after, field) or {}
         if field == "day_windows" and old.get("default") == new.get("default"):
             affected.update(changed_keys(old.get("overrides", {}), new.get("overrides", {})))
+        elif field == "free_days":
+            affected.update(set(old) ^ set(new))
         elif field in ("day_assignments", "session_preferences", "meal_authorizations"):
             if field == "meal_authorizations":
                 old, new = ({(kind, row["date"], row["meal"]): row

@@ -21,6 +21,7 @@ VALUES = {
     "pace": "relaxed",
     "walking_limit": {"max_km": 3},
     "rest": {"needed": True, "windows": [{"start": "13:00", "end": "14:00", "duration_min": 30}]},
+    "free_days": ["2026-11-18"],
     "play_eat_focus": "eat",
     "spiciness": {"max": "none"},
     "taste_preferences": ["咸鲜", "甜"],

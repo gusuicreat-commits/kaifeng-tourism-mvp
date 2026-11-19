@@ -43,6 +43,7 @@ FIELD_TEMPLATES = {
     "transport_modes": ("交通方式", lambda v, n: "、".join(TRANSPORT[key] for key in v)),
     "pace": ("游玩节奏", lambda v, n: {"more": "多安排", "balanced": "均衡", "relaxed": "轻松"}[v]),
     "walking_limit": ("步行上限", lambda v, n: f"{v['max_km']:g} 公里"),
+    "free_days": ("自由活动日", lambda v, n: "、".join(v) or "无留空日"),
     "rest": ("固定休息", lambda v, n: ("；".join(f"{window_text(w)} 内休息 {w['duration_min']} 分钟" for w in v["windows"])
                                        or "需要休息，时段待补充") if v["needed"] else "不安排固定休息"),
     "play_eat_focus": ("玩与吃的侧重", lambda v, n: {"play": "游玩为主", "eat": "美食为主", "balanced": "均衡"}[v]),
@@ -140,6 +141,8 @@ PROPOSAL_TEMPLATES = {
     "coverage_exception": lambda p, n: "本次只安排" + ("吃的" if p["group"] == "play" else "玩的") + "，保留原兴趣",
     "conflict_adjustment": lambda p, n: {"extend_window": "调整当日时间", "move_to_other_day": "调整目标日期",
         "add_day": "增加一天", "downgrade_must": "调整必选目标", "shorten_stay": "缩短可调整的停留",
+        "cancel_free_day": f"取消 {p.get('date')} 留空", "close_default_rest": "关闭默认休息",
+        "shorten_rest": f"将每段休息缩短到最多 {p.get('minutes')} 分钟",
         "relax_condition": "调整硬条件"}[p["adjustment"]],
     "add_interest": lambda p, n: f"把「{n(p['object'])}」加入{priority_text(p['to']['priority'], p['object'])}",
     "remove_interest": lambda p, n: f"移除「{n(p['object'])}」",
