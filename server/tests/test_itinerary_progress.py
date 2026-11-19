@@ -207,7 +207,7 @@ def test_affected_annotations_use_actual_events_and_injected_clock(client, activ
     session = next(row for row in day["activities"] if row["kind"] == "session")
     app.dependency_overrides[current_time] = lambda: planned_start(day, session)
     path = f"{BASE}/{candidate.trip_id}/itinerary"
-    assert client.get(path, headers=OWNER).json()["affected"] == []
+    assert all(row["reason"] == "time_passed" for row in client.get(path, headers=OWNER).json()["affected"])
     app.dependency_overrides[current_time] = lambda: planned_start(day, session) + timedelta(seconds=1)
     assert {"activity_id": session["activity_id"], "reason": "session_time_passed"} in client.get(path, headers=OWNER).json()["affected"]
     late = post_event(client, candidate, occurred_at=(planned_start(day, following) + timedelta(minutes=1)).isoformat())
@@ -241,16 +241,44 @@ def test_late_annotations_cross_skipped_activity_and_disappear_after_void(client
 @pytest.mark.parametrize("arrived_at,completed_at", [("10:30", "10:00"), ("10:00", "10:30")])
 def test_late_annotations_use_latest_actual_time_and_only_later_pending_activities(state, arrived_at, completed_at):
     day = {"date": "2026-11-17", "activities": [
-        {"activity_id": identity, "kind": "place", "start": start}
+        {"activity_id": identity, "kind": "place", "date": "2026-11-17", "start": start, "end": start + 20}
         for identity, start in [("earlier", 510), ("source", 540), ("middle", 570),
                                 ("following", 600), ("boundary", 630), ("later", 660)]]}
     events = [ProgressEvent(event_id=uuid4(), activity_id="source", kind=kind, occurred_at=at(clock))
               for kind, clock in [("arrived", arrived_at), ("completed", completed_at)]]
     events.extend(ProgressEvent(event_id=uuid4(), activity_id="middle", kind=kind, occurred_at=at("09:00"))
                   for kind in PATHS[state])
-    affected = affected_activities(day, events, progress_by_activity(events), at("08:00"))
+    affected = affected_activities(day, events, progress_by_activity(events), at("08:00") - timedelta(days=1))
     expected = {"following", "middle"} if state == "pending" else {"following"}
     assert {row["activity_id"] for row in affected if row["reason"] == "previous_ran_late"} == expected
+
+
+@pytest.mark.parametrize(("progress", "expected"), [
+    ("active", {"lunch": 25, "temple": 25, "court": 25}),
+    ("skipped", {"lunch": 25}),
+    ("completed", {"lunch": 25, "temple": 25, "court": 25}),
+    ("none", {}),
+])
+def test_today_delay_projection_follows_transfers_and_skips_dwell(progress, expected):
+    date = "2026-11-17"
+    points = [("bao", 661, 721, 0), ("lunch", 729, 774, 8), ("temple", 778, 868, 4), ("court", 877, 1027, 9)]
+    day = {"date": date, "activities": [{"date": date, "activity_id": identity, "kind": "place", "start": start, "end": end}
+                                        for identity, start, end, _ in points],
+           "transfers": [{"to_activity_id": identity, "estimate": {"minutes": travel}}
+                         for identity, _, _, travel in points[1:]]}
+    events = []
+    if progress in ("active", "skipped"):
+        events = [ProgressEvent(event_id=uuid4(), activity_id="bao", kind=kind, occurred_at=at(clock))
+                  for kind, clock in [("arrived", "11:28"), ("started", "11:30")]]
+    if progress == "skipped":
+        events.append(ProgressEvent(event_id=uuid4(), activity_id="temple", kind="skipped", occurred_at=at("11:30")))
+    if progress == "completed":
+        events = [ProgressEvent(event_id=uuid4(), activity_id="bao", kind="completed", occurred_at=at("12:28"))]
+    now = at("12:30" if progress == "completed" else "11:30")
+    states = progress_by_activity(events, include_started_at=True)
+    affected = affected_activities(day, events, states, now)
+    assert {row["activity_id"]: row["minutes"] for row in affected if row["reason"] == "projected_late"} == expected
+    assert [row["activity_id"] for row in affected_activities(day, [], {}, at("13:00")) if row["reason"] == "time_passed"] == ["bao", "lunch"]
 
 
 @pytest.mark.parametrize("bad_body", [

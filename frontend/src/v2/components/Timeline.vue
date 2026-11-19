@@ -2,13 +2,13 @@
 import { computed } from 'vue'
 import VisitDuration from './VisitDuration.vue'
 import { minuteToClock, PROGRESS_LABELS } from '../utils'
-import type { Activity, Endpoint, Transfer } from '../types'
+import type { Activity, AffectedActivity, Endpoint, Transfer } from '../types'
 const props = defineProps<{
   activities: Activity[]
   transfers?: Transfer[] | null
   start?: Endpoint | null
   end?: Endpoint | null
-  affected?: { activity_id: string; reason: string }[]
+  affected?: AffectedActivity[]
   adjustDurations?: boolean
 }>()
 const rows = computed(() =>
@@ -68,6 +68,12 @@ const affectedLabels: Record<string, string> = {
   skipped: '已跳过，原安排受影响',
   session_time_passed: '场次时间已过',
   previous_ran_late: '受前项延误影响',
+  time_passed: '计划时间已过',
+}
+function affectedLabel(mark: AffectedActivity) {
+  if (mark.reason === 'projected_late' && mark.minutes !== undefined)
+    return `预计晚到约 ${mark.minutes} 分钟`
+  return affectedLabels[mark.reason] || mark.reason
 }
 </script>
 <template>
@@ -112,7 +118,7 @@ const affectedLabels: Record<string, string> = {
             :key="mark.reason"
             class="v2-error"
           >
-            {{ affectedLabels[mark.reason] || mark.reason }}
+            {{ affectedLabel(mark) }}
           </p>
           <slot :activity="row" />
           <ol v-if="children(row.activity_id).length" class="v2-nested-sessions">
@@ -138,7 +144,7 @@ const affectedLabels: Record<string, string> = {
                 :key="mark.reason"
                 class="v2-error"
               >
-                {{ affectedLabels[mark.reason] || mark.reason }}
+                {{ affectedLabel(mark) }}
               </p>
               <slot :activity="child" />
             </li>

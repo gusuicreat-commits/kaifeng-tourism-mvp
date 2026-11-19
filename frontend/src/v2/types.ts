@@ -356,6 +356,12 @@ export interface PlanDiff {
   cost_change: { before_known: number; after_known: number; unknown_delta: number; unknown_changed?: boolean }
   soft_tradeoffs: { item_id: string; text?: string }[]
 }
+export interface AffectedActivity {
+  activity_id: string
+  reason: string
+  minutes?: number
+}
+
 export interface Itinerary extends Json {
   itinerary_version_id: string
   source_candidate_id?: string
@@ -367,6 +373,6 @@ export interface Itinerary extends Json {
   days?: PlanDay[]
   weather?: Weather[]
   transfers?: Transfer[] | null
-  affected: { activity_id: string; reason: string }[]
+  affected: AffectedActivity[]
   versions: { version_no: number }[]
 }

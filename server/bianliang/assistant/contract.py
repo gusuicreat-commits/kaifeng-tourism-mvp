@@ -3,7 +3,7 @@ import re
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from bianliang.planner.contract import StayExtension
 
 
@@ -95,6 +95,11 @@ class ReplanRequest(Contract):
     walking: Literal["reduce"] | None = None
     quote: str = Field(min_length=1)
 
+    @field_validator("dates", "day_refs", mode="before")
+    @classmethod
+    def empty_date_scope(cls, value):
+        return [] if value is None else value
+
     @model_validator(mode="after")
     def single_date_source(self):
         if self.dates and self.day_refs:
@@ -161,17 +166,65 @@ def extract_json_object(text: str) -> dict:
     return data
 
 
-def parse_result(raw: Any) -> tuple[AgentResult, list[dict], dict]:
+def normalize_replan(data, user_text, normalized):
+    def promote(request, source, **position):
+        adopted = data.get("replan_request") is None
+        if adopted:
+            request = dict(request)
+            if user_text and "quote" not in request:
+                request["quote"] = user_text
+            extension = request.get("stay_extension")
+            if user_text and isinstance(extension, dict) and "quote" not in extension:
+                request["stay_extension"] = {**extension, "quote": user_text}
+            data["replan_request"] = request
+        normalized.append({"source": source, "action": "promoted" if adopted else "discarded_duplicate", **position})
+
+    misplaced = data.get("planning_request")
+    if isinstance(misplaced, dict) and misplaced.keys() & ReplanRequest.model_fields.keys():
+        promote(misplaced, "planning_request")
+        data["planning_request"] = False
+    groups = data.get("groups", [])
+    if isinstance(groups, list):
+        groups = list(groups)
+        data["groups"] = groups
+        for index, group in enumerate(groups):
+            if not isinstance(group, dict) or not isinstance(group.get("actions"), list):
+                continue
+            kept = []
+            for action_index, action in enumerate(group["actions"]):
+                if (isinstance(action, dict) and action.get("kind") == "replan_request"
+                        and isinstance(action.get("request"), dict)):
+                    promote(action["request"], "groups.actions", group_index=index, action_index=action_index)
+                else:
+                    kept.append(action)
+            if len(kept) != len(group["actions"]):
+                groups[index] = {**group, "actions": kept} if kept else None
+                if not kept:
+                    normalized.append({"source": "groups", "action": "removed_empty", "group_index": index})
+    request = data.get("replan_request")
+    if isinstance(request, dict):
+        empty_fields = [field for field in ("dates", "day_refs") if field in request and request[field] is None]
+        if empty_fields:
+            data["replan_request"] = {**request, **{field: [] for field in empty_fields}}
+            normalized.append({"source": "replan_request", "action": "null_to_empty", "fields": empty_fields})
+
+
+def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentResult, list[dict], dict]:
     data = extract_json_object(raw) if isinstance(raw, str) else raw
     if not isinstance(data, dict):
         raise ValueError("result_must_be_object")
     cleaned, rejected, indexes = dict(data), [], {}
+    notes = normalized if normalized is not None else []
+    normalize_replan(cleaned, user_text, notes)
+    removed_groups = {entry["group_index"] for entry in notes if entry["action"] == "removed_empty"}
     for name, model in ITEM_TYPES.items():
-        values = data.get(name, [])
+        values = cleaned.get(name, [])
         if not isinstance(values, list):
             raise ValueError("result_list_required")
         cleaned[name], indexes[name] = [], {}
         for index, item in enumerate(values):
+            if name == "groups" and index in removed_groups:
+                continue
             try:
                 parsed = model.model_validate(item)
             except ValidationError as error:

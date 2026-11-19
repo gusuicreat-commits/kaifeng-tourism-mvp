@@ -153,7 +153,7 @@ test('timeline tolerates missing transfers and omits incomplete, unmatched and s
 })
 
 test('candidate and itinerary pages pass their respective transfer lists to the timeline', async () => {
-  const savedState = { candidate: travel.state.candidate, itinerary: travel.state.itinerary }
+  const savedState = { candidate: travel.state.candidate, itinerary: travel.state.itinerary, trip: travel.state.trip }
   const savedMethods = {
     loadCandidate: travel.loadCandidate,
     refresh: travel.refresh,
@@ -172,14 +172,23 @@ test('candidate and itinerary pages pass their respective transfer lists to the 
     }
     travel.state.itinerary = {
       itinerary_version_id: 'with-transfer', version_no: 1, lifecycle: 'confirmed',
-      day: transferActivities, transfers: [transferLeg()], versions: [], affected: [],
+      day: transferActivities, transfers: [transferLeg()], versions: [], affected: [
+        { activity_id: 'fu', reason: 'projected_late', minutes: 25 },
+        { activity_id: 'market', reason: 'time_passed' },
+      ],
     }
+    travel.state.trip = { ...travel.state.trip, current_itinerary_version_id: 'with-transfer' }
     for (const [name, route] of [
       ['Candidate', '/trip/candidates/with-transfer'], ['Itinerary', '/trip/itinerary'],
     ]) {
       const html = await render(name, route)
       expect(html).toContain('打车 · 约 14 分钟 · 4.3 公里')
       expect(html).toContain(trafficNote)
+      if (name === 'Itinerary') {
+        expect(html).toContain('预计晚到约 25 分钟')
+        expect(html).toContain('计划时间已过')
+        expect(html).toContain('可以让小汴梁重新安排今天后面的行程')
+      }
     }
   } finally {
     Object.assign(travel, savedMethods)

@@ -1,5 +1,7 @@
 from collections import defaultdict
+from datetime import datetime
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -37,23 +39,40 @@ def effective_events(events):
     return list(effective.values())
 
 
-def activity_progress(events):
+def activity_progress(events, *, include_started_at=False):
     state, at = "pending", None
-    for kind, occurred_at in effective_events(events):
+    effective = effective_events(events)
+    for kind, occurred_at in effective:
         if kind == "void":
             continue
         target = TRANSITIONS.get(state, {}).get(kind)
         if target is None:
             raise ItineraryError(422, "progress_transition_invalid", state=state, event_kind=kind)
         state, at = target, occurred_at
-    return {"state": state, "at": at, "last_event_id": events[-1].event_id if events else None}
+    result = {"state": state, "at": at, "last_event_id": events[-1].event_id if events else None}
+    if include_started_at and state == "in_progress":
+        result["started_at"] = min(occurred_at for kind, occurred_at in effective if kind in ("arrived", "started"))
+    return result
 
 
-def progress_by_activity(events):
+def progress_by_activity(events, *, include_started_at=False):
     grouped = defaultdict(list)
     for event in events:
         grouped[event.activity_id].append(event)
-    return {identity: activity_progress(rows) for identity, rows in grouped.items()}
+    return {identity: activity_progress(rows, include_started_at=include_started_at) for identity, rows in grouped.items()}
+
+
+def local_minute(day, at):
+    if isinstance(at, str):
+        at = datetime.fromisoformat(at)
+    local = at.astimezone(ZoneInfo("Asia/Shanghai"))
+    return (local.date() - datetime.fromisoformat(day).date()).days * 1440 + local.hour * 60 + local.minute
+
+
+def in_progress_window(activity, state, extension=0):
+    start = local_minute(activity["date"], state["started_at"])
+    end = max(activity["end"], start + activity["end"] - activity["start"]) + extension
+    return start, end
 
 
 def known_activity(session, trip_id, activity_id):

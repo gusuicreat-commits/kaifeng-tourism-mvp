@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import func, select
 
+from bianliang.content.models import OpeningRule, Place
 from bianliang.itinerary.confirmation import confirm
 from bianliang.itinerary.models import ItineraryVersion
 from bianliang.jobs import service as jobs
@@ -14,7 +15,8 @@ from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.requirements import service as requirements
 from bianliang.workspace import lodging
 from bianliang.workspace.models import Trip
-from tests.assistant_helpers import req, send
+from bianliang.workflow.models import AgentTurn
+from tests.assistant_helpers import accept, interest, req, send
 from tests.itinerary_helpers import frozen_body, lifecycle, post_event
 from tests.planning_helpers import DAY, at, document, enqueue, worker
 from tests.test_replan_s10 import formal, job_result, saved_candidate
@@ -44,17 +46,23 @@ def response_job(sessions, response):
         return job
 
 
-def test_spoken_late_arrival_extends_stay_and_delays_later_activity(client, planning_sessions, monkeypatch):
+@pytest.mark.parametrize(("arrival_delta", "extension"), [(27, 0), (27, 30), (-5, 0)])
+def test_actual_start_and_extension_change_candidate_and_confirmed_times(client, planning_sessions, monkeypatch, arrival_delta, extension):
     candidate, original = formal(planning_sessions, [("place:park", "must"), ("place:otherpark", "must")],
         document(visit_durations={"place:park": {"minutes": 60}, "place:otherpark": {"minutes": 60}}))
     lifecycle(client, candidate.trip_id, "start")
     first, later = sorted(candidate.day["activities"], key=lambda row: row["start"])
-    post_event(client, candidate, first["activity_id"], "started", location={"place_id": "end"})
-    clock = f"{first['end'] // 60:02}:{first['end'] % 60:02}"
+    actual = first["start"] + arrival_delta
+    expected_end = first["end"] + max(0, arrival_delta) + extension
+    arrival = at("00:00") + timedelta(minutes=actual)
+    post_event(client, candidate, first["activity_id"], "arrived", occurred_at=arrival.isoformat())
+    post_event(client, candidate, first["activity_id"], "started", version=1, location={"place_id": "end"},
+               occurred_at=(arrival + timedelta(minutes=1)).isoformat())
+    clock = (arrival + timedelta(minutes=2)).strftime("%H:%M")
     monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: at(clock))
-    text = "我晚到了，多待半小时"
-    response = message(client, candidate.trip_id, text, stay_extension={
-        "activity_id": first["activity_id"], "minutes": 30, "quote": "多待半小时"})
+    text = "今天后面重新安排" + ("，多待半小时" if extension else "")
+    request = {"stay_extension": {"activity_id": first["activity_id"], "minutes": extension, "quote": "多待半小时"}} if extension else {}
+    response = message(client, candidate.trip_id, text, **request)
     assert not response["rejected"] and not response["questions"]
     assert any("已开始重新安排 11 月 17 日（第 1 天）" in row["text"] for row in response["outcome_lines"])
     job = response_job(planning_sessions, response)
@@ -62,15 +70,16 @@ def test_spoken_late_arrival_extends_stay_and_delays_later_activity(client, plan
     assert job.scope["anchor"]["time"] == clock
     with planning_sessions() as session:
         frozen = session.get(PlanningInputSnapshot, job.input_snapshot_id)
-        assert frozen.context["replan"]["stay_extensions"][0]["minutes"] == 30
+        assert frozen.context["replan"]["stay_extensions"] == ([request["stay_extension"]] if extension else [])
     worker(planning_sessions).run_once(job_id=job.job_id)
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
     extended = next(row for row in saved.day["activities"] if row["activity_id"] == first["activity_id"])
     following = next(row for row in saved.day["activities"] if row["activity_id"] == later["activity_id"])
-    assert extended["end"] == first["end"] + 30 and extended["start"] == first["start"]
-    assert following["start"] > later["start"]
-    assert any(row["activity_id"] == later["activity_id"] for row in saved.diff["time_changed"])
+    assert (extended["start"], extended["end"]) == (actual, expected_end)
+    assert following["start"] == later["start"] + max(0, arrival_delta) + extension
+    assert any(row["activity_id"] == first["activity_id"] for row in saved.diff["time_changed"])
+    assert f"{arrival:%H:%M} 开始，预计 {expected_end // 60:02}:{expected_end % 60:02} 结束" in response["display_text"]
     followup, _ = send(client, {"intents": [{"kind": "feedback"}]}, text="可以", trip=candidate.trip_id,
                        conversation=response["conversation_id"])
     assert not followup["applied"]
@@ -78,6 +87,61 @@ def test_spoken_late_arrival_extends_stay_and_delays_later_activity(client, plan
         assert session.get(Trip, candidate.trip_id).current_itinerary_version_id == original.itinerary_version_id
         receipt, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved))
         assert receipt.itinerary_version.version_no == 2
+        assert next(row for row in receipt.itinerary_version.content["days"][0]["activities"]
+                    if row["activity_id"] == first["activity_id"]) == extended
+
+
+def test_late_start_reschedules_lunch_and_excludes_unreachable_show(client, planning_sessions, planning_catalog, monkeypatch):
+    planning_catalog.place("outdoor-stage", "stage", catalog=False)
+    planning_catalog.program("outdoor-show", "outdoor-stage", "10:15", "10:35")
+    with planning_sessions.begin() as session:
+        session.get(OpeningRule, f"open:park:{DAY}").closes_at = at("11:00")
+    candidate, _ = formal(planning_sessions, [("place:park", "must"), ("vendor:vendor1", "must"),
+        ("program:outdoor-show", "want")], document(visit_durations={"place:park": {"minutes": 60}}))
+    park = next(row for row in candidate.day["activities"] if row["item_id"] == "place:park")
+    show = next(row for row in candidate.day["activities"] if row["item_id"] == "program:outdoor-show")
+    assert park["end"] + 5 <= show["start"]
+    lifecycle(client, candidate.trip_id, "start")
+    actual_start = at("00:00") + timedelta(minutes=park["start"] + 27)
+    post_event(client, candidate, park["activity_id"], "started", occurred_at=actual_start.isoformat())
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: actual_start)
+    job = response_job(planning_sessions, message(client, candidate.trip_id, "调整今天后面的行程"))
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    rows = {row["item_id"]: row for row in saved.day["activities"]}
+    assert rows["place:park"]["end"] == park["end"] + 27
+    assert rows["vendor:vendor1"]["start"] >= rows["place:park"]["end"] + 5 > show["start"]
+    assert "program:outdoor-show" not in rows and show["activity_id"] in saved.diff["removed"]
+
+
+@pytest.mark.parametrize(("text", "shape"), [
+    ("我们晚到了半个多小时，刚到包公祠，帮我把今天后面的重新安排一下", "planning"),
+    ("今天晚了，后面的行程帮我顺延一下", "planning"),
+    ("我们在包公祠想多待半小时", "group"),
+])
+def test_misplaced_model_requests_create_replan_and_record_normalization(client, planning_sessions, text, shape):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    first = candidate.day["activities"][0]
+    post_event(client, candidate, first["activity_id"], "started")
+    if shape == "planning":
+        payload = {"planning_request": {"dates": [str(DAY)], "day_refs": None}}
+    else:
+        payload = {"planning_request": False, "intents": [{"kind": "requirement_update"}], "requirement_changes": [],
+                   "groups": [{"group_key": "stay_extension", "premise": {"kind": "session_exists"}, "actions": [
+                       {"kind": "replan_request", "request": {"dates": [str(DAY)], "quote": text, "walking": None,
+                        "day_refs": None, "stay_extension": {"minutes": 30, "activity_id": first["activity_id"]}}}]}]}
+    response, model = send(client, payload, text=text, trip=candidate.trip_id)
+    assert not response["rejected"] and not response["questions"] and len(model.calls) == 1
+    job = response_job(planning_sessions, response)
+    assert job.scope["dates"] == [str(DAY)]
+    if shape == "group":
+        assert job.scope["stay_extensions"][0]["minutes"] == 30
+    with planning_sessions() as session:
+        turn = session.get(AgentTurn, UUID(response["turn_id"]))
+        assert turn.stage == "in_trip" and turn.stop_reason == "final" and turn.result == payload
+        assert any(row["action"] == "promoted" for row in turn.model_calls[0]["normalized"])
 
 
 def test_spoken_third_day_departure_saves_override_and_preserves_other_days(client, planning_sessions, planning_catalog):
@@ -233,6 +297,28 @@ def test_date_scope_question_does_not_change_trip_dates(client, planning_session
         assert trip.requirement_revision == response["versions"]["requirement_revision"]
         questions = requirements.list_questions(session, trip.trip_id)
         assert [row.card["title"] for row in questions] == ["你现在在哪里？"]
+
+
+@pytest.mark.parametrize("has_position", [False, True])
+def test_conversation_date_answer_uses_card_scope_without_resizing_trip(client, planning_sessions, has_position):
+    candidate, _ = formal(planning_sessions)
+    if has_position:
+        lifecycle(client, candidate.trip_id, "start")
+        park = next(row for row in candidate.day["activities"] if row["item_id"] == "place:park")
+        post_event(client, candidate, park["activity_id"], "started")
+    initial = message(client, candidate.trip_id, "少走路", walking="reduce")
+    assert initial["questions"][0]["card"]["purpose"] == "replan_dates"
+    reply, _ = send(client, {"requirement_changes": [req("dates", {"start_date": str(DAY), "end_date": str(DAY)}, "今天")]},
+                    text="今天", trip=candidate.trip_id, conversation=initial["conversation_id"])
+    assert not reply["rejected"]
+    assert reply["versions"]["requirement_revision"] == initial["versions"]["requirement_revision"]
+    if has_position:
+        assert not reply["questions"]
+        job = response_job(planning_sessions, reply)
+        assert job.scope["dates"] == [str(DAY)] and job.scope["walking"] == "reduce"
+    else:
+        assert [question["card"]["purpose"] for question in reply["questions"]] == ["replan_location"]
+        assert reply["questions"][0]["card"]["replan_request"]["dates"] == [str(DAY)]
 
 
 def test_replan_message_event_replay_creates_one_job(client, planning_sessions):
@@ -430,3 +516,80 @@ def test_walking_diff_does_not_claim_already_traveled_distance_as_a_reduction():
         "states": {"completed": {"state": "completed"}}}, [after])
     assert result["basis"] == "remaining_transfer_estimates"
     assert result["before_km"] == 2 and result["after_km"] == 0.5 and result["delta_km"] == -1.5
+
+
+@pytest.mark.parametrize(("elapsed", "skipped", "coordinates", "uses_place"), [
+    (45, False, True, True), (61, False, True, False), (45, True, True, False), (45, False, False, False),
+])
+def test_latest_recent_completed_place_anchors_replan(client, planning_sessions, monkeypatch, elapsed, skipped, coordinates, uses_place):
+    if coordinates:
+        with planning_sessions.begin() as session:
+            place = session.get(Place, "park")
+            place.latitude, place.longitude, place.coordinate_system = 34.8, 114.3, "gcj02"
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    park = next(row for row in candidate.day["activities"] if row["item_id"] == "place:park")
+    post_event(client, candidate, park["activity_id"], "completed", occurred_at=at("09:00").isoformat())
+    if skipped:
+        other = next(row for row in candidate.day["activities"] if row["activity_id"] != park["activity_id"])
+        post_event(client, candidate, other["activity_id"], "skipped", version=1,
+                   occurred_at=at("09:05").isoformat(), location={"place_id": "end"})
+    now = at("09:00") + timedelta(minutes=elapsed)
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: now)
+    response = message(client, candidate.trip_id, "调整今天后面的行程", day_refs=["today"])
+    if uses_place:
+        job = response_job(planning_sessions, response)
+        assert not response["questions"] and job.scope["anchor"]["place_id"] == "park"
+        assert job.scope["anchor"]["time"] == now.strftime("%H:%M")
+        assert "按刚完成的park作为当前位置" in response["display_text"]
+        proposal_reply, _ = send(client, {"interest_changes": [interest("remove", "vendor:vendor1", "不吃了")]},
+                                 text="不吃了", trip=candidate.trip_id)
+        accepted = accept(client, proposal_reply["proposals"][0])
+        assert accepted["job_id"] and "按刚完成的park作为当前位置" in accepted["adjustment"]["text"]
+    else:
+        assert response["questions"][0]["card"]["purpose"] == "replan_location"
+        assert not any(row["kind"] == "replan" for row in response["applied"])
+
+
+@pytest.mark.parametrize("mode", ["resume", "stale", "mixed", "no_question"])
+def test_conversation_location_answer_is_scoped_to_replan(client, planning_sessions, mode):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    request_text = "第一楼不去了，帮我重新安排今天后面"
+    initial_payload = {"interest_changes": [interest("remove", "vendor:vendor1", "第一楼不去了")]}
+    if mode != "no_question":
+        initial_payload["replan_request"] = {"day_refs": ["today"], "quote": request_text}
+    initial, _ = send(client, initial_payload, text=request_text, trip=candidate.trip_id)
+    assert bool(initial["questions"]) == (mode != "no_question") and len(initial["proposals"]) == 1
+    if mode == "stale":
+        post_event(client, candidate, kind="skipped")
+    with planning_sessions() as session:
+        trip = session.get(Trip, candidate.trip_id)
+        before = requirements.current_document(session, trip)
+        revision = trip.requirement_revision
+    text = "刚从包公祠出来"
+    changes = [req("start_point", {"place_id": "park", "label": "包公祠", "coordinate_system": "unknown"}, text)]
+    if mode == "mixed":
+        text += "，共三个人"
+        changes.append(req("party", {"size": 3}, "共三个人"))
+    response, _ = send(client, {"intents": [{"kind": "requirement_update"}], "requirement_changes": changes},
+                       text=text, trip=candidate.trip_id, conversation=initial["conversation_id"])
+    with planning_sessions() as session:
+        trip = session.get(Trip, candidate.trip_id)
+        after = requirements.current_document(session, trip)
+        assert trip.requirement_revision == revision + (mode in ("mixed", "no_question"))
+        if mode == "no_question":
+            assert after["start_point"]["value"]["place_id"] == "park"
+        else:
+            assert after["start_point"] == before["start_point"]
+        if mode == "mixed":
+            assert after["party"]["value"]["size"] == 3
+    if mode == "stale":
+        assert any(row.get("detail") == "replan_question_stale" for row in response["rejected"])
+        assert not any(row["kind"] == "replan" for row in response["applied"])
+    elif mode in ("resume", "mixed"):
+        assert not response["questions"] and not response["rejected"]
+        assert response_job(planning_sessions, response).scope["anchor"]["place_id"] == "park"
+        assert "已按你在包公祠重新安排今天后面的行程" in response["display_text"]
+        if mode == "resume":
+            assert accept(client, initial["proposals"][0])["accepted_proposal_ids"] == [initial["proposals"][0]["proposal_id"]]

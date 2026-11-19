@@ -86,6 +86,14 @@ void load().catch((error) => {
           结束旅行
         </button>
       </section>
+      <button
+        v-if="current && itinerary.lifecycle !== 'finished' && itinerary.affected.length"
+        type="button"
+        class="button"
+        @click="$emit('open-assistant')"
+      >
+        可以让小汴梁重新安排今天后面的行程
+      </button>
       <PlanDays
         :days="days"
         :weather="itinerary.weather"

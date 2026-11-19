@@ -8,7 +8,9 @@ from sqlalchemy import select
 from bianliang.expenses.service import live_plan_expenses
 from bianliang.itinerary.errors import ItineraryError
 from bianliang.itinerary.models import ItineraryVersion
-from bianliang.itinerary.progress import activity_progress, effective_events, events_for_trip, progress_by_activity
+from bianliang.itinerary.progress import (
+    activity_progress, effective_events, events_for_trip, in_progress_window, local_minute, progress_by_activity,
+)
 from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.workspace.service import get_trip
 
@@ -22,8 +24,41 @@ def planned_start(day, activity):
     return midnight + timedelta(minutes=activity["start"])
 
 
+def projected_delays(day, states, now):
+    if day["date"] != now.astimezone(ZoneInfo("Asia/Shanghai")).date().isoformat():
+        return {}
+    rows = [row for row in day["activities"] if not row.get("parent_activity_id")]
+    anchors = [(index, row, states[row["activity_id"]]) for index, row in enumerate(rows)
+               if states.get(row["activity_id"], {}).get("state") in ("in_progress", "completed")]
+    if not anchors:
+        return {}
+    index, anchor, state = max(anchors, key=lambda entry: (entry[2]["state"] == "in_progress", entry[2]["at"]))
+    if state["state"] == "in_progress":
+        _, cursor = in_progress_window(anchor, state)
+    else:
+        cursor = local_minute(day["date"], state["at"])
+    legs = {leg["to_activity_id"]: leg["estimate"] for leg in day.get("transfers", [])}
+    delays = {}
+    for activity in rows[index + 1:]:
+        identity = activity["activity_id"]
+        if identity in legs:
+            estimate = legs[identity]
+            if estimate is None or estimate.get("minutes") is None:
+                break
+            cursor += estimate["minutes"]
+        if states.get(identity, {}).get("state", "pending") != "pending":
+            continue
+        start = max(activity["start"], cursor)
+        delay = start - activity["start"]
+        if delay >= 10:
+            delays[identity] = (delay + 2) // 5 * 5
+        cursor = start + activity["end"] - activity["start"]
+    return delays
+
+
 def affected_activities(day, events, states, now):
     result = []
+    projected = projected_delays(day, states, now)
     events_by_activity = defaultdict(list)
     for event in events:
         events_by_activity[event.activity_id].append(event)
@@ -33,10 +68,16 @@ def affected_activities(day, events, states, now):
         state = states.get(identity, activity_progress([]))["state"]
         if state == "skipped":
             result.append({"activity_id": identity, "reason": "skipped"})
-        if activity["kind"] == "session" and state == "pending" and planned_start(day, activity) < now:
-            result.append({"activity_id": identity, "reason": "session_time_passed"})
-        if state == "pending" and latest_actual_at is not None and planned_start(day, activity) < latest_actual_at:
-            result.append({"activity_id": identity, "reason": "previous_ran_late"})
+        if state == "pending":
+            start = planned_start(day, activity)
+            if activity["kind"] == "session" and start < now:
+                result.append({"activity_id": identity, "reason": "session_time_passed"})
+            elif activity["kind"] != "session" and start + timedelta(minutes=activity["end"] - activity["start"]) < now:
+                result.append({"activity_id": identity, "reason": "time_passed"})
+            if identity in projected:
+                result.append({"activity_id": identity, "reason": "projected_late", "minutes": projected[identity]})
+            elif latest_actual_at is not None and start < latest_actual_at:
+                result.append({"activity_id": identity, "reason": "previous_ran_late"})
         for kind, at in effective_events(events_by_activity[identity]):
             if kind in {"completed", "arrived"} and (latest_actual_at is None or at > latest_actual_at):
                 latest_actual_at = at
@@ -52,11 +93,12 @@ def itinerary_view(session, trip_id, owner, now, version_no=None):
     if version is None:
         raise ItineraryError(404, "itinerary_not_found")
     events = events_for_trip(session, trip_id)
-    states = progress_by_activity(events)
+    states = progress_by_activity(events, include_started_at=True)
     days = deepcopy(version.content.get("days") or [version.content["day"]])
     for day in days:
         for activity in day["activities"]:
-            activity["progress"] = states.get(activity["activity_id"], activity_progress([]))
+            activity["progress"] = {key: value for key, value in states.get(activity["activity_id"], activity_progress([])).items()
+                                    if key != "started_at"}
     day = days[0]
     content = {key: deepcopy(value) for key, value in version.content.items() if key not in ("day", "days")}
     if version.itinerary_version_id == trip.current_itinerary_version_id and "costs" in content:

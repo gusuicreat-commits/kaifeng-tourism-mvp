@@ -178,9 +178,10 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
     selected = sorted(day for day in dates if day >= today and day in wanted)
     scope = {"dates": selected, "input_changes": True}
     needs_location = False
+    notices = []
     if today in selected:
         days = base_days({"base": base.content})
-        anchor = current_location(session, trip, [row for day in days for row in day["activities"]], now)
+        anchor = current_location(session, trip, [row for day in days for row in day["activities"]], now, notices=notices)
         if not anchor and (trip.lifecycle == "confirmed" or free_days):
             anchor = planned_start_anchor(document, base, now)
         if anchor:
@@ -209,7 +210,10 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
                 accepted_adjustment=bool(trip.current_interest_snapshot_id), today=now.date())
     except JobError as error:
         return {"detail": error.body["detail"]}
-    return adjustment_receipt(job, created, dates[0], global_change, needs_location=needs_location, free_days=free_days)
+    receipt = adjustment_receipt(job, created, dates[0], global_change, needs_location=needs_location, free_days=free_days)
+    if notices:
+        receipt["text"] += "\n" + "\n".join(notices)
+    return receipt
 
 
 def adjustment_receipt(job, created, start_date, global_change=False, *, needs_location=False, free_days=()):

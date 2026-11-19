@@ -6,6 +6,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
+from bianliang.itinerary.progress import in_progress_window
 from bianliang.jobs.errors import JobError
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
@@ -69,7 +70,7 @@ def freeze_context(session, trip, scope):
     from bianliang.planning.facts import json_value
 
     base = session.get(ItineraryVersion, trip.current_itinerary_version_id)
-    states = progress_by_activity(events_for_trip(session, trip.trip_id))
+    states = progress_by_activity(events_for_trip(session, trip.trip_id), include_started_at=True)
     source = session.get(PlanningInputSnapshot, base.input_snapshot_id)
     preparation = deepcopy(source.fact_snapshot)
     for identity, stable in preparation.get("stable_ids", {}).items():
@@ -105,9 +106,16 @@ def preserved(context):
     anchor = context["scope"].get("anchor")
     extensions = {row["activity_id"]: row["minutes"] for row in context.get("stay_extensions", [])}
     for row in rows:
-        row["end"] += extensions.get(row["activity_id"], 0)
-        if (anchor and row["date"] == dates[0] and context["states"].get(row["activity_id"], {}).get("state") == "in_progress"):
-            row["end"] = max(row["end"], clock_minute(anchor["time"]))
+        state = context["states"].get(row["activity_id"], {})
+        if row["date"] not in dates or state.get("state") != "in_progress":
+            continue
+        extension = extensions.get(row["activity_id"], 0)
+        if "started_at" in state:
+            row["start"], row["end"] = in_progress_window(row, state, extension)
+        else:
+            row["end"] += extension
+            if anchor and row["date"] == dates[0]:
+                row["end"] = max(row["end"], clock_minute(anchor["time"]))
     return rows
 
 
@@ -312,7 +320,10 @@ def diff(context, days, costs):
                           for key in sorted(common) if before[key]["date"] != after[key]["date"]],
             "time_changed": [{"activity_id": key, "from": {k: before[key][k] for k in ("start", "end")},
                               "to": {k: after[key][k] for k in ("start", "end")}}
-                             for key in sorted(common) if any(abs(before[key][edge] - after[key][edge]) >= 5 for edge in ("start", "end"))],
+                             for key in sorted(common) if any(
+                                 abs(before[key][edge] - after[key][edge]) >= (
+                                     1 if context.get("states", {}).get(key, {}).get("state") == "in_progress" else 5)
+                                 for edge in ("start", "end"))],
             "cost_change": cost_difference(old_costs, new_costs),
             "soft_tradeoffs": []}
     changed = set(result["added"]) | set(result["removed"]) | {row["activity_id"] for key in ("moved_day", "time_changed") for row in result[key]}

@@ -177,6 +177,7 @@ def model_call_audit(calls):
     keys = ("index", "purpose", "start_ms", "started_at", "first_token_ms", "latency_ms", "status", "retry",
             "streaming", "http_status", "output_length", "output_preview")
     return [{**{key: call[key] for key in keys},
+             **({"normalized": call["normalized"]} if "normalized" in call else {}),
              "input_tokens": token_count(call["usage"], "prompt_tokens"),
              "output_tokens": token_count(call["usage"], "completion_tokens"),
              "model_name": redact_model_text(call["model_name"]), "request_id": redact_model_text(call["request_id"])}
@@ -265,7 +266,8 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
         return version_refs(get_trip(session, conversation.trip_id, owner)) if conversation.trip_id else {}
 
     outcome = await run_agent(client, context, tool_schemas(names), tools, versions,
-        prevalidate=lambda result: prevalidate_result(session, trip, body.text, body.channel, result, context), **(budgets or {}))
+        prevalidate=lambda result: prevalidate_result(session, trip, body.text, body.channel, result, context,
+                                                       conversation.conversation_id), **(budgets or {}))
     turn_id = uuid4()
     trip = prepare_application(session, owner, conversation, trip, state, outcome)
     if outcome.stop_reason == "final":
