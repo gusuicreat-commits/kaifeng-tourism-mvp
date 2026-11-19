@@ -8,7 +8,9 @@ from bianliang.jobs import schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.planning.prepare import value
 from bianliang.planning.multiday import trip_dates
-from bianliang.planning.input_adjustments import adjustment_receipt, pending_scope, requirement_dates
+from bianliang.planning.input_adjustments import (
+    added_free_days, adjustment_receipt, pending_scope, planned_start_anchor, requirement_dates,
+)
 from bianliang.planning.replan import Anchor, validate_extensions, validate_scope
 from bianliang.requirements import service as requirements
 from bianliang.workflow.budget import quoted
@@ -119,9 +121,11 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
         document = requirements.current_document(session, trip)
         if not value(document, "dates"):
             raise JobError(422, "invalid_scope")
-        prior = pending_scope(session, trip)
+        cancelled = added_free_days(document, requirements_before) if requirements_before is not None else set()
+        prior = pending_scope(session, trip, cancelled_free_days=cancelled)
         trip_day_keys = [str(day) for day in trip_dates(document)]
-        affected, global_change = (requirement_dates(requirements_before, document, trip_day_keys)
+        free_days = added_free_days(requirements_before, document)
+        affected, global_change = (requirement_dates(requirements_before, document, trip_day_keys, now)
                                    if requirements_before is not None else (set(), False))
         remaining = {day for day in trip_day_keys if day >= str(now.date())}
         affected = remaining if global_change else affected & remaining
@@ -161,6 +165,8 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
         if str(now.date()) in dates:
             location = ({**location_override, "time": now.strftime("%H:%M")} if location_override
                         else current_location(session, trip, rows, now))
+            if not location and free_days:
+                location = planned_start_anchor(document, base, now)
             if not location:
                 # Validate dates before asking for a location that would not make the request valid.
                 validate_scope({**scope, "anchor": {"time": now.strftime("%H:%M"), "place_id": "pending"}}, document, today=now.date())
@@ -172,6 +178,6 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
             job, created = jobs.create_job(session, trip.trip_id, owner, schemas.CreateJob(
                 kind="replan", scope=scope, stay_extensions=[extension] if extension else [], idempotency_key=str(turn_id)),
                 accepted_adjustment=bool(prior.get("input_changes") or affected), today=now.date())
-        applied.append({"kind": "replan", **adjustment_receipt(job, created, trip_day_keys[0], global_change)})
+        applied.append({"kind": "replan", **adjustment_receipt(job, created, trip_day_keys[0], global_change, free_days=free_days)})
     except (JobError, ValueError) as error:
         rejected.append({"kind": "replan_request", **(error.body if isinstance(error, JobError) else {"detail": "invalid_scope"})})

@@ -148,8 +148,24 @@ class Stages:
                 return True, preferred, sum(hits)
             if status != cp_model.INFEASIBLE:
                 return None, baseline, None
-        self.reasons[interest.item_id] = {"reason": "pace_cost_exceeded", "delta_minutes": (delta + 250) // 500 * 5}
+        self.reasons[interest.item_id] = {"reason": "pace_cost_exceeded", "delta_minutes": (delta + 499) // 500 * 5}
         return False, excluded, None
+
+    def blocked_by_stop_cap(self, selected, prior, higher, without_stop_cap):
+        if len(without_stop_cap) == len(self.base):
+            return False
+        _, status = self.run(0, assumptions=without_stop_cap + prior, extra=[selected])
+        if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+            return True
+        rejected = {guard for _, guard, included in higher if not included}
+        if not rejected or status != cp_model.INFEASIBLE:
+            return False
+        retained = [guard for guard in prior if guard not in rejected]
+        _, status = self.run(0, assumptions=self.base + retained, extra=[selected])
+        if status != cp_model.INFEASIBLE:
+            return False
+        _, status = self.run(0, assumptions=without_stop_cap + retained, extra=[selected])
+        return status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
     def diagnose(self):
         without_stop_cap = [index for index in self.base if self.model.assumptions[index][0] != "relaxed_stop_cap"]
@@ -158,11 +174,9 @@ class Stages:
             self.reasons[item] = reason
             if monotonic() >= self.deadline:
                 continue
-            if len(without_stop_cap) != len(self.base):
-                _, status = self.run(0, assumptions=without_stop_cap + prior, extra=[selected])
-                if status == cp_model.OPTIMAL:
-                    reason["reason"] = "relaxed_stop_cap"
-                    continue
+            if self.blocked_by_stop_cap(selected, prior, higher, without_stop_cap):
+                reason["reason"] = "relaxed_stop_cap"
+                continue
             _, status = self.run(0, assumptions=self.base, extra=[selected])
             if status == cp_model.OPTIMAL:
                 preference = prior[:1] if self.model.timing_hits else []

@@ -201,7 +201,7 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.append({"kind": "saved", "text": "已保存的条件：" + field_text(row["field"], fields[row["field"]], name)})
         elif row["kind"] == "job":
             lines.append({"kind": "saved", "text": "规划任务已创建，结果生成后请查看候选。" if row["created"] else "继续查看已有规划任务。"})
-        elif row["kind"] == "replan" and not row.get("global_change"):
+        elif row["kind"] == "replan" and not (row.get("global_change") or row.get("free_days")):
             start = date.fromisoformat(row["start_date"])
             labels = [f"{day.month} 月 {day.day} 日（第 {(day - start).days + 1} 天）" for day in map(date.fromisoformat, row["dates"])]
             lines.append({"kind": "replanning", "text": "已开始重新安排 " + "、".join(labels) + "，生成后请在预览页确认。"})
