@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 import secrets
 
@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from bianliang.config import Settings
 from bianliang.content.duplicates import possible_duplicates
-from bianliang.content.maintenance import service
+from bianliang.content.maintenance import gaps, service
 from bianliang.content.maintenance.errors import MaintenanceError
 from bianliang.content.maintenance.imports import create_change_set, object_type_for_file, parse_file
 from bianliang.content.maintenance.models import ContentChangeSet
@@ -96,6 +96,11 @@ def publish_change_set(change_set_id: UUID, session: DatabaseSession):
 @router.get("/possible-duplicates")
 def get_possible_duplicates(session: DatabaseSession):
     return {"items": possible_duplicates(session)}
+
+
+@router.get("/fact-gaps")
+def get_fact_gaps(session: DatabaseSession, status: Literal["open", "resolved", "not_applicable"] = "open"):
+    return {"items": gaps.list_fact_gaps(session, status)}
 
 
 @router.post("/merge", status_code=201)

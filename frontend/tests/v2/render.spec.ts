@@ -655,6 +655,41 @@ test('assistant portrait is decorative and the floating entry keeps its accessib
   expect(assistant).toContain('<span class="xiaobianliang-seal" aria-hidden="true">汴</span>')
 })
 
+test('maintenance route renders the password prompt in a separate shell', async () => {
+  const root = (await server.ssrLoadModule('/src/v2/App.vue')).default
+  const maintenance = (await server.ssrLoadModule('/src/v2/pages/CatalogMaintenance.vue')).default
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/admin/catalog', component: maintenance, meta: { maintenance: true } },
+  ] })
+  await router.push('/admin/catalog')
+  const html = await renderToString(createSSRApp(root).use(router))
+  expect(html).toContain('维护口令')
+  expect(html).toContain('type="password"')
+  expect(html).not.toContain('主导航')
+  expect(html).not.toContain('问小汴梁')
+  expect(html).not.toContain('素材篮')
+})
+
+test('maintenance change detail renders diffs, issue targets and a readonly receipt', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/MaintenanceChanges.vue')).default
+  const detail = {
+    change_set_id: 'revision-1', title: '核对资料', status: 'published', source_note: '本地示例',
+    created_at: '2026-11-19T08:00:00+08:00', published_at: '2026-11-19T09:00:00+08:00',
+    changes: [{ change_id: 'change-1', object_type: 'place', object_id: 'place-1', operation: 'update',
+      diff: { coordinate_system: { before: null, after: 'unknown' } } }],
+    errors: [], warnings: [{ change_id: 'change-1', code: 'possible_duplicate_session', session_ids: ['session-1'] }],
+    gap_recheck: { checked: 2, resolved: 1 },
+  }
+  const html = await renderToString(createSSRApp(component, { detail, busy: false }))
+  expect(html).toContain('href="#maintenance-change-change-1"')
+  expect(html).toContain('id="maintenance-change-change-1"')
+  expect(html).toContain('possible_duplicate_session · session-1')
+  expect(html).toContain('>空</span>')
+  expect(html).toContain('>未知</span>')
+  expect(html).toMatch(/重检缺口 2 个：补齐 1、仍待补\s+1、已不适用 0/)
+  expect(html).not.toContain('<button')
+})
+
 test('assistant renders only the visible answer and each receipt once with current questions and preview links', async () => {
   const previous = {
     messages: travel.state.messages,

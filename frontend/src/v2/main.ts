@@ -29,6 +29,7 @@ const router = createRouter({
     { path: '/me', component: () => import('./pages/MyPage.vue') },
     { path: '/assistant', component: () => import('./pages/Assistant.vue') },
     { path: '/guide', component: placeholder },
+    { path: '/admin/catalog', component: () => import('./pages/CatalogMaintenance.vue'), meta: { maintenance: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
