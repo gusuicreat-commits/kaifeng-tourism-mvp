@@ -161,6 +161,7 @@ def test_december_candidate_and_confirmation_recheck(client, db_session, maintai
         db_session.get(m.CatalogItem, f"place:{place_id}").title = name
     seed.place(vendor_place, kind="restaurant", catalog=False).name = "兴盛德花生老店（中山路店）"
     seed.vendor("zhongshan", vendor_place, meals=["lunch"])
+    seed.food("food_wb_000001", ["zhongshan"])
     raw = [row for row in read_records(BUNDLE, REGULAR_KIND) if row["place_id"] in (VISITS.keys() | {vendor_place})]
     rows = [{**row, "source_ids": ["planning-fixture"]} for row in raw]
     publish(client, validate(client, import_records(client, REGULAR_KIND, rows)))

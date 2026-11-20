@@ -14,7 +14,7 @@ export const UNLIMITED_LABELS: Record<string, string> = {
   budget: '预算不限',
 }
 export function isRequiredField(name: string) {
-  return REQUIRED_FIELDS.has(name) || Object.hasOwn(UNLIMITED_LABELS, name)
+  return REQUIRED_FIELDS.has(name) || name === 'budget'
 }
 export const VARIABLE_STRENGTH = new Set([
   'walking_limit',
@@ -31,11 +31,31 @@ export const SOFT_FIELDS = new Set([
   'crowd_preferences',
 ])
 export const MEAL_SUGGESTIONS = {
-  breakfast: { window: { start: '07:00', end: '09:00' }, stay_min: 30 },
-  lunch: { window: { start: '11:30', end: '13:30' }, stay_min: 45 },
-  dinner: { window: { start: '17:30', end: '19:30' }, stay_min: 45 },
+  breakfast: { window: { start: '07:00', end: '08:30' }, stay_min: 30 },
+  lunch: { window: { start: '11:00', end: '12:30' }, stay_min: 60 },
+  dinner: { window: { start: '17:00', end: '19:00' }, stay_min: 60 },
 }
 export const MEAL_LABELS: Record<string, string> = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' }
+
+export function mealDraft(day: string, name: keyof typeof MEAL_SUGGESTIONS, field: FieldValue) {
+  const defaults = MEAL_SUGGESTIONS[name]
+  const saved = field.state === 'value' ? field.value.meals.find((row: Json) => row.date === day && row.meal === name) : undefined
+  const substitution = field.value?.snack_substitutions?.find((row: Json) => row.date === day && row.meal === name)
+  return {
+    date: day, meal: name, enabled: field.state !== 'value' || !!saved,
+    window: { ...(saved?.window ?? defaults.window) }, stay_min: saved?.stay_min ?? defaults.stay_min,
+    snack_item: substitution?.item_id || '',
+  }
+}
+
+export function mealDraftValue(drafts: Json[]) {
+  const selected = drafts.filter((meal) => meal.enabled)
+  return {
+    meals: selected.map(({ date, meal, window, stay_min }) => ({ date, meal, window, stay_min })),
+    snack_substitutions: selected.filter((meal) => meal.snack_item)
+      .map(({ date, meal, snack_item }) => ({ date, meal, item_id: snack_item })),
+  }
+}
 export function defaultFields(): Record<string, FieldValue> {
   const defaults: Json = {
     dates: { start_date: localDate(), end_date: localDate() },
@@ -95,7 +115,7 @@ export function draftState(name: string, value: Json, unlimited = false): FieldS
     case 'end_point': return value.label?.trim() ? 'value' : 'unset'
     case 'party': return value.size === '' ? 'unset' : 'value'
     case 'budget': return value.amount_minor !== '' && value.categories.length ? 'value' : 'unset'
-    case 'meal_authorizations': return value.meals.length ? 'value' : 'unset'
+    case 'meal_authorizations': return 'value'
     case 'walking_limit': return value.max_km === '' ? 'unset' : 'value'
     case 'spiciness': return value.max ? 'value' : 'unset'
     case 'pace':
@@ -131,7 +151,7 @@ export function validFieldValue(name: string, value: Json): boolean {
     }
     case 'budget': return value.amount_minor > 0 && !!value.per && !!value.period && !!value.mode
     case 'walking_limit': return value.max_km > 0
-    case 'meal_authorizations': return value.meals.length > 0 && value.meals.every((meal: Json) =>
+    case 'meal_authorizations': return value.meals.every((meal: Json) =>
       validWindow(meal.window) && Number.isInteger(meal.stay_min) && meal.stay_min > 0,
     )
     case 'rest': return !value.needed || value.windows.every((window: Json) =>

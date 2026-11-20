@@ -17,14 +17,16 @@ from tests.test_workspace import OWNER
 TIME = ("先定时间和人数", ["dates", "day_windows", "party"])
 TRANSPORT = ("从哪出发、怎么走", ["start_point", "end_point", "transport_modes"])
 MEALS = ("吃饭和预算", ["meal_authorizations", "budget"])
-ALL_FIELDS = TIME[1] + TRANSPORT[1] + MEALS[1]
+BUDGET = ("预算", ["budget"])
+ALL_FIELDS = TIME[1] + TRANSPORT[1] + BUDGET[1]
 
 
 @pytest.mark.parametrize("missing, expected", [
     (ALL_FIELDS, TIME),
+    (MEALS[1], MEALS),
     (["budget", "party", "day_windows"], (TIME[0], ["day_windows", "party"])),
     (["budget", "transport_modes", "start_point"], (TRANSPORT[0], ["start_point", "transport_modes"])),
-    (["budget", "future_field"], (MEALS[0], ["budget"])),
+    (["budget", "future_field"], BUDGET),
     (["future_field"], ("其他必填条件", ["future_field"])),
     ([], None),
 ])
@@ -54,7 +56,7 @@ def test_answered_conversation_cards_continue_without_model_and_restore_next_ste
     conversation = result["conversation_id"]
     question, = result["questions"]
     revision = 0
-    for title, fields in (TIME, TRANSPORT, MEALS):
+    for title, fields in (TIME, TRANSPORT, BUDGET):
         assert question["card"]["title"] == title
         assert question["fields"] == fields and question["conversation_ref"] == conversation
         assert requirements(client, result)["open_questions"] == [question]
@@ -132,7 +134,7 @@ def test_in_progress_conversation_card_does_not_resume_predeparture_questions(cl
 
 
 def test_stale_fields_are_asked_using_the_same_planning_gap_check(client, s3_trip):
-    patch(client, s3_trip, [change(field, VALUES[field]) for field in ALL_FIELDS])
+    patch(client, s3_trip, [change(field, VALUES[field]) for field in [*ALL_FIELDS, "meal_authorizations"]])
     new_dates = {"start_date": "2026-11-19", "end_date": "2026-11-19"}
     current = patch(client, s3_trip, [change("dates", new_dates)])
     assert current["missing_key_requirements"] == ["day_windows", "meal_authorizations"]

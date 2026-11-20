@@ -253,29 +253,36 @@ class Review:
 
     def meal_coverage(self):
         result = []
-        authorization = value(self.document, "meal_authorizations", {})
+        from bianliang.planning.meals import effective_meals
+        from bianliang.planning.visit_durations import matches_meal
+
+        meal_options = {(day.date, meal["meal"]): meal for day in self.problem.trip_days
+                        for meal in effective_meals(self.document, day.date)}
         for meal in self.problem.meal_needs:
-            covered = []
+            basket, system = [], []
             for row in self.schedule:
                 activity = self.activities.get(row.activity_id)
                 if activity is None or (activity.date or self.problem.day.date) != meal.date:
                     continue
                 detail = self.details[row.activity_id]
-                if (detail.get("visit_duration") or {}).get("basis") == "meal_default" and detail.get("estimated_meal") != meal.meal:
+                if meal.need_id not in activity.satisfies_meals:
                     continue
                 vendor = self.fact("vendor", detail.get("vendor_id"))
                 if vendor is None or not serves_meal(vendor["meal_periods"], meal.meal):
                     continue
-                if activity.kind == "food" and not any(sub["date"] == meal.date.isoformat() and sub["meal"] == meal.meal
-                                                       and sub["item_id"] == activity.item_id
-                                                       for sub in authorization.get("snack_substitutions", [])):
+                option = meal_options.get((meal.date, meal.meal), {"meal": meal.meal, "substitutions": []})
+                if activity.kind != "meal" and not matches_meal(vendor, activity.item_id, detail.get("food_id"), option):
                     continue
                 if row.start >= meal.window_start and row.end <= meal.window_end and row.end - row.start >= meal.stay_min:
-                    covered.append(row.activity_id)
-            if len(covered) != 1:
+                    (system if activity.kind == "meal" else basket).append(row.activity_id)
+            covered = basket + system
+            satisfied = bool(covered) and (not system or (len(system) == 1 and not basket))
+            if self.problem.policy_version != POLICY_VERSION:
+                satisfied = len(covered) == 1
+            if not satisfied:
                 self.issue("meal_not_satisfied" if not covered else "meal_repeated", need_id=meal.need_id)
             result.append({"need_id": meal.need_id, "date": meal.date.isoformat(), "meal": meal.meal,
-                           "activity_ids": covered, "satisfied": len(covered) == 1})
+                           "activity_ids": covered, "satisfied": satisfied})
         for row in self.schedule:
             activity = self.activities.get(row.activity_id)
             if activity and activity.kind == "meal" and not any(row.activity_id in meal["activity_ids"] for meal in result):

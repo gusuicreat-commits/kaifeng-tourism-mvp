@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from bianliang.content.models import CatalogItem, Place
+from bianliang.planning.meals import explicit_meals
 from bianliang.requirements import schemas
 from bianliang.requirements.errors import InvalidChange, RequirementError
 from bianliang.requirements.fields import FIELD_REGISTRY
@@ -51,8 +52,11 @@ def needs_recheck(document: dict[str, Any]) -> list[schemas.Recheck]:
         field = document[name]
         if field["state"] != "value":
             continue
-        value = field["value"]
-        days = value["overrides"] if name == "day_windows" else [entry["date"] for entry in value["meals"] + value["snack_substitutions"]]
+        if name == "day_windows":
+            days = field["value"]["overrides"]
+        else:
+            meals = explicit_meals(field)
+            days = [entry["date"] for entry in meals["meals"] + meals["snack_substitutions"]]
         if outside_dates(days, dates) or (name == "meal_authorizations" and dates is None):
             result.append(schemas.Recheck(field=name))
     preferences = document["session_preferences"]
@@ -65,7 +69,9 @@ def needs_recheck(document: dict[str, Any]) -> list[schemas.Recheck]:
 
 def missing_fields(document: dict[str, Any]) -> list[str]:
     stale = {entry.field for entry in needs_recheck(document)}
-    return [name for name, spec in FIELD_REGISTRY.items() if spec.key and (document[name]["state"] == "unset" or name in stale)]
+    return [name for name, spec in FIELD_REGISTRY.items()
+            if (spec.key and (document[name]["state"] == "unset" or name in stale))
+            or (name == "meal_authorizations" and name in stale)]
 
 
 def list_questions(session: Session, trip_id: UUID, status: str | None = "open") -> list[Question]:
@@ -145,10 +151,11 @@ def _validate_dependencies(session: Session, name: str, value: Any, document: di
     if name == "meal_authorizations":
         if dates is None:
             raise InvalidChange("needs_dates")
-        entries = value["meals"] + value["snack_substitutions"]
+        meals = explicit_meals({"state": "value", "value": value})
+        entries = meals["meals"] + meals["snack_substitutions"]
         if outside_dates([entry["date"] for entry in entries], dates):
             raise InvalidChange("outside_dates")
-        for substitution in value["snack_substitutions"]:
+        for substitution in meals["snack_substitutions"]:
             item = session.get(CatalogItem, substitution["item_id"])
             if item is None or item.item_type not in ("food", "vendor"):
                 raise InvalidChange("invalid_snack_item")

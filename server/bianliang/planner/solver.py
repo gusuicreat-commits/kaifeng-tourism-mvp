@@ -6,7 +6,7 @@ from ortools.sat.python import cp_model
 from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, default_rests
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, interest_score
 from .capabilities import capabilities
-from .scoring import known_cost, optimize
+from .scoring import known_cost, optimize, repeated_meals
 
 
 @dataclass
@@ -248,7 +248,7 @@ class Model:
         cp = self.cp
         covers_by_activity = {a.activity_id: [] for a in self.problem.activities}
         for meal in self.problem.meal_needs:
-            covers = []
+            basket, system = [], []
             for activity in self.problem.activities:
                 if meal.need_id not in activity.satisfies_meals:
                     continue
@@ -266,9 +266,16 @@ class Model:
                 cover = cp.new_bool_var(f"covers:{meal.need_id}:{activity.activity_id}")
                 cp.add_bool_and(checks).only_enforce_if(cover)
                 cp.add_bool_or([~check for check in checks]).only_enforce_if(~cover)
-                covers.append(cover)
+                (system if activity.kind == "meal" else basket).append(cover)
                 covers_by_activity[activity.activity_id].append(cover)
-            cp.add(sum(covers) == 1).only_enforce_if(self.assumption("meal", meal.need_id))
+            assumed = self.assumption("meal", meal.need_id)
+            if self.current:
+                cp.add(sum([*basket, *system]) >= 1).only_enforce_if(assumed)
+                cp.add(sum(system) <= 1).only_enforce_if(assumed)
+                for cover in basket:
+                    cp.add(sum(system) == 0).only_enforce_if([assumed, cover])
+            else:
+                cp.add(sum([*basket, *system]) == 1).only_enforce_if(assumed)
         for activity in self.problem.activities:
             if activity.kind == "meal":
                 cp.add(self.intervals[activity.activity_id].present <= sum(covers_by_activity[activity.activity_id]))
@@ -295,6 +302,7 @@ class Model:
             self.day_route(day)
         if self.current:
             self.covered_days = self.interest_days()
+            self.repeated_meals = list(repeated_meals(self))
             for activity in self.problem.activities:
                 present = self.intervals[activity.activity_id].present
                 if "session_window_hit" in activity.policy_penalties:

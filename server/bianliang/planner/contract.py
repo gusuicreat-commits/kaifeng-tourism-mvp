@@ -84,6 +84,17 @@ class Cost(ContractModel):
         return self
 
 
+class DiningIdentity(ContractModel):
+    vendor_id: str
+    dish_id: str | None = None
+
+
+class MealPick(ContractModel):
+    list: str
+    rank: int = Field(ge=1)
+    dish: str
+
+
 class Activity(ContractModel):
     activity_id: str
     date: CalendarDate | None = None
@@ -91,6 +102,8 @@ class Activity(ContractModel):
     item_id: str | None
     satisfies_items: list[str]
     satisfies_meals: list[str] = Field(default_factory=list)
+    dining: DiningIdentity | None = None
+    meal_pick: MealPick | None = None
     loc_id: str
     parent_activity_id: str | None = None
     park_base_min: int | None = Field(default=None, ge=1, le=1440)
@@ -194,6 +207,7 @@ class PlannerInput(ContractModel):
     activities: list[Activity]
     transfers: list[Transfer]
     meal_needs: list[MealNeed] = Field(default_factory=list)
+    occupied_dining: list[DiningIdentity] = Field(default_factory=list)
     rests: list[Rest] = Field(default_factory=list)
     pace: Literal["more", "balanced", "relaxed"] = "balanced"
     play_eat_focus: Literal["play", "eat", "balanced"] = "balanced"

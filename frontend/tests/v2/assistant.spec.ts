@@ -6,6 +6,9 @@ import { mockEndpoints, selectEndpoint, station } from './endpoint-helpers'
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
 })
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
 async function ready(page: Page) {
   await page.goto('/')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
@@ -270,12 +273,9 @@ for (const confirmed of [false, true]) {
     }
     await save()
 
-    await expect(card.getByRole('heading', { name: '吃饭和预算' })).toBeInViewport()
+    await expect(card.getByRole('heading', { name: '预算', exact: true })).toBeInViewport()
     await expectDirectQuestion(chat)
-    if (confirmed) await captureQuestion(card, info, 'meals-and-budget')
-    const noMeals = card.getByRole('checkbox', { name: '不用帮我安排吃饭', exact: true })
-    await noMeals.check()
-    await expect(noMeals).toBeChecked()
+    if (confirmed) await captureQuestion(card, info, 'budget')
     await expect(card.getByRole('checkbox', { name: /早餐|午餐|晚餐/ })).toHaveCount(0)
     const unlimitedBudget = card.getByRole('checkbox', { name: '预算不限', exact: true })
     const budgetAmount = card.getByRole('spinbutton', { name: '预算金额（元）', exact: true })
@@ -288,7 +288,6 @@ for (const confirmed of [false, true]) {
     const answer = page.waitForRequest((request) => /\/questions\/[^/]+\/answers$/.test(request.url()))
     await save()
     expect((await answer).postDataJSON().answers).toEqual([
-      { field: 'meal_authorizations', state: 'unlimited', value: null, strength: null },
       { field: 'budget', state: 'unlimited', value: null, strength: null },
     ])
 
@@ -298,7 +297,7 @@ for (const confirmed of [false, true]) {
     const saved = await api(page, `/trips/${id}/requirements`)
     expect(saved.fields).toMatchObject({
       budget: { state: 'unlimited', value: null },
-      meal_authorizations: { state: 'unlimited', value: null },
+      meal_authorizations: { state: 'unset', value: null },
     })
     await expect(chat.getByText('未采用的规划请求', { exact: false })).toHaveCount(0)
     await expect(chat.getByRole('article', { name: '我的消息' })).toHaveCount(1)

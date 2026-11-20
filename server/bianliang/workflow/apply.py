@@ -6,6 +6,7 @@ from sqlalchemy import select
 from bianliang.content.models import CatalogItem
 from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.errors import JobError
+from bianliang.planning.meals import explicit_meals
 from bianliang.requirements import service as requirements
 from bianliang.requirements.errors import InvalidChange, RequirementError
 from bianliang.requirements.fields import FIELD_REGISTRY
@@ -132,7 +133,7 @@ def checked_requirement_items(session, field, value):
     elif field == "entry_authorizations":
         identities = [entry["for_item_id"] for entry in value]
     elif field == "meal_authorizations":
-        identities = [entry["item_id"] for entry in value["snack_substitutions"]]
+        identities = [entry["item_id"] for entry in explicit_meals({"state": "value", "value": value})["snack_substitutions"]]
     for identity in identities:
         item = session.get(CatalogItem, identity)
         if item is None or item.publish_status != "published":

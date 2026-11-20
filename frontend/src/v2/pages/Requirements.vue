@@ -16,6 +16,8 @@ import {
   emptyFormFields,
   fieldChange,
   isRequiredField,
+  mealDraft,
+  mealDraftValue,
   MEAL_LABELS as mealNames,
   MEAL_SUGGESTIONS,
   UNLIMITED_LABELS,
@@ -104,32 +106,20 @@ function hydrate() {
   )
   for (const key of Object.keys(mealDrafts)) delete mealDrafts[key]
   for (const meal of fields.meal_authorizations.value.meals) {
-    const suggestion = MEAL_SUGGESTIONS[meal.meal as keyof typeof MEAL_SUGGESTIONS]
-    const substitution = fields.meal_authorizations.value.snack_substitutions?.find(
-      (row: Json) => row.date === meal.date && row.meal === meal.meal,
-    )
-    mealDrafts[`${meal.date}:${meal.meal}`] = {
-      ...structuredClone(suggestion),
-      ...meal,
-      snack_item: substitution?.item_id || '',
-      enabled: true,
-      confirmed: !!meal.window && !!meal.stay_min,
-    }
+    mealDrafts[`${meal.date}:${meal.meal}`] = mealDraft(meal.date, meal.meal, fields.meal_authorizations)
   }
   dirty.clear()
 }
 function ensureMeals() {
+  if (fields.meal_authorizations.state === 'unset') {
+    for (const [key, meal] of Object.entries(mealDrafts)) {
+      if (!days.value.includes(meal.date)) delete mealDrafts[key]
+    }
+  }
   for (const day of days.value)
-    for (const [meal, suggestion] of Object.entries(MEAL_SUGGESTIONS)) {
+    for (const meal of Object.keys(MEAL_SUGGESTIONS) as Array<keyof typeof MEAL_SUGGESTIONS>) {
       const key = `${day}:${meal}`
-      mealDrafts[key] ??= {
-        date: day,
-        meal,
-        ...structuredClone(suggestion),
-        snack_item: '',
-        enabled: false,
-        confirmed: false,
-      }
+      mealDrafts[key] ??= mealDraft(day, meal, fields.meal_authorizations)
     }
 }
 watch(
@@ -173,7 +163,6 @@ watch([() => route.hash, adjustedItem, () => travel.state.requirements?.revision
     void focusField(hash.slice(1), itemId)
 }, { immediate: true })
 
-const chosenMeals = computed(() => Object.values(mealDrafts).filter((meal) => meal.enabled))
 function splitEntries(text: string) {
   return text.split(/[、,，]/).map((entry) => entry.trim()).filter(Boolean)
 }
@@ -186,11 +175,7 @@ function draftValue(name: string): Json {
     case 'visit_durations': return Object.fromEntries(Object.entries(value).filter(
       ([, duration]) => (duration as Json).minutes !== '' && (duration as Json).minutes !== null,
     ))
-    case 'meal_authorizations': return {
-      meals: chosenMeals.value.map(({ date, meal, window, stay_min }) => ({ date, meal, window, stay_min })),
-      snack_substitutions: chosenMeals.value.filter((meal) => meal.snack_item)
-        .map(({ date, meal, snack_item }) => ({ date, meal, item_id: snack_item })),
-    }
+    case 'meal_authorizations': return mealDraftValue(Object.values(mealDrafts))
     default: return value
   }
 }
@@ -199,7 +184,6 @@ function validDraft(name: string) {
   if (!dirty.has(name) || fields[name].state !== 'value') return true
   const value = draftValue(name)
   switch (name) {
-    case 'meal_authorizations': return chosenMeals.value.every((meal) => meal.confirmed) && validFieldValue(name, value)
     case 'visit_durations': return Object.values(value).every((duration) => {
       const minutes = (duration as Json).minutes
       return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600
@@ -212,10 +196,6 @@ function edit(name: string) {
   fields[name].state = draftState(name, draftValue(name))
   delete errors.value[name]
   dirty.add(name)
-}
-function confirmMeal(key: string) {
-  mealDrafts[key].confirmed = true
-  edit('meal_authorizations')
 }
 function removeOutdatedMeals() {
   for (const meal of outdatedMeals.value) meal.enabled = false
@@ -240,6 +220,10 @@ function clearField(name: string) {
   }
   if (name === 'taste_preferences') taste.value = ''
   if (name === 'dietary_exclusions') exclusions.value = ''
+  if (name === 'meal_authorizations') {
+    for (const key of Object.keys(mealDrafts)) delete mealDrafts[key]
+    ensureMeals()
+  }
   dirty.add(name)
 }
 function setStrength(name: string, strength: string) {
@@ -255,13 +239,7 @@ async function save() {
   for (const name of dirty) {
     if (name === 'dates' && errors.value.dates) continue
     const field: FieldValue = { ...fields[name] }
-    if (field.state === 'value') {
-      if (name === 'meal_authorizations' && chosenMeals.value.some((meal) => !meal.confirmed)) {
-        errors.value[name] = ['请逐餐确认建议窗口与停留时长后再保存']
-        continue
-      }
-      field.value = draftValue(name)
-    }
+    if (field.state === 'value') field.value = draftValue(name)
     changes.push(JSON.parse(JSON.stringify(fieldChange(name, field))))
   }
   if (!changes.length) {
@@ -352,7 +330,8 @@ void loadPlaces().catch((error) => {
           :class="{ 'v2-needs-attention': name === 'party' && partyNeeded }"
           :field="fields[name]"
           :required="isRequiredField(name)"
-          :expanded="expanded.has(name) || name === 'free_days' || (name === 'rest' && fields.pace.value === 'relaxed')"
+          :expanded="expanded.has(name) || name === 'meal_authorizations' || name === 'free_days' || (name === 'rest' && fields.pace.value === 'relaxed')"
+          :default-label="name === 'meal_authorizations' ? '默认安排' : undefined"
           :valid="validDraft(name)"
           :strength="VARIABLE_STRENGTH.has(name)"
           :errors="errors[name]"
@@ -479,7 +458,7 @@ void loadPlaces().catch((error) => {
               placeholder="逐项填写不能或不想吃的内容"
           /></label>
           <template v-else-if="name === 'meal_authorizations'"
-            ><p class="v2-muted">选择交给系统安排的餐次，再确认时间与时长。</p>
+            ><p class="v2-muted">系统默认安排早、中、晚三餐；不需要的餐次取消勾选即可。</p>
             <p v-if="!days.length" class="v2-muted">先填写旅行日期，再选择餐次。</p>
             <div v-if="outdatedMeals.length" class="v2-notice">
               旧补餐授权已超出当前旅行日期：{{
@@ -497,10 +476,7 @@ void loadPlaces().catch((error) => {
                     mealNames[meal]
                   }}</label
                 ><template v-if="mealDrafts[`${day}:${meal}`].enabled"
-                  ><div
-                    class="v2-form-grid"
-                    @change="mealDrafts[`${day}:${meal}`].confirmed = false"
-                  >
+                  ><div class="v2-form-grid">
                     <MealWindowInputs :meal="mealDrafts[`${day}:${meal}`]" :label="`${day}${mealNames[meal]}`" />
                     <label v-if="snackTargets.length"
                       >用素材中的美食代餐<select
@@ -517,14 +493,7 @@ void loadPlaces().catch((error) => {
                         </option>
                       </select></label
                     >
-                  </div>
-                  <button type="button" class="button" @click="confirmMeal(`${day}:${meal}`)">
-                    {{
-                      mealDrafts[`${day}:${meal}`].confirmed
-                        ? '已确认此餐参数'
-                        : '确认此餐时间与时长'
-                    }}
-                  </button></template
+                  </div></template
                 >
               </div>
             </div></template

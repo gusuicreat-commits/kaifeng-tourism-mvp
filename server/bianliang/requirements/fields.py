@@ -269,7 +269,7 @@ FIELD_REGISTRY: dict[str, FieldSpec] = {
     "spiciness": FieldSpec(Spiciness, strength="variable"),
     "taste_preferences": FieldSpec(TastePreferences, strength="soft"),
     "dietary_exclusions": FieldSpec(DietaryExclusions, strength="variable"),
-    "meal_authorizations": FieldSpec(MealAuthorizations, key=True),
+    "meal_authorizations": FieldSpec(MealAuthorizations),
     "budget": FieldSpec(Budget, key=True, strength="variable"),
     "crowd_preferences": FieldSpec(CrowdPreferences, strength="soft"),
     "visit_durations": FieldSpec(VisitDurations),

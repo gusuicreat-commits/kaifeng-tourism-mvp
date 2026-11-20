@@ -3,7 +3,7 @@ from time import monotonic
 
 from ortools.sat.python import cp_model
 
-from .policy import PACE_LIMIT, ranked_key
+from .policy import PACE_LIMIT, POLICY, ranked_key
 
 
 def conjunction(cp, conditions, name):
@@ -78,6 +78,40 @@ def known_cost(model):
     for uses in used_tickets.values():
         terms.extend(first_ticket_charges(model, uses))
     return sum(terms)
+
+
+def dining_keys(dining):
+    return [key for key in (("vendor", dining.vendor_id), ("dish", dining.dish_id)) if key[1] is not None]
+
+
+def repeated_meals(model):
+    cp = model.cp
+    used = {key for dining in model.problem.occupied_dining for key in dining_keys(dining)}
+    basket = defaultdict(set)
+    for row in model.problem.activities:
+        if row.origin == "basket" and row.dining:
+            for key in dining_keys(row.dining):
+                basket[key].add(model.intervals[row.activity_id].present)
+    prior = defaultdict(set)
+    meals = sorted(model.problem.meal_needs, key=lambda meal: (meal.date, meal.window_start, meal.need_id))
+    for meal in meals:
+        current = defaultdict(set)
+        for row in model.problem.activities:
+            if row.meal_pick is None or row.dining is None or meal.need_id not in row.satisfies_meals:
+                continue
+            present = model.intervals[row.activity_id].present
+            keys = dining_keys(row.dining)
+            blockers = set().union(*(basket[key] | prior[key] for key in keys))
+            if used.intersection(keys):
+                yield present
+            elif blockers:
+                conflict = cp.new_bool_var(f"dining_conflict:{row.activity_id}")
+                cp.add_max_equality(conflict, sorted(blockers, key=lambda literal: literal.index))
+                yield conjunction(cp, [present, conflict], f"repeat_meal:{row.activity_id}")
+            for key in keys:
+                current[key].add(present)
+        for key, selected in current.items():
+            prior[key].update(selected)
 
 
 class Stages:
@@ -291,12 +325,21 @@ class Stages:
             if self.advance(-covered) != cp_model.OPTIMAL:
                 return False
             self.fix(covered == self.best.value(covered), "interest_day_coverage")
-        if self.advance(self.cost) != cp_model.OPTIMAL:
+        if self.model.repeated_meals:
+            repeats = sum(self.model.repeated_meals)
+            if self.advance(repeats) != cp_model.OPTIMAL:
+                return False
+            self.fix(repeats == self.best.value(repeats), "distinct_meals")
+        route_cost = self.cost + POLICY.meal_rank_step_min * 100 * sum(
+            (row.meal_pick.rank - 1) * self.model.intervals[row.activity_id].present
+            for row in self.model.problem.activities if row.meal_pick)
+        self.final_cost = route_cost
+        if self.advance(route_cost) != cp_model.OPTIMAL:
             return False
         tie_breaks = [sum(self.model.session_delays), self.model.cost]
         if self.model.problem.cost_rules and self.model.problem.cost_rules.remaining_minor is not None:
             tie_breaks.pop()
-        previous = self.cost
+        previous = route_cost
         for objective in tie_breaks:
             if isinstance(objective, int):
                 continue
@@ -321,5 +364,5 @@ def optimize(model, started):
                     stages.reasons.setdefault(item, {"reason": "no_feasible_time"})
     if status == cp_model.UNKNOWN and stages.best is not None:
         status = cp_model.FEASIBLE
-    objective = stages.best.value(stages.cost) / 100 if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
+    objective = stages.best.value(getattr(stages, "final_cost", stages.cost)) / 100 if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
     return stages.best or stages.first, status, stages.reasons, objective

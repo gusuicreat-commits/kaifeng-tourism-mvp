@@ -8,6 +8,8 @@ from pydantic import Field, ValidationError, model_validator
 
 from bianliang.itinerary.progress import in_progress_window, local_minute
 from bianliang.jobs.errors import JobError
+from bianliang.planning.meal_rankings import dish_identity
+from bianliang.planning.meals import effective_meals
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
 from bianliang.planner.contract import StayExtension
@@ -158,13 +160,44 @@ def daily_document(document, context, day):
         if active and start > clock_minute(anchor["time"]) and active[-1].get("place"):
             point = {key: val for key, val in active[-1]["place"].items() if key in Endpoint.model_fields}
         daily["start_point"] = {"state": "value", "value": point, "strength": None}
-        daily["day_windows"]["value"]["overrides"][str(day)] = {**window, "start": f"{start // 60:02}:{start % 60:02}"}
-    meals = value(daily, "meal_authorizations")
-    if meals:
-        satisfied = {identity for row in history if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
-                     for identity in row.get("satisfies_meals", [])}
-        meals["meals"] = [meal for meal in meals["meals"] if f"meal:{meal['date']}:{meal['meal']}" not in satisfied]
+        windows.setdefault("overrides", {})[str(day)] = {**window, "start": f"{start // 60:02}:{start % 60:02}"}
+    satisfied = {identity for row in history if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
+                 for identity in row.get("satisfies_meals", [])}
+    if satisfied:
+        remaining = [meal for meal in effective_meals(daily, day) if f"meal:{day}:{meal['meal']}" not in satisfied]
+        meals = [{key: row[key] for key in ("date", "meal", "window", "stay_min")}
+                 for row in remaining]
+        substitutions = [{"date": str(day), "meal": row["meal"], "item_id": item_id}
+                         for row in remaining for item_id in row["substitutions"]]
+        daily["meal_authorizations"] = {"state": "value", "value": {"meals": meals, "snack_substitutions": substitutions}}
     return daily
+
+
+def occupied_dining(context):
+    result = []
+    details = context["base_preparation"]["activity_details"]
+    for row in preserved(context):
+        if context["states"].get(row["activity_id"], {}).get("state") == "skipped":
+            continue
+        detail = details.get(row["activity_id"], {})
+        dining = row.get("dining")
+        if dining is None and detail.get("vendor_id"):
+            dining = {"vendor_id": detail["vendor_id"], "dish_id": dish_identity(detail.get("food_id"), None)}
+        if dining:
+            result.append(dining)
+    return result
+
+
+def preserved_meals(context, new_meals):
+    retained = {row["activity_id"] for row in preserved(context)
+                if context["states"].get(row["activity_id"], {}).get("state") != "skipped"}
+    updated = {meal["need_id"] for meal in new_meals}
+    for meal in context["base"].get("meals", []):
+        if meal["need_id"] in updated:
+            continue
+        rows = [identity for identity in meal["activity_ids"] if identity in retained]
+        if rows:
+            yield {**meal, "activity_ids": rows}
 
 
 def protect_and_rename(snapshot, context):
@@ -181,6 +214,14 @@ def protect_and_rename(snapshot, context):
         if row["kind"] == "session":
             session_id = snapshot["activity_details"][row["activity_id"]].get("session_id")
             matches = [old for old in matches if details.get(old["activity_id"], {}).get("session_id") == session_id]
+        elif row["kind"] == "meal":
+            detail = snapshot["activity_details"][row["activity_id"]]
+            matches = [old for old in matches if old["date"] == row["date"]
+                       and old.get("satisfies_meals") == row["satisfies_meals"]
+                       and all(details.get(old["activity_id"], {}).get(key) == detail[key]
+                               for key in ("vendor_id", "opening_rule_id"))
+                       and row["earliest_start"] <= old["start"] < old["end"] <= row["latest_end"]
+                       and (row["last_entry"] is None or old["start"] <= row["last_entry"])]
         old = next((old for old in matches if old["date"] == row["date"]), matches[0] if matches else None)
         if old is None:
             continue
@@ -211,7 +252,9 @@ def protect_and_rename(snapshot, context):
     for row in snapshot["activities"]:
         row["parent_activity_id"] = mapping.get(row["parent_activity_id"], row["parent_activity_id"])
         old = next((old for old in original if old["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"]) and old["date"] == row["date"]), None)
-        fixed = old and (old["kind"] == "meal" or old.get("satisfies_meals") or any(
+        fixed_meal = (old and old["activity_id"] not in historical_ids and not context["scope"].get("input_changes")
+                      and bool(set(old.get("satisfies_meals", [])) & set(row["satisfies_meals"])))
+        fixed = old and (fixed_meal or any(
             commitment["kind"] in ("booked_activity", "booked_session") and commitment["item_id"] == old["item_id"]
             and commitment["date"] == old["date"] for commitment in snapshot["commitments"]))
         if fixed:

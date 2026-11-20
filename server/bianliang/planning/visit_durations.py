@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from bianliang.planner.meals import serves_meal
 from bianliang.planning.availability import opening_window
 from bianliang.planning.facts import Facts, usable
+from bianliang.planning.meal_rankings import ranked_food
 from bianliang.planning.models import VisitDurationCache
 
 MODEL_TIMEOUT_SECONDS = 3
@@ -64,10 +65,9 @@ def meal_estimate(meal):
     return estimate(meal["stay_min"], "meal_default", "沿用出行条件里这餐的补餐停留时间。")
 
 
-def matches_meal(vendor, item_id, is_food, meal, authorization):
-    return serves_meal(vendor.get("meal_periods", []), meal["meal"]) and (not is_food or any(
-        sub["date"] == meal["date"] and sub["meal"] == meal["meal"] and sub["item_id"] == item_id
-        for sub in authorization.get("snack_substitutions", [])))
+def matches_meal(vendor, item_id, food_id, meal):
+    return serves_meal(vendor.get("meal_periods", []), meal["meal"]) and (
+        food_id is None or item_id in meal["substitutions"] or ranked_food(meal["meal"], food_id))
 
 
 def model_context(facts, place, dates):

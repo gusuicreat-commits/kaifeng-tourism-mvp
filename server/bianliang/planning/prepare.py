@@ -4,9 +4,11 @@ from datetime import date
 from bianliang.content.opening import opening_identity
 from bianliang.planner.contract import Activity, Day, Interest, Location, MealNeed, PlannerInput, Rest, Transfer
 from bianliang.planner.meals import serves_meal
-from bianliang.planner.policy import MEAL_SUGGESTIONS, POLICY
+from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply, dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts, usable
+from bianliang.planning.meal_rankings import SPICY, dish_identity, likes_spicy, ranked_dishes
+from bianliang.planning.meals import clock_minute, daily_window, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
 from bianliang.planning.transfers import Gap, TransferProvider
@@ -19,11 +21,6 @@ SPICINESS = {"none": 0, "mild": 1, "hot": 2}
 def value(document, field, default=None):
     condition = document.get(field, {})
     return condition.get("value") if condition.get("state") == "value" else default
-
-
-def clock_minute(clock):
-    hour, minute = map(int, clock.split(":"))
-    return hour * 60 + minute
 
 
 def session_preference(document, item_id, day):
@@ -63,10 +60,15 @@ class Preparation:
         self.gap_keys = {}
         self.interests = []
         self.parks = {}
+        self.effective_meals = effective_meals(self.document, self.day)
         self.entries_by_item = {entry["item_id"]: entry for entry in entries}
         self.backup_vendors = {
             item["vendor_id"] for entry in entries if entry["priority"] == "backup"
             if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"
+        }
+        self.backup_foods = {
+            item["food_id"] for entry in entries if entry["priority"] == "backup"
+            if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "food"
         }
 
     def gap(self, field, reason, *, entry=None, kind="facts", object_type="trip", object_id=None, blocking=None, **detail):
@@ -319,17 +321,16 @@ class Preparation:
 
     def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id):
         place = self.facts.get("place", vendor["place_id"])
-        duration = self.duration(entry) or data_estimate(place or {})
+        override = self.duration(entry)
+        duration = override or data_estimate(place or {})
         options = [(None, opens, closes, duration or vendor_estimate(vendor, place))]
-        authorization = value(self.document, "meal_authorizations", {})
-        if duration is None:
-            for meal in authorization.get("meals", []):
-                if (meal["date"] != str(self.day) or not meal["window"] or not meal["stay_min"]
-                        or not matches_meal(vendor, entry["item_id"], food_id is not None, meal, authorization)):
+        if override is None:
+            for meal in self.effective_meals:
+                if not matches_meal(vendor, entry["item_id"], food_id, meal):
                     continue
-                start = max(opens, clock_minute(meal["window"]["start"]))
-                end = min(closes, clock_minute(meal["window"]["end"]))
-                if start + meal["stay_min"] <= end and (last is None or start <= last):
+                start = max(opens, meal["start"])
+                end = min(closes, meal["end"])
+                if duration is None and start + meal["stay_min"] <= end and (last is None or start <= last):
                     options.append((meal["meal"], start, end, meal_estimate(meal)))
         for meal_name, start, end, estimate in options:
             evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
@@ -340,6 +341,7 @@ class Preparation:
                 kind="food" if food_id else "visit", item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
                 loc_id=self.location(vendor["place_id"]), earliest_start=start, latest_end=end, last_entry=last,
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
+                dining={"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)},
             )
             self.add(activity, title=catalog["title"], place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
                      **opening_identity(rule), supply_id=supply["supply_id"] if supply else None,
@@ -357,7 +359,7 @@ class Preparation:
             return
         self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"])
 
-    def meal_candidates(self, meal):
+    def meal_anchors(self):
         anchors = []
         for entry in self.entries:
             if entry["priority"] == "backup":
@@ -377,65 +379,93 @@ class Preparation:
                 endpoint.get("lon"), endpoint.get("lat"), endpoint.get("coordinate_system"))
             if point:
                 anchors.append(point)
-        candidates = []
-        for vendor_id, vendor in self.facts.rows.get("vendor", {}).items():
-            if not usable(vendor) or vendor_id in self.backup_vendors or not serves_meal(vendor["meal_periods"], meal["meal"]):
+        return anchors
+
+    def unavailable_ranking(self, meal, list_name, rank, dish, vendor_id=None):
+        self.assumptions.append({"code": "meal_ranking_entry_unavailable", "meal": meal["meal"], "list": list_name,
+                                 "rank": rank, "dish": dish.name, "food_id": dish.food_id, "vendor_id": vendor_id})
+
+    def ranked_supplies(self, dish):
+        if dish.vendors:
+            return [(vendor_id, None) for vendor_id in dish.vendors]
+        return [(row["vendor_id"], row) for row in self.facts.find("supply", food_id=dish.food_id)
+                if available_supply(self.facts, row, self.day)]
+
+    def ranked_vendor(self, vendor_id, meal):
+        vendor = self.facts.get("vendor", vendor_id)
+        place = self.facts.get("place", vendor.get("place_id")) if usable(vendor) else None
+        if not (usable(place) and vendor_id not in self.backup_vendors
+                and serves_meal(vendor["meal_periods"], meal["meal"]) and not diet_issues(self.document, vendor)):
+            return None
+        rules = [row for row in self.opening_rules(place["place_id"])
+                 if max(row[1], meal["start"]) + meal["stay_min"] <= min(row[2], meal["end"])
+                 and (row[3] is None or max(row[1], meal["start"]) <= row[3])]
+        return (place, rules) if rules else None
+
+    def meal_candidates(self, meal):
+        anchors = self.meal_anchors()
+        candidates = {}
+        spicy = likes_spicy(value(self.document, "taste_preferences", []))
+        no_spice = self.document.get("spiciness", {}).get("strength") == "hard" and value(self.document, "spiciness", {}).get("max") == "none"
+        for rank, (list_name, dish) in enumerate(ranked_dishes(meal["meal"], spicy), 1):
+            if dish.food_id and not usable(self.facts.get("food", dish.food_id)):
+                self.unavailable_ranking(meal, list_name, rank, dish)
                 continue
-            if diet_issues(self.document, vendor) or not vendor["place_id"]:
+            if dish.food_id in self.backup_foods or (list_name == SPICY and no_spice):
                 continue
-            place = self.facts.get("place", vendor["place_id"])
-            if not usable(place):
-                continue
-            rules = [rule for rule in self.opening_rules(vendor["place_id"])
-                     if max(rule[1], clock_minute(meal["window"]["start"])) + meal["stay_min"]
-                     <= min(rule[2], clock_minute(meal["window"]["end"]))]
-            if not rules:
-                continue
-            point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
-            distance = min((distance_m(point, anchor) for anchor in anchors), default=float("inf")) if point else float("inf")
-            candidates.append((point is None, distance, vendor_id, vendor, rules))
-        candidates.sort(key=lambda row: (row[0], row[1], row[2]))
-        kept = candidates[:POLICY.meal_candidate_limit]
+            for vendor_id, supply in self.ranked_supplies(dish):
+                if not usable(self.facts.get("vendor", vendor_id)):
+                    self.unavailable_ranking(meal, list_name, rank, dish, vendor_id)
+                    continue
+                option = self.ranked_vendor(vendor_id, meal) if vendor_id not in candidates else None
+                if not option:
+                    continue
+                place, rules = option
+                point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
+                distance = min((distance_m(point, anchor) for anchor in anchors), default=0) if point else float("inf")
+                candidates[vendor_id] = (rank, distance, vendor_id, place, rules, list_name, dish, supply)
+        ranked = sorted(candidates.values(), key=lambda row: row[:3])[:POLICY.meal_ranked_limit]
+        nearby = sorted(candidates.values(), key=lambda row: (row[1], row[0], row[2]))[:POLICY.meal_nearby_limit]
+        kept = {row[2]: row for row in [*ranked, *nearby]}
         self.assumptions.append({"code": "meal_candidates_pruned", "meal": meal["meal"], "kept": len(kept),
-                                 "available": len(candidates), "limit": POLICY.meal_candidate_limit,
-                                 "sort": "min_straight_line_distance_then_vendor_id_unknown_last",
-                                 "detail": "按与本日已选景区、门店及起终点的最小直线距离选取补餐候选；直线距离不作交通耗时。"})
-        return [(vendor_id, vendor, rules) for _, _, vendor_id, vendor, rules in kept]
+                                 "available": len(candidates), "ranked_limit": POLICY.meal_ranked_limit,
+                                 "nearby_limit": POLICY.meal_nearby_limit,
+                                 "detail": "取榜单前五家可用门店及距本日景区、门店或起终点最近的三家榜单门店，合并去重。"})
+        return kept.values()
 
     def meals(self):
-        authorization = value(self.document, "meal_authorizations", {})
-        for meal in authorization.get("meals", []):
-            if meal["date"] != self.day.isoformat():
-                continue
-            if meal["window"] is None or meal["stay_min"] is None:
-                self.gap("meal_authorizations", "meal_parameters_missing", kind="user_info", meal=meal["meal"],
-                         suggestion=MEAL_SUGGESTIONS[meal["meal"]])
-                continue
+        for meal in self.effective_meals:
             need_id = f"meal:{self.day.isoformat()}:{meal['meal']}"
-            if any(need.need_id == need_id for need in self.meal_needs):
-                continue
             need = MealNeed(need_id=need_id, date=self.day, meal=meal["meal"], stay_min=meal["stay_min"],
-                            window_start=clock_minute(meal["window"]["start"]), window_end=clock_minute(meal["window"]["end"]))
+                            window_start=meal["start"], window_end=meal["end"])
             self.meal_needs.append(need)
             for activity in self.activities:
                 detail = self.details[activity.activity_id]
                 vendor = self.facts.get("vendor", detail.get("vendor_id"))
-                duration_basis = (detail.get("visit_duration") or {}).get("basis")
-                if (vendor and activity.origin == "basket"
-                        and (duration_basis != "meal_default" or detail["estimated_meal"] == meal["meal"])
-                        and matches_meal(vendor, activity.item_id, activity.kind == "food", meal, authorization)):
+                start = max(activity.earliest_start, need.window_start)
+                if (vendor and activity.origin == "basket" and activity.duration_min >= need.stay_min
+                        and ((detail.get("visit_duration") or {}).get("basis") != "meal_default"
+                             or detail.get("estimated_meal") == meal["meal"])
+                        and start + activity.duration_min <= min(activity.latest_end, need.window_end)
+                        and (activity.last_entry is None or start <= activity.last_entry)
+                        and matches_meal(vendor, activity.item_id, detail.get("food_id"), meal)):
                     activity.satisfies_meals.append(need_id)
-            for vendor_id, vendor, rules in self.meal_candidates(meal):
-                self.facts.get("vendor", vendor_id)
+            for rank, _, vendor_id, place, rules, list_name, dish, supply in self.meal_candidates(meal):
                 for rule, opens, closes, last in rules:
+                    evidence = self.facts.reference("vendor", vendor_id) + self.facts.opening_references(rule)
+                    if dish.food_id:
+                        evidence += self.facts.reference("food", dish.food_id)
+                    if supply:
+                        evidence += self.facts.reference("supply", supply["supply_id"])
                     self.add(Activity(
                         activity_id=f"system:{need_id}:{vendor_id}:{rule['rule_id']}", kind="meal", item_id=None,
-                        satisfies_items=[], satisfies_meals=[need_id], loc_id=self.location(vendor["place_id"]),
+                        satisfies_items=[], satisfies_meals=[need_id], loc_id=self.location(place["place_id"]),
                         earliest_start=opens, latest_end=closes, last_entry=last, duration_min=need.stay_min, origin="system",
-                        evidence=self.facts.reference("vendor", vendor_id) + self.facts.opening_references(rule),
-                    ), title=self.locations[f"place:{vendor['place_id']}"].label, place_id=vendor["place_id"], vendor_id=vendor_id,
-                        **opening_identity(rule), selected_vendor={"vendor_id": vendor_id, "place_id": vendor["place_id"],
-                                                                    "title": self.locations[f"place:{vendor['place_id']}"].label})
+                        evidence=evidence, dining={"vendor_id": vendor_id, "dish_id": dish_identity(dish.food_id, dish.name)},
+                        meal_pick={"list": list_name, "rank": rank, "dish": dish.name},
+                    ), title=place["name"], place_id=place["place_id"], vendor_id=vendor_id, food_id=dish.food_id,
+                        supply_id=supply["supply_id"] if supply else None, **opening_identity(rule),
+                        selected_vendor={"vendor_id": vendor_id, "place_id": place["place_id"], "title": place["name"]})
             if not any(need_id in a.satisfies_meals for a in self.activities):
                 self.gap("meal_vendor", "no_usable_meal_vendor", meal=meal["meal"])
 
@@ -535,8 +565,7 @@ class Preparation:
                 self.assumptions.append({"code": "soft_diet_note", "field": field, "detail": "饮食软偏好未作为硬筛选条件。"})
         blocking = [gap for gap in self.gaps if gap["requirement"] == "blocking"]
         status = "need_user_info" if any(gap["kind"] == "user_info" for gap in blocking) else "need_facts" if blocking else None
-        windows = value(self.document, "day_windows")
-        window = windows.get("overrides", {}).get(self.day.isoformat(), windows["default"])
+        window = daily_window(self.document, self.day)
         trip_day = Day(date=self.day, window_start=clock_minute(window["start"]), window_end=clock_minute(window["end"]),
                        start=start, end=end) if start and end else None
         problem = None

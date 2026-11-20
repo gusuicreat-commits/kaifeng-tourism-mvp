@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { ApiError, createClient, errorMessage } from '../../src/v2/client'
 import { clockToMinute, minuteToClock, OUTCOME_LABELS } from '../../src/v2/utils'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
-import { dateRange, draftState, emptyFormFields, fieldChange, formFieldStatus } from '../../src/v2/requirements'
+import { dateRange, draftState, emptyFormFields, fieldChange, formFieldStatus, mealDraft, mealDraftValue } from '../../src/v2/requirements'
 import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
 import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults, type MapPoint } from '../../src/v2/endpoint'
@@ -395,7 +395,6 @@ test('direct edits map filled and cleared controls to value and unset', () => {
     party: { size: 2, breakdown: null },
     transport_modes: ['walk'],
     budget: { ...blanks.budget.value, amount_minor: 12000 },
-    meal_authorizations: { meals: [{ meal: 'lunch' }] },
     walking_limit: { max_km: 3 },
     pace: 'relaxed',
     play_eat_focus: 'eat',
@@ -416,6 +415,23 @@ test('direct edits map filled and cleared controls to value and unset', () => {
   expect(draftState('day_windows', { default: { start: '', end: '21:00' } })).toBe('unset')
   expect(draftState('party', { size: 0 })).toBe('value')
   expect(draftState('budget', { ...filled.budget, categories: [] })).toBe('unset')
+})
+
+test('meal drafts default to three checked meals and serialize only the enabled rows', () => {
+  const field = emptyFormFields().meal_authorizations
+  const day = '2026-10-27'
+  const drafts = (['breakfast', 'lunch', 'dinner'] as const).map((meal) => mealDraft(day, meal, field))
+  expect(drafts.map((meal) => [meal.enabled, meal.window.start, meal.window.end, meal.stay_min])).toEqual([
+    [true, '07:00', '08:30', 30], [true, '11:00', '12:30', 60], [true, '17:00', '19:00', 60],
+  ])
+  expect(fieldChange('meal_authorizations', field)).toMatchObject({ state: 'unset', value: null })
+  drafts[2].enabled = false
+  const value = mealDraftValue(drafts)
+  expect(fieldChange('meal_authorizations', { ...field, state: draftState('meal_authorizations', value), value })).toMatchObject({
+    state: 'value', value: { meals: [{ meal: 'breakfast' }, { meal: 'lunch' }], snack_substitutions: [] },
+  })
+  expect(mealDraft(day, 'lunch', { ...field, state: 'value', value: { meals: [{ date: day, meal: 'lunch', window: null }] } }))
+    .toMatchObject({ enabled: true, window: { start: '11:00', end: '12:30' }, stay_min: 60 })
 })
 
 test('only budget and meals can opt out, and saved optional unlimited remains visible', () => {

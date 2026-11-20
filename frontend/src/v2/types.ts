@@ -187,6 +187,8 @@ export interface Activity extends Json {
   origin: string
   parent_activity_id: string | null
   selected_vendor: Json | null
+  meal_pick?: { list: string; rank: number; dish: string } | null
+  meal_note?: string | null
   item_id?: string | null
   place?: Endpoint | null
   visit_duration?: VisitDuration | null

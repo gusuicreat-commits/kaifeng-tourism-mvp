@@ -106,7 +106,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     missing = [str(day) for day in dates[:-1] if str(day) not in nights]
     original_entries = entries
     if replan:
-        from bianliang.planning.replan import covered_items
+        from bianliang.planning.replan import covered_items, occupied_dining
 
         dates = [date.fromisoformat(day) for day in replan["scope"]["dates"]]
         entries = [entry for entry in entries if entry["item_id"] not in covered_items(replan)]
@@ -160,6 +160,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
             day=snapshot["days"][0], days=snapshot["days"], interests=interests,
             activities=snapshot["activities"], transfers=snapshot["transfers"],
             rests=snapshot["rests"], meal_needs=snapshot["meal_needs"], participating_groups=groups,
+            occupied_dining=occupied_dining(replan) if replan else [],
             pace=value(document, "pace", "balanced"), play_eat_focus=value(document, "play_eat_focus", "balanced"),
             required_options=required_options, scoped_dates=bool(replan and replan["scope"].get("input_changes")),
         ).model_dump(mode="json")

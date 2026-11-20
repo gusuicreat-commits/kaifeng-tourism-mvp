@@ -1,0 +1,215 @@
+from datetime import timedelta
+
+import pytest
+
+from bianliang.content import models as content
+from bianliang.planner.solver import solve
+from bianliang.planning.facts import Facts, load_facts
+from bianliang.planning.free_time import suggestions
+from bianliang.planning.meal_rankings import BREAKFAST, SIGNATURE, SPICY, dish_identity, likes_spicy, ranked_dishes
+from bianliang.planning.meals import effective_meals
+from bianliang.planning.presentation import candidate_days
+from bianliang.planning.replan import daily_document, occupied_dining, preserved_meals, protect_and_rename
+from tests.planning_helpers import DAY, document, lunch, prepared
+from tests.test_free_time import mark_location, route_day
+from tests.test_multiday import overnight, solved, trip_document, trip_prepared
+from tests.test_planner import activity, problem
+
+
+@pytest.mark.parametrize("start,end,expected", [
+    ("09:00", "18:00", [("lunch", 660, 750, 60), ("dinner", 1020, 1080, 60)]),
+    ("09:00", "17:59", [("lunch", 660, 750, 60)]),
+    ("08:00", "21:00", [("breakfast", 480, 510, 30), ("lunch", 660, 750, 60), ("dinner", 1020, 1140, 60)]),
+])
+def test_default_meals_fit_each_day(start, end, expected):
+    doc = document(meal_authorizations={"state": "unset"}, day_windows={"default": {"start": "07:00", "end": "21:00"},
+                   "overrides": {str(DAY): {"start": start, "end": end}}})
+    assert [(row["meal"], row["start"], row["end"], row["stay_min"]) for row in effective_meals(doc, DAY)] == expected
+    assert len(effective_meals(doc, DAY + timedelta(days=1))) == 3
+
+
+def test_unlimited_disables_meals_and_explicit_meals_inherit_each_missing_parameter():
+    assert effective_meals(document(), DAY) == []
+    doc = document(meal_authorizations={"meals": [
+        {"date": str(DAY), "meal": "lunch", "stay_min": 45},
+        {"date": str(DAY), "meal": "dinner", "window": {"start": "16:00", "end": "18:00"}},
+    ]})
+    assert [(row["meal"], row["start"], row["end"], row["stay_min"]) for row in effective_meals(doc, DAY)] == [
+        ("lunch", 660, 750, 45), ("dinner", 960, 1080, 60),
+    ]
+
+
+@pytest.mark.parametrize("food_id,covers", [("food_wb_000001", True), ("almond-tea", False)])
+def test_only_ranked_basket_food_automatically_satisfies_lunch(db_session, planning_catalog, food_id, covers):
+    if not covers:
+        planning_catalog.food(food_id, ["vendor1"]).name = "杏仁茶"
+    snapshot = prepared(db_session, [(f"food:{food_id}", "must")], document(meal_authorizations=lunch(stay=60)))
+    result = solved(snapshot)
+    day, = candidate_days(snapshot, result.schedule)
+    meal, = [row for row in day["activities"] if row["satisfies_meals"]]
+    assert meal["origin"] == ("basket" if covers else "system")
+    assert (meal.get("meal_pick") is None) == covers
+
+
+@pytest.mark.parametrize("preference,expected", [("爱吃辣", True), ("麻辣", True), ("香辣", True),
+                                                 ("不吃辣", False), ("少辣", False), ("微辣", False)])
+def test_spicy_taste_requires_positive_preference(preference, expected):
+    assert likes_spicy([preference]) == expected
+
+
+def test_spicy_lunch_uses_consecutive_ranks_and_missing_entries_are_reported(db_session, planning_catalog):
+    assert [name for name, _ in ranked_dishes("breakfast", True)][:3] == [SPICY, SPICY, BREAKFAST]
+    planning_catalog.vendor("ven_wb_000022", "restaurant2", spicy="hot")
+    for hard_limit in (False, True):
+        spice = {"state": "value", "strength": "hard", "value": {"max": "none"}} if hard_limit else {"state": "unset"}
+        snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch(),
+                            taste_preferences=["爱吃辣"], spiciness=spice))
+        ranked = {row["dining"]["vendor_id"]: row["meal_pick"] for row in snapshot["activities"] if row.get("meal_pick")}
+        assert ranked["vendor1"] == {"list": SIGNATURE, "rank": 3, "dish": "灌汤包"}
+        assert ("ven_wb_000022" in ranked) == (not hard_limit)
+        if not hard_limit:
+            assert ranked["ven_wb_000022"] == {"list": SPICY, "rank": 2, "dish": "芥辣肉丝带底"}
+        assert any(row["code"] == "meal_ranking_entry_unavailable" and row["dish"] == "桶子鸡"
+                   for row in snapshot["assumptions"])
+
+
+def test_dish_identity_matches_ranked_aliases_and_named_dishes_without_ids():
+    assert dish_identity("food_wb_000001", "灌汤小笼包") == dish_identity(None, "灌汤包")
+    assert dish_identity("local-dish", "芥辣肉丝带底") == dish_identity(None, "芥辣肉丝带底")
+
+
+def test_candidate_pruning_unites_top_five_and_nearest_three(db_session, planning_catalog):
+    mark_location(db_session.get(content.Place, "start"))
+    mark_location(db_session.get(content.Place, "restaurant1"), 0.2)
+    mark_location(db_session.get(content.Place, "restaurant2"))
+    far, near = [], []
+    for index in range(8):
+        identity = f"store-{index}"
+        mark_location(planning_catalog.place(identity, "restaurant", catalog=False), 0.2 if index < 5 else 0.002)
+        planning_catalog.opening(identity)
+        planning_catalog.vendor(identity, identity)
+        (far if index < 5 else near).append(identity)
+    for identity in far:
+        planning_catalog.add(content.FoodSupply, supply_id=f"supply-{identity}", vendor_id=identity, food_id="food_wb_000001")
+    planning_catalog.food("food_wb_000003", near)
+    snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
+    options = [row for row in snapshot["activities"] if row.get("meal_pick")]
+    assert len(options) == 8
+    assert sum(row["meal_pick"]["rank"] == 1 for row in options) == 5
+    assert {row["dining"]["vendor_id"] for row in options if row["meal_pick"]["rank"] > 1} == {"vendor2", *near[:2]}
+
+
+def ranked_lunch(identity, rank):
+    return activity(identity, 60, kind="meal", origin="system", item_id=None, satisfies_items=[],
+                    satisfies_meals=["lunch"], earliest_start=660, latest_end=720, loc_id=identity,
+                    meal_pick={"list": SIGNATURE, "rank": rank, "dish": identity},
+                    dining={"vendor_id": identity, "dish_id": identity})
+
+
+def transfer(source, target, minutes, cost=0):
+    return {"from_loc": source, "to_loc": target, "minutes": minutes, "mode": "walk",
+            "source_ref": {"kind": "fixture"}, "known_cost_minor": cost}
+
+
+def lunch_problem(activities, transfers, **kwargs):
+    return problem(activities, transfers=transfers, meal_needs=[{
+        "need_id": "lunch", "date": str(DAY), "meal": "lunch", "window_start": 660, "window_end": 720, "stay_min": 60,
+    }], **kwargs)
+
+
+@pytest.mark.parametrize("detour,expected", [(14, "first"), (15, "second"), (16, "second")])
+def test_rank_is_worth_fifteen_travel_minutes_then_price_breaks_tie(detour, expected):
+    activities = [activity("park", 120, fixed_start=540, fixed_end=660), ranked_lunch("first", 1), ranked_lunch("second", 2)]
+    transfers = [transfer("here", "first", 0), transfer("here", "second", 0),
+                 transfer("first", "here", detour, 100), transfer("second", "here", 0)]
+    result = solve(lunch_problem(activities, transfers))
+    assert {row.activity_id for row in result.schedule} == {"park", expected}
+
+
+def test_wanted_place_takes_priority_over_ranked_lunch():
+    activities = [activity("park", 120, fixed_start=540, fixed_end=660),
+                  activity("wanted", 30, loc_id="second", fixed_start=725, fixed_end=755),
+                  ranked_lunch("first", 1), ranked_lunch("second", 2)]
+    transfers = [transfer("here", "first", 0), transfer("here", "second", 0),
+                 transfer("first", "here", 0), transfer("second", "here", 0), transfer("first", "second", 10)]
+    result = solve(lunch_problem(activities, transfers, priorities={"wanted": "want"}))
+    assert {row.activity_id for row in result.schedule} == {"park", "wanted", "second"}
+
+
+def test_ranked_lunch_avoids_basket_dish_and_vendor_independently():
+    basket = activity("basket", 60, fixed_start=540, fixed_end=600,
+                      dining={"dish_id": "first", "vendor_id": "second"})
+    activities = [basket, ranked_lunch("first", 1), ranked_lunch("second", 2), ranked_lunch("third", 3)]
+    transfers = [transfer(source, target, 0) for identity in ("first", "second", "third")
+                 for source, target in (("here", identity), (identity, "here"))]
+    result = solve(lunch_problem(activities, transfers))
+    assert {row.activity_id for row in result.schedule} == {"basket", "third"}
+
+
+@pytest.mark.parametrize("only_one", [False, True])
+def test_two_days_avoid_repeat_store_and_dish_until_candidates_run_out(db_session, planning_catalog, only_one):
+    second_day = DAY + timedelta(days=1)
+    planning_catalog.opening("restaurant1", day=second_day)
+    if not only_one:
+        planning_catalog.opening("restaurant2", day=second_day)
+    else:
+        db_session.get(content.Vendor, "vendor2").meal_periods = []
+    authorization = lunch()
+    authorization["meals"].append({**authorization["meals"][0], "date": str(second_day)})
+    snapshot = trip_prepared(db_session, [("place:park", "must")], trip_document(meal_authorizations=authorization),
+                             nights=[overnight()])
+    result = solved(snapshot)
+    days = candidate_days(snapshot, result.schedule)
+    meals = [next(row for row in day["activities"] if row["kind"] == "meal") for day in days]
+    distinct = 1 if only_one else 2
+    assert len({row["dining"]["vendor_id"] for row in meals}) == distinct
+    assert len({row["meal_pick"]["dish"] for row in meals}) == distinct
+    assert not meals[0].get("meal_note")
+    assert meals[1].get("meal_note") == ("榜单内可选门店已用完，重复推荐" if only_one else None)
+
+
+def test_nearby_food_appears_once_at_best_store_and_excludes_scheduled_food_and_stores(db_session, planning_catalog):
+    mark_location(db_session.get(content.Place, "restaurant1"), 0.001)
+    mark_location(db_session.get(content.Place, "restaurant2"), 0.002)
+    facts = Facts(load_facts(db_session))
+    day = route_day([("park", 740, 760, None)], [("park", 5), (None, 5)])
+    window = {"window_start": 660, "window_end": 1150}
+    excluded = {"vendor:vendor1", "vendor:vendor2", "food:food_wb_000001", "food:food_wb_000002"}
+    recommendations = suggestions(day, window, facts, document(), excluded)
+    cake = [item for period in recommendations for item in period["items"] if item["item_id"] == "food:cake"]
+    assert len(cake) == 1 and cake[0]["place_id"] == "restaurant1"
+    blocked = suggestions(day, window, facts, document(), excluded, [{"vendor_id": "vendor1", "dish_id": "cake"}])
+    assert blocked == []
+
+
+def test_replan_keeps_completed_default_meal_and_drops_removed_pending_coverage():
+    breakfast, lunch_id = f"meal:{DAY}:breakfast", f"meal:{DAY}:lunch"
+    served = {"vendor_id": "vendor1", "dish_id": "dish"}
+    previous = {"date": str(DAY), "start": {}, "end": {}, "activities": [
+        {"activity_id": "served", "date": str(DAY), "satisfies_meals": [breakfast], "dining": served},
+        {"activity_id": "pending", "date": str(DAY), "satisfies_meals": [lunch_id]},
+    ]}
+    coverage = [{"need_id": breakfast, "activity_ids": ["served"], "satisfied": True},
+                {"need_id": lunch_id, "activity_ids": ["pending"], "satisfied": True}]
+    context = {"base": {"days": [previous], "meals": coverage}, "scope": {"dates": [str(DAY)]},
+               "states": {"served": {"state": "completed"}}, "base_preparation": {"activity_details": {}}}
+    doc = document(meal_authorizations={"state": "unset"}, day_windows={"default": {"start": "07:00", "end": "21:00"}})
+    assert [row["meal"] for row in effective_meals(daily_document(doc, context, DAY), DAY)] == ["lunch", "dinner"]
+    assert occupied_dining(context) == [served]
+    assert list(preserved_meals(context, [])) == coverage[:1]
+
+
+def test_replan_keeps_one_stable_meal_id_with_overlapping_opening_rules(db_session, planning_catalog):
+    args = (db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
+    snapshot = prepared(*args)
+    result = solved(snapshot)
+    day, = candidate_days(snapshot, result.schedule)
+    meal = next(row for row in day["activities"] if row["kind"] == "meal")
+    planning_catalog.opening(meal["selected_vendor"]["place_id"], identity="another-opening")
+    current = prepared(*args)
+    current["commitments"] = []
+    context = {"base": {"days": [day]}, "base_preparation": snapshot, "scope": {"dates": [str(DAY)]}, "states": {}}
+    protect_and_rename(current, context)
+    same_vendor = [row for row in current["activities"] if row.get("dining") == meal["dining"]]
+    assert len({row["activity_id"] for row in same_vendor}) == 2
+    assert [row["activity_id"] for row in same_vendor if not row["optional"]] == [meal["activity_id"]]
