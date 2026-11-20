@@ -24,10 +24,14 @@ def csv_rows(data, kind):
     rows = []
     for row in csv.DictReader(StringIO(data)):
         parsed = {}
+        blank_fields = []
         for field, value in row.items():
             if field is None or value is None:
                 raise MaintenanceError(422, "invalid_csv")
-            if not value.strip() or value.strip() == "null":
+            if not value.strip():
+                blank_fields.append(field)
+                parsed[field] = None
+            elif value.strip() == "null":
                 parsed[field] = None
             elif field in table.c and isinstance(table.c[field].type, Text):
                 parsed[field] = value
@@ -36,6 +40,9 @@ def csv_rows(data, kind):
                     parsed[field] = json.loads(value, parse_constant=reject_nonfinite)
                 except ValueError:
                     parsed[field] = value
+        if parsed.get("operation") == "update":
+            for field in blank_fields:
+                del parsed[field]
         rows.append(parsed)
     return rows
 

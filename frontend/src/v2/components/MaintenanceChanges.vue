@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
-  changeSetActions, formatFactValue, formatMaintenanceTime, issueDescription, objectTypeLabel, OPERATION_LABELS, STATUS_LABELS,
+  changeSetActions, formatFactValue, formatMaintenanceTime, gapRecheckSummary, issueDescription, objectTypeLabel,
+  OPERATION_LABELS, STATUS_LABELS,
   type Change, type ChangeSet, type Issue,
 } from '../maintenance'
 
@@ -35,8 +36,7 @@ function issueTarget(issue: Issue) {
     <p v-if="detail.source_note" class="maintenance-source">来源说明 · {{ detail.source_note }}</p>
     <p v-if="detail.published_at">发布于 <time :datetime="detail.published_at">{{ formatMaintenanceTime(detail.published_at) }}</time></p>
     <p v-if="detail.gap_recheck" class="maintenance-success" role="status">
-      重检缺口 {{ detail.gap_recheck.checked }} 个：补齐 {{ detail.gap_recheck.resolved }}、仍待补
-      {{ detail.gap_recheck.checked - detail.gap_recheck.resolved }}、已不适用 0
+      {{ gapRecheckSummary(detail.gap_recheck) }}
     </p>
     <p class="maintenance-totals">错误 {{ detail.errors.length }} / 提醒 {{ detail.warnings.length }}</p>
     <ul v-if="detail.errors.length" class="maintenance-issues maintenance-error" aria-label="错误">

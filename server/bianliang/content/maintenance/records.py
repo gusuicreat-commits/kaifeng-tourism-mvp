@@ -48,6 +48,18 @@ def snapshot(row):
     return {column.key: json_value(getattr(row, column.key)) for column in row.__table__.columns}
 
 
+def effective_payload(change, current):
+    if change.operation == "update" and current is not None:
+        return {**{field: value for field, value in current.items() if field not in MANAGED}, **change.payload}
+    return change.payload
+
+
+def record_diff(before, after):
+    before = before or {}
+    return {field: {"before": before.get(field), "after": after.get(field)}
+            for field in sorted((set(before) | set(after)) - MANAGED) if before.get(field) != after.get(field)}
+
+
 def identity(kind, payload):
     columns = MODELS[kind].__table__.primary_key.columns
     values = [payload.get(column.key) for column in columns]

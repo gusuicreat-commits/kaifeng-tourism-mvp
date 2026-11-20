@@ -7,7 +7,8 @@ import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
 import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults, type MapPoint } from '../../src/v2/endpoint'
 import { foodPriceText, supplyBasis } from '../../src/v2/foodDetail'
-import { changeSetActions, formatFactValue, maintenanceErrorMessage, safeMaintenanceMessage } from '../../src/v2/maintenance'
+import { changeSetActions, formatFactValue, gapRecheckSummary, issueDescription, maintenanceErrorMessage,
+  safeMaintenanceMessage } from '../../src/v2/maintenance'
 import { gcjPosition, type AmapSdk } from '../../src/v2/amap'
 import { locationUsable, markerUrl, navigationUrl, type MapLocation } from '../../src/v2/mapLocation'
 import { groupMapMarkers, tripMapStops, type MapStop } from '../../src/v2/tripMap'
@@ -25,6 +26,37 @@ test('maintenance diffs distinguish unknown, null, zero and false', () => {
   expect([formatFactValue('unknown'), formatFactValue(null), formatFactValue(0), formatFactValue(false)])
     .toEqual(['未知', '空', '0', 'false'])
   expect(JSON.parse(formatFactValue({ values: ['unknown', null, 0] }))).toEqual({ values: ['未知', '空', 0] })
+})
+
+test('maintenance translates structure errors and preserves field paths', () => {
+  const describe = (type: string, loc: (string | number)[], msg: string) => issueDescription({
+    change_id: 'change', code: 'invalid_structure', errors: [{ type, loc, msg }],
+  })
+  expect(describe('missing', ['name'], 'Field required')).toBe('缺少必填字段 name')
+  expect(describe('literal_error', ['coordinate_system'], "Input should be 'gcj02', 'wgs84' or 'unknown'"))
+    .toBe('coordinate_system 只能是 gcj02、wgs84、unknown')
+  expect(describe('literal_error', ['coordinate_system'], 'Invalid choice')).toBe('coordinate_system 的取值不在允许范围内')
+  expect(describe('string_type', ['media', 0, 'url'], 'Input should be a valid string')).toBe('media.0.url 应为 文本')
+  for (const [type, expected] of Object.entries({
+    int_type: 'value 应为 整数', int_parsing: 'value 应为 整数', float_parsing: 'value 应为 小数',
+    bool_parsing: 'value 应为 是或否', list_type: 'value 应为 列表', dict_type: 'value 应为 对象',
+    extra_forbidden: '不认识的字段 value', date_from_datetime_parsing: 'value 日期格式不对',
+    time_parsing: 'value 时间格式不对', datetime_from_date_parsing: 'value 日期时间格式不对',
+    value_error: 'value 格式不对（原文：Details）',
+  })) {
+    expect(describe(type, ['value'], 'Details')).toBe(expected)
+  }
+})
+
+test('maintenance describes known warnings and falls back for unknown codes', () => {
+  expect(issueDescription({ change_id: 'change', code: 'no_field_changes' }))
+    .toBe('与现有资料完全相同，发布后只增加版本号')
+  expect(issueDescription({ change_id: 'change', code: 'unknown_code' })).toBe('校验未通过（unknown_code）')
+})
+
+test('maintenance recheck summary uses the checked and resolved counts', () => {
+  expect(gapRecheckSummary({ checked: 0, resolved: 0 })).toBe('没有需要重检的缺口')
+  expect(gapRecheckSummary({ checked: 3, resolved: 2 })).toBe('重检缺口 3 个：补齐 2、仍待补 1')
 })
 
 test('maintenance requests show fixed error copy without echoing diagnostics', () => {
