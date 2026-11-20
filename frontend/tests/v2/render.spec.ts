@@ -547,6 +547,20 @@ test('cost card shows when the multi-day ticket starts', async () => {
   expect(html).toContain('已含在多日票中（11-28 起有效）')
 })
 
+test('cost card explains why an in-park meal price is unknown', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const html = await renderToString(createSSRApp(component, {
+    activities: [{ activity_id: 'dinner', title: '晚饭' }],
+    costs: {
+      items: [{ activity_id: 'dinner', category: 'food', date: '2026-11-28', unit: 'person', quantity: 2,
+        known: false, amount_minor: null, reason: 'in_park_dining_price_missing' }],
+      known_total_minor: 0, unknown_count: 1, by_category: {},
+    },
+  }))
+  expect(html).toContain('餐饮 · 晚饭')
+  expect(html).toContain('未知 · 园内餐饮价格未收录')
+})
+
 test('F14 budget pending shows no known prices and preserves recorded zeros', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/BudgetSummary.vue')).default
   for (const { knownCount, unknownCount, label } of [

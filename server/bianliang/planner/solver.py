@@ -244,17 +244,13 @@ class Model:
                 cp.add(occupied == parent.size).only_enforce_if(parent.present)
                 cp.add(occupied == 0).only_enforce_if(~parent.present)
                 self.park_minutes.append(occupied)
-            free_tour = park.park_base_min or POLICY.entry_overhead_min
-            occupied_terms = [park.duration_min, free_tour + sum(durations)
-                              + POLICY.in_park_transition_min * (sum(presences) - any_session)]
-            if park.park_empty_min is not None:
-                tour = cp.new_int_var(0, park.park_empty_min, f"park_tour:{park.activity_id}")
-                cp.add_min_equality(tour, [parent.size, park.park_empty_min])
-                occupied_terms.append(tour)
-            occupied_min = cp.new_int_var(0, 1440 + free_tour, f"park_occupied:{park.activity_id}")
-            cp.add_max_equality(occupied_min, occupied_terms)
+            base = park.park_base_min or POLICY.entry_overhead_min
+            reference = max(base, park.park_empty_min or base)
+            transition = POLICY.in_park_transition_min * (sum(presences) - any_session)
+            covered = cp.new_int_var(0, 1440, f"park_covered:{park.activity_id}")
+            cp.add_min_equality(covered, [parent.size, reference + sum(durations) + transition])
             idle = cp.new_int_var(0, 1440, f"park_idle:{park.activity_id}")
-            cp.add(idle == parent.size - occupied_min).only_enforce_if(any_project)
+            cp.add(idle == parent.size - covered).only_enforce_if(any_project)
             cp.add(idle == 0).only_enforce_if(~any_project)
             self.idle_minutes.append(idle)
 

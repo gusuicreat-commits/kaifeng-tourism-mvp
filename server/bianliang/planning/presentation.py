@@ -28,17 +28,17 @@ def park_duration(row, children):
     minutes = row["end"] - row["start"]
     base = row["park_base_min"]
     transition = POLICY.in_park_transition_min * (len(children) - 1)
-    occupied = base + sum(child["end"] - child["start"] for child in children) + transition
-    tour = max(0, min(minutes, row["park_empty_min"]) - max(row["duration_min"], occupied))
-    if tour == 0 and all(child["kind"] != "meal" for child in children):
-        return park_estimate(base, children, minutes)
+    project_minutes = sum(child["end"] - child["start"] for child in children)
+    remaining = minutes - project_minutes - transition
+    tour = max(base, min(row.get("park_empty_min") or base, remaining))
+    wait = remaining - tour
+    if tour == base and all(child["kind"] != "meal" for child in children):
+        return park_estimate(base, children, minutes, wait)
     labels = {"meal": "用餐", "session": "节目", "visit": "景点"}
-    parts = [f"入园 {base} 分钟", *(f"{labels[child['kind']]} {child['end'] - child['start']} 分钟" for child in children)]
+    parts = [f"自由游览 {tour} 分钟（含入园）" if tour > base else f"入园 {base} 分钟"]
+    parts.extend(f"{labels[child['kind']]} {child['end'] - child['start']} 分钟" for child in children)
     if transition:
         parts.append(f"移动 {transition} 分钟（估计值，无路网依据）")
-    if tour:
-        parts.append(f"自由游览 {tour} 分钟")
-    wait = minutes - occupied - tour
     if wait > 0:
         parts.append(f"等候 {wait} 分钟")
     return estimate(minutes, "park_projects", f"园区停留共 {minutes} 分钟：{' + '.join(parts)}。")
