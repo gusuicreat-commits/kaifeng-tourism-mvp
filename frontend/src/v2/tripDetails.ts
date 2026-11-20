@@ -26,6 +26,7 @@ const PRICE_REASONS: Record<string, string> = {
   party_breakdown_needed: '请填写人群构成（成人 / 儿童 / 老人…）',
   full_price_no_breakdown: '按全价估算（未填人群构成），有学生、老人、儿童可能更便宜',
   audience_price_missing: '部分人群的票价资料待补', transfer_price_missing: '交通费用资料待补',
+  in_park_dining_price_missing: '园内餐饮价格未收录',
   lodging_quote_missing: '未填写明确的每间夜价格', held_ticket: '已持票',
   included_in_park_ticket: '已含在景区门票中', included_in_ticket: '已含在通票中',
   included_in_multiday_ticket: '已含在多日票中',

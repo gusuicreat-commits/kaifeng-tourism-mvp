@@ -384,7 +384,7 @@ test('scripted show estimates and project totals stay readable on the candidate 
   await page.getByRole('link', { name: '预览方案' }).click()
   await expect(page.getByText('约 25 分钟（估计：小汴梁估计）')).toBeVisible()
   await expect(page.getByText('约 20 分钟（估计：小汴梁估计）')).toBeVisible()
-  await expect(page.getByText(/园区停留共 125 分钟.*入园 45 分钟.*自由游览 20 分钟/)).toBeVisible()
+  await expect(page.getByText(/园区停留共 125 分钟：自由游览 65 分钟（含入园）/)).toBeVisible()
   await screenshot(page, info, 's17-scripted-candidate')
   await page.getByRole('button', { name: '确认这个方案' }).click()
   await expect(page).toHaveURL(/\/trip\/itinerary/)

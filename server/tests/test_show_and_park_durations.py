@@ -7,7 +7,7 @@ from sqlalchemy import select
 from bianliang.assistant.client import ScriptedModelClient
 from bianliang.content import models as m
 from bianliang.planning.facts import Facts, load_facts
-from bianliang.planning.presentation import candidate_days, duration_suggestions
+from bianliang.planning.presentation import candidate_days, duration_suggestions, park_duration
 from bianliang.planning.review import review
 from bianliang.planning.show_durations import ShowDurations, category_for, resolve_show_estimates
 from tests.planning_helpers import DAY, at, document, entries, prepared
@@ -90,12 +90,33 @@ def test_park_duration_uses_selected_projects_and_preserves_user_value(db_sessio
     if count and not explicit:
         assert park["visit_duration"]["minutes"] == scheduled_minutes
         if scheduled_minutes > minutes:
-            assert f"自由游览 {scheduled_minutes - minutes} 分钟" in park["visit_duration"]["explanation"]
+            assert f"自由游览 {scheduled_minutes - minutes + 45} 分钟（含入园）" in park["visit_duration"]["explanation"]
         else:
             assert f"按你选的 {count} 个项目估算" in park["visit_duration"]["explanation"]
         assert duration_suggestions(snapshot, result.schedule)[0]["basis"] == "park_projects"
     if count == 3:
         assert "（估计值，无路网依据）" in park["visit_duration"]["explanation"]
+
+
+def test_park_duration_explains_reference_tour_before_remaining_wait():
+    park = {"start": 570, "end": 1250, "park_base_min": 45, "park_empty_min": 240}
+    projects = [{"kind": "meal", "start": 720, "end": 780},
+                {"kind": "meal", "start": 1080, "end": 1140},
+                {"kind": "session", "start": 1180, "end": 1250}]
+    assert park_duration(park, projects)["explanation"] == (
+        "园区停留共 680 分钟：自由游览 240 分钟（含入园） + 用餐 60 分钟 + 用餐 60 分钟 + "
+        "节目 70 分钟 + 移动 30 分钟（估计值，无路网依据） + 等候 220 分钟。"
+    )
+
+
+def test_park_duration_preserves_entry_wording_when_project_span_fills_stay():
+    park = {"start": 525, "end": 645, "park_base_min": 45, "park_empty_min": 240}
+    projects = [{"kind": "session", "start": 570, "end": 600},
+                {"kind": "session", "start": 615, "end": 645}]
+    assert park_duration(park, projects)["explanation"] == (
+        "按你选的 2 个项目估算：入园 45 分钟 + 节目 30 分钟 + 节目 30 分钟 + "
+        "移动 15 分钟 × 1（估计值，无路网依据） ≈ 2 小时。"
+    )
 
 
 def test_estimated_session_enforces_admission_and_independently_reviews_frozen_end(db_session, planning_catalog):
@@ -106,7 +127,7 @@ def test_estimated_session_enforces_admission_and_independently_reviews_frozen_e
     assert checked["confirmable"]
     park, show = candidate_days(snapshot, result.schedule)[0]["activities"]
     assert park["start"] == 550 and park["end"] == 620
-    assert "自由游览 5 分钟" in park["visit_duration"]["explanation"]
+    assert "自由游览 50 分钟（含入园）" in park["visit_duration"]["explanation"]
     altered = [row.model_copy(update={"end": row.end + 1}) if row.activity_id == show["activity_id"] else row
                for row in result.schedule]
     assert not review(snapshot, altered)["confirmable"]

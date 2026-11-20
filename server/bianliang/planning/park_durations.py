@@ -46,16 +46,14 @@ def empty_park_estimate(duration):
             "explanation": "未选园内项目，参考游览时长按最多 4 小时安排。"}
 
 
-def park_estimate(base, projects, minutes):
+def park_estimate(base, projects, minutes, wait):
     parts = [f"入园 {base} 分钟"]
     for project in projects:
         label = "节目" if project["kind"] == "session" else "景点"
         parts.append(f"{label} {project['end'] - project['start']} 分钟")
     moves = len(projects) - 1
-    buffer = POLICY.in_park_transition_min * moves
     if moves:
         parts.append(f"移动 {POLICY.in_park_transition_min} 分钟 × {moves}（估计值，无路网依据）")
-    wait = minutes - base - sum(project["end"] - project["start"] for project in projects) - buffer
     if wait > 0:
         parts.append(f"等候 {wait} 分钟")
     hours, remainder = divmod(minutes, 60)

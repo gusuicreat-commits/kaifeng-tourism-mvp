@@ -50,10 +50,12 @@ def nested_meals(activities):
     return [row for row in activities if row["kind"] == "meal" and row["parent_activity_id"]]
 
 
-@pytest.mark.parametrize(("last_entry", "park_size", "idle"), [(1100, 150, 0), (900, 350, 110)])
-def test_reference_tour_counts_towards_occupied_time(last_entry, park_size, idle):
+@pytest.mark.parametrize(("last_entry", "park_size", "reference", "idle"), [
+    (1100, 150, 240, 0), (900, 350, 240, 40), (900, 350, None, 260),
+])
+def test_reference_tour_counts_towards_occupied_time(last_entry, park_size, reference, idle):
     park = activity("park", 45, kind="park_visit", latest_end=1320, last_entry=last_entry,
-                    park_base_min=45, park_empty_min=240)
+                    park_base_min=45 if reference is not None else None, park_empty_min=reference)
     show = activity("show", 70, kind="session", parent_activity_id="park", latest_end=1320,
                     fixed_start=1180, fixed_end=1250)
     request = problem([park, show])
@@ -64,6 +66,30 @@ def test_reference_tour_counts_towards_occupied_time(last_entry, park_size, idle
     assert solver.solve(model.cp) == cp_model.OPTIMAL
     assert solver.value(model.intervals["park"].size) == park_size
     assert solver.value(sum(model.idle_minutes)) == idle
+
+
+def test_reference_tour_adds_to_in_park_meals_show_and_transitions():
+    park = activity("park", 45, kind="park_visit", latest_end=1320, park_base_min=45, park_empty_min=240)
+    show = activity("show", 70, kind="session", parent_activity_id="park", latest_end=1320,
+                    fixed_start=1180, fixed_end=1250)
+    meal_starts = {"lunch": 720, "dinner": 1080}
+    meals = [activity(name, 60, kind="meal", origin="system", item_id=None, satisfies_items=[],
+                      satisfies_meals=[name], parent_activity_id="park", latest_end=1320,
+                      fixed_start=start, fixed_end=start + 60, optional=False)
+             for name, start in meal_starts.items()]
+    needs = [{"need_id": name, "date": "2026-11-17", "meal": name,
+              "window_start": start, "window_end": start + 60, "stay_min": 60}
+             for name, start in meal_starts.items()]
+    request = problem([park, *meals, show], meal_needs=needs)
+    request.day.window_end = 1320
+    model = Model(request)
+    model.activities()
+    model.cp.add(model.intervals["park"].start == 570)
+    model.cp.add(model.intervals["park"].end == 1250)
+    solver = cp_model.CpSolver()
+    assert solver.solve(model.cp) == cp_model.OPTIMAL
+    assert solver.value(model.intervals["park"].size) == 680
+    assert solver.value(sum(model.idle_minutes)) == 220
 
 
 def test_evening_show_allows_dinner_in_the_park(evening_park):
