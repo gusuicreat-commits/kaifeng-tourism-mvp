@@ -297,3 +297,51 @@ def test_replan_keeps_one_stable_meal_id_with_overlapping_opening_rules(db_sessi
     assert len({row["activity_id"] for row in same_vendor}) == 2
     assert any(row["activity_id"] == meal["activity_id"] for row in same_vendor)
     assert all(row["optional"] and row["fixed_start"] is None for row in same_vendor)
+
+
+@pytest.mark.parametrize("dish_source", ["itinerary", "preparation", "food_id", "legacy"])
+def test_same_day_replan_reuses_one_meal_id_for_two_dishes_at_one_vendor(db_session, planning_catalog, dish_source):
+    dumplings, fish = "food_wb_000001", "food_wb_000002"
+    db_session.delete(db_session.get(content.FoodSupply, f"supply:{dumplings}:vendor1"))
+    db_session.flush()
+    selections = [("place:park", "must")]
+    doc = document(meal_authorizations=lunch())
+    prior = prepared(db_session, selections, doc)
+    day, = candidate_days(prior, solved(prior).schedule)
+    prior_costs = candidate_costs(prior, [day])
+    meal = next(row for row in day["activities"] if row["kind"] == "meal")
+    assert meal["dining"] == {"vendor_id": "vendor2", "dish_id": fish}
+    old_id = meal["activity_id"]
+    legacy_id = old_id.rsplit(":", 1)[0]
+    prior_activity = next(row for row in prior["activities"] if row["activity_id"] == old_id)
+    detail = prior["activity_details"][old_id]
+    if dish_source != "itinerary":
+        meal.pop("dining")
+    if dish_source != "preparation":
+        prior_activity.pop("dining")
+    if dish_source != "food_id":
+        detail.pop("food_id")
+    if dish_source in ("food_id", "legacy"):
+        prior["activity_details"][legacy_id] = prior["activity_details"].pop(old_id)
+        for row in (meal, prior_activity):
+            row["activity_id"] = legacy_id
+            if dish_source == "legacy":
+                row.pop("meal_pick")
+        old_id = legacy_id
+
+    planning_catalog.add(content.FoodSupply, supply_id=f"supply:{dumplings}:vendor2", food_id=dumplings,
+                         vendor_id="vendor2", evidence_note="synthetic supplier evidence")
+    context = {"base": {"days": [day], "costs": prior_costs}, "base_preparation": prior, "states": {},
+               "scope": {"dates": [str(DAY)], "anchor": {**doc["start_point"]["value"], "time": "09:00"}}}
+    current = trip_prepared(db_session, selections, doc, replan=context)
+    result = solved(current)
+
+    options = [row for row in current["activities"] if row["kind"] == "meal"]
+    assert [row["dining"] for row in options] == [
+        {"vendor_id": "vendor2", "dish_id": dish_id} for dish_id in (dumplings, fish)]
+    reused_dish, new_dish = (dumplings, fish) if dish_source == "legacy" else (fish, dumplings)
+    assert {row["dining"]["dish_id"]: row["activity_id"] for row in options} == {
+        reused_dish: old_id,
+        new_dish: f"{legacy_id}:{new_dish}",
+    }
+    assert any(row.activity_id in {option["activity_id"] for option in options} for row in result.schedule)
