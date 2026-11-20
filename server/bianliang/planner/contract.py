@@ -188,6 +188,9 @@ class CostOption(ContractModel):
     ticket: str | None = None
     known_minor: int = Field(ge=0)
     covers: list[str] = Field(default_factory=list)
+    validity_days: int = Field(default=1, ge=1, strict=True)
+    held: bool = False
+    price_known: bool = True
 
 
 class CostRules(ContractModel):

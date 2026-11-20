@@ -248,11 +248,13 @@ class RegularOpeningRule(FactColumns, Base):
 
 class TicketProduct(FactColumns, Base):
     __tablename__ = "ticket_products"
+    __table_args__ = (CheckConstraint("validity_days >= 1", name="ticket_products_validity_days_positive"),)
 
     ticket_product_id: Mapped[str] = mapped_column(Text, primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     place_id: Mapped[str | None] = mapped_column(ForeignKey("places.place_id"), index=True)
     description: Mapped[str | None] = mapped_column(Text)
+    validity_days: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
 
 class TicketCoverage(PublishedRevision, Base):

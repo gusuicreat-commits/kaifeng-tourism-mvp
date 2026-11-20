@@ -29,6 +29,7 @@ def session_record(**overrides):
     ("price_rule", fact(price_rule_id="new", object_type="place", object_id="park", amount_minor=-1), "negative_price"),
     ("vendor", fact(vendor_id="new", place_id="restaurant1", meal_periods=["lunch", "unknown"]), "invalid_structure"),
     ("ticket_coverage", {"ticket_product_id": "missing", "covered_type": "program", "covered_id": "show1", "source_ids": ["planning-fixture"]}, "reference_not_found"),
+    ("ticket_product", fact(ticket_product_id="new", name="New ticket", validity_days=0), "invalid_structure"),
 ])
 def test_csv_validation_preserves_drafts_and_per_record_errors(client, planning_catalog, maintainer, kind, record, error):
     imported = import_records(client, kind, [record], csv_format=True)

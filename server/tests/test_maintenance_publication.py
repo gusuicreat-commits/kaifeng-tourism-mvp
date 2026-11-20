@@ -200,6 +200,16 @@ def test_composite_ticket_coverage_can_update_and_withdraw(client, planning_cata
     assert row.revision == 3 and row.publish_status == "withdrawn"
 
 
+def test_ticket_validity_defaults_to_one_and_can_be_updated(client, planning_catalog, maintainer, db_session):
+    publish(client, validate(client, import_records(client, "ticket_product", [fact(ticket_product_id="pass", name="Pass")])))
+    assert db_session.get(m.TicketProduct, "pass").validity_days == 1
+    update = {"object_id": "pass", "operation": "update", "base_revision": 1,
+              "payload": {"validity_days": 3, "source_ids": ["planning-fixture"]}}
+    publish(client, validate(client, import_records(client, "ticket_product", [update])))
+    db_session.expire_all()
+    assert db_session.get(m.TicketProduct, "pass").validity_days == 3
+
+
 @pytest.mark.parametrize("retire_title", ["老河大夜市（河大西门夜市）", "老河大夜市(河大西门夜市)"])
 def test_parentheses_duplicates_and_merge_are_explicit_draft_then_publication(client, planning_catalog, maintainer, db_session, retire_title):
     planning_catalog.place("night-one", "night_visit")

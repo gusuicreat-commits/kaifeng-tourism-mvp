@@ -90,6 +90,40 @@ def test_ticket_selection_uses_selected_sessions_then_price_and_unknown_last(db_
     assert items["place:park"]["ticket_product_id"] == "basic"
 
 
+@pytest.mark.parametrize("direct_kind,expected", [(None, None), ("session", 5000), ("program", 5000)])
+def test_stage_less_session_uses_its_own_price(db_session, planning_catalog, direct_kind, expected):
+    session_id = f"show:show1:{DAY}:10:00"
+    show = db_session.get(content.ShowSession, session_id)
+    show.stage_place_id = None
+    ticket(planning_catalog, "park-ticket", [("place", "park")], 12000)
+    price(planning_catalog, "park-direct", "place", "park", 12000)
+    if direct_kind:
+        price(planning_catalog, "show-direct", direct_kind, session_id if direct_kind == "session" else "show1", 2500)
+    snapshot = prepared(db_session, [("place:park", "must"), ("program:show1", "must")])
+    items, _ = priced(snapshot)
+    item = items["program:show1"]
+    assert item["amount_minor"] == expected and item["known"] == (expected is not None)
+    options = snapshot["planner_input"]["cost_rules"]["activity_options"]
+    assert options[item["activity_id"]][0]["ticket"] is None
+    assert all(not option["covers"] for option in options[items["place:park"]["activity_id"]])
+
+
+@pytest.mark.parametrize("budget", [30000, 8000])
+def test_hard_budget_can_use_direct_price_below_pass_price(db_session, planning_catalog, budget):
+    ticket(planning_catalog, "multiday-pass", [("place", "park"), ("place", "otherpark")], 10000)
+    db_session.get(content.TicketProduct, "multiday-pass").validity_days = 3
+    price(planning_catalog, "wall-direct", "place", "otherpark", 4000)
+    doc = document(budget={"state": "value", "strength": "hard", "value": {**BUDGET, "amount_minor": budget,
+                                                                            "categories": ["tickets"]}})
+    snapshot = prepared(db_session, [("place:otherpark", "must")], doc)
+    items, costs = priced(snapshot)
+    assert costs["by_category"]["tickets"]["known_total_minor"] == 8000
+    options = snapshot["planner_input"]["cost_rules"]["activity_options"][items["place:otherpark"]["activity_id"]]
+    assert {(row["ticket"], row["known_minor"], row["validity_days"]) for row in options} == {
+        (None, 8000, 1), ("multiday-pass", 20000, 3),
+    }
+
+
 def test_ticket_coverage_revision_is_checked_before_confirmation(db_session, planning_catalog):
     from bianliang.itinerary.confirmation import check_freshness, fact_references
     from bianliang.itinerary.errors import ItineraryError
