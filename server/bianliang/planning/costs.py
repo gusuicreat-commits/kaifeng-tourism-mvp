@@ -249,6 +249,10 @@ def cost_score(rows, purchases):
             len(purchases), purchases)
 
 
+def is_in_park_meal(activity):
+    return activity.get("kind") == "meal" and activity.get("parent_activity_id") is not None
+
+
 def activity_costs(snapshot, activities):
     facts = Facts(snapshot["facts"])
     party = snapshot["document"]["party"]["value"]
@@ -260,10 +264,13 @@ def activity_costs(snapshot, activities):
     for row in ordered:
         identity, day = row["activity_id"], date.fromisoformat(row["date"] or snapshot["date"])
         detail = snapshot["activity_details"][identity]
-        category = "food" if detail.get("vendor_id") else "tickets"
+        in_park_meal = is_in_park_meal(row)
+        category = "food" if in_park_meal or detail.get("vendor_id") else "tickets"
         item = {"activity_id": identity, "item_id": row["item_id"], "date": str(day), "category": category}
         items[identity] = item
-        if category == "food":
+        if in_park_meal:
+            item.update(unknown("in_park_dining_price_missing", "person", party["size"]))
+        elif category == "food":
             item.update(direct_price(facts, detail, day, party))
         else:
             by_day[day].append(tickets.visit(item, detail, day, row["parent_activity_id"], held[str(day)]))
@@ -273,7 +280,8 @@ def activity_costs(snapshot, activities):
 
 def prepare_costs(snapshot, rows):
     # Ticket selection depends on the selected sessions; freeze its evidence before solving.
-    details = snapshot["activity_details"].values()
+    details = [snapshot["activity_details"][row["activity_id"]] for row in snapshot["activities"]
+               if not is_in_park_meal(row)]
     covered = {target for row in details for target in ticket_targets(row)}
     targets = covered | {("vendor", row.get("vendor_id")) for row in details}
     targets |= {("show_session", identity) for kind, identity in covered if kind == "session"}
@@ -419,13 +427,17 @@ def planner_costs(snapshot):
     details = snapshot["activity_details"]
     children = {}
     for activity in snapshot["activities"]:
-        children.setdefault(activity["parent_activity_id"], []).append(activity["activity_id"])
+        if not is_in_park_meal(activity):
+            children.setdefault(activity["parent_activity_id"], []).append(activity["activity_id"])
     days = [{"date": day["date"], "activities": [], "transfers": []} for day in snapshot["days"]]
     fixed = candidate_costs(snapshot, days)["items"]
     held = held_tickets(snapshot)
     options = {}
     for row in snapshot["activities"]:
         identity = row["activity_id"]
+        if is_in_park_meal(row):
+            options[identity] = [{"ticket": None, "known_minor": 0, "covers": [], "price_known": False}]
+            continue
         detail = details[identity]
         day = date.fromisoformat(row["date"] or snapshot["date"])
         vendor = detail.get("vendor_id")

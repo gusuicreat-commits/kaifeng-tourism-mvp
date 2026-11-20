@@ -377,12 +377,16 @@ class Stages:
         route_cost = self.cost + POLICY.meal_rank_step_min * 100 * sum(
             (row.meal_pick.rank - 1) * self.model.intervals[row.activity_id].present
             for row in self.model.problem.activities if row.meal_pick)
+        route_cost += POLICY.in_park_meal_penalty_min * 100 * sum(
+            self.model.intervals[row.activity_id].present for row in self.model.problem.activities
+            if row.kind == "meal" and row.parent_activity_id is not None)
         self.final_cost = route_cost
         if self.advance(route_cost) != cp_model.OPTIMAL:
             return False
         tie_breaks = [sum(self.model.session_delays), self.model.cost]
         if self.model.problem.cost_rules and self.model.problem.cost_rules.remaining_minor is not None:
             tie_breaks.pop()
+        tie_breaks.append(sum(self.model.park_meal_arrivals))
         previous = route_cost
         for objective in tie_breaks:
             if isinstance(objective, int):

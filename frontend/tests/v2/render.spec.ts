@@ -537,6 +537,16 @@ test('F14 category subtotals distinguish missing prices from known amounts', asy
     .toContain('门票（已知小计）¥0.00')
 })
 
+test('cost card shows when the multi-day ticket starts', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const html = await renderToString(createSSRApp(component, { activities: [], costs: {
+    items: [{ category: 'tickets', date: '2026-11-29', unit: 'ticket', quantity: 2, known: true,
+      amount_minor: 0, reason: 'included_in_multiday_ticket', ticket_first_date: '2026-11-28' }],
+    known_total_minor: 0, unknown_count: 0, by_category: {},
+  } }))
+  expect(html).toContain('已含在多日票中（11-28 起有效）')
+})
+
 test('F14 budget pending shows no known prices and preserves recorded zeros', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/BudgetSummary.vue')).default
   for (const { knownCount, unknownCount, label } of [

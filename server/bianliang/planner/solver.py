@@ -31,6 +31,7 @@ class Model:
         self.meal_hits = {}
         self.travel_minutes = []
         self.park_minutes = []
+        self.park_meal_arrivals = []
         self.current = problem.policy_version == POLICY_VERSION
         self.selected = {}
         self.preference_by_item = {}
@@ -223,7 +224,19 @@ class Model:
                 cp.add(parent.size == max(park.park_empty_min or 0, park.duration_min)).only_enforce_if(~any_project)
                 minimum = cp.new_int_var(0, 1440, f"park_duration:{park.activity_id}")
                 cp.add_max_equality(minimum, [park.duration_min, span, entry_wait])
-                cp.add(parent.size == minimum).only_enforce_if(any_project)
+                if self.current and park.park_base_min is not None and any_project is not any_session:
+                    meal_presences = [present for child, present in zip(children, presences) if child.kind == "meal"]
+                    has_meal = cp.new_bool_var(f"has_park_meal:{park.activity_id}")
+                    cp.add_max_equality(has_meal, meal_presences)
+                    cp.add(parent.size >= minimum).only_enforce_if(any_project)
+                    cp.add(parent.size == minimum).only_enforce_if([any_project, ~has_meal])
+                    arrival = cp.new_int_var(0, 1440, f"park_meal_arrival:{park.activity_id}")
+                    cp.add(arrival == parent.start).only_enforce_if([any_project, has_meal])
+                    cp.add(arrival == 0).only_enforce_if(~any_project)
+                    cp.add(arrival == 0).only_enforce_if(~has_meal)
+                    self.park_meal_arrivals.append(arrival)
+                else:
+                    cp.add(parent.size == minimum).only_enforce_if(any_project)
             else:
                 cp.add_max_equality(parent.size, [park.duration_min, span, entry_wait])
             if park.park_base_min is not None:

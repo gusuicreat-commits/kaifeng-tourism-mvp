@@ -10,6 +10,7 @@ from bianliang.content.opening import REGULAR_KIND, effective_opening_rules
 
 TABLES = {
     "place": (m.Place, "place_id"), "program": (m.Program, "program_id"),
+    "facility": (m.PlaceFacility, "facility_id"),
     "session": (m.ShowSession, "session_id"), "food": (m.Food, "food_id"),
     "vendor": (m.Vendor, "vendor_id"), "supply": (m.FoodSupply, "supply_id"),
     "opening_rule": (m.OpeningRule, "rule_id"), "catalog": (m.CatalogItem, "item_id"),
