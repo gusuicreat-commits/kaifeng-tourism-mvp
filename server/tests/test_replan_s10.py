@@ -143,7 +143,10 @@ def test_late_anchor_preserves_completed_and_confirmed_history(client, planning_
     worker(planning_sessions).run_once(job_id=job.job_id)
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
-    assert next(row for row in saved.day["activities"] if row["activity_id"] == park["activity_id"]) == park
+    assert park["start"] > 540
+    assert next(row for row in saved.day["activities"] if row["activity_id"] == park["activity_id"]) == {
+        **park, "start": 540, "end": 540,
+    }
     assert all(row["start"] >= 780 for row in saved.day["activities"] if row["activity_id"] != park["activity_id"])
     with planning_sessions() as session:
         result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved))
@@ -163,10 +166,31 @@ def test_skipped_must_gets_new_instance_and_old_event_is_retained(client, planni
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
     assert {row["activity_id"] for row in saved.day["activities"]} == {original["activity_id"], original["activity_id"] + "#r1"}
+    assert next(row for row in saved.day["activities"] if row["activity_id"] == original["activity_id"]) == original
     with planning_sessions() as session:
         result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved))
         assert session.scalar(select(ProgressEvent.activity_id)) == original["activity_id"]
         assert result.itinerary_version.version_no == 2
+    view = client.get(f"{BASE}/{candidate.trip_id}/itinerary", headers=OWNER).json()
+    skipped = next(row for row in view["day"] if row["activity_id"] == original["activity_id"])
+    assert skipped["progress"]["state"] == "skipped"
+    assert (skipped["start"], skipped["end"]) == (original["start"], original["end"])
+
+
+@pytest.mark.parametrize(("corrected_kind", "expected_window"), [("completed", (540, 540)), ("void", None)])
+def test_replan_uses_effective_completion_event(client, planning_sessions, corrected_kind, expected_window):
+    candidate, _ = formal(planning_sessions, [("place:park", "must")])
+    lifecycle(client, candidate.trip_id, "start")
+    original = candidate.day["activities"][0]
+    completed = post_event(client, candidate, original["activity_id"], "completed", occurred_at=at("08:55").isoformat())
+    post_event(client, candidate, original["activity_id"], "correction", version=1, corrects_event_id=completed["event_id"],
+               corrected_kind=corrected_kind, occurred_at=at("09:00").isoformat())
+    job = replan(planning_sessions, candidate.trip_id, anchor="09:00", location={"place_id": "start"})
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    start, end = expected_window or (original["start"], original["end"])
+    assert saved.day["activities"] == [{**original, "start": start, "end": end}]
 
 
 def test_new_anchor_invalidates_prior_replan_and_its_candidate(client, planning_sessions):
@@ -392,6 +416,30 @@ def test_legacy_replan_snapshot_preserves_its_precomputed_activity_window(anchor
     assert check_preserved({"replan": context}, [{"date": day, "activities": [{**original, "end": expected_end}]}]) == []
 
 
+@pytest.mark.parametrize(("identity", "change", "reason"), [
+    ("completed", {"start": 600, "end": 660}, "protected_activity_changed"),
+    ("completed", {"title": "Changed"}, "protected_activity_changed"),
+    ("skipped", {"start": 680}, "protected_activity_changed"),
+    ("outside", {"end": 608}, "protected_day_changed"),
+])
+def test_replan_review_only_accepts_effective_times_for_completed_rows_in_scope(identity, change, reason):
+    day, outside_day = str(DAY), str(DAY + timedelta(days=1))
+    completed = {"activity_id": "completed", "date": day, "start": 600, "end": 660, "title": "Completed"}
+    skipped = {"activity_id": "skipped", "date": day, "start": 690, "end": 750, "title": "Skipped"}
+    outside = {"activity_id": "outside", "date": outside_day, "start": 600, "end": 660, "title": "Outside"}
+    days = [{"date": day, "activities": [completed, skipped]}, {"date": outside_day, "activities": [outside]}]
+    states = {"completed": {"state": "completed", "started_at": at("09:45").isoformat(), "at": at("10:10").isoformat()},
+              "skipped": {"state": "skipped", "at": at("10:25").isoformat()},
+              "outside": {"state": "completed", "at": at("10:08", DAY + timedelta(days=1)).isoformat()}}
+    snapshot = {"replan": {"base": {"days": days}, "scope": {"dates": [day]}, "states": states}}
+    reviewed = deepcopy(days)
+    reviewed[0]["activities"][0].update(start=585, end=610)
+    assert check_preserved(snapshot, reviewed) == []
+    target = next(row for planned_day in reviewed for row in planned_day["activities"] if row["activity_id"] == identity)
+    target.update(change)
+    assert reason in {issue["code"] for issue in check_preserved(snapshot, reviewed)}
+
+
 @pytest.mark.parametrize("mutation", ["progress", "budget"])
 def test_replan_inputs_changed_during_solving_discard_old_result(client, planning_sessions, mutation):
     candidate, _ = formal(planning_sessions)
@@ -489,7 +537,8 @@ def test_completed_interests_need_not_be_scheduled_again(client, planning_sessio
     worker(planning_sessions).run_once(job_id=job.job_id)
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
-    assert saved.day["activities"] == candidate.day["activities"]
+    original = candidate.day["activities"][0]
+    assert saved.day["activities"] == [{**original, "start": 540, "end": 540}]
     with planning_sessions() as session:
         frozen = session.get(PlanningInputSnapshot, job.input_snapshot_id).fact_snapshot
         assert frozen["activities"] == []

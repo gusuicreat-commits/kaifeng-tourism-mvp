@@ -47,6 +47,13 @@ def test_entire_progress_transition_table(state, kind):
             activity_progress(events)
 
 
+@pytest.mark.parametrize(("arrived", "started"), [("12:28", "12:29"), ("12:29", "12:28")])
+def test_completed_progress_keeps_earliest_arrival_or_start(arrived, started):
+    events = [ProgressEvent(event_id=uuid4(), kind=kind, occurred_at=at(clock))
+              for kind, clock in [("arrived", arrived), ("started", started), ("completed", "12:30")]]
+    assert activity_progress(events, include_started_at=True)["started_at"] == at("12:28")
+
+
 @pytest.mark.parametrize("action,lifecycle_name", [("start", "in_progress"), ("finish", "finished")])
 def test_lifecycle_explicit_transitions_and_persistent_idempotency(client, confirmed_candidate, action, lifecycle_name):
     candidate = confirmed_candidate

@@ -178,6 +178,7 @@ def model_call_audit(calls):
             "streaming", "http_status", "output_length", "output_preview")
     return [{**{key: call[key] for key in keys},
              **({"normalized": call["normalized"]} if "normalized" in call else {}),
+             **({"validation_errors": call["validation_errors"]} if "validation_errors" in call else {}),
              "input_tokens": token_count(call["usage"], "prompt_tokens"),
              "output_tokens": token_count(call["usage"], "completion_tokens"),
              "model_name": redact_model_text(call["model_name"]), "request_id": redact_model_text(call["request_id"])}

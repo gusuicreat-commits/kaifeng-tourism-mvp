@@ -50,8 +50,10 @@ def activity_progress(events, *, include_started_at=False):
             raise ItineraryError(422, "progress_transition_invalid", state=state, event_kind=kind)
         state, at = target, occurred_at
     result = {"state": state, "at": at, "last_event_id": events[-1].event_id if events else None}
-    if include_started_at and state == "in_progress":
-        result["started_at"] = min(occurred_at for kind, occurred_at in effective if kind in ("arrived", "started"))
+    if include_started_at and state in ("in_progress", "completed"):
+        started_at = min((occurred_at for kind, occurred_at in effective if kind in ("arrived", "started")), default=None)
+        if started_at is not None:
+            result["started_at"] = started_at
     return result
 
 
