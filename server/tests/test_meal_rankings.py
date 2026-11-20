@@ -191,12 +191,15 @@ def test_replan_keeps_completed_default_meal_and_drops_removed_pending_coverage(
     ]}
     coverage = [{"need_id": breakfast, "activity_ids": ["served"], "satisfied": True},
                 {"need_id": lunch_id, "activity_ids": ["pending"], "satisfied": True}]
-    context = {"base": {"days": [previous], "meals": coverage}, "scope": {"dates": [str(DAY)]},
+    next_day = DAY + timedelta(days=1)
+    later_omission = {"need_id": f"meal:{next_day}:breakfast", "date": str(next_day), "activity_ids": [],
+                      "satisfied": False, "reason": "meal_no_vendor"}
+    context = {"base": {"days": [previous], "meals": [*coverage, later_omission]}, "scope": {"dates": [str(DAY)]},
                "states": {"served": {"state": "completed"}}, "base_preparation": {"activity_details": {}}}
     doc = document(meal_authorizations={"state": "unset"}, day_windows={"default": {"start": "07:00", "end": "21:00"}})
     assert [row["meal"] for row in effective_meals(daily_document(doc, context, DAY), DAY)] == ["lunch", "dinner"]
     assert occupied_dining(context) == [served]
-    assert list(preserved_meals(context, [])) == coverage[:1]
+    assert list(preserved_meals(context, [])) == [coverage[0], later_omission]
 
 
 def test_replan_keeps_one_stable_meal_id_with_overlapping_opening_rules(db_session, planning_catalog):
@@ -212,4 +215,5 @@ def test_replan_keeps_one_stable_meal_id_with_overlapping_opening_rules(db_sessi
     protect_and_rename(current, context)
     same_vendor = [row for row in current["activities"] if row.get("dining") == meal["dining"]]
     assert len({row["activity_id"] for row in same_vendor}) == 2
-    assert [row["activity_id"] for row in same_vendor if not row["optional"]] == [meal["activity_id"]]
+    assert any(row["activity_id"] == meal["activity_id"] for row in same_vendor)
+    assert all(row["optional"] and row["fixed_start"] is None for row in same_vendor)

@@ -4,14 +4,16 @@ import Timeline from './Timeline.vue'
 import PlannedStayCard from './PlannedStayCard.vue'
 import FreeTimeSuggestions from './FreeTimeSuggestions.vue'
 import { weatherText } from '../tripDetails'
-import type { AffectedActivity, PlanDay, Weather } from '../types'
+import type { AffectedActivity, PlanDay, PlanMeal, Weather } from '../types'
 const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; lodgingRevision?: number;
-  affected?: AffectedActivity[]; adjustDurations?: boolean; addSuggestions?: boolean }>()
+  affected?: AffectedActivity[]; meals?: PlanMeal[]; adjustDurations?: boolean; addSuggestions?: boolean }>()
+const mealLabels = { breakfast: '早饭', lunch: '午饭', dinner: '晚饭' }
 const activeDate = ref(props.days[0]?.date || '')
 watch(() => props.days, (days) => {
   if (!days.some((day) => day.date === activeDate.value)) activeDate.value = days[0]?.date || ''
 })
 const selected = computed(() => props.days.find((day) => day.date === activeDate.value) || props.days[0])
+const omittedMeals = computed(() => props.meals?.filter((meal) => meal.date === selected.value?.date && meal.satisfied === false) ?? [])
 async function showActivity(date: string, activityId: string) {
   activeDate.value = date
   await nextTick()
@@ -46,6 +48,14 @@ function moveTab(event: KeyboardEvent, index: number) {
         :affected="affected" :adjust-durations="adjustDurations">
         <template #default="{ activity }"><slot :activity="activity" /></template>
       </Timeline>
+      <div v-if="omittedMeals.length" class="v2-notice" data-testid="omitted-meals">
+        <strong>未安排的餐次：</strong>
+        <ul>
+          <li v-for="meal in omittedMeals" :key="meal.need_id">
+            {{ mealLabels[meal.meal] }}<template v-if="meal.reason_text">（{{ meal.reason_text }}）</template>
+          </li>
+        </ul>
+      </div>
       <PlannedStayCard v-if="selected.overnight" :key="selected.date" :stay="selected.overnight"
         :lodging-revision="lodgingRevision" />
       <FreeTimeSuggestions :periods="selected.free_time_suggestions || []" :can-add="addSuggestions" />

@@ -125,7 +125,11 @@ class Stages:
         self.reasons = {}
         self.deferred = []
         self.best = None
-        self.cost = (50 * (2 * sum(model.travel_minutes) + sum(model.idle_minutes)) + 2 * sum(model.walking_cost))
+        self.meals = sum(model.meal_hits.values())
+        self.meal_guard = None
+        self.preference_guards = []
+        self.cost = (50 * (2 * sum(model.travel_minutes) + sum(model.idle_minutes) + sum(model.first_waits))
+                     + 2 * sum(model.walking_cost))
         self.limit = PACE_LIMIT[model.problem.pace]
 
     def run(self, objective, *, extra=(), assumptions=None, hint=None, conflict_core=False):
@@ -204,8 +208,7 @@ class Stages:
     def diagnose(self):
         without_stop_cap = [index for index in self.base if self.model.assumptions[index][0] != "relaxed_stop_cap"]
         for item, selected, prior, higher in self.deferred:
-            reason = {"reason": "no_feasible_time"}
-            self.reasons[item] = reason
+            reason = self.reasons.setdefault(item, {"reason": "no_feasible_time"})
             if monotonic() >= self.deadline:
                 continue
             if self.blocked_by_stop_cap(selected, prior, higher, without_stop_cap):
@@ -213,15 +216,24 @@ class Stages:
                 continue
             _, status = self.run(0, assumptions=self.base, extra=[selected])
             if status == cp_model.OPTIMAL:
-                preference = prior[:1] if self.model.timing_hits else []
-                _, status = self.run(0, assumptions=self.base + preference, extra=[selected])
+                prefix = self.base + self.preference_guards
+                _, status = self.run(0, assumptions=prefix, extra=[selected])
                 if status == cp_model.INFEASIBLE:
                     alternate, checked = self.run(-sum(self.model.timing_hits), assumptions=self.base, extra=[selected])
                     lost = [identity for identity, hits in self.model.preference_by_item.items()
                             if checked == cp_model.OPTIMAL and self.best.value(sum(hits)) > alternate.value(sum(hits))]
                     reason.update(reason="displaced_by_stated_preference", related_items=lost)
-                elif status == cp_model.OPTIMAL and higher:
-                    prefix = self.base + preference
+                elif status == cp_model.OPTIMAL:
+                    if self.meal_guard is not None:
+                        alternate, checked = self.run(-self.meals, assumptions=prefix, extra=[selected])
+                        if checked != cp_model.OPTIMAL:
+                            continue
+                        if alternate.value(self.meals) < self.best.value(self.meals):
+                            meals = [identity for identity, hit in self.model.meal_hits.items()
+                                     if self.best.boolean_value(hit) and not alternate.boolean_value(hit)]
+                            reason.update(reason="displaced_by_meal", related_meals=meals)
+                            continue
+                        prefix.append(self.meal_guard)
                     for identity, guard, included in higher:
                         prefix.append(guard)
                         _, status = self.run(0, assumptions=prefix, extra=[selected])
@@ -232,9 +244,27 @@ class Stages:
                         if status != cp_model.OPTIMAL:
                             break
 
-    def preferences(self):
+    def diagnose_meals(self):
+        without_coverage = [index for index in self.base if self.model.assumptions[index][0] != "coverage"]
+        without_must = [index for index in without_coverage if self.model.assumptions[index][0] != "must"]
+        reasons = {}
+        if without_must == without_coverage:
+            return reasons
+        for identity, hit in self.model.meal_hits.items():
+            if monotonic() >= self.deadline or self.best.boolean_value(hit):
+                continue
+            _, status = self.run(0, assumptions=without_coverage, extra=[hit], hint=self.best)
+            if status == cp_model.INFEASIBLE:
+                _, relaxed = self.run(0, assumptions=without_must, extra=[hit], hint=self.best)
+                if relaxed in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+                    reasons[identity] = "meal_displaced_by_must"
+        return reasons
+
+    def preferences_and_meals(self):
         preferred = sum(self.model.timing_hits)
-        first, status = self.run(-preferred if self.model.timing_hits else self.cost)
+        has_preferences = bool(self.model.timing_hits)
+        has_meals = bool(self.model.meal_hits)
+        first, status = self.run(-preferred if has_preferences else -self.meals if has_meals else self.cost)
         if status != cp_model.OPTIMAL:
             if status == cp_model.INFEASIBLE and monotonic() < self.deadline:
                 diagnosis, diagnosis_status = self.run(0, conflict_core=True)
@@ -245,10 +275,15 @@ class Stages:
             self.first = first
             return status
         self.best = first
-        if not self.model.timing_hits:
-            return status
-        self.fix(preferred == self.best.value(preferred), "stated_preferences")
-        if self.limit is not None and self.model.selected:
+        if has_preferences:
+            self.preference_guards.append(self.fix(preferred == self.best.value(preferred), "stated_preferences"))
+        if has_meals:
+            if has_preferences:
+                status = self.advance(-self.meals)
+                if status != cp_model.OPTIMAL:
+                    return status if status == cp_model.FEASIBLE else cp_model.UNKNOWN
+            self.meal_guard = self.fix(self.meals == self.best.value(self.meals), "meal_count")
+        if (has_preferences or has_meals) and self.limit is not None and self.model.selected:
             return self.advance(self.cost)
         return status
 
@@ -299,22 +334,15 @@ class Stages:
                     self.fix(self.model.selected[interest.item_id] == 0, f"unranked_excluded:{interest.item_id}")
                 elif hit is not None:
                     self.cp.add(hit >= 1).only_enforce_if(self.model.selected[interest.item_id])
-        else:
+        if self.limit is None or self.meal_guard is not None:
             self.deferred.extend((row.item_id, self.model.selected[row.item_id], self.fixed.copy(), self.ranked.copy())
-                                 for row in interests)
+                                 for row in interests if row.item_id not in self.reasons)
         if self.advance(-count) != cp_model.OPTIMAL:
             return False
         self.fix(count == self.best.value(count), "unranked_count")
         return True
 
     def finish(self):
-        supplements = [self.model.intervals[row.activity_id].present for row in self.model.problem.activities
-                       if row.kind == "meal" and row.origin == "system"]
-        if supplements:
-            count = sum(supplements)
-            if self.advance(count) != cp_model.OPTIMAL:
-                return False
-            self.fix(count == self.best.value(count), "avoid_duplicate_meals")
         if self.model.rest_hits:
             rest = sum(self.model.rest_hits)
             if self.advance(-rest) != cp_model.OPTIMAL:
@@ -325,6 +353,13 @@ class Stages:
             if self.advance(-covered) != cp_model.OPTIMAL:
                 return False
             self.fix(covered == self.best.value(covered), "interest_day_coverage")
+        supplements = [self.model.intervals[row.activity_id].present for row in self.model.problem.activities
+                       if row.kind == "meal" and row.origin == "system"]
+        if supplements:
+            count = sum(supplements)
+            if self.advance(count) != cp_model.OPTIMAL:
+                return False
+            self.fix(count == self.best.value(count), "avoid_duplicate_meals")
         if self.model.repeated_meals:
             repeats = sum(self.model.repeated_meals)
             if self.advance(repeats) != cp_model.OPTIMAL:
@@ -352,7 +387,8 @@ class Stages:
 
 def optimize(model, started):
     stages = Stages(model, started)
-    status = stages.preferences()
+    status = stages.preferences_and_meals()
+    meal_reasons = {}
     if status == cp_model.OPTIMAL:
         complete = stages.wants() and stages.finish()
         status = cp_model.OPTIMAL if complete else cp_model.FEASIBLE
@@ -364,5 +400,7 @@ def optimize(model, started):
                     stages.reasons.setdefault(item, {"reason": "no_feasible_time"})
     if status == cp_model.UNKNOWN and stages.best is not None:
         status = cp_model.FEASIBLE
+    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        meal_reasons = stages.diagnose_meals()
     objective = stages.best.value(getattr(stages, "final_cost", stages.cost)) / 100 if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
-    return stages.best or stages.first, status, stages.reasons, objective
+    return stages.best or stages.first, status, stages.reasons, meal_reasons, objective

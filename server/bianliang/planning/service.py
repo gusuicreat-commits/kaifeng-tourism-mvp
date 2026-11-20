@@ -13,6 +13,7 @@ from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
 from bianliang.planning.facts import load_facts
 from bianliang.planning.free_time import annotate_days
+from bianliang.planning.meals import MEAL_LABELS
 from bianliang.planning.models import CandidatePlan, ConflictReport
 from bianliang.planning.presentation import candidate_days, duration_suggestions
 from bianliang.planning.costs import candidate_costs
@@ -166,6 +167,10 @@ def omission_text(snapshot, entry, detail):
                 f"为了优先满足你选定的日期或时段，{title}未排入。")
     if reason == "displaced_by_higher_rank" and related:
         return f"与排名更靠前的{related[0]}无法同时安排，{title}未排入。"
+    if reason == "displaced_by_meal":
+        needs = {meal["need_id"]: meal["meal"] for meal in snapshot["planner_input"]["meal_needs"]}
+        meals = "、".join(dict.fromkeys(MEAL_LABELS[needs[identity]] for identity in detail["related_meals"]))
+        return f"为安排{meals}放不下{title}。"
     if reason == "relaxed_stop_cap":
         return f"轻松节奏每天最多 4 站，{title}未排入。"
     if reason == "no_feasible_time":
@@ -188,7 +193,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         if row["participating"] and not row["covered_items"] and not row["exception_accepted"]:
             row["coverage_exception_offer"] = exception_offer(session, interests, group)
     days = candidate_days(snapshot, result.schedule)
-    meals = meal_coverage(snapshot, result.schedule)
+    meals = meal_coverage(snapshot, result.schedule, result.meal_reasons)
     costs = candidate_costs(snapshot, days)
     item_costs = {item["activity_id"]: item for item in costs["items"] if "activity_id" in item}
     for day in days:
@@ -232,7 +237,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
     if snapshot.get("replan"):
         base = snapshot["replan"]["base"]
         dates = snapshot["replan"]["scope"]["dates"]
-        meals = [*preserved_meals(snapshot["replan"], meals), *meals]
+        meals = sorted([*preserved_meals(snapshot["replan"], meals), *meals], key=lambda row: row["date"])
         weather = [*deepcopy([row for row in base.get("weather", []) if row["date"] not in dates]), *weather]
     if difference:
         titles = {entry["item_id"]: entry.get("title", entry["item_id"]) for entry in snapshot["entries"]}

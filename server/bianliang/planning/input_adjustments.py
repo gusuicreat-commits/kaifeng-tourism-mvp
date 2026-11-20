@@ -9,7 +9,7 @@ from bianliang.jobs import schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.state import ACTIVE
-from bianliang.planning.meals import effective_meals
+from bianliang.planning.meals import authorized_meals
 from bianliang.planning.multiday import trip_dates
 from bianliang.planning.prepare import value
 from bianliang.planning.replan import base_days
@@ -99,7 +99,7 @@ def requirement_dates(before, after, dates, now):
                 affected.update(day for day in dates if day > today or (day == today and before_departure(before, now)))
         elif field == "meal_authorizations":
             for day in dates:
-                previous_meals, current_meals = ({meal["meal"]: meal for meal in effective_meals(document, day)}
+                previous_meals, current_meals = ({meal["meal"]: meal for meal in authorized_meals(document, day)}
                                                  for document in (before, after))
                 if previous_meals != current_meals:
                     affected.add(day)

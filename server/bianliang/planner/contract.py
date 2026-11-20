@@ -321,6 +321,7 @@ class PlannerResult(ContractModel):
     conflict: Conflict | None = None
     not_selected: list[NotSelected] = Field(default_factory=list)
     interest_reasons: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    meal_reasons: dict[str, Literal["meal_displaced_by_must"]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def result_shape(self):

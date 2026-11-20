@@ -8,7 +8,7 @@ from bianliang.content.legacy_import import import_legacy
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planner.solver import solve
-from bianliang.planning.review import review
+from bianliang.planning.review import meal_coverage, review
 from bianliang.planning.transfers import FixtureTransferProvider, UnavailableTransferProvider
 from tests.planning_helpers import DAY, PlanningCatalog, at, document, lunch, prepared
 
@@ -74,8 +74,9 @@ def test_system_lunch_filters_unknown_spice_and_backup_vendors(db_session, plann
     assert {snapshot["activity_details"][a["activity_id"]]["vendor_id"] for a in snapshot["activities"] if a["kind"] == "meal"} == {"vendor2"}
     snapshot = prepared(db_session, [("place:park", "must"), ("vendor:vendor2", "backup")],
                         document(spiciness={"state": "value", "value": {"max": "none"}, "strength": "hard"}, meal_authorizations=lunch()))
-    assert snapshot["business_result"] == "need_facts"
-    assert any(gap["field"] == "meal_vendor" for gap in snapshot["gaps"])
+    assert snapshot["business_result"] is None
+    assert any(gap["field"] == "meal_vendor" and gap["requirement"] == "advisory" for gap in snapshot["gaps"])
+    assert run(snapshot)[1]["confirmable"]
 
 
 def test_hard_exclusions_are_unverifiable_despite_taste_tags(db_session, planning_catalog):
@@ -131,9 +132,14 @@ def test_late_night_vendors_do_not_cover_authorized_lunch(db_session, planning_c
     for identity in ("vendor1", "vendor2"):
         db_session.get(m.Vendor, identity).meal_periods = ["late_night"]
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
-    assert snapshot["business_result"] == "need_facts"
-    assert any(gap["field"] == "meal_vendor" and gap["reason"] == "no_usable_meal_vendor" for gap in snapshot["gaps"])
+    assert snapshot["business_result"] is None
+    gap, = [gap for gap in snapshot["gaps"] if gap["field"] == "meal_vendor"]
+    assert (gap["reason"], gap["requirement"]) == ("no_usable_meal_vendor", "advisory")
     assert not any(activity["kind"] == "meal" for activity in snapshot["activities"])
+    result, checked = run(snapshot)
+    assert checked["confirmable"]
+    meal, = meal_coverage(snapshot, result.schedule)
+    assert not meal["satisfied"] and meal["reason"] == "meal_no_vendor"
 
 
 def test_no_meal_authorization_produces_no_meal(db_session, planning_catalog):

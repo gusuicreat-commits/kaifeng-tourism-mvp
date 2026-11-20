@@ -79,7 +79,7 @@ void load().catch((error) => {
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
       <TripMap :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
-      <PlanDays ref="timeline" :days="days" :weather="candidate.weather" :adjust-durations="candidate.is_current_input"
+      <PlanDays ref="timeline" :days="days" :weather="candidate.weather" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
         :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
       <PlanDetails

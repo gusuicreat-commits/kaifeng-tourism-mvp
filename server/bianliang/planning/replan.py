@@ -9,7 +9,7 @@ from pydantic import Field, ValidationError, model_validator
 from bianliang.itinerary.progress import in_progress_window, local_minute
 from bianliang.jobs.errors import JobError
 from bianliang.planning.meal_rankings import dish_identity
-from bianliang.planning.meals import effective_meals
+from bianliang.planning.meals import authorized_meals
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
 from bianliang.planner.contract import StayExtension
@@ -164,7 +164,7 @@ def daily_document(document, context, day):
     satisfied = {identity for row in history if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
                  for identity in row.get("satisfies_meals", [])}
     if satisfied:
-        remaining = [meal for meal in effective_meals(daily, day) if f"meal:{day}:{meal['meal']}" not in satisfied]
+        remaining = [meal for meal in authorized_meals(daily, day) if f"meal:{day}:{meal['meal']}" not in satisfied]
         meals = [{key: row[key] for key in ("date", "meal", "window", "stay_min")}
                  for row in remaining]
         substitutions = [{"date": str(day), "meal": row["meal"], "item_id": item_id}
@@ -194,6 +194,9 @@ def preserved_meals(context, new_meals):
     updated = {meal["need_id"] for meal in new_meals}
     for meal in context["base"].get("meals", []):
         if meal["need_id"] in updated:
+            continue
+        if meal.get("date") and meal["date"] not in context["scope"]["dates"]:
+            yield meal
             continue
         rows = [identity for identity in meal["activity_ids"] if identity in retained]
         if rows:
@@ -252,11 +255,9 @@ def protect_and_rename(snapshot, context):
     for row in snapshot["activities"]:
         row["parent_activity_id"] = mapping.get(row["parent_activity_id"], row["parent_activity_id"])
         old = next((old for old in original if old["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"]) and old["date"] == row["date"]), None)
-        fixed_meal = (old and old["activity_id"] not in historical_ids and not context["scope"].get("input_changes")
-                      and bool(set(old.get("satisfies_meals", [])) & set(row["satisfies_meals"])))
-        fixed = old and (fixed_meal or any(
+        fixed = old and any(
             commitment["kind"] in ("booked_activity", "booked_session") and commitment["item_id"] == old["item_id"]
-            and commitment["date"] == old["date"] for commitment in snapshot["commitments"]))
+            and commitment["date"] == old["date"] for commitment in snapshot["commitments"])
         if fixed:
             row.update(optional=False, fixed_start=old["start"], fixed_end=old["end"], duration_min=old["end"] - old["start"])
         extension = next((entry for entry in context.get("stay_extensions", [])

@@ -1,12 +1,12 @@
 from collections import Counter
-from bianliang.planner.policy import POLICY_VERSION
 
 from bianliang.content.opening import matches_opening
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
 from bianliang.planner.meals import serves_meal
-from bianliang.planner.policy import POLICY
+from bianliang.planner.policy import POLICY, POLICY_VERSION
 from bianliang.planning.availability import dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts
+from bianliang.planning.meals import MEAL_LABELS, MEAL_OMISSION_TEXT, effective_meals
 from bianliang.planning.park_durations import ancestor_park
 from bianliang.planning.prepare import diet_issues, in_session_window, session_preference, value
 
@@ -251,11 +251,13 @@ class Review:
         if vendor_id in backups and not necessary_food:
             self.issue("backup_vendor_used", row)
 
-    def meal_coverage(self):
+    def meal_coverage(self, reasons=None):
         result = []
-        from bianliang.planning.meals import effective_meals
         from bianliang.planning.visit_durations import matches_meal
 
+        current = self.problem.policy_version == POLICY_VERSION
+        missing_vendors = {(gap["date"], gap.get("meal")) for gap in self.snapshot.get("gaps", [])
+                           if gap["reason"] == "no_usable_meal_vendor"}
         meal_options = {(day.date, meal["meal"]): meal for day in self.problem.trip_days
                         for meal in effective_meals(self.document, day.date)}
         for meal in self.problem.meal_needs:
@@ -277,12 +279,17 @@ class Review:
                     (system if activity.kind == "meal" else basket).append(row.activity_id)
             covered = basket + system
             satisfied = bool(covered) and (not system or (len(system) == 1 and not basket))
-            if self.problem.policy_version != POLICY_VERSION:
+            if not current:
                 satisfied = len(covered) == 1
-            if not satisfied:
+            if not satisfied and (covered or not current):
                 self.issue("meal_not_satisfied" if not covered else "meal_repeated", need_id=meal.need_id)
-            result.append({"need_id": meal.need_id, "date": meal.date.isoformat(), "meal": meal.meal,
-                           "activity_ids": covered, "satisfied": satisfied})
+            row = {"need_id": meal.need_id, "date": meal.date.isoformat(), "meal": meal.meal,
+                   "activity_ids": covered, "satisfied": satisfied}
+            if current and not covered:
+                reason = "meal_no_vendor" if (row["date"], meal.meal) in missing_vendors else (
+                    (reasons or {}).get(meal.need_id, "meal_not_fit"))
+                row.update(reason=reason, reason_text=MEAL_OMISSION_TEXT[reason].format(MEAL_LABELS[meal.meal]))
+            result.append(row)
         for row in self.schedule:
             activity = self.activities.get(row.activity_id)
             if activity and activity.kind == "meal" and not any(row.activity_id in meal["activity_ids"] for meal in result):
@@ -346,5 +353,5 @@ def review(fact_snapshot: dict, schedule: list) -> dict:
     return Review(fact_snapshot, schedule).run()
 
 
-def meal_coverage(fact_snapshot: dict, schedule: list) -> list:
-    return Review(fact_snapshot, schedule).meal_coverage()
+def meal_coverage(fact_snapshot: dict, schedule: list, reasons=None) -> list:
+    return Review(fact_snapshot, schedule).meal_coverage(reasons)

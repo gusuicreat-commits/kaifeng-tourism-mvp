@@ -25,8 +25,8 @@ from bianliang.workflow.schemas import SendMessage
 from bianliang.workflow.service import send_message
 from tests.assistant_helpers import accept, interest, req, send
 from tests.itinerary_helpers import frozen_body, lifecycle, post_event
-from tests.planning_helpers import DAY, at, document, enqueue, worker
-from tests.test_replan_s10 import formal, job_result, saved_candidate
+from tests.planning_helpers import DAY, at, document, enqueue, lunch, worker
+from tests.test_replan_s10 import formal, job_result, replan, saved_candidate
 from tests.test_workspace import OWNER
 
 OWNER_REF = OWNER["X-BL-Owner"]
@@ -197,6 +197,19 @@ def test_late_start_reschedules_lunch_and_excludes_unreachable_show(client, plan
     assert rows["place:park"]["end"] == park["end"] + 27
     assert rows["vendor:vendor1"]["start"] >= rows["place:park"]["end"] + 5 > show["start"]
     assert "program:outdoor-show" not in rows and show["activity_id"] in saved.diff["removed"]
+
+
+def test_replan_can_omit_lunch_after_its_window(client, planning_sessions):
+    candidate, _ = formal(planning_sessions, [("place:park", "must")], document(meal_authorizations=lunch()))
+    assert candidate.meals[0]["satisfied"]
+    lifecycle(client, candidate.trip_id, "start")
+    job = replan(planning_sessions, candidate.trip_id, anchor="14:30", location={"place_id": "start"})
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    meal, = saved.meals
+    assert not meal["satisfied"] and meal["reason"] == "meal_not_fit"
+    assert any(row["item_id"] == "place:park" for row in saved.day["activities"])
 
 
 @pytest.mark.parametrize(("text", "shape"), [

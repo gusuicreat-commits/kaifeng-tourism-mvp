@@ -101,7 +101,9 @@ def test_main_meal_suggestion_does_not_duplicate_authorized_meal(db_session, pla
         "meals": [{"date": str(DAY), "meal": "lunch"}]}), set()) == []
 
 
-@pytest.mark.parametrize(("early_transfer", "expected"), [(6, ("earlier", 546)), (155, ("later", 720))])
+@pytest.mark.parametrize(("early_transfer", "expected"), [
+    (6, ("earlier", 546)), (155, ("earlier", 695)), (185, ("later", 720)),
+])
 def test_minutes_trade_off_early_activity_against_detour(early_transfer, expected):
     transfers = [{"from_loc": origin, "to_loc": target, "minutes": minutes, "mode": "walk", "source_ref": {}}
                  for origin, target, minutes in [("here", "early", early_transfer), ("early", "here", 5),
