@@ -63,7 +63,10 @@ let active = true
 
 function toggleMap() {
   expanded.value = !expanded.value
-  if (expanded.value) opened.value = true
+  if (expanded.value) {
+    opened.value = true
+    fitted = ''
+  }
 }
 
 function openPopup(id: string | symbol) {
@@ -94,16 +97,30 @@ function fitMap(view: InstanceType<AmapSdk['Map']>) {
   const location = props.collapsible || usableLocation.value !== initialLocation ? userOverlay : undefined
   const key = JSON.stringify([date.value, routeFrame.points, location?.point, location && usableLocation.value?.obtained_at])
   if (fitted === key) return
+  const container = canvas.value?.container
+  if (!container || container.getBoundingClientRect().width <= 0) return
   const markers = location ? [...routeFrame.markers, location.marker] : routeFrame.markers
-  if (markers.length) view.setFitView(markers, true, [32, 32, 32, 32], 16)
+  if (markers.length) {
+    if (props.collapsible) view.resize?.()
+    view.setFitView(markers, true, [32, 32, 32, 32], 16)
+  }
   fitted = key
 }
 
-watch([expanded, map], ([visible, view]) => {
-  if (!props.collapsible || !visible || !view) return
-  view.resize?.()
-  fitted = ''
-  fitMap(view)
+watch([expanded, map], ([visible, view], _, onCleanup) => {
+  const container = canvas.value?.container
+  if (!visible || !view || !container) return
+  if (container.getBoundingClientRect().width > 0) {
+    fitMap(view)
+    return
+  }
+  const observer = new ResizeObserver(() => {
+    if (container.getBoundingClientRect().width <= 0) return
+    observer.disconnect()
+    fitMap(view)
+  })
+  observer.observe(container, { box: 'border-box' })
+  onCleanup(() => observer.disconnect())
 }, { flush: 'post' })
 
 watch(date, () => { selectedId.value = undefined; positions.value = {} })
