@@ -4,6 +4,8 @@ from datetime import UTC, datetime
 import json
 import time
 
+from pydantic import ValidationError
+
 from bianliang.assistant.client import (
     MAX_OUTPUT_TOKENS, RETRY_MIN_REMAINING_SECONDS, TURN_BUDGET_SECONDS, ModelCallTrace, ModelClient, ModelError,
     output_token_count, redact_model_text, trace_model_call,
@@ -24,6 +26,14 @@ class LoopOutcome:
     stop_reason: str = "final"
     usage: dict = field(default_factory=dict)
     latency_ms: int = 0
+
+
+def validation_errors(error):
+    if not isinstance(error, ValidationError):
+        return [{"loc": [], "type": "json_invalid"}]
+    return [{"loc": list(entry["loc"][:-1] if entry["type"] == "extra_forbidden" else entry["loc"]),
+             "type": entry["type"]}
+            for entry in error.errors(include_input=False, include_context=False, include_url=False)[:10]]
 
 
 async def query_loop(client: ModelClient, messages, tools, execute, versions, expected_versions, *,
@@ -126,6 +136,7 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
         if format_mode and reply.tool_calls:
             if not trace.output_capped:
                 model_record["status"] = "invalid_output"
+                model_record["validation_errors"] = []
             for trace in model_record["tool_calls"]:
                 trace["status"] = "invalid_output"
             return stop("invalid_output")
@@ -134,11 +145,14 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
             try:
                 outcome.result, outcome.rejected, outcome.raw_result = parse_result(
                     reply.final, user_text=user_text, normalized=normalized)
-            except (ValueError, TypeError):
+            except (ValueError, TypeError) as error:
                 if normalized:
                     model_record["normalized"] = normalized
                 if not trace.output_capped:
                     model_record["status"] = "invalid_output"
+                    model_record["validation_errors"] = validation_errors(error)
+                    if user_text and user_text in output:
+                        model_record["output_preview"] = redact_model_text(output.replace(user_text, "[REDACTED]"), limit=200)
                 repairs += 1
                 if repairs > 1:
                     return stop("invalid_output")

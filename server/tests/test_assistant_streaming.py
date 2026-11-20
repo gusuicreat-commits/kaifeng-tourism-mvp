@@ -359,6 +359,24 @@ def test_format_audit_stores_redacted_prefix_and_no_payloads(db_session):
         assert excluded not in audit
 
 
+@pytest.mark.parametrize(("output", "expected"), [
+    ('{"quote":"问题标记不应出现在调用记录","bad":}', [{"loc": [], "type": "json_invalid"}]),
+    (json.dumps({f"问题标记不应出现在调用记录{index}": index for index in range(12)}, ensure_ascii=False),
+     [{"loc": [], "type": "extra_forbidden"}] * 10),
+    ('{"groups":{}}', [{"loc": ["groups"], "type": "list_type"}]),
+])
+def test_invalid_output_reports_bounded_errors_without_echoed_text(db_session, output, expected):
+    fallback = httpx.Response(200, json={"choices": [{"message": {"content": output}}], "usage": USAGE})
+    client, _ = provider(text_stream(output), fallback)
+    diagnostics = {}
+
+    response, stored = virtual_run(turn(db_session, client, diagnostics=diagnostics))
+
+    assert response["stop_reason"] == "invalid_output" and not response["applied"]
+    assert [call["validation_errors"] for call in diagnostics["model_calls"]] == [expected, expected]
+    assert "问题标记不应出现在调用记录" not in json.dumps(stored.model_calls, ensure_ascii=False)
+
+
 def test_latency_report_hourly_percentiles_exclude_missing_first_token(db_session):
     client, _ = provider()
     _, template = virtual_run(turn(db_session, client, max_seconds=0))

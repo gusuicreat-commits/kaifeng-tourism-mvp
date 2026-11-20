@@ -1,3 +1,5 @@
+import asyncio
+import json
 from copy import deepcopy
 from datetime import timedelta
 from uuid import UUID, uuid4
@@ -5,6 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 from sqlalchemy import func, select
 
+from bianliang.assistant.client import ScriptedModelClient
 from bianliang.content.models import OpeningRule, Place
 from bianliang.itinerary.confirmation import confirm
 from bianliang.itinerary.models import ItineraryVersion
@@ -16,6 +19,8 @@ from bianliang.requirements import service as requirements
 from bianliang.workspace import lodging
 from bianliang.workspace.models import Trip
 from bianliang.workflow.models import AgentTurn
+from bianliang.workflow.schemas import SendMessage
+from bianliang.workflow.service import send_message
 from tests.assistant_helpers import accept, interest, req, send
 from tests.itinerary_helpers import frozen_body, lifecycle, post_event
 from tests.planning_helpers import DAY, at, document, enqueue, worker
@@ -132,7 +137,8 @@ def test_misplaced_model_requests_create_replan_and_record_normalization(client,
                    "groups": [{"group_key": "stay_extension", "premise": {"kind": "session_exists"}, "actions": [
                        {"kind": "replan_request", "request": {"dates": [str(DAY)], "quote": text, "walking": None,
                         "day_refs": None, "stay_extension": {"minutes": 30, "activity_id": first["activity_id"]}}}]}]}
-    response, model = send(client, payload, text=text, trip=candidate.trip_id)
+    result = json.dumps(payload, ensure_ascii=False) if shape == "group" else payload
+    response, model = send(client, result, text=text, trip=candidate.trip_id)
     assert not response["rejected"] and not response["questions"] and len(model.calls) == 1
     job = response_job(planning_sessions, response)
     assert job.scope["dates"] == [str(DAY)]
@@ -141,7 +147,72 @@ def test_misplaced_model_requests_create_replan_and_record_normalization(client,
     with planning_sessions() as session:
         turn = session.get(AgentTurn, UUID(response["turn_id"]))
         assert turn.stage == "in_trip" and turn.stop_reason == "final" and turn.result == payload
-        assert any(row["action"] == "promoted" for row in turn.model_calls[0]["normalized"])
+        normalized = turn.model_calls[0]["normalized"]
+        assert any(row["action"] == "promoted" for row in normalized)
+        if shape == "group":
+            assert {"source": "replan_request.stay_extension", "action": "filled_quote"} in normalized
+
+
+@pytest.mark.parametrize(("request_fields", "extension_fields", "quote", "additional_normalizations"), [
+    ({"quote": "多待半小时"}, {"minutes": 30}, "多待半小时", []),
+    ({"quote": "多待半小时"}, {"minutes": "30", "quote": ""}, "多待半小时",
+     [{"source": "replan_request.stay_extension", "action": "minutes_to_int"}]),
+    ({}, {"minutes": 30}, "我们在包公祠想多待半小时",
+     [{"source": "replan_request", "action": "filled_quote"}]),
+])
+def test_top_level_stay_extension_normalization_creates_replan(
+        client, planning_sessions, request_fields, extension_fields, quote, additional_normalizations):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    activity_id = candidate.day["activities"][0]["activity_id"]
+    post_event(client, candidate, activity_id, "started")
+    payload = {"replan_request": {"dates": [str(DAY)], **request_fields,
+                                  "stay_extension": {"activity_id": activity_id, **extension_fields}}}
+
+    response, model = send(client, payload, text="我们在包公祠想多待半小时", trip=candidate.trip_id)
+
+    assert response["stop_reason"] == "final" and not response["rejected"] and len(model.calls) == 1
+    job = response_job(planning_sessions, response)
+    assert job.scope["stay_extensions"] == [{"activity_id": activity_id, "minutes": 30, "quote": quote}]
+    with planning_sessions() as session:
+        turn = session.get(AgentTurn, UUID(response["turn_id"]))
+        normalized = turn.model_calls[0]["normalized"]
+        assert {"source": "replan_request.stay_extension", "action": "filled_quote"} in normalized
+        assert all(entry in normalized for entry in additional_normalizations)
+        assert turn.result == payload
+
+
+def test_stay_extension_with_unquoted_text_still_rejects_replan(client, planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    activity_id = candidate.day["activities"][0]["activity_id"]
+    post_event(client, candidate, activity_id, "started")
+
+    response = message(client, candidate.trip_id, "多待半小时", stay_extension={
+        "activity_id": activity_id, "minutes": "30", "quote": "多待一小时"})
+
+    assert any(row.get("detail") == "quote_not_in_message" for row in response["rejected"])
+    assert not any(row["kind"] == "replan" for row in response["applied"])
+
+
+def test_non_decimal_stay_extension_is_rejected_with_diagnostics(client, db_session, planning_sessions):
+    candidate, _ = formal(planning_sessions)
+    lifecycle(client, candidate.trip_id, "start")
+    activity_id = candidate.day["activities"][0]["activity_id"]
+    post_event(client, candidate, activity_id, "started")
+    text = "我们在包公祠想多待半小时"
+    payload = {"replan_request": {"quote": text, "stay_extension": {"activity_id": activity_id, "minutes": "半小时"}}}
+    model = ScriptedModelClient([payload, payload])
+    body = SendMessage(event_id=uuid4().hex, text=text, trip_id=candidate.trip_id)
+    diagnostics = {}
+
+    response = asyncio.run(send_message(db_session, OWNER_REF, body, model, diagnostics=diagnostics))
+
+    assert response["stop_reason"] == "invalid_output" and not response["applied"]
+    assert len(diagnostics["model_calls"]) == 2
+    for call in diagnostics["model_calls"]:
+        assert call["status"] == "invalid_output"
+        assert call["validation_errors"] == [{"loc": ["replan_request", "stay_extension", "minutes"], "type": "int_type"}]
 
 
 def test_spoken_third_day_departure_saves_override_and_preserves_other_days(client, planning_sessions, planning_catalog):
