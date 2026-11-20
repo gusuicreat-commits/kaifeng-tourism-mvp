@@ -111,6 +111,7 @@ function affectedLabel(mark: AffectedActivity) {
           <p v-if="row.meal_pick" class="v2-muted">
             系统安排 · {{ row.meal_pick.list }}第 {{ row.meal_pick.rank }} 名 · {{ row.meal_pick.dish }}<template v-if="row.meal_note"> · {{ row.meal_note }}</template>
           </p>
+          <p v-else-if="row.meal_note" class="v2-muted">{{ row.meal_note }}</p>
           <VisitDuration v-if="row.visit_duration" :estimate="row.visit_duration" :item-id="row.item_id"
             :scheduled="row.end - row.start" :adjust="adjustDurations" :kind="row.kind" :date="row.date"
             :suggest-projects="row.suggest_park_projects" />
@@ -144,7 +145,11 @@ function affectedLabel(mark: AffectedActivity) {
                 ><span class="pill">{{ child.origin === 'basket' ? '素材' : '系统补充' }}</span>
               </div>
               <h4>{{ child.title }}</h4>
-              <small>{{ child.kind === 'session' ? '园内场次' : '园内景点' }} · 包含在景区游览段中</small>
+              <template v-if="child.kind === 'meal'">
+                <p v-if="child.meal_note" class="v2-muted">{{ child.meal_note }}</p>
+                <small v-if="child.cost?.reason === 'in_park_dining_price_missing'">园内餐饮价格未收录</small>
+              </template>
+              <small v-else>{{ child.kind === 'session' ? '园内场次' : '园内景点' }} · 包含在景区游览段中</small>
               <VisitDuration v-if="child.visit_duration" :estimate="child.visit_duration" :item-id="child.item_id"
                 :kind="child.kind" :adjust="adjustDurations" />
               <span v-if="child.progress" class="v2-progress" data-testid="progress-state">{{

@@ -101,7 +101,9 @@ class Review:
     def check_project_parent(self, row, activity):
         parent = self.rows.get(activity.parent_activity_id)
         if parent is None or parent.start > row.start or row.end > parent.end:
-            self.issue("session_outside_park" if activity.kind == "session" else "visit_outside_park", row)
+            self.issue(f"{activity.kind}_outside_park", row)
+        if activity.kind == "meal" and diet_issues(self.document, {}):
+            self.issue("diet_unverified", row)
         if parent and activity.kind == "visit":
             place = self.fact("place", self.details[row.activity_id]["place_id"])
             park = ancestor_park(self.opening_facts, place.get("parent_place_id")) if place else None
@@ -112,7 +114,7 @@ class Review:
         children = [child for child in self.schedule if child.activity_id in self.activities
                     and self.activities[child.activity_id].parent_activity_id == row.activity_id]
         children.sort(key=lambda child: child.start)
-        if children and not activity.park_duration_fixed:
+        if any(self.activities[child.activity_id].kind != "meal" for child in children) and not activity.park_duration_fixed:
             span = max(child.end for child in children) - children[0].start + (activity.park_base_min or POLICY.entry_overhead_min)
             if row.end - row.start < max(activity.duration_min, span):
                 self.issue("park_session_span", row)
@@ -269,12 +271,13 @@ class Review:
                 detail = self.details[row.activity_id]
                 if meal.need_id not in activity.satisfies_meals:
                     continue
-                vendor = self.fact("vendor", detail.get("vendor_id"))
-                if vendor is None or not serves_meal(vendor["meal_periods"], meal.meal):
-                    continue
-                option = meal_options.get((meal.date, meal.meal), {"meal": meal.meal, "substitutions": []})
-                if activity.kind != "meal" and not matches_meal(vendor, activity.item_id, detail.get("food_id"), option):
-                    continue
+                if activity.kind != "meal" or not activity.parent_activity_id:
+                    vendor = self.fact("vendor", detail.get("vendor_id"))
+                    if vendor is None or not serves_meal(vendor["meal_periods"], meal.meal):
+                        continue
+                    option = meal_options.get((meal.date, meal.meal), {"meal": meal.meal, "substitutions": []})
+                    if activity.kind != "meal" and not matches_meal(vendor, activity.item_id, detail.get("food_id"), option):
+                        continue
                 if row.start >= meal.window_start and row.end <= meal.window_end and row.end - row.start >= meal.stay_min:
                     (system if activity.kind == "meal" else basket).append(row.activity_id)
             covered = basket + system

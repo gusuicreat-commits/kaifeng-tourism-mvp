@@ -200,8 +200,13 @@ class Model:
             cp.add_min_equality(first, starts)
             cp.add_max_equality(last, ends)
             cp.add_max_equality(any_session, presences)
-            cp.add(span == last - first + (park.park_base_min or POLICY.entry_overhead_min)).only_enforce_if(any_session)
-            cp.add(span == 0).only_enforce_if(~any_session)
+            project_presences = [present for child, present in zip(children, presences) if child.kind != "meal"]
+            any_project = any_session
+            if len(project_presences) != len(presences):
+                any_project = cp.new_bool_var(f"has_projects:{park.activity_id}")
+                cp.add_max_equality(any_project, project_presences or [0])
+            cp.add(span == last - first + (park.park_base_min or POLICY.entry_overhead_min)).only_enforce_if(any_project)
+            cp.add(span == 0).only_enforce_if(~any_project)
             entry_wait = cp.new_int_var(0, 1440, f"entry_wait:{park.activity_id}")
             deadlines = [0]
             if park.last_entry is not None:
@@ -214,24 +219,30 @@ class Model:
                     cp.add(wait == 0).only_enforce_if(~selected)
                     deadlines.append(wait)
             cp.add_max_equality(entry_wait, deadlines)
-            if park.park_base_min is not None:
-                cp.add(parent.size == max(park.park_empty_min, park.duration_min)).only_enforce_if(~any_session)
+            if park.park_base_min is not None or any_project is not any_session:
+                cp.add(parent.size == max(park.park_empty_min or 0, park.duration_min)).only_enforce_if(~any_project)
                 minimum = cp.new_int_var(0, 1440, f"park_duration:{park.activity_id}")
                 cp.add_max_equality(minimum, [park.duration_min, span, entry_wait])
-                cp.add(parent.size == minimum).only_enforce_if(any_session)
+                cp.add(parent.size == minimum).only_enforce_if(any_project)
+            else:
+                cp.add_max_equality(parent.size, [park.duration_min, span, entry_wait])
+            if park.park_base_min is not None:
                 occupied = cp.new_int_var(0, 1440, f"park_minutes:{park.activity_id}")
                 cp.add(occupied == parent.size).only_enforce_if(parent.present)
                 cp.add(occupied == 0).only_enforce_if(~parent.present)
                 self.park_minutes.append(occupied)
-            else:
-                cp.add_max_equality(parent.size, [park.duration_min, span, entry_wait])
             free_tour = park.park_base_min or POLICY.entry_overhead_min
-            occupied_min = cp.new_int_var(0, 1440, f"park_occupied:{park.activity_id}")
-            cp.add_max_equality(occupied_min, [park.duration_min, free_tour + sum(durations)
-                               + POLICY.in_park_transition_min * (sum(presences) - any_session)])
+            occupied_terms = [park.duration_min, free_tour + sum(durations)
+                              + POLICY.in_park_transition_min * (sum(presences) - any_session)]
+            if park.park_empty_min is not None:
+                tour = cp.new_int_var(0, park.park_empty_min, f"park_tour:{park.activity_id}")
+                cp.add_min_equality(tour, [parent.size, park.park_empty_min])
+                occupied_terms.append(tour)
+            occupied_min = cp.new_int_var(0, 1440 + free_tour, f"park_occupied:{park.activity_id}")
+            cp.add_max_equality(occupied_min, occupied_terms)
             idle = cp.new_int_var(0, 1440, f"park_idle:{park.activity_id}")
-            cp.add(idle == parent.size - occupied_min).only_enforce_if(any_session)
-            cp.add(idle == 0).only_enforce_if(~any_session)
+            cp.add(idle == parent.size - occupied_min).only_enforce_if(any_project)
+            cp.add(idle == 0).only_enforce_if(~any_project)
             self.idle_minutes.append(idle)
 
     def separate_park_projects(self, left, right):

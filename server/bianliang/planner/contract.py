@@ -104,6 +104,7 @@ class Activity(ContractModel):
     satisfies_meals: list[str] = Field(default_factory=list)
     dining: DiningIdentity | None = None
     meal_pick: MealPick | None = None
+    meal_note: str | None = None
     loc_id: str
     parent_activity_id: str | None = None
     park_base_min: int | None = Field(default=None, ge=1, le=1440)
@@ -131,8 +132,11 @@ class Activity(ContractModel):
             raise ValueError("fixed_interval_duration")
         if self.kind == "session" and self.fixed_start is None:
             raise ValueError("session_needs_fixed_interval")
-        if self.parent_activity_id and self.kind not in ("session", "visit"):
+        if self.parent_activity_id and self.kind not in ("session", "visit", "meal"):
             raise ValueError("invalid_park_project")
+        if self.parent_activity_id and self.kind == "meal" and (
+                self.origin != "system" or len(self.satisfies_meals) != 1 or self.dining or self.meal_pick):
+            raise ValueError("invalid_park_meal")
         if self.park_base_min is not None and (self.kind != "park_visit" or self.entry_only):
             raise ValueError("invalid_park_base")
         if (self.park_base_min is None) != (self.park_empty_min is None):
@@ -255,6 +259,8 @@ class PlannerInput(ContractModel):
                 parent = activities.get(activity.parent_activity_id)
                 if parent is None or parent.kind != "park_visit":
                     raise ValueError("invalid_session_parent")
+                if activity.kind == "meal" and (parent.entry_only or parent.loc_id != activity.loc_id):
+                    raise ValueError("invalid_park_meal_parent")
                 if (parent.date or self.day.date) != (activity.date or self.day.date):
                     raise ValueError("session_parent_date")
         if any((row.date or self.day.date) not in dates for row in [*self.activities, *self.rests, *self.transfers]):

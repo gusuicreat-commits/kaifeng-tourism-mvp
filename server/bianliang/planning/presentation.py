@@ -1,7 +1,9 @@
 from bianliang.planner.contract import DiningIdentity, ScheduledActivity
+from bianliang.planner.policy import POLICY
 from bianliang.planner.scoring import dining_keys
 from bianliang.planning.lodging import planned_stay
 from bianliang.planning.park_durations import park_estimate
+from bianliang.planning.visit_durations import estimate
 
 REPEATED_MEAL_NOTE = "榜单内可选门店已用完，重复推荐"
 
@@ -20,6 +22,26 @@ def duration_suggestions(snapshot, schedule=None):
                                                   "kind": row["kind"], "date": row.get("date"),
                                                   "suggest_park_projects": detail.get("suggest_park_projects", False), **estimate})
     return list(estimates.values())
+
+
+def park_duration(row, children):
+    minutes = row["end"] - row["start"]
+    base = row["park_base_min"]
+    transition = POLICY.in_park_transition_min * (len(children) - 1)
+    occupied = base + sum(child["end"] - child["start"] for child in children) + transition
+    tour = max(0, min(minutes, row["park_empty_min"]) - max(row["duration_min"], occupied))
+    if tour == 0 and all(child["kind"] != "meal" for child in children):
+        return park_estimate(base, children, minutes)
+    labels = {"meal": "用餐", "session": "节目", "visit": "景点"}
+    parts = [f"入园 {base} 分钟", *(f"{labels[child['kind']]} {child['end'] - child['start']} 分钟" for child in children)]
+    if transition:
+        parts.append(f"移动 {transition} 分钟（估计值，无路网依据）")
+    if tour:
+        parts.append(f"自由游览 {tour} 分钟")
+    wait = minutes - occupied - tour
+    if wait > 0:
+        parts.append(f"等候 {wait} 分钟")
+    return estimate(minutes, "park_projects", f"园区停留共 {minutes} 分钟：{' + '.join(parts)}。")
 
 
 def candidate_days(snapshot, schedule):
@@ -71,9 +93,10 @@ def candidate_days(snapshot, schedule):
             if not detail.get("project_park") or not duration or duration["basis"] == "user":
                 continue
             children = [child for child in rows if child.get("parent_activity_id") == row["activity_id"]]
-            if children and row.get("park_base_min"):
-                row["visit_duration"] = park_estimate(row["park_base_min"], children, row["end"] - row["start"])
-            row["suggest_park_projects"] = not children
+            has_projects = any(child["kind"] != "meal" for child in children)
+            if has_projects and row.get("park_base_min"):
+                row["visit_duration"] = park_duration(row, children)
+            row["suggest_park_projects"] = not has_projects
         transfers = {(row["from_loc"], row["to_loc"]): row for row in snapshot["transfers"]
                      if (row.get("date") or snapshot["date"]) == day["date"]}
         legs, location, previous = [], day["start"]["loc_id"], None
