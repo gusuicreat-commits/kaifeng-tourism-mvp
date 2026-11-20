@@ -273,7 +273,7 @@ for (const confirmed of [false, true]) {
     }
     await save()
 
-    await expect(card.getByRole('heading', { name: '预算', exact: true })).toBeInViewport()
+    await expect(card.getByRole('heading', { name: '预算', exact: true, level: 3 })).toBeInViewport()
     await expectDirectQuestion(chat)
     if (confirmed) await captureQuestion(card, info, 'budget')
     await expect(card.getByRole('checkbox', { name: /早餐|午餐|晚餐/ })).toHaveCount(0)
