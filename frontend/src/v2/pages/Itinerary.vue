@@ -96,6 +96,7 @@ void load().catch((error) => {
       >
         可以让小汴梁重新安排今天后面的行程
       </button>
+      <TripMap :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
       <PlanDays
         ref="timeline"
         :days="days"
@@ -109,7 +110,6 @@ void load().catch((error) => {
             :activity="activity"
             :enabled="!!current && itinerary!.lifecycle === 'in_progress'" /></template
       ></PlanDays>
-      <TripMap :days="days" jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
       <PlanDetails :plan="itinerary" :activities="activities" :historical="!current" />
       <ExpenseEntry v-if="current" />
     </template>

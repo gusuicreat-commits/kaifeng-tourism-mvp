@@ -15,6 +15,12 @@ const day = { date: today, start: { ...park, lon: 114.30, label: '测试起点' 
 const days = [{ date: yesterday, activities: [activity('previous', '前一日景区', 540, park, yesterday)] }, day]
 
 async function mockAmap(page: Page, mode: 'gps' | 'denied' | 'failed' = 'gps') {
+  const requests = { config: 0, sdk: 0 }
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname === '/api/v2/maps/config') requests.config++
+    if (url.hostname === 'webapi.amap.com') requests.sdk++
+  })
   await page.route('**/api/v2/maps/config', (route) => route.fulfill({ json: {
     configured: true, version: '2.0', key: 'offline', service_host: '/api/v2/maps/_AMapService',
   } }))
@@ -34,9 +40,12 @@ async function mockAmap(page: Page, mode: 'gps' | 'denied' | 'failed' = 'gps') {
         }
         remove(value) { for (const overlay of [value].flat()) overlay.node?.remove(); }
         setCenter(point) { this.node.dataset.center = point.join(','); }
+        resize() { this.node.dataset.resizeWidth = this.node.getBoundingClientRect().width; }
         setFitView(overlays, immediately, padding) {
           this.node.dataset.fitPoints = JSON.stringify(overlays.map((overlay) => overlay.options.position).sort());
           this.node.dataset.fitPadding = padding.join(',');
+          this.node.dataset.fitRuns = Number(this.node.dataset.fitRuns || 0) + 1;
+          this.node.dataset.fitResizeWidth = this.node.dataset.resizeWidth;
         }
         setZoom() {}
         destroy() { this.node.replaceChildren(); }
@@ -60,6 +69,7 @@ async function mockAmap(page: Page, mode: 'gps' | 'denied' | 'failed' = 'gps') {
       window.AMap = { Map, Marker, Geolocation, Circle: Marker, Polyline: Marker, plugin: (_, callback) => callback() };
     })();`,
   }))
+  return requests
 }
 
 async function mockTrip(page: Page, { formal = true, question = false, itineraryDays = days }:
@@ -133,6 +143,10 @@ async function navigation(link: Locator) {
   return new URL((await link.getAttribute('href'))!).searchParams
 }
 
+async function openMobileMap(page: Page, project: string) {
+  if (project === 'mobile') await page.getByRole('button', { name: '展开地图' }).click()
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
 })
@@ -140,10 +154,89 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
-test('itinerary map dates, marker, line, timeline and navigation share the current trip', async ({ page }) => {
+for (const view of [
+  { name: 'itinerary', path: '/trip/itinerary', marker: /1 测试景区/, formal: true, count: '2 站' },
+  { name: 'candidate', path: '/trip/candidates/preview', marker: /1 候选景区/, formal: false, count: '1 站' },
+]) {
+  test(`${view.name} map precedes the timeline and opens on demand on mobile`, async ({ page }, testInfo) => {
+    const { writes } = await mockTrip(page, { formal: view.formal })
+    const requests = await mockAmap(page)
+    await page.goto(view.path)
+    const map = page.getByRole('region', { name: '行程地图' })
+    const toggle = map.getByRole('button', { name: /^(展开|收起)地图$/ })
+    const marker = map.getByRole('button', { name: view.marker })
+    const canvas = map.getByLabel('行程站点')
+    const timeline = page.getByTestId('plan-days')
+    const firstStation = timeline.locator('[data-activity-kind]').first()
+    const mobile = testInfo.project.name === 'mobile'
+    await expect(firstStation).toBeVisible()
+    expect(await timeline.evaluate((element) => element.previousElementSibling?.matches('.v2-trip-map'))).toBe(true)
+
+    if (mobile) {
+      await expect(toggle).toHaveText('展开地图')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await expect(map.getByText(view.count, { exact: true })).toBeVisible()
+      await expect(canvas).toHaveCount(0)
+      await expect(map.getByRole('button', { name: '定位我的位置' })).toHaveCount(0)
+      if (view.formal) {
+        await timeline.getByRole('tab', { name: new RegExp(today) }).click()
+        const station = timeline.locator('#activity-park')
+        await station.getByRole('button', { name: '到达', exact: true }).click()
+        await expect(station.getByTestId('progress-state')).toHaveText('已到达')
+        expect(writes[0]).not.toHaveProperty('location')
+        expect((await navigation(timeline.getByTestId('transfer-row').getByRole('link'))).get('to'))
+          .toBe('114.31,34.81,测试景区')
+      }
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      expect(requests).toEqual({ config: 0, sdk: 0 })
+      await toggle.click()
+    }
+
+    await expect(toggle).toHaveText('收起地图')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await expect(marker).toBeVisible()
+    expect((await map.boundingBox())!.y).toBeLessThan((await firstStation.boundingBox())!.y)
+    expect(requests).toEqual({ config: 1, sdk: 1 })
+    await marker.click()
+    await map.getByRole('button', { name: '查看时间轴' }).click()
+    const target = timeline.locator('#activity-park')
+    await expect(target).toBeFocused()
+    await expect.poll(() => target.evaluate((element) => {
+      const headerBottom = document.querySelector('.site-header')!.getBoundingClientRect().bottom
+      const top = element.getBoundingClientRect().top
+      return top >= headerBottom && top < innerHeight
+    })).toBe(true)
+
+    if (mobile) {
+      const fitRuns = Number(await canvas.getAttribute('data-fit-runs'))
+      await toggle.click()
+      await expect(toggle).toHaveText('展开地图')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await expect(canvas).toBeHidden()
+      await expect(marker).toBeHidden()
+      await toggle.click()
+      await expect(marker).toBeVisible()
+      await expect(canvas).toHaveAttribute('data-fit-runs', String(fitRuns + 1))
+      const dimensions = await canvas.evaluate((element) => {
+        const { width, height } = element.getBoundingClientRect()
+        return { width, height, maxHeight: innerHeight * 0.45, fits: document.documentElement.scrollWidth <= innerWidth }
+      })
+      await expect(canvas).toHaveAttribute('data-fit-resize-width', String(dimensions.width))
+      expect(dimensions.height).toBeLessThanOrEqual(dimensions.maxHeight)
+      expect(dimensions.fits).toBe(true)
+      expect(requests).toEqual({ config: 1, sdk: 1 })
+      await page.reload()
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      expect(requests).toEqual({ config: 1, sdk: 1 })
+    }
+  })
+}
+
+test('itinerary map dates, marker, line, timeline and navigation share the current trip', async ({ page }, testInfo) => {
   await mockTrip(page)
   await mockAmap(page)
   await page.goto('/trip/itinerary')
+  await openMobileMap(page, testInfo.project.name)
   const map = page.getByRole('region', { name: '行程地图' })
   await expect(map.getByLabel('地图日期')).toHaveValue(today)
   await expect(map.getByRole('button', { name: '1 测试景区 · 下一站' })).toBeVisible()
@@ -168,15 +261,17 @@ test('itinerary map dates, marker, line, timeline and navigation share the curre
   expect((await navigation(leg)).get('mode')).toBe('car')
   await map.getByLabel('地图日期').selectOption(yesterday)
   await expect(map.getByRole('button', { name: /1 前一日景区/ })).toBeVisible()
+  await expect(map.getByRole('button', { name: '收起地图' })).toHaveAttribute('aria-expanded', 'true')
 })
 
-test('map merges a shared origin and destination into one marker with both meanings', async ({ page }) => {
+test('map merges a shared origin and destination into one marker with both meanings', async ({ page }, testInfo) => {
   const sharedEndpoint = { ...day, end: { ...day.start, label: '测试终点' },
     activities: [row, ...Array.from({ length: 4 }, (_, index) => activity(`extra-${index}`, `测试站点 ${index + 2}`,
       650 + index * 60, { ...park, lon: 114.35 + index * 0.01 }))] }
   await mockTrip(page, { itineraryDays: [sharedEndpoint] })
   await mockAmap(page)
   await page.goto('/trip/itinerary')
+  await openMobileMap(page, testInfo.project.name)
   const map = page.getByRole('region', { name: '行程地图' })
   const canvas = map.getByLabel('行程站点')
   const boundary = canvas.locator('button.is-boundary')
@@ -188,7 +283,7 @@ test('map merges a shared origin and destination into one marker with both meani
   await expect(popup.getByRole('listitem')).toHaveText([/起点\s+测试起点/, /终点\s+测试终点/])
 })
 
-test('map fits all points before and after locating and when changing dates', async ({ page }) => {
+test('map fits all points before and after locating and when changing dates', async ({ page }, testInfo) => {
   const end = { ...day.start, lon: 114.3001, label: '附近终点' }
   const stay = { ...park, lon: 114.32, label: '测试住宿' }
   const withStay = { ...day, end, overnight: { place: stay, night_date: today, booked: false,
@@ -196,6 +291,7 @@ test('map fits all points before and after locating and when changing dates', as
   await mockTrip(page, { itineraryDays: [days[0], withStay] })
   await mockAmap(page)
   await page.goto('/trip/itinerary')
+  await openMobileMap(page, testInfo.project.name)
   const map = page.getByRole('region', { name: '行程地图' })
   const canvas = map.getByLabel('行程站点')
   const dayPoints = [day.start, park, end, stay].map(({ lon, lat }) => [lon, lat])
@@ -211,7 +307,7 @@ test('map fits all points before and after locating and when changing dates', as
   await expect(canvas).toHaveAttribute('data-fit-points', fitPoints([park.lon, park.lat], locationPoint))
 })
 
-test('map location draws a textless dot and an accuracy circle and attaches position only to explicit progress', async ({ page }) => {
+test('map location draws a textless dot and an accuracy circle and attaches position only to explicit progress', async ({ page }, testInfo) => {
   const { writes } = await mockTrip(page)
   await mockAmap(page)
   await page.goto('/trip/itinerary')
@@ -220,6 +316,7 @@ test('map location draws a textless dot and an accuracy circle and attaches posi
   await station.getByRole('button', { name: '到达', exact: true }).click()
   await expect(station.getByTestId('progress-state')).toHaveText('已到达')
   expect(writes[0]).not.toHaveProperty('location')
+  await openMobileMap(page, testInfo.project.name)
   await page.getByRole('button', { name: '定位我的位置' }).click()
   const map = page.getByRole('region', { name: '行程地图' })
   const dot = map.getByLabel('行程站点').getByRole('button', { name: '我的位置', exact: true })
@@ -245,10 +342,11 @@ test('map location draws a textless dot and an accuracy circle and attaches posi
 })
 
 for (const mode of ['denied', 'failed'] as const) {
-  test(`map ${mode} leaves itinerary progress available`, async ({ page }) => {
+  test(`map ${mode} leaves itinerary progress available`, async ({ page }, testInfo) => {
     const { writes } = await mockTrip(page)
     await mockAmap(page, mode)
     await page.goto('/trip/itinerary')
+    await openMobileMap(page, testInfo.project.name)
     if (mode === 'denied') {
       await page.getByRole('button', { name: '定位我的位置' }).click()
       await expect(page.getByText('无法获取定位，可以手动选择当前位置')).toBeVisible()
@@ -279,14 +377,16 @@ test('the replan location card fills a nearby place and waits for the visitor to
   await expect(page.getByRole('button', { name: '使用当前定位' })).toHaveCount(0)
 })
 
-test('guide and candidate preview can show the latest candidate before confirmation', async ({ page }) => {
+test('guide and candidate preview can show the latest candidate before confirmation', async ({ page }, testInfo) => {
   await mockTrip(page, { formal: false })
   await mockAmap(page)
   await page.goto('/guide')
   const map = page.getByRole('region', { name: '行程地图' })
   await expect(map.getByRole('button', { name: /1 候选景区/ })).toBeVisible()
+  await expect(map.getByRole('button', { name: /^(展开|收起)地图$/ })).toHaveCount(0)
   await page.getByRole('link', { name: '查看方案预览' }).click()
   await expect(page.getByRole('heading', { name: '方案预览' })).toBeVisible()
+  await openMobileMap(page, testInfo.project.name)
   await expect(map.getByRole('button', { name: /1 候选景区/ })).toBeVisible()
 })
 

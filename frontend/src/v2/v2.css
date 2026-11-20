@@ -1185,6 +1185,8 @@ html:has(.v2-shell) {
 .v2-detail-map .v2-map-canvas { height: min(220px, 45vh); }
 .v2-map-actions { flex-wrap: wrap; }
 .v2-map-actions h2 { margin: 0 auto 0 0; }
+.v2-map-actions-collapsed { flex-wrap: nowrap; gap: 8px; margin: 0; white-space: nowrap; }
+.v2-map-actions-collapsed h2 { font-size: 20px; }
 .v2-map-popup {
   display: flex;
   align-items: center;

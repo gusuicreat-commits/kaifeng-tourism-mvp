@@ -1,5 +1,11 @@
+<script lang="ts">
+export function defaultMapExpanded(viewportWidth: number) {
+  return viewportWidth > 768
+}
+</script>
+
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import { gcjPosition, locateAmap, type AmapSdk } from '../amap'
 import { useMap } from '../mapView'
 import { LOCATION_FAILED, LOCATION_ROUGH, locationUsable } from '../mapLocation'
@@ -10,18 +16,28 @@ import NavigationLink from './NavigationLink.vue'
 import { hasMapCoordinates, type MapPoint } from '../endpoint'
 import type { PlanDay } from '../types'
 
-const props = defineProps<{ days: PlanDay[]; jumpToTimeline?: boolean }>()
+const props = defineProps<{ days: PlanDay[]; jumpToTimeline?: boolean; collapsible?: boolean }>()
 const emit = defineEmits<{ station: [date: string, activityId: string] }>()
-const { container, map, sdk, error } = useMap()
+const MapCanvas = defineComponent({
+  setup: useMap,
+  render() {
+    return h('div', { ref: 'container', class: 'v2-map-canvas', 'aria-label': '行程站点', hidden: !!this.error })
+  },
+})
+const canvas = ref<InstanceType<typeof MapCanvas>>()
+const map = computed(() => canvas.value?.map)
+const sdk = computed(() => canvas.value?.sdk)
+const error = computed(() => canvas.value?.error)
+const expanded = ref(!props.collapsible || typeof window === 'undefined' || defaultMapExpanded(window.innerWidth))
+const opened = ref(expanded.value)
+const bodyId = useId()
 const date = ref('')
 watch(() => props.days, (days) => {
   if (!days.some((day) => day.date === date.value))
     date.value = days.find((day) => day.date === localDate())?.date || days[0]?.date || ''
 }, { immediate: true })
-const stops = computed(() => {
-  const day = props.days.find((day) => day.date === date.value)
-  return day ? tripMapStops(day) : []
-})
+const day = computed(() => props.days.find((day) => day.date === date.value))
+const stops = computed(() => day.value ? tripMapStops(day.value) : [])
 const userLocationId = Symbol()
 const selectedId = ref<string | symbol>()
 const popup = ref<HTMLElement>()
@@ -44,6 +60,11 @@ let routeFrame: { rows: MapStop[]; points: (MapPoint | null)[]; markers: object[
 let userOverlay: { marker: object; circle: object; point: MapPoint } | undefined
 let fitted = ''
 let active = true
+
+function toggleMap() {
+  expanded.value = !expanded.value
+  if (expanded.value) opened.value = true
+}
 
 function openPopup(id: string | symbol) {
   selectedId.value = id
@@ -69,14 +90,21 @@ function marker(amap: AmapSdk, group: MapMarkerGroup) {
 }
 
 function fitMap(view: InstanceType<AmapSdk['Map']>) {
-  if (routeFrame?.rows !== stops.value) return
-  const location = usableLocation.value === initialLocation ? undefined : userOverlay
+  if (!expanded.value || routeFrame?.rows !== stops.value) return
+  const location = props.collapsible || usableLocation.value !== initialLocation ? userOverlay : undefined
   const key = JSON.stringify([date.value, routeFrame.points, location?.point, location && usableLocation.value?.obtained_at])
   if (fitted === key) return
   const markers = location ? [...routeFrame.markers, location.marker] : routeFrame.markers
   if (markers.length) view.setFitView(markers, true, [32, 32, 32, 32], 16)
   fitted = key
 }
+
+watch([expanded, map], ([visible, view]) => {
+  if (!props.collapsible || !visible || !view) return
+  view.resize?.()
+  fitted = ''
+  fitMap(view)
+}, { flush: 'post' })
 
 watch(date, () => { selectedId.value = undefined; positions.value = {} })
 watch([map, sdk, stops], async ([view, amap, rows], _, onCleanup) => {
@@ -149,50 +177,58 @@ onBeforeUnmount(() => { active = false })
 
 <template>
   <section class="v2-panel v2-trip-map" aria-label="行程地图">
-    <div class="v2-inline v2-map-actions">
+    <div class="v2-inline v2-map-actions" :class="{ 'v2-map-actions-collapsed': !expanded }">
       <h2>行程地图</h2>
-      <button type="button" class="button" :disabled="locating || !!error" @click="locate">
+      <span v-if="!expanded" class="v2-muted">{{ day?.activities.length ?? 0 }} 站</span>
+      <button v-if="expanded" type="button" class="button" :disabled="locating || !!error" @click="locate">
         {{ locating ? '正在定位…' : '定位我的位置' }}
       </button>
+      <button v-if="collapsible" type="button" class="button" :aria-expanded="expanded" :aria-controls="bodyId" @click="toggleMap">
+        {{ expanded ? '收起地图' : '展开地图' }}
+      </button>
     </div>
-    <label v-if="days.length > 1">地图日期
-      <select v-model="date"><option v-for="day in days" :key="day.date" :value="day.date">{{ day.date }}</option></select>
-    </label>
-    <div v-show="!error" ref="container" class="v2-map-canvas" aria-label="行程站点" />
-    <p v-if="error" role="status">{{ error }}</p>
-    <p v-else-if="!map" role="status">地图加载中…</p>
-    <div v-if="map && usableLocation && (locationHovered || selectedId === userLocationId)" ref="popup"
-      class="v2-map-popup" role="group" aria-label="定位详情">
-      <strong>{{ usableLocation.label }}</strong>
-    </div>
-    <div v-else-if="map && selected && selectedStop" ref="popup" class="v2-map-popup" role="group" aria-label="站点详情">
-      <ul v-if="selected.length > 1" class="v2-map-boundaries">
-        <li v-for="{ stop, point } in selected" :key="stop.id">
-          <strong>{{ BOUNDARY_LABELS[stop.id] }}</strong> {{ stop.name }}
-          <NavigationLink :point="point" :name="stop.name" :mode="stop.mode" :label="`导航到${BOUNDARY_LABELS[stop.id]}`" />
-        </li>
-      </ul>
-      <template v-else>
-        <strong>{{ selectedStop.stop.name }}</strong>
-        <span v-if="selectedStop.stop.time">{{ selectedStop.stop.time }}</span>
-        <NavigationLink :point="selectedStop.point" :name="selectedStop.stop.name" :mode="selectedStop.stop.mode" label="导航到这里" />
-        <button v-if="jumpToTimeline && selectedStop.stop.activityId" type="button" class="button"
-          @click="emit('station', date, selectedStop.stop.activityId)">查看时间轴</button>
+    <div v-show="expanded" :id="bodyId">
+      <template v-if="opened">
+        <label v-if="days.length > 1">地图日期
+          <select v-model="date"><option v-for="option in days" :key="option.date" :value="option.date">{{ option.date }}</option></select>
+        </label>
+        <MapCanvas ref="canvas" />
+        <p v-if="error" role="status">{{ error }}</p>
+        <p v-else-if="!map" role="status">地图加载中…</p>
+        <div v-if="map && usableLocation && (locationHovered || selectedId === userLocationId)" ref="popup"
+          class="v2-map-popup" role="group" aria-label="定位详情">
+          <strong>{{ usableLocation.label }}</strong>
+        </div>
+        <div v-else-if="map && selected && selectedStop" ref="popup" class="v2-map-popup" role="group" aria-label="站点详情">
+          <ul v-if="selected.length > 1" class="v2-map-boundaries">
+            <li v-for="{ stop, point } in selected" :key="stop.id">
+              <strong>{{ BOUNDARY_LABELS[stop.id] }}</strong> {{ stop.name }}
+              <NavigationLink :point="point" :name="stop.name" :mode="stop.mode" :label="`导航到${BOUNDARY_LABELS[stop.id]}`" />
+            </li>
+          </ul>
+          <template v-else>
+            <strong>{{ selectedStop.stop.name }}</strong>
+            <span v-if="selectedStop.stop.time">{{ selectedStop.stop.time }}</span>
+            <NavigationLink :point="selectedStop.point" :name="selectedStop.stop.name" :mode="selectedStop.stop.mode" label="导航到这里" />
+            <button v-if="jumpToTimeline && selectedStop.stop.activityId" type="button" class="button"
+              @click="emit('station', date, selectedStop.stop.activityId)">查看时间轴</button>
+          </template>
+        </div>
+        <template v-if="map">
+          <ul class="v2-map-legend" aria-label="地图图例">
+            <li v-for="(label, state) in STATION_LABELS" :key="state">
+              <span class="v2-map-marker" :class="`is-${state}`" aria-hidden="true" />{{ label }}
+            </li>
+            <li><span class="v2-map-marker is-boundary" aria-hidden="true" />起点 / 终点 / 住宿</li>
+            <li><span class="v2-map-marker is-user" aria-hidden="true" />我的位置</li>
+          </ul>
+          <p class="v2-muted">连线为示意，实际路线以导航为准</p>
+        </template>
+        <p v-if="missing.length" class="v2-muted">未显示在地图上：{{ missing.map((stop) => `${stop.name}（缺坐标）`).join('、') }}</p>
+        <p v-if="failedConversion.length" class="v2-muted">坐标转换失败：{{ failedConversion.map((stop) => stop.name).join('、') }}</p>
+        <p v-if="locationStatus" role="status">{{ locationStatus }}</p>
+        <small class="v2-muted">定位仅用于本次查看和调整行程</small>
       </template>
     </div>
-    <template v-if="map">
-      <ul class="v2-map-legend" aria-label="地图图例">
-        <li v-for="(label, state) in STATION_LABELS" :key="state">
-          <span class="v2-map-marker" :class="`is-${state}`" aria-hidden="true" />{{ label }}
-        </li>
-        <li><span class="v2-map-marker is-boundary" aria-hidden="true" />起点 / 终点 / 住宿</li>
-        <li><span class="v2-map-marker is-user" aria-hidden="true" />我的位置</li>
-      </ul>
-      <p class="v2-muted">连线为示意，实际路线以导航为准</p>
-    </template>
-    <p v-if="missing.length" class="v2-muted">未显示在地图上：{{ missing.map((stop) => `${stop.name}（缺坐标）`).join('、') }}</p>
-    <p v-if="failedConversion.length" class="v2-muted">坐标转换失败：{{ failedConversion.map((stop) => stop.name).join('、') }}</p>
-    <p v-if="locationStatus" role="status">{{ locationStatus }}</p>
-    <small class="v2-muted">定位仅用于本次查看和调整行程</small>
   </section>
 </template>
