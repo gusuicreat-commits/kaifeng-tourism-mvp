@@ -327,7 +327,6 @@ void loadPlaces().catch((error) => {
           v-for="name in group.fields.filter((field) => names.includes(field))"
           :key="name"
           :name="name"
-          :class="{ 'v2-needs-attention': name === 'party' && partyNeeded }"
           :field="fields[name]"
           :required="isRequiredField(name)"
           :expanded="expanded.has(name) || name === 'meal_authorizations' || name === 'free_days' || (name === 'rest' && fields.pace.value === 'relaxed')"
@@ -400,7 +399,7 @@ void loadPlaces().catch((error) => {
             @update:model-value="fields[name].value = $event; edit(name)"
           />
           <template v-else-if="name === 'party'">
-            <p v-if="partyNeeded" class="v2-error">请填写人群构成（成人 / 儿童 / 老人…）</p>
+            <p v-if="partyNeeded" class="v2-muted">未填人群构成时门票按全价估算；填写后学生、老人、儿童可按优惠价计算。</p>
             <RequirementInputs :name="name" :field="fields[name]" />
             <label class="v2-check"
               ><input v-model="breakdown" type="checkbox" />填写人群构成（可不填）</label

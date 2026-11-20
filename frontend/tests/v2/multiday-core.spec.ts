@@ -23,6 +23,7 @@ test('cost units and unknown-price reasons use Chinese without conflating per-pe
   expect(unitLabel('unknown')).toBe('计价单位未知')
   expect(priceReason('lodging_quote_missing')).toContain('每间夜')
   expect(priceReason('party_breakdown_needed')).toContain('成人 / 儿童 / 老人')
+  expect(priceReason('full_price_no_breakdown')).toBe('按全价估算（未填人群构成），有学生、老人、儿童可能更便宜')
 })
 
 test('weather displays missing temperatures and every unavailable state without inventing clear weather', () => {
@@ -87,6 +88,8 @@ test('hotel display prices remain references and missing prices remain unknown',
 test('party breakdown prompts and day adapters use S9 data and preserve single-day compatibility', () => {
   expect(needsPartyBreakdown({ costs: { items: [{ reason: 'party_breakdown_needed' }] } })).toBe(true)
   expect(needsPartyBreakdown({ result_ref: { needs: [{ reason: 'party_breakdown_needed' }] } })).toBe(true)
+  expect(needsPartyBreakdown({ costs: { items: [{ known: true, reason: 'full_price_no_breakdown' }] } })).toBe(true)
+  expect(needsPartyBreakdown({ review: { issues: [{ code: 'full_price_no_breakdown' }] } })).toBe(true)
   expect(needsPartyBreakdown(undefined, { costs: { items: [] } })).toBe(false)
   const days = [{ date: '2026-10-27', activities: [] }, { date: '2026-10-28', activities: [] }]
   expect(planDays({ days, day: days[0] } as any)).toEqual(days)

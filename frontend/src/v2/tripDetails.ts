@@ -24,6 +24,7 @@ export function moneyToMinor(value: string | number): number | null {
 const PRICE_REASONS: Record<string, string> = {
   price_rules_missing: '缺少适用日期的价格资料', price_unit_unknown: '计价单位待补',
   party_breakdown_needed: '请填写人群构成（成人 / 儿童 / 老人…）',
+  full_price_no_breakdown: '按全价估算（未填人群构成），有学生、老人、儿童可能更便宜',
   audience_price_missing: '部分人群的票价资料待补', transfer_price_missing: '交通费用资料待补',
   lodging_quote_missing: '未填写明确的每间夜价格', held_ticket: '已持票',
   included_in_park_ticket: '已含在景区门票中', included_in_ticket: '已含在通票中',
@@ -65,10 +66,11 @@ export function planDays(plan: Candidate | Itinerary): PlanDay[] {
     : [plan.day]
 }
 export function needsPartyBreakdown(...sources: (Json | null | undefined)[]) {
+  const reasons = ['party_breakdown_needed', 'full_price_no_breakdown']
   return sources.some((source) => [
     ...(source?.costs?.items || []), ...(source?.result_ref?.needs || []),
     ...(source?.result_ref?.gaps || []), ...(source?.review?.issues || []),
-  ].some((row: Json) => row.reason === 'party_breakdown_needed' || row.code === 'party_breakdown_needed'))
+  ].some((row: Json) => reasons.includes(row.reason) || reasons.includes(row.code)))
 }
 export function budgetBalance(summary: BudgetSummary): number | null {
   return summary.remaining_minor == null ? null :

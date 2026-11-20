@@ -306,17 +306,30 @@ test('three-day overrides, custom lodging and condition-page expenses preserve u
   await noOverflow(page)
 })
 
-test('party-specific price gaps highlight the population breakdown card', async ({ page }) => {
-  const travel = await seedPage(page)
-  await travel.saveOvernight('2026-10-27', lodging)
-  const job = await finished(travel)
-  const candidateId = job.result_ref!.candidate_id!
-  const candidate = await travel.request(`/candidates/${candidateId}`)
-  candidate.costs.items[0] = { ...candidate.costs.items[0], known: false, amount_minor: null, reason: 'party_breakdown_needed' }
-  await page.route(`**/api/v2/candidates/${candidateId}`, (route) => route.fulfill({ json: candidate }))
-  await page.goto(`/trip/candidates/${candidateId}`)
-  await page.getByRole('link', { name: '请填写人群构成（成人 / 儿童 / 老人…） →' }).click()
-  await expect(page.locator('#party')).toHaveClass(/v2-needs-attention/)
-  await expect(page.locator('#party')).toContainText('请填写人群构成（成人 / 儿童 / 老人…）')
-  await noOverflow(page)
-})
+for (const { reason, amount } of [
+  { reason: 'party_breakdown_needed', amount: null },
+  { reason: 'full_price_no_breakdown', amount: 24000 },
+]) {
+  test(`party pricing links to a muted breakdown note (${reason})`, async ({ page }) => {
+    const travel = await seedPage(page)
+    await travel.saveOvernight('2026-10-27', lodging)
+    const job = await finished(travel)
+    const candidateId = job.result_ref!.candidate_id!
+    const candidate = await travel.request(`/candidates/${candidateId}`)
+    candidate.costs.items[0] = { ...candidate.costs.items[0], known: amount !== null, amount_minor: amount, reason }
+    candidate.costs.full_price_estimate_count = amount === null ? 0 : 1
+    await page.route(`**/api/v2/candidates/${candidateId}`, (route) => route.fulfill({ json: candidate }))
+    try {
+      await page.goto(`/trip/candidates/${candidateId}`)
+      await page.getByRole('link', { name: '填写人群构成，按优惠票价估算 →' }).click()
+      const party = page.locator('#party')
+      const note = party.getByText('未填人群构成时门票按全价估算；填写后学生、老人、儿童可按优惠价计算。', { exact: true })
+      await expect(note).toBeVisible()
+      await expect(note).toHaveClass('v2-muted')
+      await expect(party).not.toHaveClass(/v2-needs-attention/)
+      await noOverflow(page)
+    } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+    }
+  })
+}

@@ -278,6 +278,23 @@ test('saved optional unlimited stays collapsed and saved values open their contr
   }
 })
 
+test('requirements show a muted estimate note until the party breakdown is saved', async () => {
+  const { candidate, requirements } = travel.state
+  const party = { state: 'value', value: { size: 2, breakdown: null }, strength: null }
+  travel.state.candidate = { costs: { items: [{ known: true, reason: 'full_price_no_breakdown' }] } }
+  travel.state.requirements = { ...requirements, fields: { ...requirements.fields, party } }
+  const note = '未填人群构成时门票按全价估算；填写后学生、老人、儿童可按优惠价计算。'
+  try {
+    const html = await render('Requirements', '/trip/requirements#party')
+    expect(html).toContain(`<p class="v2-muted">${note}</p>`)
+    expect(html).not.toContain('v2-needs-attention')
+    travel.state.requirements.fields.party.value.breakdown = { adult: 1, student: 1 }
+    expect(await render('Requirements', '/trip/requirements#party')).not.toContain(note)
+  } finally {
+    Object.assign(travel.state, { candidate, requirements })
+  }
+})
+
 test('job rendering keeps all five business results distinct', async () => {
   for (const [result, title] of [
     ['need_user_info', '还需要你补充'],
@@ -590,6 +607,25 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
   expect(result).toContain('已付（计入）</dt><dd>¥200.00')
   expect(result).toContain(offsetNote)
   expect(result).not.toContain('方案依据已变化，请重新生成后核算预算')
+  expect(result).toContain('href="/trip/requirements#party" class="text-link">填写人群构成，按优惠票价估算 →</a>')
+})
+
+test('known full-price ticket estimates explain discounts and link to the party field', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }] })
+  await router.push('/')
+  const item = { category: 'tickets', date: '2026-10-27', unit: 'ticket', quantity: 2, known: true, amount_minor: 24000 }
+  const render = (estimated: boolean) => renderToString(createSSRApp(component, { activities: [], costs: {
+    known_total_minor: 24000, known_count: 1, unknown_count: 0, full_price_estimate_count: Number(estimated),
+    by_category: { tickets: { known_total_minor: 24000, known_count: 1, unknown_count: 0 } },
+    items: [estimated ? { ...item, reason: 'full_price_no_breakdown' } : item],
+  } }).use(router))
+
+  const estimate = await render(true)
+  expect(estimate).toContain('<span>¥240.00</span>')
+  expect(estimate).toContain('<p class="v2-muted">按全价估算（未填人群构成），有学生、老人、儿童可能更便宜</p>')
+  expect(estimate).toContain('href="/trip/requirements#party" class="text-link">填写人群构成，按优惠票价估算 →</a>')
+  expect(await render(false)).not.toContain('/trip/requirements#party')
 })
 
 test('covers preserve HTTPS media and local static paths and show typed placeholders without media', async () => {
