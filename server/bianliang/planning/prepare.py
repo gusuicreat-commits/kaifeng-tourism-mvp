@@ -413,25 +413,37 @@ class Preparation:
                 continue
             if dish.food_id in self.backup_foods or (list_name == SPICY and no_spice):
                 continue
+            dish_id = dish_identity(dish.food_id, dish.name)
             for vendor_id, supply in self.ranked_supplies(dish):
                 if not usable(self.facts.get("vendor", vendor_id)):
                     self.unavailable_ranking(meal, list_name, rank, dish, vendor_id)
                     continue
-                option = self.ranked_vendor(vendor_id, meal) if vendor_id not in candidates else None
+                key = (vendor_id, dish_id)
+                if key in candidates:
+                    continue
+                option = self.ranked_vendor(vendor_id, meal)
                 if not option:
                     continue
                 place, rules = option
                 point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
                 distance = min((distance_m(point, anchor) for anchor in anchors), default=0) if point else float("inf")
-                candidates[vendor_id] = (rank, distance, vendor_id, place, rules, list_name, dish, supply)
-        ranked = sorted(candidates.values(), key=lambda row: row[:3])[:POLICY.meal_ranked_limit]
-        nearby = sorted(candidates.values(), key=lambda row: (row[1], row[0], row[2]))[:POLICY.meal_nearby_limit]
-        kept = {row[2]: row for row in [*ranked, *nearby]}
+                candidates[key] = (rank, distance, vendor_id, place, rules, list_name, dish, supply)
+        closest_by_dish, best_by_vendor = {}, {}
+        for key, candidate in candidates.items():
+            vendor_id, dish_id = key
+            distance = candidate[1]
+            best_by_vendor.setdefault(vendor_id, key)
+            closest = closest_by_dish.get(dish_id)
+            if closest is None or (distance, vendor_id) < (candidates[closest][1], closest[0]):
+                closest_by_dish[dish_id] = key
+        ranked = list(closest_by_dish.values())[:POLICY.meal_ranked_limit]
+        nearby = sorted(best_by_vendor.values(), key=lambda key: (candidates[key][1], candidates[key][0], key[0]))
+        kept = dict.fromkeys([*ranked, *nearby[:POLICY.meal_nearby_limit]])
         self.assumptions.append({"code": "meal_candidates_pruned", "meal": meal["meal"], "kept": len(kept),
                                  "available": len(candidates), "ranked_limit": POLICY.meal_ranked_limit,
                                  "nearby_limit": POLICY.meal_nearby_limit,
-                                 "detail": "取榜单前五家可用门店及距本日景区、门店或起终点最近的三家榜单门店，合并去重。"})
-        return kept.values()
+                                 "detail": "取榜单前五道菜各最近的一家可用门店，及距本日景区、门店或起终点最近的三家榜单门店，合并去重。"})
+        return [candidates[key] for key in kept]
 
     def meals(self):
         effective = {meal["meal"]: meal for meal in self.effective_meals}
@@ -455,6 +467,7 @@ class Preparation:
                         and matches_meal(vendor, activity.item_id, detail.get("food_id"), meal)):
                     activity.satisfies_meals.append(need_id)
             for rank, _, vendor_id, place, rules, list_name, dish, supply in self.meal_candidates(authorized):
+                dish_id = dish_identity(dish.food_id, dish.name)
                 for rule, opens, closes, last in rules:
                     evidence = self.facts.reference("vendor", vendor_id) + self.facts.opening_references(rule)
                     if dish.food_id:
@@ -462,10 +475,10 @@ class Preparation:
                     if supply:
                         evidence += self.facts.reference("supply", supply["supply_id"])
                     self.add(Activity(
-                        activity_id=f"system:{need_id}:{vendor_id}:{rule['rule_id']}", kind="meal", item_id=None,
+                        activity_id=f"system:{need_id}:{vendor_id}:{rule['rule_id']}:{dish_id}", kind="meal", item_id=None,
                         satisfies_items=[], satisfies_meals=[need_id], loc_id=self.location(place["place_id"]),
                         earliest_start=opens, latest_end=closes, last_entry=last, duration_min=need.stay_min, origin="system",
-                        evidence=evidence, dining={"vendor_id": vendor_id, "dish_id": dish_identity(dish.food_id, dish.name)},
+                        evidence=evidence, dining={"vendor_id": vendor_id, "dish_id": dish_id},
                         meal_pick={"list": list_name, "rank": rank, "dish": dish.name},
                     ), title=place["name"], place_id=place["place_id"], vendor_id=vendor_id, food_id=dish.food_id,
                         supply_id=supply["supply_id"] if supply else None, **opening_identity(rule),
