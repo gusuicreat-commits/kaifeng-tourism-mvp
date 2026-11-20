@@ -1,0 +1,162 @@
+from datetime import date
+
+import pytest
+from ortools.sat.python import cp_model
+
+from bianliang.planner.policy import POLICY
+from bianliang.planner.solver import Model
+from bianliang.planning.facts import load_facts
+from bianliang.planning.prepare import Preparation, prepare
+from bianliang.planning.presentation import candidate_days
+from bianliang.planning.review import meal_coverage, review
+from bianliang.planning.transfers import FixtureTransferProvider
+from tests.planning_helpers import at, document, entries
+from tests.test_planner import activity, problem
+from tests.test_planning_prepare import run
+
+DAY = date(2026, 11, 28)
+
+
+@pytest.fixture
+def evening_park(db_session, planning_catalog):
+    for place_id in ("park", "restaurant1", "restaurant2"):
+        planning_catalog.opening(place_id, "09:00", "22:00", day=DAY)
+    planning_catalog.show_session("show1", "19:40", "20:50", day=DAY)
+    facts = load_facts(db_session)
+    facts["place"]["park"]["suggested_stay_min"] = 240
+    facts["facility"] = {
+        "food-b": {"facility_id": "food-b", "place_id": "park", "name": "孙羊正店", "category": "food"},
+        "food-a": {"facility_id": "food-a", "place_id": "park", "name": "东京食坊", "description": "food；餐饮"},
+        "hotel": {"facility_id": "hotel", "place_id": "park", "name": "满庭芳", "description": "hotel；住宿"},
+        "closed": {"facility_id": "closed", "place_id": "park", "name": "Closed", "category": "food",
+                   "business_status": "closed"},
+    }
+    facts["evidence"]["park-food"] = {"object_type": "facility", "object_id": "food-a",
+                                      "source_id": "planning-fixture", "field": "description", "note": None}
+    doc = document(dates={"start_date": str(DAY), "end_date": str(DAY)},
+                   day_windows={"default": {"start": "09:00", "end": "22:00"}, "overrides": {}},
+                   visit_durations={}, meal_authorizations={"state": "unset", "value": None})
+    selected = entries(db_session, [("place:park", "must"), ("program:show1", "must")])
+    return facts, doc, selected
+
+
+def preparation(evening_park, *, selected=None, doc=None):
+    facts, original_doc, original_selected = evening_park
+    return Preparation("f17", selected if selected is not None else original_selected,
+                       doc if doc is not None else original_doc, ["play"], DAY, facts,
+                       FixtureTransferProvider(default_minutes=5))
+
+
+def nested_meals(activities):
+    return [row for row in activities if row["kind"] == "meal" and row["parent_activity_id"]]
+
+
+@pytest.mark.parametrize(("last_entry", "park_size", "idle"), [(1100, 150, 0), (900, 350, 110)])
+def test_reference_tour_counts_towards_occupied_time(last_entry, park_size, idle):
+    park = activity("park", 45, kind="park_visit", latest_end=1320, last_entry=last_entry,
+                    park_base_min=45, park_empty_min=240)
+    show = activity("show", 70, kind="session", parent_activity_id="park", latest_end=1320,
+                    fixed_start=1180, fixed_end=1250)
+    request = problem([park, show])
+    request.day.window_end = 1320
+    model = Model(request)
+    model.activities()
+    solver = cp_model.CpSolver()
+    assert solver.solve(model.cp) == cp_model.OPTIMAL
+    assert solver.value(model.intervals["park"].size) == park_size
+    assert solver.value(sum(model.idle_minutes)) == idle
+
+
+def test_evening_show_allows_dinner_in_the_park(evening_park):
+    snapshot = preparation(evening_park).build()
+    options = nested_meals(snapshot["activities"])
+    assert {row["title"] for row in (snapshot["activity_details"][option["activity_id"]] for option in options)} == {"午饭", "晚饭"}
+    result, checked = run(snapshot)
+    assert checked["confirmable"], checked
+    day = candidate_days(snapshot, result.schedule)[0]
+    park = next(row for row in day["activities"] if row["kind"] == "park_visit")
+    show = next(row for row in day["activities"] if row["kind"] == "session")
+    meals = {row["satisfies_meals"][0].split(":")[-1]: row for row in day["activities"] if row["kind"] == "meal"}
+    lunch, dinner = meals["lunch"], meals["dinner"]
+    assert dinner["activity_id"] == f"system:meal:{DAY}:dinner:in_park:{park['activity_id']}"
+    assert park["start"] <= 16 * 60 + 50 and max(0, park["start"] - lunch["end"]) <= 30
+    assert park["start"] <= dinner["start"] and dinner["end"] + POLICY.in_park_transition_min <= show["start"]
+    assert dinner["dining"] is dinner["meal_pick"] is None
+    assert dinner["cost"]["known"] is False and dinner["cost"]["reason"] == "in_park_dining_price_missing"
+    assert dinner["meal_note"] == "园内就餐：东京食坊、孙羊正店（园内餐饮营业时间未收录，以现场为准）"
+    assert {ref.get("object_id") or ref["source_id"] for ref in dinner["evidence"]} == {"food-a", "food-b", "planning-fixture"}
+    assert next(row for row in meal_coverage(snapshot, result.schedule) if row["meal"] == "dinner")["satisfied"]
+
+    invalid = [row.model_copy(update={"start": park["end"], "end": park["end"] + 60})
+               if row.activity_id == dinner["activity_id"] else row for row in result.schedule]
+    assert any(issue["code"] == "meal_outside_park" for issue in review(snapshot, invalid)["issues"])
+
+
+def test_evening_show_without_facilities_keeps_dinner_outside(evening_park):
+    facts, _, _ = evening_park
+    facts.pop("facility")
+    snapshot = preparation(evening_park).build()
+    result, checked = run(snapshot)
+    assert checked["confirmable"]
+    rows = candidate_days(snapshot, result.schedule)[0]["activities"]
+    dinner = next(row for row in rows if row["kind"] == "meal" and row["satisfies_meals"] == [f"meal:{DAY}:dinner"])
+    park = next(row for row in rows if row["kind"] == "park_visit")
+    assert dinner["meal_pick"] and dinner["end"] + 5 <= park["start"]
+
+
+@pytest.mark.parametrize(("field", "value"), [("dietary_exclusions", [{"text": "no peanuts"}]),
+                                               ("spiciness", {"max": "none"})])
+def test_hard_diet_blocks_unverified_park_meals(evening_park, field, value):
+    _, doc, _ = evening_park
+    doc[field] = {"state": "value", "value": value, "strength": "hard"}
+    assert not nested_meals(preparation(evening_park).build()["activities"])
+
+
+def test_meal_window_is_clipped_by_park_opening(evening_park):
+    facts, _, selected = evening_park
+    rule = facts["opening_rule"][f"open:park:{DAY}"]
+    rule.update(opens_at=at("11:15", DAY).isoformat(), closes_at=at("17:45", DAY).isoformat())
+    snapshot = preparation(evening_park, selected=selected[:1]).build()
+    meal, = nested_meals(snapshot["activities"])
+    assert (meal["earliest_start"], meal["latest_end"], meal["duration_min"]) == (675, 750, 60)
+    assert meal["satisfies_meals"] == [f"meal:{DAY}:lunch"]
+
+
+def test_meal_alone_preserves_the_reference_park_duration(evening_park):
+    _, _, selected = evening_park
+    prep = preparation(evening_park, selected=selected[:1])
+    snapshot = prep.build()
+    meal = next(row for row in nested_meals(snapshot["activities"]) if row["satisfies_meals"] == [f"meal:{DAY}:lunch"])
+    meal["optional"] = False
+    snapshot["planner_input"]["activities"] = snapshot["activities"]
+    result, checked = run(snapshot)
+    assert checked["confirmable"]
+    park = next(row for row in candidate_days(snapshot, result.schedule)[0]["activities"] if row["kind"] == "park_visit")
+    assert park["end"] - park["start"] == 240
+    assert park["suggest_park_projects"]
+
+
+def test_in_park_replan_matches_meal_need_and_stable_parent(evening_park):
+    facts, doc, selected = evening_park
+    original = preparation(evening_park).build()
+    result, _ = run(original)
+    day = candidate_days(original, result.schedule)[0]
+    dinner = next(row for row in nested_meals(day["activities"]) if row["satisfies_meals"] == [f"meal:{DAY}:dinner"])
+    original_dinner_id = dinner["activity_id"]
+    park = next(row for row in day["activities"] if row["kind"] == "park_visit")
+    for row in day["activities"]:
+        if row["parent_activity_id"] == park["activity_id"]:
+            row["parent_activity_id"] = "previous-park"
+    park["activity_id"] = "previous-park"
+    dinner["activity_id"] = "previous-park-dinner"
+    context = {"base": {"day": day, "costs": {"items": []}}, "base_preparation": original, "base_document": doc,
+               "scope": {"dates": [str(DAY)], "anchor": {"place_id": "park", "time": "15:00", "label": "Park",
+                                                           "coordinate_system": "unknown"}}, "states": {}}
+    snapshot = prepare("f17-replan", selected, doc, ["play"], DAY, facts,
+                       FixtureTransferProvider(default_minutes=5), replan=context)
+    result, checked = run(snapshot)
+    assert checked["confirmable"]
+    refreshed = candidate_days(snapshot, result.schedule)[0]["activities"]
+    meal = next(row for row in refreshed if row["activity_id"] == "previous-park-dinner")
+    assert meal["parent_activity_id"] == "previous-park"
+    assert not any(row["activity_id"] == original_dinner_id for row in snapshot["activities"])

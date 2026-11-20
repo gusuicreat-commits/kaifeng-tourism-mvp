@@ -75,18 +75,27 @@ def test_park_duration_uses_selected_projects_and_preserves_user_value(db_sessio
     planned = candidate_days(snapshot, result.schedule)[0]["activities"]
     park = next(row for row in planned if row["kind"] == "park_visit")
     projects = [row for row in planned if row.get("parent_activity_id") == park["activity_id"]]
-    assert park["end"] - park["start"] == minutes and len(projects) == count
+    scheduled_minutes = park["end"] - park["start"]
+    assert len(projects) == count
+    if count == 3:
+        assert minutes <= scheduled_minutes <= 240
+        assert scheduled_minutes == projects[-1]["end"] - projects[0]["start"] + 45
+    else:
+        assert scheduled_minutes == minutes
     assert all(park["start"] <= row["start"] < row["end"] <= park["end"] for row in projects)
-    assert all(right["start"] - left["end"] == 15 for left, right in zip(projects, projects[1:]))
+    assert all(right["start"] - left["end"] >= 15 for left, right in zip(projects, projects[1:]))
     assert park.get("suggest_park_projects", False) == (count == 0 and explicit is None)
     if count == 0 and explicit is None:
         assert park["visit_duration"]["capped"] is True
     if count and not explicit:
-        assert park["visit_duration"]["minutes"] == minutes
-        assert f"按你选的 {count} 个项目估算" in park["visit_duration"]["explanation"]
+        assert park["visit_duration"]["minutes"] == scheduled_minutes
+        if scheduled_minutes > minutes:
+            assert f"自由游览 {scheduled_minutes - minutes} 分钟" in park["visit_duration"]["explanation"]
+        else:
+            assert f"按你选的 {count} 个项目估算" in park["visit_duration"]["explanation"]
         assert duration_suggestions(snapshot, result.schedule)[0]["basis"] == "park_projects"
     if count == 3:
-        assert "移动 15 分钟 × 2（估计值，无路网依据）" in park["visit_duration"]["explanation"]
+        assert "（估计值，无路网依据）" in park["visit_duration"]["explanation"]
 
 
 def test_estimated_session_enforces_admission_and_independently_reviews_frozen_end(db_session, planning_catalog):
@@ -97,7 +106,7 @@ def test_estimated_session_enforces_admission_and_independently_reviews_frozen_e
     assert checked["confirmable"]
     park, show = candidate_days(snapshot, result.schedule)[0]["activities"]
     assert park["start"] == 550 and park["end"] == 620
-    assert "等候 5 分钟" in park["visit_duration"]["explanation"]
+    assert "自由游览 5 分钟" in park["visit_duration"]["explanation"]
     altered = [row.model_copy(update={"end": row.end + 1}) if row.activity_id == show["activity_id"] else row
                for row in result.schedule]
     assert not review(snapshot, altered)["confirmable"]

@@ -8,7 +8,7 @@ from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply, dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts, usable
 from bianliang.planning.meal_rankings import SPICY, dish_identity, likes_spicy, ranked_dishes
-from bianliang.planning.meals import authorized_meals, clock_minute, daily_window, effective_meals
+from bianliang.planning.meals import MEAL_LABELS, authorized_meals, clock_minute, daily_window, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
 from bianliang.planning.transfers import Gap, TransferProvider
@@ -445,6 +445,35 @@ class Preparation:
                                  "detail": "取榜单前五道菜各最近的一家可用门店，及距本日景区、门店或起终点最近的三家榜单门店，合并去重。"})
         return [candidates[key] for key in kept]
 
+    def in_park_meals(self, need):
+        if diet_issues(self.document, {}):
+            return
+        for place_id, parks in self.parks.items():
+            facilities = sorted(
+                (row for row in self.facts.find("facility", place_id=place_id) if usable(row)
+                 and (row.get("category") == "food" or (row.get("description") or "").startswith("food；"))),
+                key=lambda row: row["facility_id"],
+            )
+            if not facilities:
+                continue
+            names = "、".join(row["name"] for row in facilities)
+            evidence = [ref for row in facilities for ref in self.facts.reference("facility", row["facility_id"])]
+            for park in parks:
+                if park.entry_only:
+                    continue
+                start = max(need.window_start, park.earliest_start)
+                end = min(need.window_end, park.latest_end)
+                if end - start < need.stay_min:
+                    continue
+                self.add(Activity(
+                    activity_id=f"system:{need.need_id}:in_park:{park.activity_id}", kind="meal", item_id=None,
+                    satisfies_items=[], satisfies_meals=[need.need_id], loc_id=park.loc_id,
+                    parent_activity_id=park.activity_id, earliest_start=start, latest_end=end,
+                    duration_min=need.stay_min, origin="system", evidence=evidence,
+                    cost={"reason": "in_park_dining_price_missing"},
+                    meal_note=f"园内就餐：{names}（园内餐饮营业时间未收录，以现场为准）",
+                ), title=MEAL_LABELS[need.meal], place_id=place_id)
+
     def meals(self):
         effective = {meal["meal"]: meal for meal in self.effective_meals}
         for authorized in authorized_meals(self.document, self.day):
@@ -483,6 +512,7 @@ class Preparation:
                     ), title=place["name"], place_id=place["place_id"], vendor_id=vendor_id, food_id=dish.food_id,
                         supply_id=supply["supply_id"] if supply else None, **opening_identity(rule),
                         selected_vendor={"vendor_id": vendor_id, "place_id": place["place_id"], "title": place["name"]})
+            self.in_park_meals(need)
             if not any(need_id in a.satisfies_meals for a in self.activities):
                 self.gap("meal_vendor", "no_usable_meal_vendor", blocking=False, meal=meal["meal"])
 
