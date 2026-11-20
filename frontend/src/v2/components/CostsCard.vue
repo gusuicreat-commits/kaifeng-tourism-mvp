@@ -6,6 +6,7 @@ import type { Activity, Costs, PlanDay } from '../types'
 import { travel } from '../store'
 interface CountedCosts extends Costs {
   known_count?: number
+  full_price_estimate_count?: number
   by_category: Record<string, Costs['by_category'][string] & { known_count?: number }>
 }
 const props = defineProps<{ costs?: CountedCosts; activities: Activity[]; days?: PlanDay[] }>()
@@ -51,6 +52,10 @@ function title(item: Costs['items'][number]) {
     </ul>
     <p v-if="costs?.expense_offset_note" class="v2-muted">{{ costs.expense_offset_note }}</p>
     <p v-if="hasKnownPrices" class="v2-muted">逐项金额为按数量计算后的合计；按当前估价核算，以实际消费为准。</p>
-    <RouterLink v-if="items.some((item) => item.reason === 'party_breakdown_needed')" to="/trip/requirements#party" class="text-link">请填写人群构成（成人 / 儿童 / 老人…） →</RouterLink>
+    <RouterLink
+      v-if="(costs?.full_price_estimate_count ?? 0) > 0 || items.some((item) => item.reason === 'party_breakdown_needed')"
+      to="/trip/requirements#party"
+      class="text-link"
+    >填写人群构成，按优惠票价估算 →</RouterLink>
   </section>
 </template>

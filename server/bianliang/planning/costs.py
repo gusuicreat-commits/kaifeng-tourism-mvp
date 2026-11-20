@@ -4,6 +4,9 @@ from bianliang.planning.availability import available_on, available_prices
 from bianliang.planning.facts import Facts, usable
 
 
+FULL_PRICE_NO_BREAKDOWN = "full_price_no_breakdown"
+
+
 def unknown(reason, unit="unknown", quantity=1):
     return {"amount_minor": None, "unit": unit, "quantity": quantity, "known": False, "reason": reason}
 
@@ -22,7 +25,17 @@ def price(facts, kind, identity, day, party):
         return {"amount_minor": selected["amount_minor"] * quantity, "unit": selected["unit"], "quantity": quantity,
                 "known": True, "price_rule_ids": [selected["price_rule_id"]]}
     if not party.get("breakdown"):
-        return unknown("party_breakdown_needed", "person", party["size"])
+        per_person = [row for row in rules if row["unit"] in ("person", "ticket")]
+        if not per_person:
+            return unknown("party_breakdown_needed", "person", party["size"])
+        adult = [row for row in per_person if row["audience"] == "adult"]
+        if adult:
+            selected = min(adult, key=lambda row: (row["amount_minor"], row["price_rule_id"]))
+        else:
+            selected = min(per_person, key=lambda row: (-row["amount_minor"], row["price_rule_id"]))
+        return {"amount_minor": selected["amount_minor"] * party["size"], "unit": selected["unit"],
+                "quantity": party["size"], "known": True, "price_rule_ids": [selected["price_rule_id"]],
+                "estimate_basis": FULL_PRICE_NO_BREAKDOWN, "reason": FULL_PRICE_NO_BREAKDOWN}
     total, identities = 0, []
     for audience, count in party["breakdown"].items():
         if not count:
@@ -122,7 +135,7 @@ def prepare_costs(snapshot, rows):
     for activity in snapshot["activities"]:
         cost = by_id[activity["activity_id"]]
         activity["cost"] = {key: cost[key] for key in ("amount_minor", "unit", "known", "quantity", "reason", "covered_by") if key in cost}
-        if cost.get("reason") == "party_breakdown_needed":
+        if cost.get("reason") in ("party_breakdown_needed", FULL_PRICE_NO_BREAKDOWN):
             snapshot["gaps"].append({"field": "party", "reason": "party_breakdown_needed", "kind": "user_info",
                                       "object_type": "trip", "object_id": snapshot["input_snapshot_id"], "date": activity["date"],
                                       "requirement": "advisory", "item_id": activity["item_id"]})
@@ -210,6 +223,7 @@ def summarize(items):
         category["unknown_count"] += not item["known"]
     return {"items": items, "known_total_minor": sum(item["amount_minor"] or 0 for item in items),
             "known_count": sum(category["known_count"] for category in categories.values()),
+            "full_price_estimate_count": sum(item.get("estimate_basis") == FULL_PRICE_NO_BREAKDOWN for item in items),
             "unknown_count": sum(not item["known"] for item in items), "by_category": categories}
 
 

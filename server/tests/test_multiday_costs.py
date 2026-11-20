@@ -116,16 +116,66 @@ def test_held_ticket_is_zero_with_label_and_coverage(db_session, planning_catalo
     assert items["program:show1"]["amount_minor"] == 0
 
 
-def test_audience_prices_need_breakdown_and_do_not_default_to_adults(db_session, planning_catalog):
-    ticket(planning_catalog, "pass", [("place", "park")], 10000, audience="adult")
-    price(planning_catalog, "child", "ticket_product", "pass", 5000, audience="child")
-    snapshot = prepared(db_session, [("place:park", "must")])
-    items, _ = priced(snapshot)
-    assert not items["place:park"]["known"] and items["place:park"]["reason"] == "party_breakdown_needed"
-    assert any(row["reason"] == "party_breakdown_needed" for row in snapshot["needs"])
-    snapshot = prepared(db_session, [("place:park", "must")], document(party={"size": 2, "breakdown": {"adult": 1, "child": 1}}))
-    items, _ = priced(snapshot)
-    assert items["place:park"]["amount_minor"] == 15000 and items["place:park"]["known"]
+def test_audience_ticket_estimate_counts_as_known_for_budget_and_keeps_advisory(db_session, planning_catalog):
+    ticket(planning_catalog, "pass", [("place", "park")])
+    price(planning_catalog, "adult", "ticket_product", "pass", 12000, audience="adult", unit="ticket")
+    price(planning_catalog, "adult-higher", "ticket_product", "pass", 13000, audience="adult")
+    for audience in ("child", "student", "senior"):
+        price(planning_catalog, audience, "ticket_product", "pass", 6000, audience=audience)
+
+    selections = [("place:park", "must")]
+    doc = document(budget={"state": "value", "strength": "hard", "value": {**BUDGET, "amount_minor": 24000}})
+    snapshot = prepared(db_session, selections, doc, known_walk_provider())
+    items, costs = priced(snapshot)
+    item = items["place:park"]
+    assert item["known"] and item["amount_minor"] == 24000 and item["quantity"] == 2
+    assert item["unit"] == "ticket" and item["price_rule_ids"] == ["adult"]
+    assert item["estimate_basis"] == item["reason"] == "full_price_no_breakdown"
+    assert any(row["field"] == "party" and row["reason"] == "party_breakdown_needed"
+               and row["requirement"] == "advisory" for row in snapshot["needs"])
+    assert costs["known_total_minor"] == 24000 and costs["full_price_estimate_count"] == 1
+    assert costs["by_category"]["tickets"] == {"known_total_minor": 24000, "known_count": 1, "unknown_count": 0}
+    assert costs["known_count"] == len(costs["items"])
+    assert calculate(doc, [], costs)["can_claim_within_hard_budget"]
+
+    request = PlannerInput.model_validate(snapshot["planner_input"])
+    request.cost_rules.remaining_minor = 23999
+    result = solve(request)
+    assert result.status == "proven_conflict" and "budget:known_cost" in result.conflict.constraints
+
+    snapshot = prepared(db_session, selections, document(party={"size": 2, "breakdown": {"adult": 1, "student": 1}}))
+    items, costs = priced(snapshot)
+    item = items["place:park"]
+    assert item["known"] and item["amount_minor"] == 18000
+    assert set(item["price_rule_ids"]) == {"adult", "student"}
+    assert "estimate_basis" not in item and "reason" not in item
+    assert costs["full_price_estimate_count"] == 0
+    assert not any(row["reason"] == "party_breakdown_needed" for row in snapshot["needs"])
+
+
+@pytest.mark.parametrize("rules,breakdown,amount,rule_id,reason", [
+    ([("child", "person", 3000), ("senior", "ticket", 5000)], None, 10000, "senior", "full_price_no_breakdown"),
+    ([("general", "person", 24900)], None, 49800, "general", None),
+    ([("adult", "group", 9000)], None, None, None, "party_breakdown_needed"),
+    ([("child", "person", 3000)], {"child": 1, "student": 1}, None, None, "audience_price_missing"),
+])
+def test_place_price_rules_for_parties(db_session, planning_catalog, rules, breakdown, amount, rule_id, reason):
+    for audience, unit, minor in rules:
+        price(planning_catalog, audience, "place", "park", minor, audience=audience, unit=unit)
+    snapshot = prepared(db_session, [("place:park", "must")], document(party={"size": 2, "breakdown": breakdown}))
+    items, costs = priced(snapshot)
+    item = items["place:park"]
+    assert item["known"] == (amount is not None)
+    assert item["amount_minor"] == amount and item["quantity"] == 2
+    assert item.get("reason") == reason
+    if rule_id is not None:
+        assert item["price_rule_ids"] == [rule_id]
+    if reason == "full_price_no_breakdown":
+        assert item["estimate_basis"] == reason
+        assert costs["full_price_estimate_count"] == 1
+    else:
+        assert "estimate_basis" not in item
+        assert costs["full_price_estimate_count"] == 0
 
 
 @pytest.mark.parametrize("mode,unit,amount,expected", [("taxi", "vehicle", 2000, 2000), ("transit", "person", 200, 600)])
