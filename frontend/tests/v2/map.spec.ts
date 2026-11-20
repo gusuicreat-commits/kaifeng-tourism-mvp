@@ -170,6 +170,10 @@ test('S20-fix2 shows an omitted meal and still confirms the candidate', async ({
   await expect(omitted).toContainText(`早饭（${reason}）`)
   await page.getByRole('button', { name: '确认这个方案' }).click()
   await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  const timeline = page.getByTestId('plan-days')
+  await expect(timeline.getByRole('tab', { name: new RegExp(yesterday), selected: true })).toBeVisible()
+  await expect(omitted).toHaveCount(0)
+  await timeline.getByRole('tab', { name: new RegExp(today) }).click()
   await expect(omitted).toContainText(`早饭（${reason}）`)
 })
 
