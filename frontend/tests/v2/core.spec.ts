@@ -7,12 +7,19 @@ import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
 import type { CatalogItem } from '../../src/v2/types'
 import { amapMarkerLink, endpointFromMap, endpointFromResult, searchResults, type MapPoint } from '../../src/v2/endpoint'
 import { foodPriceText, supplyBasis } from '../../src/v2/foodDetail'
+import { priceReason } from '../../src/v2/tripDetails'
 import { changeSetActions, formatFactValue, gapRecheckSummary, issueDescription, maintenanceErrorMessage,
   safeMaintenanceMessage } from '../../src/v2/maintenance'
 import { gcjPosition, type AmapSdk } from '../../src/v2/amap'
 import { locationUsable, markerUrl, navigationUrl, type MapLocation } from '../../src/v2/mapLocation'
 import { groupMapMarkers, tripMapStops, type MapStop } from '../../src/v2/tripMap'
 import type { Activity } from '../../src/v2/types'
+
+test('multiday ticket price reason includes the first date when supplied', () => {
+  expect(priceReason('included_in_multiday_ticket', '2026-11-20')).toBe('已含在多日票中（2026-11-20 起有效）')
+  expect(priceReason('included_in_multiday_ticket')).toBe('已含在多日票中')
+  expect(priceReason('included_in_ticket')).toBe('已含在通票中')
+})
 
 test('maintenance buttons follow validation status and error count', () => {
   expect(changeSetActions('draft', 0)).toEqual({ canValidate: true, canPublish: false })

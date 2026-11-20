@@ -27,6 +27,12 @@ def first_ticket_charges(model, uses):
                 if other_index < index:
                     blockers.append(other_selected)
                 continue
+            day = model.object_dates[row.activity_id]
+            other_day = model.object_dates[other.activity_id]
+            if other_day != day:
+                if other_day < day:
+                    blockers.append(other_selected)
+                continue
             nested = row.parent_activity_id is not None
             other_nested = other.parent_activity_id is not None
             if nested != other_nested:
@@ -68,11 +74,14 @@ def known_cost(model):
             for index, literal in enumerate(choices):
                 for other, count in enumerate(counts):
                     if other != index:
-                        cp.add(counts[index] >= count + (other < index)).only_enforce_if(literal)
+                        cp.add(counts[index] >= count).only_enforce_if(literal)
         chosen[identity] = list(zip(options, choices))
         for option, literal in chosen[identity]:
-            if option.ticket:
-                used_tickets[model.object_dates[identity], option.ticket].append((row, option.known_minor, literal))
+            if option.ticket and not option.held and option.price_known:
+                # Align windows to the trip start so a bucket never grants coverage beyond the validity period.
+                offset = (model.object_dates[identity] - model.problem.day.date).days
+                window = offset // option.validity_days
+                used_tickets[window, option.ticket].append((row, option.known_minor, literal))
             elif option.known_minor:
                 terms.append(option.known_minor * literal)
     for uses in used_tickets.values():

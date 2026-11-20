@@ -28,9 +28,12 @@ const PRICE_REASONS: Record<string, string> = {
   audience_price_missing: '部分人群的票价资料待补', transfer_price_missing: '交通费用资料待补',
   lodging_quote_missing: '未填写明确的每间夜价格', held_ticket: '已持票',
   included_in_park_ticket: '已含在景区门票中', included_in_ticket: '已含在通票中',
+  included_in_multiday_ticket: '已含在多日票中',
   covered_by_expense: '已付，已冲抵',
 }
-export function priceReason(reason?: string | null) {
+export function priceReason(reason?: string | null, ticketFirstDate?: string | null) {
+  if (reason === 'included_in_multiday_ticket' && ticketFirstDate)
+    return `${PRICE_REASONS[reason]}（${ticketFirstDate} 起有效）`
   return PRICE_REASONS[reason || ''] || '价格资料待补'
 }
 const PROVIDER_REASONS: Record<string, string> = {
