@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, time, timedelta
 from uuid import uuid4
 
 import pytest
@@ -9,6 +9,7 @@ from bianliang.content import models as content
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planner.solver import solve
+from bianliang.planning.costs import candidate_costs
 from bianliang.planning.facts import load_facts
 from bianliang.planning.prepare import prepare
 from bianliang.planning.presentation import candidate_days
@@ -71,6 +72,57 @@ def test_two_days_use_overnight_endpoints_date_rules_and_daily_overrides(db_sess
     forged = [row.model_dump(mode="json") for row in result.schedule]
     forged[-1]["date"] = str(DAY)
     assert "activity_date" in {row["code"] for row in review(snapshot, forged)["issues"]}
+
+
+@pytest.mark.parametrize("basis", ["regular", "dated"])
+@pytest.mark.parametrize(("item_id", "place_id", "prefix", "meal_suffixes"), [
+    ("place:park", "park", "visit:place:park", ("",)),
+    ("vendor:vendor1", "restaurant1", "eat:vendor:vendor1:vendor1", ("", ":lunch")),
+])
+def test_multiday_opening_activity_ids(db_session, planning_catalog, basis, item_id, place_id, prefix, meal_suffixes):
+    first, second = date(2026, 11, 28), date(2026, 11, 29)
+    if basis == "regular":
+        planning_catalog.add(content.RegularOpeningRule, regular_rule_id="regular", place_id=place_id,
+                             valid_from=DAY, opens_time=time(8), closes_time=time(20))
+    else:
+        planning_catalog.opening(place_id, day=first, identity="dated-first")
+        planning_catalog.opening(place_id, day=second, identity="dated-second")
+    doc = document(dates={"start_date": str(first), "end_date": str(second)}, visit_durations={},
+                   meal_authorizations={"meals": [{"date": str(day), "meal": "lunch"} for day in (first, second)],
+                                        "snack_substitutions": []})
+    snapshot = trip_prepared(db_session, [(item_id, "must")], doc, nights=[overnight(first)])
+    result = solved(snapshot)
+
+    rule_ids = (f"regular:{first}", f"regular:{second}") if basis == "regular" else ("dated-first", "dated-second")
+    options = {(row["date"], row["activity_id"]) for row in snapshot["activities"] if row["item_id"] == item_id}
+    assert options == {
+        (str(day), f"{prefix}:{rule_id}{suffix}")
+        for day, rule_id in zip((first, second), rule_ids) for suffix in meal_suffixes
+    }
+    assert any((str(row.date), row.activity_id) in options for row in result.schedule)
+
+
+def test_same_day_replan_keeps_legacy_regular_visit_id(db_session, planning_catalog):
+    day = date(2026, 11, 28)
+    planning_catalog.add(content.RegularOpeningRule, regular_rule_id="regular", place_id="park",
+                         valid_from=DAY, opens_time=time(8), closes_time=time(20))
+    selections = [("place:park", "must")]
+    doc = document(dates={"start_date": str(day), "end_date": str(day)})
+    prior = trip_prepared(db_session, selections, doc)
+    prior_day, = candidate_days(prior, solved(prior).schedule)
+    prior_costs = candidate_costs(prior, [prior_day])
+    visit, = prior_day["activities"]
+    current_id = f"visit:place:park:regular:{day}"
+    assert visit["activity_id"] == current_id
+    legacy_id = "visit:place:park:regular"
+    visit["activity_id"] = legacy_id
+    prior["activity_details"][legacy_id] = prior["activity_details"][current_id]
+    context = {"base": {"days": [prior_day], "costs": prior_costs}, "base_preparation": prior,
+               "states": {}, "scope": {"dates": [str(day)], "anchor": {**doc["start_point"]["value"], "time": "10:00"}}}
+    snapshot = trip_prepared(db_session, selections, doc, replan=context)
+    replanned, = solved(snapshot).schedule
+
+    assert replanned.activity_id == legacy_id and replanned.start >= 600
 
 
 def joint_problem(count=4):

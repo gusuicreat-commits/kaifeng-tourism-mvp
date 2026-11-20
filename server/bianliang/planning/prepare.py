@@ -146,6 +146,8 @@ class Preparation:
             duration = empty_park_estimate(duration)
         for rule, opens, closes, last in rules:
             identity = f"visit:{entry['item_id']}:{rule['rule_id']}"
+            if rule["basis"] != "dated":
+                identity += f":{self.day.isoformat()}"
             activity = Activity(
                 activity_id=identity, kind=kind, item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
                 loc_id=self.location(place["place_id"]), earliest_start=opens, latest_end=closes, last_entry=last,
@@ -332,12 +334,15 @@ class Preparation:
                 end = min(closes, meal["end"])
                 if duration is None and start + meal["stay_min"] <= end and (last is None or start <= last):
                     options.append((meal["meal"], start, end, meal_estimate(meal)))
+        identity = f"eat:{entry['item_id']}:{vendor['vendor_id']}:{rule['rule_id']}"
+        if rule["basis"] != "dated":
+            identity += f":{self.day.isoformat()}"
         for meal_name, start, end, estimate in options:
             evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
             if supply:
                 evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
             activity = Activity(
-                activity_id=f"eat:{entry['item_id']}:{vendor['vendor_id']}:{rule['rule_id']}" + (f":{meal_name}" if meal_name else ""),
+                activity_id=f"{identity}:{meal_name}" if meal_name else identity,
                 kind="food" if food_id else "visit", item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
                 loc_id=self.location(vendor["place_id"]), earliest_start=start, latest_end=end, last_entry=last,
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
