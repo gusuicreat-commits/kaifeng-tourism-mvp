@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { formatMoney, moneyToMinor, unitLabel, weatherText, validateLodging, lodgingValues,
-  hotelValues, needsPartyBreakdown, planDays, priceReason, budgetBalance, budgetStatus } from '../../src/v2/tripDetails'
+  hotelValues, needsPartyBreakdown, planDays, priceReason, providerReason, budgetBalance, budgetStatus } from '../../src/v2/tripDetails'
 import type { LodgingDraft } from '../../src/v2/tripDetails'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
 
@@ -38,6 +38,11 @@ test('weather displays missing temperatures and every unavailable state without 
   expect(weatherText({ date: '', status: 'empty', reason: 'coordinate_unavailable' })).toBe('缺少可用坐标')
   expect(weatherText()).toBe('暂无对应资料')
   expect(weatherText({ date: '', status: 'unavailable', data: { text_day: '晴' } })).not.toContain('晴')
+})
+
+test('F14 expired hotel searches and planning nights show the lodging date message', () => {
+  for (const reason of ['check_in_in_past', 'hotel_night_in_past'])
+    expect(providerReason(reason)).toBe('该晚已过，无法查询在售酒店，可选择“我已订好”')
 })
 
 const booked = (): LodgingDraft => ({ kind: 'user_booked', place: { label: '我的酒店', coordinate_system: 'unknown' }, price: '' })

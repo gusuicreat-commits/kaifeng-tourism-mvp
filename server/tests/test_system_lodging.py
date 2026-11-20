@@ -1,4 +1,5 @@
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from unittest.mock import Mock
 from uuid import UUID
 
 import pytest
@@ -15,6 +16,7 @@ from bianliang.planner.solver import solve
 from bianliang.planning.lodging import recommend
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
+from bianliang.providers.flyai import FlyAIProvider
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.providers.schemas import Outcome, Source, failure
 from bianliang.providers.snapshots import SnapshotStore
@@ -23,6 +25,7 @@ from bianliang.workspace.lodging_models import OvernightChoice
 from bianliang.workspace.lodging_schemas import OvernightWrite
 from bianliang.workspace.models import Trip
 from tests.planning_helpers import DAY, document, enqueue
+from tests.provider_helpers import fake_cli, settings
 from tests.test_multiday import trip_document
 from tests.test_workspace import OWNER
 
@@ -243,6 +246,24 @@ def test_missing_hotel_reports_the_actual_reason(planning_sessions, outcome, rea
     assert need["message"] == f"{message}，请自己选择或填写已订酒店"
     with planning_sessions() as session:
         assert session.get(ProviderSnapshot, UUID(need["provider_snapshot_id"])).status == outcome.status
+
+
+def test_planning_reports_past_hotel_night_with_snapshot(planning_sessions, tmp_path):
+    job = setup_job(planning_sessions)
+    today = datetime.combine(DAY + timedelta(days=1), time(8), UTC)
+    runner = Mock(side_effect=AssertionError("A past hotel search must not start the CLI"))
+    hotels = FlyAIProvider(SnapshotStore(planning_sessions, now=lambda: today), settings(fake_cli(tmp_path)), runner=runner)
+
+    result, candidate = run_job(planning_sessions, hotels, job.job_id)
+
+    assert result.business_result == "need_user_info" and candidate is None
+    need = next(row for row in result.result_ref["needs"] if row["field"] == "overnights")
+    assert need["nights"] == [str(DAY)] and need["lodging_reason"] == "hotel_night_in_past"
+    assert need["message"] == "该晚已过，无法查询在售酒店，可选择“我已订好”"
+    with planning_sessions() as session:
+        snapshot = session.get(ProviderSnapshot, UUID(need["provider_snapshot_id"]))
+        assert snapshot.status == "out_of_range" and snapshot.error["code"] == "check_in_in_past"
+    runner.assert_not_called()
 
 
 @pytest.mark.parametrize("kind", ["hotel_candidate", "user_booked"])

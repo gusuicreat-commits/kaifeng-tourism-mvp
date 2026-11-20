@@ -28,6 +28,7 @@ def test_current_itinerary_exposes_candidate_and_budget_survives_confirmation_an
     db_session.commit()
     budget_url = f"{BASE}/{job.trip_id}/budget-summary?candidate_id={candidate.candidate_id}"
     before = client.get(budget_url, headers=OWNER).json()
+    assert before["estimated_pending"]["known_count"] == 0
     confirm(client, candidate)
     itinerary = client.get(f"{BASE}/{job.trip_id}/itinerary", headers=OWNER).json()
     assert itinerary["source_candidate_id"] == str(candidate.candidate_id)
@@ -89,6 +90,7 @@ def test_recording_payment_updates_only_the_current_cost_view(client, db_session
     summary = updated["budget_summary"]
     assert summary["expense_revision"] == 1 and summary["paid_included_minor"] == 20000
     assert summary["estimated_pending"]["known_total_minor"] == original["budget_summary"]["estimated_pending"]["known_total_minor"] - 20000
+    assert summary["estimated_pending"]["known_count"] == original["budget_summary"]["estimated_pending"]["known_count"] == 1
     assert note in summary["notes"]
     assert confirm(client, candidate, key=key, status=200) == confirmed
 

@@ -204,10 +204,12 @@ def before_payment(item):
 def summarize(items):
     categories = {}
     for item in items:
-        category = categories.setdefault(item["category"], {"known_total_minor": 0, "unknown_count": 0})
+        category = categories.setdefault(item["category"], {"known_total_minor": 0, "known_count": 0, "unknown_count": 0})
         category["known_total_minor"] += item["amount_minor"] or 0
+        category["known_count"] += item["known"]
         category["unknown_count"] += not item["known"]
     return {"items": items, "known_total_minor": sum(item["amount_minor"] or 0 for item in items),
+            "known_count": sum(category["known_count"] for category in categories.values()),
             "unknown_count": sum(not item["known"] for item in items), "by_category": categories}
 
 

@@ -454,6 +454,46 @@ test('S9 cost labels distinguish missing prices, explicit zero and a partially p
   }
 })
 
+test('F14 category subtotals distinguish missing prices from known amounts', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const renderTotals = async (tickets: { known_count: number; known_total_minor: number; unknown_count: number }) => {
+    const html = await renderToString(createSSRApp(component, { activities: [], costs: {
+      items: [], known_count: 1 + tickets.known_count, known_total_minor: 2300 + tickets.known_total_minor,
+      unknown_count: tickets.unknown_count, by_category: { tickets,
+        local_transport: { known_count: 1, known_total_minor: 2300, unknown_count: 0 } },
+    } }))
+    return html.replace(/<[^>]*>/g, '')
+  }
+  const unknown = await renderTotals({ known_count: 0, known_total_minor: 0, unknown_count: 2 })
+  expect(unknown).toContain('已知部分合计 ¥23.00')
+  expect(unknown).toContain('另有 2 项价格未知，不视为免费')
+  expect(unknown).toContain('门票（已知小计）未知 · 2 项')
+  expect(unknown).toContain('市内交通（已知小计）¥23.00')
+  expect(unknown).not.toContain('¥0.00')
+  expect(await renderTotals({ known_count: 1, known_total_minor: 1000, unknown_count: 1 }))
+    .toContain('门票（已知小计）¥10.00 · 1 项未知')
+  expect(await renderTotals({ known_count: 1, known_total_minor: 0, unknown_count: 0 }))
+    .toContain('门票（已知小计）¥0.00')
+})
+
+test('F14 budget pending shows no known prices and preserves recorded zeros', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/BudgetSummary.vue')).default
+  for (const { knownCount, unknownCount, label } of [
+    { knownCount: 0, unknownCount: 2, label: '暂无已知价格' },
+    { knownCount: 1, unknownCount: 0, label: '¥0.00' },
+  ]) {
+    const html = await renderToString(createSSRApp(component, { planSummary: {
+      budget: { state: 'value' }, paid_included_minor: 0, known_outstanding_minor: 0, unknown_outstanding: [],
+      estimated_pending: { state: unknownCount ? 'unknown' : 'known', known_total_minor: 0,
+        known_count: knownCount, unknown_count: unknownCount },
+      remaining_minor: 80000, complete: unknownCount === 0,
+    } }))
+    expect(html).toContain(`<dt>预计待付（已知部分）</dt><dd>${label}</dd>`)
+    expect(html).toContain('<dt>已付（计入）</dt><dd>¥0.00</dd>')
+    expect(html).toContain('<dt>已记录尚欠（已知部分）</dt><dd>¥0.00</dd>')
+  }
+})
+
 test('S19 candidate displays the explanation instead of its reason code', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/PlanDetails.vue')).default
   const text = '多去龙亭约增加 70 分钟交通和等待，按均衡节奏未排入。'

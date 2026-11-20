@@ -1,5 +1,5 @@
 from copy import deepcopy
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 import json
 import subprocess
 from uuid import UUID
@@ -20,7 +20,7 @@ from bianliang.providers.snapshots import SnapshotStore
 from tests.itinerary_helpers import confirm_body, generate
 from tests.maintenance_helpers import import_records, maintainer, publish, validate
 from tests.planning_helpers import DAY, enqueue
-from tests.provider_helpers import fake_cli, hotels_payload, invoke, settings, success_response
+from tests.provider_helpers import PROVIDER_NOW, fake_cli, hotels_payload, invoke, settings, success_response
 from tests.test_providers_planning import locate_catalog
 from tests.test_workspace import OWNER
 
@@ -43,7 +43,8 @@ def test_provider_failure_planning_has_only_evidence_no_fallback_data(
         return httpx.Response(503 if failure == "5xx" else 429)
 
     with httpx.Client(transport=httpx.MockTransport(transport)) as http:
-        service = ProviderService(SnapshotStore(session=db_session), settings=settings(fake_cli(tmp_path)), client=http)
+        store = SnapshotStore(session=db_session, now=lambda: PROVIDER_NOW)
+        service = ProviderService(store, settings=settings(fake_cli(tmp_path)), client=http)
 
         def cli_runner(args, **kwargs):
             # The production adapter consumes CLI output; this boundary double models its upstream response.
@@ -96,7 +97,7 @@ def test_provider_failure_planning_has_only_evidence_no_fallback_data(
 
 @pytest.mark.parametrize("capability", ["walk", "weather", "hotels"])
 def test_expired_provider_snapshot_is_never_reused_on_upstream_failure(db_session, tmp_path, capability):
-    now = [datetime.now(UTC)]
+    now = [PROVIDER_NOW]
     store = SnapshotStore(session=db_session, now=lambda: now[0])
     failed = [False]
 

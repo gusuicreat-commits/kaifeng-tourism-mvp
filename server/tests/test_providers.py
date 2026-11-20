@@ -1,5 +1,5 @@
 from contextlib import ExitStack
-from datetime import timedelta, time
+from datetime import time, timedelta
 import json
 import logging
 import subprocess
@@ -16,9 +16,9 @@ from bianliang.providers.http import TokenBucket, amap_limiter
 from bianliang.providers.live_check import run_checks
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.providers.service import ProviderService
-from bianliang.providers.snapshots import SnapshotStore, utc_now
+from bianliang.providers.snapshots import SnapshotStore
 from tests.planning_helpers import DAY
-from tests.provider_helpers import (DEPARTURE, DESTINATION, ORIGIN, SECRET, fake_cli, hotels_payload,
+from tests.provider_helpers import (DEPARTURE, DESTINATION, ORIGIN, PROVIDER_NOW, SECRET, fake_cli, hotels_payload,
                                     invoke, poi_payload, route_payload, settings, success_response, weather_payload)
 
 
@@ -27,7 +27,7 @@ def providers(db_session, tmp_path):
     with ExitStack() as stack:
         calls = []
 
-        def factory(handler=success_response, *, config=None, now=utc_now):
+        def factory(handler=success_response, *, config=None, now=lambda: PROVIDER_NOW):
             def handle(request):
                 calls.append(request)
                 return handler(request)
@@ -162,7 +162,7 @@ def test_weather_date_absent_from_returned_forecast_is_out_of_range(providers, d
 
 @pytest.mark.parametrize("kind", ["walk", "drive", "transit", "poi", "weather", "hotels"])
 def test_cache_hit_reuses_snapshot_and_expiry_appends(db_session, providers, kind):
-    now = [utc_now()]
+    now = [PROVIDER_NOW]
     service = providers(now=lambda: now[0])
     first = invoke(service, kind)
     second = invoke(service, kind)

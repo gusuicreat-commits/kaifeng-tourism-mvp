@@ -56,6 +56,7 @@ class EstimatedPending(BaseModel):
     state: Literal["known", "unknown"] = "unknown"
     reason: str | None = "no_candidate"
     known_total_minor: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    known_count: int = 0
     unknown_count: int | None = Field(default=None, exclude_if=lambda value: value is None)
     items: list[dict[str, Any]] = Field(default_factory=list, exclude_if=lambda value: not value)
 

@@ -17,7 +17,7 @@ def test_unset_and_unlimited_budget_remain_unknown(client, s3_trip, state, reaso
     assert result["cap_minor"] is result["remaining_minor"] is None
     assert result["cap_unknown_reason"] == reason
     assert result["complete"] is result["can_claim_within_hard_budget"] is False
-    assert result["estimated_pending"] == {"state": "unknown", "reason": "no_candidate"}
+    assert result["estimated_pending"] == {"state": "unknown", "reason": "no_candidate", "known_count": 0}
 
 
 def test_budget_defaults_and_cap_expansion_need_explicit_party_and_dates(client, s3_trip):

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { travel } from '../store'
-import { budgetBalance, budgetStatus, formatMoney } from '../tripDetails'
+import { budgetBalance, budgetStatus, formatMoney, pendingPriceText } from '../tripDetails'
 import type { BudgetSummary } from '../types'
 const props = defineProps<{ candidateId?: string; stale?: boolean; planSummary?: BudgetSummary }>()
 const fetched = ref<BudgetSummary | null>(null), error = ref(''), loading = ref(false)
@@ -36,7 +36,7 @@ watch(() => [props.candidateId, props.stale, props.planSummary, hasBudget.value,
     <template v-else-if="summary">
       <dl class="v2-cost-summary">
         <div><dt>已付（计入）</dt><dd>{{ formatMoney(summary.paid_included_minor) }}</dd></div>
-        <div><dt>预计待付（已知部分）</dt><dd>{{ formatMoney(summary.estimated_pending.known_total_minor) }}</dd></div>
+        <div><dt>预计待付（已知部分）</dt><dd>{{ pendingPriceText(summary.estimated_pending) }}</dd></div>
         <div><dt>已记录尚欠（已知部分）</dt><dd>{{ formatMoney(summary.known_outstanding_minor) }}</dd></div>
         <div><dt>未知项</dt><dd v-if="summary.estimated_pending.reason === 'no_candidate'">方案待付费用尚未核算<template v-if="summary.unknown_outstanding.length">；另有 {{ summary.unknown_outstanding.length }} 项尚欠金额未知</template></dd>
           <dd v-else>{{ (summary.estimated_pending.unknown_count ?? 0) + summary.unknown_outstanding.length }} 项</dd></div>
