@@ -201,7 +201,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
                 row["cost"] = item_costs.get(row["activity_id"], row["cost"])
                 if row.get("parent_activity_id") is None:
                     location = row["place"]
-    from bianliang.planning.replan import canonical_days, check_preserved, diff, merge_days
+    from bianliang.planning.replan import canonical_days, check_preserved, diff, merge_days, preserved_meals
 
     canonical_days(snapshot, days, costs)
     annotate_days(session, days, snapshot, ctx.input_snapshot)
@@ -232,8 +232,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
     if snapshot.get("replan"):
         base = snapshot["replan"]["base"]
         dates = snapshot["replan"]["scope"]["dates"]
-        meal_ids = {meal["need_id"] for meal in meals}
-        meals = [*deepcopy([meal for meal in base.get("meals", []) if meal["need_id"] not in meal_ids]), *meals]
+        meals = [*preserved_meals(snapshot["replan"], meals), *meals]
         weather = [*deepcopy([row for row in base.get("weather", []) if row["date"] not in dates]), *weather]
     if difference:
         titles = {entry["item_id"]: entry.get("title", entry["item_id"]) for entry in snapshot["entries"]}

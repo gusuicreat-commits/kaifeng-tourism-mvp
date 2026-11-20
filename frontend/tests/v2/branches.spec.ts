@@ -1,6 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
 
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 async function ready(page: Page) {
   await page.goto('/me')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
@@ -156,7 +160,7 @@ test('adding optional advice keeps the frozen candidate confirmable', async ({ p
   await expect(page.locator('.v2-activity').filter({ hasText: '书店街夜市' })).toHaveCount(0)
 })
 
-test('form preserves unconfirmed meals, partial adoption and prerequisites links', async ({
+test('form preserves default meals, partial adoption and prerequisites links', async ({
   page,
 }) => {
   await ready(page)
@@ -171,11 +175,8 @@ test('form preserves unconfirmed meals, partial adoption and prerequisites links
   await page.getByLabel('人数', { exact: true }).fill('2')
   await page.getByLabel('填写人群构成（可不填）').check()
   await page.getByLabel('成人' + '人数').fill('1')
-  await page.locator('#meal_authorizations').getByLabel('午餐', { exact: true }).first().check()
+  await expect(page.locator('#meal_authorizations').getByLabel('午餐', { exact: true }).first()).toBeChecked()
   await page.getByRole('button', { name: '保存出行条件' }).click()
-  await expect(page.locator('#meal_authorizations')).toContainText(
-    '请逐餐确认建议窗口与停留时长后再保存',
-  )
   await expect(page.locator('#party')).toContainText('人群构成之和须等于人数')
   const trip = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
   const owner = await page.evaluate(() => localStorage.getItem('bl-v2-owner'))
@@ -188,7 +189,6 @@ test('form preserves unconfirmed meals, partial adoption and prerequisites links
   expect(saved.fields.party.state).toBe('unset')
   expect(saved.fields.meal_authorizations.state).toBe('unset')
   await page.getByLabel('成人' + '人数').fill('2')
-  await page.getByRole('button', { name: '确认此餐时间与时长' }).click()
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.getByRole('status')).toContainText('出行条件已保存')
   saved = await (
@@ -196,7 +196,5 @@ test('form preserves unconfirmed meals, partial adoption and prerequisites links
       headers: { 'X-BL-Owner': owner! },
     })
   ).json()
-  expect(saved.fields.meal_authorizations.value.meals).toEqual([
-    { date: '2026-10-27', meal: 'lunch', window: { start: '11:30', end: '13:30' }, stay_min: 45 },
-  ])
+  expect(saved.fields.meal_authorizations.state).toBe('unset')
 })

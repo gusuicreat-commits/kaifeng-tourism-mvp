@@ -1,6 +1,9 @@
-from bianliang.planner.contract import ScheduledActivity
+from bianliang.planner.contract import DiningIdentity, ScheduledActivity
+from bianliang.planner.scoring import dining_keys
 from bianliang.planning.lodging import planned_stay
 from bianliang.planning.park_durations import park_estimate
+
+REPEATED_MEAL_NOTE = "榜单内可选门店已用完，重复推荐"
 
 
 def duration_suggestions(snapshot, schedule=None):
@@ -23,12 +26,19 @@ def candidate_days(snapshot, schedule):
     activities = {row["activity_id"]: row for row in snapshot["activities"]}
     rests = {row["rest_id"]: row for row in snapshot["planner_input"]["rests"]}
     days = snapshot["planner_input"].get("days") or [snapshot["planner_input"]["day"]]
+    needs = {row["need_id"]: row for row in snapshot["planner_input"].get("meal_needs", [])}
+    scheduled_rows = [ScheduledActivity.model_validate(row) for row in schedule]
+    occupied = list(snapshot["planner_input"].get("occupied_dining", []))
+    for scheduled in scheduled_rows:
+        activity = activities.get(scheduled.activity_id)
+        if activity and activity["origin"] == "basket" and activity.get("dining"):
+            occupied.append(activity["dining"])
+    used = {key for dining in occupied for key in dining_keys(DiningIdentity.model_validate(dining))}
     stays = {row["night_date"]: planned_stay(row) for row in snapshot.get("overnights", [])}
     result = []
     for day in days:
         rows = []
-        for scheduled in sorted((ScheduledActivity.model_validate(row) for row in schedule),
-                                key=lambda row: (row.start, -row.end, row.activity_id)):
+        for scheduled in sorted(scheduled_rows, key=lambda row: (row.start, -row.end, row.activity_id)):
             activity = activities.get(scheduled.activity_id)
             rest = rests.get(scheduled.activity_id)
             target_date = (activity or rest or {}).get("date") or str(scheduled.date or snapshot["date"])
@@ -42,10 +52,19 @@ def candidate_days(snapshot, schedule):
                              "cost": {"amount_minor": 0, "unit": "item", "known": True}, "evidence": []})
                 continue
             detail = snapshot["activity_details"][scheduled.activity_id]
-            rows.append({**activity, **scheduled.model_dump(mode="json"), "date": day["date"], "title": detail["title"],
-                         "place": snapshot["locations"].get(activity["loc_id"]),
-                         "visit_duration": detail.get("visit_duration"),
-                         "selected_vendor": detail.get("selected_vendor"), "entry_only": activity["entry_only"]})
+            row = {**activity, **scheduled.model_dump(mode="json"), "date": day["date"], "title": detail["title"],
+                   "place": snapshot["locations"].get(activity["loc_id"]), "visit_duration": detail.get("visit_duration"),
+                   "selected_vendor": detail.get("selected_vendor"), "entry_only": activity["entry_only"]}
+            row["satisfies_meals"] = [identity for identity in activity["satisfies_meals"] if identity in needs
+                                     and scheduled.start >= needs[identity]["window_start"]
+                                     and scheduled.end <= needs[identity]["window_end"]
+                                     and scheduled.end - scheduled.start >= needs[identity]["stay_min"]]
+            if activity.get("meal_pick") and activity.get("dining"):
+                keys = dining_keys(DiningIdentity.model_validate(activity["dining"]))
+                if used.intersection(keys):
+                    row["meal_note"] = REPEATED_MEAL_NOTE
+                used.update(keys)
+            rows.append(row)
         for row in rows:
             detail = snapshot["activity_details"].get(row["activity_id"], {})
             duration = row.get("visit_duration")

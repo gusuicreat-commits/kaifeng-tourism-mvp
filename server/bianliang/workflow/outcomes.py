@@ -25,9 +25,10 @@ def budget_text(value, name):
 
 
 def meals_text(value, name):
-    lines = [f"{entry['date']} {MEALS[entry['meal']]}"
-             + (f" {window_text(entry['window'])}" if entry.get("window") else "")
-             + (f"，停留 {entry['stay_min']} 分钟" if entry.get("stay_min") else "") for entry in value["meals"]]
+    from bianliang.planning.meals import meal_with_defaults
+
+    lines = [f"{entry['date']} {MEALS[entry['meal']]} {window_text(entry['window'])}，停留 {entry['stay_min']} 分钟"
+             for entry in map(meal_with_defaults, value["meals"])]
     lines += [f"{entry['date']} 用「{name(entry['item_id'])}」代替{MEALS[entry['meal']]}"
               for entry in value.get("snack_substitutions", [])]
     return "；".join(lines) or "不安排餐次"
@@ -50,7 +51,7 @@ FIELD_TEMPLATES = {
     "spiciness": ("辣度上限", lambda v, n: {"none": "不辣", "mild": "微辣", "hot": "辣"}[v["max"]]),
     "taste_preferences": ("口味偏好", lambda v, n: "、".join(v) or "无偏好"),
     "dietary_exclusions": ("饮食禁忌", lambda v, n: "、".join(entry["text"] for entry in v) or "无禁忌"),
-    "meal_authorizations": ("系统安排用餐", meals_text),
+    "meal_authorizations": ("系统用餐", meals_text),
     "budget": ("预算", budget_text),
     "crowd_preferences": ("客流偏好", lambda v, n: "、".join(
         text for key, text in (("avoid_crowds", "避开人多"), ("avoid_queues", "减少排队")) if v[key]) or "无偏好"),
@@ -126,8 +127,8 @@ def field_text(field, condition, name=lambda item: item):
     label, render = FIELD_TEMPLATES[field]
     state = condition["state"]
     brief = {"unset": "未填写", "unlimited": "不限"}.get(state)
-    if state == "unlimited" and field == "meal_authorizations":
-        brief = "不安排系统用餐"
+    if field == "meal_authorizations":
+        brief = {"unset": "默认安排早、中、晚三餐", "unlimited": "不安排系统用餐"}.get(state)
     if state == "value":
         brief = render(condition["value"], name)
         brief += {"hard": "（硬条件）", "soft": "（偏好）"}.get(condition.get("strength"), "")

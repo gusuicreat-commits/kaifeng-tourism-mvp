@@ -8,6 +8,10 @@ test.beforeEach(async ({ page }) => {
   await mockEndpoints(page, [station, home])
 })
 
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 async function openRequirements(page: Page) {
   await page.goto('/trip/requirements')
   await expect(page.getByRole('link', { name: '填写日期 →', exact: true })).toBeVisible()
@@ -126,15 +130,15 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
   await expect(page.locator('#end_point')).toContainText(home.name)
 
   const lunch = page.getByLabel('午餐', { exact: true })
-  await expect(lunch).not.toBeChecked()
-  await lunch.check()
-  await expect(page.getByLabel(`${day}午餐开始`, { exact: true })).toHaveValue('11:30')
-  await expect(page.getByLabel(`${day}午餐结束`, { exact: true })).toHaveValue('13:30')
+  await expect(lunch).toBeChecked()
+  await page.getByLabel('早餐', { exact: true }).uncheck()
+  await page.getByLabel('晚餐', { exact: true }).uncheck()
+  await expect(page.getByLabel(`${day}午餐开始`, { exact: true })).toHaveValue('11:00')
+  await expect(page.getByLabel(`${day}午餐结束`, { exact: true })).toHaveValue('12:30')
   await fill(page, `${day}午餐开始`, '12:00')
   await fill(page, `${day}午餐结束`, '13:00')
   await fill(page, `${day}午餐停留分钟`, '30')
   await expect(lunch).toBeChecked()
-  await page.getByRole('button', { name: '确认此餐时间与时长', exact: true }).click()
 
   const fields = await saveRequirements(page)
   expect(fields).toMatchObject({
@@ -149,6 +153,21 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
       meals: [{ date: day, meal: 'lunch', window: { start: '12:00', end: '13:00' }, stay_min: 30 }],
     } },
   })
+})
+
+test('S20 keeps untouched meals unset and saves a dinner opt-out', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', day)
+  const meals = page.locator('#meal_authorizations')
+  for (const label of ['早餐', '午餐', '晚餐']) await expect(meals.getByLabel(label, { exact: true })).toBeChecked()
+  expect((await saveRequirements(page)).meal_authorizations).toMatchObject({ state: 'unset', value: null })
+  await meals.getByLabel('晚餐', { exact: true }).uncheck()
+  const fields = await saveRequirements(page)
+  expect(fields.meal_authorizations).toMatchObject({ state: 'value', value: { meals: [
+    { date: day, meal: 'breakfast', window: { start: '07:00', end: '08:30' }, stay_min: 30 },
+    { date: day, meal: 'lunch', window: { start: '11:00', end: '12:30' }, stay_min: 60 },
+  ] } })
 })
 
 test('expanded optional controls submit the first edit from an unset field', async ({ page }) => {

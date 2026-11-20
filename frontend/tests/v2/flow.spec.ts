@@ -123,7 +123,7 @@ async function conditions(page: Page, park: any, duration: boolean) {
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.getByRole('status')).toContainText('出行条件已保存')
   await expect(page.getByText('还缺：关键条件已齐', { exact: true })).toBeVisible()
-  await expect(page.getByLabel('补餐授权状态：不限')).toBeVisible()
+  await expect(page.getByLabel('补餐授权状态：不安排')).toBeVisible()
   await expect(page.getByLabel('预算状态：不限')).toBeVisible()
 }
 

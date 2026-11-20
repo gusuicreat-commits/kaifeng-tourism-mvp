@@ -110,7 +110,9 @@ def test_authorized_lunch_adds_system_vendor_while_basket_vendor_can_cover_it(db
 def test_authorized_lunch_uses_imported_chinese_meal_periods(db_session, legacy_data, selection):
     path, media, _ = legacy_data
     import_legacy(path, media, apply=True, session=db_session)
-    PlanningCatalog(db_session).opening("restaurant")
+    catalog = PlanningCatalog(db_session)
+    catalog.opening("restaurant")
+    catalog.food("food_wb_000001", ["v1"])
     endpoint = {"place_id": "p1", "label": "Start", "coordinate_system": "unknown"}
     snapshot = prepared(db_session, [(selection, "must")], document(
         start_point=endpoint, end_point=endpoint, meal_authorizations=lunch(),
@@ -223,14 +225,15 @@ def test_in_park_session_pairs_do_not_query_city_transfer_provider(db_session, p
                    for origin, destination, _, _ in provider.calls)
 
 
-def test_missing_meal_parameters_return_suggestions_without_applying_them(db_session, planning_catalog):
+def test_missing_meal_parameters_use_defaults(db_session, planning_catalog):
     authorization = lunch()
     authorization["meals"][0]["window"] = None
     authorization["meals"][0]["stay_min"] = None
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=authorization))
-    assert snapshot["business_result"] == "need_user_info"
-    assert any(gap["field"] == "meal_authorizations" and gap["suggestion"]["stay_min"] == 45 for gap in snapshot["needs"])
-    assert not any(a["kind"] == "meal" for a in snapshot["activities"])
+    assert snapshot["business_result"] is None
+    assert not snapshot["needs"]
+    meal, = snapshot["planner_input"]["meal_needs"]
+    assert (meal["window_start"], meal["window_end"], meal["stay_min"]) == (660, 750, 60)
 
 
 @pytest.mark.parametrize("field", ["start_point", "end_point"])

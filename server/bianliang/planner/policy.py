@@ -20,7 +20,9 @@ class PlanningPolicy:
     park_base_min: int = 45
     empty_park_max_min: int = 240
     in_park_transition_min: int = 15
-    meal_candidate_limit: int = 5
+    meal_ranked_limit: int = 5
+    meal_nearby_limit: int = 3
+    meal_rank_step_min: int = 15
     # Rank rewards dwarf minute-level travel preferences; none of these relax hard constraints.
     want_base: int = 10_000
     rank_step: int = 100
@@ -41,9 +43,9 @@ class PlanningPolicy:
 
 POLICY = PlanningPolicy()
 MEAL_SUGGESTIONS = {
-    "breakfast": {"window": {"start": "07:00", "end": "09:00"}, "stay_min": 30},
-    "lunch": {"window": {"start": "11:30", "end": "13:30"}, "stay_min": 45},
-    "dinner": {"window": {"start": "17:30", "end": "19:30"}, "stay_min": 45},
+    "breakfast": {"window": {"start": "07:00", "end": "08:30"}, "stay_min": 30},
+    "lunch": {"window": {"start": "11:00", "end": "12:30"}, "stay_min": 60},
+    "dinner": {"window": {"start": "17:00", "end": "19:00"}, "stay_min": 60},
 }
 
 

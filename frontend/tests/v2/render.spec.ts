@@ -87,6 +87,18 @@ async function renderTimeline(transfers?: any) {
   return renderToString(createSSRApp(component, { activities: transferActivities, transfers }))
 }
 
+test('timeline shows the meal ranking and any repeat notice', async () => {
+  const timeline = (await server.ssrLoadModule('/src/v2/components/Timeline.vue')).default
+  const activities = [
+    { ...transferActivities[0], kind: 'meal', origin: 'system', meal_pick: { list: '开封特色必吃榜', rank: 1, dish: '灌汤包' } },
+    { ...transferActivities[1], kind: 'meal', origin: 'system', meal_pick: { list: '爱吃辣榜', rank: 2, dish: '芥辣肉丝带底' },
+      meal_note: '榜单内可选门店已用完，重复推荐' },
+  ]
+  const html = await renderToString(createSSRApp(timeline, { activities }))
+  expect(html).toContain('系统安排 · 开封特色必吃榜第 1 名 · 灌汤包')
+  expect(html).toMatch(/系统安排 · 爱吃辣榜第 2 名 · 芥辣肉丝带底.* · 榜单内可选门店已用完，重复推荐/)
+})
+
 test('timeline inserts travel modes and selected distances between their activities without fares', async () => {
   for (const [mode, label] of [
     ['walk', '步行'], ['transit', '公交'], ['taxi', '打车'],

@@ -9,6 +9,7 @@ from bianliang.jobs import schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.state import ACTIVE
+from bianliang.planning.meals import effective_meals
 from bianliang.planning.multiday import trip_dates
 from bianliang.planning.prepare import value
 from bianliang.planning.replan import base_days
@@ -96,10 +97,13 @@ def requirement_dates(before, after, dates, now):
             if set(new) - set(old):
                 today = str(now.date())
                 affected.update(day for day in dates if day > today or (day == today and before_departure(before, now)))
-        elif field in ("day_assignments", "session_preferences", "meal_authorizations"):
-            if field == "meal_authorizations":
-                old, new = ({(kind, row["date"], row["meal"]): row
-                             for kind in ("meals", "snack_substitutions") for row in val.get(kind, [])} for val in (old, new))
+        elif field == "meal_authorizations":
+            for day in dates:
+                previous_meals, current_meals = ({meal["meal"]: meal for meal in effective_meals(document, day)}
+                                                 for document in (before, after))
+                if previous_meals != current_meals:
+                    affected.add(day)
+        elif field in ("day_assignments", "session_preferences"):
             for key in changed_keys(old, new):
                 references = [(row.get("date") if isinstance(row, dict) else row) for row in (old.get(key), new.get(key)) if row]
                 affected.update(day for day in references if day)

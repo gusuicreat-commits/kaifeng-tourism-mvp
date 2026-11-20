@@ -8,6 +8,8 @@ from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import MEAL_SUGGESTIONS
 from bianliang.planning.availability import available_on, available_supply, opening_window
 from bianliang.planning.facts import Facts, load_facts
+from bianliang.planning.meal_rankings import dish_identity
+from bianliang.planning.meals import effective_meals
 from bianliang.planning.park_durations import ancestor_park
 from bianliang.planning.prepare import SPICINESS, clock_minute, diet_issues, value
 from bianliang.planning.visit_durations import data_estimate, place_estimate, vendor_estimate
@@ -75,15 +77,16 @@ def food_matches(document, item, vendor):
 
 
 def meal_intervals(document, day, vendor):
-    authorized = {row["meal"]: row for row in value(document, "meal_authorizations", {}).get("meals", [])
-                  if row["date"] == day.isoformat()}
+    authorized = {row["meal"] for row in effective_meals(document, day)}
     for name, default in MEAL_SUGGESTIONS.items():
         if name not in authorized and serves_meal(vendor.get("meal_periods", []), name):
             window = default["window"]
             yield clock_minute(window["start"]), clock_minute(window["end"])
 
 
-def catalog_options(facts, document, day, excluded, occupied):
+def catalog_options(facts, document, day, excluded, occupied, occupied_dining):
+    vendors = {row["vendor_id"] for row in occupied_dining}
+    dishes = {row["dish_id"] for row in occupied_dining if row.get("dish_id")}
     for item in facts.rows["catalog"].values():
         if item["item_id"] in excluded or not available_on(item, day):
             continue
@@ -94,7 +97,8 @@ def catalog_options(facts, document, day, excluded, occupied):
                     and place["place_id"] not in occupied and not ancestor_park(facts, place.get("parent_place_id"))):
                 yield item, place, None, None, place_estimate(place, {}), False
         elif kind in {"food", "vendor"}:
-            if kind == "food" and not available_on(facts.get("food", item["food_id"]), day):
+            if kind == "food" and (not available_on(facts.get("food", item["food_id"]), day)
+                                   or dish_identity(item["food_id"], item["title"]) in dishes):
                 continue
             supplies = facts.find("supply", food_id=item["food_id"]) if kind == "food" else [None]
             for supply in supplies:
@@ -104,14 +108,14 @@ def catalog_options(facts, document, day, excluded, occupied):
                 vendor = facts.get("vendor", vendor_id)
                 place = facts.get("place", vendor["place_id"]) if available_on(vendor, day) else None
                 if (available_on(place, day) and place["place_id"] not in occupied
-                        and vendor_id not in excluded and food_matches(document, item, vendor)
+                        and vendor_id not in excluded and vendor_id not in vendors and food_matches(document, item, vendor)
                         and not ancestor_park(facts, place.get("parent_place_id"))):
                     fallback = vendor_estimate(vendor, place)
                     yield item, place, vendor, supply, data_estimate(place) or fallback, fallback["minutes"] == 20
 
 
-def dated_options(facts, document, day, excluded, occupied):
-    for item, place, vendor, supply, duration, snack in catalog_options(facts, document, day, excluded, occupied):
+def dated_options(facts, document, day, excluded, occupied, occupied_dining):
+    for item, place, vendor, supply, duration, snack in catalog_options(facts, document, day, excluded, occupied, occupied_dining):
         for rule in facts.opening(place["place_id"], day):
             hours = opening_window(facts, rule, day)
             if not hours:
@@ -123,13 +127,13 @@ def dated_options(facts, document, day, excluded, occupied):
             yield item, place, vendor, supply, duration, snack, rule, hours, meal_windows, evidence
 
 
-def nearby_items(options, period, seen, limit):
+def nearby_candidates(options, period):
     start, end, previous, following = period
     candidates = []
     for item, place, vendor, supply, duration, snack, rule, hours, meal_windows, evidence in options:
         identity = item["item_id"]
         match = nearby(place, (previous, following))
-        if identity in seen or match is None:
+        if match is None:
             continue
         opens, closes, last_entry = hours
         for meal_start, meal_end in meal_windows:
@@ -151,10 +155,16 @@ def nearby_items(options, period, seen, limit):
         completeness = (rule["basis"] == "regular", duration["basis"] != "data")
         rank = (end - start <= SHORT_GAP_MINUTES and not snack, distance, completeness, identity, place["place_id"], opens)
         candidates.append((rank, info))
+    return sorted(candidates, key=lambda row: row[0])
+
+
+def nearby_items(candidates, seen, limit, best_food):
     items = []
     venues = set()
-    for _, info in sorted(candidates, key=lambda row: row[0]):
+    for _, info in candidates:
         if info["item_id"] in seen or info["place_id"] in venues:
+            continue
+        if info["item_type"] == "food" and best_food[info["item_id"]][1] != info["place_id"]:
             continue
         seen.add(info["item_id"])
         venues.add(info["place_id"])
@@ -164,16 +174,25 @@ def nearby_items(options, period, seen, limit):
     return items
 
 
-def suggestions(day, window, facts, document, excluded):
+def suggestions(day, window, facts, document, excluded, occupied_dining=()):
     periods = free_periods(day, window)
     if not periods:
         return []
     occupied = {row["place"]["place_id"] for row in day["activities"] if row.get("place")}
-    options = list(dated_options(facts, document, date.fromisoformat(day["date"]), excluded, occupied))
+    dining = [row["dining"] for row in day["activities"] if row.get("dining")]
+    options = list(dated_options(facts, document, date.fromisoformat(day["date"]), excluded, occupied,
+                                 [*occupied_dining, *dining]))
+    candidates = [nearby_candidates(options, period) for period in periods]
+    best_food = {}
+    for choices in candidates:
+        for rank, info in choices:
+            identity = info["item_id"]
+            if info["item_type"] == "food" and (identity not in best_food or rank < best_food[identity][0]):
+                best_food[identity] = (rank, info["place_id"])
     result, seen = [], set()
-    for period in periods:
+    for period, choices in zip(periods, candidates):
         start, end, _, _ = period
-        items = nearby_items(options, period, seen, min(MAX_PER_GAP, MAX_PER_DAY - len(seen)))
+        items = nearby_items(choices, seen, min(MAX_PER_GAP, MAX_PER_DAY - len(seen)), best_food)
         if items:
             result.append({"date": day["date"], "start": start, "end": end, "minutes": end - start, "items": items})
         if len(seen) >= MAX_PER_DAY:
@@ -195,7 +214,9 @@ def annotate_days(session, days, snapshot, input_snapshot):
                     item = facts.get("catalog", item_id)
                     if item and item["item_type"] == "vendor":
                         excluded.add(item["vendor_id"])
-                by_date = {day["date"]: suggestions(day, windows[day["date"]], facts, input_snapshot.requirement_document, excluded)
+                dining = [row["dining"] for day in days for row in day["activities"] if row.get("dining")]
+                dining.extend(problem.get("occupied_dining", []))
+                by_date = {day["date"]: suggestions(day, windows[day["date"]], facts, input_snapshot.requirement_document, excluded, dining)
                            for day in days_with_windows}
     except Exception:
         LOGGER.warning("Optional free-time suggestions unavailable", exc_info=True)

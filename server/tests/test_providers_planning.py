@@ -182,38 +182,43 @@ def test_default_s5_without_key_keeps_unavailable_provider(planning_sessions, pr
 
 def test_thirty_meal_vendors_pruned_to_five_before_transfer_queries(db_session, planning_catalog):
     locate_catalog(db_session)
+    vendors = []
     for index in range(28):
         identity = f"additional{index:02}"
         place = planning_catalog.place(identity, "restaurant", catalog=False)
         place.longitude, place.latitude, place.coordinate_system = 115+index*.001, 34.8, "gcj02"
         planning_catalog.opening(identity)
         planning_catalog.vendor(identity, identity)
+        vendors.append(identity)
+    planning_catalog.food("food_wb_000003", vendors)
     provider = FixtureTransferProvider(default_minutes=5)
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()), provider)
     meals = [a for a in snapshot["activities"] if a["kind"] == "meal"]
-    assert len(meals) == POLICY.meal_candidate_limit == 5
+    assert len(meals) == POLICY.meal_ranked_limit == 5
     vendors = {snapshot["activity_details"][a["activity_id"]]["vendor_id"] for a in meals}
     assert vendors == {"vendor1", "vendor2", "additional00", "additional01", "additional02"}
     assert len(provider.calls) <= len(snapshot["locations"]) ** 2
     assert len(provider.calls) == 43
     assert all(origin != "place:end" and destination != "place:start" for origin, destination, *_ in provider.calls)
     assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
-    assert assumption["kept"] == 5 and assumption["available"] == 30 and assumption["sort"].startswith("min_straight_line")
+    assert (assumption["kept"], assumption["available"], assumption["nearby_limit"]) == (5, 30, 3)
     assert snapshot["planner_input"]["policy_version"] == "s19-v1"
     assert all(row["minutes"] == 5 and row["source_ref"]["kind"] == "fixture" for row in snapshot["transfers"])
 
 
 def test_meal_pruning_unknown_coordinates_last_and_vendor_id_breaks_ties(db_session, planning_catalog):
-    for identity in ("a_unknown", "a_known", "b_known", "c_known", "d_known", "e_known"):
+    vendors = ("a_unknown", "a_known", "b_known", "c_known", "d_known", "e_known")
+    for identity in vendors:
         place = planning_catalog.place(identity, "restaurant", catalog=False)
         if identity != "a_unknown":
             place.longitude, place.latitude, place.coordinate_system = 114.34, 34.80, "gcj02"
         planning_catalog.opening(identity)
         planning_catalog.vendor(identity, identity)
+    planning_catalog.food("food_wb_000003", vendors)
     # Endpoints and selected park have no coordinates; known vendor coordinates still precede unknown ones.
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
     vendors = {snapshot["activity_details"][a["activity_id"]]["vendor_id"] for a in snapshot["activities"] if a["kind"] == "meal"}
-    assert vendors == {"a_known", "b_known", "c_known", "d_known", "e_known"}
+    assert vendors == {"vendor1", "vendor2", "a_known", "b_known", "c_known"}
 
 
 def test_nested_sessions_and_endpoint_backwards_pairs_are_never_queried(db_session, planning_catalog):

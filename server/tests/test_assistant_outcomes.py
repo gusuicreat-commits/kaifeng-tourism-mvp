@@ -32,7 +32,10 @@ def test_templates_cover_every_registered_field_and_persisted_proposal_kind():
         value = spec.value_model.model_validate(VALUES[field]).model_dump(mode="json")
         text = field_text(field, {"state": "value", "value": value, "strength": "hard"}, lambda _: "目标")
         assert text.startswith(FIELD_TEMPLATES[field][0] + "：") and len(text) > len(FIELD_TEMPLATES[field][0]) + 1
-        assert "未填写" in field_text(field, {"state": "unset"})
+        if field == "meal_authorizations":
+            assert field_text(field, {"state": "unset"}) == "系统用餐：默认安排早、中、晚三餐"
+        else:
+            assert "未填写" in field_text(field, {"state": "unset"})
         assert ("不安排系统用餐" if field == "meal_authorizations" else "不限") in field_text(field, {"state": "unlimited"})
 
 

@@ -12,14 +12,17 @@ const props = defineProps<{
   strength?: boolean
   errors?: string[]
   unlimitedLabel?: string
+  defaultLabel?: string
   question?: boolean
 }>()
 const emit = defineEmits<{
   edit: []; clear: []; expand: []; unlimited: [checked: boolean]; strength: [value: string]
 }>()
-const status = computed(() => formFieldStatus(
-  props.field.state, !!props.required, !!props.expanded, props.valid,
-))
+const status = computed(() => {
+  if (props.defaultLabel && props.field.state === 'unset') return props.defaultLabel
+  if (props.defaultLabel && props.field.state === 'unlimited') return '不安排'
+  return formFieldStatus(props.field.state, !!props.required, !!props.expanded, props.valid)
+})
 function editOnInput(event: Event) {
   const target = event.target
   if (target instanceof HTMLSelectElement ||
@@ -63,10 +66,10 @@ function editOnInput(event: Event) {
         </select></label
       >
     </fieldset>
-    <div v-if="(!required && expanded) || (required && !unlimitedLabel && field.state === 'value')"
+    <div v-if="(!required && expanded && (!defaultLabel || field.state === 'value')) || (required && !unlimitedLabel && field.state === 'value')"
       class="v2-field-options">
       <button type="button" class="text-link" @click="emit('clear')">
-        {{ required ? '清空' : '不设要求' }}
+        {{ defaultLabel ? '恢复默认' : required ? '清空' : '不设要求' }}
       </button>
     </div>
     <p v-for="error in errors || []" :key="error" class="v2-error" role="alert">{{ error }}</p>

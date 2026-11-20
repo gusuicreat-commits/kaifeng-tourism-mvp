@@ -53,7 +53,7 @@ def test_create_and_read_empty_trip(client, db_session, body):
         "trip_id": trip["trip_id"], "city": "kaifeng", "lifecycle": "draft", "basket_revision": 0,
         "needs_interest_confirmation": True,
         "requirements": {"revision": 0, "missing_key_requirements": [
-            "dates", "day_windows", "start_point", "end_point", "party", "transport_modes", "meal_authorizations", "budget",
+            "dates", "day_windows", "start_point", "end_point", "party", "transport_modes", "budget",
         ], "open_questions": []}, "expense_revision": 0, "progress_version": 0,
         "lodging_revision": 0, "overnights": [], "commitments": [],
         "basket": {"play": {"must": [], "want": [], "backup": []}, "eat": {"must": [], "want": [], "backup": []}},

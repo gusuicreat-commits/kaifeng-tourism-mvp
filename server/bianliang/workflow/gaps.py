@@ -22,7 +22,7 @@ def next_gap_group(missing: Sequence[str]) -> tuple[str, list[str]] | None:
     for title, group in GAP_GROUPS:
         fields = [field for field in group if field in missing]
         if fields:
-            return title, fields
+            return ("预算" if fields == ["budget"] else title), fields
     return ("其他必填条件", list(missing)) if missing else None
 
 

@@ -106,8 +106,11 @@ function affectedLabel(mark: AffectedActivity) {
               {{ row.title
               }}<span v-if="row.kind === 'park_visit'" class="v2-muted"> · 景区游览段</span>
             </h3>
-            <span class="pill">{{ row.origin === 'basket' ? '素材' : '系统补充' }}</span>
+            <span v-if="!row.meal_pick" class="pill">{{ row.origin === 'basket' ? '素材' : '系统补充' }}</span>
           </div>
+          <p v-if="row.meal_pick" class="v2-muted">
+            系统安排 · {{ row.meal_pick.list }}第 {{ row.meal_pick.rank }} 名 · {{ row.meal_pick.dish }}<template v-if="row.meal_note"> · {{ row.meal_note }}</template>
+          </p>
           <VisitDuration v-if="row.visit_duration" :estimate="row.visit_duration" :item-id="row.item_id"
             :scheduled="row.end - row.start" :adjust="adjustDurations" :kind="row.kind" :date="row.date"
             :suggest-projects="row.suggest_park_projects" />

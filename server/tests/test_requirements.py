@@ -41,13 +41,13 @@ def dated_trip(client, s3_trip):
     return s3_trip
 
 
-def test_empty_document_contains_every_registered_field_and_eight_key_gaps(client, s3_trip):
+def test_empty_document_contains_every_registered_field_and_seven_key_gaps(client, s3_trip):
     result = requirements(client, s3_trip)
     assert set(result["fields"]) == set(FIELD_REGISTRY) == set(VALUES)
     assert all(value == {"state": "unset", "value": None, "strength": None, "provenance": None, "updated_revision": 0}
                for value in result["fields"].values())
     assert result["revision"] == 0 and result["open_questions"] == result["needs_recheck"] == []
-    assert len(result["missing_key_requirements"]) == 8
+    assert len(result["missing_key_requirements"]) == 7
     assert result["missing_key_requirements"] == s3_trip["requirements"]["missing_key_requirements"]
 
 

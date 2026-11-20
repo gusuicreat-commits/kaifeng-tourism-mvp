@@ -99,6 +99,8 @@ class PlanningCatalog:
         self.vendor("vendor1", "restaurant1")
         self.vendor("vendor2", "restaurant2")
         self.food("cake", ["vendor1", "vendor2"])
+        self.food("food_wb_000001", ["vendor1"])
+        self.food("food_wb_000002", ["vendor2"])
         return self
 
 
