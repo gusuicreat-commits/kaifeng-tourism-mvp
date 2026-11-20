@@ -23,9 +23,10 @@ def calculate(document, records, costs=None):
     known_pending = sum(row["amount_minor"] or 0 for row in pending_items) if pending_items is not None else None
     unknown_pending = [row for row in pending_items if not row["known"]] if pending_items is not None else []
     complete = costs is not None and not unknown_pending and not unknown
-    estimated = {"state": "unknown", "reason": "no_candidate"} if costs is None else {
+    estimated = {"state": "unknown", "reason": "no_candidate", "known_count": 0} if pending_items is None else {
         "state": "known" if not unknown_pending else "unknown", "reason": None,
-        "known_total_minor": known_pending, "unknown_count": len(unknown_pending), "items": pending_items,
+        "known_total_minor": known_pending, "known_count": len(pending_items) - len(unknown_pending),
+        "unknown_count": len(unknown_pending), "items": pending_items,
     }
     within = complete and remaining is not None and known_pending <= remaining
     return {"budget": budget, "cap_minor": cap, "cap_unknown_reason": reason, "included_categories": categories,

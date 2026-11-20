@@ -11,7 +11,7 @@ from bianliang.expenses.calculation import calculate
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.solver import solve
-from bianliang.planning.costs import candidate_costs, transfer_cost
+from bianliang.planning.costs import candidate_costs, summarize, transfer_cost
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.presentation import candidate_days
 from bianliang.planning.review import review
@@ -47,6 +47,24 @@ def priced(snapshot):
     return {row["item_id"]: row for row in costs["items"] if row.get("item_id")}, costs
 
 
+@pytest.mark.parametrize("amounts,total,known,unknown", [
+    ([None, None], 0, 0, 2),
+    ([2300, None], 2300, 1, 1),
+    ([0], 0, 1, 0),
+])
+def test_cost_counts_distinguish_unknown_prices_from_known_zero(amounts, total, known, unknown):
+    costs = summarize([
+        {"category": "tickets", "known": amount is not None, "amount_minor": amount} for amount in amounts
+    ] + [{"category": "shopping", "known": True, "amount_minor": 5000}])
+    assert costs["by_category"]["tickets"] == {
+        "known_total_minor": total, "known_count": known, "unknown_count": unknown,
+    }
+    assert costs["known_count"] == known + 1 and costs["unknown_count"] == unknown
+    pending = calculate(document(), [], costs)["estimated_pending"]
+    assert pending["known_total_minor"] == total
+    assert pending["known_count"] == known and pending["unknown_count"] == unknown
+
+
 def test_pass_covers_program_without_duplicate_charge_and_separate_ticket_remains(db_session, planning_catalog):
     ticket(planning_catalog, "pass", [("place", "park"), ("program", "show1")], 10000)
     ticket(planning_catalog, "show2-ticket", [("session", f"show:show2:{DAY}:11:00")], 3000)
@@ -55,7 +73,7 @@ def test_pass_covers_program_without_duplicate_charge_and_separate_ticket_remain
     assert items["place:park"]["amount_minor"] == 20000 and items["place:park"]["quantity"] == 2
     assert items["program:show1"]["amount_minor"] == 0 and items["program:show1"]["covered_by"] == "pass"
     assert items["program:show2"]["amount_minor"] == 6000 and items["program:show2"]["ticket_product_id"] == "show2-ticket"
-    assert costs["by_category"]["tickets"] == {"known_total_minor": 26000, "unknown_count": 0}
+    assert costs["by_category"]["tickets"] == {"known_total_minor": 26000, "known_count": 3, "unknown_count": 0}
     assert snapshot["facts"]["ticket_coverage"]
 
 
@@ -193,7 +211,7 @@ def test_shared_paid_ticket_uses_the_same_first_activity_as_review(planning_sess
         assert saved and saved.status == "confirmable"
         assert [row["item_id"] for row in saved.day["activities"]] == ["place:park", "place:otherpark"]
         costs = saved.costs["by_category"]["tickets"]
-        assert costs == {"known_total_minor": 0, "unknown_count": 0}
+        assert costs == {"known_total_minor": 0, "known_count": 2, "unknown_count": 0}
 
 
 def test_remaining_800_pay_100_then_replan_stays_700(planning_sessions):

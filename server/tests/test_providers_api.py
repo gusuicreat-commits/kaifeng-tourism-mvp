@@ -1,4 +1,8 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
+import json
+from subprocess import CompletedProcess
+from unittest.mock import Mock
+from uuid import UUID
 
 import httpx
 import pytest
@@ -8,6 +12,7 @@ from bianliang.content.models import Place
 from bianliang.providers.api import get_providers
 from bianliang.providers.models import ProviderSnapshot
 from tests.planning_helpers import DAY
+from tests.provider_helpers import hotels_payload
 from tests.test_providers import providers  # noqa: F401
 
 
@@ -22,6 +27,33 @@ def provider_client(client, providers):
 @pytest.mark.parametrize("path", ["route", "poi", "regeo", "weather", "hotels"])
 def test_provider_api_requires_parameters(provider_client, path):
     assert provider_client.get(f"/api/v2/providers/{path}").status_code == 422
+
+
+def test_hotel_api_rejects_yesterday_even_when_todays_quote_is_still_cached(client, providers, db_session):
+    from bianliang.main import app
+
+    before_midnight = datetime.combine(DAY, time(15, 59), UTC)
+    now = [before_midnight]
+    service = providers(now=lambda: now[0])
+    service.flyai.runner = Mock(return_value=CompletedProcess([], 0, stdout=json.dumps(hotels_payload()).encode()))
+    app.dependency_overrides[get_providers] = lambda: service
+    url = f"/api/v2/providers/hotels?check_in={DAY}&check_out={DAY + timedelta(days=1)}&adults=2"
+    today = client.get(url).json()
+    assert today["status"] == "ok"
+    service.flyai.runner.assert_called_once()
+
+    now[0] += timedelta(minutes=1)
+    assert now[0] < datetime.fromisoformat(today["valid_until"])
+    yesterday = client.get(url).json()
+    assert yesterday["status"] == "out_of_range" and yesterday["data"] is None
+    assert yesterday["error"] == {"code": "check_in_in_past", "retryable": False}
+    assert not yesterday["from_cache"] and yesterday["snapshot_id"] != today["snapshot_id"]
+    assert db_session.get(ProviderSnapshot, UUID(yesterday["snapshot_id"])).status == "out_of_range"
+    service.flyai.runner.assert_called_once()
+
+    service.flyai.settings.flyai_enabled = False
+    assert client.get(url).json()["status"] == "not_configured"
+    service.flyai.runner.assert_called_once()
 
 
 @pytest.mark.parametrize(("payload", "status", "cached"), [

@@ -14,6 +14,7 @@ URBAN_LONGITUDE = (114.20, 114.45)
 URBAN_LATITUDE = (34.73, 34.88)
 LODGING_MESSAGE = "暂时查不到合适的酒店，请自己选择或填写已订酒店"
 LODGING_MESSAGES = {
+    "hotel_night_in_past": "该晚已过，无法查询在售酒店，可选择“我已订好”",
     "hotel_no_quote": "飞猪暂未返回可用于规划的参考价，请自己选择或填写已订酒店",
     "hotel_no_usable_location": "有价格的酒店缺少可用于市区路线的坐标，请自己选择或填写已订酒店",
     "hotel_over_budget": "按当前价格估算，查询到的酒店超出住宿可用预算，请自己选择或填写已订酒店",
@@ -33,7 +34,8 @@ def urban_point(location):
 
 def hotel_options(result, night):
     if result.status != "ok":
-        reason = {"not_configured": "hotel_not_configured", "empty": "hotel_no_quote"}.get(result.status, "hotel_query_failed")
+        reason = {"not_configured": "hotel_not_configured", "empty": "hotel_no_quote",
+                  "out_of_range": "hotel_night_in_past"}.get(result.status, "hotel_query_failed")
         return [], reason
     data = result.data
     quotes = [hotel for hotel in data.get("hotels", [])

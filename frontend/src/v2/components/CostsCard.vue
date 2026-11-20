@@ -4,9 +4,20 @@ import { RouterLink } from 'vue-router'
 import { CATEGORY_LABELS, formatMoney, priceReason, unitLabel } from '../tripDetails'
 import type { Activity, Costs, PlanDay } from '../types'
 import { travel } from '../store'
-const props = defineProps<{ costs?: Costs; activities: Activity[]; days?: PlanDay[] }>()
+interface CountedCosts extends Costs {
+  known_count?: number
+  by_category: Record<string, Costs['by_category'][string] & { known_count?: number }>
+}
+const props = defineProps<{ costs?: CountedCosts; activities: Activity[]; days?: PlanDay[] }>()
 const items = computed(() => props.costs?.items || [])
-const hasKnownPrices = computed(() => items.value.some((item) => item.known && Number.isSafeInteger(item.amount_minor)))
+const knownItems = computed(() => items.value.filter((item) => item.known && Number.isSafeInteger(item.amount_minor)))
+const hasKnownPrices = computed(() => (props.costs?.known_count ?? knownItems.value.length) > 0)
+const categoryTotals = computed(() => Object.entries(props.costs?.by_category || {}).map(([category, total]) => ({
+  category, ...total,
+  hasKnownPrice: total.known_count === undefined
+    ? knownItems.value.some((item) => item.category === category)
+    : total.known_count > 0,
+})))
 function title(item: Costs['items'][number]) {
   if (item.night) return props.days?.find((day) => day.date === item.night)?.end?.label ||
     travel.state.trip?.overnights?.find((row) => row.night_date === item.night)?.place.label || '住宿'
@@ -23,8 +34,10 @@ function title(item: Costs['items'][number]) {
     <p v-else>已知部分合计 {{ formatMoney(costs?.known_total_minor) }}</p>
     <p v-if="costs?.unknown_count" class="v2-notice">另有 {{ costs.unknown_count }} 项价格未知，不视为免费</p>
     <dl class="v2-cost-summary">
-      <div v-for="(total, category) in costs?.by_category || {}" :key="category">
-        <dt>{{ CATEGORY_LABELS[category] || '其他' }}（已知小计）</dt><dd>{{ formatMoney(total.known_total_minor) }}<small v-if="total.unknown_count"> · {{ total.unknown_count }} 项未知</small></dd>
+      <div v-for="total in categoryTotals" :key="total.category">
+        <dt>{{ CATEGORY_LABELS[total.category] || '其他' }}（已知小计）</dt>
+        <dd v-if="total.hasKnownPrice">{{ formatMoney(total.known_total_minor) }}<small v-if="total.unknown_count"> · {{ total.unknown_count }} 项未知</small></dd>
+        <dd v-else>未知 · {{ total.unknown_count }} 项</dd>
       </div>
     </dl>
     <ul class="v2-cost-items">

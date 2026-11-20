@@ -1,4 +1,4 @@
-from datetime import time
+from datetime import UTC, datetime, time, timedelta
 import json
 
 import httpx
@@ -10,6 +10,7 @@ SECRET = "TEST-SECRET-123"
 ORIGIN = (114.347, 34.809)
 DESTINATION = (114.354, 34.788)
 DEPARTURE = time(9, 12)
+PROVIDER_NOW = datetime.combine(DAY - timedelta(days=1), time(8), UTC)
 
 
 def settings(cli_path="", **overrides):

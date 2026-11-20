@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from bianliang.config import Settings
 from bianliang.providers.http import numeric_code, price_minor
@@ -163,8 +164,15 @@ class FlyAIProvider:
             raise ValueError("invalid_hotel_conditions")
         params = {"destination": "开封", "check_in": check_in.isoformat(), "check_out": check_out.isoformat(),
                   "adults": adults, "max_price": format(max_price, ".2f") if max_price is not None else None}
+        configured = self.configured
+        if configured:
+            today = self.store.now().astimezone(ZoneInfo("Asia/Shanghai")).date()
+            if check_in < today:
+                params["query_date"] = today.isoformat()
+                return self.store.query("flyai", "hotel_search", params, SOURCE, timedelta(0),
+                                        lambda: failure("out_of_range", "check_in_in_past"))
         return self.store.query("flyai", "hotel_search", params, SOURCE, timedelta(minutes=3),
-                                lambda: self.fetch(params), configured=self.configured)
+                                lambda: self.fetch(params), configured=configured)
 
     def fetch(self, params):
         args = ["node", self.cli_path, "search-hotel", "--dest-name", "开封",

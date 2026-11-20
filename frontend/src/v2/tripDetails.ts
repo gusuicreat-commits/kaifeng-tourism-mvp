@@ -1,4 +1,4 @@
-import type { BudgetSummary, Candidate, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather } from './types'
+import type { BudgetSummary, Candidate, CostItem, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather } from './types'
 
 export const CATEGORY_LABELS: Record<string, string> = {
   tickets: '门票', food: '餐饮', local_transport: '市内交通', lodging: '住宿',
@@ -40,6 +40,8 @@ const PROVIDER_REASONS: Record<string, string> = {
   invalid_response: '查询结果不完整', upstream_error: '查询服务返回错误',
   empty: '暂无对应资料', missing: '暂无对应资料',
   hotel_not_configured: '飞猪查询尚未配置', hotel_query_failed: '飞猪查询失败，请稍后重试',
+  check_in_in_past: '该晚已过，无法查询在售酒店，可选择“我已订好”',
+  hotel_night_in_past: '该晚已过，无法查询在售酒店，可选择“我已订好”',
   hotel_no_quote: '飞猪暂未返回可用于规划的参考价', hotel_over_budget: '按当前价格估算，查询到的酒店超出住宿可用预算',
   hotel_no_usable_location: '有价格的酒店缺少可用于市区路线的坐标',
 }
@@ -71,6 +73,12 @@ export function needsPartyBreakdown(...sources: (Json | null | undefined)[]) {
 export function budgetBalance(summary: BudgetSummary): number | null {
   return summary.remaining_minor == null ? null :
     summary.remaining_minor - (summary.estimated_pending.known_total_minor ?? 0)
+}
+export function pendingPriceText(pending: BudgetSummary['estimated_pending'] & { known_count?: number; items?: CostItem[] }) {
+  const hasKnownPrice = pending.known_count === undefined
+    ? pending.items?.some((item) => item.known) ?? ((pending.known_total_minor ?? 0) > 0)
+    : pending.known_count > 0
+  return hasKnownPrice ? formatMoney(pending.known_total_minor) : '暂无已知价格'
 }
 export function budgetStatus(summary: BudgetSummary) {
   if (!summary.complete) return '费用不完整，无法判断是否在预算内'
