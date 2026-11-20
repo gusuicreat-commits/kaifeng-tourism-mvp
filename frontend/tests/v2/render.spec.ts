@@ -99,6 +99,21 @@ test('timeline shows the meal ranking and any repeat notice', async () => {
   expect(html).toMatch(/系统安排 · 爱吃辣榜第 2 名 · 芥辣肉丝带底.* · 榜单内可选门店已用完，重复推荐/)
 })
 
+test('timeline shows the nested meal note and missing price without a ranking', async () => {
+  const timeline = (await server.ssrLoadModule('/src/v2/components/Timeline.vue')).default
+  const park = transferActivities[0]
+  const activities = [park, {
+    activity_id: 'dinner', parent_activity_id: park.activity_id, kind: 'meal', title: '晚饭',
+    origin: 'system', start: 660, end: 720, meal_pick: null,
+    meal_note: '园内就餐：东京食坊、孙羊正店（园内餐饮营业时间未收录，以现场为准）',
+    cost: { known: false, reason: 'in_park_dining_price_missing' },
+  }]
+  const html = await renderToString(createSSRApp(timeline, { activities }))
+  expect(html).toContain('园内就餐：东京食坊、孙羊正店（园内餐饮营业时间未收录，以现场为准）')
+  expect(html).toContain('园内餐饮价格未收录')
+  expect(html).not.toContain('园内景点')
+})
+
 test('timeline lists only omitted meals for the displayed day', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/PlanDays.vue')).default
   const date = '2026-11-21'
@@ -520,6 +535,16 @@ test('F14 category subtotals distinguish missing prices from known amounts', asy
     .toContain('门票（已知小计）¥10.00 · 1 项未知')
   expect(await renderTotals({ known_count: 1, known_total_minor: 0, unknown_count: 0 }))
     .toContain('门票（已知小计）¥0.00')
+})
+
+test('cost card shows when the multi-day ticket starts', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const html = await renderToString(createSSRApp(component, { activities: [], costs: {
+    items: [{ category: 'tickets', date: '2026-11-29', unit: 'ticket', quantity: 2, known: true,
+      amount_minor: 0, reason: 'included_in_multiday_ticket', ticket_first_date: '2026-11-28' }],
+    known_total_minor: 0, unknown_count: 0, by_category: {},
+  } }))
+  expect(html).toContain('已含在多日票中（11-28 起有效）')
 })
 
 test('F14 budget pending shows no known prices and preserves recorded zeros', async () => {

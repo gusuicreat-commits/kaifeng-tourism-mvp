@@ -5,6 +5,7 @@ import { CATEGORY_LABELS, formatMoney, priceReason, unitLabel } from '../tripDet
 import type { Activity, Costs, PlanDay } from '../types'
 import { travel } from '../store'
 interface CountedCosts extends Costs {
+  items: (Costs['items'][number] & { ticket_first_date?: string | null })[]
   known_count?: number
   full_price_estimate_count?: number
   by_category: Record<string, Costs['by_category'][string] & { known_count?: number }>
@@ -44,10 +45,10 @@ function title(item: Costs['items'][number]) {
     <ul class="v2-cost-items">
       <li v-for="(item, index) in items" :key="index" :data-cost-category="item.category">
         <div class="v2-heading"><strong>{{ CATEGORY_LABELS[item.category] || '其他' }} · {{ title(item) }}</strong>
-          <span>{{ item.known ? formatMoney(item.amount_minor) : `未知 · ${priceReason(item.reason)}` }}</span></div>
+          <span>{{ item.known ? formatMoney(item.amount_minor) : `未知 · ${priceReason(item.reason, item.ticket_first_date?.slice(5))}` }}</span></div>
         <small>{{ item.date }} · {{ unitLabel(item.unit) }}<template v-if="item.quantity != null"> · 数量 {{ item.quantity }}</template></small>
         <p v-if="item.covered_by_expense_id" class="v2-notice">已付，已冲抵</p>
-        <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason) }}</p>
+        <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason, item.ticket_first_date?.slice(5)) }}</p>
       </li>
     </ul>
     <p v-if="costs?.expense_offset_note" class="v2-muted">{{ costs.expense_offset_note }}</p>

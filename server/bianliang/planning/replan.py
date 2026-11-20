@@ -213,6 +213,8 @@ def protect_and_rename(snapshot, context):
                               if snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]
     previous_dishes = {row["activity_id"]: (row.get("dining") or {}).get("dish_id")
                        for row in context["base_preparation"].get("activities", []) if row["kind"] == "meal"}
+    incoming_park_meals = {row["activity_id"] for row in snapshot["activities"]
+                           if row["kind"] == "meal" and row.get("parent_activity_id")}
     matched_meal_ids = set()
     mapping = {}
     for row in snapshot["activities"]:
@@ -220,10 +222,17 @@ def protect_and_rename(snapshot, context):
         if row["kind"] == "session":
             session_id = snapshot["activity_details"][row["activity_id"]].get("session_id")
             matches = [old for old in matches if details.get(old["activity_id"], {}).get("session_id") == session_id]
+        elif row["kind"] == "meal" and row.get("parent_activity_id"):
+            parent = row["parent_activity_id"]
+            matches = [old for old in matches if old["date"] == row["date"]
+                       and old.get("parent_activity_id") == mapping.get(parent, parent)
+                       and old.get("satisfies_meals") == row["satisfies_meals"]
+                       and old["activity_id"] not in matched_meal_ids
+                       and (old["activity_id"] == row["activity_id"] or old["activity_id"] not in incoming_park_meals)]
         elif row["kind"] == "meal":
             detail = snapshot["activity_details"][row["activity_id"]]
             dish_id = (row.get("dining") or {}).get("dish_id")
-            matches = [old for old in matches if old["date"] == row["date"]
+            matches = [old for old in matches if old["date"] == row["date"] and not old.get("parent_activity_id")
                        and old["activity_id"] not in matched_meal_ids
                        and old.get("satisfies_meals") == row["satisfies_meals"]
                        and all(details.get(old["activity_id"], {}).get(key) == detail[key]
