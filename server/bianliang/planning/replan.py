@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
-from bianliang.itinerary.progress import in_progress_window
+from bianliang.itinerary.progress import in_progress_window, local_minute
 from bianliang.jobs.errors import JobError
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
@@ -99,7 +99,7 @@ def base_days(context):
     return context["base"].get("days") or [context["base"]["day"]]
 
 
-def preserved(context):
+def preserved(context, *, include_completed_times=False):
     dates = context["scope"]["dates"]
     rows = [deepcopy(row) for day in base_days(context) for row in day["activities"]
             if day["date"] not in dates or context["states"].get(row["activity_id"], {}).get("state") in ("completed", "skipped", "in_progress")]
@@ -107,7 +107,15 @@ def preserved(context):
     extensions = {row["activity_id"]: row["minutes"] for row in context.get("stay_extensions", [])}
     for row in rows:
         state = context["states"].get(row["activity_id"], {})
-        if row["date"] not in dates or state.get("state") != "in_progress":
+        if row["date"] not in dates:
+            continue
+        if include_completed_times and state.get("state") == "completed":
+            started_at = state.get("started_at")
+            start = local_minute(row["date"], started_at) if started_at is not None else row["start"]
+            row["end"] = local_minute(row["date"], state["at"])
+            row["start"] = min(start, row["end"])
+            continue
+        if state.get("state") != "in_progress":
             continue
         extension = extensions.get(row["activity_id"], 0)
         if "started_at" in state:
@@ -282,10 +290,10 @@ def check_preserved(snapshot, days):
     for day in base_days(context):
         if day["date"] not in context["scope"]["dates"] and by_day.get(day["date"]) != day:
             issues.append({"code": "protected_day_changed", "date": day["date"]})
-    for original in preserved(context):
-        found = [row for day in days for row in day["activities"] if row["activity_id"] == original["activity_id"]]
-        if found != [original]:
-            issues.append({"code": "protected_activity_changed", "activity_id": original["activity_id"]})
+    for expected in preserved(context, include_completed_times=True):
+        found = [row for day in days for row in day["activities"] if row["activity_id"] == expected["activity_id"]]
+        if found != [expected]:
+            issues.append({"code": "protected_activity_changed", "activity_id": expected["activity_id"]})
     return issues
 
 
@@ -294,7 +302,7 @@ def merge_days(snapshot, days):
     if not context:
         return days
     old = {day["date"]: deepcopy(day) for day in base_days(context)}
-    history = preserved(context)
+    history = preserved(context, include_completed_times=True)
     for day in days:
         rows = [deepcopy(row) for row in history if row["date"] == day["date"]]
         day = deepcopy(day)
@@ -310,6 +318,7 @@ def merge_days(snapshot, days):
 
 def diff(context, days, costs):
     dates = context["scope"]["dates"]
+    states = context.get("states", {})
     before = {row["activity_id"]: row for day in base_days(context) if day["date"] in dates for row in day["activities"]}
     after = {row["activity_id"]: row for day in days if day["date"] in dates for row in day["activities"]}
     common = before.keys() & after.keys()
@@ -320,9 +329,9 @@ def diff(context, days, costs):
                           for key in sorted(common) if before[key]["date"] != after[key]["date"]],
             "time_changed": [{"activity_id": key, "from": {k: before[key][k] for k in ("start", "end")},
                               "to": {k: after[key][k] for k in ("start", "end")}}
-                             for key in sorted(common) if any(
+                             for key in sorted(common) if states.get(key, {}).get("state") != "completed" and any(
                                  abs(before[key][edge] - after[key][edge]) >= (
-                                     1 if context.get("states", {}).get(key, {}).get("state") == "in_progress" else 5)
+                                     1 if states.get(key, {}).get("state") == "in_progress" else 5)
                                  for edge in ("start", "end"))],
             "cost_change": cost_difference(old_costs, new_costs),
             "soft_tradeoffs": []}

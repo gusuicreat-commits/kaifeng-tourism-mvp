@@ -170,12 +170,6 @@ def normalize_replan(data, user_text, normalized):
     def promote(request, source, **position):
         adopted = data.get("replan_request") is None
         if adopted:
-            request = dict(request)
-            if user_text and "quote" not in request:
-                request["quote"] = user_text
-            extension = request.get("stay_extension")
-            if user_text and isinstance(extension, dict) and "quote" not in extension:
-                request["stay_extension"] = {**extension, "quote": user_text}
             data["replan_request"] = request
         normalized.append({"source": source, "action": "promoted" if adopted else "discarded_duplicate", **position})
 
@@ -203,10 +197,37 @@ def normalize_replan(data, user_text, normalized):
                     normalized.append({"source": "groups", "action": "removed_empty", "group_index": index})
     request = data.get("replan_request")
     if isinstance(request, dict):
-        empty_fields = [field for field in ("dates", "day_refs") if field in request and request[field] is None]
-        if empty_fields:
-            data["replan_request"] = {**request, **{field: [] for field in empty_fields}}
-            normalized.append({"source": "replan_request", "action": "null_to_empty", "fields": empty_fields})
+        data["replan_request"] = normalize_replan_request(request, user_text, normalized)
+
+
+def normalize_replan_request(request, user_text, normalized):
+    request = dict(request)
+    empty_fields = [field for field in ("dates", "day_refs") if field in request and request[field] is None]
+    if empty_fields:
+        request.update({field: [] for field in empty_fields})
+        normalized.append({"source": "replan_request", "action": "null_to_empty", "fields": empty_fields})
+    if user_text and "quote" not in request:
+        request["quote"] = user_text
+        normalized.append({"source": "replan_request", "action": "filled_quote"})
+    extension = request.get("stay_extension")
+    if not isinstance(extension, dict):
+        return request
+    extension = dict(extension)
+    request["stay_extension"] = extension
+    source = "replan_request.stay_extension"
+    quote = request.get("quote")
+    if extension.get("quote", "") == "" and isinstance(quote, str) and quote:
+        extension["quote"] = quote
+        normalized.append({"source": source, "action": "filled_quote"})
+    minutes = extension.get("minutes")
+    if isinstance(minutes, str) and minutes.isdecimal():
+        try:
+            extension["minutes"] = int(minutes)
+        except ValueError:
+            pass
+        else:
+            normalized.append({"source": source, "action": "minutes_to_int"})
+    return request
 
 
 def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentResult, list[dict], dict]:
@@ -219,9 +240,10 @@ def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentRes
     removed_groups = {entry["group_index"] for entry in notes if entry["action"] == "removed_empty"}
     for name, model in ITEM_TYPES.items():
         values = cleaned.get(name, [])
+        indexes[name] = {}
         if not isinstance(values, list):
-            raise ValueError("result_list_required")
-        cleaned[name], indexes[name] = [], {}
+            continue
+        cleaned[name] = []
         for index, item in enumerate(values):
             if name == "groups" and index in removed_groups:
                 continue
@@ -235,7 +257,8 @@ def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentRes
                 indexes[name][index] = len(cleaned[name])
                 cleaned[name].append(parsed)
     # Keep references in the original index space even when an earlier item was discarded.
-    for group in cleaned["groups"]:
+    groups = cleaned["groups"]
+    for group in groups if isinstance(groups, list) else ():
         for ref in group.actions:
             ref.index = indexes[ref.kind].get(ref.index, -1)
     return AgentResult.model_validate(cleaned), rejected, data

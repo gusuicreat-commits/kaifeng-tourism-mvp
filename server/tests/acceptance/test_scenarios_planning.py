@@ -1,4 +1,5 @@
 from copy import deepcopy
+from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -10,7 +11,7 @@ from bianliang.planning.models import CandidatePlan
 from bianliang.planning.review import review
 from bianliang.workspace.models import InterestSnapshot, Trip
 from tests.itinerary_helpers import confirm, confirm_body, generate, lifecycle, post_event, s6_candidate
-from tests.planning_helpers import DAY, document, enqueue, worker
+from tests.planning_helpers import DAY, at, document, enqueue, worker
 from tests.s3_helpers import change
 from tests.test_planner import activity, problem
 from tests.test_replan_s10 import accept, conflict, proposal_body, replan, saved_candidate
@@ -90,13 +91,17 @@ def test_completed_play_and_eat_only_return_without_repeating_interests(client, 
     db_session.commit()
     formal = confirm(client, candidate)["itinerary_version"]["itinerary_version_id"]
     lifecycle(client, candidate.trip_id, "start")
+    completed_rows = []
     for version, activity_row in enumerate(candidate.day["activities"]):
-        post_event(client, candidate, activity_row["activity_id"], "completed", version=version)
+        end = activity_row["end"] - 5
+        completed_at = at("00:00") + timedelta(minutes=end)
+        post_event(client, candidate, activity_row["activity_id"], "completed", version=version, occurred_at=completed_at.isoformat())
+        completed_rows.append({**activity_row, "end": end})
     job = replan(planning_sessions, candidate.trip_id, anchor="17:00", location={"place_id": "restaurant1"})
     assert worker(planning_sessions).run_once(job_id=job.job_id)
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable"
-    assert saved.day["activities"] == candidate.day["activities"]
+    assert saved.day["activities"] == completed_rows
     assert saved.coverage["play"]["covered_items"] == ["place:park"]
     assert saved.coverage["eat"]["covered_items"] == ["vendor:vendor1"]
     with planning_sessions() as session:
