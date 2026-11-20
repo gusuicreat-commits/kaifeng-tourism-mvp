@@ -99,6 +99,23 @@ test('timeline shows the meal ranking and any repeat notice', async () => {
   expect(html).toMatch(/系统安排 · 爱吃辣榜第 2 名 · 芥辣肉丝带底.* · 榜单内可选门店已用完，重复推荐/)
 })
 
+test('timeline lists only omitted meals for the displayed day', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/PlanDays.vue')).default
+  const date = '2026-11-21'
+  const html = await renderToString(createSSRApp(component, {
+    days: [{ date, activities: transferActivities }],
+    meals: [
+      { need_id: 'breakfast', date, meal: 'breakfast', satisfied: false, reason_text: '按当天出发时间和路程放不下，未安排早饭' },
+      { need_id: 'lunch', date, meal: 'lunch', satisfied: true, reason_text: '已安排的午饭不出现在说明里' },
+      { need_id: 'dinner', date: '2026-11-22', meal: 'dinner', satisfied: false, reason_text: '第二天的晚饭' },
+    ],
+  }))
+  expect(html).toContain('未安排的餐次：')
+  expect(html.replace(/<!--.*?-->/g, '')).toContain('早饭（按当天出发时间和路程放不下，未安排早饭）')
+  expect(html).not.toContain('已安排的午饭不出现在说明里')
+  expect(html).not.toContain('第二天的晚饭')
+})
+
 test('timeline inserts travel modes and selected distances between their activities without fares', async () => {
   for (const [mode, label] of [
     ['walk', '步行'], ['transit', '公交'], ['taxi', '打车'],

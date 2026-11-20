@@ -27,6 +27,8 @@ class Model:
         self.objective = []
         self.timing_hits = []
         self.idle_minutes = []
+        self.first_waits = []
+        self.meal_hits = {}
         self.travel_minutes = []
         self.park_minutes = []
         self.current = problem.policy_version == POLICY_VERSION
@@ -268,14 +270,15 @@ class Model:
                 cp.add_bool_or([~check for check in checks]).only_enforce_if(~cover)
                 (system if activity.kind == "meal" else basket).append(cover)
                 covers_by_activity[activity.activity_id].append(cover)
-            assumed = self.assumption("meal", meal.need_id)
             if self.current:
-                cp.add(sum([*basket, *system]) >= 1).only_enforce_if(assumed)
-                cp.add(sum(system) <= 1).only_enforce_if(assumed)
+                covered = cp.new_bool_var(f"meal_covered:{meal.need_id}")
+                cp.add_max_equality(covered, basket + system or [0])
+                self.meal_hits[meal.need_id] = covered
+                cp.add(sum(system) <= 1)
                 for cover in basket:
-                    cp.add(sum(system) == 0).only_enforce_if([assumed, cover])
+                    cp.add(sum(system) == 0).only_enforce_if(cover)
             else:
-                cp.add(sum([*basket, *system]) == 1).only_enforce_if(assumed)
+                cp.add(sum(basket + system) == 1).only_enforce_if(self.assumption("meal", meal.need_id))
         for activity in self.problem.activities:
             if activity.kind == "meal":
                 cp.add(self.intervals[activity.activity_id].present <= sum(covers_by_activity[activity.activity_id]))
@@ -374,6 +377,9 @@ class Model:
         distances, unknown_distances = [], []
         arcs = [(1, 0, cp.new_constant(1))]
         last_end = cp.new_int_var(day.window_start, day.window_end, f"last_end:{day.date}")
+        if self.current:
+            first_wait = cp.new_int_var(0, day.window_end - day.window_start, f"first_wait:{day.date}")
+            self.first_waits.append(first_wait)
         occupied, inbound_travel = [], []
         for index in range(2, len(intervals)):
             interval = intervals[index]
@@ -396,6 +402,8 @@ class Model:
                 source_end = day.window_start if source == 0 else intervals[source].end
                 target_start = day.window_end if target == 1 else intervals[target].start
                 cp.add(target_start >= source_end + travel).only_enforce_if(arc)
+                if self.current and source == 0:
+                    cp.add(first_wait == (0 if target == 1 else target_start - source_end - travel)).only_enforce_if(arc)
                 cost = self.arc_value(arc, travel, day.window_end - day.window_start)
                 self.travel_minutes.append(cost)
                 if target == 1:
@@ -512,9 +520,9 @@ def solve(problem: PlannerInput) -> PlannerResult:
     model = Model(problem)
     model.activities()
     model.route()
-    reasons = {}
+    reasons, meal_reasons = {}, {}
     if current:
-        solver, status, reasons, objective = optimize(model, started)
+        solver, status, reasons, meal_reasons, objective = optimize(model, started)
     else:
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = problem.budget.max_seconds
@@ -531,6 +539,7 @@ def solve(problem: PlannerInput) -> PlannerResult:
         return PlannerResult(
             **metadata, status="feasible", stop_reason="optimal" if status == cp_model.OPTIMAL else "time_limit_feasible",
             solve_seconds=elapsed, objective=objective, schedule=schedule, interest_reasons=reasons,
+            meal_reasons=meal_reasons,
             not_selected=[NotSelected(activity_id=identity, reason="not_selected_in_this_solution")
                           for identity, interval in model.intervals.items() if not solver.boolean_value(interval.present)],
         )

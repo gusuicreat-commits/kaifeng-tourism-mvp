@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { PlanMeal } from '../../src/v2/types'
 import { localDate } from '../../src/v2/utils'
 
 const today = localDate()
@@ -72,8 +73,8 @@ async function mockAmap(page: Page, mode: 'gps' | 'denied' | 'failed' = 'gps') {
   return requests
 }
 
-async function mockTrip(page: Page, { formal = true, question = false, itineraryDays = days }:
-  { formal?: boolean; question?: boolean; itineraryDays?: typeof days } = {}) {
+async function mockTrip(page: Page, { formal = true, question = false, itineraryDays = days, meals }:
+  { formal?: boolean; question?: boolean; itineraryDays?: typeof days; meals?: PlanMeal[] } = {}) {
   const writes: { kind: string; location?: unknown }[] = []
   const answers: unknown[] = []
   let state = 'pending'
@@ -98,11 +99,17 @@ async function mockTrip(page: Page, { formal = true, question = false, itinerary
         break
       case '/candidates/preview':
         json = { trip_id: 'map-trip', candidate_id: 'preview', job_id: 'preview-job', status: 'confirmable',
-          is_current_input: true, confirmable: true, days: [{ ...day, activities: [{ ...row, title: '候选景区' }] }] }
+          is_current_input: true, confirmable: true, meals, days: [{ ...day, activities: [{ ...row, title: '候选景区' }] }] }
+        break
+      case '/trips/map-trip/itinerary/confirm':
+        expect(route.request().method()).toBe('POST')
+        expect(route.request().postDataJSON().candidate_id).toBe('preview')
+        formal = true
+        json = {}
         break
       case '/trips/map-trip/itinerary':
         json = { itinerary_version_id: 'formal', lifecycle: 'in_progress', date: today, version_no: 1,
-          progress_version: writes.length, versions: [], affected: [], days: itineraryDays.map((planDay) => ({ ...planDay,
+          progress_version: writes.length, versions: [], affected: [], meals, days: itineraryDays.map((planDay) => ({ ...planDay,
             activities: planDay.activities.map((item) => item.activity_id === row.activity_id ? { ...item, progress: { state } } : item),
           })) }
         break
@@ -152,6 +159,18 @@ test.beforeEach(async ({ page }) => {
 })
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+test('S20-fix2 shows an omitted meal and still confirms the candidate', async ({ page }) => {
+  const reason = '按当天出发时间和路程放不下，未安排早饭'
+  await mockTrip(page, { formal: false, meals: [{ need_id: 'breakfast', date: today, meal: 'breakfast',
+    satisfied: false, reason_text: reason }] })
+  await page.goto('/trip/candidates/preview')
+  const omitted = page.getByTestId('omitted-meals')
+  await expect(omitted).toContainText(`早饭（${reason}）`)
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(omitted).toContainText(`早饭（${reason}）`)
 })
 
 for (const view of [

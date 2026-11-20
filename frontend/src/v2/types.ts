@@ -340,11 +340,19 @@ export interface Candidate extends Json {
   day: { date: string; activities: Activity[]; transfers?: Transfer[] | null }
   days?: PlanDay[]
   weather?: Weather[]
+  meals?: PlanMeal[]
   review: { confirmable: boolean; issues: Json[] }
   assumptions: Json[]
   interest_outcomes: Json[]
   costs: Json
   diff?: Partial<PlanDiff>
+}
+export interface PlanMeal {
+  need_id: string
+  date: string
+  meal: 'breakfast' | 'lunch' | 'dinner'
+  satisfied: boolean
+  reason_text?: string
 }
 export interface DiffSlot { date: string; start: number; end: number }
 export interface PlanDiff {
@@ -375,6 +383,7 @@ export interface Itinerary extends Json {
   day: Activity[]
   days?: PlanDay[]
   weather?: Weather[]
+  meals?: PlanMeal[]
   transfers?: Transfer[] | null
   affected: AffectedActivity[]
   versions: { version_no: number }[]

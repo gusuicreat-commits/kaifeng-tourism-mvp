@@ -8,7 +8,7 @@ from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply, dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts, usable
 from bianliang.planning.meal_rankings import SPICY, dish_identity, likes_spicy, ranked_dishes
-from bianliang.planning.meals import clock_minute, daily_window, effective_meals
+from bianliang.planning.meals import authorized_meals, clock_minute, daily_window, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
 from bianliang.planning.transfers import Gap, TransferProvider
@@ -78,7 +78,7 @@ class Preparation:
                "date": self.day.isoformat(), "requirement": "blocking" if required else "advisory", **detail}
         if entry:
             gap["item_id"] = entry["item_id"]
-        key = tuple(gap.get(name) for name in ("field", "reason", "object_type", "object_id", "item_id"))
+        key = tuple(gap.get(name) for name in ("field", "reason", "object_type", "object_id", "item_id", "meal"))
         if key in self.gap_keys:
             existing = self.gap_keys[key]
             if required:
@@ -434,11 +434,15 @@ class Preparation:
         return kept.values()
 
     def meals(self):
-        for meal in self.effective_meals:
+        effective = {meal["meal"]: meal for meal in self.effective_meals}
+        for authorized in authorized_meals(self.document, self.day):
+            meal = effective.get(authorized["meal"], authorized)
             need_id = f"meal:{self.day.isoformat()}:{meal['meal']}"
             need = MealNeed(need_id=need_id, date=self.day, meal=meal["meal"], stay_min=meal["stay_min"],
                             window_start=meal["start"], window_end=meal["end"])
             self.meal_needs.append(need)
+            if meal["meal"] not in effective:
+                continue
             for activity in self.activities:
                 detail = self.details[activity.activity_id]
                 vendor = self.facts.get("vendor", detail.get("vendor_id"))
@@ -450,7 +454,7 @@ class Preparation:
                         and (activity.last_entry is None or start <= activity.last_entry)
                         and matches_meal(vendor, activity.item_id, detail.get("food_id"), meal)):
                     activity.satisfies_meals.append(need_id)
-            for rank, _, vendor_id, place, rules, list_name, dish, supply in self.meal_candidates(meal):
+            for rank, _, vendor_id, place, rules, list_name, dish, supply in self.meal_candidates(authorized):
                 for rule, opens, closes, last in rules:
                     evidence = self.facts.reference("vendor", vendor_id) + self.facts.opening_references(rule)
                     if dish.food_id:
@@ -467,7 +471,7 @@ class Preparation:
                         supply_id=supply["supply_id"] if supply else None, **opening_identity(rule),
                         selected_vendor={"vendor_id": vendor_id, "place_id": place["place_id"], "title": place["name"]})
             if not any(need_id in a.satisfies_meals for a in self.activities):
-                self.gap("meal_vendor", "no_usable_meal_vendor", meal=meal["meal"])
+                self.gap("meal_vendor", "no_usable_meal_vendor", blocking=False, meal=meal["meal"])
 
     def endpoint(self, name):
         point = value(self.document, name, {})
@@ -484,6 +488,8 @@ class Preparation:
 
     def transfer_estimates(self, start, end):
         route_locations = {a.loc_id for a in self.activities if a.parent_activity_id is None}
+        core_locations = {a.loc_id for a in self.activities if a.parent_activity_id is None and a.kind != "meal"}
+        core_locations.update(endpoint.loc_id for endpoint in (start, end) if endpoint)
         origins = route_locations | ({start.loc_id} if start else set())
         destinations = route_locations | ({end.loc_id} if end else set())
         modes = value(self.document, "transport_modes", [])
@@ -498,7 +504,8 @@ class Preparation:
                 estimate = self.provider.estimate(self.locations[origin], self.locations[destination], modes, self.day)
                 if isinstance(estimate, Gap):
                     self.gap("transfer", estimate.reason, object_type="location_pair", object_id=f"{origin}->{destination}",
-                             from_loc=origin, to_loc=destination, source_ref=estimate.source_ref)
+                             from_loc=origin, to_loc=destination, source_ref=estimate.source_ref,
+                             blocking=origin in core_locations and destination in core_locations)
                 else:
                     self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=estimate.minutes,
                                                    mode=estimate.mode, source_ref=estimate.source_ref,

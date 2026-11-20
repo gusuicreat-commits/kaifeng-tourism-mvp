@@ -2,7 +2,7 @@ import pytest
 
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.solver import solve
-from bianliang.planning.review import review
+from bianliang.planning.review import meal_coverage, review
 from tests.planning_helpers import DAY, document, lunch, prepared
 
 
@@ -26,7 +26,9 @@ def test_review_rechecks_regular_meal_periods(db_session, planning_catalog, peri
     for vendor in snapshot["facts"]["vendor"].values():
         vendor["meal_periods"] = periods
         vendor["meal_periods_raw"] = ["lunch"]
-    assert {"meal_not_satisfied", "meal_not_authorized"} <= codes(snapshot, schedule)
+    assert "meal_not_authorized" in codes(snapshot, schedule)
+    meal, = meal_coverage(snapshot, schedule)
+    assert not meal["satisfied"] and not meal["activity_ids"]
 
 
 def test_independent_review_rejects_omitted_must_and_duplicates(db_session, planning_catalog):
@@ -96,7 +98,9 @@ def test_food_cannot_cover_meal_if_substitution_is_removed(db_session, planning_
     snapshot = prepared(db_session, [("food:cake", "must")], document(meal_authorizations=lunch(substitute="food:cake")))
     schedule = solved(snapshot)
     snapshot["document"]["meal_authorizations"]["value"]["snack_substitutions"] = []
-    assert "meal_not_satisfied" in codes(snapshot, schedule)
+    meal, = meal_coverage(snapshot, schedule)
+    assert not meal["satisfied"] and not meal["activity_ids"]
+    assert review(snapshot, schedule)["confirmable"]
 
 
 @pytest.mark.parametrize("field,val,expected", [
