@@ -75,5 +75,6 @@ function submit() {
     </label>
     <p v-if="error" class="maintenance-error" role="alert">{{ error }}</p>
     <div><button class="maintenance-primary" :disabled="busy || !ready">导入资料</button></div>
+    <p class="maintenance-muted">更新只改填写的字段；要清空某字段写 null（CSV 写 null，留空表示不改）。</p>
   </form>
 </template>

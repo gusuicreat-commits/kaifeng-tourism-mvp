@@ -6,7 +6,9 @@ from bianliang.content import models as m
 from bianliang.content.maintenance.errors import MaintenanceError
 from bianliang.content.maintenance.imports import create_change_set
 from bianliang.content.maintenance.models import ContentChange, ContentChangeSet
-from bianliang.content.maintenance.records import MODELS, PUBLICATION_LOCK, canonical, get_record, identity, snapshot, values_for_write
+from bianliang.content.maintenance.records import (
+    MODELS, PUBLICATION_LOCK, canonical, effective_payload, get_record, identity, record_diff, snapshot, values_for_write,
+)
 from bianliang.content.maintenance.validation import Validation, validate
 
 
@@ -37,11 +39,10 @@ def set_view(session, change_set, *, detail=True):
         ))
         row = get_record(session, change.object_type, change.object_id)
         before = history.before_snapshot if history else snapshot(row) if row is not None else None
-        after = history.snapshot if history else change.payload
+        after = history.snapshot if history else effective_payload(change, before)
         if change.operation == "withdraw" and not history:
             after = {**(before or {}), **change.payload, "publish_status": "withdrawn"}
-        diff = {field: {"before": (before or {}).get(field), "after": after.get(field)}
-                for field in sorted(set(before or {}) | set(after)) if (before or {}).get(field) != after.get(field)}
+        diff = record_diff(before, after)
         changes.append({column.key: getattr(change, column.key) for column in change.__table__.columns} | {"diff": diff})
     return {**result, "changes": changes,
             "errors": [{"change_id": row["change_id"], **error} for row in changes for error in row["validation"].get("errors", [])],

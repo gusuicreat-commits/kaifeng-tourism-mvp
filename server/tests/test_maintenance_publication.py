@@ -11,6 +11,95 @@ from tests.maintenance_helpers import BASE, MAINTAINER, fact, import_batch, impo
 from tests.test_workspace import OWNER
 
 
+@pytest.fixture
+def kaifeng_place(planning_catalog, db_session):
+    row = planning_catalog.place("pl_wb_000003", parent="park")
+    row.name = "开封府"
+    row.address = "河南省开封市鼓楼区包公东湖北岸"
+    row.description = "开封府测试介绍"
+    row.aliases = ["开封府景区", "南衙", "开封府"]
+    row.notes = "测试导览说明"
+    row.longitude, row.latitude, row.coordinate_system = 114.34, 34.79, "gcj02"
+    row.suggested_stay_range = {"min_minutes": 60, "max_minutes": 120}
+    row.revision = 6
+    db_session.commit()
+    return row
+
+
+def place_update(**payload):
+    return {"operation": "update", "base_revision": 6, "object_id": "pl_wb_000003", "payload": payload}
+
+
+@pytest.mark.parametrize("field,value", [
+    ("address", "新地址"),
+    ("description", None),
+    ("aliases", ["南衙"]),
+    ("suggested_stay_range", {"max_minutes": 90}),
+])
+def test_partial_place_update_only_changes_supplied_field(client, maintainer, db_session, kaifeng_place, field, value):
+    before = snapshot(kaifeng_place)
+    expected_diff = {field: {"before": before[field], "after": value}}
+    draft = import_records(client, "place", [place_update(**{field: value})])
+    checked = validate(client, draft)
+    assert checked["errors"] == checked["warnings"] == []
+    published = publish(client, checked)
+    for detail in (draft, checked, published):
+        assert detail["changes"][0]["diff"] == expected_diff
+    db_session.refresh(kaifeng_place)
+    after = snapshot(kaifeng_place)
+    assert after == {**before, field: value, "revision": 7, "updated_at": after["updated_at"]}
+
+
+def test_partial_update_cannot_clear_required_place_name(client, maintainer, db_session, kaifeng_place):
+    draft = import_records(client, "place", [place_update(name=None)])
+    checked = validate(client, draft, expected="draft")
+    assert [issue["code"] for issue in checked["errors"]] == ["invalid_structure"]
+    error, = checked["errors"][0]["errors"]
+    assert (error["type"], error["loc"]) == ("string_type", ["name"])
+    assert publish(client, checked, status=409)["detail"] == "change_set_not_validated"
+    db_session.refresh(kaifeng_place)
+    assert (kaifeng_place.name, kaifeng_place.revision) == ("开封府", 6)
+
+
+def test_csv_blanks_and_nulls_follow_each_rows_operation(client, maintainer, db_session, kaifeng_place):
+    draft = import_records(client, "place", [
+        {"operation": "update", "base_revision": 6, "place_id": kaifeng_place.place_id,
+         "address": "  ", "description": "null"},
+        fact(operation="create", place_id="new-csv-place", name="测试新地点", place_type="scenic",
+             address="", description="新地点介绍"),
+    ], csv_format=True)
+    changes = {change["operation"]: change for change in draft["changes"]}
+    assert changes["update"]["payload"] == {"place_id": "pl_wb_000003", "description": None}
+    assert changes["create"]["payload"]["address"] is None
+    publish(client, validate(client, draft))
+    db_session.refresh(kaifeng_place)
+    assert kaifeng_place.address == "河南省开封市鼓楼区包公东湖北岸"
+    assert kaifeng_place.description is None
+    assert db_session.get(m.Place, "new-csv-place").address is None
+
+
+def test_unchanged_update_warns_and_can_publish(client, maintainer, db_session, kaifeng_place):
+    draft = import_records(client, "place", [place_update(address=kaifeng_place.address)])
+    checked = validate(client, draft)
+    assert checked["errors"] == []
+    published = publish(client, checked)
+    for detail in (checked, published):
+        assert [issue["code"] for issue in detail["warnings"]] == ["no_field_changes"]
+        assert detail["changes"][0]["diff"] == {}
+    db_session.refresh(kaifeng_place)
+    assert kaifeng_place.revision == 7
+
+
+def test_partial_update_remerges_at_publication(client, maintainer, db_session, kaifeng_place):
+    checked = validate(client, import_records(client, "place", [place_update(address="新地址")]))
+    kaifeng_place.description = "校验后补充的资料"
+    db_session.commit()
+
+    publish(client, checked)
+    db_session.refresh(kaifeng_place)
+    assert (kaifeng_place.address, kaifeng_place.description, kaifeng_place.revision) == ("新地址", "校验后补充的资料", 7)
+
+
 def test_create_update_withdraw_have_revisions_and_history(client, planning_catalog, maintainer, db_session):
     first = publish(client, validate(client, import_records(client, "place", [fact(
         place_id="new", name="New", place_type="scenic", coordinate_system="unknown", latitude=None, longitude=None)])))
@@ -36,18 +125,18 @@ def test_create_update_withdraw_have_revisions_and_history(client, planning_cata
     assert [str(row.change_set_id) for row in histories] == [first["change_set_id"], second["change_set_id"], third["change_set_id"]]
     assert historical_revision(db_session, "place", "new", 1)["name"] == "New"
     detail = client.get(f"{BASE}/change-sets/{second['change_set_id']}", headers=MAINTAINER).json()
-    assert detail["changes"][0]["diff"]["name"] == {"before": "New", "after": "Renamed"}
+    assert detail["changes"][0]["diff"] == {"name": {"before": "New", "after": "Renamed"}}
     assert len(client.get(f"{BASE}/change-sets", headers=MAINTAINER).json()["items"]) == 3
 
 
 def test_revision_conflict_rolls_back_entire_publication(client, planning_catalog, maintainer, db_session):
     stale = import_batch(client, [("place", [
-        {**snapshot(db_session.get(m.Place, "park")), "name": "Stale", "operation": "update", "base_revision": 1},
+        {"object_id": "park", "operation": "update", "base_revision": 1, "payload": {"name": "Stale"}},
         fact(place_id="must-not-exist", name="No", place_type="scenic"),
     ])])
     validate(client, stale)
-    fresh = import_records(client, "place", [{**snapshot(db_session.get(m.Place, "park")), "name": "Current",
-                                             "operation": "update", "base_revision": 1}])
+    fresh = import_records(client, "place", [{"object_id": "park", "operation": "update", "base_revision": 1,
+                                              "payload": {"name": "Current"}}])
     publish(client, validate(client, fresh))
     before_count = db_session.scalar(select(func.count()).select_from(m.ContentRevision))
     error = publish(client, stale, status=409)

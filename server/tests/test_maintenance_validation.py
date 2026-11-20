@@ -93,9 +93,11 @@ def test_import_malformed_data_rejected_without_draft(client, maintainer):
     ({"operation": "withdraw", "object_id": "park", "payload": {}}, "base_revision_required"),
     ({"operation": "withdraw", "object_id": "park", "base_revision": 1, "payload": {"superseded_by": 42}}, "invalid_structure"),
     ({"operation": "withdraw", "object_id": "park", "base_revision": 1, "payload": {"name": "Unexpected"}}, "withdraw_fields_not_allowed"),
-    ({"operation": "update", "object_id": "park", "base_revision": 1, "payload": {"place_id": "park", "name": "Partial"}}, "invalid_structure"),
+    ({"operation": "update", "object_id": "park", "payload": {"name": "Partial"}}, "base_revision_required"),
+    ({"operation": "update", "object_id": "missing", "base_revision": 1, "payload": {"name": "Partial"}}, "object_not_found"),
+    ({"operation": "update", "object_id": "park", "base_revision": 1, "payload": {"place_id": "otherpark"}}, "object_id_mismatch"),
 ])
-def test_update_and_withdraw_require_complete_valid_inputs(client, planning_catalog, maintainer, record, error):
+def test_update_and_withdraw_reject_invalid_inputs(client, planning_catalog, maintainer, record, error):
     result = validate(client, import_records(client, "place", [record]), expected="draft")
     assert error in {entry["code"] for entry in result["errors"]}
 

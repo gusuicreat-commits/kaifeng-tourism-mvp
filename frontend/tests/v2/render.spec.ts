@@ -689,10 +689,11 @@ test('maintenance change detail renders diffs, issue targets and a readonly rece
   const html = await renderToString(createSSRApp(component, { detail, busy: false }))
   expect(html).toContain('href="#maintenance-change-change-1"')
   expect(html).toContain('id="maintenance-change-change-1"')
-  expect(html).toContain('possible_duplicate_session · session-1')
+  expect(html).toContain('可能存在同一节目在同一时间开演的重复场次。 · session-1')
   expect(html).toContain('>空</span>')
   expect(html).toContain('>未知</span>')
-  expect(html).toMatch(/重检缺口 2 个：补齐 1、仍待补\s+1、已不适用 0/)
+  expect(html).toContain('重检缺口 2 个：补齐 1、仍待补 1')
+  expect(html).not.toContain('已不适用')
   expect(html).not.toContain('<button')
 })
 

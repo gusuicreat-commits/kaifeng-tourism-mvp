@@ -79,7 +79,8 @@ async function stub(page: Page, options: { initial?: ChangeSet; invalid?: boolea
     if (changeSet && endpoint.endsWith('/validate')) {
       expect(request.method()).toBe('POST')
       if (options.invalid) {
-        changeSet.errors = [{ change_id: 'session-edit', code: 'reference_missing', field: 'program_id' }]
+        changeSet.errors = [{ change_id: 'session-edit', code: 'invalid_structure',
+          errors: [{ loc: ['name'], msg: 'Field required', type: 'missing' }] }]
       } else {
         changeSet.status = 'validated'
         changeSet.warnings = [{ change_id: 'session-edit', code: 'possible_duplicate_session' }]
@@ -147,7 +148,7 @@ test('maintenance signs in, imports files, reviews validation and publishes with
     await dialog.accept()
   })
   await page.getByRole('button', { name: '发布', exact: true }).click()
-  await expect(page.getByText('重检缺口 3 个：补齐 2、仍待补 1、已不适用 0')).toBeVisible()
+  await expect(page.getByText('重检缺口 3 个：补齐 2、仍待补 1', { exact: true })).toBeVisible()
   await expect(page.getByText(/发布于/)).toBeVisible()
   await expect(page.getByText('测试节目', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '校验', exact: true })).toHaveCount(0)
@@ -180,12 +181,27 @@ test('maintenance validates a single pasted object and requires the object type'
   expect(imports[0].body).toContain('粘贴资料来源')
 })
 
-test('maintenance blocks publication when validation reports errors and links to the change', async ({ page }) => {
+test('maintenance shows only the edited address in a partial update', async ({ page }) => {
+  await stub(page, { initial: { ...draft('开封府地址更新'), changes: [{
+    change_id: 'place-edit', object_type: 'place', object_id: 'pl_wb_000003', operation: 'update',
+    diff: { address: { before: '河南省开封市鼓楼区包公东湖北岸', after: '新地址' } },
+  }] } })
+  await enter(page)
+  await expect(page.getByText('更新只改填写的字段；要清空某字段写 null（CSV 写 null，留空表示不改）。')).toBeVisible()
+  await page.getByRole('button', { name: /开封府地址更新/ }).click()
+  const change = page.locator('#maintenance-change-place-edit')
+  await expect(change.locator('dt')).toHaveText(['address'])
+  await expect(change.getByLabel('原值')).toHaveText('河南省开封市鼓楼区包公东湖北岸')
+  await expect(change.getByLabel('新值')).toHaveText('新地址')
+})
+
+test('maintenance shows Chinese validation errors and blocks publication', async ({ page }) => {
   const { seenPaths } = await stub(page, { initial: draft(), invalid: true })
   await enter(page)
   await page.getByRole('button', { name: /节目资料核对/ }).click()
   await page.getByRole('button', { name: '校验', exact: true }).click()
   await expect(page.getByText('错误 1 / 提醒 0')).toBeVisible()
+  await expect(page.getByRole('list', { name: '错误' })).toContainText('缺少必填字段 name')
   await expect(page.getByText('请修正文件后重新导入')).toBeVisible()
   await expect(page.getByRole('list', { name: '错误' }).getByRole('link')).toHaveAttribute('href', '#maintenance-change-session-edit')
   await expect(page.getByRole('button', { name: '发布', exact: true })).toHaveCount(0)

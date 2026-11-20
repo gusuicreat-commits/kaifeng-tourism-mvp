@@ -6,7 +6,9 @@ from zoneinfo import ZoneInfo
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from bianliang.content.maintenance.records import MODELS, canonical, identity, record_schema, snapshot
+from bianliang.content.maintenance.records import (
+    MODELS, canonical, effective_payload, identity, record_diff, record_schema, snapshot,
+)
 from bianliang.content.opening import REGULAR_KIND, regular_times
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
@@ -98,14 +100,7 @@ class Validation:
                 if successor is not None and not isinstance(successor, str):
                     errors.append(issue("invalid_structure", "superseded_by"))
             return errors
-        payload = change.payload
-        if current and change.object_type == "place" and change.operation == "update":
-            if set(payload) == {"suggested_stay_range"}:
-                if current["publish_status"] != "published":
-                    return errors + [issue("reference_target_not_published", "suggested_stay_range")]
-                payload = {**current, **payload}
-            elif "suggested_stay_range" not in payload:
-                payload = {**payload, "suggested_stay_range": current.get("suggested_stay_range")}
+        payload = effective_payload(change, current)
         try:
             parsed = record_schema(change.object_type).model_validate(payload).model_dump(mode="json")
         except ValidationError as error:
@@ -262,6 +257,10 @@ class Validation:
                 errors, notes = self.sources(change, payload)
                 result["errors"].extend(errors + self.dates(change.object_type, payload) + self.unknown_values(change.object_type, payload, notes))
                 result["warnings"] = self.duplicate_sessions(change, payload)
+                if change.operation == "update":
+                    current = self.current[change.object_type][change.object_id]
+                    if not record_diff(current, effective_payload(change, current)):
+                        result["warnings"].append(issue("no_field_changes"))
                 if change.object_type == "fact_evidence":
                     key = lambda row: (canonical(row["object_type"]), row["object_id"], row["source_id"], row.get("field") or "")
                     if any(key(row) == key(payload) and str(row["evidence_id"]) != change.object_id
