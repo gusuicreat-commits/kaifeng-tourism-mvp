@@ -4,6 +4,7 @@ import pytest
 
 from bianliang.content import models as content
 from bianliang.planner.solver import solve
+from bianliang.planning.costs import candidate_costs
 from bianliang.planning.facts import Facts, load_facts
 from bianliang.planning.free_time import suggestions
 from bianliang.planning.meal_rankings import BREAKFAST, SIGNATURE, SPICY, dish_identity, likes_spicy, ranked_dishes
@@ -92,11 +93,90 @@ def test_candidate_pruning_unites_top_five_and_nearest_three(db_session, plannin
     for identity in far:
         planning_catalog.add(content.FoodSupply, supply_id=f"supply-{identity}", vendor_id=identity, food_id="food_wb_000001")
     planning_catalog.food("food_wb_000003", near)
+    for food_id, vendor_id in zip(("food_wb_000020", "food_wb_000010", "food_wb_000008"), far[1:]):
+        planning_catalog.food(food_id, [vendor_id])
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
     options = [row for row in snapshot["activities"] if row.get("meal_pick")]
-    assert len(options) == 8
-    assert sum(row["meal_pick"]["rank"] == 1 for row in options) == 5
-    assert {row["dining"]["vendor_id"] for row in options if row["meal_pick"]["rank"] > 1} == {"vendor2", *near[:2]}
+    assert {(row["meal_pick"]["rank"], row["dining"]["vendor_id"]) for row in options} == {
+        (1, far[0]), (2, "vendor2"), (3, near[0]), (3, near[1]), (4, far[1]), (5, far[2]),
+    }
+    assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
+    assert (assumption["kept"], assumption["available"], assumption["ranked_limit"]) == (6, 13, 5)
+
+
+@pytest.fixture
+def extra_lunch_vendors(db_session, planning_catalog):
+    second_day = DAY + timedelta(days=1)
+    mark_location(db_session.get(content.Place, "start"))
+    for restaurant, distance in (("restaurant1", 0.001), ("restaurant2", 0.020)):
+        mark_location(db_session.get(content.Place, restaurant), distance)
+        planning_catalog.opening(restaurant, day=second_day)
+    for index in range(2, 7):
+        vendor_id = f"dumpling-{index}"
+        mark_location(planning_catalog.place(vendor_id, "restaurant", catalog=False), index * 0.001)
+        planning_catalog.opening(vendor_id)
+        planning_catalog.opening(vendor_id, day=second_day)
+        planning_catalog.vendor(vendor_id, vendor_id)
+        planning_catalog.add(content.FoodSupply, supply_id=f"supply-{vendor_id}", vendor_id=vendor_id, food_id="food_wb_000001")
+    mark_location(planning_catalog.place("fish-2", "restaurant", catalog=False), 0.030)
+    planning_catalog.opening("fish-2")
+    planning_catalog.opening("fish-2", day=second_day)
+    planning_catalog.vendor("fish-2", "fish-2")
+    planning_catalog.add(content.FoodSupply, supply_id="supply-fish-2", vendor_id="fish-2", food_id="food_wb_000002")
+    planning_catalog.food("food_wb_000003", ["vendor1"])
+
+
+def test_lunch_candidates_keep_three_dishes_and_distinguish_dishes_at_the_same_vendor(db_session, extra_lunch_vendors):
+    snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
+    options = [row for row in snapshot["activities"] if row.get("meal_pick")]
+    assert {(row["dining"]["vendor_id"], row["meal_pick"]["dish"], row["meal_pick"]["rank"]) for row in options} == {
+        ("vendor1", "灌汤包", 1), ("vendor1", "桶子鸡", 3), ("vendor2", "鲤鱼焙面", 2),
+        ("dumpling-2", "灌汤包", 1), ("dumpling-3", "灌汤包", 1),
+    }
+    assert len(options) == len({row["activity_id"] for row in options}) == 5
+    for row in options:
+        detail = snapshot["activity_details"][row["activity_id"]]
+        assert detail["food_id"] == row["dining"]["dish_id"]
+    assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
+    assert (assumption["kept"], assumption["available"]) == (5, 9)
+    assert assumption["detail"] == "取榜单前五道菜各最近的一家可用门店，及距本日景区、门店或起终点最近的三家榜单门店，合并去重。"
+
+
+def test_two_lunches_vary_with_many_top_dish_vendors(db_session, extra_lunch_vendors):
+    second_day = DAY + timedelta(days=1)
+    authorization = lunch()
+    authorization["meals"].append({**authorization["meals"][0], "date": str(second_day)})
+    args = (db_session, [("place:park", "must")], trip_document(meal_authorizations=authorization))
+    snapshot = trip_prepared(*args, nights=[overnight()])
+    days = candidate_days(snapshot, solved(snapshot).schedule)
+    first_lunch, second_lunch = [next(row for row in day["activities"] if row["kind"] == "meal") for day in days]
+    assert {first_lunch["meal_pick"]["dish"], second_lunch["meal_pick"]["dish"]} == {"灌汤包", "鲤鱼焙面"}
+    assert second_lunch["dining"]["vendor_id"] != first_lunch["dining"]["vendor_id"]
+
+
+def test_second_day_lunch_avoids_dish_eaten_on_first_day(db_session, extra_lunch_vendors):
+    second_day = DAY + timedelta(days=1)
+    selections = [("place:park", "must")]
+    snapshot = prepared(db_session, selections, document(meal_authorizations=lunch()))
+    days = candidate_days(snapshot, solved(snapshot).schedule)
+    first_lunch = next(row for row in days[0]["activities"] if row["kind"] == "meal")
+    assert first_lunch["meal_pick"]["dish"] == "灌汤包"
+
+    authorization = lunch()
+    authorization["meals"][0]["date"] = str(second_day)
+    replan = {"base": {"days": days, "costs": candidate_costs(snapshot, days)}, "base_preparation": snapshot,
+              "scope": {"dates": [str(second_day)], "input_changes": True},
+              "states": {first_lunch["activity_id"]: {"state": "completed"}}}
+    refreshed = trip_prepared(db_session, selections, trip_document(meal_authorizations=authorization),
+                              nights=[overnight()], replan=replan)
+    assert refreshed["planner_input"]["occupied_dining"] == [first_lunch["dining"]]
+    assert any(row.get("meal_pick", {}).get("dish") == "灌汤包"
+               for row in refreshed["activities"] if row["kind"] == "meal")
+    refreshed_days = candidate_days(refreshed, solved(refreshed).schedule)
+    refreshed_lunch = next(row for day in refreshed_days if day["date"] == str(second_day)
+                           for row in day["activities"] if row["kind"] == "meal")
+    assert refreshed_lunch["meal_pick"]["dish"] != "灌汤包"
+    assert refreshed_lunch["dining"]["vendor_id"] != first_lunch["dining"]["vendor_id"]
 
 
 def ranked_lunch(identity, rank):
@@ -217,3 +297,51 @@ def test_replan_keeps_one_stable_meal_id_with_overlapping_opening_rules(db_sessi
     assert len({row["activity_id"] for row in same_vendor}) == 2
     assert any(row["activity_id"] == meal["activity_id"] for row in same_vendor)
     assert all(row["optional"] and row["fixed_start"] is None for row in same_vendor)
+
+
+@pytest.mark.parametrize("dish_source", ["itinerary", "preparation", "food_id", "legacy"])
+def test_same_day_replan_reuses_one_meal_id_for_two_dishes_at_one_vendor(db_session, planning_catalog, dish_source):
+    dumplings, fish = "food_wb_000001", "food_wb_000002"
+    db_session.delete(db_session.get(content.FoodSupply, f"supply:{dumplings}:vendor1"))
+    db_session.flush()
+    selections = [("place:park", "must")]
+    doc = document(meal_authorizations=lunch())
+    prior = prepared(db_session, selections, doc)
+    day, = candidate_days(prior, solved(prior).schedule)
+    prior_costs = candidate_costs(prior, [day])
+    meal = next(row for row in day["activities"] if row["kind"] == "meal")
+    assert meal["dining"] == {"vendor_id": "vendor2", "dish_id": fish}
+    old_id = meal["activity_id"]
+    legacy_id = old_id.rsplit(":", 1)[0]
+    prior_activity = next(row for row in prior["activities"] if row["activity_id"] == old_id)
+    detail = prior["activity_details"][old_id]
+    if dish_source != "itinerary":
+        meal.pop("dining")
+    if dish_source != "preparation":
+        prior_activity.pop("dining")
+    if dish_source != "food_id":
+        detail.pop("food_id")
+    if dish_source in ("food_id", "legacy"):
+        prior["activity_details"][legacy_id] = prior["activity_details"].pop(old_id)
+        for row in (meal, prior_activity):
+            row["activity_id"] = legacy_id
+            if dish_source == "legacy":
+                row.pop("meal_pick")
+        old_id = legacy_id
+
+    planning_catalog.add(content.FoodSupply, supply_id=f"supply:{dumplings}:vendor2", food_id=dumplings,
+                         vendor_id="vendor2", evidence_note="synthetic supplier evidence")
+    context = {"base": {"days": [day], "costs": prior_costs}, "base_preparation": prior, "states": {},
+               "scope": {"dates": [str(DAY)], "anchor": {**doc["start_point"]["value"], "time": "09:00"}}}
+    current = trip_prepared(db_session, selections, doc, replan=context)
+    result = solved(current)
+
+    options = [row for row in current["activities"] if row["kind"] == "meal"]
+    assert [row["dining"] for row in options] == [
+        {"vendor_id": "vendor2", "dish_id": dish_id} for dish_id in (dumplings, fish)]
+    reused_dish, new_dish = (dumplings, fish) if dish_source == "legacy" else (fish, dumplings)
+    assert {row["dining"]["dish_id"]: row["activity_id"] for row in options} == {
+        reused_dish: old_id,
+        new_dish: f"{legacy_id}:{new_dish}",
+    }
+    assert any(row.activity_id in {option["activity_id"] for option in options} for row in result.schedule)

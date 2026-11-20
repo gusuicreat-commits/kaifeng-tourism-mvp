@@ -211,6 +211,9 @@ def protect_and_rename(snapshot, context):
     used_sessions = {details.get(row["activity_id"], {}).get("session_id") for row in history if row["kind"] == "session"}
     snapshot["activities"] = [row for row in snapshot["activities"]
                               if snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]
+    previous_dishes = {row["activity_id"]: (row.get("dining") or {}).get("dish_id")
+                       for row in context["base_preparation"].get("activities", []) if row["kind"] == "meal"}
+    matched_meal_ids = set()
     mapping = {}
     for row in snapshot["activities"]:
         matches = [old for old in original if old.get("item_id") == row["item_id"] and old["kind"] == row["kind"]]
@@ -219,16 +222,32 @@ def protect_and_rename(snapshot, context):
             matches = [old for old in matches if details.get(old["activity_id"], {}).get("session_id") == session_id]
         elif row["kind"] == "meal":
             detail = snapshot["activity_details"][row["activity_id"]]
+            dish_id = (row.get("dining") or {}).get("dish_id")
             matches = [old for old in matches if old["date"] == row["date"]
+                       and old["activity_id"] not in matched_meal_ids
                        and old.get("satisfies_meals") == row["satisfies_meals"]
                        and all(details.get(old["activity_id"], {}).get(key) == detail[key]
                                for key in ("vendor_id", "opening_rule_id"))
                        and row["earliest_start"] <= old["start"] < old["end"] <= row["latest_end"]
                        and (row["last_entry"] is None or old["start"] <= row["last_entry"])]
+            meal_matches = []
+            for old in matches:
+                old_id = old["activity_id"]
+                old_dish_id = (old.get("dining") or {}).get("dish_id") or previous_dishes.get(old_id)
+                if old_dish_id and dish_id:
+                    same_dish = old_dish_id == dish_id
+                else:
+                    old_food_id = details.get(old_id, {}).get("food_id")
+                    same_dish = not old_food_id or old_food_id == detail.get("food_id")
+                if same_dish:
+                    meal_matches.append(old)
+            matches = meal_matches
         old = next((old for old in matches if old["date"] == row["date"]), matches[0] if matches else None)
         if old is None:
             continue
         identity = old["activity_id"]
+        if row["kind"] == "meal":
+            matched_meal_ids.add(identity)
         if identity in historical_ids:
             root = identity.split("#r")[0]
             number = max([0, *[int(old["activity_id"].split("#r")[-1]) for old in original

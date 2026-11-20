@@ -180,7 +180,7 @@ def test_default_s5_without_key_keeps_unavailable_provider(planning_sessions, pr
     assert not providers.calls
 
 
-def test_thirty_meal_vendors_pruned_to_five_before_transfer_queries(db_session, planning_catalog):
+def test_thirty_meal_vendors_pruned_before_transfer_queries(db_session, planning_catalog):
     locate_catalog(db_session)
     vendors = []
     for index in range(28):
@@ -194,14 +194,14 @@ def test_thirty_meal_vendors_pruned_to_five_before_transfer_queries(db_session, 
     provider = FixtureTransferProvider(default_minutes=5)
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()), provider)
     meals = [a for a in snapshot["activities"] if a["kind"] == "meal"]
-    assert len(meals) == POLICY.meal_ranked_limit == 5
+    assert len(meals) == POLICY.meal_nearby_limit == 3
     vendors = {snapshot["activity_details"][a["activity_id"]]["vendor_id"] for a in meals}
-    assert vendors == {"vendor1", "vendor2", "additional00", "additional01", "additional02"}
+    assert vendors == {"vendor1", "vendor2", "additional00"}
     assert len(provider.calls) <= len(snapshot["locations"]) ** 2
-    assert len(provider.calls) == 43
+    assert len(provider.calls) == 21
     assert all(origin != "place:end" and destination != "place:start" for origin, destination, *_ in provider.calls)
     assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
-    assert (assumption["kept"], assumption["available"], assumption["nearby_limit"]) == (5, 30, 3)
+    assert (assumption["kept"], assumption["available"], assumption["nearby_limit"]) == (3, 30, 3)
     assert snapshot["planner_input"]["policy_version"] == "s19-v1"
     assert all(row["minutes"] == 5 and row["source_ref"]["kind"] == "fixture" for row in snapshot["transfers"])
 
@@ -219,6 +219,8 @@ def test_meal_pruning_unknown_coordinates_last_and_vendor_id_breaks_ties(db_sess
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
     vendors = {snapshot["activity_details"][a["activity_id"]]["vendor_id"] for a in snapshot["activities"] if a["kind"] == "meal"}
     assert vendors == {"vendor1", "vendor2", "a_known", "b_known", "c_known"}
+    assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
+    assert (assumption["kept"], assumption["available"]) == (5, 8)
 
 
 def test_nested_sessions_and_endpoint_backwards_pairs_are_never_queried(db_session, planning_catalog):
