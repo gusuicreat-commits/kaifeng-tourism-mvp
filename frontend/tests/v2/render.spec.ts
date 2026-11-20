@@ -37,6 +37,12 @@ test.afterAll(async () => {
   await server?.close()
 })
 
+test('trip map opens by default above the mobile breakpoint', async () => {
+  const { defaultMapExpanded } = await server.ssrLoadModule('/src/v2/components/TripMap.vue')
+  expect(defaultMapExpanded(768)).toBe(false)
+  expect(defaultMapExpanded(769)).toBe(true)
+})
+
 async function render(name: string, route: string) {
   const component = (await server.ssrLoadModule(`/src/v2/pages/${name}.vue`)).default
   const routePath =
