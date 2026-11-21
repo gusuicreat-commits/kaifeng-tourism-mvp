@@ -1,4 +1,5 @@
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -8,8 +9,15 @@ from pydantic_core import PydanticCustomError
 
 from bianliang.planner.meals import MealName
 
-Category = Literal["tickets", "food", "local_transport", "lodging", "intercity_transport", "shopping", "other"]
-DEFAULT_CATEGORIES = ["tickets", "food", "local_transport", "lodging"]
+BudgetCategory = Literal["tickets", "food", "local_transport", "lodging", "shopping", "other"]
+ExpenseCategory = Literal[BudgetCategory, "intercity_transport"]
+DEFAULT_CATEGORIES: list[BudgetCategory] = ["tickets", "food", "local_transport", "lodging"]
+
+
+def budget_categories(categories: Iterable[ExpenseCategory] | None = None) -> list[BudgetCategory]:
+    return [category for category in categories or () if category != "intercity_transport"] or DEFAULT_CATEGORIES.copy()
+
+
 PositiveInt = Annotated[int, Field(strict=True, gt=0)]
 NonnegativeInt = Annotated[int, Field(strict=True, ge=0)]
 ClockTime = Annotated[str, Field(strict=True, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
@@ -192,7 +200,7 @@ class Budget(ValueModel):
     per: Literal["person", "group"]
     period: Literal["day", "trip"]
     mode: Literal["total", "remaining"]
-    categories: Annotated[list[Category], Field(min_length=1)] = Field(default_factory=lambda: DEFAULT_CATEGORIES.copy())
+    categories: Annotated[list[BudgetCategory], Field(min_length=1)] = Field(default_factory=budget_categories)
     baseline_expense_revision: int | None = None
 
     @model_validator(mode="before")
@@ -202,6 +210,9 @@ class Budget(ValueModel):
             data = {**data, "baseline_expense_revision": None}
             if data.get("currency") not in (None, "CNY"):
                 raise PydanticCustomError("unsupported_currency", "Only CNY is supported")
+            categories = data.get("categories")
+            if isinstance(categories, (list, tuple, set, frozenset)) and categories:
+                data["categories"] = budget_categories(categories)
         return data
 
     @model_validator(mode="after")

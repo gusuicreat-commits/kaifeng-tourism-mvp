@@ -22,7 +22,7 @@ from bianliang.workflow.service import send_message
 from bianliang.workspace.models import Trip
 from tests.assistant_helpers import interest, req, send
 from tests.planning_helpers import DAY, document, prepared
-from tests.s3_helpers import change, patch, requirements as get_requirements
+from tests.s3_helpers import BUDGET, change, expense, patch, requirements as get_requirements, summary
 from tests.test_assistant_workflow import trip_with_interests
 from tests.test_workspace import OWNER
 
@@ -233,6 +233,43 @@ def test_budget_amount_still_requires_quote_in_message(client, db_session):
     response, _ = send(client, {"requirement_changes": [req("budget", {"amount_minor": 40000}, "不存在的金额依据")]}, text="预算未定")
     assert response["questions"] == [] and response["applied"] == []
     assert response["rejected"][0]["reason"] == "quote_not_in_message"
+
+
+def test_budget_question_prefill_excludes_intercity_transport(client):
+    value = {"amount_minor": 80000, "categories": ["tickets", "food", "intercity_transport"]}
+    response, _ = send(client, {"requirement_changes": [req("budget", value, "预算八百元")]}, text="预算八百元")
+    card = next(row["card"] for row in response["questions"] if row["fields"] == ["budget"])
+    assert card["prefill"]["categories"] == ["tickets", "food"]
+
+
+@pytest.mark.parametrize("via_assistant", [True, False], ids=["assistant", "requirements"])
+def test_resaving_legacy_hard_budget_preserves_remaining_allowance(client, db_session, s3_trip, via_assistant):
+    trip = db_session.get(Trip, UUID(s3_trip["trip_id"]))
+    expense(client, s3_trip)
+    budget = {**BUDGET, "mode": "remaining", "categories": ["tickets", "food"]}
+    old_budget = {**budget, "categories": [*budget["categories"], "intercity_transport"],
+                  "baseline_expense_revision": 1}
+    db_session.add(RequirementRevision(trip_id=trip.trip_id, revision_no=1, base_revision_no=0, changes=[], rejected=[],
+        document={"budget": {"state": "value", "value": old_budget, "strength": "hard",
+                             "updated_revision": 1, "provenance": {"channel": "text"}}}))
+    trip.requirement_revision = 1
+    db_session.commit()
+    expense(client, s3_trip)
+
+    if via_assistant:
+        text = "全程两人还剩八百元，门票和餐饮不能超过这个数"
+        raw = req("budget", budget, "还剩八百元", strength="hard",
+                  part_quotes={"per": "两人", "period": "全程", "mode": "还剩"})
+        response, _ = send(client, {"requirement_changes": [raw]}, text=text, trip=trip.trip_id)
+        assert response["proposals"] == []
+        assert any(row["kind"] == "requirement" and row["field"] == "budget" for row in response["applied"])
+    else:
+        patch(client, s3_trip, [change("budget", budget, strength="hard")])
+
+    saved = get_requirements(client, s3_trip)["fields"]["budget"]
+    assert saved["strength"] == "hard"
+    assert saved["value"] == {**budget, "baseline_expense_revision": 1}
+    assert summary(client, s3_trip)["remaining_minor"] == 70000
 
 
 def test_budget_inherits_saved_period_without_requestioning(client, db_session, planning_catalog):

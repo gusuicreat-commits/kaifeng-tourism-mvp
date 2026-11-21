@@ -10,7 +10,7 @@ from bianliang.planning.meals import explicit_meals
 from bianliang.requirements import service as requirements
 from bianliang.requirements.defaults import DEFAULT_VALUES, effective_value, uses_default, window_for_day
 from bianliang.requirements.errors import InvalidChange, RequirementError
-from bianliang.requirements.fields import FIELD_REGISTRY
+from bianliang.requirements.fields import FIELD_REGISTRY, budget_categories
 from bianliang.requirements.models import Question
 from bianliang.workspace.models import BasketItem, InterestSnapshot
 from bianliang.workspace.service import get_trip
@@ -38,8 +38,10 @@ def relaxes(previous, change):
         return True
     old, new = previous["value"], change.value
     if change.field == "budget":
-        keys = ("currency", "per", "period", "mode", "categories")
-        return new["amount_minor"] > old["amount_minor"] or any(new.get(key) != old.get(key) for key in keys)
+        keys = ("currency", "per", "period", "mode")
+        return (new["amount_minor"] > old["amount_minor"]
+                or any(new.get(key) != old.get(key) for key in keys)
+                or budget_categories(new.get("categories")) != budget_categories(old.get("categories")))
     if change.field == "walking_limit":
         return new["max_km"] > old["max_km"]
     if change.field == "dietary_exclusions":

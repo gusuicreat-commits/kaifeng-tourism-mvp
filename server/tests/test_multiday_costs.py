@@ -11,12 +11,14 @@ from bianliang.expenses.calculation import calculate
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.solver import solve
-from bianliang.planning.costs import candidate_costs, summarize, transfer_cost
+from bianliang.planning.costs import candidate_costs, planner_costs, summarize, transfer_cost
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.presentation import candidate_days
 from bianliang.planning.review import review
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.requirements import schemas as requirement_schemas, service as requirements
+from bianliang.requirements.fields import DEFAULT_CATEGORIES
+from bianliang.workflow.outcomes import budget_text
 from bianliang.workspace.lodging import put_overnight
 from bianliang.workspace.lodging_schemas import OvernightWrite
 from bianliang.workspace.models import Trip
@@ -63,6 +65,36 @@ def test_cost_counts_distinguish_unknown_prices_from_known_zero(amounts, total, 
     pending = calculate(document(), [], costs)["estimated_pending"]
     assert pending["known_total_minor"] == total
     assert pending["known_count"] == known and pending["unknown_count"] == unknown
+
+
+@pytest.mark.parametrize("categories,expected", [
+    (["tickets", "intercity_transport"], ["tickets"]),
+    (["intercity_transport"], DEFAULT_CATEGORIES),
+])
+def test_legacy_budget_document_excludes_intercity_payments_and_costs(db_session, planning_catalog, categories, expected):
+    price(planning_catalog, "park", "place", "park", 10000)
+    value = {**BUDGET, "categories": categories}
+    doc = document(budget={"state": "value", "strength": "hard", "value": value})
+    snapshot = prepared(db_session, [("place:park", "must")], doc, provider=known_walk_provider())
+    payment = {"expense_id": str(uuid4()), "expense_revision": 1, "kind": "payment", "amount_minor": 81000,
+               "covered_dates": [], "covered_item_id": "place:park", "category": "intercity_transport",
+               "payment_scope": "partial", "outstanding_minor": 2000}
+    snapshot["expense_context"] = {"records": [payment]}
+    snapshot["planner_input"]["cost_rules"] = planner_costs(snapshot)
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    assert problem.cost_rules.remaining_minor == BUDGET["amount_minor"]
+    result = solve(problem)
+    assert result.status == "feasible"
+    costs = candidate_costs(snapshot, candidate_days(snapshot, result.schedule))
+    costs["items"].append({"category": "intercity_transport", "amount_minor": 90000, "known": True})
+    calculated = calculate(doc, [payment], costs)
+    assert calculated["budget"]["value"]["categories"] == calculated["included_categories"] == expected
+    assert calculated["paid_excluded_by_category"] == {"intercity_transport": 81000}
+    assert calculated["paid_included_minor"] == calculated["known_outstanding_minor"] == 0
+    assert calculated["estimated_pending"]["known_total_minor"] == 20000
+    assert review(snapshot, result.schedule)["confirmable"]
+    assert "往返" not in budget_text(value, None)
+    assert snapshot["document"]["budget"]["value"]["categories"] == categories
 
 
 def test_pass_covers_program_without_duplicate_charge_and_separate_ticket_remains(db_session, planning_catalog):

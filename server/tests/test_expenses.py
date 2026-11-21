@@ -5,7 +5,8 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from bianliang.expenses.models import ExpenseRecord
-from tests.s3_helpers import BUDGET, DATES, change, expense, patch, records, summary
+from bianliang.requirements.fields import DEFAULT_CATEGORIES
+from tests.s3_helpers import BUDGET, DATES, change, expense, patch, records, requirements, summary
 from tests.test_workspace import BASE, OWNER, create_trip
 
 
@@ -53,16 +54,23 @@ def test_total_budget_tracks_net_payments_known_and_unknown_outstanding_and_excl
     assert client.get(f"{BASE}/{s3_trip['trip_id']}", headers=OWNER).json()["expense_revision"] == 5
 
 
-def test_categories_can_explicitly_include_intercity_shopping_and_other(client, s3_trip):
+def test_legacy_intercity_category_is_removed_on_save_but_shopping_and_other_count(client, s3_trip):
     patch(client, s3_trip, [change("budget", {**BUDGET, "categories": ["shopping", "other", "intercity_transport", "shopping"]})])
+    assert requirements(client, s3_trip)["fields"]["budget"]["value"]["categories"] == ["shopping", "other"]
     expense(client, s3_trip, amount_minor=1000, category="shopping")
     expense(client, s3_trip, amount_minor=2000, category="other")
     expense(client, s3_trip, amount_minor=3000, category="intercity_transport")
     expense(client, s3_trip, amount_minor=4000, category="tickets")
     result = summary(client, s3_trip)
-    assert result["included_categories"] == ["shopping", "other", "intercity_transport"]
-    assert result["paid_included_minor"] == 6000 and result["remaining_minor"] == 74000
-    assert result["paid_excluded_by_category"] == {"tickets": 4000}
+    assert result["included_categories"] == ["shopping", "other"]
+    assert result["paid_included_minor"] == 3000 and result["remaining_minor"] == 77000
+    assert result["paid_excluded_by_category"] == {"tickets": 4000, "intercity_transport": 3000}
+
+
+def test_legacy_intercity_only_budget_saves_default_categories(client, s3_trip):
+    result = patch(client, s3_trip, [change("budget", {**BUDGET, "categories": ["intercity_transport"]})])
+    assert result["rejected"] == []
+    assert requirements(client, s3_trip)["fields"]["budget"]["value"]["categories"] == DEFAULT_CATEGORIES
 
 
 def test_remaining_budget_baseline_is_persistent_ignores_client_value_and_updates_only_with_new_budget(client, s3_trip):

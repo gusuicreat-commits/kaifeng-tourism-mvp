@@ -1,4 +1,4 @@
-from bianliang.requirements.fields import DEFAULT_CATEGORIES
+from bianliang.requirements.fields import budget_categories
 
 
 BUDGET_PARTS = {"per": "人均或全体", "period": "每日或全程", "mode": "总额或剩余额"}
@@ -30,6 +30,7 @@ def resolve_budget(change, text, previous):
         known["amount_minor"] = amount
     if value.get("currency") == "CNY":
         known["currency"] = "CNY"
-    known["categories"] = value.get("categories", DEFAULT_CATEGORIES.copy())
+    categories = value.get("categories")
+    known["categories"] = budget_categories(categories if isinstance(categories, list) else None)
     return change, {"title": "预算口径待确认", "prefill": known, "missing_parts": missing,
                     "strength": change.strength}

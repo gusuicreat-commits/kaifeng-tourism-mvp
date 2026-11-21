@@ -4,6 +4,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   tickets: '门票', food: '餐饮', local_transport: '市内交通', lodging: '住宿',
   intercity_transport: '往返大交通', shopping: '购物', other: '其他',
 }
+export const BUDGET_CATEGORIES = ['tickets', 'food', 'local_transport', 'lodging', 'shopping', 'other'] as const
 const UNIT_LABELS: Record<string, string> = {
   person: '每人', ticket: '每人', vehicle: '每车', room_night: '每间夜',
   group: '每组', item: '每项', serving: '每份',
