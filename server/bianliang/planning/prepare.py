@@ -7,6 +7,7 @@ from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply, dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts, usable
+from bianliang.planning.identity import eat_id, entry_id, in_park_meal_id, nested_visit_id, rest_id, session_id, system_meal_id, visit_id
 from bianliang.planning.meal_rankings import SPICY, dish_identity, likes_spicy, ranked_dishes
 from bianliang.planning.meals import MEAL_LABELS, authorized_meals, clock_minute, daily_window, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
@@ -145,11 +146,9 @@ class Preparation:
         if project_park and not explicit:
             duration = empty_park_estimate(duration)
         for rule, opens, closes, last in rules:
-            identity = f"visit:{entry['item_id']}:{rule['rule_id']}"
-            if rule["basis"] != "dated":
-                identity += f":{self.day.isoformat()}"
             activity = Activity(
-                activity_id=identity, kind=kind, item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
+                activity_id=visit_id(entry["item_id"], rule, self.day), kind=kind,
+                item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
                 loc_id=self.location(place["place_id"]), earliest_start=opens, latest_end=closes, last_entry=last,
                 duration_min=duration["minutes"], origin="basket",
                 park_duration_fixed=bool(explicit and project_park),
@@ -174,7 +173,7 @@ class Preparation:
             if not parents:
                 self.gap("opening_rules", "parent_visit_unavailable", entry=self.entries_by_item[activity.item_id])
             for parent in parents:
-                self.add(activity.model_copy(update={"activity_id": f"{activity.activity_id}:in:{parent.activity_id}",
+                self.add(activity.model_copy(update={"activity_id": nested_visit_id(activity.activity_id, parent.activity_id),
                                                      "kind": "visit", "parent_activity_id": parent.activity_id,
                                                      "park_duration_fixed": False}),
                          **{**detail, "project_park": False, "parent_place_id": park_id})
@@ -205,7 +204,7 @@ class Preparation:
         result = []
         for rule, opens, closes, last in rules:
             activity = Activity(
-                activity_id=f"entry:{entry['item_id']}:{session['session_id']}:{rule['rule_id']}", kind="park_visit",
+                activity_id=entry_id(entry["item_id"], session["session_id"], rule["rule_id"]), kind="park_visit",
                 item_id=None, satisfies_items=[], loc_id=self.location(park["place_id"]), earliest_start=opens,
                 latest_end=closes, last_entry=last, duration_min=duration + POLICY.entry_overhead_min,
                 origin="system", entry_only=True,
@@ -270,11 +269,12 @@ class Preparation:
                     self.gap("location", "session_location_missing", entry=entry)
                     continue
             for parent in parents or [None]:
-                identity = f"session:{session['session_id']}:{parent.activity_id if parent else 'standalone'}"
+                parent_id = parent.activity_id if parent else None
                 self.add(Activity(
-                    activity_id=identity, kind="session", item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
+                    activity_id=session_id(session["session_id"], parent_id), kind="session",
+                    item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
                     loc_id=self.location(session["stage_place_id"] or park["place_id"]),
-                    parent_activity_id=parent.activity_id if parent else None, fixed_start=start, fixed_end=end,
+                    parent_activity_id=parent_id, fixed_start=start, fixed_end=end,
                     admission_deadline=dated_minute(session.get("admission_deadline"), self.day),
                     earliest_start=start, latest_end=end, duration_min=end - start, origin="basket",
                     policy_penalties=["session_window_hit" if in_session_window(preference, start) else "session_window_miss"]
@@ -334,15 +334,12 @@ class Preparation:
                 end = min(closes, meal["end"])
                 if duration is None and start + meal["stay_min"] <= end and (last is None or start <= last):
                     options.append((meal["meal"], start, end, meal_estimate(meal)))
-        identity = f"eat:{entry['item_id']}:{vendor['vendor_id']}:{rule['rule_id']}"
-        if rule["basis"] != "dated":
-            identity += f":{self.day.isoformat()}"
         for meal_name, start, end, estimate in options:
             evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
             if supply:
                 evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
             activity = Activity(
-                activity_id=f"{identity}:{meal_name}" if meal_name else identity,
+                activity_id=eat_id(entry["item_id"], vendor["vendor_id"], rule, self.day, meal_name),
                 kind="food" if food_id else "visit", item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
                 loc_id=self.location(vendor["place_id"]), earliest_start=start, latest_end=end, last_entry=last,
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
@@ -471,7 +468,7 @@ class Preparation:
                 if end - start < need.stay_min:
                     continue
                 self.add(Activity(
-                    activity_id=f"system:{need.need_id}:in_park:{park.activity_id}", kind="meal", item_id=None,
+                    activity_id=in_park_meal_id(need.need_id, park.activity_id), kind="meal", item_id=None,
                     satisfies_items=[], satisfies_meals=[need.need_id], loc_id=park.loc_id,
                     parent_activity_id=park.activity_id, earliest_start=start, latest_end=end,
                     duration_min=need.stay_min, origin="system", evidence=evidence,
@@ -509,7 +506,7 @@ class Preparation:
                     if supply:
                         evidence += self.facts.reference("supply", supply["supply_id"])
                     self.add(Activity(
-                        activity_id=f"system:{need_id}:{vendor_id}:{rule['rule_id']}:{dish_id}", kind="meal", item_id=None,
+                        activity_id=system_meal_id(need_id, vendor_id, rule["rule_id"], dish_id), kind="meal", item_id=None,
                         satisfies_items=[], satisfies_meals=[need_id], loc_id=self.location(place["place_id"]),
                         earliest_start=opens, latest_end=closes, last_entry=last, duration_min=need.stay_min, origin="system",
                         evidence=evidence, dining={"vendor_id": vendor_id, "dish_id": dish_id},
@@ -600,8 +597,8 @@ class Preparation:
             self.gap("rest", "rest_window_missing", kind="user_info")
         if rest.get("needed"):
             dates = value(self.document, "dates")
-            prefix = f"rest:{self.day}" if dates["start_date"] != dates["end_date"] else "rest"
-            self.rests = [Rest(rest_id=f"{prefix}:{index}", date=self.day, window_start=clock_minute(window["start"]),
+            multiday = dates["start_date"] != dates["end_date"]
+            self.rests = [Rest(rest_id=rest_id(index, self.day, multiday=multiday), date=self.day, window_start=clock_minute(window["start"]),
                                window_end=clock_minute(window["end"]), duration_min=window["duration_min"])
                           for index, window in enumerate(rest["windows"])]
             self.assumptions.append({"code": "rest_time_only", "detail": "休息只预留时间，不代表有座椅等设施。"})
