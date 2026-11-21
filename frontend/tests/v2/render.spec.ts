@@ -478,20 +478,26 @@ test('candidate and formal timeline render nested sessions and honest cost/assum
   expect(explanation).toContain('园内项目移动预留 15 分钟（估计值，无路网依据）')
 })
 
-test('capped park duration links to its dated program list', async () => {
-  const component = (await server.ssrLoadModule('/src/v2/components/VisitDuration.vue')).default
-  const router = createRouter({ history: createMemoryHistory(), routes: [
-    { path: '/:pathMatch(.*)*', component: { render: () => null } },
-  ] })
-  await router.push('/')
-  const html = await renderToString(createSSRApp(component, {
-    estimate: { minutes: 240, min: 240, max: 240, basis: 'data', capped: true }, itemId: 'place:garden',
-    kind: 'park_visit', date: '2026-11-21', suggestProjects: true,
-  }).use(router))
-  expect(html).toContain('240 分钟（依据：未选园内项目时的时长上限）')
-  expect(html).toContain('选几个想看的演出或景点，我按项目帮你算时间')
-  expect(html).toContain('href="/item/place%3Agarden?date=2026-11-21#v2-program-heading"')
-})
+for (const { scenario, explanation } of [
+  { scenario: 'without an in-park meal', explanation: '未选园内项目，参考游览时长按最多 4 小时安排。' },
+  { scenario: 'with an in-park meal', explanation: '园区停留共 240 分钟：自由游览 180 分钟（含入园） + 用餐 60 分钟。' },
+]) {
+  test(`capped park duration shows its explanation and dated program link ${scenario}`, async () => {
+    const component = (await server.ssrLoadModule('/src/v2/components/VisitDuration.vue')).default
+    const router = createRouter({ history: createMemoryHistory(), routes: [
+      { path: '/:pathMatch(.*)*', component: { render: () => null } },
+    ] })
+    await router.push('/')
+    const html = await renderToString(createSSRApp(component, {
+      estimate: { minutes: 240, min: 240, max: 240, basis: 'data', capped: true, explanation },
+      itemId: 'place:garden', kind: 'park_visit', date: '2026-11-21', suggestProjects: true,
+    }).use(router))
+    expect(html).toContain('240 分钟（依据：未选园内项目时的时长上限）')
+    expect(html).toContain(`>${explanation}</small>`)
+    expect(html).toContain('选几个想看的演出或景点，我按项目帮你算时间')
+    expect(html).toContain('href="/item/place%3Agarden?date=2026-11-21#v2-program-heading"')
+  })
+}
 
 test('S9 cost labels distinguish missing prices, explicit zero and a partially priced plan', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/PlanDetails.vue')).default
