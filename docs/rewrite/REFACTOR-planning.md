@@ -20,7 +20,7 @@
 |---|---|---|
 | 活动身份与编号 | 新模块 `planning/identity.py`：由活动的“身份键”生成编号；从已保存的活动推出身份键 | `prepare.py` 只调用它生成编号；`replan.py` 按身份键相等匹配旧活动，不再逐个比字段；`@日期`、`:日期` 两处补丁合并为身份键里的日期 |
 | 是不是园内就餐等活动性质 | `planner/contract.py` 的 `Activity` 上的显式属性或方法 | 所有模块只调它，不再各自推断 |
-| 园区停留拆分 | 新模块 `planning/park_time.py`：一个纯函数，算出入园、自由游览、项目、转场、等候 | `presentation.py`、`park_durations.py` 调它；求解器的约束写法须与它一致，由一致性测试保证 |
+| 园区停留拆分 | 新模块 `planner/park_time.py`（`planner/` 不能导入 `planning/`，所以放在求解层）：一个纯函数，算出入园、自由游览、项目、转场、等候 | `presentation.py`、`park_durations.py` 调它；求解器的约束写法须与它一致，由一致性测试保证 |
 | 门票覆盖、有效期、已持有 | `planning/costs.py`（票务数据只在这里整理一次） | 求解器只用 `cost_rules` 里给好的数据；近似之处写进注释，并由一致性测试列明 |
 | 用餐需求与候选 | `planning/meals.py` + 新文件 `planning/meal_candidates.py` | `prepare.py` 调用它们；`review.py` / `replan.py` 用其中的判断函数 |
 | 用餐约束与代价 | `planner/meals.py` | `solver.py` / `scoring.py` 调用它 |
@@ -35,7 +35,7 @@
 |---|---|---|---|
 | RF0 | 基准工具：固定一组场景，用演示库资料（只读）+ 固定交通时间 + 单线程求解，输出排程、餐次、费用、未排原因、园区说明的 JSON；提供 `record` / `compare` 两个命令 | `server/tools/baseline.py`（新）、`.runtime/baseline/` | F17-fix2 合并 |
 | RF1 | 活动身份统一（含途中重排） | `identity.py`（新）、`prepare.py`、`replan.py`、`multiday.py` | RF0 |
-| RF2 | 园区停留单一公式 + 园内就餐显式属性 | `park_time.py`（新）、`presentation.py`、`park_durations.py`、`solver.py`、`contract.py`、`costs.py` 的判断函数 | RF0；与 RF1 不同文件，可并行 |
+| RF2 | 园区停留单一公式 + 园内就餐显式属性 | `planner/park_time.py`（新）、`presentation.py`、`park_durations.py`、`solver.py`、`contract.py`、`costs.py` 的判断函数 | RF0；与 RF1 不同文件，可并行 |
 | RF3 | 门票：求解器与方案费用的一致性测试，统一票务数据的整理 | `costs.py`、`scoring.py` | RF2（同改 `costs.py`） |
 | RF4 | 用餐收拢 | `meal_candidates.py`（新）、`prepare.py`、`review.py`、`replan.py`、`planner/meals.py`、`scoring.py` | RF1、RF3 |
 
