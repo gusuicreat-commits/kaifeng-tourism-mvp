@@ -1,5 +1,5 @@
-from bianliang.planner.contract import DiningIdentity, ScheduledActivity
-from bianliang.planner.policy import POLICY
+from bianliang.planner.contract import DiningIdentity, ScheduledActivity, is_in_park_meal_row
+from bianliang.planner.park_time import breakdown
 from bianliang.planner.scoring import dining_keys
 from bianliang.planning.lodging import planned_stay
 from bianliang.planning.park_durations import park_estimate
@@ -26,21 +26,18 @@ def duration_suggestions(snapshot, schedule=None):
 
 def park_duration(row, children):
     minutes = row["end"] - row["start"]
-    base = row["park_base_min"]
-    transition = POLICY.in_park_transition_min * (len(children) - 1)
-    project_minutes = sum(child["end"] - child["start"] for child in children)
-    remaining = minutes - project_minutes - transition
-    tour = max(base, min(row.get("park_empty_min") or base, remaining))
-    wait = remaining - tour
-    if tour == base and all(child["kind"] != "meal" for child in children):
-        return park_estimate(base, children, minutes, wait)
+    empty = row.get("park_empty_min")
+    project_minutes = [child["end"] - child["start"] for child in children]
+    stay = breakdown(minutes, row["park_base_min"], empty, project_minutes)
+    if stay.free_tour == stay.base and not any(is_in_park_meal_row(child) for child in children):
+        return park_estimate(stay.base, children, minutes, empty)
     labels = {"meal": "用餐", "session": "节目", "visit": "景点"}
-    parts = [f"自由游览 {tour} 分钟（含入园）" if tour > base else f"入园 {base} 分钟"]
-    parts.extend(f"{labels[child['kind']]} {child['end'] - child['start']} 分钟" for child in children)
-    if transition:
-        parts.append(f"移动 {transition} 分钟（估计值，无路网依据）")
-    if wait > 0:
-        parts.append(f"等候 {wait} 分钟")
+    parts = [f"自由游览 {stay.free_tour} 分钟（含入园）" if stay.free_tour > stay.base else f"入园 {stay.base} 分钟"]
+    parts.extend(f"{labels[child['kind']]} {duration} 分钟" for child, duration in zip(children, project_minutes))
+    if stay.transition:
+        parts.append(f"移动 {stay.transition} 分钟（估计值，无路网依据）")
+    if stay.wait > 0:
+        parts.append(f"等候 {stay.wait} 分钟")
     return estimate(minutes, "park_projects", f"园区停留共 {minutes} 分钟：{' + '.join(parts)}。")
 
 
@@ -93,7 +90,7 @@ def candidate_days(snapshot, schedule):
             if not detail.get("project_park") or not duration or duration["basis"] == "user":
                 continue
             children = [child for child in rows if child.get("parent_activity_id") == row["activity_id"]]
-            has_projects = any(child["kind"] != "meal" for child in children)
+            has_projects = any(not is_in_park_meal_row(child) for child in children)
             if has_projects and row.get("park_base_min"):
                 row["visit_duration"] = park_duration(row, children)
             row["suggest_park_projects"] = not has_projects

@@ -4,6 +4,7 @@ from datetime import date, datetime, time
 from functools import cache
 from itertools import combinations
 
+from bianliang.planner.contract import is_in_park_meal_row
 from bianliang.planning.availability import SHANGHAI, available_on, available_prices
 from bianliang.planning.facts import Facts, usable
 
@@ -250,7 +251,7 @@ def cost_score(rows, purchases):
 
 
 def is_in_park_meal(activity):
-    return activity.get("kind") == "meal" and activity.get("parent_activity_id") is not None
+    return is_in_park_meal_row(activity)
 
 
 def activity_costs(snapshot, activities):

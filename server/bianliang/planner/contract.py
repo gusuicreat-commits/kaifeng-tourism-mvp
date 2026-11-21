@@ -1,5 +1,5 @@
 from datetime import date as CalendarDate, timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Mapping
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -95,6 +95,14 @@ class MealPick(ContractModel):
     dish: str
 
 
+def _is_in_park_meal(kind: str | None, parent_activity_id: str | None) -> bool:
+    return kind == "meal" and parent_activity_id is not None
+
+
+def is_in_park_meal_row(row: Mapping[str, Any]) -> bool:
+    return _is_in_park_meal(row.get("kind"), row.get("parent_activity_id"))
+
+
 class Activity(ContractModel):
     activity_id: str
     date: CalendarDate | None = None
@@ -123,6 +131,9 @@ class Activity(ContractModel):
     evidence: list[dict[str, Any]] = Field(default_factory=list)
     entry_only: bool = False
     policy_penalties: list[Literal["session_window_miss", "session_window_hit"]] = Field(default_factory=list)
+
+    def is_in_park_meal(self) -> bool:
+        return _is_in_park_meal(self.kind, self.parent_activity_id)
 
     @model_validator(mode="after")
     def fixed_interval(self):

@@ -379,7 +379,7 @@ class Stages:
             for row in self.model.problem.activities if row.meal_pick)
         route_cost += POLICY.in_park_meal_penalty_min * 100 * sum(
             self.model.intervals[row.activity_id].present for row in self.model.problem.activities
-            if row.kind == "meal" and row.parent_activity_id is not None)
+            if row.is_in_park_meal())
         self.final_cost = route_cost
         if self.advance(route_cost) != cp_model.OPTIMAL:
             return False

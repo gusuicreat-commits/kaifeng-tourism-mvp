@@ -4,6 +4,7 @@ from time import monotonic
 from ortools.sat.python import cp_model
 
 from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, default_rests
+from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, interest_score
 from .capabilities import capabilities
 from .scoring import known_cost, optimize, repeated_meals
@@ -196,17 +197,18 @@ class Model:
                 continue
             first = cp.new_int_var(0, 1440, f"first_session:{park.activity_id}")
             last = cp.new_int_var(0, 1440, f"last_session:{park.activity_id}")
-            any_session = cp.new_bool_var(f"has_sessions:{park.activity_id}")
+            any_child = cp.new_bool_var(f"has_children:{park.activity_id}")
             span = cp.new_int_var(0, 1440, f"session_span:{park.activity_id}")
             cp.add_min_equality(first, starts)
             cp.add_max_equality(last, ends)
-            cp.add_max_equality(any_session, presences)
-            project_presences = [present for child, present in zip(children, presences) if child.kind != "meal"]
-            any_project = any_session
+            cp.add_max_equality(any_child, presences)
+            project_presences = [present for child, present in zip(children, presences) if not child.is_in_park_meal()]
+            any_project = any_child
             if len(project_presences) != len(presences):
                 any_project = cp.new_bool_var(f"has_projects:{park.activity_id}")
                 cp.add_max_equality(any_project, project_presences or [0])
-            cp.add(span == last - first + (park.park_base_min or POLICY.entry_overhead_min)).only_enforce_if(any_project)
+            base = park.park_base_min or POLICY.entry_overhead_min
+            cp.add(span == last - first + base).only_enforce_if(any_project)
             cp.add(span == 0).only_enforce_if(~any_project)
             entry_wait = cp.new_int_var(0, 1440, f"entry_wait:{park.activity_id}")
             deadlines = [0]
@@ -220,12 +222,12 @@ class Model:
                     cp.add(wait == 0).only_enforce_if(~selected)
                     deadlines.append(wait)
             cp.add_max_equality(entry_wait, deadlines)
-            if park.park_base_min is not None or any_project is not any_session:
+            if park.park_base_min is not None or any_project is not any_child:
                 cp.add(parent.size == max(park.park_empty_min or 0, park.duration_min)).only_enforce_if(~any_project)
                 minimum = cp.new_int_var(0, 1440, f"park_duration:{park.activity_id}")
                 cp.add_max_equality(minimum, [park.duration_min, span, entry_wait])
-                if self.current and park.park_base_min is not None and any_project is not any_session:
-                    meal_presences = [present for child, present in zip(children, presences) if child.kind == "meal"]
+                if self.current and park.park_base_min is not None and any_project is not any_child:
+                    meal_presences = [present for child, present in zip(children, presences) if child.is_in_park_meal()]
                     has_meal = cp.new_bool_var(f"has_park_meal:{park.activity_id}")
                     cp.add_max_equality(has_meal, meal_presences)
                     cp.add(parent.size >= minimum).only_enforce_if(any_project)
@@ -244,9 +246,9 @@ class Model:
                 cp.add(occupied == parent.size).only_enforce_if(parent.present)
                 cp.add(occupied == 0).only_enforce_if(~parent.present)
                 self.park_minutes.append(occupied)
-            base = park.park_base_min or POLICY.entry_overhead_min
-            reference = max(base, park.park_empty_min or base)
-            transition = POLICY.in_park_transition_min * (sum(presences) - any_session)
+            reference = reference_minutes(base, park.park_empty_min)
+            # Moves occur only between consecutive present children, so n children need n - 1 moves.
+            transition = per_move_minutes() * (sum(presences) - any_child)
             covered = cp.new_int_var(0, 1440, f"park_covered:{park.activity_id}")
             cp.add_min_equality(covered, [parent.size, reference + sum(durations) + transition])
             idle = cp.new_int_var(0, 1440, f"park_idle:{park.activity_id}")
