@@ -4,6 +4,7 @@ import path from 'node:path'
 import { mockEndpoints, selectEndpoint, station } from './endpoint-helpers'
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-27T08:00:00+08:00'))
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
 })
 test.afterEach(async ({ page }) => {
@@ -238,13 +239,12 @@ for (const confirmed of [false, true]) {
     expect(planning.questions.map((question: any) => question.fields)).toEqual([['dates', 'party']])
     await expect(card.getByRole('heading', { name: '先定时间和人数' })).toBeInViewport()
     await expectDirectQuestion(chat)
-    await expect(card.getByLabel('开始日期')).toHaveValue('')
+    await expect(card.getByLabel('开始日期')).toHaveValue('2026-10-27')
+    await expect(card.getByLabel('结束日期')).toHaveValue('2026-10-27')
     await expect(card.getByLabel('人数', { exact: true })).toHaveValue('')
     await expect(card.getByLabel('每日开始')).toHaveCount(0)
     await expect(card.getByLabel('每日结束')).toHaveCount(0)
     if (confirmed) await captureQuestion(card, info, 'dates-and-party')
-    await card.getByLabel('开始日期').fill('2026-10-27')
-    await card.getByLabel('结束日期').fill('2026-10-27')
     await card.getByLabel('人数', { exact: true }).fill('2')
     await save()
 
@@ -310,15 +310,18 @@ for (const confirmed of [false, true]) {
   })
 }
 
-test('a cleared required field is omitted from a partial question answer', async ({ page }) => {
+test('F23 a partial question answer saves prefilled dates and omits the cleared required field', async ({ page }) => {
   await ready(page)
   const chat = await open(page)
   await send(page, '帮我安排')
   const card = chat.getByTestId('assistant-question')
   const party = card.getByLabel('人数', { exact: true })
-  await expect(card.getByRole('button', { name: '保存答案' })).toBeDisabled()
-  await card.getByLabel('开始日期').fill('2026-10-27')
-  await card.getByLabel('结束日期').fill('2026-10-27')
+  await expect(card.getByRole('button', { name: '保存答案' })).toBeEnabled()
+  await expect(card.getByText('已按今天填好，去几天就改结束日期')).toBeVisible()
+  await expect(card.getByLabel('开始日期')).toHaveValue('2026-10-27')
+  await expect(card.getByLabel('结束日期')).toHaveValue('2026-10-27')
+  await expect(card.getByLabel('开始日期')).toHaveAttribute('min', '2026-10-27')
+  await expect(card.getByLabel('结束日期')).toHaveAttribute('min', '2026-10-27')
   await party.fill('3')
   await expect(card.getByLabel('人数状态：已填写')).toBeVisible()
   await card.getByRole('button', { name: '清空', exact: true }).last().click()

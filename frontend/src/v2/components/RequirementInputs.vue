@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { defaultFields } from '../requirements'
+import { defaultFields, isPrefilledDates } from '../requirements'
 import { BUDGET_CATEGORIES, CATEGORY_LABELS } from '../tripDetails'
 import type { FieldValue } from '../types'
+import { localDate } from '../utils'
 
 const props = defineProps<{ name: string; field: FieldValue; question?: boolean }>()
 const emit = defineEmits<{ edit: [] }>()
 const value = computed(() => props.field.value)
+const today = localDate()
 const budgetAmount = computed({
   get: () => value.value.amount_minor === '' ? '' : value.value.amount_minor / 100,
   set: (amount: string | number) => {
@@ -23,8 +25,12 @@ const budgetCategories = computed({
 })
 const transportLabels = { walk: '步行', transit: '公交', taxi: '出租车', drive: '自驾', bike: '骑行' }
 function changeStart() {
-  if (value.value.end_date && value.value.end_date < value.value.start_date)
-    value.value.end_date = value.value.start_date
+  if (value.value.start_date && value.value.start_date < today) value.value.start_date = today
+  changeEnd()
+}
+function changeEnd() {
+  const minimum = value.value.start_date || today
+  if (value.value.end_date && value.value.end_date < minimum) value.value.end_date = minimum
 }
 function removeRest(index: string | number) {
   value.value.windows.splice(Number(index), 1)
@@ -37,10 +43,13 @@ function addRest() {
 </script>
 
 <template>
-  <div v-if="name === 'dates'" class="v2-form-grid">
-    <label>开始日期<input v-model="value.start_date" type="date" aria-label="开始日期" @change="changeStart" /></label>
-    <label>结束日期<input v-model="value.end_date" type="date" aria-label="结束日期" /></label>
-  </div>
+  <template v-if="name === 'dates'">
+    <div class="v2-form-grid">
+      <label>开始日期<input v-model="value.start_date" type="date" aria-label="开始日期" :min="today" @change="changeStart" /></label>
+      <label>结束日期<input v-model="value.end_date" type="date" aria-label="结束日期" :min="value.start_date || today" @change="changeEnd" /></label>
+    </div>
+    <small v-if="isPrefilledDates(field)" class="v2-muted">已按今天填好，去几天就改结束日期</small>
+  </template>
   <template v-else-if="name === 'day_windows'">
     <div class="v2-form-grid">
       <label>每日开始<input v-model="value.default.start" type="time" aria-label="每日开始" /></label>

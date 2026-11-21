@@ -58,8 +58,9 @@ export function mealDraftValue(drafts: Json[]) {
   }
 }
 export function defaultFields(): Record<string, FieldValue> {
+  const today = localDate()
   const defaults: Json = {
-    dates: { start_date: localDate(), end_date: localDate() },
+    dates: { start_date: today, end_date: today },
     day_windows: { default: { start: '', end: '' }, overrides: {} },
     start_point: { label: '', coordinate_system: 'unknown' },
     end_point: { label: '', coordinate_system: 'unknown' },
@@ -96,7 +97,6 @@ export function defaultFields(): Record<string, FieldValue> {
 
 export function emptyFormFields(defaultValues: Record<string, Json> = {}): Record<string, FieldValue> {
   const fields = defaultFields()
-  fields.dates.value = { start_date: '', end_date: '' }
   fields.party.value.size = ''
   fields.transport_modes.value = []
   fields.budget.value.amount_minor = ''
@@ -105,9 +105,13 @@ export function emptyFormFields(defaultValues: Record<string, Json> = {}): Recor
   fields.play_eat_focus.value = ''
   fields.spiciness.value.max = ''
   for (const [name, value] of Object.entries(defaultValues)) {
-    if (fields[name]) fields[name].value = JSON.parse(JSON.stringify(value))
+    if (name !== 'dates' && fields[name]) fields[name].value = JSON.parse(JSON.stringify(value))
   }
   return fields
+}
+
+export function isPrefilledDates(field: FieldValue) {
+  return field.state === 'unset' && draftState('dates', field.value) === 'value'
 }
 
 export function draftState(name: string, value: Json, unlimited = false): FieldState {

@@ -163,8 +163,12 @@ test('adding optional advice keeps the frozen candidate confirmable', async ({ p
 test('form preserves default meals, partial adoption and prerequisites links', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-10-27T08:00:00+08:00'))
   await ready(page)
   await page.goto('/trip/requirements')
+  await page.getByRole('link', { name: '填写日期 →', exact: true }).waitFor()
+  await page.getByRole('button', { name: '保存出行条件' }).click()
+  await expect(page.getByRole('status')).toContainText('出行条件已保存')
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
   await expect(page.getByRole('link', { name: '去确认兴趣' })).toBeVisible()
   await expect(page.getByRole('link', { name: '去填人数' })).toBeVisible()
