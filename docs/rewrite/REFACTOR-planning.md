@@ -22,8 +22,8 @@
 | 是不是园内就餐等活动性质 | `planner/contract.py` 的 `Activity` 上的显式属性或方法 | 所有模块只调它，不再各自推断 |
 | 园区停留拆分 | 新模块 `planner/park_time.py`（`planner/` 不能导入 `planning/`，所以放在求解层）：一个纯函数，算出入园、自由游览、项目、转场、等候 | `presentation.py`、`park_durations.py` 调它；求解器的约束写法须与它一致，由一致性测试保证 |
 | 门票覆盖、有效期、已持有 | `planning/costs.py`（票务数据只在这里整理一次） | 求解器只用 `cost_rules` 里给好的数据；近似之处写进注释，并由一致性测试列明 |
-| 用餐需求与候选 | `planning/meals.py` + 新文件 `planning/meal_candidates.py` | `prepare.py` 调用它们；`review.py` / `replan.py` 用其中的判断函数 |
-| 用餐约束与代价 | `planner/meals.py` | `solver.py` / `scoring.py` 调用它 |
+| 用餐需求与候选 | `planning/meals.py` 解析餐次授权与有效时间，`planning/meal_candidates.py` 生成候选 | `prepare.py` 调用候选生成入口，活动编号由 `planning/identity.py` 生成 |
+| 用餐约束与代价 | `planner/meals.py` 统一餐窗覆盖、餐次满足、同店同菜键和重复惩罚 | `solver.py` / `review.py` 共用覆盖规则，`scoring.py` 调用重复惩罚，`presentation.py` 共用同店同菜键 |
 
 依赖方向不变：资料（`facts`）→ 准备（`prepare`）→ 求解（`planner`，只认 `contract.py`，不碰数据库）→ 复核 → 费用 → 展示；途中重排复用同一条链路。`planner/` 不得导入 `planning/`。
 

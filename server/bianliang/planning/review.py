@@ -2,7 +2,7 @@ from collections import Counter
 
 from bianliang.content.opening import matches_opening
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
-from bianliang.planner.meals import serves_meal
+from bianliang.planner.meals import covers_meal_window, matches_meal_need, meal_satisfied, serves_meal
 from bianliang.planner.policy import POLICY, POLICY_VERSION
 from bianliang.planning.availability import dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts
@@ -266,11 +266,11 @@ class Review:
             basket, system = [], []
             for row in self.schedule:
                 activity = self.activities.get(row.activity_id)
-                if activity is None or (activity.date or self.problem.day.date) != meal.date:
+                if activity is None or not matches_meal_need(
+                    meal, activity.date or self.problem.day.date, activity.satisfies_meals
+                ):
                     continue
                 detail = self.details[row.activity_id]
-                if meal.need_id not in activity.satisfies_meals:
-                    continue
                 if activity.kind != "meal" or not activity.parent_activity_id:
                     vendor = self.fact("vendor", detail.get("vendor_id"))
                     if vendor is None or not serves_meal(vendor["meal_periods"], meal.meal):
@@ -278,12 +278,10 @@ class Review:
                     option = meal_options.get((meal.date, meal.meal), {"meal": meal.meal, "substitutions": []})
                     if activity.kind != "meal" and not matches_meal(vendor, activity.item_id, detail.get("food_id"), option):
                         continue
-                if row.start >= meal.window_start and row.end <= meal.window_end and row.end - row.start >= meal.stay_min:
+                if all(covers_meal_window(meal, row.start, row.end)):
                     (system if activity.kind == "meal" else basket).append(row.activity_id)
             covered = basket + system
-            satisfied = bool(covered) and (not system or (len(system) == 1 and not basket))
-            if not current:
-                satisfied = len(covered) == 1
+            satisfied = meal_satisfied(len(basket), len(system), current)
             if not satisfied and (covered or not current):
                 self.issue("meal_not_satisfied" if not covered else "meal_repeated", need_id=meal.need_id)
             row = {"need_id": meal.need_id, "date": meal.date.isoformat(), "meal": meal.meal,
