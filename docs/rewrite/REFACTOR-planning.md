@@ -53,8 +53,8 @@
 
 | 步骤 | 状态 |
 |---|---|
-| RF0 | 待开始（等 F17-fix2 合并后录基准） |
-| RF1 | 待开始 |
-| RF2 | 待开始 |
-| RF3 | 待开始 |
+| RF0 | ✅ c43be63 / aca43f6：`server/tools/baseline.py`，11 个场景；基准 `~/worktrees/kaifeng-tasks/baseline/rf0-main.json`（只读），连录两次逐字节一致 |
+| RF1 | ✅ 6c7be87：`planning/identity.py` 统一 8 处编号拼接和重排匹配（含 `#r`、`@日期`），并列出 32 处编号使用者；`replan.py` 减少 75 行；基准一致 |
+| RF2 | ✅ 9f35e32：`planner/park_time.py` 一份公式，求解器与两处展示共用；“园内就餐”判断统一为 `Activity.is_in_park_meal` / `is_in_park_meal_row`；基准一致。已知原有差异：园内只有用餐时，求解器空等记 0，页面按游览估算（保留，RF 之后再定） |
+| RF3 | 🔄 说明已写，等浏览器全量跑完后派出 |
 | RF4 | 待开始 |
