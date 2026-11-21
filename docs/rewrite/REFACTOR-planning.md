@@ -18,10 +18,10 @@
 
 | 规则 | 唯一归属 | 其他模块怎么用 |
 |---|---|---|
-| 活动身份与编号 | 新模块 `planning/identity.py`：由活动的“身份键”生成编号；从已保存的活动推出身份键 | `prepare.py` 只调用它生成编号；`replan.py` 按身份键相等匹配旧活动，不再逐个比字段；`@日期`、`:日期` 两处补丁合并为身份键里的日期 |
-| 是不是园内就餐等活动性质 | `planner/contract.py` 的 `Activity` 上的显式属性或方法 | 所有模块只调它，不再各自推断 |
+| 活动身份与编号 | `planning/identity.py`：每类活动一个编号构造函数（字符串与整理前逐字相同）；“新候选对应哪个旧活动”的逐类比较规则（`previous_match`）、`#r` 改名、`@日期` 区分；文件头列出全部 32 处编号使用者 | `prepare.py` 只调构造函数；`replan.py` 只调 `previous_activity_ids` / `distinguish_duplicate_ids` |
+| 是不是园内就餐 | `planner/contract.py`：`Activity.is_in_park_meal()`，dict 行用 `is_in_park_meal_row` | `solver` / `scoring` / `costs` / `presentation` 都调它（`replan.py` 的匹配已在 `identity.py`） |
 | 园区停留拆分 | 新模块 `planner/park_time.py`（`planner/` 不能导入 `planning/`，所以放在求解层）：一个纯函数，算出入园、自由游览、项目、转场、等候 | `presentation.py`、`park_durations.py` 调它；求解器的约束写法须与它一致，由一致性测试保证 |
-| 门票覆盖、有效期、已持有 | `planning/costs.py`（票务数据只在这里整理一次） | 求解器只用 `cost_rules` 里给好的数据；近似之处写进注释，并由一致性测试列明 |
+| 门票覆盖、有效期、已持有 | `planning/costs.py` `ticket_candidates`（每个活动的门票候选只整理一次） | `planner_costs`（给求解器）和 `TicketCosts`（方案费用）都调它；两边有意不同之处写在 `scoring.known_cost` 与 `TicketCosts` 的注释里，由 `test_ticket_consistency.py` 固定金额 |
 | 用餐需求与候选 | `planning/meals.py` 解析餐次授权与有效时间，`planning/meal_candidates.py` 生成候选 | `prepare.py` 调用候选生成入口，活动编号由 `planning/identity.py` 生成 |
 | 用餐约束与代价 | `planner/meals.py` 统一餐窗覆盖、餐次满足、同店同菜键和重复惩罚 | `solver.py` / `review.py` 共用覆盖规则，`scoring.py` 调用重复惩罚，`presentation.py` 共用同店同菜键 |
 
@@ -37,7 +37,7 @@
 | RF1 | 活动身份统一（含途中重排） | `identity.py`（新）、`prepare.py`、`replan.py`、`multiday.py` | RF0 |
 | RF2 | 园区停留单一公式 + 园内就餐显式属性 | `planner/park_time.py`（新）、`presentation.py`、`park_durations.py`、`solver.py`、`contract.py`、`costs.py` 的判断函数 | RF0；与 RF1 不同文件，可并行 |
 | RF3 | 门票：求解器与方案费用的一致性测试，统一票务数据的整理 | `costs.py`、`scoring.py` | RF2（同改 `costs.py`） |
-| RF4 | 用餐收拢 | `meal_candidates.py`（新）、`prepare.py`、`review.py`、`replan.py`、`planner/meals.py`、`scoring.py` | RF1、RF3 |
+| RF4 | ✅ a580c7f：`planner/meals.py` 统一餐窗覆盖、餐次满足、同店同菜与重复惩罚（求解器与复核共用）；候选生成整块移到 `planning/meal_candidates.py`，`prepare.py` 727→566 行；基准一致 |
 
 ## 4. 每一步的验收
 
