@@ -1,3 +1,4 @@
+import os
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time
 from math import ceil
@@ -33,7 +34,7 @@ from bianliang.workspace.lodging_schemas import OvernightWrite
 from bianliang.workspace.schemas import BasketItemWrite
 
 
-DATABASE_URL = "postgresql+psycopg://bianliang@127.0.0.1:5433/bianliang_baseline"
+DATABASE_URL = os.environ.get("BL_BASELINE_DATABASE_URL", "postgresql+psycopg://bianliang@127.0.0.1:5433/bianliang_baseline")
 CLOCK = datetime(2026, 11, 21, 8, tzinfo=ZoneInfo("Asia/Shanghai"))
 PROVENANCE = {"channel": "text"}
 OWNER = "rf0-baseline"
