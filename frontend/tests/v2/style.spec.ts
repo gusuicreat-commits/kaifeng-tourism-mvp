@@ -22,6 +22,15 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+test('the visitor page serves its compass favicon', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('head link[rel="icon"][href="/favicon.svg"]')).toHaveAttribute('type', 'image/svg+xml')
+
+  const response = await page.request.get('/favicon.svg')
+  expect(response.status()).toBe(200)
+  expect(response.headers()['content-type']).toMatch(/^image\/svg\+xml(?:;|$)/i)
+})
+
 async function noOverflow(page: Page) {
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
 }
