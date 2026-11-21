@@ -53,6 +53,16 @@ def first_ticket_charges(model, uses):
 
 
 def known_cost(model):
+    """Charge the first use per ticket in windows aligned to the trip start.
+
+    A ¥100 three-day pass used on days 3 and 4 costs ¥200 across two windows.
+    Plan costing starts the validity on day 3 and charges ¥100 in total.
+    This objective uses offers available on each date. After sales end on day 1,
+    a ¥120 direct price on day 2 still counts even if a ¥100 pass was bought on day 1.
+    Options must cover as many scheduled children as possible. A ¥150 park-and-show
+    pass takes priority over ¥80 admission plus a ¥20 show. Budget exclusions and
+    prepaid amounts are applied to these options before this objective is built.
+    """
     rules = model.problem.cost_rules
     if rules is None:
         return sum((row.cost.amount_minor or 0) * model.intervals[row.activity_id].present
@@ -78,7 +88,6 @@ def known_cost(model):
         chosen[identity] = list(zip(options, choices))
         for option, literal in chosen[identity]:
             if option.ticket and not option.held and option.price_known:
-                # Align windows to the trip start so a bucket never grants coverage beyond the validity period.
                 offset = (model.object_dates[identity] - model.problem.day.date).days
                 window = offset // option.validity_days
                 used_tickets[window, option.ticket].append((row, option.known_minor, literal))
