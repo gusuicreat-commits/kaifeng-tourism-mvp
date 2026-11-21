@@ -8,6 +8,7 @@ from pydantic import Field, ValidationError, model_validator
 
 from bianliang.itinerary.progress import in_progress_window, local_minute
 from bianliang.jobs.errors import JobError
+from bianliang.planning.identity import distinguish_duplicate_ids, is_default_rest_id, previous_activity_ids
 from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import authorized_meals
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
@@ -211,75 +212,9 @@ def protect_and_rename(snapshot, context):
     used_sessions = {details.get(row["activity_id"], {}).get("session_id") for row in history if row["kind"] == "session"}
     snapshot["activities"] = [row for row in snapshot["activities"]
                               if snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]
-    previous_dishes = {row["activity_id"]: (row.get("dining") or {}).get("dish_id")
-                       for row in context["base_preparation"].get("activities", []) if row["kind"] == "meal"}
-    incoming_park_meals = {row["activity_id"] for row in snapshot["activities"]
-                           if row["kind"] == "meal" and row.get("parent_activity_id")}
-    matched_meal_ids = set()
-    mapping = {}
-    for row in snapshot["activities"]:
-        matches = [old for old in original if old.get("item_id") == row["item_id"] and old["kind"] == row["kind"]]
-        if row["kind"] == "session":
-            session_id = snapshot["activity_details"][row["activity_id"]].get("session_id")
-            matches = [old for old in matches if details.get(old["activity_id"], {}).get("session_id") == session_id]
-        elif row["kind"] == "meal" and row.get("parent_activity_id"):
-            parent = row["parent_activity_id"]
-            matches = [old for old in matches if old["date"] == row["date"]
-                       and old.get("parent_activity_id") == mapping.get(parent, parent)
-                       and old.get("satisfies_meals") == row["satisfies_meals"]
-                       and old["activity_id"] not in matched_meal_ids
-                       and (old["activity_id"] == row["activity_id"] or old["activity_id"] not in incoming_park_meals)]
-        elif row["kind"] == "meal":
-            detail = snapshot["activity_details"][row["activity_id"]]
-            dish_id = (row.get("dining") or {}).get("dish_id")
-            matches = [old for old in matches if old["date"] == row["date"] and not old.get("parent_activity_id")
-                       and old["activity_id"] not in matched_meal_ids
-                       and old.get("satisfies_meals") == row["satisfies_meals"]
-                       and all(details.get(old["activity_id"], {}).get(key) == detail[key]
-                               for key in ("vendor_id", "opening_rule_id"))
-                       and row["earliest_start"] <= old["start"] < old["end"] <= row["latest_end"]
-                       and (row["last_entry"] is None or old["start"] <= row["last_entry"])]
-            meal_matches = []
-            for old in matches:
-                old_id = old["activity_id"]
-                old_dish_id = (old.get("dining") or {}).get("dish_id") or previous_dishes.get(old_id)
-                if old_dish_id and dish_id:
-                    same_dish = old_dish_id == dish_id
-                else:
-                    old_food_id = details.get(old_id, {}).get("food_id")
-                    same_dish = not old_food_id or old_food_id == detail.get("food_id")
-                if same_dish:
-                    meal_matches.append(old)
-            matches = meal_matches
-        old = next((old for old in matches if old["date"] == row["date"]), matches[0] if matches else None)
-        if old is None:
-            continue
-        identity = old["activity_id"]
-        if row["kind"] == "meal":
-            matched_meal_ids.add(identity)
-        if identity in historical_ids:
-            root = identity.split("#r")[0]
-            number = max([0, *[int(old["activity_id"].split("#r")[-1]) for old in original
-                               if old["activity_id"].startswith(root + "#r")]]) + 1
-            identity = f"{root}#r{number}"
-        mapping[row["activity_id"]] = identity
-    # A target may have one option on each day; their identities must remain distinct.
-    counts = {}
-    for row in snapshot["activities"]:
-        identity = mapping.get(row["activity_id"], row["activity_id"])
-        counts[identity] = counts.get(identity, 0) + 1
-    stable_ids = {}
-    old_details = deepcopy(snapshot["activity_details"])
-    for row in snapshot["activities"]:
-        before = row["activity_id"]
-        after = mapping.get(before, before)
-        stable = after
-        if counts[after] > 1:
-            after += f"@{row['date']}"
-            mapping[before] = after
-        row["activity_id"] = after
-        stable_ids[after] = stable
-        snapshot["activity_details"][after] = old_details[before]
+    mapping = previous_activity_ids(snapshot["activities"], snapshot["activity_details"], original,
+                                    context["base_preparation"], historical_ids)
+    stable_ids = distinguish_duplicate_ids(snapshot["activities"], snapshot["activity_details"], mapping)
     for row in snapshot["activities"]:
         row["parent_activity_id"] = mapping.get(row["parent_activity_id"], row["parent_activity_id"])
         old = next((old for old in original if old["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"]) and old["date"] == row["date"]), None)
@@ -310,7 +245,7 @@ def protect_and_rename(snapshot, context):
         rests.append(row)
     existing_rests = {row["rest_id"] for row in rests}
     for old in original:
-        if (old["kind"] == "rest" and not old["activity_id"].startswith("rest:default:") and old["date"] in context["scope"]["dates"]
+        if (old["kind"] == "rest" and not is_default_rest_id(old["activity_id"]) and old["date"] in context["scope"]["dates"]
                 and old["activity_id"] not in historical_ids | existing_rests):
             rests.append({"rest_id": old["activity_id"], "date": old["date"], "window_start": old["start"],
                           "window_end": old["end"], "duration_min": old["end"] - old["start"]})
