@@ -24,15 +24,22 @@ def duration_suggestions(snapshot, schedule=None):
     return list(estimates.values())
 
 
-def park_duration(row, children):
+def park_duration(row, children, *, meals_only=False):
     minutes = row["end"] - row["start"]
     empty = row.get("park_empty_min")
+    base = 0 if meals_only else row["park_base_min"]
+    if meals_only and empty is None:
+        empty = row["visit_duration"]["minutes"]
     project_minutes = [child["end"] - child["start"] for child in children]
-    stay = breakdown(minutes, row["park_base_min"], empty, project_minutes)
-    if stay.free_tour == stay.base and not any(is_in_park_meal_row(child) for child in children):
+    stay = breakdown(minutes, base, empty, project_minutes)
+    if not meals_only and stay.free_tour == stay.base and not any(is_in_park_meal_row(child) for child in children):
         return park_estimate(stay.base, children, minutes, empty)
     labels = {"meal": "用餐", "session": "节目", "visit": "景点"}
-    parts = [f"自由游览 {stay.free_tour} 分钟（含入园）" if stay.free_tour > stay.base else f"入园 {stay.base} 分钟"]
+    parts = []
+    if stay.free_tour > stay.base:
+        parts.append(f"自由游览 {stay.free_tour} 分钟（含入园）")
+    elif not meals_only:
+        parts.append(f"入园 {stay.base} 分钟")
     parts.extend(f"{labels[child['kind']]} {duration} 分钟" for child, duration in zip(children, project_minutes))
     if stay.transition:
         parts.append(f"移动 {stay.transition} 分钟（估计值，无路网依据）")
@@ -87,10 +94,14 @@ def candidate_days(snapshot, schedule):
         for row in rows:
             detail = snapshot["activity_details"].get(row["activity_id"], {})
             duration = row.get("visit_duration")
-            if not detail.get("project_park") or not duration or duration["basis"] == "user":
+            if row["kind"] != "park_visit" or not duration:
                 continue
             children = [child for child in rows if child.get("parent_activity_id") == row["activity_id"]]
             has_projects = any(not is_in_park_meal_row(child) for child in children)
+            if children and not has_projects:
+                row["visit_duration"] = {**duration, "explanation": park_duration(row, children, meals_only=True)["explanation"]}
+            if not detail.get("project_park") or duration["basis"] == "user":
+                continue
             if has_projects and row.get("park_base_min"):
                 row["visit_duration"] = park_duration(row, children)
             row["suggest_park_projects"] = not has_projects

@@ -153,15 +153,10 @@ def ticket_charge_owners(visits, purchases):
 
 
 class TicketCosts:
-    """Start validity on first use. A ¥100 three-day pass first used on day 3
-    still covers day 4 for ¥100 total. The solver splits at day 4 and can charge ¥200.
+    """Start validity on first use and keep activated passes after sales end.
 
-    An activated pass can cover later visits after sales end. If sales end after
-    day 1, a ¥100 pass can still cover day 2 here while the solver needs its ¥120 direct price.
-    Prefer fewer unknowns, then lower estimated cost. A ¥150 park-and-show pass
-    can lose to ¥80 admission plus a ¥20 show here. The solver prefers maximum child coverage.
-    These estimates precede budget filters and payments. A ¥100 estimate can count as ¥0
-    in the solver when tickets are excluded from a hard budget or the visit is prepaid.
+    Prefer fewer unknowns, then lower estimated cost. Estimates intentionally
+    precede hard-budget category filters and prepaid offsets used by the solver.
     """
 
     def __init__(self, facts, party):
@@ -472,7 +467,8 @@ def planner_costs(snapshot):
     coverage = ticket_coverage(facts)
     prices = {}
     options = {}
-    for row in snapshot["activities"]:
+    purchase_dates = defaultdict(set)
+    for row in sorted(snapshot["activities"], key=lambda row: row["date"] or snapshot["date"]):
         identity = row["activity_id"]
         if is_in_park_meal(row):
             options[identity] = [{"ticket": None, "known_minor": 0, "covers": [], "price_known": False}]
@@ -500,6 +496,16 @@ def planner_costs(snapshot):
                                       "held": candidate.held,
                                       "price_known": item["known"],
                                       "covers": list(candidate.covers) if item["known"] else []})
+            if candidate.ticket and item["known"] and not candidate.held:
+                purchase_dates[candidate.ticket].add(day)
+        if held_option is None:
+            for candidate in candidates:
+                if candidate.price is not None and candidate.price["known"]:
+                    continue
+                if any(0 < (day - start).days < candidate.validity_days for start in purchase_dates[candidate.ticket]):
+                    options[identity].append({"ticket": candidate.ticket, "known_minor": 0,
+                                              "validity_days": candidate.validity_days, "reuse_only": True,
+                                              "covers": list(candidate.covers)})
     for leg in snapshot["transfers"]:
         leg["known_cost_minor"] = included_cost({**transfer_cost(leg, party), "category": "local_transport"}, categories)
     return {"activity_options": options, "fixed_minor": sum(included_cost(item, categories) for item in fixed),
