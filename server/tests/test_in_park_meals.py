@@ -197,17 +197,24 @@ def test_meal_window_is_clipped_by_park_opening(evening_park):
     assert meal["satisfies_meals"] == [f"meal:{DAY}:lunch"]
 
 
-def test_meal_alone_preserves_the_reference_park_duration(evening_park):
-    _, _, selected = evening_park
-    snapshot = preparation(evening_park, selected=selected[:1])
+@pytest.mark.parametrize("fixed_minutes,minutes,explanation", [
+    (None, 240, "园区停留共 240 分钟：自由游览 180 分钟（含入园） + 用餐 60 分钟。"),
+    (60, 60, "园区停留共 60 分钟：用餐 60 分钟。"),
+])
+def test_meal_alone_preserves_the_reference_park_duration(evening_park, fixed_minutes, minutes, explanation):
+    _, doc, selected = evening_park
+    if fixed_minutes:
+        doc["visit_durations"]["value"] = {"place:park": {"minutes": fixed_minutes}}
+    snapshot = preparation(evening_park, selected=selected[:1], doc=doc)
     meal = next(row for row in nested_meals(snapshot["activities"]) if row["satisfies_meals"] == [f"meal:{DAY}:lunch"])
     meal["optional"] = False
     snapshot["planner_input"]["activities"] = snapshot["activities"]
     result, checked = run(snapshot)
     assert checked["confirmable"]
     park = next(row for row in candidate_days(snapshot, result.schedule)[0]["activities"] if row["kind"] == "park_visit")
-    assert park["end"] - park["start"] == 240
-    assert park["suggest_park_projects"]
+    assert park["end"] - park["start"] == minutes
+    assert park.get("suggest_park_projects", False) == (fixed_minutes is None)
+    assert park["visit_duration"]["explanation"] == explanation
 
 
 def test_in_park_replan_matches_meal_need_and_stable_parent(evening_park):

@@ -87,6 +87,7 @@ def test_park_duration_uses_selected_projects_and_preserves_user_value(db_sessio
     assert park.get("suggest_park_projects", False) == (count == 0 and explicit is None)
     if count == 0 and explicit is None:
         assert park["visit_duration"]["capped"] is True
+        assert park["visit_duration"]["explanation"] == "未选园内项目，参考游览时长按最多 4 小时安排。"
     if count and not explicit:
         assert park["visit_duration"]["minutes"] == scheduled_minutes
         if scheduled_minutes > minutes:

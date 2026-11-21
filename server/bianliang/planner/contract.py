@@ -206,6 +206,7 @@ class CostOption(ContractModel):
     validity_days: int = Field(default=1, ge=1, strict=True)
     held: bool = False
     price_known: bool = True
+    reuse_only: bool = False
 
 
 class CostRules(ContractModel):

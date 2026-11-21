@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from types import SimpleNamespace
 
+import pytest
 from ortools.sat.python import cp_model
 
 from bianliang.planner.contract import CostRules
@@ -9,7 +10,7 @@ from bianliang.planning.costs import activity_costs, planner_costs
 from tests.test_ticket_windows import Tickets
 
 
-def solver_ticket_total(data):
+def solver_ticket_total(data, *, excluded=(), expected_tickets=None):
     trip_start = date.fromisoformat(data.snapshot["date"])
     dates = {row["activity_id"]: date.fromisoformat(row["date"]) for row in data.rows}
     trip_length = (max(dates.values()) - trip_start).days + 1
@@ -29,7 +30,7 @@ def solver_ticket_total(data):
         start = 540 + 30 * index
         duration = 120 if identity in parents else 30
         present = cp.new_bool_var(identity)
-        cp.add(present == 1)
+        cp.add(present == (identity not in excluded))
         intervals[identity] = SimpleNamespace(present=present, start=cp.new_constant(start),
                                               end=cp.new_constant(start + duration))
     problem = SimpleNamespace(activities=[SimpleNamespace(**row) for row in data.rows],
@@ -38,6 +39,12 @@ def solver_ticket_total(data):
     cp.minimize(cost)
     solver = cp_model.CpSolver()
     assert solver.solve(cp) == cp_model.OPTIMAL
+    if expected_tickets:
+        selected = {variable.name for index, variable in enumerate(cp.proto.variables)
+                    if variable.name.startswith("ticket:") and solver.boolean_value(cp.get_bool_var_from_proto_index(index))}
+        for identity, ticket in expected_tickets.items():
+            assert [option.ticket for index, option in enumerate(rules.activity_options[identity])
+                    if f"ticket:{identity}:{index}" in selected] == [ticket]
     return solver.value(cost)
 
 
@@ -75,7 +82,7 @@ def test_qingming_park_ticket_includes_dongjing_menghua():
     assert solver_ticket_total(data) == plan_ticket_total(data) == 49800
 
 
-def test_multiday_pass_covers_two_days_in_same_solver_window():
+def test_multiday_pass_covers_two_days_from_first_use():
     data = Tickets()
     data.visit("first", "qms")
     data.visit("second", "qms", 1)
@@ -96,32 +103,52 @@ def test_held_ticket_has_zero_charge():
     assert solver_ticket_total(data) == plan_ticket_total(data) == 0
 
 
-def test_multiday_pass_differs_when_trip_aligned_window_splits_first_use_window():
+@pytest.mark.parametrize("offsets,expected", [((2, 3), 10000), ((0, 2, 3), 20000)])
+def test_multiday_pass_reopens_only_after_first_use_window_expires(offsets, expected):
     data = Tickets()
-    data.visit("third", "qms", 2)
-    data.visit("fourth", "qms", 3)
+    data.snapshot["document"]["party"]["value"] = {"size": 1, "breakdown": {"adult": 1}}
+    for offset in reversed(offsets):
+        data.visit(f"day-{offset + 1}", "qms", offset)
     data.ticket("pass", 10000, [("place", "qms")], 3)
 
-    assert (solver_ticket_total(data), plan_ticket_total(data)) == (40000, 20000)
+    assert solver_ticket_total(data) == plan_ticket_total(data) == expected
 
 
-def test_activated_pass_differs_after_sales_end_inside_validity_window():
+@pytest.mark.parametrize("offset,expected", [(1, 10000), (3, 22000)])
+def test_activated_pass_after_sales_end_respects_validity(offset, expected):
     data = Tickets()
+    data.snapshot["document"]["party"]["value"] = {"size": 1, "breakdown": {"adult": 1}}
     data.visit("first", "qms")
-    data.visit("second", "qms", 1)
+    data.visit("later", "qms", offset)
     data.price("place", "qms", 12000)
     data.ticket("pass", 10000, [("place", "qms")], 3,
                 effective_to=f"{data.rows[1]['date']}T00:00:00+08:00")
 
-    assert (solver_ticket_total(data), plan_ticket_total(data)) == (44000, 20000)
+    assert solver_ticket_total(data) == plan_ticket_total(data) == expected
 
 
-def test_park_and_show_cost_differs_when_solver_prioritizes_child_coverage():
+@pytest.mark.parametrize("amount", [0, 10000])
+def test_reuse_only_requires_a_selected_purchase_even_when_it_costs_zero(amount):
     data = Tickets()
+    data.snapshot["document"]["party"]["value"] = {"size": 1, "breakdown": {"adult": 1}}
+    data.visit("first", "qms")
+    data.visit("second", "qms", 1)
+    data.price("place", "qms", 12000)
+    data.ticket("pass", amount, [("place", "qms")], 3,
+                effective_to=f"{data.rows[1]['date']}T00:00:00+08:00")
+
+    assert solver_ticket_total(data) == plan_ticket_total(data) == amount
+    assert solver_ticket_total(data, excluded={"first"}) == 12000
+
+
+@pytest.mark.parametrize("bundle_price,selected_ticket", [(15000, None), (10000, "djmh-pass")])
+def test_park_and_show_choose_lower_total_then_more_coverage(bundle_price, selected_ticket):
+    data = Tickets()
+    data.snapshot["document"]["party"]["value"] = {"size": 1, "breakdown": {"adult": 1}}
     data.visit("park", "qms")
     data.visit("show", "qms", parent="park", program_id="djmh")
     data.price("place", "qms", 8000)
     data.price("program", "djmh", 2000)
-    data.ticket("djmh-pass", 15000, [("place", "qms"), ("program", "djmh")])
+    data.ticket("djmh-pass", bundle_price, [("place", "qms"), ("program", "djmh")])
 
-    assert (solver_ticket_total(data), plan_ticket_total(data)) == (30000, 20000)
+    assert solver_ticket_total(data, expected_tickets={"park": selected_ticket}) == plan_ticket_total(data) == 10000

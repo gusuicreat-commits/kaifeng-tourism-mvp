@@ -129,9 +129,9 @@ def test_greedy_purchase_is_marked_above_eight_candidates():
 
 
 @pytest.mark.parametrize("validity_days,first_use,expected", [
-    (1, "purchase", 49000), (3, "purchase", 21000), (3, "held", 29000), (3, "unknown", 29000),
+    (1, "purchase", 49000), (3, "purchase", 21000), (3, "held", 28000), (3, "unknown", 28000),
 ])
-def test_planner_charges_first_date_in_each_aligned_window(validity_days, first_use, expected):
+def test_planner_charges_first_use_and_reopens_after_expiration(validity_days, first_use, expected):
     cp = cp_model.CpModel()
     amounts = {"day-4": 1000, "day-2": 28000, "day-1": 20000 if first_use == "purchase" else 0}
     rows = [SimpleNamespace(activity_id=identity, parent_activity_id=None) for identity in amounts]

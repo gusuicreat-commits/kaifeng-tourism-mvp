@@ -16,53 +16,55 @@ def conjunction(cp, conditions, name):
 
 def first_ticket_charges(model, uses):
     cp = model.cp
-    varies = len({amount for _, amount, _ in uses}) > 1
-    for index, (row, amount, literal) in enumerate(uses):
-        if not amount:
-            continue
-        blockers = []
-        for other_index, (other, _, other_selected) in enumerate(uses):
-            if index == other_index:
+    days = defaultdict(list)
+    for row, option, literal in uses:
+        days[model.object_dates[row.activity_id]].append((row, option, literal))
+    purchases = []
+    for day, visits in sorted(days.items()):
+        active = [charged for start, charged in purchases if (day - start).days < visits[0][1].validity_days]
+        varies = len({(option.known_minor, option.reuse_only) for _, option, _ in visits}) > 1
+        for index, (row, option, literal) in enumerate(visits):
+            if option.reuse_only and not varies:
+                cp.add_bool_or(active).only_enforce_if(literal)
                 continue
-            if not varies:
-                if other_index < index:
-                    blockers.append(other_selected)
-                continue
-            day = model.object_dates[row.activity_id]
-            other_day = model.object_dates[other.activity_id]
-            if other_day != day:
-                if other_day < day:
-                    blockers.append(other_selected)
-                continue
-            nested = row.parent_activity_id is not None
-            other_nested = other.parent_activity_id is not None
-            if nested != other_nested:
-                if nested:
-                    blockers.append(other_selected)
-                continue
-            current = model.intervals[row.activity_id]
-            previous = model.intervals[other.activity_id]
-            current_order = 1441 * current.start - current.end
-            previous_order = 1441 * previous.start - previous.end
-            tie = int(other.activity_id > row.activity_id)
-            before = cp.new_bool_var(f"ticket_order:{literal.index}:{other_selected.index}")
-            cp.add(previous_order + tie <= current_order).only_enforce_if(before)
-            cp.add(previous_order + tie > current_order).only_enforce_if(~before)
-            blockers.append(conjunction(cp, [other_selected, before], f"ticket_prior:{literal.index}:{other_selected.index}"))
-        charged = conjunction(cp, [literal, *[~prior for prior in blockers]], f"ticket_charge:{literal.index}") if blockers else literal
-        yield amount * charged
+            blockers = active.copy()
+            for other_index, (other, _, other_selected) in enumerate(visits):
+                if index == other_index:
+                    continue
+                if not varies:
+                    if other_index < index:
+                        blockers.append(other_selected)
+                    continue
+                nested = row.parent_activity_id is not None
+                other_nested = other.parent_activity_id is not None
+                if nested != other_nested:
+                    if nested:
+                        blockers.append(other_selected)
+                    continue
+                current = model.intervals[row.activity_id]
+                previous = model.intervals[other.activity_id]
+                current_order = 1441 * current.start - current.end
+                previous_order = 1441 * previous.start - previous.end
+                tie = int(other.activity_id > row.activity_id)
+                before = cp.new_bool_var(f"ticket_order:{literal.index}:{other_selected.index}")
+                cp.add(previous_order + tie <= current_order).only_enforce_if(before)
+                cp.add(previous_order + tie > current_order).only_enforce_if(~before)
+                blockers.append(conjunction(cp, [other_selected, before], f"ticket_prior:{literal.index}:{other_selected.index}"))
+            charged = conjunction(cp, [literal, *[~prior for prior in blockers]], f"ticket_charge:{literal.index}") if blockers else literal
+            if option.reuse_only:
+                cp.add(charged == 0)
+            else:
+                purchases.append((day, charged))
+                if option.known_minor:
+                    yield option.known_minor * charged
 
 
 def known_cost(model):
-    """Charge the first use per ticket in windows aligned to the trip start.
+    """Model first-use validity, continued coverage and the cost of separate tickets.
 
-    A ¥100 three-day pass used on days 3 and 4 costs ¥200 across two windows.
-    Plan costing starts the validity on day 3 and charges ¥100 in total.
-    This objective uses offers available on each date. After sales end on day 1,
-    a ¥120 direct price on day 2 still counts even if a ¥100 pass was bought on day 1.
-    Options must cover as many scheduled children as possible. A ¥150 park-and-show
-    pass takes priority over ¥80 admission plus a ¥20 show. Budget exclusions and
-    prepaid amounts are applied to these options before this objective is built.
+    Prefer more coverage when switching options cannot raise the total cost.
+    Hard-budget category exclusions and prepaid offsets intentionally reduce the
+    solver charge (possibly to zero). The plan still shows the ticket estimate.
     """
     rules = model.problem.cost_rules
     if rules is None:
@@ -70,6 +72,26 @@ def known_cost(model):
                    for row in model.problem.activities)
     cp = model.cp
     used_tickets = defaultdict(list)
+    ticket_visits = defaultdict(set)
+    for identity, options in rules.activity_options.items():
+        for option in options:
+            if option.ticket and option.price_known and not option.held:
+                ticket_visits[option.ticket].add(identity)
+
+    def local_price(option, visits):
+        return (option.price_known and not option.reuse_only
+                and (option.held or ticket_visits[option.ticket] <= visits))
+
+    def separate_child_prices(children, bundle):
+        prices = {}
+        for child in sorted(children):
+            options = rules.activity_options[child]
+            if any(not local_price(option, {child}) if option.ticket != bundle.ticket
+                   else option.known_minor < bundle.known_minor for option in options):
+                return None
+            prices[child] = min(option.known_minor for option in options)
+        return prices
+
     chosen = {}
     terms = [rules.fixed_minor]
     for row in sorted(model.problem.activities, key=lambda row: row.parent_activity_id is not None):
@@ -78,20 +100,30 @@ def known_cost(model):
         present = model.intervals[identity].present
         covered = [literal for option, literal in chosen.get(row.parent_activity_id, []) if identity in option.covers]
         eligible = conjunction(cp, [present, *[~literal for literal in covered]], f"charge:{identity}") if covered else present
-        counts = [sum(model.intervals[child].present for child in option.covers) for option in options]
         choices = [cp.new_bool_var(f"ticket:{identity}:{index}") for index in range(len(options))] if len(options) > 1 else [eligible]
         if len(options) > 1:
             cp.add(sum(choices) == eligible)
-            for index, literal in enumerate(choices):
-                for other, count in enumerate(counts):
-                    if other != index:
-                        cp.add(counts[index] >= count).only_enforce_if(literal)
+            for option, literal in zip(options, choices):
+                own = set(option.covers)
+                if not local_price(option, {identity, *own}):
+                    continue
+                for bundle in options:
+                    included = set(bundle.covers)
+                    extra = included - own
+                    if not own < included or not local_price(bundle, {identity, *included}):
+                        continue
+                    prices = separate_child_prices(extra, bundle)
+                    if prices is None:
+                        continue
+                    if bundle.known_minor <= option.known_minor:
+                        cp.add(sum(model.intervals[child].present for child in prices) == 0).only_enforce_if(literal)
+                    else:
+                        separate = sum(price * model.intervals[child].present for child, price in prices.items())
+                        cp.add(separate < bundle.known_minor - option.known_minor).only_enforce_if(literal)
         chosen[identity] = list(zip(options, choices))
         for option, literal in chosen[identity]:
             if option.ticket and not option.held and option.price_known:
-                offset = (model.object_dates[identity] - model.problem.day.date).days
-                window = offset // option.validity_days
-                used_tickets[window, option.ticket].append((row, option.known_minor, literal))
+                used_tickets[option.ticket].append((row, option, literal))
             elif option.known_minor:
                 terms.append(option.known_minor * literal)
     for uses in used_tickets.values():
