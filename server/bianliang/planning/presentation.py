@@ -1,6 +1,6 @@
 from bianliang.planner.contract import DiningIdentity, ScheduledActivity, is_in_park_meal_row
+from bianliang.planner.meals import dining_keys
 from bianliang.planner.park_time import breakdown
-from bianliang.planner.scoring import dining_keys
 from bianliang.planning.lodging import planned_stay
 from bianliang.planning.park_durations import park_estimate
 from bianliang.planning.visit_durations import estimate

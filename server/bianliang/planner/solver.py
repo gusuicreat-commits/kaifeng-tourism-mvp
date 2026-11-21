@@ -4,6 +4,7 @@ from time import monotonic
 from ortools.sat.python import cp_model
 
 from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, default_rests
+from .meals import covers_meal_window, matches_meal_need
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, interest_score
 from .capabilities import capabilities
@@ -274,15 +275,13 @@ class Model:
         for meal in self.problem.meal_needs:
             basket, system = [], []
             for activity in self.problem.activities:
-                if meal.need_id not in activity.satisfies_meals:
-                    continue
-                if self.object_dates[activity.activity_id] != meal.date:
+                if not matches_meal_need(meal, self.object_dates[activity.activity_id], activity.satisfies_meals):
                     continue
                 interval = self.intervals[activity.activity_id]
                 checks = [interval.present]
-                for expression, inverse, name in ((interval.start >= meal.window_start, interval.start < meal.window_start, "after"),
-                                                  (interval.end <= meal.window_end, interval.end > meal.window_end, "before"),
-                                                  (interval.size >= meal.stay_min, interval.size < meal.stay_min, "stay")):
+                expressions = covers_meal_window(meal, interval.start, interval.end, duration=interval.size)
+                inverses = covers_meal_window(meal, interval.start, interval.end, duration=interval.size, inverse=True)
+                for expression, inverse, name in zip(expressions, inverses, ("after", "before", "stay")):
                     check = cp.new_bool_var(f"meal:{meal.need_id}:{activity.activity_id}:{name}")
                     cp.add(expression).only_enforce_if(check)
                     cp.add(inverse).only_enforce_if(~check)
@@ -292,6 +291,7 @@ class Model:
                 cp.add_bool_or([~check for check in checks]).only_enforce_if(~cover)
                 (system if activity.kind == "meal" else basket).append(cover)
                 covers_by_activity[activity.activity_id].append(cover)
+            # meal_satisfied allows multiple basket covers or one system cover on its own.
             if self.current:
                 covered = cp.new_bool_var(f"meal_covered:{meal.need_id}")
                 cp.add_max_equality(covered, basket + system or [0])
@@ -300,6 +300,7 @@ class Model:
                 for cover in basket:
                     cp.add(sum(system) == 0).only_enforce_if(cover)
             else:
+                # The earlier policies require exactly one cover from either source.
                 cp.add(sum(basket + system) == 1).only_enforce_if(self.assumption("meal", meal.need_id))
         for activity in self.problem.activities:
             if activity.kind == "meal":

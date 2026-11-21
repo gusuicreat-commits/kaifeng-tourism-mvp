@@ -3,6 +3,7 @@ from time import monotonic
 
 from ortools.sat.python import cp_model
 
+from .meals import repeated_meals as meal_repeat_terms
 from .policy import PACE_LIMIT, POLICY, ranked_key
 
 
@@ -98,38 +99,8 @@ def known_cost(model):
     return sum(terms)
 
 
-def dining_keys(dining):
-    return [key for key in (("vendor", dining.vendor_id), ("dish", dining.dish_id)) if key[1] is not None]
-
-
 def repeated_meals(model):
-    cp = model.cp
-    used = {key for dining in model.problem.occupied_dining for key in dining_keys(dining)}
-    basket = defaultdict(set)
-    for row in model.problem.activities:
-        if row.origin == "basket" and row.dining:
-            for key in dining_keys(row.dining):
-                basket[key].add(model.intervals[row.activity_id].present)
-    prior = defaultdict(set)
-    meals = sorted(model.problem.meal_needs, key=lambda meal: (meal.date, meal.window_start, meal.need_id))
-    for meal in meals:
-        current = defaultdict(set)
-        for row in model.problem.activities:
-            if row.meal_pick is None or row.dining is None or meal.need_id not in row.satisfies_meals:
-                continue
-            present = model.intervals[row.activity_id].present
-            keys = dining_keys(row.dining)
-            blockers = set().union(*(basket[key] | prior[key] for key in keys))
-            if used.intersection(keys):
-                yield present
-            elif blockers:
-                conflict = cp.new_bool_var(f"dining_conflict:{row.activity_id}")
-                cp.add_max_equality(conflict, sorted(blockers, key=lambda literal: literal.index))
-                yield conjunction(cp, [present, conflict], f"repeat_meal:{row.activity_id}")
-            for key in keys:
-                current[key].add(present)
-        for key, selected in current.items():
-            prior[key].update(selected)
+    return meal_repeat_terms(model, conjunction)
 
 
 class Stages:
