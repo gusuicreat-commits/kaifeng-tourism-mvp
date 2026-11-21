@@ -81,14 +81,13 @@ class ProposedDayWindows(ValueModel):
     overrides: dict[CalendarDate, TimedEdges] = Field(default_factory=dict)
 
 
-def retain_quoted_day_windows(previous: dict | None, proposed, quote: str, message: str | None = None) -> dict:
+def retain_quoted_day_windows(previous: dict, proposed, quote: str, message: str | None = None) -> tuple[dict, list[dict]]:
     try:
         proposed = ProposedDayWindows.model_validate(proposed).model_dump(mode="json", exclude_none=True, exclude_unset=True)
     except ValidationError as error:
         raise InvalidChange("invalid_value") from error
     times = clock_times_in_quote(quote, message)
-    previous = previous or {}
-    old_default, old_overrides = previous.get("default", {}), previous.get("overrides", {})
+    old_default, old_overrides = previous["default"], previous["overrides"]
     grounded_default = {edge: clock for edge, clock in proposed.get("default", {}).items() if clock in times[edge]}
     grounded_overrides = {
         day: {edge: clock for edge, clock in window.items() if clock in times[edge]}
@@ -105,8 +104,8 @@ def retain_quoted_day_windows(previous: dict | None, proposed, quote: str, messa
         for day in old_overrides.keys() - grounded_overrides.keys():
             if old_overrides[day] != default and {**old_overrides[day], **grounded_default} == default:
                 overrides.pop(day)
-    return {"default": default, "overrides": overrides}
-
-
-def incomplete_day_windows(windows):
-    return [window for window in (windows["default"], *windows["overrides"].values()) if len(window) != 2]
+    inherited = [
+        {"date": day, "edge": "end" if "start" in window else "start"}
+        for day, window in {None: grounded_default, **grounded_overrides}.items() if len(window) == 1
+    ]
+    return {"default": default, "overrides": overrides}, inherited

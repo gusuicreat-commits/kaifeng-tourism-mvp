@@ -1,12 +1,11 @@
 from bianliang.content.models import CatalogItem
+from bianliang.requirements.defaults import DEFAULT_VALUES, TRANSPORT_LABELS, window_for_day
 from bianliang.workflow.budget import BUDGET_PARTS
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, planning_next_step
-from bianliang.workflow.time_quotes import incomplete_day_windows
 from datetime import date
 import re
 
 
-TRANSPORT = {"walk": "步行", "transit": "公交", "taxi": "打车", "drive": "自驾", "bike": "骑行"}
 MEALS = {"breakfast": "早餐", "lunch": "午餐", "dinner": "晚餐"}
 CATEGORIES = {"tickets": "门票", "food": "餐饮", "local_transport": "市内交通", "lodging": "住宿",
               "intercity_transport": "往返交通", "shopping": "购物", "other": "其他"}
@@ -14,6 +13,22 @@ CATEGORIES = {"tickets": "门票", "food": "餐饮", "local_transport": "市内�
 
 def window_text(window):
     return f"{window['start']}–{window['end']}"
+
+
+def defaulted_window_text(entry, windows=None):
+    day, edge = entry["date"], entry["edge"]
+    prefix = f"{day} " if day else ""
+    default_clock = DEFAULT_VALUES["day_windows"]["default"][edge]
+    if windows is None:
+        if edge == "end":
+            relation = "等于" if entry["equal"] else "晚于"
+            return f"{prefix}出发时间{relation}默认结束时间 {default_clock}，请告诉我几点结束。"
+        relation = "等于" if entry["equal"] else "早于"
+        return f"{prefix}结束时间{relation}默认出发时间 {default_clock}，请告诉我几点出发。"
+    window = window_for_day(windows, day)
+    if edge == "end":
+        return f"{prefix}已记下 {window['start']} 出发，结束时间按默认 {default_clock}，要改可以直接告诉我。"
+    return f"{prefix}已记下 {window['end']} 结束，出发时间按默认 {default_clock}，要改可以直接告诉我。"
 
 
 def budget_text(value, name):
@@ -41,7 +56,7 @@ FIELD_TEMPLATES = {
     "start_point": ("起点", lambda v, n: v["label"]),
     "end_point": ("终点", lambda v, n: v["label"]),
     "party": ("人数", lambda v, n: f"{v['size']} 人"),
-    "transport_modes": ("交通方式", lambda v, n: "、".join(TRANSPORT[key] for key in v)),
+    "transport_modes": ("交通方式", lambda v, n: "、".join(TRANSPORT_LABELS[key] for key in v)),
     "pace": ("游玩节奏", lambda v, n: {"more": "多安排", "balanced": "均衡", "relaxed": "轻松"}[v]),
     "walking_limit": ("步行上限", lambda v, n: f"{v['max_km']:g} 公里"),
     "free_days": ("自由活动日", lambda v, n: "、".join(v) or "无留空日"),
@@ -202,6 +217,8 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
     for row in applied:
         if row["kind"] == "requirement":
             lines.append({"kind": "saved", "text": "已保存的条件：" + field_text(row["field"], fields[row["field"]], name)})
+            lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
+                         for entry in row.get("defaulted_windows", []))
         elif row["kind"] == "job":
             lines.append({"kind": "saved", "text": "规划任务已创建，结果生成后请查看候选。" if row["created"] else "继续查看已有规划任务。"})
         elif row["kind"] == "replan" and not (row.get("global_change") or row.get("free_days")):
@@ -221,16 +238,6 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         options = [str(option.get("label", option.get("text", option.get("value", "待选择"))))
                    if isinstance(option, dict) else str(option) for option in card.get("options") or []]
         question_fields = question["fields"]
-        if (prefill := card.get("day_windows_prefill")) and "day_windows" in question_fields and "day_windows" in latest["requirements"]["missing_key_requirements"]:
-            for window in incomplete_day_windows(prefill):
-                if "start" in window:
-                    prefill_text = f"已记下 {window['start']} 出发，还差结束时间，请在下面的卡片里补上"
-                elif "end" in window:
-                    prefill_text = f"已记下 {window['end']} 结束，还差出发时间，请在下面的卡片里补上"
-                else:
-                    continue
-                lines.append({"kind": "question", "text": prefill_text})
-            question_fields = [field for field in question_fields if field != "day_windows"]
         if not question_fields:
             continue
         labels = "、".join("出发日期" if field == "dates" else FIELD_TEMPLATES[field][0] for field in question_fields)
@@ -241,6 +248,9 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
     lines.extend({"kind": "question", "text": "请澄清：" + entry.text} for entry in clarifications if final)
     explicit_agreement = bool(re.fullmatch(r"\s*(?:(?:好的?|行|嗯|可以)[，,\s]*)?(?:确认(?:这个方案)?|同意|就这样(?:吧)?|可以|好的?)[。！!\s]*", text))
     for row in rejected:
+        if defaults := row.get("defaulted_windows"):
+            lines.extend({"kind": "not_applied", "text": defaulted_window_text(entry)} for entry in defaults)
+            continue
         if (row.get("kind") == "planning_request" and row.get("detail") == "planning_prerequisites_failed"
                 and (latest.get("trip") or {}).get("lifecycle") in BEFORE_DEPARTURE):
             codes = {reason["code"] for reason in row.get("reasons", [])}

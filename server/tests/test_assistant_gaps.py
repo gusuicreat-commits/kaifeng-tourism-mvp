@@ -14,8 +14,8 @@ from tests.test_assistant_workflow import trip_with_interests
 from tests.test_requirements import VALUES
 from tests.test_workspace import OWNER
 
-TIME = ("先定时间和人数", ["dates", "day_windows", "party"])
-TRANSPORT = ("从哪出发、怎么走", ["start_point", "end_point", "transport_modes"])
+TIME = ("先定时间和人数", ["dates", "party"])
+TRANSPORT = ("从哪出发、到哪结束", ["start_point", "end_point"])
 MEALS = ("吃饭和预算", ["meal_authorizations", "budget"])
 BUDGET = ("预算", ["budget"])
 ALL_FIELDS = TIME[1] + TRANSPORT[1] + BUDGET[1]
@@ -24,8 +24,9 @@ ALL_FIELDS = TIME[1] + TRANSPORT[1] + BUDGET[1]
 @pytest.mark.parametrize("missing, expected", [
     (ALL_FIELDS, TIME),
     (MEALS[1], MEALS),
-    (["budget", "party", "day_windows"], (TIME[0], ["day_windows", "party"])),
-    (["budget", "transport_modes", "start_point"], (TRANSPORT[0], ["start_point", "transport_modes"])),
+    (["budget", "party", "day_windows"], (TIME[0], ["party"])),
+    (["budget", "transport_modes", "start_point"], (TRANSPORT[0], ["start_point"])),
+    (["day_windows", "transport_modes"], None),
     (["budget", "future_field"], BUDGET),
     (["future_field"], ("其他必填条件", ["future_field"])),
     ([], None),
@@ -84,6 +85,7 @@ def test_answered_conversation_cards_continue_without_model_and_restore_next_ste
 def test_model_key_question_is_replaced_but_feedback_card_is_kept(client, db_session):
     result, _ = send(client, {"intents": [{"kind": "feedback"}], "questions": [
         {"fields": ["dates", "party"], "card": {"title": "模型挑选的条件"}, "reason": "缺条件"},
+        {"fields": ["day_windows", "transport_modes"], "card": {"title": "有默认值的条件"}, "reason": "缺条件"},
         {"fields": ["pace"], "card": {"title": "想怎么调整？", "options": ["减少站点"]}, "reason": "方向不清"},
     ]}, text="帮我调整一下")
     assert {row["card"]["title"]: row["fields"] for row in result["questions"]} == {"想怎么调整？": ["pace"], TIME[0]: TIME[1]}
@@ -133,14 +135,28 @@ def test_in_progress_conversation_card_does_not_resume_predeparture_questions(cl
     assert requirements(client, s3_trip)["open_questions"] == []
 
 
-def test_stale_fields_are_asked_using_the_same_planning_gap_check(client, s3_trip):
-    patch(client, s3_trip, [change(field, VALUES[field]) for field in [*ALL_FIELDS, "meal_authorizations"]])
+def test_stale_meals_are_asked_and_stale_day_windows_remain_flagged(client, s3_trip):
+    patch(client, s3_trip, [change(field, VALUES[field]) for field in [*ALL_FIELDS, "day_windows", "meal_authorizations"]])
     new_dates = {"start_date": "2026-11-19", "end_date": "2026-11-19"}
     current = patch(client, s3_trip, [change("dates", new_dates)])
-    assert current["missing_key_requirements"] == ["day_windows", "meal_authorizations"]
+    assert current["missing_key_requirements"] == ["meal_authorizations"]
+    assert {row["field"] for row in current["needs_recheck"]} == {"day_windows", "meal_authorizations"}
     result, _ = send(client, {"planning_request": True}, text="帮我安排", trip=s3_trip["trip_id"])
     first, = result["questions"]
-    assert first["fields"] == ["day_windows"]
-    receipt = answer(client, first["question_id"], current["revision"], ["day_windows"],
-                     values={"day_windows": {"default": VALUES["day_windows"]["default"]}})
-    assert not receipt["rejected"] and receipt["next_question"]["fields"] == ["meal_authorizations"]
+    assert first["fields"] == ["meal_authorizations"]
+    receipt = answer(client, first["question_id"], current["revision"], ["meal_authorizations"],
+                     values={"meal_authorizations": {"meals": [], "snack_substitutions": []}})
+    assert not receipt["rejected"] and receipt["next_question"] is None
+    assert receipt["needs_recheck"] == [{"field": "day_windows", "reason": "outside_dates"}]
+
+
+def test_open_legacy_gap_card_omits_defaulted_fields(client, db_session, s3_trip):
+    trip_id = UUID(s3_trip["trip_id"])
+    existing = ask_question(db_session, trip_id, ["dates", "day_windows", "party"],
+                            {"title": TIME[0], "purpose": "requirement_gap"})
+    ask_question(db_session, trip_id, ["transport_modes"], {"purpose": "requirement_gap"})
+    db_session.commit()
+    result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip_id)
+    question, = result["questions"]
+    assert question["question_id"] == str(existing.question_id) and question["fields"] == TIME[1]
+    assert requirements(client, s3_trip)["open_questions"] == [question]

@@ -38,7 +38,7 @@ def get_questions(
     status: Annotated[Literal["open", "answered", "superseded", "cancelled"] | None, Query()] = "open",
 ) -> dict[str, list[schemas.QuestionView]]:
     get_trip(session, trip_id, owner_ref)
-    return {"questions": [schemas.QuestionView.model_validate(question) for question in service.list_questions(session, trip_id, status)]}
+    return {"questions": service.question_views(session, trip_id, status)}
 
 
 @router.post("/questions/{question_id}/answers", response_model=schemas.AnswerResult)

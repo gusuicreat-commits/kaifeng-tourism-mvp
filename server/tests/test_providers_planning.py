@@ -171,7 +171,7 @@ def test_default_s5_handler_uses_amap_snapshots_or_transfer_gaps(planning_sessio
 
 def test_default_s5_without_key_keeps_unavailable_provider(planning_sessions, providers):
     with planning_sessions.begin() as session:
-        job = enqueue(session, [("place:park", "must")])
+        job = enqueue(session, [("place:park", "must")], document(day_windows={"state": "unset", "value": None}))
     handlers = HandlerRegistry()
     handlers.register("plan", make_handler())
     assert Worker(planning_sessions, handlers=handlers).run_once()

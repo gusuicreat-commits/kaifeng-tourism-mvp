@@ -106,12 +106,14 @@ async function conditions(page: Page, park: any, duration: boolean) {
   await expect(page.getByLabel('日期状态：待填写', { exact: true })).toBeVisible()
   await page.getByLabel('开始日期', { exact: true }).fill('2026-10-27')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-27')
+  await page.locator('#day_windows').getByRole('button', { name: '添加要求', exact: true }).click()
   await page.getByLabel('每日开始', { exact: true }).fill('09:00')
   await page.getByLabel('每日结束', { exact: true }).fill('21:00')
   await selectEndpoint(page.locator('#start_point'), '起点', park.title, '目录地点')
   await page.locator('#end_point').getByRole('button', { name: '与起点相同' }).click()
   await page.getByLabel('人数', { exact: true }).fill('2')
-  await page.getByLabel('步行', { exact: true }).check()
+  await page.locator('#transport_modes').getByRole('button', { name: '添加要求', exact: true }).click()
+  await page.getByLabel('出租车', { exact: true }).uncheck()
   await page.getByLabel('不用帮我安排吃饭', { exact: true }).check()
   await page.getByLabel('预算不限', { exact: true }).check()
   await expect(page.locator('#meal_authorizations').getByLabel('午餐', { exact: true })).toBeDisabled()
@@ -135,7 +137,8 @@ test('direct conditions persist values, clear fields and stay within the viewpor
   const walking = page.locator('#walking_limit')
   const save = page.getByRole('button', { name: '保存出行条件', exact: true })
   const notice = page.locator('.v2-feedback [role=status]')
-  const basicFields = ['日期', '每日时间窗', '人数', '交通方式']
+  const basicFields = ['日期', '人数']
+  const defaultedFields = ['每日时间窗', '交通方式']
   const directory = 'test-results/v2-screens'
   await mkdir(directory, { recursive: true })
   async function capture(stage: string) {
@@ -148,6 +151,10 @@ test('direct conditions persist values, clear fields and stay within the viewpor
     await expect(missing.getByRole('link', { name: `填写${name} →`, exact: true })).toBeVisible()
     await expect(page.getByLabel(`${name}状态：待填写`)).toBeVisible()
   }
+  for (const name of defaultedFields) {
+    await expect(missing.getByRole('link', { name: `填写${name} →`, exact: true })).toHaveCount(0)
+    await expect(page.getByLabel(`${name}状态：默认安排`)).toBeVisible()
+  }
   await expect(firstDate).toHaveValue('')
   await expect(party).toHaveValue('')
   await expect(walking.getByLabel('步行上限状态：可不填')).toBeVisible()
@@ -157,9 +164,11 @@ test('direct conditions persist values, clear fields and stay within the viewpor
   await expect(firstDate).toBeFocused()
   await firstDate.fill('2026-10-27')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-27')
+  await page.locator('#day_windows').getByRole('button', { name: '添加要求', exact: true }).click()
   await page.getByLabel('每日开始', { exact: true }).fill('09:00')
   await page.getByLabel('每日结束', { exact: true }).fill('21:00')
   await party.fill('2')
+  await page.locator('#transport_modes').getByRole('button', { name: '添加要求', exact: true }).click()
   await page.getByLabel('公交', { exact: true }).check()
   const budgetAmount = page.getByLabel('预算金额', { exact: true })
   const unlimitedBudget = page.getByLabel('预算不限', { exact: true })
@@ -175,7 +184,7 @@ test('direct conditions persist values, clear fields and stay within the viewpor
   await walking.getByLabel('最多步行公里').fill('3')
   await save.click()
   await expect(notice).toContainText('出行条件已保存')
-  for (const name of basicFields) {
+  for (const name of [...basicFields, ...defaultedFields]) {
     await expect(missing.getByRole('link', { name: `填写${name} →`, exact: true })).toHaveCount(0)
     await expect(page.getByLabel(`${name}状态：已填写`)).toBeVisible()
   }

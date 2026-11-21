@@ -19,7 +19,7 @@ def test_prerequisites_report_all_reasons_and_do_not_freeze_partial_inputs(clien
     assert response.status_code == 422
     assert response.json() == {"detail": "planning_prerequisites_failed", "reasons": [
         {"code": "interests_not_confirmed"}, {"code": "missing_key_requirements", "fields": [
-            "dates", "day_windows", "start_point", "end_point", "party", "transport_modes", "budget",
+            "dates", "start_point", "end_point", "party", "budget",
         ]},
     ]}
     assert db_session.scalar(select(func.count()).select_from(PlanningInputSnapshot)) == 0

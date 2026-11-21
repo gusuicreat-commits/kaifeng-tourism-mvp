@@ -1,4 +1,5 @@
 from bianliang.planner.policy import MEAL_SUGGESTIONS
+from bianliang.requirements.defaults import daily_window
 
 MEAL_LABELS = {"breakfast": "早饭", "lunch": "午饭", "dinner": "晚饭"}
 MEAL_OMISSION_TEXT = {
@@ -11,14 +12,6 @@ MEAL_OMISSION_TEXT = {
 def clock_minute(clock):
     hour, minute = map(int, clock.split(":"))
     return hour * 60 + minute
-
-
-def daily_window(document, day):
-    field = document.get("day_windows", {})
-    if field.get("state") == "value":
-        windows = field["value"]
-        return windows.get("overrides", {}).get(str(day), windows["default"])
-    return None
 
 
 def explicit_meals(condition):
@@ -56,9 +49,8 @@ def effective_meals(document, day, day_window=None):
     result = []
     for meal in authorized_meals(document, day):
         start, end = meal["start"], meal["end"]
-        if day_window:
-            start = max(start, clock_minute(day_window["start"]))
-            end = min(end, clock_minute(day_window["end"]))
+        start = max(start, clock_minute(day_window["start"]))
+        end = min(end, clock_minute(day_window["end"]))
         if start + meal["stay_min"] <= end:
             result.append({**meal, "start": start, "end": end})
     return result

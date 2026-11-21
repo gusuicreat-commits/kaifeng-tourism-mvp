@@ -168,6 +168,8 @@ test('form preserves default meals, partial adoption and prerequisites links', a
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
   await expect(page.getByRole('link', { name: '去确认兴趣' })).toBeVisible()
   await expect(page.getByRole('link', { name: '去填人数' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '去填每日时间窗' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '去填交通方式' })).toHaveCount(0)
   await page.getByLabel('开始日期', { exact: true }).fill('2026-10-27')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-28')
   await expect(page.getByTestId('lodging-card')).toBeVisible()

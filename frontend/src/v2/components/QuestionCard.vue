@@ -48,12 +48,6 @@ watch(
       fields[name] = field
       if (saved?.state === 'unlimited') field.state = 'unlimited'
       if (field.state === 'value' && !isRequiredField(name)) expanded.add(name)
-      if (name === 'day_windows' && field.state === 'unset' && props.question.card.day_windows_prefill) {
-        const { default: defaultWindow, overrides } = props.question.card.day_windows_prefill
-        Object.assign(field.value.default, defaultWindow)
-        for (const [day, window] of Object.entries<Json>(overrides || {}))
-          field.value.overrides[day] = { start: '', end: '', ...window }
-      }
       if (name === 'meal_authorizations')
         field.value.meals = field.value.meals.map((meal: Json) => {
           const suggestion = MEAL_SUGGESTIONS[meal.meal as keyof typeof MEAL_SUGGESTIONS]

@@ -16,7 +16,7 @@ from bianliang.planner.contract import PlannerResult
 from bianliang.planner.policy import ENGINE_VERSION
 from bianliang.planner.solver import solve
 from bianliang.planning.models import CandidatePlan, ConflictReport
-from bianliang.planning.transfers import UnavailableTransferProvider
+from bianliang.planning.transfers import FixtureTransferProvider, UnavailableTransferProvider
 from bianliang.requirements import schemas as requirement_schemas, service as requirements
 from bianliang.workspace.models import BasketItem, FactGap, Trip
 from tests.conftest import run_command
@@ -37,6 +37,33 @@ def candidate(sessions, job_id):
 
 def never_solve(problem):
     raise AssertionError("Preparation gaps must not enter the engine")
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_planning_uses_default_or_explicit_time_and_transport(planning_sessions, explicit):
+    unset = {"state": "unset", "value": None, "strength": None}
+    windows = {"default": {"start": "08:00", "end": "19:00"}, "overrides": {}}
+    conditions = document(day_windows=windows if explicit else unset, transport_modes=["taxi"] if explicit else unset)
+    assert requirements.missing_fields(conditions) == []
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], conditions)
+    provider = FixtureTransferProvider(default_minutes=5)
+    assert worker(planning_sessions, provider=provider).run_once(job_id=job.job_id)
+    assert outcome(planning_sessions, job.job_id)["business_result"] == "feasible"
+    saved = candidate(planning_sessions, job.job_id)
+    assert saved.status == "confirmable"
+    assert provider.calls and {call[2] for call in provider.calls} == {("taxi",) if explicit else ("walk", "taxi")}
+    defaults = [row for row in saved.assumptions if row["code"] in {"default_day_window", "default_transport_modes"}]
+    assert defaults == ([] if explicit else [
+        {"code": "default_day_window", "detail": "未填写每日时间，按 09:00–21:30 安排"},
+        {"code": "default_transport_modes", "detail": "未填写交通方式，按步行和打车安排"},
+    ])
+    with planning_sessions() as session:
+        snapshot = session.get(PlanningInputSnapshot, job.input_snapshot_id)
+        day = snapshot.fact_snapshot["planner_input"]["days"][0]
+        assert (day["window_start"], day["window_end"]) == ((480, 1140) if explicit else (540, 1290))
+        assert snapshot.requirement_document["day_windows"]["state"] == ("value" if explicit else "unset")
+        assert snapshot.requirement_document["transport_modes"]["state"] == ("value" if explicit else "unset")
 
 
 def test_worker_publishes_frozen_inputs_candidate_and_coverage_without_changing_basket(planning_sessions):

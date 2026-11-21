@@ -11,6 +11,7 @@ from bianliang.planning.transfers import UnavailableTransferProvider
 from bianliang.providers.amap import AmapTransferProvider
 from bianliang.providers.service import ProviderService
 from bianliang.providers.snapshots import SnapshotStore
+from bianliang.requirements.defaults import effective_value, window_for_day
 
 
 def make_handler(*, provider=None, engine=solve, weather=None, hotels=None, model_client=None):
@@ -25,9 +26,9 @@ def make_handler(*, provider=None, engine=solve, weather=None, hotels=None, mode
             return plan(ctx, provider, engine, weather, hotels=hotels, model_client=model_client)
         settings = Settings()
         document = ctx.input_snapshot.requirement_document
-        windows = value(document, "day_windows")
+        windows = effective_value(document, "day_windows")
         day = value(document, "dates")["start_date"]
-        start = windows.get("overrides", {}).get(day, windows["default"])["start"]
+        start = window_for_day(windows, day)["start"]
         def before_query():
             if ctx.should_stop():
                 raise JobInterrupted()

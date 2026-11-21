@@ -256,11 +256,11 @@ class FieldSpec:
 
 FIELD_REGISTRY: dict[str, FieldSpec] = {
     "dates": FieldSpec(Dates, key=True, allow_unlimited=False),
-    "day_windows": FieldSpec(DayWindows, key=True, allow_unlimited=False),
+    "day_windows": FieldSpec(DayWindows, allow_unlimited=False),
     "start_point": FieldSpec(Endpoint, key=True, allow_unlimited=False),
     "end_point": FieldSpec(Endpoint, key=True, allow_unlimited=False),
     "party": FieldSpec(Party, key=True, allow_unlimited=False),
-    "transport_modes": FieldSpec(TransportModes, key=True, allow_unlimited=False),
+    "transport_modes": FieldSpec(TransportModes, allow_unlimited=False),
     "pace": FieldSpec(Pace, strength="soft"),
     "walking_limit": FieldSpec(WalkingLimit, strength="variable"),
     "rest": FieldSpec(Rest),

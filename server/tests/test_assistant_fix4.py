@@ -236,7 +236,7 @@ def test_budget_mode_quote_is_checked_as_a_fragment_only(client, db_session, mod
     raw = req("budget", {**BUDGET, "mode": mode}, "五百元", part_quotes={"per": "全体", "period": "全程", "mode": quote})
     response, _ = send(client, {"requirement_changes": [raw]}, text=f"全体全程，{quote}五百元")
     assert response["rejected"] == []
-    assert [row["fields"] for row in response["questions"]] == [["dates", "day_windows", "party"]]
+    assert [row["fields"] for row in response["questions"]] == [["dates", "party"]]
     trip = db_session.get(Trip, UUID(response["trip_id"]))
     assert requirements.current_document(db_session, trip)["budget"]["value"]["mode"] == mode
 

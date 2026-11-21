@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
+from bianliang.requirements.defaults import DEFAULT_VALUES
 from bianliang.workspace.schemas import RequestBody, Revision
 
 
@@ -74,6 +75,7 @@ class RequirementSummary(BaseModel):
 class RequirementsView(RequirementSummary):
     fields: dict[str, FieldValue]
     needs_recheck: list[Recheck]
+    default_values: dict[str, Any] = DEFAULT_VALUES
 
 
 class PatchResult(BaseModel):
@@ -83,6 +85,7 @@ class PatchResult(BaseModel):
     needs_recheck: list[Recheck]
     fields: dict[str, FieldValue]
     missing_key_requirements: list[str]
+    default_values: dict[str, Any] = DEFAULT_VALUES
     adjustment: dict[str, Any] | None = None
 
 

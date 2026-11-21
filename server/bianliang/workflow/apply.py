@@ -8,6 +8,7 @@ from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.planning.meals import explicit_meals
 from bianliang.requirements import service as requirements
+from bianliang.requirements.defaults import DEFAULT_VALUES, effective_value, uses_default, window_for_day
 from bianliang.requirements.errors import InvalidChange, RequirementError
 from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.requirements.models import Question
@@ -19,7 +20,7 @@ from bianliang.workflow.gaps import BEFORE_DEPARTURE, ensure_gap_question, reque
 from bianliang.workflow.interest_timing import interest_timing
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
-from bianliang.workflow.time_quotes import incomplete_day_windows, retain_quoted_day_windows
+from bianliang.workflow.time_quotes import retain_quoted_day_windows
 
 CHANGE_KINDS = ("requirement_changes", "interest_changes")
 
@@ -145,7 +146,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, candidates, budget_questions = [], {}, []
-    day_windows_prefill = None
+    day_window_defaults = []
     for kind in CHANGE_KINDS:
         ordered = list(enumerate(getattr(outcome.result, kind)))
         if kind == "requirement_changes":
@@ -162,6 +163,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     and outcome.result.replan_request and outcome.result.replan_request.walking == "reduce"):
                 rejected.append({"kind": kind, "index": index, "field": change.field, "reason": "scoped_walking_only"})
                 continue
+            defaulted_windows = []
             try:
                 if kind == "interest_changes":
                     proposal_kind = {"add": "add_interest", "remove": "remove_interest"}.get(change.action, change.action)
@@ -194,11 +196,10 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 if change.field == "day_windows" and change.state == "value":
                     if change.strength is not None:
                         raise InvalidChange("invalid_strength")
-                    windows = retain_quoted_day_windows(draft["day_windows"]["value"], change.value, change.quote, text)
-                    if incomplete_day_windows(windows):
-                        if not is_grouped:
-                            day_windows_prefill = windows
-                        continue
+                    previous = effective_value(draft, "day_windows")
+                    windows, inherited = retain_quoted_day_windows(previous, change.value, change.quote, text)
+                    if uses_default(draft, "day_windows"):
+                        defaulted_windows = inherited
                     change = change.model_copy(update={"value": windows})
                 raw, adopted, payload, relaxation = checked_requirement(session, trip, change, channel, draft)
                 if (change.field == "session_preferences" and adopted["state"] == "value"
@@ -207,16 +208,27 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 if not is_grouped and not relaxation:
                     direct.append(raw)
                     document[change.field] = adopted
+                    if change.field == "day_windows":
+                        day_window_defaults = defaulted_windows
                 else:
                     candidates[key] = ("relax_requirement", payload)
                     if group_id:
                         draft[change.field] = adopted
             except InvalidChange as error:
-                rejected.append({"kind": kind, "index": index, "reason": error.reason, **target,
-                                 **({"s3_reason": error.reason} if kind == "requirement_changes" else {})})
+                rejection = {"kind": kind, "index": index, "reason": error.reason, **target,
+                             **({"s3_reason": error.reason} if kind == "requirement_changes" else {})}
+                if error.reason == "window_crosses_midnight" and defaulted_windows:
+                    conflicts = [
+                        {**entry, "equal": window["start"] == window["end"]}
+                        for entry in defaulted_windows
+                        if (window := window_for_day(windows, entry["date"]))["start"] >= window["end"]
+                    ]
+                    if conflicts:
+                        rejection["defaulted_windows"] = conflicts
+                rejected.append(rejection)
             except (KeyError, TypeError, ValueError):
                 rejected.append({"kind": kind, "index": index, "reason": "invalid_value", **target})
-    return direct, candidates, budget_questions, day_windows_prefill
+    return direct, candidates, budget_questions, day_window_defaults
 
 
 def save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities):
@@ -254,19 +266,22 @@ def save_proposals(session, trip, turn_id, candidates, grouped, groups, original
             propose(kind, payload)
 
 
-def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected, day_windows_prefill,
+def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
                                  *, text, context, now):
     planning_requested = requests_planning(result)
     key_fields = {field for field, spec in FIELD_REGISTRY.items() if spec.key}
     collect_gaps = trip.lifecycle in BEFORE_DEPARTURE
-    ask_for_gaps = day_windows_prefill or planning_requested or any(
+    ask_for_gaps = planning_requested or any(
         row["kind"] == "requirement" and row["field"] in key_fields for row in applied)
     for request in result.questions:
-        if collect_gaps and not key_fields.isdisjoint(request.fields):
+        fields = [field for field in request.fields if field not in DEFAULT_VALUES]
+        if not fields:
+            continue
+        if collect_gaps and not key_fields.isdisjoint(fields):
             ask_for_gaps = True
             continue
         try:
-            question = requirements.ask_question(session, trip.trip_id, request.fields, request.card.model_dump(exclude_none=True))
+            question = requirements.ask_question(session, trip.trip_id, fields, request.card.model_dump(exclude_none=True))
             if isinstance(question, Question):
                 question.conversation_ref = conversation_id
                 applied.append({"kind": "question", "question_id": str(question.question_id)})
@@ -274,9 +289,11 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
             rejected.append({"kind": "question", "reason": error.body["detail"], "s3_reason": error.body["detail"]})
     if collect_gaps and ask_for_gaps:
         missing = requirements.missing_fields(requirements.current_document(session, trip))
-        question, created = ensure_gap_question(session, trip, conversation_id, missing, day_windows_prefill=day_windows_prefill)
+        question, created = ensure_gap_question(session, trip, conversation_id, missing)
         if created:
             applied.append({"kind": "question", "question_id": str(question.question_id)})
+    if any(row.get("defaulted_windows") for row in rejected):
+        return
     if planning_requested and trip.current_itinerary_version_id:
         from bianliang.assistant.contract import ReplanRequest
         from bianliang.workflow.replanning import apply_replan, full_replan
@@ -329,7 +346,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, outcome.result) or (None, None)
     answer = conversation_replan_answer(session, trip, replan_question, answer_index, outcome, grouped, originals,
                                        text, channel, rejected) if replan_question is not None else None
-    direct, candidates, budget_questions, day_windows_prefill = check_changes(
+    direct, candidates, budget_questions, day_window_defaults = check_changes(
         session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
         now=now, previous_timing=previous_timing, replan_answer_index=answer_index)
     if outcome.result.replan_request:
@@ -346,7 +363,11 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
                                                defer_adjustment=defer_adjustment, now=now)
             if revision != patch.revision:
                 before = previous
-            applied.extend({"kind": "requirement", "field": row["field"], "revision": patch.revision} for row in patch.applied)
+            for row in patch.applied:
+                saved = {"kind": "requirement", "field": row["field"], "revision": patch.revision}
+                if row["field"] == "day_windows" and day_window_defaults:
+                    saved["defaulted_windows"] = day_window_defaults
+                applied.append(saved)
             record_adjustment(patch.adjustment, applied, rejected)
             rejected.extend({**row, "s3_reason": row["reason"]} for row in patch.rejected)
         except RequirementError as error:
@@ -389,6 +410,6 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         propose_exception(session, trip, turn_id, text, result.coverage_exception, applied, rejected)
     if not result.replan_request and replan_question is None:
         apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
-                                     day_windows_prefill, text=text, context=context, now=now)
+                                     text=text, context=context, now=now)
     session.flush()
     return applied, rejected

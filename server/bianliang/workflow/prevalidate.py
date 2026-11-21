@@ -16,7 +16,7 @@ def prevalidate_result(session, trip, text, channel, outcome, context, conversat
         check_changes(session, preview_trip, text, channel, outcome, grouped, groups, originals, checked, identities,
                       replan_answer_index=answer[1] if answer else None)
         for row in checked:
-            if row["reason"] == "quote_not_in_message":
+            if row["reason"] == "quote_not_in_message" or row.get("defaulted_windows"):
                 continue
             row["index"] = originals[row["kind"]][row["index"]]
             issues.append(row)

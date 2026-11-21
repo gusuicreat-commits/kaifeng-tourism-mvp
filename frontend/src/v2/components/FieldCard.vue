@@ -42,7 +42,7 @@ function editOnInput(event: Event) {
       >{{ status }}</span>
     </div>
     <div v-if="!required && !expanded" class="v2-field-options">
-      <small class="v2-muted">不填就不做限制</small>
+      <small v-if="!defaultLabel" class="v2-muted">不填就不做限制</small>
       <button type="button" class="text-link" @click="emit('expand')">
         {{ field.state === 'unlimited' ? '改为填写' : '添加要求' }}
       </button>

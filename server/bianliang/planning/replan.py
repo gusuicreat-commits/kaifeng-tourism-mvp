@@ -11,6 +11,7 @@ from bianliang.jobs.errors import JobError
 from bianliang.planning.identity import distinguish_duplicate_ids, is_default_rest_id, previous_activity_ids
 from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import authorized_meals
+from bianliang.requirements.defaults import effective_value, window_for_day
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
 from bianliang.planner.contract import StayExtension
@@ -152,8 +153,8 @@ def daily_document(document, context, day):
     anchor = context["scope"].get("anchor")
     history = [row for row in preserved(context) if row["date"] == str(day)]
     if anchor and str(day) == context["scope"]["dates"][0]:
-        windows = value(daily, "day_windows")
-        window = windows.get("overrides", {}).get(str(day), windows["default"])
+        windows = effective_value(daily, "day_windows")
+        window = window_for_day(windows, day)
         start = clock_minute(anchor["time"])
         active = [row for row in history if context["states"].get(row["activity_id"], {}).get("state") == "in_progress"]
         start = max([start, clock_minute(window["start"]), *[row["end"] for row in active]])
@@ -162,6 +163,7 @@ def daily_document(document, context, day):
             point = {key: val for key, val in active[-1]["place"].items() if key in Endpoint.model_fields}
         daily["start_point"] = {"state": "value", "value": point, "strength": None}
         windows.setdefault("overrides", {})[str(day)] = {**window, "start": f"{start // 60:02}:{start % 60:02}"}
+        daily["day_windows"] = {**daily.get("day_windows", {}), "state": "value", "value": windows}
     satisfied = {identity for row in history if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
                  for identity in row.get("satisfies_meals", [])}
     if satisfied:
