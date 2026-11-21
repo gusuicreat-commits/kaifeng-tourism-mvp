@@ -7,6 +7,7 @@ import {
   draftState,
   emptyFormFields,
   fieldChange,
+  isPrefilledDates,
   isRequiredField,
   MEAL_SUGGESTIONS,
   UNLIMITED_LABELS,
@@ -77,6 +78,7 @@ function edit(name: string) {
 }
 function clear(name: string) {
   fields[name] = emptyField(name)
+  if (name === 'dates') fields.dates.value = { start_date: '', end_date: '' }
   if (!isRequiredField(name)) fields[name].state = 'unlimited'
   expanded.delete(name)
 }
@@ -100,9 +102,10 @@ function answerValue(name: string) {
 }
 const answers = computed(() => props.question.fields.flatMap((name) => {
   const field = fields[name]
-  if (field.state === 'unset' || (isReplan.value && field.state !== 'value')) return []
-  const value = field.state === 'value' ? answerValue(name) : null
-  const { provenance: _provenance, ...answer } = fieldChange(name, { ...field, value })
+  const state = name === 'dates' && isPrefilledDates(field) ? 'value' : field.state
+  if (state === 'unset' || (isReplan.value && state !== 'value')) return []
+  const value = state === 'value' ? answerValue(name) : null
+  const { provenance: _provenance, ...answer } = fieldChange(name, { ...field, state, value })
   return [answer]
 }))
 async function submit() {

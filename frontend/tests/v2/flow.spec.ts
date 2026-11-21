@@ -4,6 +4,7 @@ import path from 'node:path'
 import { mockEndpoints, selectEndpoint } from './endpoint-helpers'
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-27T08:00:00+08:00'))
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
 })
 test.afterEach(async ({ page }) => {
@@ -155,7 +156,7 @@ test('direct conditions persist values, clear fields and stay within the viewpor
     await expect(missing.getByRole('link', { name: `填写${name} →`, exact: true })).toHaveCount(0)
     await expect(page.getByLabel(`${name}状态：默认安排`)).toBeVisible()
   }
-  await expect(firstDate).toHaveValue('')
+  await expect(firstDate).toHaveValue('2026-10-27')
   await expect(party).toHaveValue('')
   await expect(walking.getByLabel('步行上限状态：可不填')).toBeVisible()
   await capture('initial')

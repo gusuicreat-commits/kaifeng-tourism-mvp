@@ -15,6 +15,7 @@ import {
   draftState,
   emptyFormFields,
   fieldChange,
+  isPrefilledDates,
   isRequiredField,
   mealDraft,
   mealDraftValue,
@@ -26,7 +27,7 @@ import {
   VARIABLE_STRENGTH,
 } from '../requirements'
 import { travel } from '../store'
-import { fieldLabel, requirementLink } from '../utils'
+import { fieldLabel, localDate, requirementLink } from '../utils'
 import { needsPartyBreakdown } from '../tripDetails'
 import type { CatalogItem, FieldValue, Gap, Json } from '../types'
 const router = useRouter(),
@@ -44,7 +45,8 @@ const taste = ref(''),
 const breakdownValues = reactive<Json>({ adult: 0, child: 0, senior: 0, student: 0 })
 const mealDrafts = reactive<Record<string, Json>>({})
 const defaultValues = computed(() => requirementDefaults(travel.state.requirements))
-const days = computed(() => dateRange(fields.dates.value.start_date, fields.dates.value.end_date))
+const days = computed(() => fields.dates.state === 'value'
+  ? dateRange(fields.dates.value.start_date, fields.dates.value.end_date) : [])
 const datesSaved = computed(() => fields.dates.state === 'value' && !dirty.has('dates') &&
   travel.state.requirements?.fields.dates?.state === 'value' &&
   travel.state.requirements.fields.dates.value.start_date === fields.dates.value.start_date &&
@@ -111,6 +113,7 @@ function hydrate() {
     mealDrafts[`${meal.date}:${meal.meal}`] = mealDraft(meal.date, meal.meal, fields.meal_authorizations)
   }
   dirty.clear()
+  if (isPrefilledDates(fields.dates)) dirty.add('dates')
 }
 function ensureMeals() {
   if (fields.meal_authorizations.state === 'unset') {
@@ -199,6 +202,18 @@ function edit(name: string) {
   delete errors.value[name]
   dirty.add(name)
 }
+function matchesEntryAuthorization(entry: Json, gap: Gap) {
+  return entry.place_id === gap.place_id && entry.date === gap.date && entry.for_item_id === gap.for_item_id
+}
+function toggleEntryAuthorization(gap: Gap, checked: boolean) {
+  const field = fields.entry_authorizations
+  if (checked) {
+    field.value.push({ place_id: gap.place_id, date: gap.date, for_item_id: gap.for_item_id })
+  } else {
+    field.value = field.value.filter((entry: Json) => !matchesEntryAuthorization(entry, gap))
+  }
+  edit('entry_authorizations')
+}
 function removeOutdatedMeals() {
   for (const meal of outdatedMeals.value) meal.enabled = false
   edit('meal_authorizations')
@@ -214,6 +229,7 @@ function toggleUnlimited(name: string, checked: boolean) {
 }
 function clearField(name: string) {
   fields[name] = emptyFormFields(defaultValues.value)[name]
+  if (name === 'dates') fields.dates.value = { start_date: '', end_date: '' }
   expanded.delete(name)
   delete errors.value[name]
   if (name === 'party') {
@@ -236,12 +252,15 @@ async function save() {
   reasons.value = []
   errors.value = {}
   const changes: Json[] = []
-  if (dirty.has('dates') && fields.dates.state === 'value' && !days.value.length)
-    errors.value.dates = ['请选择连续 1–3 天']
   for (const name of dirty) {
-    if (name === 'dates' && errors.value.dates) continue
     const field: FieldValue = { ...fields[name] }
+    if (name === 'dates' && isPrefilledDates(field)) field.state = 'value'
     if (field.state === 'value') field.value = draftValue(name)
+    if (name === 'dates' && field.state === 'value') {
+      if (field.value.start_date < localDate()) errors.value.dates = ['开始日期不能早于今天']
+      else if (!validFieldValue(name, field.value)) errors.value.dates = ['请选择连续 1–3 天']
+      if (errors.value.dates) continue
+    }
     changes.push(JSON.parse(JSON.stringify(fieldChange(name, field))))
   }
   if (!changes.length) {
@@ -253,6 +272,7 @@ async function save() {
     const result = await travel.saveRequirements(changes)
     for (const applied of result.applied as Json[]) {
       dirty.delete(applied.field)
+      if (applied.field === 'dates' && isPrefilledDates(fields.dates)) fields.dates.state = 'value'
       if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
         fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
     }
@@ -539,30 +559,8 @@ void loadPlaces().catch((error) => {
               <label class="v2-check"
                 ><input
                   type="checkbox"
-                  :checked="
-                    fields[name].value.some(
-                      (v: Json) =>
-                        v.place_id === gap.place_id &&
-                        v.for_item_id === gap.for_item_id &&
-                        v.date === gap.date,
-                    )
-                  "
-                  @change="
-                    ($event.target as HTMLInputElement).checked
-                      ? fields[name].value.push({
-                          place_id: gap.place_id,
-                          date: gap.date,
-                          for_item_id: gap.for_item_id,
-                        })
-                      : (fields[name].value = fields[name].value.filter(
-                          (v: Json) =>
-                            !(
-                              v.place_id === gap.place_id &&
-                              v.for_item_id === gap.for_item_id &&
-                              v.date === gap.date
-                            ),
-                        ))
-                  "
+                  :checked="fields.entry_authorizations.value.some((entry: Json) => matchesEntryAuthorization(entry, gap))"
+                  @change.stop="toggleEntryAuthorization(gap, ($event.target as HTMLInputElement).checked)"
                 />允许必要进入（不增加完整游览目标）</label
               >
             </div></template

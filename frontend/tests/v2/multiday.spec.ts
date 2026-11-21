@@ -264,6 +264,7 @@ test('offline hotel search, selection, deletion and stale lodging revision stay 
 })
 
 test('three-day overrides, custom lodging and condition-page expenses preserve unsaved conditions', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-27T08:00:00+08:00'))
   const travel = await seedPage(page)
   await page.goto('/trip/requirements')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-29')

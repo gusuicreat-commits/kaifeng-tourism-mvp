@@ -4,6 +4,7 @@ import { mockEndpoints, selectEndpoint, station, home } from './endpoint-helpers
 const day = '2026-10-27'
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-26T16:30:00Z'))
   await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => route.abort())
   await mockEndpoints(page, [station, home])
 })
@@ -41,6 +42,64 @@ async function expand(page: Page, field: string) {
   await card.getByRole('button', { name: '添加要求', exact: true }).click()
   return card
 }
+
+test('F23 saves today from the conditions page without touching either date', async ({ page }) => {
+  await openRequirements(page)
+  const dates = page.locator('#dates')
+  const hint = dates.getByText('已按今天填好，去几天就改结束日期', { exact: true })
+  const missingDate = page.getByRole('link', { name: '填写日期 →', exact: true })
+  const freeDays = page.locator('#free_days').getByRole('checkbox')
+  const meals = page.locator('#meal_authorizations').getByLabel('午餐', { exact: true })
+  const windows = await expand(page, 'day_windows')
+  await windows.getByText('逐日调整时间窗', { exact: true }).click()
+  const override = windows.getByLabel(day, { exact: true })
+
+  await expect(dates.getByLabel('开始日期')).toHaveValue(day)
+  await expect(dates.getByLabel('结束日期')).toHaveValue(day)
+  await expect(hint).toBeVisible()
+  await expect(page.getByText('有 1 组未保存修改')).toBeVisible()
+  await expect(page.getByRole('button', { name: '生成方案', exact: true })).toBeDisabled()
+  await expect(freeDays).toHaveCount(0)
+  await expect(override).toHaveCount(0)
+  await expect(meals).toHaveCount(0)
+
+  const saved = await saveRequirements(page)
+  expect(saved.dates).toMatchObject({ state: 'value', value: { start_date: day, end_date: day } })
+  expect(saved.meal_authorizations.state).toBe('unset')
+  await expect(missingDate).toHaveCount(0)
+  await expect(hint).toHaveCount(0)
+  await expect(freeDays).toHaveCount(1)
+  await expect(override).toBeVisible()
+  await expect(meals).toBeChecked()
+  await page.getByRole('button', { name: '生成方案', exact: true }).click()
+  await expect(page.getByRole('link', { name: '去填人数' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '去填日期' })).toHaveCount(0)
+})
+
+test('F23 enforces date limits and keeps saved dates after today changes', async ({ page }) => {
+  await openRequirements(page)
+  const start = page.getByLabel('开始日期', { exact: true })
+  const end = page.getByLabel('结束日期', { exact: true })
+  await expect(start).toHaveAttribute('min', day)
+  await expect(end).toHaveAttribute('min', day)
+  await start.fill('2026-10-26')
+  await expect(start).toHaveValue(day)
+  await start.fill('2026-10-29')
+  await expect(end).toHaveValue('2026-10-29')
+  await expect(end).toHaveAttribute('min', '2026-10-29')
+  await end.fill('2026-10-28')
+  await expect(end).toHaveValue('2026-10-29')
+  await end.fill('2026-10-30')
+
+  const saved = await saveRequirements(page)
+  expect(saved.dates).toMatchObject({ state: 'value', value: { start_date: '2026-10-29', end_date: '2026-10-30' } })
+  await page.clock.setFixedTime(new Date('2026-10-31T08:00:00+08:00'))
+  await page.reload()
+  await expect(start).toHaveValue('2026-10-29')
+  await expect(end).toHaveValue('2026-10-30')
+  await expect(start).toHaveAttribute('min', '2026-10-31')
+  await expect(page.getByText(/组未保存修改/)).toHaveCount(0)
+})
 
 test('S19 saves a free day and allows disabling relaxed default rest', async ({ page }) => {
   await openRequirements(page)
@@ -172,7 +231,7 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
   await expand(page, 'day_windows')
   await expect(page.getByLabel('每日开始', { exact: true })).toHaveValue('09:00')
   await expect(page.getByLabel('每日结束', { exact: true })).toHaveValue('21:30')
-  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', '')
   await expect(page.getByLabel('日期状态：待填写')).toBeVisible()
   await fill(page, '结束日期', day)
   await expect(page.getByLabel('每日时间窗状态：默认安排')).toBeVisible()
@@ -299,4 +358,21 @@ test('expanded optional controls submit the first edit from an unset field', asy
   const cleared = await saveRequirements(page)
   expect(cleared.crowd_preferences).toMatchObject({ state: 'unset', value: null })
   expect(cleared.entry_authorizations).toMatchObject({ state: 'unset', value: null })
+})
+
+test('F23 submits prefilled dates together with a checked optional preference', async ({ page }) => {
+  await openRequirements(page)
+  const crowd = (await expand(page, 'crowd_preferences')).getByLabel('尽量少排队', { exact: true })
+  await crowd.check()
+
+  const patch = page.waitForRequest((request) =>
+    request.url().endsWith('/requirements') && request.method() === 'PATCH',
+  )
+  await saveRequirements(page)
+  expect((await patch).postDataJSON().changes).toEqual(expect.arrayContaining([
+    expect.objectContaining({ field: 'dates', state: 'value', value: { start_date: day, end_date: day } }),
+    expect.objectContaining({
+      field: 'crowd_preferences', state: 'value', value: { avoid_crowds: false, avoid_queues: true },
+    }),
+  ]))
 })

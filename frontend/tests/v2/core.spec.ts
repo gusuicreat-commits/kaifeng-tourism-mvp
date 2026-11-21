@@ -415,7 +415,8 @@ test('direct edits map filled and cleared controls to value and unset', () => {
   for (const [name, value] of Object.entries(filled)) {
     const state = draftState(name, value)
     expect(fieldChange(name, { ...blanks[name], state, value })).toMatchObject({ state: 'value', value })
-    expect(draftState(name, blanks[name].value)).toBe('unset')
+    const emptyValue = name === 'dates' ? { start_date: '', end_date: '' } : blanks[name].value
+    expect(draftState(name, emptyValue)).toBe('unset')
     expect(fieldChange(name, blanks[name])).toMatchObject({ state: 'unset', value: null, strength: null })
   }
   expect(draftState('dates', { start_date: '2026-11-17', end_date: '' })).toBe('unset')
