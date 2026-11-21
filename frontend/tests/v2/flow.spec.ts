@@ -415,6 +415,8 @@ test('S17 candidate without selected park projects jumps to the dated park progr
   await page.goto(`/trip/jobs/${job.job_id}`)
   await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
   await page.getByRole('link', { name: '预览方案' }).click()
+  const duration = page.getByTestId('visit-duration').filter({ hasText: '未选园内项目时的时长上限' })
+  await expect(duration.getByText('未选园内项目，参考游览时长按最多 4 小时安排。', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: '选几个想看的演出或景点，我按项目帮你算时间' }).click()
   await expect(page).toHaveURL(/\?date=2026-11-21#v2-program-heading$/)
   const programs = page.getByRole('region', { name: '园内节目', exact: true })

@@ -28,7 +28,7 @@ const basis = computed(() => {
     <RouterLink v-if="adjust && itemId && kind !== 'session'" class="text-link"
       :to="{ path: '/trip/requirements', hash: '#visit_durations', query: { duration_item: itemId, duration_minutes: estimate.minutes } }"
     >调整</RouterLink>
-    <small v-if="showEstimated || ['model_estimate', 'meal_default', 'park_projects'].includes(estimate.basis)" class="v2-block">{{ estimate.explanation }}</small>
+    <small v-if="estimate.capped || showEstimated || ['model_estimate', 'meal_default', 'park_projects'].includes(estimate.basis)" class="v2-block">{{ estimate.explanation }}</small>
     <small v-if="showEstimated" class="v2-block">演出时长为估计值，以现场为准</small>
     <RouterLink v-if="suggestProjects && itemId" class="v2-block text-link"
       :to="{ path: `/item/${encodeURIComponent(itemId)}`, query: date ? { date } : {}, hash: '#v2-program-heading' }"
