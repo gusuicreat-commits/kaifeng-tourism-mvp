@@ -1,13 +1,11 @@
-import type { FieldState, FieldValue, Json } from './types'
+import type { FieldState, FieldValue, Json, Requirements } from './types'
 import { localDate } from './utils'
 
 export const REQUIRED_FIELDS = new Set([
   'dates',
-  'day_windows',
   'start_point',
   'end_point',
   'party',
-  'transport_modes',
 ])
 export const UNLIMITED_LABELS: Record<string, string> = {
   meal_authorizations: '不用帮我安排吃饭',
@@ -15,6 +13,9 @@ export const UNLIMITED_LABELS: Record<string, string> = {
 }
 export function isRequiredField(name: string) {
   return REQUIRED_FIELDS.has(name) || name === 'budget'
+}
+export function requirementDefaults(requirements: (Requirements & { default_values?: Record<string, Json> }) | null) {
+  return requirements?.default_values ?? {}
 }
 export const VARIABLE_STRENGTH = new Set([
   'walking_limit',
@@ -93,7 +94,7 @@ export function defaultFields(): Record<string, FieldValue> {
   )
 }
 
-export function emptyFormFields(): Record<string, FieldValue> {
+export function emptyFormFields(defaultValues: Record<string, Json> = {}): Record<string, FieldValue> {
   const fields = defaultFields()
   fields.dates.value = { start_date: '', end_date: '' }
   fields.party.value.size = ''
@@ -103,6 +104,9 @@ export function emptyFormFields(): Record<string, FieldValue> {
   fields.pace.value = ''
   fields.play_eat_focus.value = ''
   fields.spiciness.value.max = ''
+  for (const [name, value] of Object.entries(defaultValues)) {
+    if (fields[name]) fields[name].value = JSON.parse(JSON.stringify(value))
+  }
   return fields
 }
 

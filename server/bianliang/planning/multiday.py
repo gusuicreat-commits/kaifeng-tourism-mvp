@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from bianliang.planner.contract import Interest, PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planning.prepare import Preparation, value
+from bianliang.requirements.defaults import default_assumptions
 
 
 def trip_dates(document):
@@ -56,7 +57,8 @@ def merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
     first = parts[0]
     snapshot = {**first, "input_snapshot_id": snapshot_id, "document": deepcopy(document), "entries": deepcopy(entries), "facts": {},
                 "activities": [], "activity_details": {}, "locations": {}, "transfers": [], "gaps": [],
-                "assumptions": [], "meal_needs": [], "rests": [], "outcomes": {}, "planner_input": None,
+                "assumptions": default_assumptions(document), "meal_needs": [], "rests": [], "outcomes": {},
+                "planner_input": None,
                 "days": [part["trip_day"] for part in parts], "overnights": lodging.get("overnights", []),
                 "commitments": lodging.get("commitments", []), "weather": [], "expense_context": expense_context}
     for part in parts:

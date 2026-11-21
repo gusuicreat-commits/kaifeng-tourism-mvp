@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from bianliang.content.models import CatalogItem, Place
 from bianliang.planning.meals import explicit_meals
 from bianliang.requirements import schemas
+from bianliang.requirements.defaults import DEFAULT_VALUES
 from bianliang.requirements.errors import InvalidChange, RequirementError
 from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.requirements.models import Question, RequirementRevision
@@ -81,10 +82,21 @@ def list_questions(session: Session, trip_id: UUID, status: str | None = "open")
     return list(session.scalars(statement.order_by(Question.created_at, Question.question_id)))
 
 
+def question_view(question: Question) -> schemas.QuestionView:
+    view = schemas.QuestionView.model_validate(question)
+    if view.status == "open" and view.card.get("purpose") == "requirement_gap":
+        view.fields = [field for field in view.fields if field not in DEFAULT_VALUES]
+    return view
+
+
+def question_views(session: Session, trip_id: UUID, status: str | None = "open") -> list[schemas.QuestionView]:
+    return [view for question in list_questions(session, trip_id, status) if (view := question_view(question)).fields]
+
+
 def requirement_summary(session: Session, trip: Trip) -> schemas.RequirementSummary:
     return schemas.RequirementSummary(
         revision=trip.requirement_revision, missing_key_requirements=missing_fields(current_document(session, trip)),
-        open_questions=[schemas.QuestionView.model_validate(question) for question in list_questions(session, trip.trip_id)],
+        open_questions=question_views(session, trip.trip_id),
     )
 
 
@@ -286,7 +298,8 @@ def apply_changes(
         adjustment = queue_adjustment(session, trip, requirements_before=before, now=now, defer=defer_adjustment)
     return schemas.PatchResult(
         revision=trip.requirement_revision, applied=applied, rejected=rejected, fields=document,
-        needs_recheck=needs_recheck(document), missing_key_requirements=missing_fields(document), adjustment=adjustment,
+        needs_recheck=needs_recheck(document), missing_key_requirements=missing_fields(document),
+        adjustment=adjustment,
     )
 
 

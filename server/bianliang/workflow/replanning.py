@@ -15,6 +15,7 @@ from bianliang.planning.input_adjustments import (
 from bianliang.planning.replan import Anchor, preserved, validate_extensions, validate_scope
 from bianliang.requirements.models import Question
 from bianliang.requirements import service as requirements
+from bianliang.requirements.defaults import effective_value
 from bianliang.workflow.budget import quoted
 from bianliang.workflow.interest_timing import date_references
 from bianliang.workflow.state import version_refs
@@ -59,7 +60,7 @@ def filter_time_changes(session, trip, request, changes, context, now, rejected)
         return changes
     document = requirements.current_document(session, trip)
     dates = resolve_dates(request, document, (now or current_time()).astimezone(ZoneInfo("Asia/Shanghai")).date(), context.get("page_context"), None)
-    before = value(document, "day_windows")
+    before = effective_value(document, "day_windows")
     accepted = []
     for change in changes:
         if change["field"] == "day_windows":

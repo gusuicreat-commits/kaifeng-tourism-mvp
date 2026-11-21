@@ -51,5 +51,5 @@ def test_removed_override_cannot_silently_change_its_effective_clocks():
     proposed = {"default": default, "overrides": {}}
     with pytest.raises(InvalidChange, match="time_not_in_quote"):
         retain_quoted_day_windows(previous, proposed, "玩一天")
-    assert retain_quoted_day_windows(previous, proposed, "第三天九点出发") == proposed
-    assert retain_quoted_day_windows(previous, proposed, "晚上六点回来") == previous
+    assert retain_quoted_day_windows(previous, proposed, "第三天九点出发") == (proposed, [{"date": None, "edge": "end"}])
+    assert retain_quoted_day_windows(previous, proposed, "晚上六点回来") == (previous, [{"date": None, "edge": "start"}])

@@ -13,6 +13,7 @@ from bianliang.planning.meals import authorized_meals
 from bianliang.planning.multiday import trip_dates
 from bianliang.planning.prepare import value
 from bianliang.planning.replan import base_days
+from bianliang.requirements.defaults import daily_window, effective_value
 from bianliang.requirements.service import current_document
 
 
@@ -64,8 +65,7 @@ def only_reversed_free_days(session, trip, job, cancelled):
 
 
 def departure_time(document, day):
-    windows = value(document, "day_windows", {})
-    return windows.get("overrides", {}).get(day, windows.get("default", {})).get("start")
+    return daily_window(document, day)["start"]
 
 
 def before_departure(document, now):
@@ -90,8 +90,12 @@ def requirement_dates(before, after, dates, now):
         if not requirement_changed(previous, current):
             continue
         old, new = value(before, field) or {}, value(after, field) or {}
-        if field == "day_windows" and old.get("default") == new.get("default"):
-            affected.update(changed_keys(old.get("overrides", {}), new.get("overrides", {})))
+        if field == "day_windows":
+            old, new = effective_value(before, field), effective_value(after, field)
+            if old["default"] == new["default"]:
+                affected.update(changed_keys(old.get("overrides", {}), new.get("overrides", {})))
+            else:
+                global_change = True
         elif field == "free_days":
             affected.update(set(old) ^ set(new))
             if set(new) - set(old):

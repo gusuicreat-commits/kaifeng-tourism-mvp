@@ -6,6 +6,7 @@ from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.planner.policy import POLICY
 from bianliang.planning.prepare import value
 from bianliang.planning.replan import base_days
+from bianliang.requirements.defaults import effective_value, window_for_day
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workflow.state import proposal_versions
 from bianliang.workspace.models import Trip
@@ -90,9 +91,12 @@ def apply_hypotheses(document, entries, payloads, *, new_value=None):
         field = None
         if kind == "extend_window":
             field = "day_windows"
-            windows = value(document, field)
-            current = windows["overrides"].get(payload["date"], deepcopy(windows["default"]))
-            windows["overrides"][payload["date"]] = {**current, **{key: payload[key] for key in ("start", "end") if key in payload}}
+            windows = effective_value(document, field)
+            current = window_for_day(windows, payload["date"])
+            windows.setdefault("overrides", {})[payload["date"]] = {
+                **current, **{key: payload[key] for key in ("start", "end") if key in payload},
+            }
+            document[field] = {**document.get(field, {}), "state": "value", "value": windows}
         elif kind in ("move_to_other_day", "shorten_stay"):
             field = "day_assignments" if kind == "move_to_other_day" else "visit_durations"
             values = value(document, field, {})

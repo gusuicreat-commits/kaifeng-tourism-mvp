@@ -41,14 +41,18 @@ def dated_trip(client, s3_trip):
     return s3_trip
 
 
-def test_empty_document_contains_every_registered_field_and_seven_key_gaps(client, s3_trip):
+def test_empty_document_contains_every_registered_field_and_five_key_gaps(client, s3_trip):
     result = requirements(client, s3_trip)
     assert set(result["fields"]) == set(FIELD_REGISTRY) == set(VALUES)
     assert all(value == {"state": "unset", "value": None, "strength": None, "provenance": None, "updated_revision": 0}
                for value in result["fields"].values())
     assert result["revision"] == 0 and result["open_questions"] == result["needs_recheck"] == []
-    assert len(result["missing_key_requirements"]) == 7
+    assert result["missing_key_requirements"] == ["dates", "start_point", "end_point", "party", "budget"]
     assert result["missing_key_requirements"] == s3_trip["requirements"]["missing_key_requirements"]
+    assert result["default_values"] == {
+        "day_windows": {"default": {"start": "09:00", "end": "21:30"}, "overrides": {}},
+        "transport_modes": ["walk", "taxi"],
+    }
 
 
 @pytest.mark.parametrize("name", VALUES)
@@ -206,11 +210,12 @@ def test_dates_change_preserves_outside_entries_as_gaps_until_replaced(client, d
     expected = [{"field": "day_windows", "reason": "outside_dates"}, {"field": "meal_authorizations", "reason": "outside_dates"}]
     assert result["needs_recheck"] == expected
     assert result["fields"]["day_windows"] == old_windows and result["fields"]["meal_authorizations"] == old_meals
-    assert {"day_windows", "meal_authorizations"} <= set(result["missing_key_requirements"])
+    assert "meal_authorizations" in result["missing_key_requirements"]
+    assert "day_windows" not in result["missing_key_requirements"]
     assert requirements(client, dated_trip)["needs_recheck"] == expected
     assert patch(client, dated_trip, [change("pace", "more")])["needs_recheck"] == expected
     trip_view = client.get(f"{BASE}/{dated_trip['trip_id']}", headers=OWNER).json()
-    assert "day_windows" in trip_view["requirements"]["missing_key_requirements"]
+    assert "day_windows" not in trip_view["requirements"]["missing_key_requirements"]
     result = patch(client, dated_trip, [change("day_windows", {"default": WINDOW}), change("meal_authorizations", state="unlimited")])
     assert result["needs_recheck"] == []
     assert "day_windows" not in result["missing_key_requirements"] and "meal_authorizations" not in result["missing_key_requirements"]

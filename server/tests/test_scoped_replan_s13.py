@@ -311,21 +311,25 @@ def test_non_decimal_stay_extension_is_rejected_with_diagnostics(client, db_sess
     assert all(text not in json.dumps(call["validation_errors"], ensure_ascii=False) for call in stored)
 
 
-def test_spoken_third_day_departure_saves_override_and_preserves_other_days(client, planning_sessions, planning_catalog):
+@pytest.mark.parametrize("default_window", [False, True])
+def test_spoken_third_day_departure_saves_override_and_preserves_other_days(client, planning_sessions, planning_catalog, default_window):
     second, third = DAY + timedelta(days=1), DAY + timedelta(days=2)
     for place, day in (("otherpark", second), ("end", third)):
         planning_catalog.opening(place, day=day)
     doc = document(dates={"start_date": str(DAY), "end_date": str(third)},
         day_assignments={"place:park": str(DAY), "place:otherpark": str(second), "place:end": str(third)},
         visit_durations={"place:park": {"minutes": 120}, "place:otherpark": {"minutes": 60}, "place:end": {"minutes": 60}})
+    if default_window:
+        doc["day_windows"] = {"state": "unset", "value": None, "strength": None}
     candidate, original = formal(planning_sessions, [("place:park", "must"), ("place:otherpark", "must"), ("place:end", "must")],
                                  doc, nights=2, commitments=[("place:otherpark", second)])
     with planning_sessions() as session:
         nights = [lodging.columns(row) for row in lodging.choices(session, candidate.trip_id)]
         bookings = [lodging.columns(row) for row in lodging.commitments(session, candidate.trip_id)]
-    windows = {"default": {"start": "09:00", "end": "18:00"},
-               "overrides": {str(third): {"start": "10:00", "end": "18:00"}}}
-    response, _ = send(client, {"requirement_changes": [req("day_windows", windows, "第三天十点出发")],
+    end = "21:30" if default_window else "18:00"
+    windows = {"default": {"start": "09:00", "end": end}, "overrides": {str(third): {"start": "10:00", "end": end}}}
+    proposed = {"overrides": {str(third): {"start": "10:00"}}} if default_window else windows
+    response, _ = send(client, {"requirement_changes": [req("day_windows", proposed, "第三天十点出发")],
         "replan_request": {"day_refs": ["day:3"], "quote": "第三天十点出发"}},
         text="第三天十点出发", trip=candidate.trip_id)
     job = response_job(planning_sessions, response)

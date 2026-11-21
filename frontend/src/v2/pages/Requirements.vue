@@ -20,6 +20,7 @@ import {
   mealDraftValue,
   MEAL_LABELS as mealNames,
   MEAL_SUGGESTIONS,
+  requirementDefaults,
   UNLIMITED_LABELS,
   validFieldValue,
   VARIABLE_STRENGTH,
@@ -42,6 +43,7 @@ const taste = ref(''),
   breakdown = ref(false)
 const breakdownValues = reactive<Json>({ adult: 0, child: 0, senior: 0, student: 0 })
 const mealDrafts = reactive<Record<string, Json>>({})
+const defaultValues = computed(() => requirementDefaults(travel.state.requirements))
 const days = computed(() => dateRange(fields.dates.value.start_date, fields.dates.value.end_date))
 const datesSaved = computed(() => fields.dates.state === 'value' && !dirty.has('dates') &&
   travel.state.requirements?.fields.dates?.state === 'value' &&
@@ -81,7 +83,7 @@ const fieldGroups = [
   { id: 'pace', title: '预算与节奏', fields: ['budget', 'pace', 'rest', 'play_eat_focus', 'visit_durations', 'crowd_preferences', 'entry_authorizations'] },
 ]
 function hydrate() {
-  const defaults = emptyFormFields()
+  const defaults = emptyFormFields(defaultValues.value)
   expanded.clear()
   for (const name of Object.keys(defaults)) {
     const saved = travel.state.requirements?.fields[name]
@@ -144,7 +146,7 @@ const suggestedMinutes = computed(() => {
   return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : ''
 })
 async function focusField(name: string, itemId: string | null = null) {
-  if (itemId) expanded.add(name)
+  if (itemId || Object.hasOwn(defaultValues.value, name)) expanded.add(name)
   await nextTick()
   if (typeof document === 'undefined') return
   const card = document.getElementById(name)
@@ -211,7 +213,7 @@ function toggleUnlimited(name: string, checked: boolean) {
   dirty.add(name)
 }
 function clearField(name: string) {
-  fields[name] = emptyFormFields()[name]
+  fields[name] = emptyFormFields(defaultValues.value)[name]
   expanded.delete(name)
   delete errors.value[name]
   if (name === 'party') {
@@ -249,7 +251,11 @@ async function save() {
   saving.value = true
   try {
     const result = await travel.saveRequirements(changes)
-    for (const applied of result.applied as Json[]) dirty.delete(applied.field)
+    for (const applied of result.applied as Json[]) {
+      dirty.delete(applied.field)
+      if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
+        fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
+    }
     for (const rejected of result.rejected)
       errors.value[rejected.field] = [errorMessage(rejected.reason)]
   } catch (error) {
@@ -330,7 +336,7 @@ void loadPlaces().catch((error) => {
           :field="fields[name]"
           :required="isRequiredField(name)"
           :expanded="expanded.has(name) || name === 'meal_authorizations' || name === 'free_days' || (name === 'rest' && fields.pace.value === 'relaxed')"
-          :default-label="name === 'meal_authorizations' ? '默认安排' : undefined"
+          :default-label="name === 'meal_authorizations' || Object.hasOwn(defaultValues, name) ? '默认安排' : undefined"
           :valid="validDraft(name)"
           :strength="VARIABLE_STRENGTH.has(name)"
           :errors="errors[name]"

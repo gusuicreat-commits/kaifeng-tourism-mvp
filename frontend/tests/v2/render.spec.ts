@@ -261,9 +261,11 @@ test('requirements render all registered cards without silently adopting suggest
   ])
     expect(html).toContain(name)
   expect(html).toContain('日期状态：待填写')
-  expect(html).toContain('每日时间窗状态：待填写')
-  for (const label of ['每日开始', '每日结束'])
-    expect(html).toMatch(new RegExp(`<input\\b(?=[^>]*aria-label="${label}")(?=[^>]*value="")[^>]*>`))
+  expect(html).toContain('每日时间窗状态：默认安排')
+  expect(html).toContain('交通方式状态：默认安排')
+  expect(html).not.toContain('aria-label="每日开始"')
+  expect(html).not.toContain('填写每日时间窗')
+  expect(html).not.toContain('填写交通方式')
   expect(html).toContain('开始日期')
   expect(html).toContain('不用帮我安排吃饭')
   expect(html).toContain('停留时长状态：可不填')
@@ -912,16 +914,14 @@ test('assistant renders only the visible answer and each receipt once with curre
   }
 })
 
-for (const start of ['', '10:00']) test(`assistant question cards show required inputs with ${start || 'empty'} start`, async () => {
+test('assistant time and party card shows only dates and party', async () => {
   const questions = travel.state.questions
   try {
     travel.state.questions = [
       { question_id: 'feedback', fields: ['walking_limit', 'pace', 'rest'], status: 'open', card: { title: '调整偏好' } },
       { question_id: 'location', fields: ['start_point'], status: 'open', card: { title: '重排起点', purpose: 'replan_location' } },
       { question_id: 'dates', fields: ['dates'], status: 'open', card: { title: '重排日期', purpose: 'replan_dates' } },
-      { question_id: 'times', fields: ['day_windows'], status: 'open', card: {
-        title: '先定时间和人数', ...(start && { day_windows_prefill: { default: { start }, overrides: {} } }),
-      } },
+      { question_id: 'date-and-party', fields: ['dates', 'party'], status: 'open', card: { title: '先定时间和人数' } },
     ]
     const html = await render('Assistant', '/assistant')
     for (const name of ['步行上限', '节奏', '休息']) expect(html).toContain(`${name}状态：可不填`)
@@ -931,9 +931,10 @@ for (const start of ['', '10:00']) test(`assistant question cards show required 
     expect(html).toContain('起点状态：待填写')
     expect(html).toContain('日期状态：待填写')
     expect(html).toContain('aria-label="开始日期"')
-    expect(html).toContain('每日时间窗状态：待填写')
-    for (const [label, value] of [['每日开始', start], ['每日结束', '']])
-      expect(html).toMatch(new RegExp(`<input\\b(?=[^>]*aria-label="${label}")(?=[^>]*value="${value}")[^>]*>`))
+    expect(html).toContain('人数状态：待填写')
+    expect(html).not.toContain('aria-label="每日开始"')
+    expect(html).not.toContain('aria-label="每日结束"')
+    expect(html).not.toContain('交通方式状态：')
     expect(html).not.toMatch(/填写要求|未设置|明确填写|(?:起点|日期)设置/)
   } finally {
     travel.state.questions = questions

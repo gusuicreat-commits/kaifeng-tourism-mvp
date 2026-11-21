@@ -9,11 +9,12 @@ from bianliang.planning.facts import Facts, usable
 from bianliang.planning.identity import eat_id, entry_id, nested_visit_id, rest_id, session_id, visit_id
 from bianliang.planning.meal_candidates import add_meal_candidates
 from bianliang.planning.meal_rankings import dish_identity
-from bianliang.planning.meals import clock_minute, daily_window, effective_meals
+from bianliang.planning.meals import clock_minute, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
 from bianliang.planning.transfers import Gap, TransferProvider
 from bianliang.planning.visit_durations import data_estimate, matches_meal, meal_estimate, place_estimate, user_estimate, vendor_estimate
+from bianliang.requirements.defaults import daily_window, effective_value
 
 SPICINESS = {"none": 0, "mild": 1, "hot": 2}
 
@@ -379,7 +380,7 @@ class Preparation:
         core_locations.update(endpoint.loc_id for endpoint in (start, end) if endpoint)
         origins = route_locations | ({start.loc_id} if start else set())
         destinations = route_locations | ({end.loc_id} if end else set())
-        modes = value(self.document, "transport_modes", [])
+        modes = effective_value(self.document, "transport_modes")
         for origin in sorted(origins):
             for destination in sorted(destinations):
                 if origin == destination:
