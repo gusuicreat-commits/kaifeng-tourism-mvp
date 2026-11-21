@@ -6,6 +6,7 @@ from bianliang.expenses.calculation import calculate
 from bianliang.planning.prepare import value
 from bianliang.providers.coordinates import distance_m, gcj02_point
 from bianliang.providers.flyai import COORDINATE_BASIS, DISPLAY_REFERENCE, booking_url, planning_location
+from bianliang.requirements.fields import budget_categories
 
 
 NEAREST_HOTELS = 3
@@ -112,7 +113,7 @@ def rank_hotels(options, anchors, available):
 
 def recommend(options, days, document, expenses, costs):
     budget = calculate(document, expenses["records"], costs)
-    remaining = budget["remaining_minor"] if "lodging" in budget["included_categories"] else None
+    remaining = budget["remaining_minor"] if "lodging" in budget_categories(budget["included_categories"]) else None
     if remaining is not None:
         remaining -= budget["estimated_pending"]["known_total_minor"]
     nights = list(options)

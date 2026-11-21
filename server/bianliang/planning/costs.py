@@ -7,6 +7,7 @@ from itertools import combinations
 from bianliang.planner.contract import is_in_park_meal_row
 from bianliang.planning.availability import SHANGHAI, available_on, available_prices
 from bianliang.planning.facts import Facts, usable
+from bianliang.requirements.fields import budget_categories
 
 
 FULL_PRICE_NO_BREAKDOWN = "full_price_no_breakdown"
@@ -454,7 +455,7 @@ def planner_costs(snapshot):
     records = (snapshot.get("expense_context") or {}).get("records", [])
     budget = calculate(document, records)
     hard = document["budget"].get("strength") == "hard"
-    categories = set(budget["included_categories"]) if hard else None
+    categories = set(budget_categories(budget["included_categories"])) if hard else None
     facts = Facts(snapshot["facts"])
     details = snapshot["activity_details"]
     children = {}

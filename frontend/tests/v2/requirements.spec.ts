@@ -79,6 +79,9 @@ test('transport and budget categories keep first choices, clear to unset and can
   await expect(transit).toBeChecked()
 
   const budget = page.locator('#budget')
+  await expect(budget.locator('label:has(input[type="checkbox"][value])')).toHaveText([
+    '门票', '餐饮', '市内交通', '住宿', '购物', '其他',
+  ])
   const shopping = budget.getByLabel('购物', { exact: true })
   await expect(budget.getByLabel('预算状态：待填写')).toBeVisible()
   await shopping.check()
@@ -109,6 +112,56 @@ test('transport and budget categories keep first choices, clear to unset and can
   const reselected = await saveRequirements(page)
   expect(reselected.transport_modes).toMatchObject({ state: 'value', value: ['transit'] })
   expect(reselected.budget).toMatchObject({ state: 'value', value: { amount_minor: 12050, categories: ['shopping'] } })
+})
+
+test('a saved intercity-only budget shows defaults and can be cleared', async ({ page }) => {
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    const response = await route.fetch()
+    const result = await response.json()
+    result.fields.budget = { ...result.fields.budget, state: 'value', value: {
+      amount_minor: 10000, currency: 'CNY', per: 'group', period: 'trip', mode: 'total', categories: ['intercity_transport'],
+    } }
+    await route.fulfill({ response, json: result })
+  }, { times: 1 })
+  await openRequirements(page)
+  const budget = page.locator('#budget')
+  for (const label of ['门票', '餐饮', '市内交通', '住宿']) {
+    const category = budget.getByLabel(label, { exact: true })
+    await expect(category).toBeChecked()
+    await category.uncheck()
+  }
+  const saved = await saveRequirements(page)
+  expect(saved.budget).toMatchObject({ state: 'unset', value: null })
+})
+
+test('intercity expenses show an exclusion notice in the form and a saved total on the expense card', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', day)
+  await saveRequirements(page)
+
+  const entry = page.getByTestId('expense-entry')
+  const receipt = entry.getByText('另有往返大交通 ¥123.45，不计入预算', { exact: true })
+  const form = entry.locator('form')
+  const notice = form.getByText('往返大交通不计入预算（行程只覆盖在开封的花费）', { exact: true })
+  await expect(entry.getByText(/^另有往返大交通/)).toHaveCount(0)
+  await entry.getByRole('button', { name: '记一笔已付费用' }).click()
+  const category = form.getByLabel('已付费用类别', { exact: true })
+  await expect(category.getByRole('option')).toHaveCount(7)
+  await expect(notice).toHaveCount(0)
+  await category.selectOption({ label: '往返大交通' })
+  await expect(notice).toBeVisible()
+  await category.selectOption('tickets')
+  await expect(notice).toHaveCount(0)
+  await category.selectOption('intercity_transport')
+  await form.getByLabel('已付金额', { exact: true }).fill('123.45')
+  await form.getByLabel(`费用覆盖 ${day}`, { exact: true }).check()
+  await form.getByRole('button', { name: '记录已付费用' }).click()
+  await expect(form).toHaveCount(0)
+  await expect(receipt).toBeVisible()
+  await page.reload()
+  await expect(receipt).toBeVisible()
+  await expect(form).toHaveCount(0)
 })
 
 test('first dates, times, party, endpoints and meal edits stay visible and submit their values', async ({ page }) => {

@@ -11,7 +11,7 @@ from bianliang.planning.meals import explicit_meals
 from bianliang.requirements import schemas
 from bianliang.requirements.defaults import DEFAULT_VALUES
 from bianliang.requirements.errors import InvalidChange, RequirementError
-from bianliang.requirements.fields import FIELD_REGISTRY
+from bianliang.requirements.fields import FIELD_REGISTRY, budget_categories
 from bianliang.requirements.models import Question, RequirementRevision
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.models import Trip
@@ -208,6 +208,8 @@ def _field_value(session: Session, trip: Trip, change: schemas.FieldChange, docu
             old_value = previous["value"] if previous["state"] == "value" else None
             comparable = {key: item for key, item in value.items() if key != "baseline_expense_revision"}
             old_comparable = {key: item for key, item in (old_value or {}).items() if key != "baseline_expense_revision"}
+            comparable["categories"] = budget_categories(comparable.get("categories"))
+            old_comparable["categories"] = budget_categories(old_comparable.get("categories"))
             value["baseline_expense_revision"] = old_value["baseline_expense_revision"] if comparable == old_comparable else trip.expense_revision
     return {
         "state": change.state, "value": value, "strength": strength,

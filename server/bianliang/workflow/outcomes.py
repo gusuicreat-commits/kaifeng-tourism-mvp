@@ -1,5 +1,6 @@
 from bianliang.content.models import CatalogItem
 from bianliang.requirements.defaults import DEFAULT_VALUES, TRANSPORT_LABELS, window_for_day
+from bianliang.requirements.fields import budget_categories
 from bianliang.workflow.budget import BUDGET_PARTS
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, planning_next_step
 from datetime import date
@@ -8,7 +9,7 @@ import re
 
 MEALS = {"breakfast": "早餐", "lunch": "午餐", "dinner": "晚餐"}
 CATEGORIES = {"tickets": "门票", "food": "餐饮", "local_transport": "市内交通", "lodging": "住宿",
-              "intercity_transport": "往返交通", "shopping": "购物", "other": "其他"}
+              "shopping": "购物", "other": "其他"}
 
 
 def window_text(window):
@@ -36,7 +37,8 @@ def budget_text(value, name):
     amount = str(yuan) if not cents else f"{yuan}.{cents:02}"
     scope = ("每人" if value["per"] == "person" else "全体") + ("每日" if value["period"] == "day" else "全程")
     mode = "总额" if value["mode"] == "total" else "剩余额度"
-    return f"{scope}{mode} {amount} 元；计入{'、'.join(CATEGORIES[key] for key in value['categories'])}"
+    labels = '、'.join(CATEGORIES[key] for key in budget_categories(value.get("categories")))
+    return f"{scope}{mode} {amount} 元；计入{labels}"
 
 
 def meals_text(value, name):

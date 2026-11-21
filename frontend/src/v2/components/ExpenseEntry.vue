@@ -1,11 +1,26 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { travel } from '../store'
-import { CATEGORY_LABELS, moneyToMinor } from '../tripDetails'
+import { CATEGORY_LABELS, formatMoney, moneyToMinor } from '../tripDetails'
 import { dateRange } from '../requirements'
 const open = ref(false), errors = ref<string[]>([])
+const intercityPaid = ref<number>(), expenseSummaryError = ref(false)
 const draft = reactive({ amount: '', category: 'lodging', coverage: 'dates', dates: [] as string[],
   itemId: '', scope: 'full', outstanding: '' })
+watch([() => travel.state.trip?.trip_id, () => travel.state.trip?.expense_revision],
+  async ([tripId, revision], _, onCleanup) => {
+    intercityPaid.value = undefined
+    expenseSummaryError.value = false
+    if (!tripId || !revision) return
+    let active = true
+    onCleanup(() => { active = false })
+    try {
+      const summary = await travel.request<{ paid_excluded_by_category: Record<string, number> }>(`/trips/${tripId}/budget-summary`)
+      if (active) intercityPaid.value = summary.paid_excluded_by_category.intercity_transport
+    } catch {
+      if (active) expenseSummaryError.value = true
+    }
+  }, { immediate: true })
 const dates = computed(() => {
   const saved = travel.state.requirements?.fields.dates
   if (saved?.state !== 'value') return []
@@ -37,6 +52,8 @@ async function save() {
 <template>
   <section id="expenses" class="v2-panel v2-field-card" tabindex="-1" data-testid="expense-entry">
     <div class="v2-heading"><h2>费用</h2><button class="button" :aria-expanded="open" @click="open = !open">记一笔已付费用</button></div>
+    <p v-if="intercityPaid !== undefined" class="v2-muted">另有{{ CATEGORY_LABELS.intercity_transport }} {{ formatMoney(intercityPaid) }}，不计入预算</p>
+    <p v-else-if="expenseSummaryError" class="v2-notice">暂时无法读取已记费用。</p>
     <form v-if="open" novalidate @submit.prevent="travel.run(save)">
       <div class="v2-form-grid">
         <label>已付金额（元）<input v-model="draft.amount" type="number" min="0.01" step="0.01" aria-label="已付金额" /></label>
@@ -44,6 +61,7 @@ async function save() {
           <option v-for="(label, category) in CATEGORY_LABELS" :key="category" :value="category">{{ label }}</option>
         </select></label>
       </div>
+      <p v-if="draft.category === 'intercity_transport'" class="v2-muted">{{ CATEGORY_LABELS.intercity_transport }}不计入预算（行程只覆盖在开封的花费）</p>
       <label>覆盖方式<select v-model="draft.coverage" aria-label="费用覆盖方式">
         <option value="dates">覆盖日期</option><option value="object">覆盖对象</option>
       </select></label>

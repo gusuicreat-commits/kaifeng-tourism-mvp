@@ -9,6 +9,7 @@ from bianliang.planning.facts import Facts
 from bianliang.planning.meals import MEAL_LABELS, MEAL_OMISSION_TEXT, effective_meals
 from bianliang.planning.park_durations import ancestor_park
 from bianliang.planning.prepare import diet_issues, in_session_window, session_preference, value
+from bianliang.requirements.fields import budget_categories
 
 
 class Review:
@@ -311,7 +312,7 @@ class Review:
             if hard_budget and not checked["complete"]:
                 self.issue("budget_incomplete", unknown_items=[row for row in costs["items"] if not row["known"]],
                            unknown_outstanding=checked["unknown_outstanding"])
-            if checked["budget_exceeded"] and (hard_budget or "lodging" in checked["included_categories"]):
+            if checked["budget_exceeded"] and (hard_budget or "lodging" in budget_categories(checked["included_categories"])):
                 self.issue("budget_exceeded", known_minor=checked["estimated_total_minor"],
                            cap_minor=checked["cap_minor"], remaining_minor=checked["remaining_minor"])
         if self.problem.policy_version != POLICY_VERSION and value(self.document, "walking_limit") and self.document["walking_limit"].get("strength") == "hard":

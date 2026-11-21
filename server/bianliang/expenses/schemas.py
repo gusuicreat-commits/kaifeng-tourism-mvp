@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from bianliang.requirements.fields import CalendarDate, Category
+from bianliang.requirements.fields import BudgetCategory, CalendarDate, ExpenseCategory
 from bianliang.requirements.schemas import FieldValue, Provenance
 from bianliang.workspace.schemas import RequestBody, Revision
 
@@ -17,7 +17,7 @@ class ExpenseWrite(RequestBody):
     kind: Literal["payment", "correction", "refund"]
     amount_minor: Money
     currency: str
-    category: Category
+    category: ExpenseCategory
     covered_dates: list[CalendarDate] = Field(default_factory=list)
     covered_item_id: str | None = None
     covered_label: str | None = None
@@ -37,7 +37,7 @@ class ExpenseView(BaseModel):
     kind: Literal["payment", "correction", "refund"]
     amount_minor: int
     currency: Literal["CNY"]
-    category: Category
+    category: ExpenseCategory
     covered_dates: list[date]
     covered_item_id: str | None
     covered_label: str | None
@@ -68,7 +68,7 @@ class BudgetSummary(BaseModel):
     budget: FieldValue
     cap_minor: int | None
     cap_unknown_reason: Literal["budget_unset", "budget_unlimited", "party_size_missing", "dates_missing"] | None
-    included_categories: list[Category]
+    included_categories: list[BudgetCategory]
     paid_included_minor: int
     paid_excluded_by_category: dict[str, int]
     known_outstanding_minor: int

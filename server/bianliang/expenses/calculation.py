@@ -1,13 +1,15 @@
 from types import SimpleNamespace
 
 from bianliang.expenses.service import _cap, _totals, effective_payments
-from bianliang.requirements.fields import DEFAULT_CATEGORIES
+from bianliang.requirements.fields import budget_categories
 
 
 def calculate(document, records, costs=None):
     budget = document["budget"]
     value = budget["value"] if budget["state"] == "value" else None
-    categories = value.get("categories", DEFAULT_CATEGORIES.copy()) if value else DEFAULT_CATEGORIES.copy()
+    categories = budget_categories(value.get("categories") if value else None)
+    if value is not None:
+        budget = {**budget, "value": {**value, "categories": categories}}
     rows = [SimpleNamespace(**row) for row in records]
     paid, excluded, outstanding, unknown = _totals(effective_payments(rows), categories)
     cap, reason = _cap(document)

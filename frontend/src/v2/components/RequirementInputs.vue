@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CATEGORY_LABELS } from '../tripDetails'
+import { defaultFields } from '../requirements'
+import { BUDGET_CATEGORIES, CATEGORY_LABELS } from '../tripDetails'
 import type { FieldValue } from '../types'
 
 const props = defineProps<{ name: string; field: FieldValue; question?: boolean }>()
@@ -11,6 +12,14 @@ const budgetAmount = computed({
   set: (amount: string | number) => {
     value.value.amount_minor = amount === '' ? '' : Math.round(Number(amount) * 100)
   },
+})
+const budgetCategories = computed({
+  get: () => {
+    const categories: string[] = value.value.categories
+    const visible = categories.filter(category => BUDGET_CATEGORIES.some(option => option === category))
+    return visible.length || !categories.includes('intercity_transport') ? visible : defaultFields().budget.value.categories
+  },
+  set: (categories: string[]) => { value.value.categories = categories },
 })
 const transportLabels = { walk: '步行', transit: '公交', taxi: '出租车', drive: '自驾', bike: '骑行' }
 function changeStart() {
@@ -92,8 +101,8 @@ function addRest() {
       </label>
     </div>
     <div class="v2-inline">
-      <label v-for="(label, category) in CATEGORY_LABELS" :key="category" class="v2-check">
-        <input v-model="value.categories" type="checkbox" :value="category" />{{ label }}
+      <label v-for="category in BUDGET_CATEGORIES" :key="category" class="v2-check">
+        <input v-model="budgetCategories" type="checkbox" :value="category" />{{ CATEGORY_LABELS[category] }}
       </label>
     </div>
   </template>
