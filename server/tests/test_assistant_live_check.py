@@ -121,7 +121,7 @@ def test_preset_rejected_requirement_does_not_silently_continue(planning_session
 @pytest.mark.parametrize("itinerary", [False, True])
 def test_garden_candidate_and_itinerary_presets_use_worker_and_confirmation(db_session, planning_sessions, tmp_path, itinerary):
     root = Path(__file__).resolve().parents[2]
-    import_legacy(root / "data/tourism.sqlite3", root / "frontend/src/data", apply=True, session=db_session)
+    import_legacy(root / "data/tourism.sqlite3", root / "data/legacy-import", apply=True, session=db_session)
     db_session.commit()
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
     case = next(row for row in cases if row.get("preset", {}).get("itinerary", False) == itinerary

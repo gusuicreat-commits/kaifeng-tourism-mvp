@@ -16,7 +16,7 @@ cd server
 # 默认只读检查旧库与媒体索引，不连接目标数据库
 ../.venv/bin/python -m bianliang.content.legacy_import
 # 明确写入目标库：单事务、按主键重复导入
-../.venv/bin/python -m bianliang.content.legacy_import --sqlite ../data/tourism.sqlite3 --frontend-data ../frontend/src/data --apply --report /tmp/bianliang-import.json
+../.venv/bin/python -m bianliang.content.legacy_import --sqlite ../data/tourism.sqlite3 --frontend-data ../data/legacy-import --apply --report /tmp/bianliang-import.json
 
 ../.venv/bin/python -m uvicorn bianliang.main:app --port 8027
 ../.venv/bin/python -m pytest -q -p no:cacheprovider

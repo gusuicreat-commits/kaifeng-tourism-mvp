@@ -528,7 +528,7 @@ def import_legacy(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sqlite", type=Path, default=Path("../data/tourism.sqlite3"))
-    parser.add_argument("--frontend-data", type=Path, default=Path("../frontend/src/data"))
+    parser.add_argument("--frontend-data", type=Path, default=Path("../data/legacy-import"))
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()

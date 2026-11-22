@@ -21,7 +21,7 @@ def test_real_garden_estimates_missing_show_end_and_keeps_transfer_gap(db_sessio
     root = Path(__file__).resolve().parents[2]
     path = root / "data/tourism.sqlite3"
     assert path.is_file(), "The S5 real-data acceptance requires the local S1 snapshot"
-    import_legacy(path, root / "frontend/src/data", apply=True, session=db_session)
+    import_legacy(path, root / "data/legacy-import", apply=True, session=db_session)
     target = date(2026, 10, 27)
     park = db_session.get(Place, "pl_wb_000001")
     assert park.name == "清明上河园" and park.place_type == "scenic"
@@ -58,7 +58,7 @@ def test_real_garden_estimates_missing_show_end_and_keeps_transfer_gap(db_sessio
 @pytest.mark.realdata
 def test_demo_week_garden_candidate_covers_two_estimated_shows(db_session):
     root = Path(__file__).resolve().parents[2]
-    import_legacy(root / "data/tourism.sqlite3", root / "frontend/src/data", apply=True, session=db_session)
+    import_legacy(root / "data/tourism.sqlite3", root / "data/legacy-import", apply=True, session=db_session)
     target = "2026-11-21"
     park_id = "pl_wb_000001"
     programs = {"prg_hist_qms_program_054", "prg_hist_qms_program_055"}

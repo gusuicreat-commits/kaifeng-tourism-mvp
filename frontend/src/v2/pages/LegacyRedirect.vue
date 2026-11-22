@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useRoute, useRouter } from 'vue-router'
 import { travel } from '../store'
-import { foodCatalog } from '../../data/foods'
+import { legacyFoodNames } from '../legacyFoodNames'
 import type { CatalogItem } from '../types'
 const route = useRoute(),
   router = useRouter()
@@ -20,7 +20,7 @@ async function resolve() {
     kind === 'scenic'
       ? scenicNames[id]
       : kind === 'food'
-        ? foodCatalog.find((food) => food.id === id)?.name
+        ? legacyFoodNames.get(id)
         : null
   if (!name) {
     await router.replace({

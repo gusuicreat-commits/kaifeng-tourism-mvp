@@ -16,9 +16,9 @@ import MyPage from './pages/MyPage.vue'
 import BasketPage from './pages/BasketPage.vue'
 import FoodVendorDetail from './pages/FoodVendorDetail.vue'
 import Catalog from './pages/Catalog.vue'
-import './style.css'
-import './journey.css'
-import './details.css'
+import './v2/styles/style.css'
+import './v2/styles/journey.css'
+import './v2/styles/details.css'
 const router=createRouter({history:createWebHistory(),scrollBehavior:()=>({top:0}),routes:[
  {path:'/pitch',component:()=>import('./pages/Pitch.vue')},
  {path:'/',component:Home},{path:'/guide',component:Guide},{path:'/assistant',component:Assistant},{path:'/memory',component:Memory},{path:'/scenic/:id',component:Detail},

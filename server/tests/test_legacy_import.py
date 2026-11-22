@@ -253,12 +253,24 @@ def test_cli_dry_run_apply_and_repeat(database_factory, legacy_data, tmp_path):
             engine.dispose()
 
 
+def test_cli_uses_moved_media_indexes_by_default(legacy_data, tmp_path):
+    path, _, _ = legacy_data
+    report_path = tmp_path / "default-media-report.json"
+    run_command(
+        ["-m", "bianliang.content.legacy_import", "--sqlite", str(path), "--report", str(report_path)],
+        "postgresql+psycopg://bianliang@127.0.0.1:1/unavailable",
+    )
+    media = json.loads(report_path.read_text())["media"]
+    assert media["missing_indexes"] == []
+    assert media["read"] > 0
+
+
 @pytest.mark.realdata
 def test_real_legacy_snapshot_import(db_session, tmp_path):
     path = Path(__file__).resolve().parents[1] / "../data/tourism.sqlite3"
     if not path.is_file():
         pytest.skip("local legacy SQLite snapshot is absent")
-    media = path.parent.parent / "frontend/src/data"
+    media = path.parent / "legacy-import"
     before = hashlib.sha256(path.read_bytes()).hexdigest()
     report_path = tmp_path / "realdata-report.json"
     report = importer.import_legacy(path, media, apply=True, session=db_session, report_path=report_path)
