@@ -44,7 +44,10 @@ const transferRows = computed(() =>
       return hasMapCoordinates(destination) ? [{ to: toBoundary ? '__end__' : transfer.to_activity_id,
         label: '交通详情待补', mode: estimate?.mode }] : []
     }
-    const distance = estimate.source_ref?.modes?.[estimate.mode]?.distance_m
+    const source = estimate.source_ref
+    const wait = source && 'taxi_wait_min' in source ? source.taxi_wait_min : undefined
+    const waitLabel = estimate.mode === 'taxi' && typeof wait === 'number' ? `（含等车 ${wait} 分钟）` : ''
+    const distance = source?.modes?.[estimate.mode]?.distance_m
     const distanceLabel =
       typeof distance === 'number' && Number.isFinite(distance) && distance >= 0
         ? ` · ${(distance / 1000).toFixed(1)} 公里`
@@ -52,8 +55,8 @@ const transferRows = computed(() =>
     return [
       {
         to: toBoundary ? '__end__' : transfer.to_activity_id,
-        label: `${modeLabels[estimate.mode] || estimate.mode} · 约 ${estimate.minutes} 分钟${distanceLabel}`,
-        source: estimate.source_ref,
+        label: `${modeLabels[estimate.mode] || estimate.mode} · 约 ${estimate.minutes} 分钟${waitLabel}${distanceLabel}`,
+        source,
         mode: estimate.mode,
       },
     ]

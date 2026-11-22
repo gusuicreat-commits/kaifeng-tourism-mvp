@@ -4,6 +4,8 @@ from typing import Any, Protocol
 
 from bianliang.planner.contract import Location
 
+TAXI_WAIT_MIN = 5
+
 
 @dataclass(frozen=True)
 class Estimate:

@@ -7,7 +7,7 @@ import httpx
 
 from bianliang.config import Settings
 from bianliang.planner.contract import Location
-from bianliang.planning.transfers import Estimate, Gap
+from bianliang.planning.transfers import TAXI_WAIT_MIN, Estimate, Gap
 from bianliang.providers.coordinates import gcj02_point
 from bianliang.providers.http import amap_limiter, get_json, number, numeric_code, price_minor
 from bianliang.providers.schemas import Mode, Outcome, ProviderResult, Source, failure
@@ -234,6 +234,12 @@ class AmapTransferProvider:
                      "departure_time": departure.strftime("%H:%M"), "departure_basis": "day_window_start", "note": NOTE}
         if not estimates:
             return Gap("provider_unavailable", reference)
-        mode = min(estimates, key=lambda item: (estimates[item]["minutes"], requested.index(item)))
+        minutes, mode_index = min(
+            (estimate["minutes"] + (TAXI_WAIT_MIN if mode == "taxi" else 0), requested.index(mode))
+            for mode, estimate in estimates.items()
+        )
+        mode = requested[mode_index]
         reference["snapshot_id"] = estimates[mode]["source_ref"]
-        return Estimate(estimates[mode]["minutes"], mode, reference)
+        if mode == "taxi":
+            reference["taxi_wait_min"] = TAXI_WAIT_MIN
+        return Estimate(minutes, mode, reference)

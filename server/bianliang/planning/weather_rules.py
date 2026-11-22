@@ -2,10 +2,11 @@ import re
 from dataclasses import dataclass
 
 from bianliang.planner.contract import Rest
+from bianliang.planning.transfers import TAXI_WAIT_MIN
 from bianliang.requirements.defaults import effective_value
 
 SEVERE_TEXT = ("暴雨", "雷暴", "冰雹", "暴雪", "沙尘暴", "台风")
-RAIN_TAXI_MIN_M = 800
+RAIN_TAXI_MIN_M = 500
 HOT_REST_WINDOW = (720, 900)
 HOT_REST_MINUTES = 60
 HOT_REST_HINT = "尽量安排 12:00–15:00 的午间休息"
@@ -67,9 +68,10 @@ def prefer_taxi(leg):
     taxi = (source.get("modes") or {}).get("taxi")
     if not taxi or type(taxi.get("minutes")) is not int or taxi["minutes"] < 0 or not taxi.get("source_ref"):
         return False
-    leg.update(mode="taxi", minutes=taxi["minutes"], walking_m=0, source_ref={
+    leg.update(mode="taxi", minutes=taxi["minutes"] + TAXI_WAIT_MIN, walking_m=0, source_ref={
         **{key: value for key, value in source.items() if key not in ("cost", "distance_m", "walking_m")},
         "snapshot_id": taxi["source_ref"],
+        "taxi_wait_min": TAXI_WAIT_MIN,
     })
     return True
 
@@ -106,7 +108,7 @@ def weather_assumption(row, rule, document, modes, changed, legs):
         forecast = "，".join(filter(None, (forecast, f"最高 {data['temp_max']}℃")))
     actions = []
     if changed:
-        actions.append(f"将 {RAIN_TAXI_MIN_M} 米及以上且有打车结果的候选步行段改为打车")
+        actions.append(f"{RAIN_TAXI_MIN_M} 米以上的步行段改为打车")
     elif rule.rainy and modes == ["walk"]:
         actions.append("你只选了步行")
     walking = document.get("walking_limit", {})
