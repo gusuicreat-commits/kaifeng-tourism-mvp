@@ -45,7 +45,7 @@ def main():
         'sha256': hashlib.sha256(args.workbook.read_bytes()).hexdigest(),
         'records': records,
     }
-    target = ROOT / 'frontend/src/data/scenicVideoAssets.generated.json'
+    target = ROOT / 'data/legacy-import/scenicVideoAssets.generated.json'
     target.write_text(json.dumps(output, ensure_ascii=False, indent=2) + '\n')
     matched = sum(1 for item in records if item['scenicId'])
     print(f'Imported {len(records)} video links; matched {matched} current scenic pages.')

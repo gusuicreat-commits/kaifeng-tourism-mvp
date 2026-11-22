@@ -16,6 +16,6 @@
 
 工作簿中视频权限为 `public_view_only`，因此页面提供原视频链接的新标签打开入口，不下载文件，也不把候选资料标记为已核验。原有美食制作视频链接继续保留。外部平台播放、登录、短链接可用性由来源平台决定，本轮软件检查未进行逐条外站播放验收。
 
-导入脚本：`scripts/import_media_videos.py`。生成数据：`frontend/src/data/scenicVideoAssets.generated.json`，包含工作簿文件名、SHA-256、媒体ID、地点ID、原视频地址、来源页及原始权限/核验状态。
+`scripts/import_media_videos.py` 生成 `data/legacy-import/scenicVideoAssets.generated.json`，包含工作簿文件名、SHA-256、媒体 ID、地点 ID、原视频地址、来源页及原始权限和核验状态。
 
 验证：前端构建通过；`detail-basket.spec.ts` 中媒体占位、美食资料、景区视频匹配3项通过，使用隔离测试服务。页面仍未导入真实城市事实库。

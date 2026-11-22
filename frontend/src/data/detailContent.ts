@@ -1,8 +1,8 @@
 import type {ObjectKind} from '../basketApi'
 import foodWorkbook from './foodWorkbook.generated.json'
 import programWorkbook from './programWorkbook.generated.json'
-import scenicMedia from './scenicMedia.generated.json'
-import scenicVideoAssets from './scenicVideoAssets.generated.json'
+import scenicMedia from '../../../data/legacy-import/scenicMedia.generated.json'
+import scenicVideoAssets from '../../../data/legacy-import/scenicVideoAssets.generated.json'
 export interface MediaAsset{
  id:string;objectKind:ObjectKind;objectId:string;kind:'illustration'|'photo'|'video';src:string;poster?:string
  source:string|null;author:string|null;rights:'provided'|'permitted'|'pending';reviewed:boolean;caption:string;alt:string;order:number;updatedAt:string|null

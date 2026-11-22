@@ -51,7 +51,7 @@ def main():
         'sha256': hashlib.sha256(args.workbook.read_bytes()).hexdigest(),
         'records': sorted(images, key=lambda item: item['order']),
     }
-    target = ROOT / 'frontend/src/data/scenicMedia.generated.json'
+    target = ROOT / 'data/legacy-import/scenicMedia.generated.json'
     target.write_text(json.dumps(output, ensure_ascii=False, indent=2) + '\n')
     print(f'Mapped {len(images)} scenic and highlight image links; maps excluded; source status preserved.')
 

@@ -142,7 +142,7 @@ def main():
         try:
             subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=SERVER, env=env, check=True)
             subprocess.run([sys.executable, "-m", "bianliang.content.legacy_import", "--sqlite", str(ROOT / "data/tourism.sqlite3"),
-                            "--frontend-data", str(ROOT / "frontend/src/data"), "--apply"], cwd=SERVER, env=env, check=True,
+                            "--frontend-data", str(ROOT / "data/legacy-import"), "--apply"], cwd=SERVER, env=env, check=True,
                            stdout=subprocess.DEVNULL)
             if env.get("BL_TEST_F3_FIXTURES") == "1":
                 subprocess.run([sys.executable, str(Path(__file__).resolve()), "--seed-f3"], cwd=SERVER, env=env, check=True)

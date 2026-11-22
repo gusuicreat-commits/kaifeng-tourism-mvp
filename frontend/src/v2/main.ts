@@ -1,9 +1,9 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
-import '../style.css'
-import '../journey.css'
-import '../details.css'
+import './styles/style.css'
+import './styles/journey.css'
+import './styles/details.css'
 import './v2.css'
 
 const catalog = () => import('./pages/Catalog.vue')
@@ -29,6 +29,7 @@ const router = createRouter({
     { path: '/assistant', component: () => import('./pages/Assistant.vue') },
     { path: '/guide', component: () => import('./pages/Guide.vue') },
     { path: '/admin/catalog', component: () => import('./pages/CatalogMaintenance.vue'), meta: { maintenance: true } },
+    { path: '/pitch', component: () => import('./pages/Pitch.vue') },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
