@@ -66,7 +66,9 @@ def transfers(walk_distance=900):
 @pytest.mark.parametrize("modes,distance,status,expected", [
     (["walk", "taxi"], 900, "ok", "taxi"),
     (["walk", "taxi"], 800, "ok", "taxi"),
-    (["walk", "taxi"], 600, "ok", "walk"),
+    (["walk", "taxi"], 600, "ok", "taxi"),
+    (["walk", "taxi"], 500, "ok", "taxi"),
+    (["walk", "taxi"], 499, "ok", "walk"),
     (["walk", "taxi"], None, "ok", "walk"),
     (["walk"], 900, "ok", "walk"),
     (["walk", "taxi"], 900, "out_of_range", "walk"),
@@ -84,15 +86,19 @@ def test_rain_reuses_taxi_estimate_before_costing(db_session, planning_catalog, 
     assert long_leg["mode"] == expected
     if expected == "taxi":
         assert (long_leg["minutes"], long_leg["walking_m"], long_leg["source_ref"]["snapshot_id"],
-                long_leg["known_cost_minor"]) == (13, 0, "taxi-snapshot", 1500)
+                long_leg["known_cost_minor"]) == (18, 0, "taxi-snapshot", 1500)
+        assert long_leg["source_ref"]["taxi_wait_min"] == 5
+        assert days[0]["activities"][0]["start"] >= 9 * 60 + 18
         fare = next(row for row in candidate_costs(snapshot, days)["items"] if row.get("transfer") == f"{DAY}:0")
         assert (fare["amount_minor"], fare["unit"], fare["quantity"]) == (1500, "vehicle", 1)
     else:
         assert (long_leg["minutes"], long_leg["walking_m"], long_leg["source_ref"]["snapshot_id"]) == (12, distance, "walk-snapshot")
     if status == "ok":
         assert snapshot["planner_input"]["reduce_walking_dates"] == [str(DAY)]
+        detail = next(row["detail"] for row in snapshot["assumptions"] if row["code"] == "weather_rain")
+        assert ("500 米以上的步行段改为打车" in detail) is (expected == "taxi")
         if modes == ["walk"]:
-            assert "你只选了步行" in next(row["detail"] for row in snapshot["assumptions"] if row["code"] == "weather_rain")
+            assert "你只选了步行" in detail
     else:
         offline = trip_prepared(db_session, [("place:park", "must")], doc, provider=transfers(distance))
         assert snapshot["transfers"] == offline["transfers"] and snapshot["rests"] == offline["rests"]

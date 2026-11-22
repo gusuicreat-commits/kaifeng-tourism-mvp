@@ -215,10 +215,15 @@ test('candidate and itinerary pages pass their respective transfer lists to the 
   })
   payload = { input: { base_itinerary_version_id: null, progress_version: 0 } }
   try {
+    const taxi = transferLeg()
+    const waitedTaxi = {
+      ...taxi,
+      estimate: { ...taxi.estimate, minutes: 19, source_ref: { ...taxi.estimate.source_ref, taxi_wait_min: 5 } },
+    }
     travel.state.candidate = {
       candidate_id: 'with-transfer', job_id: 'preview', status: 'confirmed',
       trip_id: travel.state.trip.trip_id, is_current_input: true,
-      day: { date: '2026-11-20', activities: transferActivities, transfers: [transferLeg()] },
+      day: { date: '2026-11-20', activities: transferActivities, transfers: [waitedTaxi] },
     }
     travel.state.itinerary = {
       itinerary_version_id: 'with-transfer', version_no: 1, lifecycle: 'confirmed',
@@ -232,12 +237,14 @@ test('candidate and itinerary pages pass their respective transfer lists to the 
       ['Candidate', '/trip/candidates/with-transfer'], ['Itinerary', '/trip/itinerary'],
     ]) {
       const html = await render(name, route)
-      expect(html).toContain('打车 · 约 14 分钟 · 4.3 公里')
       expect(html).toContain(trafficNote)
       if (name === 'Itinerary') {
+        expect(html).toContain('打车 · 约 14 分钟 · 4.3 公里')
         expect(html).toContain('预计晚到约 25 分钟')
         expect(html).toContain('计划时间已过')
         expect(html).toContain('可以让小汴梁重新安排今天后面的行程')
+      } else {
+        expect(html).toContain('打车 · 约 19 分钟（含等车 5 分钟） · 4.3 公里')
       }
     }
   } finally {

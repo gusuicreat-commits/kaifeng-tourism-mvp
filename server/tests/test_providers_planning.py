@@ -15,10 +15,11 @@ from bianliang.planner.policy import POLICY
 from bianliang.planning.handler import make_handler
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider, Gap
+from bianliang.planning.weather_rules import prefer_taxi
 from bianliang.providers.amap import AmapTransferProvider
 from bianliang.providers.models import ProviderSnapshot
 from tests.planning_helpers import DAY, document, enqueue, lunch, prepared
-from tests.provider_helpers import SECRET, success_response
+from tests.provider_helpers import SECRET, route_payload, success_response
 from tests.test_providers import providers  # noqa: F401
 
 
@@ -38,6 +39,46 @@ def test_transfer_queries_each_mode_once_shares_drive_and_selects_fastest(provid
     assert len(providers.calls) == 3 and set(result.source_ref["modes"]) == {"walk", "transit", "drive", "taxi"}
     assert result.source_ref["modes"]["taxi"]["cost"] == {"amount_minor": 1550, "unit": "vehicle", "known": True}
     assert result.source_ref["modes"]["taxi"]["source_ref"] == result.source_ref["modes"]["drive"]["source_ref"]
+    assert "taxi_wait_min" not in result.source_ref
+
+
+@pytest.mark.parametrize("walk_m,walk_min,taxi_min,modes,sunny,rainy", [
+    (342, 5, 6, ["walk", "taxi"], ("walk", 5), ("walk", 5)),
+    (540, 8, 5, ["walk", "taxi"], ("walk", 8), ("taxi", 10)),
+    (667, 9, 7, ["walk", "taxi"], ("walk", 9), ("taxi", 12)),
+    (1191, 16, 10, ["walk", "taxi"], ("taxi", 15), ("taxi", 15)),
+    (1406, 19, 9, ["walk", "taxi"], ("taxi", 14), ("taxi", 14)),
+    (400, 10, 5, ["walk", "taxi"], ("walk", 10), ("walk", 10)),
+    (400, 10, 5, ["taxi", "walk"], ("taxi", 10), ("taxi", 10)),
+])
+def test_amap_transfer_applies_taxi_wait_before_mode_selection_and_weather(providers, walk_m, walk_min, taxi_min,
+                                                                          modes, sunny, rainy):
+    def upstream(request):
+        walking = request.url.path.endswith("/walking")
+        payload = route_payload("walk" if walking else "taxi")
+        path = payload["route"]["paths"][0]
+        path["cost"]["duration"] = str((walk_min if walking else taxi_min) * 60)
+        if walking:
+            path["distance"] = str(walk_m)
+        return httpx.Response(200, json=payload)
+
+    service = providers(upstream)
+    provider = AmapTransferProvider(service.amap, departure_time=time(9))
+    start = Location(loc_id="a", place_id=None, label="A", lon=114.33, lat=34.8, coordinate_system="gcj02")
+    end = Location(loc_id="b", place_id=None, label="B", lon=114.35, lat=34.8, coordinate_system="gcj02")
+    result = provider.estimate(start, end, modes, DAY)
+    assert isinstance(result, Estimate) and (result.mode, result.minutes) == sunny
+    assert result.source_ref.get("taxi_wait_min") == (5 if sunny[0] == "taxi" else None)
+
+    leg = {"mode": result.mode, "minutes": result.minutes, "source_ref": result.source_ref,
+           "walking_m": walk_m if result.mode == "walk" else 0}
+    assert prefer_taxi(leg) is (sunny[0] != rainy[0])
+    assert (leg["mode"], leg["minutes"]) == rainy
+    reference = leg["source_ref"]
+    assert reference.get("taxi_wait_min") == (5 if rainy[0] == "taxi" else None)
+    assert reference["modes"]["taxi"]["minutes"] == taxi_min
+    assert reference["snapshot_id"] == reference["modes"][rainy[0]]["source_ref"]
+    assert len(providers.calls) == 2
 
 
 @pytest.mark.parametrize("system", ["unknown", "nonstandard_legacy_tag", "gcj02", "wgs84", "GCJ02", " WGS84 "])
@@ -76,7 +117,7 @@ def test_transfer_checks_worker_before_each_mode_and_stops_queries(providers):
     ("recover", 3, "ok"), ("rate", 3, "rate_limited"), ("timeout", 1, "timeout"),
     ("invalid", 1, "invalid_response"),
 ])
-def test_amap_transfer_retries_only_rate_limits(providers, monkeypatch, failure, expected_calls, expected_status):
+def test_amap_transfer_retries_only_rate_limits(db_session, providers, monkeypatch, failure, expected_calls, expected_status):
     delays, permits = [], []
     monkeypatch.setattr("bianliang.providers.amap.sleep", delays.append)
     monkeypatch.setattr("bianliang.providers.amap.uniform", lambda *args: 0)
@@ -100,7 +141,10 @@ def test_amap_transfer_retries_only_rate_limits(providers, monkeypatch, failure,
     assert len(providers.calls) == expected_calls
     assert delays == ([0.5, 1.2] if expected_calls == 3 else [])
     if expected_status == "ok":
-        assert isinstance(result, Estimate) and result.minutes == 5 and not result.source_ref["failures"]
+        assert isinstance(result, Estimate) and (result.mode, result.minutes) == ("taxi", 10)
+        assert result.source_ref["taxi_wait_min"] == 5 and not result.source_ref["failures"]
+        snapshot = db_session.get(ProviderSnapshot, UUID(result.source_ref["snapshot_id"]))
+        assert snapshot.data["modes"]["taxi"]["minutes"] == result.source_ref["modes"]["taxi"]["minutes"] == 5
         assert provider.estimate(start, end, ["taxi"], DAY) == result
         assert len(providers.calls) == expected_calls
     else:
