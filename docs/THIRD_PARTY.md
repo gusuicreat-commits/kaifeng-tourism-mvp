@@ -1,5 +1,7 @@
 # 运行依赖版本与许可记录
 
+> **旧版文档（2026-11-22 旧版已下线）**：本文描述已删除的 `backend/` 与旧前端，仅作历史参考；当前架构见 `server/README.md` 与 `docs/rewrite/PLAN.md`。
+
 根据本项目安装包 metadata 与随包 LICENSE 核查；完整锁定版本见 backend/requirements.lock。没有复制 HTS-RPR 实现。部署分发时保留对应第三方版权和许可通知。
 
 | Package | Version | Declared license | Notice |

@@ -1,5 +1,7 @@
 # 当前工程架构
 
+> **旧版文档（2026-11-22 旧版已下线）**：本文描述已删除的 `backend/` 与旧前端，仅作历史参考；当前架构见 `server/README.md` 与 `docs/rewrite/PLAN.md`。
+
 核对日期：2026-10-23。本文描述主目录代码的连接关系；完成度和数据快照见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。产品边界以 [PRD](PRD.md) 为准，[AI_ARCHITECTURE](AI_ARCHITECTURE.md)保留目标设计。
 
 ## 实际连接

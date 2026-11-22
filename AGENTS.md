@@ -1,41 +1,42 @@
 # 汴梁游记项目约束
 
-## 当前阶段：最后一周收口（2026-10-26 至 11-01，优先于下文所有开发规则）
+## 当前开发入口
 
-- 开工前先读 [最后一周收口规划表](docs/PLAN_FINAL_WEEK.md)，只做表里当天的任务；表外的需求记入其"延后清单"，不当场实现。
+- 开工前读 [重写任务表](docs/rewrite/PLAN.md) 和 [后端框架草案 v1.5](docs/rewrite/后端框架草案_v1.5.txt)，按已确认的当前任务执行。任务外的新需求先列为待定。
 - 唯一主流程：素材篮 + 小汴梁对话 → 引擎规划 → 确认 → 行程页 → 途中修改。不新增功能、外部服务、数据源或 AI 防护轮次。
-- 每个会话只做一项任务、单独提交一次；汇报只写改了什么、怎么验证、还剩什么，不新建报告文档。
-- 2026-10-26 用户决定补齐[路演讲稿](docs/reference/Bianliang_Pitch_Script_20261025.pdf)描述的能力，任务表见 [PLAN_VISION_GAP.md](docs/PLAN_VISION_GAP.md)。表内任务不受上面"不新增功能"限制，但只在独立 worktree 的 `codex/<任务号>` 分支上开发，由 Claude 验收后合并；`main` 始终保持演示可用。
+- 每个会话只做一项任务，分别验收；汇报只写改了什么、怎么验证、还剩什么，不新建报告文档。
+- 获得用户授权的任务按确认范围执行。使用独立 worktree 和 `codex/<任务号>` 分支，由 Claude 验收后合并，`main` 始终保持演示可用。[最后一周收口规划](docs/PLAN_FINAL_WEEK.md)和[愿景补齐计划](docs/PLAN_VISION_GAP.md)保存原阶段的范围和决策。
 
 本文件仅适用于本项目。用户于 2026-10-20 要求依据两份新文档调整开发思路和目标；新的 [docs/PRD.md](docs/PRD.md) 为需求与验收基准，[docs/DEVELOPMENT_DIRECTION.md](docs/DEVELOPMENT_DIRECTION.md) 记录来源、替代关系、实施次序与差距。
 
 ## 文档维护入口
 
-先读 [docs/README.md](docs/README.md) 与 [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) 获取现状；产品范围仍以 PRD 和开发方向为准。历史阶段文档在 `docs/archive/`，其中“待开发”只适用于原日期；不得据此覆盖现状。更新实现后同步现状页、对应专项说明和验收链接。
+先读 [docs/README.md](docs/README.md)、[后端说明](server/README.md)和[重写任务表](docs/rewrite/PLAN.md)获取现状。产品范围以 PRD 和开发方向为准。历史文档的状态仅适用于当时。更新实现后同步对应专项说明和验收链接。
+
+- 本机在 macOS 上用 `./start.sh` 启动。后端位于 `server/`，使用 FastAPI 和本地 PostgreSQL 16（5433），接口前缀为 `/api/v2`。前端位于 `frontend/src/v2/`，公共资料维护入口为 `/admin/catalog`。
+- 后端回归用 `(cd server && ../.venv/bin/python -m pytest -q -p no:cacheprovider)`，浏览器回归用 `(cd frontend && npm run test:e2e)`。数据库测试使用各自的临时库并从迁移建表。
 
 ## 当前方向与依据
 
 - 产品面向开封城市自由行，以景点、演出、美食、休息和交通的连续行程为核心；万岁山、清明上河园是重点示范，不是产品全部范围。
 - V1 必须包含有限真实地点的园内外衔接、可执行餐饮安排、演出时间检查和手动修改剩余行程。单景区示意演示不能单独算正式 V1 完成。
 - 客流是条件性增强，不是首版前置条件。无数据不推断畅通，不伪造人数、排队分钟数或实时热力。
-- 依据原件为[产品思路说明](docs/reference/Bianliang_Project_Overview.pdf)及[地图决策](docs/reference/Bianliang_Park_Map_Strategy.pdf)。当前工程架构见 [CITY_ARCHITECTURE.md](docs/CITY_ARCHITECTURE.md)，明确已实现与未接通部分；[AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md)与 [Word v2.0](docs/reference/AI_ARCHITECTURE_v2.0.docx)保留为同版目标设计。v1.0 仅作历史参考。
+- 依据原件为[产品思路说明](docs/reference/Bianliang_Project_Overview.pdf)及[地图决策](docs/reference/Bianliang_Park_Map_Strategy.pdf)。当前实现与未接通部分见[后端说明](server/README.md)和[重写任务表](docs/rewrite/PLAN.md)。[AI_ARCHITECTURE.md](docs/AI_ARCHITECTURE.md)与 [Word v2.0](docs/reference/AI_ARCHITECTURE_v2.0.docx)保留为当时的同版目标设计。v1.0 仅作历史参考。
 - 原“10 天单景区客流 MVP”是历史范围。扩大后的交付按数据和实现里程碑重估；不能直接继承原完成声明。
 - 用户于2026-10-21提供[城市旅游数据实施清单](docs/reference/bianliang_data_guide_20261021.pdf)。当前数据建设按[DATA_REQUIREMENTS.md](docs/DATA_REQUIREMENTS.md)执行：围绕完整城市行程关联地点、入口、规则、节目场次、菜品与真实商家；城市交通优先按需查询。采集数量和两周安排是建议，不是数据已齐或交付承诺。
 
 ## 开发规则
 
-- 2026-10-22 V3.4已接入共享的进程内模型调度，游客默认45秒，240秒仅用于显式隔离验收；真实Kimi在合成库完成1条ReAct与确认闭环，不能当作真实开封或多游客容量验收。当前范围、运行命令与限制见 [V3.4验收](docs/AGENT_V3_RATE_LIMIT_AND_LIVE_ACCEPTANCE.md)。调度只保证单Python进程，不能声称跨进程组织级全局限流。
-
-- 2026-10-21 用户提供 [小汴梁 V3 设计稿](docs/reference/ASSISTANT_V3_DESIGN.md)，授权在 V2 上增加多意图理解与单 Agent 有限 ReAct；它补充下述 V1 固定流程边界，不允许自主提交或引入多 Agent。实际实现、任务预算、前端必要接入及在线未通过项以 [CITY_AGENT_V3.md](docs/CITY_AGENT_V3.md) 为准。早期 Kimi 联调曾出现429，后续V3.4已在隔离合成库完成真实调用闭环；两者是不同轮次，不能将合成业务通过写成真实开封或多游客验收通过。
+- 助手与业务 Workflow 的当前契约见[后端说明](server/README.md#小汴梁与业务-workflows7a1)。多意图理解及有限工具探索仍受确定性流程和确认门禁约束，禁止自主提交或引入多 Agent。[小汴梁 V3 设计稿](docs/reference/ASSISTANT_V3_DESIGN.md)和[2026-10-22 V3.4 验收](docs/AGENT_V3_RATE_LIMIT_AND_LIVE_ACCEPTANCE.md)保留原阶段的设计和证据。单进程模型调度不能当作跨进程组织级全局限流，合成库闭环不能当作真实开封或多游客容量验收。
 
 - 先读 PRD 及本次涉及的专项文档；明确区分已实现、待开发、已采集待核验和仅设计。新文档目标不能当作现有 API、表结构或测试成绩。
 - LLM 负责理解、提出工具请求及解释；确定性服务掌管流程、事实查询、算法、授权和提交。V1 使用固定工作流，工具调用受白名单与参数校验约束，不因“智能体”名称引入自主执行或多 Agent 框架。
-- 地图、卡片、手动操作与助手共用一份结构化需求；自然语言修改需确认。重要目标不可为了路线更短而静默删除。交互规则见 [PLANNING_WORKFLOW.md](docs/PLANNING_WORKFLOW.md)。
-- 规划分城市转场和园内路径；统一核对时间、出入口、场次、营业及再入园规则。估时不是保证；缓冲不是排队实测。算法现状和目标见 [ALGORITHMS.md](docs/ALGORITHMS.md)。
+- 地图、卡片、手动操作与助手共用一份结构化需求；自然语言修改需确认。重要目标不可为了路线更短而静默删除。条件与途中修改契约见[后端说明](server/README.md)。
+- 规划分城市转场和园内路径；统一核对时间、出入口、场次、营业及再入园规则。估时不是保证；缓冲不是排队实测。当前引擎和复核见[后端说明](server/README.md#单日规划s5)。
 - 采用宋风浅立体和任务驱动地图；优先下一站、路线与关键时间，避免无关宣传、工程控件及无数据的密集客流提示。复杂时间轴与实时热力不占首版优先级。
-- 来源、有效日期、坐标系、核验范围和更新时刻须可追踪。未核验路网只能示意；采集包不能未经映射与验收直接充当正式导航库。见 [DATA_SOURCES.md](docs/DATA_SOURCES.md)。
+- 来源、有效日期、坐标系、核验范围和更新时刻须可追踪。未核验路网只能示意；采集包不能未经映射与验收直接充当正式导航库。见[资料维护](server/README.md#资料维护与补齐续接s11)。
 - 美食须区分菜品、商家、带证据的供应关系；节目须区分介绍、独立日期场次和舞台。商家分类不证明卖某菜，采集日期不等于演出日期；旧节目表不能换日复用。数据验收覆盖跨景区一日游、两场演出、演出间用餐和途中修改四类任务，未达到条件时诚实降级。
-- M7 现有单景区会话、版本、幂等和删除约束继续有效。城市行程扩展须按 [M7_MEMORY.md](docs/M7_MEMORY.md) 增量迁移，禁止靠拼接聊天或覆盖旧行程实现跨场景连续性。
-- 城市需求/手动进度存储和事实入口已实现，当前契约及导入步骤见 [CITY_STORAGE_AND_FACTS.md](docs/CITY_STORAGE_AND_FACTS.md)。草稿不是可执行路线，未确认引擎路线时 route_version 为 0；独立城市规划/重规划、预览确认及路线版本已实现，见 [PLANNING_ENGINE_V1.md](docs/PLANNING_ENGINE_V1.md)，确认后路线版本递增。前端/Agent与同一引擎已有接线及合成业务验收；真实交通、数据和现场仍未验收，不得因表或 ready 标志存在而宣称真实城市导航可用。新事实与旧单景区数据不自动归并，测试 fixture 禁止导入运行库。
+- 保留会话、版本、幂等和删除边界。扩展城市行程存储须走增量迁移，禁止靠拼接聊天或覆盖旧行程实现跨场景连续性。
+- 正式行程经明确确认后发布并递增版本。草稿和候选只供预览，城市需求、手动进度、规划和事实导入契约见[后端说明](server/README.md)。真实交通、数据和现场须分别验收。新事实与旧单景区数据不自动归并，测试 fixture 禁止导入运行库。
 - 当前授权、确认、留存及删除规则必须在新城市模型中覆盖所有子对象。摘要不能写业务事实；未接入账号时不声称长期偏好或跨设备恢复。
 - 测试与改动相称。区分软件测试、真实数据核验、现场走查和游客对照实验；旧测试报告只证明当时的旧范围。

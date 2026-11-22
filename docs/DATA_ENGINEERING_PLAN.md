@@ -1,5 +1,7 @@
 # 开封主城区旅游数据工程总体规划
 
+> **旧版文档（2026-11-22 旧版已下线）**：本文描述已删除的 `backend/` 与旧前端，仅作历史参考；当前架构见 `server/README.md` 与 `docs/rewrite/PLAN.md`。
+
 > 2026-10-23实施增量：主目录现已有 `collector/`、范围/类别/抓取策略配置、`data/collection.db` 和批次产物。抽取、bundle校验/生成集中在 `extract.py` / `validate.py`，质量报告由 `quality.py` / `report.py` 生成；下文 `bundle.py` 属原规划命名，不代表实际文件。阶段二/三仍应按门槛逐条验收，代码和产物存在不等于整阶段通过；本轮不改在进行中的采集实现或既有批次报告。
 
 版本 v1.0，2026-10-23。依据 [data-audit-20261023.md](reports/data-audit-20261023.md)、[DATA_SOURCES.md](DATA_SOURCES.md)、[DATA_REQUIREMENTS.md](DATA_REQUIREMENTS.md)、[DEVELOPMENT_DIRECTION.md](DEVELOPMENT_DIRECTION.md)、[PRD.md](PRD.md) 与 `backend/app/city/facts.py`（city-facts/1 契约）制定。本文是数据工程规划，不表示任何采集已经完成。
