@@ -330,6 +330,13 @@ export interface BudgetSummary {
   can_claim_within_hard_budget: boolean
   notes?: string[]
 }
+export interface WeatherAssumption {
+  code: 'weather_rain' | 'weather_hot' | 'weather_severe' | 'weather_unavailable'
+  date: string
+  detail: string
+  warning?: string
+  reason?: string
+}
 export interface Candidate extends Json {
   candidate_id: string
   job_id: string
@@ -383,6 +390,7 @@ export interface Itinerary extends Json {
   day: Activity[]
   days?: PlanDay[]
   weather?: Weather[]
+  assumptions?: Json[]
   meals?: PlanMeal[]
   transfers?: Transfer[] | null
   affected: AffectedActivity[]

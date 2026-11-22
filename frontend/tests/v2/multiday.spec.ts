@@ -151,6 +151,7 @@ test('two days estimate four interests and regenerate an adjusted stay without h
 })
 
 test('two-day lodging, weather and costs update on the itinerary after recording payment', async ({ page }, info) => {
+  await page.clock.install({ time: new Date('2026-10-26T12:00:00+08:00') })
   const travel = await seedPage(page)
   const missing = await finished(travel)
   await page.goto(`/trip/jobs/${missing.job_id}`)
@@ -176,7 +177,7 @@ test('two-day lodging, weather and costs update on the itinerary after recording
   await expect(page.getByTestId('day-start')).toContainText('汴梁测试客栈')
   await expect(page.getByRole('tabpanel')).toContainText('开封府')
   await expect(page.getByTestId('transfer-row').first()).toContainText('打车')
-  await expect(page.getByTestId('day-weather')).toContainText('该日期超出天气预报范围')
+  await expect(page.getByTestId('day-weather')).toContainText('出发前 7 天内才有预报，临近出发时可重新生成方案。')
   await noOverflow(page)
   await tabs.getByRole('tab').first().click()
   const costs = page.getByTestId('costs-card')
@@ -217,6 +218,60 @@ test('two-day lodging, weather and costs update on the itinerary after recording
   await travel.refresh()
   expect(travel.state.trip?.latest_job?.job_id).toBe(latestJobId)
   expect(planningRequests).toEqual([])
+})
+
+test('F27 weather adjustments appear on the day and severe weather stays confirmable', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-10-26T12:00:00+08:00') })
+  const travel = await seedPage(page)
+  await travel.saveOvernight('2026-10-27', lodging)
+  const date = '2026-10-27'
+  const warning = '预报 10-27 暴雨，建议考虑改日期或减少当天行程。'
+  const fixtures = [
+    { code: 'weather_rain', text: '小雨', max: 20, detail: '预报 10-27 小雨：尽量少走路；记得带伞。' },
+    { code: 'weather_hot', text: '晴', max: 36, detail: '预报 10-27 最高 36℃：尽量安排 12:00–15:00 的午间休息。' },
+    { code: 'weather_severe', text: '暴雨', max: 22, detail: '预报 10-27 暴雨：尽量少走路。', warning },
+  ]
+  let forecast = fixtures[0]
+  await page.route(/\/api\/v2\/(?:candidates\/[^/?]+|trips\/[^/]+\/itinerary)$/, async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.weather = [{ date, status: 'ok', data: { text_day: forecast.text, temp_max: forecast.max } }]
+    json.assumptions = [{ date, code: forecast.code, detail: forecast.detail, warning: forecast.warning }]
+    await route.fulfill({ response, json })
+  })
+  try {
+    await page.goto('/trip/requirements')
+    await generate(page)
+    const preview = page.url()
+    const dayWeather = page.getByTestId('day-weather')
+    const topWarning = page.getByTestId('severe-weather')
+    const confirmWarning = page.getByTestId('severe-weather-confirm')
+    for (const entry of fixtures) {
+      if (forecast !== entry) {
+        forecast = entry
+        await page.goto(preview)
+      }
+      await expect(dayWeather).toContainText(entry.detail)
+      if (!entry.warning) await expect(topWarning).toHaveCount(0)
+    }
+    await expect(topWarning).toContainText(warning)
+    await expect(confirmWarning).toContainText(warning)
+    await page.getByRole('tab').nth(1).click()
+    await expect(dayWeather).not.toContainText(forecast.detail)
+    await expect(topWarning).toContainText(warning)
+    await topWarning.getByRole('link', { name: '修改出游日期' }).click()
+    await expect(page).toHaveURL(/\/trip\/requirements#dates$/)
+    await expect(page.locator('#dates input').first()).toBeFocused()
+    await page.goto(preview)
+    await page.getByRole('button', { name: '确认这个方案' }).click()
+    await expect(page).toHaveURL(/\/trip\/itinerary$/)
+    await expect(topWarning).toContainText(warning)
+    await expect(dayWeather).toContainText(forecast.detail)
+    await topWarning.getByRole('link', { name: '修改出游日期' }).click()
+    await expect(page.locator('#dates input').first()).toBeFocused()
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  }
 })
 
 test('past hotel nights show the explanation and never send a hotel query', async ({ page }) => {

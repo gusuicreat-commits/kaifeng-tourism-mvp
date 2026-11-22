@@ -7,12 +7,14 @@ import PlanDetails from '../components/PlanDetails.vue'
 import ProgressActions from '../components/ProgressActions.vue'
 import TripMap from '../components/TripMap.vue'
 import { travel } from '../store'
-import { planDays } from '../tripDetails'
+import { planDays, weatherAssumptions } from '../tripDetails'
 defineEmits<{ 'open-assistant': [] }>()
 const version = ref(''),
   ready = ref(false)
 const itinerary = computed(() => travel.state.itinerary)
 const days = computed(() => itinerary.value ? planDays(itinerary.value) : [])
+const weatherNotes = computed(() => weatherAssumptions(itinerary.value?.assumptions))
+const severeWeather = computed(() => weatherNotes.value.filter((row) => row.code === 'weather_severe' && row.warning))
 const timeline = ref<InstanceType<typeof PlanDays>>()
 const activities = computed(() => days.value.flatMap((day) => day.activities))
 const current = computed(
@@ -52,7 +54,12 @@ void load().catch((error) => {
       </RouterLink>
     </div>
     <template v-if="itinerary"
-      ><section class="v2-panel">
+      >
+      <section v-if="severeWeather.length" aria-label="恶劣天气提醒" class="v2-error" data-testid="severe-weather">
+        <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
+        <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
+      </section>
+      <section class="v2-panel">
         <div class="v2-heading">
           <h2>版本 {{ itinerary.version_no }}</h2>
           <span class="pill">{{ lifecycleLabels[itinerary.lifecycle] }}</span>
@@ -101,6 +108,7 @@ void load().catch((error) => {
         ref="timeline"
         :days="days"
         :weather="itinerary.weather"
+        :weather-notes="weatherNotes"
         :meals="itinerary.meals"
         :lodging-revision="current && itinerary.lifecycle === 'confirmed' ? travel.state.trip?.lodging_revision : undefined"
         :affected="itinerary.affected"

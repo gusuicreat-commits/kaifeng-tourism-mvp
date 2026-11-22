@@ -202,7 +202,7 @@ def test_thirty_meal_vendors_pruned_before_transfer_queries(db_session, planning
     assert all(origin != "place:end" and destination != "place:start" for origin, destination, *_ in provider.calls)
     assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
     assert (assumption["kept"], assumption["available"], assumption["nearby_limit"]) == (3, 30, 3)
-    assert snapshot["planner_input"]["policy_version"] == "s19-v1"
+    assert snapshot["planner_input"]["policy_version"] == "s19-v2"
     assert all(row["minutes"] == 5 and row["source_ref"]["kind"] == "fixture" for row in snapshot["transfers"])
 
 

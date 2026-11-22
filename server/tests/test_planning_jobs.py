@@ -81,7 +81,7 @@ def test_worker_publishes_frozen_inputs_candidate_and_coverage_without_changing_
     assert not saved.coverage["eat"]["participating"] and saved.coverage["eat"]["covered_items"] == []
     assert saved.interest_outcomes[-1]["status"] == "backup_not_used"
     assert len(saved.interest_outcomes) == len(selections)
-    assert saved.engine_version == ENGINE_VERSION and saved.policy_version == "s19-v1" and saved.contract_version == "1"
+    assert saved.engine_version == ENGINE_VERSION and saved.policy_version == "s19-v2" and saved.contract_version == "1"
     assert saved.costs["known_total_minor"] == 0 and saved.costs["unknown_count"]
     assert any(row["origin"] == "system" and row["kind"] == "meal" for row in saved.day["activities"])
     assert saved.meals[0]["satisfied"]
@@ -94,21 +94,22 @@ def test_worker_publishes_frozen_inputs_candidate_and_coverage_without_changing_
         assert session.get(Trip, job.trip_id).current_itinerary_version_id is None
 
 
-def test_new_policy_leaves_legacy_candidate_version_and_schedule_unchanged(planning_sessions):
+@pytest.mark.parametrize("old_policy,engine", [("s18-v2", "cpsat-s18-1"), ("s19-v1", ENGINE_VERSION)])
+def test_new_policy_leaves_legacy_candidate_version_and_schedule_unchanged(planning_sessions, old_policy, engine):
     selections = [("place:park", "must")]
     with planning_sessions.begin() as session:
         old_job = enqueue(session, selections)
         frozen = prepared(session, selections)
         frozen["input_snapshot_id"] = frozen["planner_input"]["input_snapshot_id"] = str(old_job.input_snapshot_id)
-        frozen["planner_input"]["policy_version"] = "s18-v2"
+        frozen["planner_input"]["policy_version"] = old_policy
         session.get(PlanningInputSnapshot, old_job.input_snapshot_id).fact_snapshot = frozen
     assert worker(planning_sessions).run_once(job_id=old_job.job_id)
     old = candidate(planning_sessions, old_job.job_id)
-    assert old.policy_version == "s18-v2" and old.engine_version == "cpsat-s18-1"
+    assert old.policy_version == old_policy and old.engine_version == engine
     with planning_sessions.begin() as session:
         new_job = enqueue(session, selections, trip_id=old_job.trip_id)
     assert worker(planning_sessions).run_once(job_id=new_job.job_id)
-    assert candidate(planning_sessions, new_job.job_id).policy_version == "s19-v1"
+    assert candidate(planning_sessions, new_job.job_id).policy_version == "s19-v2"
     retained = candidate(planning_sessions, old_job.job_id)
     assert (retained.policy_version, retained.engine_version, retained.days) == (old.policy_version, old.engine_version, old.days)
 

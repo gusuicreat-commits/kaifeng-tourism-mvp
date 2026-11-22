@@ -190,6 +190,8 @@ class Rest(ContractModel):
     window_end: Minute
     duration_min: Duration
     default: bool = False
+    preferred_window: tuple[Minute, Minute] | None = None
+    optional: bool = False
 
 
 class CoverageException(ContractModel):
@@ -300,13 +302,14 @@ class PlannerInput(ContractModel):
         return not self.is_replan
 
 
-def default_rests(day, remaining=60, reserved=()):
+def default_rests(day, remaining=60, reserved=(), preferred_window=None):
     if remaining <= 0:
         return []
     durations = (60, 30, 30) if remaining == 60 else (max(30, remaining),)
     identities = (f"rest:default:{day.date}:{index}" for index in range(len(reserved) + len(durations)))
     return [Rest(rest_id=identity, date=day.date,
-                 window_start=day.window_start, window_end=day.window_end, duration_min=duration, default=True)
+                 window_start=day.window_start, window_end=day.window_end, duration_min=duration, default=True,
+                 preferred_window=preferred_window)
             for identity, duration in zip((identity for identity in identities if identity not in reserved), durations)]
 
 

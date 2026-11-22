@@ -21,6 +21,7 @@ from bianliang.planning.prepare import prepare, value
 from bianliang.planning.review import meal_coverage, review
 from bianliang.planning.show_durations import resolve_show_estimates
 from bianliang.planning.visit_durations import resolve_model_estimates
+from bianliang.planning.weather_rules import candidate_assumptions
 from bianliang.workspace.fact_gaps import record_gap
 from bianliang.workspace.models import InterestSnapshot
 
@@ -255,7 +256,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         candidate_id=candidate_id, trip_id=ctx.job.trip_id, job_id=ctx.job.job_id,
         input_snapshot_id=ctx.input_snapshot.input_snapshot_id, status="confirmable" if checked["confirmable"] and ctx.job.kind != "trial" else "draft",
         day=days[0], days=days, weather=weather, interest_outcomes=outcomes, coverage=coverage, meals=meals,
-        costs=costs, assumptions=[*snapshot["assumptions"], *opening_assumptions(days)],
+        costs=costs, assumptions=[*candidate_assumptions(snapshot, days), *opening_assumptions(days)],
         review=checked, diff=difference,
         engine_version=result.engine_version, policy_version=result.policy_version, contract_version=result.contract_version,
         stop_reason=result.stop_reason, solve_seconds=result.solve_seconds,
