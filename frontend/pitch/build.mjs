@@ -13,4 +13,4 @@ for(const [command,...args] of candidates){
  if(result.error)throw result.error
  process.exit(result.status??1)
 }
-throw new Error('Python 3.11+ is required to build the pitch; run scripts/setup.py first.')
+throw new Error('需要 Python 3.11+')

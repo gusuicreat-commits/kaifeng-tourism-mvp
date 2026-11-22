@@ -1,5 +1,7 @@
 # 城市安排存储与事实入口
 
+> **旧版文档（2026-11-22 旧版已下线）**：本文描述已删除的 `backend/` 与旧前端，仅作历史参考；当前架构见 `server/README.md` 与 `docs/rewrite/PLAN.md`。
+
 存储契约基线为2026-10-21，入口与依赖于2026-10-23复核。总范围见 [PRD](PRD.md)，存储阶段证据见 [CITY_STORAGE_ACCEPTANCE.md](archive/stages-20261020-23/CITY_STORAGE_ACCEPTANCE.md)，当前完成度见 [PROJECT_STATUS](PROJECT_STATUS.md)。
 
 ## B2.1 多天模型与兼容读取

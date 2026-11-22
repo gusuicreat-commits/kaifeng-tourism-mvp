@@ -1,5 +1,7 @@
 # 行程规划算法与验证边界
 
+> **旧版文档（2026-11-22 旧版已下线）**：本文描述已删除的 `backend/` 与旧前端，仅作历史参考；当前架构见 `server/README.md` 与 `docs/rewrite/PLAN.md`。
+
 核对日期：2026-10-23。城市引擎是当前开发主线；旧单景区求解器继续兼容。产品要求见 [PRD](PRD.md)，详细输入、限制与命令见 [PLANNING_ENGINE_V1](PLANNING_ENGINE_V1.md)。
 
 ## 当前实现

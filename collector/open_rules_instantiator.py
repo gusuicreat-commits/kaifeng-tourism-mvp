@@ -267,7 +267,7 @@ def run(workbook: Path, business: date, *, team_bundle: Path) -> tuple[dict, Ins
     by_id = {r["fact_id"]: r for r in records}
     source_ids = {r["fact_id"] for r in records if r.get("kind") == "source"}
     # 12_open_rules 从未进过团队候选包，所以它的来源登记由本模块自带，
-    # locator 指向工作簿与工作表（与 import_team_workbook.py 的命名一致）。
+    # locator 沿用团队工作簿导入时的工作簿与工作表命名。
     workbook_source = {
         "fact_id": "src_teamworkbook_open_rules", "version": 1, "source_ids": (),
         "validation_status": "unverified", "business_status": "active", "is_demo": False,

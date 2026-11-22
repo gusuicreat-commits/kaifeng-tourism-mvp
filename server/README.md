@@ -1,6 +1,6 @@
 # 新后端（S1–S13）
 
-使用仓库已有的 Python 3.13 虚拟环境。以下命令从仓库根目录进入 `server/` 后执行；不读取 `.env`。
+日常开发从仓库根目录运行 `./start.sh`，在 macOS 上一起启动 API、规划 worker 和前端。后端依赖清单为 `server/requirements.txt`，使用 Python 3.13。以下独立维护命令从仓库根目录进入 `server/` 后执行。
 
 ```sh
 cd server
@@ -290,12 +290,11 @@ cd server
 
 ## v2 前端（F1）
 
-在 `frontend/` 下运行 `npm run dev:v2` 使用新接口，默认代理至本地 8027 端口；旧模式仍使用 `npm run dev`。构建可用以下命令，`VITE_SKIP_ENV_FILES=1` 仅在本次命令中禁用 `.env` 文件读取：
+前端入口位于 `frontend/src/v2/`。在 `frontend/` 下运行 `npm run dev`，默认使用 5178 端口并将 `/api/v2` 代理至本地 8027 端口。构建和浏览器测试命令如下。
 
 ```sh
-VITE_SKIP_ENV_FILES=1 npm run build
-VITE_BACKEND=v2 npm run build
-npm run test:e2e:v2
+npm run build
+npm run test:e2e
 ```
 
 v2 验收会创建独立临时 PostgreSQL 库、执行全部迁移并导入已有资料，结束后删除该库。仅验证非浏览器用例时，在测试命令后追加 `-- core.spec.ts render.spec.ts api.spec.ts`。
@@ -303,7 +302,7 @@ v2 验收会创建独立临时 PostgreSQL 库、执行全部迁移并导入已�
 本机 Playwright 自带浏览器版本不匹配时，用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指向系统 Chrome，例如 macOS：
 
 ```sh
-PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:e2e:v2
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" npm run test:e2e
 ```
 ## 小汴梁与业务 Workflow（S7、A1）
 

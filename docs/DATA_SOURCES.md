@@ -1,5 +1,7 @@
 # 城市旅游行程数据来源与接入边界
 
+> **旧版文档（2026-11-22 旧版已下线）**：本文描述已删除的 `backend/` 与旧前端，仅作历史参考；当前架构见 `server/README.md` 与 `docs/rewrite/PLAN.md`。
+
 > 2026-10-23复核：已有 `collector/`、独立采集台账和分批质量报告，见 [数据工程计划](DATA_ENGINEERING_PLAN.md)。下文旧采集包清单属于日期快照；当前正式运行库和剩余缺口见 [PROJECT_STATUS](PROJECT_STATUS.md)。
 
 版本 v2.1，2026-10-21。依据 [PRD.md](PRD.md)、既有两份产品文档和本轮[城市旅游数据清单](reference/bianliang_data_guide_20261021.pdf)。数据需求、关联、建议量级和四类任务验收统一见[DATA_REQUIREMENTS.md](DATA_REQUIREMENTS.md)；本文记录来源与接入边界。优先打通地点/入口/访问规则、节目场次、菜品—商家供应证据、城市转场及行程状态；客流作为后续增强。本轮没有重新联网核验或导入运行库。
