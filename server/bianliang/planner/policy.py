@@ -2,7 +2,8 @@ from dataclasses import dataclass
 
 from .contract import Interest
 
-POLICY_VERSION = "s19-v1"
+POLICY_VERSION = "s19-v2"
+STAGED_POLICY_VERSIONS = (POLICY_VERSION, "s19-v1")
 PREVIOUS_POLICY_VERSION = "s18-v2"
 LEGACY_POLICY_VERSION = "s18-v1"
 ENGINE_VERSION = "cpsat-s19-1"

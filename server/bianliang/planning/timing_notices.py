@@ -1,6 +1,6 @@
 from datetime import date
 
-from bianliang.planner.policy import POLICY, POLICY_VERSION
+from bianliang.planner.policy import POLICY, STAGED_POLICY_VERSIONS
 from bianliang.planning.availability import opening_window
 from bianliang.planning.facts import Facts
 from bianliang.planning.multiday import planner_timing, trip_dates
@@ -113,7 +113,7 @@ def time_reason(snapshot, timing, labels, identity, title):
 
 def timing_tradeoffs(snapshot, days):
     notices = []
-    independent = (snapshot.get("planner_input") or {}).get("policy_version") == POLICY_VERSION
+    independent = (snapshot.get("planner_input") or {}).get("policy_version") in STAGED_POLICY_VERSIONS
     for entry in snapshot["entries"]:
         timing = planner_timing(entry, snapshot["document"])
         if not timing or entry["priority"] == "backup":

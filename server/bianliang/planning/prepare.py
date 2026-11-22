@@ -507,6 +507,8 @@ def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: 
 def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     from bianliang.planner.contract import default_rests
     from bianliang.planning.costs import planner_costs
+    from bianliang.planning.replan import preserved
+    from bianliang.planning.weather_rules import HOT_REST_WINDOW, classify_weather, hot_rest, hot_rest_id, rest_is_unset
 
     document = snapshot["document"]
     problem = snapshot["planner_input"]
@@ -519,20 +521,29 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     reduce_walking = dates if walking and not walking_hard else set()
     if scope.get("walking") == "reduce":
         reduce_walking |= set(scope.get("walking_dates", scope["dates"])) & dates
-    default_rest = document.get("rest", {}).get("state", "unset") == "unset"
-    if default_rest and problem["pace"] == "relaxed":
-        from bianliang.planning.replan import preserved
-
+    weather = {row["date"]: classify_weather(row) for row in snapshot["weather"]}
+    if not walking_hard:
+        reduce_walking |= {day for day, rule in weather.items() if rule.rainy or rule.hot}
+    hot_dates = {day for day, rule in weather.items() if rule.hot}
+    if rest_is_unset(document):
         history = [row for row in preserved(context) if row["kind"] == "rest"] if context else []
         for day in days:
             dated_history = [row for row in history if row["date"] == str(day.date)]
+            if problem["pace"] != "relaxed":
+                if str(day.date) in hot_dates and not any(row["activity_id"] == hot_rest_id(day) for row in dated_history):
+                    snapshot["rests"].append(hot_rest(day).model_dump(mode="json"))
+                continue
             counted = sum(row["end"] - row["start"] for row in dated_history if row["end"] - row["start"] >= 30
                           and context["states"].get(row["activity_id"], {}).get("state") != "skipped")
             remaining = 60 - counted - sum(row["duration_min"] for row in snapshot["rests"] if row["date"] == str(day.date)
                                            and row["duration_min"] >= 30)
             reserved = {row["activity_id"] for row in dated_history}
-            snapshot["rests"].extend(rest.model_dump(mode="json") for rest in default_rests(day, remaining, reserved))
-        snapshot["assumptions"].append({"code": "default_rest", "detail": "轻松节奏每天预留共 60 分钟休息，优先安排在 12:00–17:00。"})
+            preferred = HOT_REST_WINDOW if str(day.date) in hot_dates else None
+            snapshot["rests"].extend(rest.model_dump(mode="json") for rest in default_rests(day, remaining, reserved, preferred))
+        if problem["pace"] == "relaxed":
+            detail = ("轻松节奏每天预留共 60 分钟休息，其他日期优先安排在 12:00–17:00。" if hot_dates
+                      else "轻松节奏每天预留共 60 分钟休息，优先安排在 12:00–17:00。")
+            snapshot["assumptions"].append({"code": "default_rest", "detail": detail})
     costs = planner_costs(snapshot)
     problem.update(coverage_exceptions=list(coverage_exceptions), interest_snapshot_id=interest_snapshot_id,
                    is_replan=bool(context), covered_items=snapshot.get("covered_items", []),

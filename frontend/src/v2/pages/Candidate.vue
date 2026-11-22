@@ -8,7 +8,7 @@ import PlanDetails from '../components/PlanDetails.vue'
 import PlanDiff from '../components/PlanDiff.vue'
 import CoverageException from '../components/CoverageException.vue'
 import { travel } from '../store'
-import { planDays } from '../tripDetails'
+import { planDays, weatherAssumptions } from '../tripDetails'
 import type { Job } from '../types'
 const route = useRoute(),
   router = useRouter(),
@@ -30,6 +30,8 @@ const confirmable = computed(
     candidate.value.confirmable,
 )
 const days = computed(() => candidate.value ? planDays(candidate.value) : [])
+const weatherNotes = computed(() => weatherAssumptions(candidate.value?.assumptions))
+const severeWeather = computed(() => weatherNotes.value.filter((row) => row.code === 'weather_severe' && row.warning))
 const activities = computed(() => days.value.flatMap((day) => day.activities))
 const timeline = ref<InstanceType<typeof PlanDays>>()
 async function load() {
@@ -69,6 +71,10 @@ void load().catch((error) => {
     </div>
     <template v-if="candidate"
       >
+      <section v-if="severeWeather.length" aria-label="恶劣天气提醒" class="v2-error" data-testid="severe-weather">
+        <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
+        <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
+      </section>
       <p v-if="!candidate.is_current_input && candidate.budget_summary" class="v2-notice">费用已更新，确认调整前需要重新核算方案。</p>
       <p v-else-if="!candidate.is_current_input" class="v2-error">条件已变化，此结果作废</p>
       <p v-else-if="candidate.status === 'draft'" class="v2-notice">这是草案，复核问题仍阻塞确认</p>
@@ -79,7 +85,7 @@ void load().catch((error) => {
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
       <TripMap :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
-      <PlanDays ref="timeline" :days="days" :weather="candidate.weather" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
+      <PlanDays ref="timeline" :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
         :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
       <PlanDetails
@@ -87,6 +93,9 @@ void load().catch((error) => {
         :activities="activities"
       />
       <section class="v2-panel">
+        <div v-if="confirmable && severeWeather.length" class="v2-error" data-testid="severe-weather-confirm">
+          <p v-for="row in severeWeather" :key="row.date">{{ row.warning }}</p>
+        </div>
         <p v-if="confirmable && travel.state.trip?.needs_interest_confirmation" class="v2-notice">
           素材有变化。确认这个方案不会包含新加的项。想加入这些项，请先确认兴趣并重新生成。
         </p>

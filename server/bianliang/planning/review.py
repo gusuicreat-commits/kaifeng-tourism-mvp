@@ -3,7 +3,7 @@ from collections import Counter
 from bianliang.content.opening import matches_opening
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
 from bianliang.planner.meals import covers_meal_window, matches_meal_need, meal_satisfied, serves_meal
-from bianliang.planner.policy import POLICY, POLICY_VERSION
+from bianliang.planner.policy import POLICY, POLICY_VERSION, STAGED_POLICY_VERSIONS
 from bianliang.planning.availability import dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts
 from bianliang.planning.meals import MEAL_LABELS, MEAL_OMISSION_TEXT, effective_meals
@@ -156,7 +156,7 @@ class Review:
             self.issue("coverage_exceptions_mismatch")
         exempt = {row["group"] for row in exceptions if row["status"] == "active"
                   and row["interest_snapshot_id"] == self.snapshot.get("interest_snapshot_id")}
-        enforce_coverage = self.problem.policy_version != POLICY_VERSION or not self.snapshot.get("replan")
+        enforce_coverage = self.problem.policy_version not in STAGED_POLICY_VERSIONS or not self.snapshot.get("replan")
         if enforce_coverage and exempt and not any(selected[entry["item_id"]] and entry["priority"] in ("must", "want") for entry in self.snapshot["entries"]):
             self.issue("no_interest_covered")
         for group in sorted(groups - exempt) if enforce_coverage else []:
@@ -196,7 +196,8 @@ class Review:
             if options and defaults not in allowed:
                 self.issue("default_rest_missing", date=str(day.date))
         for identity, rest in self.rests.items():
-            if not rest.default and identity not in self.rows:
+            optional = self.problem.policy_version == POLICY_VERSION and rest.optional
+            if not rest.default and not optional and identity not in self.rows:
                 self.issue("rest_missing", rest_id=identity)
 
     def check_day_route(self, day):
@@ -207,7 +208,7 @@ class Review:
                       (row.activity_id in self.activities and self.activities[row.activity_id].parent_activity_id is None)],
                      key=lambda row: (row.start, row.end, row.activity_id))
         top = [row for row in top if row.activity_id in dated]
-        if self.problem.policy_version == POLICY_VERSION:
+        if self.problem.policy_version in STAGED_POLICY_VERSIONS:
             stops = [self.activities[row.activity_id] for row in top if row.activity_id in self.activities]
             if self.problem.pace == "relaxed" and sum(row.origin != "system" or row.kind != "meal" for row in stops) > 4:
                 self.issue("relaxed_stop_cap", date=str(day.date))
@@ -258,7 +259,7 @@ class Review:
         result = []
         from bianliang.planning.visit_durations import matches_meal
 
-        current = self.problem.policy_version == POLICY_VERSION
+        current = self.problem.policy_version in STAGED_POLICY_VERSIONS
         missing_vendors = {(gap["date"], gap.get("meal")) for gap in self.snapshot.get("gaps", [])
                            if gap["reason"] == "no_usable_meal_vendor"}
         meal_options = {(day.date, meal["meal"]): meal for day in self.problem.trip_days
@@ -315,7 +316,7 @@ class Review:
             if checked["budget_exceeded"] and (hard_budget or "lodging" in budget_categories(checked["included_categories"])):
                 self.issue("budget_exceeded", known_minor=checked["estimated_total_minor"],
                            cap_minor=checked["cap_minor"], remaining_minor=checked["remaining_minor"])
-        if self.problem.policy_version != POLICY_VERSION and value(self.document, "walking_limit") and self.document["walking_limit"].get("strength") == "hard":
+        if self.problem.policy_version not in STAGED_POLICY_VERSIONS and value(self.document, "walking_limit") and self.document["walking_limit"].get("strength") == "hard":
             self.issue("walking_unverified")
         if self.problem.walking_hard:
             for day, planned in zip(self.problem.trip_days, candidate_days(self.snapshot, self.schedule)):

@@ -6,7 +6,7 @@ from ortools.sat.python import cp_model
 from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, default_rests
 from .meals import covers_meal_window, matches_meal_need
 from .park_time import per_move_minutes, reference_minutes
-from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, interest_score
+from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
 from .scoring import known_cost, optimize, repeated_meals
 
@@ -34,7 +34,7 @@ class Model:
         self.travel_minutes = []
         self.park_minutes = []
         self.park_meal_arrivals = []
-        self.current = problem.policy_version == POLICY_VERSION
+        self.current = problem.policy_version in STAGED_POLICY_VERSIONS
         self.selected = {}
         self.preference_by_item = {}
         self.rest_hits = []
@@ -83,8 +83,12 @@ class Model:
                 cp.add(interval.present == 1)
         for rest in self.problem.rests:
             interval = self.interval(rest.rest_id, rest.duration_min, rest.window_start, rest.window_end)
-            if self.current and rest.default:
-                self.rest_hits.append(rest.duration_min * self.window_hit(interval, 720, 1020 - rest.duration_min, rest.rest_id))
+            if self.problem.policy_version == POLICY_VERSION and rest.optional:
+                self.rest_hits.append(rest.duration_min * interval.present)
+            elif self.current and rest.default:
+                preferred = rest.preferred_window if self.problem.policy_version == POLICY_VERSION else None
+                first, last = preferred or (720, 1020)
+                self.rest_hits.append(rest.duration_min * self.window_hit(interval, first, last - rest.duration_min, rest.rest_id))
             else:
                 cp.add(interval.present == 1).only_enforce_if(self.assumption("rest", rest.rest_id))
         if self.current:
@@ -531,10 +535,10 @@ class Model:
 
 def solve(problem: PlannerInput) -> PlannerResult:
     started = monotonic()
-    current = problem.policy_version == POLICY_VERSION
+    current = problem.policy_version in STAGED_POLICY_VERSIONS
     metadata = dict(input_snapshot_id=problem.input_snapshot_id, engine_version=ENGINE_VERSION if current else "cpsat-s18-1",
                     policy_version=problem.policy_version)
-    if problem.policy_version not in (POLICY_VERSION, PREVIOUS_POLICY_VERSION, LEGACY_POLICY_VERSION):
+    if not current and problem.policy_version not in (PREVIOUS_POLICY_VERSION, LEGACY_POLICY_VERSION):
         return PlannerResult(**metadata, status="unsupported", stop_reason="policy_version", solve_seconds=0)
     if current and problem.pace == "relaxed" and problem.default_rest:
         rests = [rest for day in problem.trip_days if not any((row.date or problem.day.date) == day.date for row in problem.rests)

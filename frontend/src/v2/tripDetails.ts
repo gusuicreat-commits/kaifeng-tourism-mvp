@@ -1,4 +1,4 @@
-import type { BudgetSummary, Candidate, CostItem, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather } from './types'
+import type { BudgetSummary, Candidate, CostItem, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather, WeatherAssumption } from './types'
 
 export const CATEGORY_LABELS: Record<string, string> = {
   tickets: '门票', food: '餐饮', local_transport: '市内交通', lodging: '住宿',
@@ -63,6 +63,11 @@ export function weatherText(weather?: Weather | null) {
       ? `${value}°C` : '未知'
   const text = [...new Set([data.text_day, data.text_night].filter(Boolean))].join(' / ')
   return `最低 ${temperature(data.temp_min)} / 最高 ${temperature(data.temp_max)} · ${text || '天气文字待补'}`
+}
+export function weatherAssumptions(assumptions: Json[] = []): WeatherAssumption[] {
+  return assumptions.filter((row): row is WeatherAssumption =>
+    ['weather_rain', 'weather_hot', 'weather_severe', 'weather_unavailable'].includes(row.code) &&
+    typeof row.date === 'string' && typeof row.detail === 'string')
 }
 export function planDays(plan: Candidate | Itinerary): PlanDay[] {
   if (plan.days?.length) return plan.days

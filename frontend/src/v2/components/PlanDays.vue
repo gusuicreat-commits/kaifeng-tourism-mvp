@@ -4,15 +4,19 @@ import Timeline from './Timeline.vue'
 import PlannedStayCard from './PlannedStayCard.vue'
 import FreeTimeSuggestions from './FreeTimeSuggestions.vue'
 import { weatherText } from '../tripDetails'
-import type { AffectedActivity, PlanDay, PlanMeal, Weather } from '../types'
+import type { AffectedActivity, PlanDay, PlanMeal, Weather, WeatherAssumption } from '../types'
 const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; lodgingRevision?: number;
-  affected?: AffectedActivity[]; meals?: PlanMeal[]; adjustDurations?: boolean; addSuggestions?: boolean }>()
+  affected?: AffectedActivity[]; meals?: PlanMeal[]; adjustDurations?: boolean; addSuggestions?: boolean;
+  weatherNotes?: WeatherAssumption[] }>()
 const mealLabels = { breakfast: '早饭', lunch: '午饭', dinner: '晚饭' }
 const activeDate = ref(props.days[0]?.date || '')
 watch(() => props.days, (days) => {
   if (!days.some((day) => day.date === activeDate.value)) activeDate.value = days[0]?.date || ''
 })
 const selected = computed(() => props.days.find((day) => day.date === activeDate.value) || props.days[0])
+const dayWeather = computed(() => props.weather?.find((row) => row.date === selected.value?.date))
+const dayWeatherNote = computed(() => props.weatherNotes?.find((row) => row.date === selected.value?.date))
+const forecastRangeNote = computed(() => ['out_of_range', 'date_out_of_range'].includes(dayWeatherNote.value?.reason || ''))
 const omittedMeals = computed(() => props.meals?.filter((meal) => meal.date === selected.value?.date && meal.satisfied === false) ?? [])
 async function showActivity(date: string, activityId: string) {
   activeDate.value = date
@@ -43,7 +47,11 @@ function moveTab(event: KeyboardEvent, index: number) {
       </button>
     </div>
     <section v-if="selected" :id="`day-panel-${selected.date}`" role="tabpanel" :aria-labelledby="`day-tab-${selected.date}`">
-      <div class="v2-weather v2-notice" data-testid="day-weather"><strong>{{ selected.date }} 天气</strong><p>{{ weatherText(weather?.find((row) => row.date === selected!.date)) }}</p></div>
+      <div class="v2-weather v2-notice" data-testid="day-weather">
+        <strong>{{ selected.date }} 天气</strong>
+        <p v-if="!forecastRangeNote">{{ weatherText(dayWeather) }}</p>
+        <p v-if="dayWeatherNote && (dayWeatherNote.code !== 'weather_unavailable' || forecastRangeNote)">{{ dayWeatherNote.detail }}</p>
+      </div>
       <Timeline :activities="selected.activities" :transfers="selected.transfers" :start="selected.start" :end="selected.end"
         :affected="affected" :adjust-durations="adjustDurations">
         <template #default="{ activity }"><slot :activity="activity" /></template>

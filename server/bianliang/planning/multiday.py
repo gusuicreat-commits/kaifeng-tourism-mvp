@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from bianliang.planner.contract import Interest, PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planning.prepare import Preparation, value
+from bianliang.planning.weather_rules import apply_weather
 from bianliang.requirements.defaults import default_assumptions
 
 
@@ -140,13 +141,9 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
         snapshot["gaps"].append(trip_gap(snapshot_id, dates[0], "overnights", "overnights_required", nights=missing))
     from bianliang.planning.costs import prepare_costs
 
+    snapshot["weather"] = [daily_weather(current, part, weather) for current, part in zip(dates, parts)]
+    apply_weather(snapshot)
     prepare_costs(snapshot, facts)
-    for current, part in zip(dates, parts):
-        weather_row = daily_weather(current, part, weather)
-        snapshot["weather"].append(weather_row)
-        if weather_row["status"] != "ok":
-            snapshot["assumptions"].append({"code": "weather_unavailable", "date": str(current),
-                                            "reason": weather_row["reason"], "detail": "天气资料不可用，未据此取消活动。"})
     blocking = [row for row in snapshot["gaps"] if row["requirement"] == "blocking"]
     status = "need_user_info" if any(row["kind"] == "user_info" for row in blocking) else "need_facts" if blocking else None
     snapshot["business_result"] = status
