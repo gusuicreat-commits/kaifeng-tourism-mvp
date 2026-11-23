@@ -190,7 +190,9 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 
 进度只接受进行中的旅行和历史正式版出现过的活动；状态按 pending < arrived < in_progress < completed 严格前进，允许跳过中间步骤，started 事件对应 in_progress。pending、arrived、in_progress 均可 skipped；completed/skipped 后只接受 correction，同状态重复或倒退返回 422 `progress_transition_invalid`。直接 completed 的状态时间取该事件的 occurred_at，不补写 arrived/started 事件。correction 引用同旅行同活动的原事件，用 corrected_kind 替换有效动作，`void` 作废；重算后的完整序列仍须合法，原事件保留。发生时间须携带时区，记录顺序由服务端时间确定。进度成功使 progress_version 加一并失效旧任务，不自动出发/结束，不修改素材和兴趣。
 
-读取只标注 skipped、previous_ran_late、session_time_passed。同一天内，有效 arrived/completed 事件取最晚 occurred_at；该活动之后仍为 pending、且计划开始早于该时刻的所有活动均标 previous_ran_late，可跨过已跳过的活动，已跳过的活动不标延误。更正或 void 后按有效事件重新计算。当前时间可通过 `itinerary.view.current_time` 依赖替换；不修改正式内容，也不进行 S10 重排。
+读取按实际进度和时间标注跳过、错过与延误。同一天内，有效 arrived/completed 事件取最晚 occurred_at；该活动之后仍为 pending、且计划开始早于该时刻的所有活动均标 previous_ran_late，可跨过已跳过的活动，已跳过的活动不标延误。更正或 void 后按有效事件重新计算。当前时间可通过 `itinerary.view.current_time` 依赖替换；不修改正式内容，也不进行 S10 重排。
+
+当前正式版本会一次批量查询待进行活动引用的资料。场次撤回、替代或明确取消时标 `session_withdrawn`。景点、门店、菜品的目录项下架或对应资料撤回时标 `item_withdrawn`。历史版本沿用原有进度和时间标注。
 
 ## 途中重排与冲突协商（S10）
 
