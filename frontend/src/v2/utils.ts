@@ -175,6 +175,7 @@ export const FIELD_LABELS: Record<string, string> = {
   displaced_by_higher_rank: '优先安排了你更想去或更想吃的项目',
   displaced_by_meal: '优先留出了用餐时间',
   no_feasible_time: '按现在的时间和条件排不下',
+  transfer_unavailable: '到这里的路线暂时查不到，这次没有安排',
   timing_preference_unmet: '没排在你希望的日期或时段',
   session_preference_unmet: '没排在你希望的场次',
   must: '必去和必吃的项目',

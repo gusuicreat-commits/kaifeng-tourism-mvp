@@ -151,6 +151,8 @@ def original_gap(snapshot, gap):
 
 def matching_gaps(prepared, old):
     return [row for row in prepared["gaps"] if family(row["field"]) == family(old["field"])
+            and (old["field"] != "transfer" or all(not old.get(key) or row.get(key) == old[key]
+                                                  for key in ("date", "requirement")))
             and (not old.get("meal") or row.get("meal") == old["meal"])
             and (row.get("item_id") == old["item_id"] if old.get("item_id") else
                  (canonical(row["object_type"]), row["object_id"]) == (canonical(old["object_type"]), old["object_id"]))]

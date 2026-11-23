@@ -5,6 +5,7 @@ from functools import partial
 from bianliang.planner.contract import Interest, PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planning.prepare import Preparation, value
+from bianliang.planning.transfers import classify_transfer_gaps
 from bianliang.planning.weather_rules import apply_weather
 from bianliang.requirements.defaults import default_assumptions
 
@@ -135,6 +136,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
         protect_and_rename(snapshot, replan)
         snapshot["entries"] = deepcopy(original_entries)
     required_options = fixed_commitments(snapshot, snapshot_id)
+    classify_transfer_gaps(snapshot, augmented, required_options)
     usable_items = {item for row in snapshot["activities"] for item in row["satisfies_items"]}
     for gap in snapshot["gaps"]:
         if gap.get("item_id") in usable_items and gap["field"] != "commitments":
