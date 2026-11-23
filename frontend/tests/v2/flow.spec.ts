@@ -238,7 +238,9 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   await expect(
     page.locator('[data-activity-kind=park_visit] [data-activity-kind=session]'),
   ).toHaveCount(1)
-  await expect(page.getByText(/园内项目移动预留 15 分钟/)).toBeVisible()
+  await expect(page.getByRole('region', { name: '出发前提醒' })).toContainText(
+    '园内项目之间按每次约 15 分钟走动预留，实际可能更长。',
+  )
   await screenshot(page, info, 'candidate')
   let confirmations = 0
   page.on('request', (request) => {
