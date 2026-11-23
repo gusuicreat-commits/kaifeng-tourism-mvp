@@ -119,8 +119,9 @@ void load().catch((error) => {
             :activity="activity"
             :enabled="!!current && itinerary!.lifecycle === 'in_progress'" /></template
       ></PlanDays>
-      <PlanDetails :plan="itinerary" :activities="activities" :historical="!current" />
-      <ExpenseEntry v-if="current" />
+      <PlanDetails :plan="itinerary" :activities="activities" :historical="!current">
+        <ExpenseEntry v-if="current" />
+      </PlanDetails>
     </template>
     <template v-else-if="ready">
       <button type="button" class="v2-trip-assistant" @click="$emit('open-assistant')">

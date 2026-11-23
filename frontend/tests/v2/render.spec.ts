@@ -484,7 +484,7 @@ test('candidate and formal timeline render nested sessions and honest cost/assum
   expect(explanation).toContain('另有 1 项价格未知，不视为免费')
   expect(explanation).toContain('暂无已知价格')
   expect(explanation).not.toContain('¥0.00')
-  expect(explanation).toContain('园内项目移动预留 15 分钟（估计值，无路网依据）')
+  expect(explanation).toContain('园内项目之间按每次约 15 分钟走动预留，实际可能更长。')
 })
 
 for (const { scenario, explanation } of [
@@ -603,7 +603,7 @@ test('S19 candidate displays the explanation instead of its reason code', async 
     assumptions: [{ code: 'walking_data_missing', detail: '缺步行数据，未按少走路优化。' }],
   } }))
   expect(html).toContain(text)
-  expect(html).toContain('缺步行数据，未按少走路优化。')
+  expect(html).not.toContain('缺步行数据，未按少走路优化。')
   expect(html).not.toContain('pace_cost_exceeded')
 })
 

@@ -1,12 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
+import { routeLocationKey } from 'vue-router'
 import CostsCard from './CostsCard.vue'
 import BudgetSummary from './BudgetSummary.vue'
 import { travel } from '../store'
-import { fieldLabel, OUTCOME_LABELS } from '../utils'
+import { fieldLabel, OUTCOME_LABELS, travelerNotes } from '../utils'
 import type { Activity, Json } from '../types'
 const props = defineProps<{ plan: Json; activities: Activity[]; historical?: boolean }>()
-const assumptions = computed(() => (props.plan.assumptions || []).filter((row: Json) => row.code !== 'weather_unavailable'))
+const route = inject(routeLocationKey, null)
+const debug = computed(() => route?.query.debug === '1')
+const assumptions = computed<Json[]>(() => props.plan.assumptions || [])
+const notes = computed(() => travelerNotes(assumptions.value))
+const debugAssumptions = computed(() => {
+  const seen = new Set<string>()
+  return assumptions.value.filter((row) => {
+    const key = JSON.stringify([row.code, row.detail])
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+})
 const title = (id: string) =>
   props.activities.find((row) => row.activity_id === id || row.item_id === id)?.title ||
   travel.state.snapshot?.entries.find((row) => row.item_id === id)?.title ||
@@ -66,22 +79,35 @@ function assumptionText(assumption: Json) {
       </div>
     </div>
   </section>
-  <section class="v2-panel">
-    <h2>假设与说明</h2>
-    <p v-if="!assumptions.length" class="v2-muted">本次没有附加假设</p>
-    <p v-for="(assumption, index) in assumptions" :key="index">
-      {{ assumptionText(assumption) }}
-    </p>
-  </section>
-  <section v-if="plan.review" class="v2-panel">
-    <h2>复核问题</h2>
-    <p v-if="!plan.review.issues?.length">本次方案复核通过</p>
-    <ul v-else>
-      <li v-for="(issue, index) in plan.review.issues" :key="index">
-        {{ fieldLabel(issue.code) }}
-        <span v-if="issue.activity_id">· {{ title(issue.activity_id) }}</span>
-        <pre class="v2-facts">{{ JSON.stringify(issue, null, 2) }}</pre>
+  <section v-if="notes.length" class="v2-panel" aria-labelledby="v2-traveler-notes">
+    <h2 id="v2-traveler-notes">出发前提醒</h2>
+    <ul>
+      <li v-for="note in notes" :key="note.key">
+        {{ note.text }}
+        <RouterLink v-if="note.edit" to="/trip/requirements" class="text-link">去修改</RouterLink>
       </li>
     </ul>
   </section>
+  <slot />
+  <template v-if="debug">
+    <section class="v2-panel" aria-labelledby="v2-debug-assumptions">
+      <h2 id="v2-debug-assumptions">假设与说明（调试）</h2>
+      <p v-if="!debugAssumptions.length" class="v2-muted">本次没有附加假设</p>
+      <p v-for="(assumption, index) in debugAssumptions" :key="index">
+        <code>{{ assumption.code }}</code> · {{ assumptionText(assumption) }}
+      </p>
+    </section>
+    <section class="v2-panel" aria-labelledby="v2-debug-review">
+      <h2 id="v2-debug-review">复核问题（调试）</h2>
+      <p v-if="!plan.review && !plan.itinerary_version_id">本次没有复核记录</p>
+      <p v-else-if="!plan.review?.issues?.length">本次方案复核通过</p>
+      <ul v-else>
+        <li v-for="(issue, index) in plan.review.issues" :key="index">
+          {{ fieldLabel(issue.code) }}
+          <span v-if="issue.activity_id">· {{ title(issue.activity_id) }}</span>
+          <pre class="v2-facts">{{ JSON.stringify(issue, null, 2) }}</pre>
+        </li>
+      </ul>
+    </section>
+  </template>
 </template>

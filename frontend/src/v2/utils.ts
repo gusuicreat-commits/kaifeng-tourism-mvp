@@ -1,3 +1,38 @@
+import type { Json } from './types'
+
+function defaultTravelerNote(assumptions: Json[]) {
+  const detail = assumptions.find((row) => row.code === 'default_day_window')?.detail
+  const times = typeof detail === 'string' ? detail.match(/\b(\d{2}:\d{2})\s*[-–—]\s*(\d{2}:\d{2})\b/) : null
+  const transport = assumptions.some((row) => row.code === 'default_transport_modes')
+  if (times && transport)
+    return `你没有填写每日时间和交通方式，先按 ${times[1]}–${times[2]}、步行和打车安排。`
+  if (times) return `你没有填写每日时间，先按 ${times[1]}–${times[2]} 安排。`
+  if (transport) return '你没有填写交通方式，先按步行和打车安排。'
+}
+
+const TRAVELER_NOTES: { codes: string[]; text: (rows: Json[]) => string | undefined; edit?: boolean }[] = [
+  { codes: ['default_day_window', 'default_transport_modes'], text: defaultTravelerNote, edit: true },
+  {
+    codes: ['regular_opening_hours'],
+    text: () => '部分景点按常规营业时间安排，出发前请再核实当天是否开放。',
+  },
+  {
+    codes: ['in_park_transition_estimate'],
+    text: (rows) => {
+      const estimate = rows.find((row) => Number.isFinite(row.minutes) && row.minutes > 0)
+      if (estimate) return `园内项目之间按每次约 ${estimate.minutes} 分钟走动预留，实际可能更长。`
+    },
+  },
+]
+
+export function travelerNotes(assumptions: Json[]) {
+  return TRAVELER_NOTES.flatMap(({ codes, text, edit }) => {
+    const rows = assumptions.filter((row) => codes.includes(row.code))
+    const note = rows.length ? text(rows) : undefined
+    return note ? [{ key: codes[0], text: note, edit }] : []
+  })
+}
+
 export function minuteToClock(minute: number): string {
   if (!Number.isInteger(minute) || minute < 0 || minute > 1440) return '—'
   return `${Math.floor(minute / 60)
