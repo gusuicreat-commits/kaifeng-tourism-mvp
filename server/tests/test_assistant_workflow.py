@@ -348,6 +348,22 @@ def test_event_idempotence_and_append_only_turn(client, db_session, planning_cat
     assert len(view["messages"]) == 2 and view["run"]["stage"] == "interest"
 
 
+@pytest.mark.parametrize("existing_conversation", [False, True])
+def test_message_retry_after_lost_response_runs_model_once(client, db_session, existing_conversation):
+    conversation = send(client)[0]["conversation_id"] if existing_conversation else None
+    text, event = "你好，小汴梁", uuid4().hex
+    answer = {"intents": [{"kind": "smalltalk"}], "answer": {"text": "你好！", "basis": "none"}}
+    result, model = send(client, answer, text=text, event=event, conversation=conversation)
+    replay, retry_model = send(client, answer, text=text, event=event, conversation=conversation)
+
+    assert replay == result
+    assert len(model.calls) == 1 and not retry_model.calls
+    user_messages = list(db_session.scalars(select(Message).where(
+        Message.conversation_id == UUID(result["conversation_id"]), Message.role == "user", Message.content == text,
+    )))
+    assert len(user_messages) == 1 and user_messages[0].event_id == event
+
+
 def test_fatigue_question_without_guessing_and_no_repeat_when_answered(client, db_session, planning_catalog):
     trip = trip_with_interests(db_session)
     raw = {"intents": [{"kind": "feedback"}], "questions": [{"fields": ["pace", "walking_limit", "rest"],

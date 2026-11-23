@@ -114,12 +114,17 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     missing = [str(day) for day in dates[:-1] if str(day) not in nights]
     original_entries = entries
     if replan:
-        from bianliang.planning.replan import covered_items, occupied_dining
+        from bianliang.planning.replan import covered_items, occupied_dining, with_retired_dates
 
+        retained_nights = set(map(str, dates[:-1]))
+        replan = with_retired_dates(replan, document)
         dates = [date.fromisoformat(day) for day in replan["scope"]["dates"]]
-        entries = [entry for entry in entries if entry["item_id"] not in covered_items(replan)]
-        lodging = {**lodging, "commitments": [row for row in lodging.get("commitments", [])
-                                            if row["date"] in replan["scope"]["dates"] and row["item_id"] not in covered_items(replan)]}
+        covered = covered_items(replan)
+        entries = [entry for entry in entries if entry["item_id"] not in covered]
+        nights = {night: row for night, row in nights.items() if night in retained_nights}
+        lodging = {**lodging, "overnights": list(nights.values()),
+                   "commitments": [row for row in lodging.get("commitments", [])
+                                   if row["date"] in replan["scope"]["dates"] and row["item_id"] not in covered]}
     augmented = commitment_entries(entries, lodging.get("commitments", []), facts)
     parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider,
                         replan, model_estimates, show_estimates, report_routes)

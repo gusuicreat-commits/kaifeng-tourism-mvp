@@ -21,6 +21,8 @@ import type {
   Trip,
 } from './types'
 
+type AssistantSubmission = AssistantInput & { event_id?: string }
+
 export function safeStorage(storage: () => Storage = () => localStorage) {
   const memory = new Map<string, string | null>()
   return {
@@ -72,7 +74,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     dismissedProposals: [] as string[],
     assistantSending: false,
     assistantError: '',
-    assistantRetry: null as AssistantInput | null,
+    assistantRetry: null as AssistantSubmission | null,
     assistantDraft: '',
     pageContext: { route: '/assistant' } as PageContext,
   })
@@ -360,8 +362,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       conversationLoading = null
     }
   }
-  async function sendAssistant(input: AssistantInput) {
+  async function sendAssistant(input: AssistantSubmission) {
     if (state.busy || state.assistantSending || !input.text.trim()) return
+    const { event_id: eventId = crypto.randomUUID(), ...message } = input
     state.assistantSending = state.busy = true
     state.assistantError = ''
     state.assistantRetry = null
@@ -371,11 +374,11 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     try {
       await ensureTrip()
       await loadConversation()
-      const eventId = crypto.randomUUID()
-      state.messages.push({ id: eventId, role: 'user', text: input.text })
+      if (!state.messages.some((row) => row.id === eventId))
+        state.messages.push({ id: eventId, role: 'user', text: message.text })
       state.assistantDraft = ''
       const response = await request<AssistantResponse>('/assistant/messages', 'POST', {
-        ...input,
+        ...message,
         event_id: eventId,
         trip_id: state.trip!.trip_id,
         ...(state.conversationId ? { conversation_id: state.conversationId } : {}),
@@ -389,7 +392,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
         text: response.display_text,
         visible_answer: response.visible_answer,
         outcome_lines: response.outcome_lines,
-        ...(response.stop_reason !== 'final' ? { retry: input } : {}),
+        ...(response.stop_reason !== 'final' ? { retry: message } : {}),
         unavailable: response.stop_reason === 'model_error',
       })
       try {
@@ -405,7 +408,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
           : error instanceof Error
             ? error.message
             : '消息未能发送，请重试'
-      state.assistantRetry = input
+      state.assistantRetry = { ...message, event_id: eventId }
     } finally {
       state.assistantSending = state.busy = false
     }

@@ -102,6 +102,37 @@ async function backup(page: Page) {
   return { id, garden, other, snapshot: confirmed.snapshot.snapshot_id }
 }
 
+test('network retry replays the message even when the first response never reached the browser', async ({ page }) => {
+  await ready(page)
+  const chat = await open(page)
+  const requests: { event_id: string }[] = []
+  const replies: { conversation_id: string; message_id: string }[] = []
+  await page.route('**/api/v2/assistant/messages', async (route) => {
+    requests.push(route.request().postDataJSON())
+    const response = await route.fetch()
+    expect(response.ok(), await response.text()).toBe(true)
+    replies.push(await response.json())
+    if (requests.length === 1) await route.abort('failed')
+    else await route.fulfill({ response })
+  })
+
+  await page.getByLabel('给小汴梁的消息').fill('你好，小汴梁')
+  await chat.getByRole('button', { name: '发送', exact: true }).click()
+  const retry = chat.getByRole('button', { name: '重试', exact: true })
+  await expect(retry).toBeEnabled()
+  const replay = page.waitForResponse((response) => response.url().endsWith('/assistant/messages'))
+  await retry.click()
+  expect((await replay).ok()).toBe(true)
+  expect(requests).toHaveLength(2)
+  expect(requests[0].event_id).toBeTruthy()
+  expect(requests[1].event_id).toBe(requests[0].event_id)
+  expect(replies[1].message_id).toBe(replies[0].message_id)
+  await expect(chat.locator('.v2-chat-user')).toHaveCount(1)
+  await expect(chat.locator('.v2-chat-assistant')).toHaveCount(1)
+  const conversation = await api(page, `/assistant/conversations/${replies[0].conversation_id}`)
+  expect(conversation.messages.filter((message: { role: string }) => message.role === 'user')).toHaveLength(1)
+})
+
 test('detail context asks dated opening hours and preserves visible_answer verbatim', async ({
   page,
 }, info) => {
