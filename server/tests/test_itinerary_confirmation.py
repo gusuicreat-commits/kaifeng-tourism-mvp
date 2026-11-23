@@ -15,10 +15,11 @@ from bianliang.itinerary.schemas import ConfirmItinerary
 from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.planning.models import CandidatePlan
 from tests.itinerary_helpers import (
-    BASE, OWNER_REF, active_candidate, confirm, confirm_body, confirmed_candidate, generate, post_event, s6_candidate,
+    BASE, OWNER_REF, active_candidate, confirm, confirm_body, confirmed_candidate, generate, lifecycle, post_event, s6_candidate,
 )
-from tests.planning_helpers import enqueue, worker
+from tests.planning_helpers import DAY, enqueue, worker
 from tests.s3_helpers import change
+from tests.test_replan_s10 import replan, saved_candidate
 from tests.test_workspace import OWNER
 
 
@@ -133,13 +134,17 @@ def test_changed_inputs_cannot_confirm(client, s6_candidate, mutation):
     assert client.get(f"/api/v2/candidates/{s6_candidate.candidate_id}", headers=OWNER).json()["is_current_input"] is False
 
 
-def test_second_confirmation_keeps_immutable_history_and_in_progress_lifecycle(client, active_candidate, planning_sessions, db_session):
+def test_second_confirmation_keeps_immutable_history_and_in_progress_lifecycle(client, active_candidate, planning_sessions,
+                                                                              db_session, monkeypatch):
     candidate = active_candidate
     first = db_session.scalar(select(ItineraryVersion))
     before = deepcopy(first.content)
     first_id = first.itinerary_version_id
-    event = post_event(client, candidate)
-    other = generate(planning_sessions, trip_id=candidate.trip_id)
+    event = post_event(client, candidate, kind="started")
+    monkeypatch.setattr("bianliang.planning.replan.local_today", lambda: DAY)
+    job = replan(planning_sessions, candidate.trip_id, anchor="09:10")
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    other = saved_candidate(planning_sessions, job)
     second = confirm(client, other, base=first_id, progress=1)["itinerary_version"]
     assert second["version_no"] == 2 and second["previous_version_id"] == str(first_id)
     assert client.get(f"{BASE}/{candidate.trip_id}", headers=OWNER).json()["lifecycle"] == "in_progress"
@@ -148,17 +153,18 @@ def test_second_confirmation_keeps_immutable_history_and_in_progress_lifecycle(c
     assert history["day"][0]["progress"]["last_event_id"] == event["event_id"]
     db_session.expire_all()
     assert db_session.get(ItineraryVersion, first_id).content == before
-    assert history["day"][0]["progress"]["state"] == "arrived"
+    assert history["day"][0]["progress"]["state"] == "in_progress"
     latest = client.get(f"{BASE}/{candidate.trip_id}/itinerary", headers=OWNER).json()
-    assert latest["version_no"] == 2 and latest["day"][0]["progress"]["state"] == "arrived"
+    assert latest["version_no"] == 2 and latest["day"][0]["progress"]["state"] == "in_progress"
 
 
-def test_progress_changes_reject_old_candidate_and_client_versions_are_checked(client, active_candidate, planning_sessions, db_session):
-    candidate = generate(planning_sessions, trip_id=active_candidate.trip_id)
+def test_progress_changes_reject_old_candidate_and_client_versions_are_checked(client, confirmed_candidate, planning_sessions):
+    candidate = generate(planning_sessions, trip_id=confirmed_candidate.trip_id)
+    lifecycle(client, candidate.trip_id, "start")
     base = client.get(f"{BASE}/{candidate.trip_id}", headers=OWNER).json()["current_itinerary_version_id"]
     assert confirm(client, candidate, base=uuid4(), status=409)["detail"] == "base_version_conflict"
     assert confirm(client, candidate, base=base, progress=1, status=409) == {"detail": "progress_changed", "kind": "version_conflict"}
-    post_event(client, active_candidate)
+    post_event(client, confirmed_candidate)
     assert confirm(client, candidate, base=base, progress=1, status=409) == {"detail": "progress_changed", "kind": "version_conflict"}
     assert client.get(f"/api/v2/candidates/{candidate.candidate_id}", headers=OWNER).json()["is_current_input"] is False
 

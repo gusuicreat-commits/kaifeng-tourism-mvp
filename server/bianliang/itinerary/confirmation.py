@@ -1,8 +1,9 @@
 from copy import deepcopy
-from datetime import date
+from datetime import date, datetime
 from hashlib import sha256
 import json
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from pydantic import ValidationError
 from sqlalchemy import select, text, update
@@ -14,6 +15,7 @@ from bianliang.content.opening import matches_opening, opening_for_place
 from bianliang.content.maintenance.records import PUBLICATION_LOCK
 from bianliang.itinerary.models import ConfirmationReceipt, ItineraryVersion
 from bianliang.itinerary.schemas import ConfirmationView, ConfirmItinerary
+from bianliang.itinerary.view import current_time
 from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.jobs.service import invalidate_stale_jobs
 from bianliang.planning.facts import TABLES
@@ -173,13 +175,17 @@ def publish(session, trip, candidate, snapshot, refs, body):
     return ConfirmationView(receipt=receipt, itinerary_version=version)
 
 
-def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary) -> tuple[ConfirmationView, bool]:
-    if session.scalar(select(Trip.trip_id).where(Trip.trip_id == trip_id, Trip.owner_ref == owner)) is None:
+def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary, *,
+            now: datetime | None = None) -> tuple[ConfirmationView, bool]:
+    lifecycle = session.scalar(select(Trip.lifecycle).where(Trip.trip_id == trip_id, Trip.owner_ref == owner))
+    if lifecycle is None:
         raise ItineraryError(404, "candidate_not_found")
     prior = existing_receipt(session, trip_id, body)
     if prior is not None:
         return prior, False
     try:
+        if lifecycle == "finished":
+            raise ItineraryError(409, "trip_finished")
         candidate, snapshot, refs = precheck(session, trip_id, owner, body)
     except ItineraryError:
         # Another identical request may have committed between the receipt lookup and precheck.
@@ -194,10 +200,16 @@ def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary)
         prior = existing_receipt(session, trip_id, body)
         if prior is not None:
             return prior, False
+        if trip.lifecycle == "finished":
+            raise ItineraryError(409, "trip_finished")
         check_versions(trip, snapshot, body)
         session.execute(text("SELECT pg_advisory_xact_lock_shared(:key)"), {"key": PUBLICATION_LOCK})
         check_freshness(session, refs)
         session.refresh(candidate)
         check_status(candidate)
+        if not snapshot.replan_scope:
+            today = (now or current_time()).astimezone(ZoneInfo("Asia/Shanghai")).date()
+            if all(date.fromisoformat(day["date"]) < today for day in candidate.days or [candidate.day]):
+                raise ItineraryError(409, "candidate_dates_passed")
         check_opening_selection(session, snapshot.fact_snapshot, candidate)
         return publish(session, trip, candidate, snapshot, refs, body), True

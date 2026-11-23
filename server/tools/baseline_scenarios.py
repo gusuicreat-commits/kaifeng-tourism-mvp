@@ -138,7 +138,7 @@ def confirm_candidate(session, candidate):
     confirmation.confirm(session, trip.trip_id, OWNER, ConfirmItinerary(
         candidate_id=candidate.candidate_id, idempotency_key="confirm", expected_base_itinerary_version_id=None,
         expected_progress_version=trip.progress_version,
-    ))
+    ), now=CLOCK)
 
 
 def create_replan_job(session, candidate, scenario):

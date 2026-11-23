@@ -113,6 +113,8 @@ def create_job(
         if body.kind == "resume_after_facts" and (existing.kind != body.kind or existing.retry_of_job_id != (retry_of_job_id or body.resume_of_job_id)):
             raise JobError(409, "idempotency_key_reused")
         return existing, False
+    if body.kind == "initial" and trip.current_itinerary_version_id and trip.lifecycle in ("in_progress", "finished"):
+        raise JobError(409, "trip_in_progress_use_replan" if trip.lifecycle == "in_progress" else "trip_finished")
     document = current_document(session, trip)
     replan = body.kind == "replan" or (body.kind == "alternative" and bool(body.scope))
     scope, context = {}, {}

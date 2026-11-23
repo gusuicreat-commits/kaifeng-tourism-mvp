@@ -109,8 +109,10 @@ def child(role):
         import uvicorn
         from bianliang.main import app
         if os.environ.get("BL_TEST_F3_FIXTURES") == "1":
+            from bianliang.itinerary import confirmation
             from bianliang.providers.api import get_providers
             from f3_fixture import providers
+            confirmation.current_time = lambda: datetime(2026, 10, 27, 9, tzinfo=ZoneInfo("Asia/Shanghai"))
             app.dependency_overrides[get_providers] = providers
         if os.environ.get("BL_TEST_SCRIPTED_MODEL") == "1":
             from bianliang.workflow.api import get_model_client

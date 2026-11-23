@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 import logging
 import signal
 from threading import Event, Thread
@@ -12,12 +13,18 @@ from bianliang.planning.models import CandidatePlan
 from bianliang.workspace.models import Trip
 from tests.acceptance.conftest import eventually
 from tests.itinerary_helpers import event_body
-from tests.planning_helpers import document, enqueue, worker
+from tests.planning_helpers import PlanningCatalog, ZONE, at, document, enqueue, worker
 from tests.s3_helpers import change
 from tests.test_workspace import OWNER
 
 
 def test_sigkill_api_and_worker_restore_job_candidate_version_receipt_and_progress(processes, planning_database):
+    day = datetime.now(ZONE).date() + timedelta(days=1)
+    with planning_database.begin() as session:
+        catalog = PlanningCatalog(session)
+        catalog.opening("park", day=day)
+        catalog.show_session("show1", "10:00", "10:30", day=day)
+        catalog.show_session("show2", "11:00", "11:30", day=day, stage="stage2")
     api, background = processes.api(), processes.worker()
     with processes.client() as client:
         response = client.post("/api/v2/trips", headers=OWNER, json={})
@@ -29,8 +36,9 @@ def test_sigkill_api_and_worker_restore_job_candidate_version_receipt_and_progre
                                   json={"expected_revision": revision, "priority": "must"})
             assert response.status_code == 200, response.text
         assert client.post(path + "/interests/confirm", headers=OWNER, json={"expected_revision": 3}).status_code == 200
+        doc = document(dates={"start_date": str(day), "end_date": str(day)})
         changes = [change(name, row["value"], state=row["state"], strength=row["strength"])
-                   for name, row in document().items() if row["state"] != "unset"]
+                   for name, row in doc.items() if row["state"] != "unset"]
         response = client.patch(path + "/requirements", headers=OWNER,
                                 json={"expected_revision": 0, "changes": changes})
         assert response.status_code == 200, response.text
@@ -58,7 +66,8 @@ def test_sigkill_api_and_worker_restore_job_candidate_version_receipt_and_progre
         receipt = response.json()
         assert client.post(path + "/lifecycle", headers=OWNER,
                            json={"action": "start", "idempotency_key": "restart-start"}).status_code == 200
-        progress_body = event_body(candidate["day"]["activities"][0]["activity_id"], key="restart-progress")
+        progress_body = event_body(candidate["day"]["activities"][0]["activity_id"], key="restart-progress",
+                                   occurred_at=at("09:00", day).isoformat())
         assert client.post(path + "/progress-events", headers=OWNER, json=progress_body).status_code == 201
         paths = [path, job_path, candidate_path, path + "/itinerary", path + "/progress-events"]
         before = {url: client.get(url, headers=OWNER).json() for url in paths}

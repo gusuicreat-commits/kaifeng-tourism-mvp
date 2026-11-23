@@ -384,7 +384,11 @@ class Preparation:
             report_routes(0, total)
         for done, (origin, destination) in enumerate(pairs, 1):
             first, second = self.locations[origin], self.locations[destination]
-            estimate = self.provider.estimate(first, second, transfer_modes(first, second, modes), self.day)
+            selected_modes = transfer_modes(first, second, modes)
+            estimate = self.provider.estimate(first, second, selected_modes, self.day)
+            if isinstance(estimate, Gap) and len(selected_modes) < len(modes):
+                pruned_modes = [mode for mode in modes if mode not in selected_modes]
+                estimate = self.provider.estimate(first, second, pruned_modes, self.day)
             if isinstance(estimate, Gap):
                 self.gap("transfer", estimate.reason, object_type="location_pair", object_id=f"{origin}->{destination}",
                          from_loc=origin, to_loc=destination, source_ref=estimate.source_ref,

@@ -113,6 +113,8 @@ PATCH 对最终同名项逐项校验，先采用 dates，再校验依赖日期�
 
 创建前同时返回所有前置缺口：`422 {detail:"planning_prerequisites_failed", reasons:[{code:"interests_not_confirmed"}, {code:"missing_key_requirements", fields:[…]}]}`，只包含实际存在的原因。不存在或归属不符的任务统一为 `404 job_not_found`。旅行视图增加 `latest_job` 摘要；终态保留历史结果，输入改变后 is_current_input 为 false。兴趣确认产生新快照、条件产生新修订及费用写入，在各自事务内联动旧任务失效；素材篮尚未确认的改动不使原确认兴趣失效。取消不撤销条件或改写正式行程。
 
+已有正式行程的旅行在待出发时可以新建 `initial` 任务。旅行出发后新建 `initial` 返回 `409 trip_in_progress_use_replan`，结束后返回 `409 trip_finished`。
+
 从 `server/` 启动独立 worker（数据库仍通过现有 `BL_DATABASE_URL` 配置）：
 
 ```sh
@@ -130,7 +132,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 条件新增非关键字段 `visit_durations`（按 item_id 保存用户确认的 10–600 分钟）及 `entry_authorizations`（place_id、date、for_item_id 三者匹配）。缺少确认时长、必要进入授权或补餐参数时不采用猜测值。资料缺口与用户信息缺口均经 S2 保存；阻塞用户信息优先返回 `need_user_info`，同时附资料缺口，不制造草案。want 的缺口不阻止其他目标排程，候补不自动使用。
 
-独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s18-1`、策略 `s18-v2`。默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖；未知费用及无距离依据分别阻止硬预算和硬步行上限的确认。
+独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约 `1`、引擎 `cpsat-s18-1`、策略 `s18-v2`。默认计算预算 5 秒、1 个 worker。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖。硬预算范围内有未知费用时不能确认。求解和复核均按每日已知步行距离之和检查硬上限，存在未知路段时保留距离未能完整核验的提示。
 
 `s19-v2` 沿用 `s19-v1` 对明确偏好和想去、想吃的取舍顺序。先确定这些活动，再尝试安排高温日的午休。之后最大化有兴趣安排的天数，再按交通、等待和步行代价优化路线。已冻结的 `s19-v1` 输入按原策略计算。兴趣不足时，剩余日期可以留白，满足条件的空档照常提供可选建议。
 
@@ -163,7 +165,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 候选增加 `days` 和逐日 `weather`；`day` 保留首日兼容。正式版本保存全部日期，行程页和进度入口覆盖这些活动。雨雪或恶劣天气日使用 S8 的逐日预报，在算价前将 500 米及以上、已有打车估时的步行候选段改为打车，排程加入 5 分钟等车。雨雪、恶劣天气和高温日倾向少走路，硬步行上限继续生效。最高气温达到 35℃ 且用户未设置休息时，轻松节奏把默认休息的优先时段收窄至 12:00–15:00，其他节奏在这个时段尽量安排 60 分钟。天气及调整按日期展示，暴雨等恶劣天气提供改日期入口，候选仍可确认。缺天气或超出预报范围会显示原因。
 
-`costs` 返回 `{items,known_total_minor,unknown_count,by_category}`。票种按所选场次覆盖数、已知价格排序；已持票覆盖对象为零并标明“已持票”，通票包含的节目用 covered_by 记录，另售票单列，同一日同票种不重复收费。价格使用有来源且适用日期的 price_rules；分人群但缺 breakdown 时保留 unknown/party_breakdown_needed 并返回提示，不默认成人。公交按人、打车按车每段一次。住宿按单间夜核算，飞猪展示价以 `price_basis: "display_reference"` 计入估计费用。
+`costs` 返回 `{items,known_total_minor,unknown_count,by_category}`。票种按所选场次覆盖数、已知价格排序；已持票覆盖对象为零并标明“已持票”，通票包含的节目用 covered_by 记录，另售票单列，同一日同票种不重复收费。价格使用有来源且适用日期的 price_rules；分人群但缺 breakdown 时保留 unknown/party_breakdown_needed 并返回提示，不默认成人。步行的市内交通费计为已知 0 元，公交按人、打车按车每段一次。住宿按单间夜核算，飞猪展示价以 `price_basis: "display_reference"` 计入估计费用。
 
 费用记录按 covered_item_id 或住宿 covered_dates/category 冲抵估价，标 covered_by_expense_id；已付金额与明确尚欠只计一次，删站不退款。预算汇总和独立复核共用 calculation：total 核算已付、尚欠和预计待付，remaining 持续使用服务端保存的费用基准。计入类别缺价或尚欠未知时硬预算保留草案；已知金额超额为 budget_exceeded。此阶段仅做离线适配器替身与临时 PostgreSQL 验证，不代表真实多日旅游资料已验收。
 
@@ -187,6 +189,8 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 | `GET /trips/{trip_id}/progress-events` | 按 `recorded_at` 排列的事件数组 |
 
 确认先在不持旅行行锁的预检中重跑冻结事实复核，并检查事实对象的 revision；变化返回 `facts_changed`，不会刷新后静默提交。写入事务锁旅行行、再次核对兴趣/条件/费用/住宿承诺修订、正式基准及进度；对应冲突为 `inputs_changed`、`base_version_conflict`、`progress_changed`，均附 `kind:"version_conflict"`。该事务保存完整候选内容、原引擎/策略/契约版本及事实引用，推进正式版本、写回执并使旧任务失效。其他写入口及模型文案均不能发布正式版本。
+
+结束后的旅行发起新确认返回 `409 trip_finished`。首次规划候选的安排日期全部早于北京时间当天时，返回 `409 candidate_dates_passed`。途中重排可以保留已过去的日期和实际进度，沿用版本与进度校验。
 
 进度只接受进行中的旅行和历史正式版出现过的活动；状态按 pending < arrived < in_progress < completed 严格前进，允许跳过中间步骤，started 事件对应 in_progress。pending、arrived、in_progress 均可 skipped；completed/skipped 后只接受 correction，同状态重复或倒退返回 422 `progress_transition_invalid`。直接 completed 的状态时间取该事件的 occurred_at，不补写 arrived/started 事件。correction 引用同旅行同活动的原事件，用 corrected_kind 替换有效动作，`void` 作废；重算后的完整序列仍须合法，原事件保留。发生时间须携带时区，记录顺序由服务端时间确定。进度成功使 progress_version 加一并失效旧任务，不自动出发/结束，不修改素材和兴趣。
 
@@ -226,7 +230,7 @@ AgentResult 的 `replan_request` 支持 `dates` 或 `day_refs`（`today` / `tomo
 
 路线 `data.modes` 保存各方式分钟、米数、计价单位和快照引用，含“参考估计”说明。缺价保留 null/known=false。无可用坐标返回 empty/coordinate_unavailable，S5 中记录对应 transfer 缺口；不以直线距离代替交通。坐标系标签去除首尾空白且不区分大小写；WGS84 本地转 GCJ02，其他坐标系不查询。旧资料导入统一写小写，未知标签写 unknown 并将原值保存在 unresolved_refs 和原始快照中。公交按人、打车按车计价，驾车的完整费用仍未知。
 
-S5 以当日时间窗起点作为各地点对的参考出发时刻（`source_ref.departure_basis=day_window_start`），保留所查询方式的估时及失败引用，选最快的可用方式。直线距离超过 3 公里且允许打车或驾车时省去步行查询，低于 1 公里且允许步行时省去公交查询。仅作为同一个餐次的系统补餐候选的两个地点之间不查路程，不生成缺口。打车按高德估时加 5 分钟等车参与比较和排程，选中时记录 `source_ref.taxi_wait_min`，时间线据此显示等车时间。高德快照、资料问答和车费沿用原值。drive/taxi 共用一次请求。查询间检查取消并续租；同一 park_visit 内不查询外部交通。补餐每顿最多 5 家，按与已选景区/门店及起终点的最小直线距离排序、无坐标在后、vendor_id 破同序；只作候选筛选，并在 assumptions 中说明。起终点反向地点对不查，缺口按五字段去重。
+S5 以当日时间窗起点作为各地点对的参考出发时刻（`source_ref.departure_basis=day_window_start`），保留估时及失败引用，选最快的可用方式。直线距离超过 3 公里且允许打车或驾车时先省去步行查询，低于 1 公里且允许步行时先省去公交查询。保留的方式均无估时时补查一次省去的方式，两次都无估时才记缺口。仅作为同一个餐次的系统补餐候选的两个地点之间不查路程，不生成缺口。打车按高德估时加 5 分钟等车参与比较和排程，选中时记录 `source_ref.taxi_wait_min`，时间线据此显示等车时间。高德快照、资料问答和车费沿用原值。drive/taxi 共用一次请求。查询间检查取消并续租；同一 park_visit 内不查询外部交通。补餐每顿最多 5 家，按与已选景区/门店及起终点的最小直线距离排序、无坐标在后、vendor_id 破同序；只作候选筛选，并在 assumptions 中说明。起终点反向地点对不查，缺口按五字段去重。
 
 天气缺字段保留 null，不推断停演。酒店 `data.hotels` 保留展示起价、可解析的人民币分、经纬度和评分；`booked=false`、`occupancy_verified=false`。人数进入查询依据和缓存键，当前官方 CLI 参数不证明人数适配，也不锁定库存。
 
