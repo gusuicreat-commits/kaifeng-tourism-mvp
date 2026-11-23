@@ -9,16 +9,17 @@ from bianliang.itinerary.models import ConfirmationReceipt, ItineraryVersion, Pr
 from bianliang.itinerary.schemas import ConfirmItinerary, LifecycleWrite, ProgressWrite
 from bianliang.jobs import service as jobs
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.jobs.schemas import CreateJob
 from bianliang.main import create_app
 from bianliang.planner.solver import solve
 from bianliang.planning.models import CandidatePlan
 from bianliang.requirements.service import ask_question
 from bianliang.workspace.models import Trip
 from tests.itinerary_helpers import (
-    BASE, OWNER_REF, active_candidate, confirm, confirm_body, confirmed_candidate, event_body, frozen_body, generate,
+    BASE, OWNER_REF, confirm, confirm_body, confirmed_candidate, event_body, frozen_body, generate,
     lifecycle as api_lifecycle, post_event, s6_candidate,
 )
-from tests.planning_helpers import enqueue, worker
+from tests.planning_helpers import DAY, enqueue, worker
 from tests.s3_helpers import change
 from tests.test_workspace import OWNER
 
@@ -71,7 +72,9 @@ def test_progress_invalidates_jobs_frozen_before_station_completion(planning_dat
         identity = candidate.day["activities"][0]["activity_id"]
         for revision, kind in enumerate(("arrived", "started")):
             progress.record(session, candidate.trip_id, OWNER_REF, ProgressWrite(**event_body(identity, kind, version=revision)))
-        job = enqueue(session, [], trip_id=candidate.trip_id)
+        scope = {"dates": [str(DAY)], "anchor": {"time": "09:10", "place_id": "park"}}
+        job, _ = jobs.create_job(session, candidate.trip_id, OWNER_REF,
+                                 CreateJob(kind="replan", idempotency_key="replan", scope=scope), today=DAY)
         snapshot = session.get(PlanningInputSnapshot, job.input_snapshot_id)
         assert snapshot.progress_version == 2 and snapshot.base_itinerary_version_id == result.itinerary_version.itinerary_version_id
 
@@ -186,8 +189,8 @@ def test_fresh_app_and_new_sessions_restore_receipt_version_and_progress(plannin
         assert session.get(Trip, candidate.trip_id).progress_version == 1
 
 
-def test_progress_accepts_activity_only_in_an_old_version(client, active_candidate, planning_sessions, db_session):
-    candidate = active_candidate
+def test_progress_accepts_activity_only_in_an_old_version(client, confirmed_candidate, planning_sessions, db_session):
+    candidate = confirmed_candidate
     first = db_session.scalar(select(ItineraryVersion))
     session_activity = next(row for row in candidate.day["activities"] if row["kind"] == "session")
     # Remove a wanted program from new interests; its old activity must remain reportable.
@@ -198,6 +201,7 @@ def test_progress_accepts_activity_only_in_an_old_version(client, active_candida
     other = generate(planning_sessions, trip_id=candidate.trip_id)
     assert session_activity["activity_id"] not in {row["activity_id"] for row in other.day["activities"]}
     confirm(client, other, base=first.itinerary_version_id)
+    api_lifecycle(client, other.trip_id, "start")
     recorded = post_event(client, other, activity_id=session_activity["activity_id"], kind="skipped")
     assert recorded["activity_id"] == session_activity["activity_id"]
     history = client.get(path + "/itinerary/versions/1", headers=OWNER).json()

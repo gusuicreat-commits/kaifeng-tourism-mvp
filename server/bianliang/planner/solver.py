@@ -396,12 +396,11 @@ class Model:
                      if (t.date or self.problem.day.date) == day.date}
         scoped_transfers = [t for t in self.problem.transfers if (t.date or self.problem.day.date) == day.date]
         walking = {(t.from_loc, t.to_loc): t.walking_m or 0 for t in scoped_transfers}
-        missing_walks = {(t.from_loc, t.to_loc): int(t.walking_m is None) for t in scoped_transfers}
         walking_known = all(t.walking_m is not None for t in scoped_transfers)
         prices = {(t.from_loc, t.to_loc): t.known_cost_minor for t in scoped_transfers}
         hard_walking = self.current and self.problem.walking_hard and self.problem.walking_limit_m is not None
         prefer_walking = walking_known and day.date in self.problem.reduce_walking_dates
-        distances, unknown_distances = [], []
+        distances = []
         arcs = [(1, 0, cp.new_constant(1))]
         last_end = cp.new_int_var(day.window_start, day.window_end, f"last_end:{day.date}")
         if self.current:
@@ -440,9 +439,6 @@ class Model:
                 if hard_walking or prefer_walking:
                     distance = self.arc_travel(source, target, locations, is_rest, location_ids, walking)
                     distances.append(self.arc_value(arc, distance, max(walking.values(), default=0)))
-                if hard_walking and not walking_known:
-                    missing = self.arc_travel(source, target, locations, is_rest, location_ids, missing_walks)
-                    unknown_distances.append(self.arc_value(arc, missing, 1))
                 if self.current and any(prices.values()):
                     price = self.arc_travel(source, target, locations, is_rest, location_ids, prices)
                     self.transfer_cost.append(self.arc_value(arc, price, max(prices.values())))
@@ -455,13 +451,7 @@ class Model:
                 total = sum(distances)
                 limit = self.problem.walking_limit_m
                 if hard_walking:
-                    guards = [self.assumption("walking_limit", str(day.date))]
-                    if unknown_distances:
-                        has_missing = cp.new_bool_var(f"walking_incomplete:{day.date}")
-                        cp.add(sum(unknown_distances) > 0).only_enforce_if(has_missing)
-                        cp.add(sum(unknown_distances) == 0).only_enforce_if(~has_missing)
-                        guards.append(~has_missing)
-                    cp.add(total <= limit).only_enforce_if(guards)
+                    cp.add(total <= limit).only_enforce_if(self.assumption("walking_limit", str(day.date)))
                 if prefer_walking:
                     self.walking_cost.append(total)
                     if limit is not None and not self.problem.walking_hard:

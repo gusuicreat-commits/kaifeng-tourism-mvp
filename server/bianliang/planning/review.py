@@ -320,9 +320,8 @@ class Review:
             self.issue("walking_unverified")
         if self.problem.walking_hard:
             for day, planned in zip(self.problem.trip_days, candidate_days(self.snapshot, self.schedule)):
-                if any(leg["estimate"] is None or leg["estimate"].get("walking_m") is None for leg in planned["transfers"]):
-                    continue
-                meters = sum(leg["estimate"]["walking_m"] for leg in planned["transfers"])
+                meters = sum(leg["estimate"].get("walking_m") or 0 for leg in planned["transfers"]
+                             if leg["estimate"] is not None)
                 if meters > self.problem.walking_limit_m:
                     self.issue("walking_limit_exceeded", date=str(day.date), meters=meters, limit_m=self.problem.walking_limit_m)
 

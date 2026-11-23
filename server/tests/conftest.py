@@ -5,6 +5,7 @@ import sqlite3
 import subprocess
 import sys
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 
 import psycopg
@@ -17,6 +18,12 @@ from sqlalchemy.orm import Session
 SERVER = Path(__file__).resolve().parents[1]
 ADMIN_URL = "postgresql://bianliang@127.0.0.1:5433/postgres"
 DATABASE_BASE = "postgresql+psycopg://bianliang@127.0.0.1:5433/"
+
+
+@pytest.fixture(autouse=True)
+def confirmation_clock(monkeypatch):
+    monkeypatch.setattr("bianliang.itinerary.confirmation.current_time",
+                        lambda: datetime.fromisoformat("2026-11-17T09:00:00+08:00"))
 
 
 @pytest.fixture(autouse=True)

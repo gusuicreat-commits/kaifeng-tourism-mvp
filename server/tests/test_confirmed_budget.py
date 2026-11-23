@@ -17,7 +17,7 @@ from tests.test_workspace import BASE, OWNER
 
 
 def test_current_itinerary_exposes_candidate_and_budget_survives_confirmation_and_progress(
-        client, db_session, planning_sessions):
+        client, db_session, planning_sessions, monkeypatch):
     with planning_sessions.begin() as session:
         job = enqueue(session, [("place:park", "must")], document(budget={
             "state": "value", "strength": "soft", "value": BUDGET}))
@@ -28,7 +28,8 @@ def test_current_itinerary_exposes_candidate_and_budget_survives_confirmation_an
     db_session.commit()
     budget_url = f"{BASE}/{job.trip_id}/budget-summary?candidate_id={candidate.candidate_id}"
     before = client.get(budget_url, headers=OWNER).json()
-    assert before["estimated_pending"]["known_count"] == 0
+    assert before["estimated_pending"]["known_count"] == 2
+    assert before["estimated_pending"]["known_total_minor"] == 0
     confirm(client, candidate)
     itinerary = client.get(f"{BASE}/{job.trip_id}/itinerary", headers=OWNER).json()
     assert itinerary["source_candidate_id"] == str(candidate.candidate_id)
@@ -42,11 +43,10 @@ def test_current_itinerary_exposes_candidate_and_budget_survives_confirmation_an
     assert response.status_code == 201, response.text
     assert client.get(budget_url, headers=OWNER).json()["estimated_pending"] == before["estimated_pending"]
     assert client.get(budget_url, headers={"X-BL-Owner": "other"}).status_code == 404
-    with planning_sessions.begin() as session:
-        next_job = enqueue(session, [], trip_id=job.trip_id)
-    assert worker(planning_sessions).run_once()
-    with planning_sessions() as session:
-        next_candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == next_job.job_id))
+    monkeypatch.setattr("bianliang.planning.replan.local_today", lambda: DAY)
+    next_job = replan(planning_sessions, job.trip_id, anchor="09:10", location={"place_id": "start"})
+    assert worker(planning_sessions).run_once(job_id=next_job.job_id)
+    next_candidate = saved_candidate(planning_sessions, next_job)
     db_session.commit()
     confirm(client, next_candidate, base=itinerary["itinerary_version_id"], progress=1)
     assert client.get(budget_url, headers=OWNER).status_code == 409
@@ -90,7 +90,7 @@ def test_recording_payment_updates_only_the_current_cost_view(client, db_session
     summary = updated["budget_summary"]
     assert summary["expense_revision"] == 1 and summary["paid_included_minor"] == 20000
     assert summary["estimated_pending"]["known_total_minor"] == original["budget_summary"]["estimated_pending"]["known_total_minor"] - 20000
-    assert summary["estimated_pending"]["known_count"] == original["budget_summary"]["estimated_pending"]["known_count"] == 1
+    assert summary["estimated_pending"]["known_count"] == original["budget_summary"]["estimated_pending"]["known_count"] == 3
     assert note in summary["notes"]
     assert confirm(client, candidate, key=key, status=200) == confirmed
 

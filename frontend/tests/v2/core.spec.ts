@@ -337,6 +337,20 @@ test('client maps codes, sends owner and refreshes once on 409 without retrying 
   expect(conflicts).toEqual(['revision_conflict'])
 })
 
+test('planning and confirmation conflicts show actionable Chinese messages', async () => {
+  for (const [code, message] of [
+    ['trip_in_progress_use_replan', '行程已经开始，请用‘调整后面的行程’来修改'],
+    ['trip_finished', '这次旅行已经结束，无法再修改行程'],
+    ['candidate_dates_passed', '方案日期已过，请更新旅行日期后重新生成'],
+  ]) {
+    const request = createClient({
+      owner: () => 'dev-test',
+      fetcher: async () => new Response(JSON.stringify({ detail: code }), { status: 409 }),
+    })
+    await expect(request('/trips/t/itinerary/confirm', 'POST', {})).rejects.toMatchObject({ status: 409, code, message })
+  }
+})
+
 test('time conversion preserves endpoints and rejects invalid input', () => {
   for (const minute of [0, 1, 59, 540, 1439, 1440])
     expect(clockToMinute(minuteToClock(minute))).toBe(minute)

@@ -1,5 +1,6 @@
 import asyncio
 from contextlib import nullcontext
+from datetime import date
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,7 +22,7 @@ from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.workflow.models import AgentTurn
 from bianliang.workspace.models import InterestSnapshot, Trip
 from tests.assistant_helpers import req
-from tests.planning_helpers import document, enqueue
+from tests.planning_helpers import at, document, enqueue
 
 
 def test_live_dump_preserves_full_output_errors_and_token_details(planning_sessions, tmp_path, monkeypatch):
@@ -119,7 +120,9 @@ def test_preset_rejected_requirement_does_not_silently_continue(planning_session
 
 
 @pytest.mark.parametrize("itinerary", [False, True])
-def test_garden_candidate_and_itinerary_presets_use_worker_and_confirmation(db_session, planning_sessions, tmp_path, itinerary):
+def test_garden_candidate_and_itinerary_presets_use_worker_and_confirmation(db_session, planning_sessions,
+                                                                             tmp_path, monkeypatch, itinerary):
+    monkeypatch.setattr("bianliang.itinerary.confirmation.current_time", lambda: at("09:00", date(2026, 10, 27)))
     root = Path(__file__).resolve().parents[2]
     import_legacy(root / "data/tourism.sqlite3", root / "data/legacy-import", apply=True, session=db_session)
     db_session.commit()
