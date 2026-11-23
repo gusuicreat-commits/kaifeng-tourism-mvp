@@ -327,6 +327,34 @@ test('confirmed itinerary keeps traveler notes and hides the old panels', async 
   await expect(page.getByText(/假设与说明|复核问题|本次方案复核通过/)).toHaveCount(0)
 })
 
+test('current itinerary explains withdrawn activities on the timeline', async ({ page }) => {
+  await ready(page)
+  const tripId = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
+  await page.route(`**/api/v2/trips/${tripId}`, async (route) => {
+    const response = await route.fetch()
+    const trip = await response.json()
+    await route.fulfill({ response, json: { ...trip, current_itinerary_version_id: 'withdrawn-activities' } })
+  })
+  await page.route(`**/api/v2/trips/${tripId}/itinerary`, (route) => route.fulfill({ json: {
+    itinerary_version_id: 'withdrawn-activities', lifecycle: 'confirmed', version_no: 1, progress_version: 0,
+    date: notesDate, transfers: [], versions: [],
+    day: [
+      { activity_id: 'park', kind: 'park_visit', title: '清明上河园', origin: 'basket', start: 540, end: 720 },
+      { activity_id: 'show', kind: 'session', parent_activity_id: 'park', title: '水上演出', origin: 'basket', start: 600, end: 630 },
+    ],
+    affected: [
+      { activity_id: 'show', reason: 'session_withdrawn' },
+      { activity_id: 'park', reason: 'item_withdrawn' },
+    ],
+  } }))
+
+  await page.goto('/trip/itinerary')
+  await expect(page.locator('#activity-show')).toContainText('这场演出已取消或调整，请重新安排')
+  await expect(page.locator('#activity-park')).toContainText('这个地点的资料已下架，请重新安排')
+  await expect(page.getByRole('button', { name: '可以让小汴梁重新安排今天后面的行程' })).toBeVisible()
+  await expect(page.getByText(/session_withdrawn|item_withdrawn/)).toHaveCount(0)
+})
+
 test('adding optional advice keeps the frozen candidate confirmable', async ({ page }) => {
   const travel = await multidaySetup(undefined, '2031-11-21', '2031-11-22')
   await travel.saveOvernight('2031-11-21', lodging)

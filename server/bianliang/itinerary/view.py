@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 
 from bianliang.expenses.service import live_plan_expenses
+from bianliang.itinerary.affected_facts import withdrawn_activities
 from bianliang.itinerary.errors import ItineraryError
 from bianliang.itinerary.models import ItineraryVersion
 from bianliang.itinerary.progress import (
@@ -101,7 +102,11 @@ def itinerary_view(session, trip_id, owner, now, version_no=None):
                                     if key != "started_at"}
     day = days[0]
     content = {key: deepcopy(value) for key, value in version.content.items() if key not in ("day", "days")}
-    if version.itinerary_version_id == trip.current_itinerary_version_id and "costs" in content:
+    is_current = version.itinerary_version_id == trip.current_itinerary_version_id
+    affected = [mark for day in days for mark in affected_activities(day, events, states, now)]
+    if is_current:
+        affected.extend(withdrawn_activities(session, days, states))
+    if is_current and "costs" in content:
         snapshot = session.get(PlanningInputSnapshot, version.input_snapshot_id)
         content.update(live_plan_expenses(session, trip, content["costs"], snapshot, version.created_at))
     return {
@@ -110,7 +115,7 @@ def itinerary_view(session, trip_id, owner, now, version_no=None):
         "lifecycle": trip.lifecycle, "progress_version": trip.progress_version, "created_at": version.created_at,
         "day": day["activities"], "date": day["date"], "transfers": day["transfers"],
         **content, "days": days,
-        "affected": [affected for day in days for affected in affected_activities(day, events, states, now)],
+        "affected": affected,
         "versions": [{"itinerary_version_id": row.itinerary_version_id, "version_no": row.version_no,
                       "created_at": row.created_at} for row in versions],
     }
