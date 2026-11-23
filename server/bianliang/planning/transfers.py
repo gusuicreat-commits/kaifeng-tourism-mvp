@@ -1,6 +1,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
+from itertools import pairwise
 from typing import Any, Protocol
 
 from bianliang.planner.contract import Activity, Location
@@ -59,6 +60,84 @@ def transfer_pairs(activities: list[Activity], start: Location | None, end: Loca
         destinations.discard(start_id)
     return [(origin, destination) for origin in sorted(origins) for destination in sorted(destinations)
             if origin != destination and (origin not in single_meals or single_meals[origin] != single_meals.get(destination))]
+
+
+def classify_transfer_gaps(snapshot, entries, required_options):
+    gaps = [gap for gap in snapshot["gaps"] if gap["field"] == "transfer"]
+    if not gaps:
+        return
+    must_items = {entry["item_id"] for entry in entries if entry["priority"] == "must"}
+    fixed_options = {identity for options in required_options for identity in options}
+    required_stops = {(row["date"], row["parent_activity_id"] or row["activity_id"]) for row in snapshot["activities"]
+                      if row["activity_id"] in fixed_options or must_items.intersection(row["satisfies_items"])}
+    required_locations = defaultdict(set)
+    for row in snapshot["activities"]:
+        if (row["date"], row["activity_id"]) in required_stops:
+            required_locations[row["date"]].add(row["loc_id"])
+    days = {day["date"]: day for day in snapshot["days"] if day}
+    for gap in gaps:
+        date_key = gap["date"]
+        locations = required_locations[date_key]
+        day = days.get(date_key)
+        required_origin = gap["from_loc"] in locations or (day and gap["from_loc"] == day["start"]["loc_id"])
+        required_destination = gap["to_loc"] in locations or (day and gap["to_loc"] == day["end"]["loc_id"])
+        if required_origin and required_destination:
+            gap["requirement"] = "blocking"
+
+
+def transfer_blocks_insertion(snapshot, schedule, item_id):
+    missing = {(gap["date"], gap["from_loc"], gap["to_loc"]) for gap in snapshot["gaps"]
+               if gap["field"] == "transfer" and gap["requirement"] == "advisory"}
+    if not missing:
+        return False
+    activities = {row["activity_id"]: row for row in snapshot["activities"]}
+    selected = {row.activity_id for row in schedule}
+    options = [row for row in activities.values() if item_id in row["satisfies_items"]]
+    if any(option["parent_activity_id"] in selected for option in options):
+        return False
+    transfers = {(row.get("date") or snapshot["date"], row["from_loc"], row["to_loc"]): row["minutes"]
+                 for row in snapshot["transfers"]}
+    ordered = sorted(schedule, key=lambda row: row.start)
+    blocked = False
+    for day in snapshot["days"]:
+        date_key = day["date"]
+        stops = [(day["window_start"], day["window_start"], day["start"]["loc_id"])]
+        for row in ordered:
+            activity = activities.get(row.activity_id)
+            if activity and activity["date"] == date_key and not activity["parent_activity_id"]:
+                stops.append((row.start, row.end, activity["loc_id"]))
+        stops.append((day["window_end"], day["window_end"], day["end"]["loc_id"]))
+        for option in options:
+            if option["date"] != date_key:
+                continue
+            stop = activities.get(option["parent_activity_id"]) if option["parent_activity_id"] else option
+            if stop is None:
+                continue
+            for (_, left_end, origin), (right_start, _, destination) in pairwise(stops):
+                incoming = (date_key, origin, stop["loc_id"])
+                outgoing = (date_key, stop["loc_id"], destination)
+                if any(leg[1] != leg[2] and leg not in transfers and leg not in missing for leg in (incoming, outgoing)):
+                    continue
+                earliest = left_end + transfers.get(incoming, 0)
+                latest = right_start - transfers.get(outgoing, 0)
+                if not fits_transfer_slot(stop, earliest, latest):
+                    continue
+                if stop is not option and not fits_transfer_slot(option, earliest, latest):
+                    continue
+                if incoming not in missing and outgoing not in missing:
+                    return False
+                blocked = True
+    return blocked
+
+
+def fits_transfer_slot(activity, earliest, latest):
+    start = max(earliest, activity["earliest_start"])
+    end = min(latest, activity["latest_end"])
+    if activity["fixed_start"] is not None:
+        if start > activity["fixed_start"]:
+            return False
+        start = activity["fixed_start"]
+    return start + activity["duration_min"] <= end and (activity["last_entry"] is None or start <= activity["last_entry"])
 
 
 class UnavailableTransferProvider:

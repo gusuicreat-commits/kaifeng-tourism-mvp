@@ -375,8 +375,6 @@ class Preparation:
         return loc
 
     def transfer_estimates(self, start, end, report_routes=None):
-        core_locations = {a.loc_id for a in self.activities if a.parent_activity_id is None and a.kind != "meal"}
-        core_locations.update(endpoint.loc_id for endpoint in (start, end) if endpoint)
         modes = effective_value(self.document, "transport_modes")
         pairs = transfer_pairs(self.activities, start, end)
         total = len(pairs)
@@ -391,8 +389,7 @@ class Preparation:
                 estimate = self.provider.estimate(first, second, pruned_modes, self.day)
             if isinstance(estimate, Gap):
                 self.gap("transfer", estimate.reason, object_type="location_pair", object_id=f"{origin}->{destination}",
-                         from_loc=origin, to_loc=destination, source_ref=estimate.source_ref,
-                         blocking=origin in core_locations and destination in core_locations)
+                         from_loc=origin, to_loc=destination, source_ref=estimate.source_ref, blocking=False)
             else:
                 self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=estimate.minutes,
                                                mode=estimate.mode, source_ref=estimate.source_ref,

@@ -21,10 +21,14 @@ from bianliang.planning.prepare import prepare, value
 from bianliang.planning.review import meal_coverage, review
 from bianliang.planning.route_progress import RouteProgressReporter
 from bianliang.planning.show_durations import resolve_show_estimates
+from bianliang.planning.transfers import transfer_blocks_insertion
 from bianliang.planning.visit_durations import resolve_model_estimates
 from bianliang.planning.weather_rules import candidate_assumptions
 from bianliang.workspace.fact_gaps import record_gap
 from bianliang.workspace.models import InterestSnapshot
+
+
+INTEREST_OMISSION_TEXT = {"transfer_unavailable": "到这里的路线暂时查不到，这次没有安排"}
 
 
 def opening_assumptions(days):
@@ -149,6 +153,8 @@ def interest_outcomes(snapshot, result):
             outcome = {"status": "review_rejected", "reason": "engine_omitted_must"}
         else:
             reason = result.interest_reasons.get(item, {"reason": "not_selected_in_this_solution"})
+            if reason["reason"] == "no_feasible_time" and transfer_blocks_insertion(snapshot, result.schedule, item):
+                reason = {"reason": "transfer_unavailable"}
             outcome = {"status": "not_selected_soft", **reason}
             text = omission_text(snapshot, entry, reason)
             if text:
@@ -159,6 +165,8 @@ def interest_outcomes(snapshot, result):
 
 def omission_text(snapshot, entry, detail):
     reason = detail["reason"]
+    if reason in INTEREST_OMISSION_TEXT:
+        return INTEREST_OMISSION_TEXT[reason]
     titles = {row["item_id"]: row.get("title") or row["item_id"] for row in snapshot["entries"]}
     title = titles[entry["item_id"]]
     related = [titles.get(item, item) for item in detail.get("related_items", []) if item != entry["item_id"]]

@@ -142,7 +142,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 时间窗 end 支持 `24:00`，表示当天结束，规划转换为 1440 分钟；start 仍只接受 `00:00`–`23:59`。此规则也适用于关联前提的 window_end。
 
-未配置高德密钥时默认 `UnavailableTransferProvider`，缺少估时会返回 `need_facts`；配置后使用下述 S8 高德适配器。`FixtureTransferProvider` 只供合成测试。S9 按票种覆盖、价格人群、交通计价单位和住宿报价核算；无规则或缺价仍为 unknown，详见下文。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
+未配置高德密钥时默认 `UnavailableTransferProvider`，配置后使用下述 S8 高德适配器。`FixtureTransferProvider` 只供合成测试。路程缺口按当天活动判断。必去、必吃和必排承诺之间，以及从起点出发到这些活动或终点、从这些活动到终点的缺口返回 `need_facts`。想去、想吃和系统补餐可使用其他已有估时的路段。已排路线中有可放入该兴趣的时段，但衔接路程缺失时，兴趣去向显示「到这里的路线暂时查不到，这次没有安排」。S9 按票种覆盖、价格人群、交通计价单位和住宿报价核算；无规则或缺价仍为 unknown，详见下文。清明上河园 2026-10-27 真实库用例缺用户确认时长、节目结束时间和转场估时，按上述优先级返回 `need_user_info`，不代表真实路线通过验收。
 
 资料与查询依据一次写入 `fact_snapshot`；租约重试复用它。`ctx.checkpoint(write)` 在租约检查后保存准备结果，`ctx.save_on_success(write)` 将候选或报告保存推迟到最终输入及租约复核事务，取消、失效和迟到结果不会发布业务行。候选内容不可改删，仅 status 可变；冲突报告不可改删。新候选取代旧 draft/confirmable。替代引擎错误遗漏 must 时保存 draft、追加 review_rejected 事件，该项去向也用 `review_rejected / engine_omitted_must`，以免将未证明的错误称为冲突或软偏好取舍。
 
