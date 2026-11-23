@@ -33,8 +33,8 @@ async function save() {
   const outstanding = draft.outstanding.trim() === '' ? null : moneyToMinor(draft.outstanding)
   if (amount === null || amount <= 0) errors.value.push('已付金额须大于零，最多两位小数')
   if (draft.coverage === 'dates' && (!draft.dates.length || draft.dates.some((day) => !dates.value.includes(day))))
-    errors.value.push('请选择要覆盖的有效日期')
-  if (draft.coverage === 'object' && !draft.itemId) errors.value.push('请选择费用覆盖对象')
+    errors.value.push('请选择这笔费用对应的旅行日期')
+  if (draft.coverage === 'object' && !draft.itemId) errors.value.push('请选择这笔费用对应的项目')
   if (draft.scope === 'partial' && draft.outstanding.trim() !== '' && outstanding === null)
     errors.value.push('尚欠金额须为非负金额，最多两位小数')
   if (errors.value.length) return
@@ -61,16 +61,16 @@ async function save() {
           <option v-for="(label, category) in CATEGORY_LABELS" :key="category" :value="category">{{ label }}</option>
         </select></label>
       </div>
-      <p v-if="draft.category === 'intercity_transport'" class="v2-muted">{{ CATEGORY_LABELS.intercity_transport }}不计入预算（行程只覆盖在开封的花费）</p>
-      <label>覆盖方式<select v-model="draft.coverage" aria-label="费用覆盖方式">
-        <option value="dates">覆盖日期</option><option value="object">覆盖对象</option>
+      <p v-if="draft.category === 'intercity_transport'" class="v2-muted">{{ CATEGORY_LABELS.intercity_transport }}不计入预算。预算只算在开封的花费。</p>
+      <label>这笔费用付给什么<select v-model="draft.coverage" aria-label="费用按日期还是按项目">
+        <option value="dates">某些日期</option><option value="object">某个项目</option>
       </select></label>
       <fieldset v-if="draft.coverage === 'dates'">
-        <legend>覆盖日期{{ draft.category === 'lodging' ? '（入住那晚）' : '' }}</legend>
-        <p v-if="!dates.length">请先保存旅行日期，或选择覆盖对象。</p>
-        <label v-for="day in dates" :key="day" class="v2-check"><input v-model="draft.dates" type="checkbox" :value="day" :aria-label="`费用覆盖 ${day}`" />{{ day }}</label>
+        <legend>对应日期{{ draft.category === 'lodging' ? '（入住那晚）' : '' }}</legend>
+        <p v-if="!dates.length">请先保存旅行日期，也可以改为选择对应项目。</p>
+        <label v-for="day in dates" :key="day" class="v2-check"><input v-model="draft.dates" type="checkbox" :value="day" :aria-label="`费用对应 ${day}`" />{{ day }}</label>
       </fieldset>
-      <label v-else>覆盖对象<select v-model="draft.itemId" aria-label="费用覆盖对象">
+      <label v-else>对应项目<select v-model="draft.itemId" aria-label="费用对应项目">
         <option value="">请选择</option><option v-for="entry in travel.state.snapshot?.entries || []" :key="entry.item_id" :value="entry.item_id">{{ entry.title }}</option>
       </select></label>
       <label>支付范围<select v-model="draft.scope" aria-label="支付范围"><option value="full">全额</option><option value="partial">部分</option></select></label>

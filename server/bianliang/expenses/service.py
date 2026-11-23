@@ -130,7 +130,7 @@ def live_plan_expenses(session: Session, trip: Trip, costs: dict, snapshot, crea
                    for identity in covered})
     if days:
         recorded = "、".join(f"{day.month} 月 {day.day} 日" for day in days)
-        costs["expense_offset_note"] = f"已按 {recorded}记录的已付费用冲抵"
+        costs["expense_offset_note"] = f"预计待付费用已扣除你在 {recorded}记录的付款"
     as_of = max(created_at, datetime.fromisoformat(records[-1]["created_at"])) if records else created_at
     summary = _summarize_budget(trip, snapshot.requirement_document, records, costs, snapshot.requirement_revision_no,
                                 as_of=as_of)
@@ -166,13 +166,13 @@ def _summarize_budget(trip, document, records, costs, requirement_revision, *, a
 
     calculated = calculate(document, records, costs)
     calculated.pop("budget_exceeded")
-    notes = ["按当前估价核算，实际消费可能变化。"] if costs is not None else ["尚未生成候选方案，待支付费用未知。"]
+    notes = ["费用按目前的价格估算，以实际消费为准。"] if costs is not None else ["行程还没排好，暂时不知道还有多少要付。"]
     if any(item.get("price_basis") == "display_reference" and not item.get("covered_by_expense_id")
            for item in calculated["estimated_pending"].get("items", [])):
         notes.append("住宿估计费用含飞猪展示参考价，以预订页为准。")
     if costs and costs.get("expense_offset_note"):
         notes.append(costs["expense_offset_note"])
-    notes.append("已支付历史仅反映已记录的费用。")
+    notes.append("已付费用只统计你记录过的付款。")
     return schemas.BudgetSummary(
         as_of=as_of or datetime.now(UTC), requirement_revision=requirement_revision, expense_revision=trip.expense_revision,
         **calculated,

@@ -87,22 +87,22 @@ function addRest() {
     </label>
     <div class="v2-form-grid v2-budget-scope">
       <label>
-        人数口径<select v-model="value.per" :aria-label="question ? '人数口径' : '预算人数口径'" :required="question && field.state === 'value'">
+        每人还是所有人<select v-model="value.per" :aria-label="question ? '每人还是所有人' : '预算按每人还是所有人'" :required="question && field.state === 'value'">
           <option value="" disabled>请选择</option>
           <option value="group">全体</option>
           <option value="person">人均</option>
         </select>
       </label>
       <label>
-        日期口径<select v-model="value.period" :aria-label="question ? '日期口径' : '预算日期口径'" :required="question && field.state === 'value'">
+        全程还是每天<select v-model="value.period" :aria-label="question ? '全程还是每天' : '预算按全程还是每天'" :required="question && field.state === 'value'">
           <option value="" disabled>请选择</option>
           <option value="trip">全程</option>
           <option value="day">每日</option>
         </select>
       </label>
       <label>
-        {{ question ? '金额口径' : '额度口径' }}<select v-model="value.mode"
-          :aria-label="question ? '金额口径' : '预算额度口径'" :required="question && field.state === 'value'">
+        总预算还是剩余预算<select v-model="value.mode"
+          aria-label="总预算还是剩余预算" :required="question && field.state === 'value'">
           <option value="" disabled>请选择</option>
           <option value="total">{{ question ? '总预算' : '总额' }}</option>
           <option value="remaining">{{ question ? '剩余额度' : '剩余额' }}</option>

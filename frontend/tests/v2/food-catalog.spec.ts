@@ -39,7 +39,7 @@ test('food discovery links both ways and saves the selected dish or shop', async
   await expect(menuCard).toContainText('营业时间待补')
   await expect(menuCard).not.toContainText(/价格参考|人均约|unknown/)
   await expect(listing).not.toContainText(/按 MVP 参考准入|供应依据：|非菜品单价|依据店名，未见菜单/)
-  const sources = page.getByRole('region', { name: '资料来源与核验' })
+  const sources = page.getByRole('region', { name: '资料来源' })
   await expect(sources).toContainText('营业时间与菜品供应请在出发前向门店核实。人均价格仅供参考')
   await screenshot('food-detail', 'f9')
 
@@ -77,7 +77,7 @@ test('food discovery links both ways and saves the selected dish or shop', async
   await expect(signature).not.toContainText('依据店名，未见菜单')
   await signature.getByRole('button', { name: '来源' }).click()
   await expect(signature).toContainText('依据店名，未见菜单')
-  await expect(signature).toContainText('未核验')
+  await expect(signature).toContainText('待核实')
   await signature.getByRole('button', { name: '来源' }).click()
   await screenshot('vendor-detail')
   await signature.getByRole('link', { name: '美食详情' }).click()

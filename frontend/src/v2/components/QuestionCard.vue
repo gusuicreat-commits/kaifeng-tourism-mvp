@@ -119,7 +119,7 @@ async function submit() {
     :data-question-id="question.question_id"
     @submit.prevent="travel.run(submit)"
   >
-    <h3>{{ question.card.title || '请补充出行条件' }}</h3>
+    <h3>{{ question.card.title === '预算口径待确认' ? '预算是按总额还是每人、全程还是每天，还需要你确认' : question.card.title || '请补充出行条件' }}</h3>
     <p v-if="optionLabels.length" class="v2-muted">
       {{ optionLabels.join(' / ') }}
     </p>

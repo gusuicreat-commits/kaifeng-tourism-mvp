@@ -66,7 +66,7 @@ for (const [name, path] of [['job', '/trip/jobs/coverage'], ['candidate', '/trip
       json: { ...job, job_id: 'regenerated', status: 'queued', result_ref: null, business_result: null },
     }))
     await page.goto(path)
-    await expect(page.getByRole('heading', { name: '玩组未覆盖' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '想玩的项目排不进去' })).toBeVisible()
     await page.getByRole('button', { name: '本次只安排吃', exact: true }).click()
     await expect(page.getByRole('status').filter({ hasText: '已记录，可重新生成' })).toBeVisible()
     expect(starts).toBe(0)

@@ -24,7 +24,7 @@ const sourceId = useId()
           <p v-if="record.planning_note">{{ record.planning_note }}</p>
           <p v-if="record.evidence_note">{{ record.evidence_note }}</p>
           <p v-if="!record.planning_note && !record.evidence_note">供应说明待补</p>
-          <small>{{ record.status.validation_status === 'verified' ? '已核验' : '未核验' }}</small>
+          <small>{{ record.status.validation_status === 'verified' ? '已核实' : '待核实' }}</small>
           <ul v-if="record.sources.length">
             <li v-for="source in record.sources" :key="source.source_id">
               <a v-if="source.url && /^https?:\/\//i.test(source.url)" :href="source.url"

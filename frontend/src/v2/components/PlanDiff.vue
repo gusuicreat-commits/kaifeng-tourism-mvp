@@ -30,7 +30,7 @@ const groups = computed(() => {
       return `${date(diff.activities?.[row.activity_id]?.after?.date) || ''} ${title(row.activity_id)} · ${fields.join('，')}`.trim()
     }) },
     { label: '费用变化', lines: fees },
-    { label: '偏好取舍', lines: (diff.soft_tradeoffs ?? []).map((row) => row.text || `${title(row.item_id)}未排入本次方案`) },
+    { label: '未按你想要的方式安排', lines: (diff.soft_tradeoffs ?? []).map((row) => row.text || `${title(row.item_id)}未排入本次方案`) },
     { label: '未改动', lines: (diff.unchanged_dates ?? []).map((day) => `${date(day)} 未改动`) },
   ].filter((group) => group.lines.length)
 })

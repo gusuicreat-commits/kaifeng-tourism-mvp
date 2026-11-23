@@ -33,10 +33,10 @@ def test_templates_cover_every_registered_field_and_persisted_proposal_kind():
         text = field_text(field, {"state": "value", "value": value, "strength": "hard"}, lambda _: "目标")
         assert text.startswith(FIELD_TEMPLATES[field][0] + "：") and len(text) > len(FIELD_TEMPLATES[field][0]) + 1
         if field == "meal_authorizations":
-            assert field_text(field, {"state": "unset"}) == "系统用餐：默认安排早、中、晚三餐"
+            assert field_text(field, {"state": "unset"}) == "交给我们安排的餐次：默认安排早、中、晚三餐"
         else:
             assert "未填写" in field_text(field, {"state": "unset"})
-        assert ("不安排系统用餐" if field == "meal_authorizations" else "不限") in field_text(field, {"state": "unlimited"})
+        assert ("你自己安排用餐" if field == "meal_authorizations" else "不限") in field_text(field, {"state": "unlimited"})
 
 
 def test_non_value_condition_with_content_explains_rejection():
@@ -224,7 +224,7 @@ def test_invalid_requirement_reports_chinese_reason(client):
 def test_unavailable_premise_does_not_offer_acceptance(status):
     proposal = {"kind": "add_interest", "payload": {"object": "place:park", "to": {"priority": "want"}, "change": {}}, "premise_status": status}
     text = proposal_text(proposal, lambda _: "测试园")
-    assert "关联修改均未应用" in text and "点击接受" not in text
+    assert "这几项都还没改" in text and "点击接受" not in text
 
 
 def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():

@@ -97,7 +97,7 @@ async function interests(page: Page, info?: TestInfo, missingEnd = false) {
   await expect(page.locator('.v2-basket-feedback')).toHaveText(`已加入素材篮 · ${missingEnd ? '必去' : '想去'}`)
   await page.getByRole('link', { name: /^旅行素材篮（2 项）$/ }).click()
   await page.getByRole('button', { name: '确定此行兴趣点' }).click()
-  await expect(page.getByText('快照时间：', { exact: false })).toBeVisible()
+  await expect(page.getByText('兴趣确认于', { exact: false })).toBeVisible()
   if (info) await screenshot(page, info, 'basket')
   await page.getByRole('link', { name: '填写出行条件' }).click()
   return { park, program }
@@ -126,7 +126,7 @@ async function conditions(page: Page, park: any, duration: boolean) {
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.getByRole('status')).toContainText('出行条件已保存')
   await expect(page.getByText('还缺：关键条件已齐', { exact: true })).toBeVisible()
-  await expect(page.getByLabel('补餐授权状态：不安排')).toBeVisible()
+  await expect(page.getByLabel('交给我们安排的餐次状态：不安排')).toBeVisible()
   await expect(page.getByLabel('预算状态：不限')).toBeVisible()
 }
 
@@ -139,7 +139,7 @@ test('direct conditions persist values, clear fields and stay within the viewpor
   const save = page.getByRole('button', { name: '保存出行条件', exact: true })
   const notice = page.locator('.v2-feedback [role=status]')
   const basicFields = ['日期', '人数']
-  const defaultedFields = ['每日时间窗', '交通方式']
+  const defaultedFields = ['每天的时间', '交通方式']
   const directory = 'test-results/v2-screens'
   await mkdir(directory, { recursive: true })
   async function capture(stage: string) {

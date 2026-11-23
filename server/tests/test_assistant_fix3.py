@@ -214,7 +214,7 @@ def test_budget_scope_needs_current_message_evidence(client, db_session, missing
         card = response["questions"][0]["card"]
         assert card["missing_parts"] == [missing] and missing not in card["prefill"]
         assert card["prefill"]["amount_minor"] == 40000
-        assert "预算口径待确认：" in response["display_text"]
+        assert "还需要你确认预算按" in response["display_text"]
 
 
 @pytest.mark.parametrize("text,quotes,missing", [
@@ -364,7 +364,7 @@ def test_stopped_query_names_objects_and_omits_pending_generic_question(client, 
     query = ModelReply(tool_calls=[ToolCall("sessions_on_date", {"item_id": "place:park", "date": "2026-12-30"})])
     response, _ = send(client, script=[query, query], trip=trip.trip_id)
     assert response["stop_reason"] == "no_progress"
-    assert response["answer"]["text"] == "这次没能查到结论（未获得新依据），已查询：节目场次（park、2026-12-30）。可以换个说法或指定日期再问。"
+    assert response["answer"]["text"] == "这次没能查到结论（没有查到更多信息），已查询：节目场次（park、2026-12-30）。可以换个说法或指定日期再问。"
     assert "请补充" not in response["display_text"] and len(response["questions"]) == 1
 
 
@@ -378,4 +378,4 @@ def test_question_outcome_uses_workflow_group_fields_instead_of_model_title(clie
 def test_unknown_query_at_nonfinal_stop_still_returns_chinese_explanation(client):
     query = ModelReply(tool_calls=[ToolCall("invented_tool", {})])
     response, _ = send(client, script=[query, query])
-    assert response["stop_reason"] == "no_progress" and "已查询：未识别的查询工具" in response["display_text"]
+    assert response["stop_reason"] == "no_progress" and "已查询：其他查询" in response["display_text"]

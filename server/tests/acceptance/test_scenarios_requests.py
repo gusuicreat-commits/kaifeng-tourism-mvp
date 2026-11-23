@@ -121,7 +121,7 @@ def test_model_unavailable_preserves_workspace_and_formal_and_returns_retry(clie
                          script=[ModelError("offline"), ModelError("offline")])
     assert result["stop_reason"] == "model_error" and len(model.calls) == 1
     assert not result["applied"] and not result["proposals"]
-    assert "重试" in result["display_text"] and "模型调用失败" in result["display_text"]
+    assert "重试" in result["display_text"] and "小汴梁暂时不可用" in result["display_text"]
     db_session.expire_all()
     trip = db_session.get(Trip, candidate.trip_id)
     assert (trip.basket_revision, trip.requirement_revision, trip.current_interest_snapshot_id,

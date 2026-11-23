@@ -50,7 +50,7 @@ test('planning shows route progress and estimated time only while querying route
   done = 260
   await expect(page.getByText('正在查第 2/3 天的路程：已查 260/270 段，这一天约还需不到 1 分钟', { exact: true })).toBeVisible()
   status = 'solving'
-  await expect(page.getByRole('heading', { name: '计算', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '安排行程', exact: true })).toBeVisible()
   await expect(page.getByText('正在查第 2/3 天的路程', { exact: false })).toHaveCount(0)
 })
 
@@ -80,12 +80,16 @@ test('business branches retain conflict numbers, retry unfinished calculation an
     route.fulfill({ json: { ...job(null, 'queued'), job_id: 'retry' } }),
   )
   await page.goto('/trip/jobs/branch')
-  await expect(page.getByTestId('proven-conflict')).toContainText('这是对本次条件的结论')
+  const conflict = page.getByTestId('proven-conflict')
+  await expect(conflict).toContainText('按现在的条件排不下')
+  await expect(conflict).toContainText('活动超出了你选的当天时间')
+  await expect(conflict).not.toContainText(/day_window|available_minutes|required_minutes/)
+  await page.goto('/trip/jobs/branch?debug=1')
   await expect(page.locator('.v2-facts')).toContainText('120')
   await expect(page.locator('.v2-facts')).toContainText('150')
   current = job('not_found_yet')
-  await page.reload()
-  await expect(page.getByTestId('not-found-yet')).toContainText('本次计算时限内还没找到方案')
+  await page.goto('/trip/jobs/branch')
+  await expect(page.getByTestId('not-found-yet')).toContainText('这次还没找到合适的方案')
   await page.getByRole('button', { name: '再试一次' }).click()
   await expect(page).toHaveURL(/\/trip\/jobs\/retry$/)
   expect(retries).toBe(1)
@@ -94,7 +98,7 @@ test('business branches retain conflict numbers, retry unfinished calculation an
   await expect(page.getByRole('heading', { name: '条件已变化，此结果作废' })).toBeVisible()
   current = job(null, 'failed')
   await page.reload()
-  await expect(page.getByText('计算服务未能完成，请重试', { exact: true })).toBeVisible()
+  await expect(page.getByText('这次没能排好行程，请重试', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: '重试', exact: true })).toBeVisible()
   current = job(null, 'queued')
   await page.route('**/api/v2/planning-jobs/branch/cancel', async (route) => {
@@ -145,7 +149,7 @@ test('draft/current-input gates and version conflicts prevent confirmation from 
   })
   await page.goto('/trip/candidates/gated')
   await expect(page.getByRole('region', { name: '确认方案' })).toContainText(
-    '这个方案还不能确认：费用不完整，无法判断是否在预算内',
+    '这个方案有问题，暂时不能确认。费用不完整，无法判断是否在预算内',
   )
   await expect(page.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
   confirmable = true
@@ -242,11 +246,47 @@ test('draft confirmation card summarizes up to three review issues with activity
   })
   await page.goto('/trip/candidates/traveler-notes')
   const card = page.getByRole('region', { name: '确认方案' })
-  await expect(card).toContainText('这个方案还不能确认：开放时间 · 清明上河园、费用不完整，无法判断是否在预算内、场次等 4 项')
+  await expect(card).toContainText('这个方案有问题，暂时不能确认。开放时间 · 清明上河园、费用不完整，无法判断是否在预算内、场次等 4 项')
   await expect(card).toContainText('可以返回修改出行条件后重新生成。')
   await expect(card.getByRole('link', { name: '修改出行条件' })).toHaveAttribute('href', '/trip/requirements')
   await expect(card.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
-  await expect(page.getByText(/\{|"code"|兴趣组覆盖|复核问题/)).toHaveCount(0)
+  await expect(page.getByText(/\{|"code"|玩和吃都至少安排一项|复核问题/)).toHaveCount(0)
+})
+
+test('candidate explains interest outcomes and review problems without internal wording', async ({ page }) => {
+  const outcomes = [
+    ['not_selected_soft', 'not_selected_in_this_solution'],
+    ['backup_not_used', 'backup_not_used'],
+    ['diet_unverified', 'diet_unverified'],
+    ['facts_missing', 'opening_rules'],
+    ['user_info_missing', 'entry_authorizations'],
+    ['proven_conflict', 'current_combination_infeasible'],
+    ['review_rejected', 'engine_omitted_must'],
+    ['not_found_yet', 'calculation_incomplete'],
+    ['future_outcome', 'future_reason'],
+  ]
+  await mockCandidate(page, {
+    status: 'draft', confirmable: false,
+    interest_outcomes: outcomes.map(([status, reason], index) => ({
+      item_id: `place:fixture_${index}`, group: 'play', priority: 'want', status, reason,
+    })),
+    review: { confirmable: false, issues: [{ code: 'opening_window' }, { code: 'meal_repeated' }, { code: 'future_issue' }] },
+  })
+  await page.goto('/trip/candidates/traveler-notes')
+  const main = page.locator('.v2-narrow')
+  await expect(main).toContainText('这次时间排不下，优先安排了其他想去的地方')
+  await expect(main).toContainText('候补，这次没有排入')
+  await expect(main).toContainText('这家店是否符合你的忌口还不确定')
+  await expect(main).toContainText('我们还缺这一项的资料')
+  await expect(main).toContainText('还需要你补充一些信息')
+  await expect(main).toContainText('按现在的条件排不下')
+  await expect(main).toContainText('还在安排中')
+  const confirmation = page.getByRole('region', { name: '确认方案' })
+  await expect(confirmation).toContainText('这个方案有问题，暂时不能确认')
+  await expect(confirmation).toContainText('活动排在开放时间之外')
+  await expect(confirmation).toContainText('同一餐重复安排了')
+  await expect(confirmation).toContainText('其他原因')
+  await expect(main).not.toContainText(/硬|软|取舍|本轮|授权|口径|快照|缺口|事实|核验|草案|复核|试算|求解|约束|策略|兴趣组|覆盖|阻塞项|时间窗|资料待补|[a-z]+_[a-z]+/)
 })
 
 test('debug shows both panels below confirmation and deduplicates by code and detail', async ({ page }) => {
@@ -324,7 +364,7 @@ test('form preserves default meals, partial adoption and prerequisites links', a
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
   await expect(page.getByRole('link', { name: '去确认兴趣' })).toBeVisible()
   await expect(page.getByRole('link', { name: '去填人数' })).toBeVisible()
-  await expect(page.getByRole('link', { name: '去填每日时间窗' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '去填每天的时间' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: '去填交通方式' })).toHaveCount(0)
   await page.getByLabel('开始日期', { exact: true }).fill('2026-10-27')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-28')

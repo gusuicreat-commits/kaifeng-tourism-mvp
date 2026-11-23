@@ -56,13 +56,13 @@ function editOnInput(event: Event) {
       @input="editOnInput" @change="emit('edit')">
       <slot />
       <label v-if="strength"
-        >约束强度<select
+        >是否必须满足<select
           :value="field.strength || 'soft'"
-          :aria-label="`${fieldLabel(name)}强度`"
+          :aria-label="`${fieldLabel(name)}是否必须满足`"
           @change.stop="emit('strength', ($event.target as HTMLSelectElement).value)"
         >
-          <option value="soft">参考 / 软偏好</option>
-          <option value="hard">硬条件 / 硬上限</option>
+          <option value="soft">尽量满足</option>
+          <option value="hard">必须满足</option>
         </select></label
       >
     </fieldset>

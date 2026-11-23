@@ -4,7 +4,7 @@ import { routeLocationKey } from 'vue-router'
 import CostsCard from './CostsCard.vue'
 import BudgetSummary from './BudgetSummary.vue'
 import { travel } from '../store'
-import { fieldLabel, OUTCOME_LABELS, travelerNotes } from '../utils'
+import { fieldLabel, FIELD_LABELS, OUTCOME_LABELS, travelerNotes } from '../utils'
 import type { Activity, Json } from '../types'
 const props = defineProps<{ plan: Json; activities: Activity[]; historical?: boolean }>()
 const route = inject(routeLocationKey, null)
@@ -23,7 +23,7 @@ const debugAssumptions = computed(() => {
 const title = (id: string) =>
   props.activities.find((row) => row.activity_id === id || row.item_id === id)?.title ||
   travel.state.snapshot?.entries.find((row) => row.item_id === id)?.title ||
-  id
+  (debug.value ? id : '所选项目')
 function outcomeDates(outcome: Json) {
   if ((props.plan.days?.length || 0) <= 1) return ''
   const days = props.plan.days.filter((day: Json) => day.activities.some((row: Json) =>
@@ -55,7 +55,7 @@ function assumptionText(assumption: Json) {
     >
       <h3>{{ label }}</h3>
       <p v-if="!plan.interest_outcomes?.some((row: Json) => row.group === group)" class="v2-muted">
-        本次无此组目标
+        你没有选择这类项目
       </p>
       <div
         v-for="outcome in plan.interest_outcomes?.filter((row: Json) => row.group === group) || []"
@@ -63,7 +63,7 @@ function assumptionText(assumption: Json) {
         class="v2-list-row"
       >
         <strong>{{ title(outcome.item_id) }}</strong
-        ><span>{{ OUTCOME_LABELS[outcome.status] || outcome.status }}</span
+        ><span>{{ Object.hasOwn(OUTCOME_LABELS, outcome.status) ? OUTCOME_LABELS[outcome.status] : '安排待确认' }}</span
         ><small v-if="outcomeDates(outcome)">{{ outcomeDates(outcome) }}</small><small
           v-if="outcome.reason_text"
           >{{ outcome.reason_text }}</small
@@ -103,7 +103,7 @@ function assumptionText(assumption: Json) {
       <p v-else-if="!plan.review?.issues?.length">本次方案复核通过</p>
       <ul v-else>
         <li v-for="(issue, index) in plan.review.issues" :key="index">
-          {{ fieldLabel(issue.code) }}
+          {{ FIELD_LABELS[issue.code] || issue.code }}
           <span v-if="issue.activity_id">· {{ title(issue.activity_id) }}</span>
           <pre class="v2-facts">{{ JSON.stringify(issue, null, 2) }}</pre>
         </li>

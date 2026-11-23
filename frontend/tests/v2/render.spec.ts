@@ -134,7 +134,7 @@ test('timeline lists only omitted meals for the displayed day', async () => {
 test('timeline inserts travel modes and selected distances between their activities without fares', async () => {
   for (const [mode, label] of [
     ['walk', '步行'], ['transit', '公交'], ['taxi', '打车'],
-    ['drive', '自驾'], ['bike', '骑行'], ['shuttle', 'shuttle'],
+    ['drive', '自驾'], ['bike', '骑行'], ['shuttle', '交通方式未知'],
   ]) {
     const leg = transferLeg(mode)
     leg.estimate.source_ref.modes.alternative = { minutes: 80, distance_m: 99999, cost: 9999 }
@@ -258,20 +258,20 @@ test('requirements render all registered cards without silently adopting suggest
   const html = await render('Requirements', '/trip/requirements')
   for (const name of [
     '日期',
-    '每日时间窗',
+    '每天的时间',
     '人数',
     '交通方式',
-    '补餐授权',
+    '交给我们安排的餐次',
     '预算',
     '停留时长',
     '忌口',
   ])
     expect(html).toContain(name)
   expect(html).toContain('日期状态：待填写')
-  expect(html).toContain('每日时间窗状态：默认安排')
+  expect(html).toContain('每天的时间状态：默认安排')
   expect(html).toContain('交通方式状态：默认安排')
   expect(html).not.toContain('aria-label="每日开始"')
-  expect(html).not.toContain('填写每日时间窗')
+  expect(html).not.toContain('填写每天的时间')
   expect(html).not.toContain('填写交通方式')
   expect(html).toContain('开始日期')
   expect(html).toContain('不用帮我安排吃饭')
@@ -322,9 +322,9 @@ test('requirements show a muted estimate note until the party breakdown is saved
 test('job rendering keeps all five business results distinct', async () => {
   for (const [result, title] of [
     ['need_user_info', '还需要你补充'],
-    ['need_facts', '资料待补，补齐后可继续生成'],
-    ['proven_conflict', '这是对本次条件的结论'],
-    ['not_found_yet', '本次计算时限内还没找到方案'],
+    ['need_facts', '我们还缺一些资料，补齐后可以再试'],
+    ['proven_conflict', '按现在的条件排不下'],
+    ['not_found_yet', '这次还没找到合适的方案'],
     ['feasible', '已找到可预览的方案'],
   ]) {
     payload = {
@@ -337,7 +337,7 @@ test('job rendering keeps all five business results distinct', async () => {
       result_ref: {
         candidate_id: 'render-candidate',
         needs: [{ field: 'visit_durations' }, { field: 'overnights', requirement: 'blocking', lodging_reason: 'hotel_no_quote',
-          message: '飞猪暂未返回可用于规划的参考价，请自己选择或填写已订酒店', nights: ['2026-11-21'] }],
+          message: '飞猪暂时没有可用的参考价，你可以自己选酒店或填写已订酒店', nights: ['2026-11-21'] }],
         gaps: [{ field: 'opening_rules', date: '2026-11-20' }],
         visit_duration_estimates: [{ item_id: 'place:park', title: '测试景区', minutes: 150,
           min: 120, max: 180, basis: 'data', explanation: '参考范围' }],
@@ -350,7 +350,8 @@ test('job rendering keeps all five business results distinct', async () => {
     expect(html).toContain(title)
     if (result === 'need_user_info') {
       expect(html).toContain('/trip/requirements#overnights')
-      expect(html.match(/飞猪暂未返回可用于规划的参考价/g)).toHaveLength(1)
+      expect(html).toContain('飞猪暂时没有可用的参考价，你可以自己选酒店或填写已订酒店')
+      expect(html.match(/飞猪暂时没有可用的参考价/g)).toHaveLength(1)
     }
     expect(html).toContain('可调整的估计')
     expect(html).toContain('景区建议 2–3 小时')
@@ -426,8 +427,8 @@ test('changed dates expose outdated meal authorizations and day windows for expl
   }
   try {
     const html = await render('Requirements', '/trip/requirements')
-    expect(html).toContain('移除旧日期时间窗')
-    expect(html).toContain('移除旧日期补餐授权')
+    expect(html).toContain('删除旧日期的时间')
+    expect(html).toContain('删除旧日期的餐次')
     expect(html).toContain('2026-10-27 午餐')
   } finally {
     travel.state.requirements = saved
@@ -655,12 +656,12 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
     remaining_minor: 80000, complete: false, notes: [offsetNote] }
   const result = await renderToString(createSSRApp(details, { activities: transferActivities,
     plan: { days, costs, budget_summary: budgetSummary, is_current_input: false } }).use(costRouter))
-  for (const text of ['已订酒店', '每间夜', '每车', '每人', '已付，已冲抵', '未知 · 请填写人群构成', '另有 1 项价格未知，不视为免费'])
+  for (const text of ['已订酒店', '每间夜', '每车', '每人', '你已支付，预计待付费用里已扣除', '未知 · 请填写人群构成', '另有 1 项价格未知，不视为免费'])
     expect(result).toContain(text)
   expect(result).toContain('data-testid="budget-summary"')
   expect(result).toContain('已付（计入）</dt><dd>¥200.00')
   expect(result).toContain(offsetNote)
-  expect(result).not.toContain('方案依据已变化，请重新生成后核算预算')
+  expect(result).not.toContain('安排所用的信息有变化，请重新安排行程再看预算')
   expect(result).toContain('href="/trip/requirements#party" class="text-link">填写人群构成，按优惠票价估算 →</a>')
 })
 
@@ -909,11 +910,11 @@ test('assistant renders only the visible answer and each receipt once with curre
     expect(html).toMatch(/>\s*重试\s*<\/button>/)
     expect(html).toContain('href="/trip/candidates/preview"')
     expect(html).not.toMatch(/<button[^>]*>\s*确认这个方案\s*<\/button>/)
-    expect(html).toContain('预算口径待确认')
+    expect(html).toContain('预算是按总额还是每人、全程还是每天，还需要你确认')
     expect(html).toContain('value="300"')
-    expect(html).toContain('人数口径')
-    expect(html).toContain('日期口径')
-    expect(html).toContain('金额口径')
+    expect(html).toContain('每人还是所有人')
+    expect(html).toContain('全程还是每天')
+    expect(html).toContain('总预算还是剩余预算')
     expect(html).toContain('人数：填写内容不符合要求')
     expect(html).toContain('浏览器不支持录音，请输入文字')
   } finally {

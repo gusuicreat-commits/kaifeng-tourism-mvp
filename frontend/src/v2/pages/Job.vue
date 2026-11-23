@@ -44,20 +44,19 @@ const invalid = computed(
 const stages: Record<string, string> = {
   queued: '排队',
   preparing: '准备资料',
-  solving: '计算',
-  reviewing: '复核',
-  succeeded: '计算已结束',
-  failed: '任务失败',
+  solving: '安排行程',
+  reviewing: '检查方案',
+  succeeded: '已完成安排',
+  failed: '未能完成安排',
   cancelled: '已取消',
-  invalidated: '结果已作废',
+  invalidated: '方案已失效',
 }
 function objectName(gap: Json) {
   return (
     travel.state.snapshot?.entries.find(
-      (entry) => entry.item_id === gap.item_id || entry.item_id === gap.object_id,
+      (entry) => [gap.item_id, gap.object_id, gap.for_item_id].includes(entry.item_id),
     )?.title ||
-    gap.object_id ||
-    '本次旅行'
+    (gap.item_id || gap.for_item_id ? '所选项目' : '这次旅行')
   )
 }
 async function poll() {
@@ -126,7 +125,7 @@ void poll()
       </section>
       <section v-if="invalid && job.can_preview_adjustment" class="v2-panel">
         <h2>已付费用已更新</h2>
-        <p>可查看冲抵后的费用。确认调整前需要重新核算方案。</p>
+        <p>你可以查看扣除已付款后的费用。请重新安排行程后再确认调整。</p>
         <RouterLink class="button primary" :to="`/trip/candidates/${job.result_ref?.candidate_id}`">预览方案 →</RouterLink>
       </section>
       <section v-else-if="invalid" class="v2-panel">
@@ -162,9 +161,12 @@ void poll()
           >
             <div>
               <strong>{{ fieldLabel(need.field) }}</strong
-              ><small class="v2-block">{{ need.field === 'overnights' ? (need.message || '需要补住宿') : objectName(need) }} · {{ need.nights?.join('、') || need.date }}</small>
-              <small v-if="need.lodging_reason && !need.message?.includes(providerReason(need.lodging_reason))"
-                class="v2-block">{{ providerReason(need.lodging_reason) }}</small>
+              ><small class="v2-block">{{ need.field === 'overnights'
+                ? (need.message || (need.lodging_reason ? providerReason(need.lodging_reason) : '需要补住宿'))
+                : objectName(need) }} · {{ need.nights?.join('、') || need.date }}</small>
+              <small v-if="need.field === 'entry_authorizations' && need.reason" class="v2-block">
+                {{ fieldLabel(need.reason) }}
+              </small>
             </div>
             <RouterLink class="button" :to="requirementLink(need.field)"
               >去补{{ fieldLabel(need.field) }} →</RouterLink
@@ -176,11 +178,11 @@ void poll()
           class="v2-panel"
           data-testid="need-facts"
         >
-          <h2>资料待补，补齐后可继续生成</h2>
+          <h2>我们还缺一些资料，补齐后可以再试</h2>
           <div v-for="(gap, index) in job.result_ref?.gaps || []" :key="index" class="v2-list-row">
             <strong>{{ fieldLabel(gap.field) }}</strong
             ><span>{{ objectName(gap) }} · {{ gap.date }}</span
-            ><small>{{ gap.requirement === 'blocking' ? '本次必需资料' : '参考缺口' }}</small>
+            ><small>{{ gap.requirement === 'blocking' ? '安排行程需要这项资料' : '这项资料可以稍后补齐' }}</small>
           </div>
           <RouterLink class="text-link" to="/trip/requirements">查看出行条件 →</RouterLink>
         </section>
@@ -189,19 +191,21 @@ void poll()
           class="v2-panel"
           data-testid="proven-conflict"
         >
-          <h2>本次条件下存在冲突</h2>
-          <p>这是对本次条件的结论。</p>
-          <template v-if="report"
-            ><p>判断范围：{{ report.scope }}</p>
-            <p>
-              涉及目标：{{
-                (report.involved?.items || [])
-                  .map((item: string) => objectName({ item_id: item }))
-                  .join('、') || '当前目标组合'
-              }}
+          <h2>按现在的条件排不下</h2>
+          <template v-if="report">
+            <p v-if="report.involved?.items?.length">
+              涉及的项目：{{ [...new Set<string>(report.involved.items.map((item: string) => objectName({ item_id: item })))].join('、') }}
             </p>
-            <p>相关约束：{{ report.constraints?.join('、') }}</p>
-            <details open>
+            <p v-if="report.constraints?.length">
+              涉及你设置的条件：{{ [...new Set<string>(report.constraints.map((code: string) => fieldLabel(code.split(':')[0])))].join('、') }}
+            </p>
+            <p v-if="Number.isFinite(report.explanation_facts?.available_window_min)">
+              你选的出行时段共 {{ report.explanation_facts.available_window_min }} 分钟。
+            </p>
+            <p v-if="report.explanation_facts?.must_min_duration_sum > 0">
+              其中一些必去或必吃的项目合计至少需要 {{ report.explanation_facts.must_min_duration_sum }} 分钟。
+            </p>
+            <details v-if="route.query.debug === '1'" open>
               <summary>冲突核算依据（保留原始数值）</summary>
               <pre class="v2-facts">{{ JSON.stringify(report.explanation_facts, null, 2) }}</pre>
             </details></template
@@ -212,8 +216,8 @@ void poll()
           class="v2-panel"
           data-testid="not-found-yet"
         >
-          <h2>本次计算时限内还没找到方案</h2>
-          <p>可以再次计算，或按你的意愿调整条件。</p>
+          <h2>这次还没找到合适的方案</h2>
+          <p>你可以再试一次，也可以调整条件。</p>
           <button class="button primary" :disabled="travel.state.busy" @click="travel.run(retry)">
             再试一次
           </button>

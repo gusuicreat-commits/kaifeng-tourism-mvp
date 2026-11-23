@@ -91,9 +91,9 @@ function chooseHotel(hotel: HotelOption) {
       </p>
       <ul v-if="!past && pricedHotels.length" class="v2-hotel-options">
         <li v-for="{ hotel, quote } in pricedHotels" :key="hotel.hotel_id">
-          <strong>{{ hotel.name }}</strong><p>{{ hotel.address || '地址资料待补' }}</p>
+          <strong>{{ hotel.name }}</strong><p>{{ hotel.address || '暂无地址' }}</p>
           <p>{{ lodgingPriceText(quote) }}</p>
-          <p v-if="!hotel.location || hotel.location.coordinate_system === 'unknown'" class="v2-muted">位置资料待补，可能需要确认地点后才能规划。</p>
+          <p v-if="!hotel.location || hotel.location.coordinate_system === 'unknown'" class="v2-muted">还缺酒店位置，可能需要你选好地点才能安排行程。</p>
           <button class="button" :disabled="travel.state.busy || !datesSaved"
             @click="chooseHotel(hotel)">选择此酒店</button>
         </li>

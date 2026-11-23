@@ -68,13 +68,13 @@ FIELD_TEMPLATES = {
     "spiciness": ("辣度上限", lambda v, n: {"none": "不辣", "mild": "微辣", "hot": "辣"}[v["max"]]),
     "taste_preferences": ("口味偏好", lambda v, n: "、".join(v) or "无偏好"),
     "dietary_exclusions": ("饮食禁忌", lambda v, n: "、".join(entry["text"] for entry in v) or "无禁忌"),
-    "meal_authorizations": ("系统用餐", meals_text),
+    "meal_authorizations": ("交给我们安排的餐次", meals_text),
     "budget": ("预算", budget_text),
     "crowd_preferences": ("客流偏好", lambda v, n: "、".join(
         text for key, text in (("avoid_crowds", "避开人多"), ("avoid_queues", "减少排队")) if v[key]) or "无偏好"),
     "visit_durations": ("停留时长", lambda v, n: "；".join(f"「{n(item)}」{entry['minutes']} 分钟" for item, entry in v.items()) or "未指定"),
-    "entry_authorizations": ("必要进入授权", lambda v, n: "；".join(
-        f"{entry['date']} 为「{n(entry['for_item_id'])}」进入「{n('place:' + entry['place_id'])}」" for entry in v) or "无授权"),
+    "entry_authorizations": ("为看节目入园或为吃菜到店", lambda v, n: "，".join(
+        f"{entry['date']} 为「{n(entry['for_item_id'])}」前往「{n('place:' + entry['place_id'])}」" for entry in v) or "未同意"),
     "session_preferences": ("场次偏好", lambda v, n: "；".join(
         f"「{n(item)}」{entry['date'] or '游玩日期内'} {window_text(entry['window'])} 开始的场次"
         for item, entry in v.items()) or "未指定"),
@@ -84,24 +84,24 @@ FIELD_TEMPLATES = {
 
 REASONS = {
     "scoped_walking_only": "本次少走路只适用于所选日期，整趟步行上限保持原值",
-    "day_windows_outside_scope": "时间修改只能写入所选日期的单独时间窗",
+    "day_windows_outside_scope": "你只能修改所选日期的时间",
     "replan_changes_not_saved": "相关时间条件尚未保存，请先核对条件或接受对应提议",
     "no_itinerary": "还没有确认的行程",
     "invalid_scope": "日期范围须连续、在旅行内且不早于今天",
     "invalid_stay_extension": "只能延长进行中活动或下一项活动",
-    "activity_not_grounded": "本轮没有对应正式活动的依据",
+    "activity_not_grounded": "还不确定你要改哪一项活动，请告诉我活动名称",
     "invalid_evidence": "查询依据不足，请补充查询对象或日期",
-    "quote_not_in_message": "未找到对应的用户原话依据",
+    "quote_not_in_message": "还不确定你是否要这样改，请再说具体一点",
     "time_not_in_quote": "你没有说具体几点，我先不填每日时间",
     "malformed_item": "内容格式不符合要求",
     "unknown_field": "条件字段不受支持",
     "invalid_change": "修改内容格式有误",
     "invalid_value": "条件值不符合要求",
     "invalid_state": "条件状态不符合要求",
-    "invalid_strength": "硬条件或偏好设置不符合要求",
-    "invalid_provenance": "修改依据不符合要求",
+    "invalid_strength": "请检查你设置的条件",
+    "invalid_provenance": "这项修改没能保存，请重新填写",
     "card_channel_reserved": "请通过对应卡片提交答案",
-    "value_required": "缺少具体条件值",
+    "value_required": "请填写具体信息",
     "value_must_be_null": "清空或选了不限的条件，不能同时带具体内容",
     "unlimited_not_allowed": "该条件需要明确填写，不能选择不限",
     "invalid_date_range": "日期须为连续一至三天",
@@ -113,31 +113,31 @@ REASONS = {
     "unknown_place": "未找到该地点",
     "party_breakdown_mismatch": "分类人数与总人数不一致",
     "rest_windows_not_allowed": "不安排固定休息时不能指定休息时段",
-    "substitution_needs_meal": "代餐需要对应的用餐授权",
+    "substitution_needs_meal": "请先把要替换的那一餐交给我们安排",
     "invalid_snack_item": "未找到可用于代餐的菜品或门店",
-    "invalid_program_item": "场次偏好需要引用已存在的节目",
+    "invalid_program_item": "请先选择要看的节目，再选场次",
     "unsupported_currency": "目前只支持人民币预算",
     "field_not_in_question": "该条件不属于当前问题",
     "catalog_item_unavailable": "未找到可用的目录目标",
-    "item_not_grounded": "本轮缺少目标依据，请先查询目标",
-    "priority_required": "请明确设为必选、想选还是候补",
-    "not_backup": "该目标当前不是候补",
-    "interest_not_found": "本次兴趣中没有该目标",
-    "invalid_group_reference": "关联修改引用了无效动作，整组未应用",
-    "invalid_premise": "关联修改的前提不合法，整组未应用",
-    "duplicate_group_reference": "同一动作出现在多个关联位置，整组未应用",
-    "group_item_rejected": "组内存在无效动作，关联修改均未应用",
+    "item_not_grounded": "还没找到你说的项目，可以先告诉我名字",
+    "priority_required": "请选择必去或必吃、想去或想吃，或先放进候补",
+    "not_backup": "这项目前不在候补里",
+    "interest_not_found": "你选的项目里没有这一项",
+    "invalid_group_reference": "有一项改动没看明白，这几项都还没改",
+    "invalid_premise": "还不确定你要在什么情况下修改，这几项都还没改",
+    "duplicate_group_reference": "同一项有多处改动，这几项都还没改",
+    "group_item_rejected": "有一项改不了，这几项都还没改",
     "replan_question_stale": "这张追问卡已失效，请重新告诉小汴梁要怎样调整行程",
     "invalid_replan_answer": "补充的信息无法用于调整行程",
-    "premise_failed": "前提不成立，关联修改均未应用",
-    "premise_pending": "前提资料不足，关联修改等待核对，请补充目标日期的场次或时间资料",
-    "planning_prerequisites_failed": "规划尚未创建，请补齐兴趣确认和条件缺口",
+    "premise_failed": "你说的情况没有发生，这几项都还没改",
+    "premise_pending": "暂时无法判断是否能改，请补充那天的节目场次或时间",
+    "planning_prerequisites_failed": "请先确认想玩和想吃的项目，再补齐出行条件",
     "no_valid_changes": "没有可保存的有效修改",
     "question_not_open": "该问题已失效，请按当前卡片继续",
     "revision_conflict": "条件版本已变化，请刷新后重试",
 }
-STOP_REASONS = {"time_budget": "达到耗时上限", "model_error": "模型调用失败", "invalid_output": "模型结果格式无效",
-                "no_progress": "未获得新依据", "tool_budget": "达到查询次数上限", "version_changed": "旅行输入已变化"}
+STOP_REASONS = {"time_budget": "查询超时", "model_error": "小汴梁暂时不可用", "invalid_output": "暂时无法回答",
+                "no_progress": "没有查到更多信息", "tool_budget": "暂时没有更多查询结果", "version_changed": "你的出行条件有变化"}
 
 
 def field_text(field, condition, name=lambda item: item):
@@ -145,10 +145,10 @@ def field_text(field, condition, name=lambda item: item):
     state = condition["state"]
     brief = {"unset": "未填写", "unlimited": "不限"}.get(state)
     if field == "meal_authorizations":
-        brief = {"unset": "默认安排早、中、晚三餐", "unlimited": "不安排系统用餐"}.get(state)
+        brief = {"unset": "默认安排早、中、晚三餐", "unlimited": "你自己安排用餐"}.get(state)
     if state == "value":
         brief = render(condition["value"], name)
-        brief += {"hard": "（硬条件）", "soft": "（偏好）"}.get(condition.get("strength"), "")
+        brief += {"hard": "（必须满足）", "soft": "（偏好）"}.get(condition.get("strength"), "")
     return f"{label}：{brief}"
 
 
@@ -160,10 +160,10 @@ def priority_text(priority, item_id):
 PROPOSAL_TEMPLATES = {
     "coverage_exception": lambda p, n: "本次只安排" + ("吃的" if p["group"] == "play" else "玩的") + "，保留原兴趣",
     "conflict_adjustment": lambda p, n: {"extend_window": "调整当日时间", "move_to_other_day": "调整目标日期",
-        "add_day": "增加一天", "downgrade_must": "调整必选目标", "shorten_stay": "缩短可调整的停留",
+        "add_day": "增加一天", "downgrade_must": "把必去改为想去，或把必吃改为想吃", "shorten_stay": "少停留一会儿",
         "cancel_free_day": f"取消 {p.get('date')} 留空", "close_default_rest": "关闭默认休息",
         "shorten_rest": f"将每段休息缩短到最多 {p.get('minutes')} 分钟",
-        "relax_condition": "调整硬条件"}[p["adjustment"]],
+        "relax_condition": "调整必须满足的条件"}[p["adjustment"]],
     "add_interest": lambda p, n: f"把「{n(p['object'])}」加入{priority_text(p['to']['priority'], p['object'])}",
     "remove_interest": lambda p, n: f"移除「{n(p['object'])}」",
     "change_priority": lambda p, n: f"把「{n(p['object'])}」改为{priority_text(p['to']['priority'], p['object'])}",
@@ -177,8 +177,8 @@ def proposal_text(proposal, name):
     description = PROPOSAL_TEMPLATES[proposal["kind"]](payload, name)
     change = payload.get("change", {})
     if proposal["kind"] != "relax_requirement" and change.get("rank") is not None:
-        description += f"，同档顺位 {change['rank']}"
-    suffix = {"failed": "前提不成立，关联修改均未应用", "pending": "前提待核对，关联修改均未应用"}.get(
+        description += f"，在同一等级里排第 {change['rank']} 位"
+    suffix = {"failed": "你说的情况没有发生，这几项都还没改", "pending": "还需要确认你说的情况，这几项都还没改"}.get(
         proposal["premise_status"], "需要你点击接受")
     return f"提议：{description}——{suffix}"
 
@@ -197,11 +197,14 @@ def stopped_text(session, outcome):
             if key in args:
                 identity = str(args[key])
                 item = session.get(CatalogItem, identity if ":" in identity else "place:" + identity)
-                objects.append(item.title if item else identity)
-        queries.append(TOOL_NAMES.get(row["name"], "未识别的查询工具") + ("（" + "、".join(objects) + "）" if objects else ""))
+                if item:
+                    objects.append(item.title)
+                elif not key.endswith("_id"):
+                    objects.append(identity)
+        queries.append(TOOL_NAMES.get(row["name"], "其他查询") + ("（" + "、".join(objects) + "）" if objects else ""))
     if outcome.stop_reason == "model_unresponsive":
-        return f"这次没能查到结论。已查询：{'；'.join(queries) or '暂无查询记录'}。模型服务暂时没响应，请稍后再发一次。"
-    next_step = "模型服务暂时不可用，请稍后重试。" if outcome.stop_reason == "model_error" else "可以换个说法或指定日期再问。"
+        return f"这次没能查到结论。已查询：{'、'.join(queries) or '暂无查询记录'}。请稍后再发一次。"
+    next_step = "请稍后重试。" if outcome.stop_reason == "model_error" else "可以换个说法或指定日期再问。"
     return f"这次没能查到结论（{STOP_REASONS[outcome.stop_reason]}），已查询：{'；'.join(queries) or '暂无查询记录'}。{next_step}"
 
 
@@ -222,7 +225,7 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
                          for entry in row.get("defaulted_windows", []))
         elif row["kind"] == "job":
-            lines.append({"kind": "saved", "text": "规划任务已创建，结果生成后请查看候选。" if row["created"] else "继续查看已有规划任务。"})
+            lines.append({"kind": "saved", "text": "开始为你安排行程，完成后就能预览。" if row["created"] else "可以继续查看这次安排的进度。"})
         elif row["kind"] == "replan" and not (row.get("global_change") or row.get("free_days")):
             start = date.fromisoformat(row["start_date"])
             labels = [f"{day.month} 月 {day.day} 日（第 {(day - start).days + 1} 天）" for day in map(date.fromisoformat, row["dates"])]
@@ -245,7 +248,7 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         labels = "、".join("出发日期" if field == "dates" else FIELD_TEMPLATES[field][0] for field in question_fields)
         prefix = "请补充："
         if card.get("missing_parts") and question["fields"] == ["budget"]:
-            prefix, labels = "预算口径待确认：", "、".join(BUDGET_PARTS[key] for key in card["missing_parts"])
+            prefix, labels = "还需要你确认预算按", "、".join(BUDGET_PARTS[key] for key in card["missing_parts"])
         lines.append({"kind": "question", "text": prefix + labels + ("（" + " / ".join(options) + "）" if options else "")})
     lines.extend({"kind": "question", "text": "请澄清：" + entry.text} for entry in clarifications if final)
     explicit_agreement = bool(re.fullmatch(r"\s*(?:(?:好的?|行|嗯|可以)[，,\s]*)?(?:确认(?:这个方案)?|同意|就这样(?:吧)?|可以|好的?)[。！!\s]*", text))
@@ -262,7 +265,7 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
                 continue
         field = row.get("field")
         label = FIELD_TEMPLATES[field][0] if field in FIELD_TEMPLATES else {"answer": "回答", "group": "关联修改", "planning_request": "规划请求"}.get(row.get("kind"), "修改")
-        reason = REASONS.get(row.get("reason", row.get("detail")), "未通过业务校验，请核对本次输入")
+        reason = REASONS.get(row.get("reason", row.get("detail")), "这项没有改成功，请检查你填写的内容")
         text = reason if row.get("reason") == "time_not_in_quote" else f"未采用的{label}：{reason}"
         lines.append({"kind": "not_applied", "text": f"{text}。"})
     if final and not applied and (explicit_agreement or any(intent.kind == "feedback" for intent in intents)):

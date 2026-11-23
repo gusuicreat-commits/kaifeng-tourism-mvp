@@ -116,13 +116,13 @@ void initialize().catch((e) => {
         <div class="v2-panel">
           <small
             >{{ TYPE_LABELS[detail.item_type] }} ·
-            {{ detail.status.validation_status === 'verified' ? '已核验' : '未核验' }}</small
+            {{ detail.status.validation_status === 'verified' ? '资料已核实' : '资料待核实' }}</small
           >
           <h1>{{ detail.title }}</h1>
           <RouterLink v-if="detail.park" class="text-link"
             :to="{ path: `/item/${detail.park.item_id}`, query: { date }, hash: '#v2-program-heading' }"
           >所属景区：{{ detail.park.title }} <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
-          <p>{{ detail.description || detail.summary || '介绍资料待补' }}</p>
+          <p>{{ detail.description || detail.summary || '还没有收录介绍' }}</p>
           <label>查看日期<input v-model="date" type="date" aria-label="查看日期" /></label>
           <div class="v2-inline">
             <label class="v2-grow"
@@ -146,7 +146,7 @@ void initialize().catch((e) => {
         :place-id="detail.item_type === 'vendor' && detail.place?.has_coordinates ? detail.place.place_id : null" />
       <section v-if="eat" class="v2-detail-section" aria-labelledby="v2-food-heading">
         <h2 id="v2-food-heading">{{ detail.item_type === 'food' ? '哪里能吃到' : '招牌菜' }}</h2>
-        <p v-if="!foodEntries.length" class="v2-muted">{{ detail.item_type === 'food' ? '供应门店资料待补' : '供餐资料待补' }}</p>
+        <p v-if="!foodEntries.length" class="v2-muted">{{ detail.item_type === 'food' ? '还没有收录供应这道菜的门店' : '还没有收录这家店供应的菜品' }}</p>
         <div id="v2-food-list">
           <article
             v-for="{ entry, evidence, price } in foodEntries.slice(0, showAllFood ? undefined : sectionLimit)"
@@ -168,7 +168,7 @@ void initialize().catch((e) => {
                 </template>
                 <template v-else>营业时间待核实</template>
                 <template v-if="rule.basis === 'regular'"> · 常规时间，出发前请核实</template>
-                <template v-else> · 当日资料{{ rule.status.validation_status === 'verified' ? '已核验' : '待核实' }}</template>
+                <template v-else> · 当天的营业时间{{ rule.status.validation_status === 'verified' ? '已核实' : '待核实' }}</template>
               </p>
               <p v-if="price" class="v2-food-fact">{{ price }}</p>
             </template>
@@ -202,10 +202,10 @@ void initialize().catch((e) => {
             {{ timeOf(rule.opens_at) }} — {{ timeOf(rule.closes_at) }}{{ rule.closes_at.slice(0, 10) > openingDate ? '（次日）' : '' }}
           </template>
           <template v-else>开放时段待核实</template>
-          · {{ rule.basis === 'regular' ? rule.planning_note : rule.status.validation_status === 'verified' ? '已核验' : '未核验' }}
+          · {{ rule.basis === 'regular' ? rule.planning_note : rule.status.validation_status === 'verified' ? '已核实' : '待核实' }}
           <small class="v2-block"
-            >再入园：{{ rule.reentry === 'unknown' ? '未知' : rule.reentry }} · 预约：{{
-              rule.reservation === 'unknown' ? '未知' : rule.reservation
+            >再入园：{{ rule.reentry === 'allowed' ? '可以' : rule.reentry === 'not_allowed' ? '不可以' : '未知' }} · 预约：{{
+              rule.reservation === 'required' ? '需要' : rule.reservation === 'not_required' ? '不需要' : '未知'
             }}
             · 门票：{{
               rule.ticket_required === null ? '未知' : rule.ticket_required ? '需要' : '不需要'
@@ -214,7 +214,7 @@ void initialize().catch((e) => {
         </p>
         <p v-if="detail.opening?.hours_text || detail.business_hours_text">
           <small
-            >营业时间原文（不代表所选日期已核实）：{{
+            >{{ detail.opening?.items?.length ? '一般营业时间' : '只有一般的营业时间，没有这一天的确切安排' }}。{{
               detail.opening?.hours_text || detail.business_hours_text
             }}</small
           >
@@ -234,7 +234,7 @@ void initialize().catch((e) => {
           data-testid="dated-session"
         >
           <strong>{{ timeOf(session.starts_at) }} — {{ timeOf(session.ends_at) }}</strong
-          ><span>{{ session.status.validation_status === 'verified' ? '已核验' : '未核验' }}</span
+          ><span>{{ session.status.validation_status === 'verified' ? '已核实' : '待核实' }}</span
           ><small v-if="!session.ends_at">结束时间待补</small>
         </div>
       </section>
@@ -260,7 +260,7 @@ void initialize().catch((e) => {
           <h3>{{ highlight.name }}</h3>
           <p>{{ highlight.description || '说明待补' }}</p>
           <small>{{
-            highlight.status.validation_status === 'verified' ? '已核验' : '未核验'
+            highlight.status.validation_status === 'verified' ? '已核实' : '待核实'
           }}</small>
           <div class="v2-gallery">
             <Cover
@@ -275,13 +275,13 @@ void initialize().catch((e) => {
         </article>
       </section>
       <section class="v2-panel" aria-labelledby="v2-detail-sources">
-        <h2 id="v2-detail-sources">资料来源与核验</h2>
+        <h2 id="v2-detail-sources">资料来源</h2>
         <p>
-          {{ detail.status.validation_status === 'verified' ? '已核验' : '未核验' }} ·
+          {{ detail.status.validation_status === 'verified' ? '已核实' : '待核实' }} ·
           {{
             detail.status.planning_status === 'reference'
               ? '参考资料'
-              : detail.status.planning_status
+              : '目录资料'
           }}
         </p>
         <template v-if="eat">
@@ -294,12 +294,12 @@ void initialize().catch((e) => {
         <p v-else-if="detail.planning_note">{{ detail.planning_note }}</p>
         <ul v-if="detail.sources?.length">
           <li v-for="source in detail.sources" :key="source.source_id">
-            {{ source.name }} <small>{{ source.url || source.source_id }}</small>
+            {{ source.name }} <small v-if="source.url">{{ source.url }}</small>
           </li>
         </ul>
         <p v-else>来源信息待补</p>
         <small
-          >资料更新：{{ dateTime(detail.updated_at) }} · 核验时间：{{
+          >资料更新：{{ dateTime(detail.updated_at) }} · 核实时间：{{
             dateTime(detail.verified_at)
           }}</small
         >

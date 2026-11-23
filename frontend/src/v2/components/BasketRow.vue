@@ -54,13 +54,13 @@ function remove() {
           <option value="backup">候补</option>
         </select></label
       ><label
-        >同档顺位<input
+        >在同一等级里排第几位<input
           v-model="rank"
           type="number"
           min="1"
           step="1"
           placeholder="可并列 / 留空"
-          :aria-label="`${item.title}顺位`"
+          :aria-label="`${item.title}在同一等级里排第几位`"
       /></label>
     </div>
     <label

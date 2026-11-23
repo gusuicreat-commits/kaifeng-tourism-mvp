@@ -55,7 +55,7 @@ const transferRows = computed(() =>
     return [
       {
         to: toBoundary ? '__end__' : transfer.to_activity_id,
-        label: `${modeLabels[estimate.mode] || estimate.mode} · 约 ${estimate.minutes} 分钟${waitLabel}${distanceLabel}`,
+        label: `${modeLabels[estimate.mode] || '交通方式未知'} · 约 ${estimate.minutes} 分钟${waitLabel}${distanceLabel}`,
         source,
         mode: estimate.mode,
       },
@@ -81,7 +81,7 @@ const affectedLabels: Record<string, string> = {
 function affectedLabel(mark: AffectedActivity) {
   if (mark.reason === 'projected_late' && mark.minutes !== undefined)
     return `预计晚到约 ${mark.minutes} 分钟`
-  return affectedLabels[mark.reason] || mark.reason
+  return affectedLabels[mark.reason] || '这项安排受到影响'
 }
 </script>
 <template>
@@ -120,12 +120,12 @@ function affectedLabel(mark: AffectedActivity) {
             :suggest-projects="row.suggest_park_projects" />
           <p v-if="row.selected_vendor">
             选中门店：{{
-              row.selected_vendor.name || row.selected_vendor.title || row.selected_vendor.vendor_id
+              row.selected_vendor.name || row.selected_vendor.title || '门店名称待确认'
             }}
           </p>
-          <small v-if="row.entry_only">仅为节目必要进入，非完整游览目标</small
+          <small v-if="row.entry_only">这段入园时间只用于看节目</small
           ><span v-if="row.progress" class="v2-progress" data-testid="progress-state">{{
-            PROGRESS_LABELS[row.progress.state] || row.progress.state
+            PROGRESS_LABELS[row.progress.state] || '进度待更新'
           }}</span>
           <p
             v-for="mark in affected?.filter((mark) => mark.activity_id === row.activity_id) || []"

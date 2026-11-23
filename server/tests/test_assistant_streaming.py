@@ -300,8 +300,8 @@ def test_two_timeouts_return_unresponsive_message(db_session):
     response, stored = virtual_run(turn(db_session, client))
     assert len(calls) == 2 and [row["status"] for row in stored.model_calls] == ["first_token_timeout"] * 2
     assert response["stop_reason"] == "model_unresponsive" and response["applied"] == []
-    assert "模型服务暂时没响应，请稍后再发一次" in response["display_text"]
-    assert "达到耗时上限" not in response["display_text"]
+    assert "请稍后再发一次" in response["display_text"]
+    assert "查询超时" not in response["display_text"]
 
 
 def test_tool_results_are_preserved_without_retrying_after_timeout(db_session, planning_catalog):
@@ -324,7 +324,7 @@ def test_continuous_output_obeys_only_turn_budget(db_session, count, latency, st
     row = stored.model_calls[0]
     assert (row["status"], row["first_token_ms"], row["latency_ms"]) == (status, 5000, latency)
     if stop == "time_budget":
-        assert "达到耗时上限" in response["display_text"] and row["output_length"] > 0
+        assert "查询超时" in response["display_text"] and row["output_length"] > 0
 
 
 def test_http_error_and_connection_error_audit_differ(db_session):

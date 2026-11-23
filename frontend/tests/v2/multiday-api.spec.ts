@@ -20,7 +20,7 @@ test('confirmed lodging payment updates the store without creating another plann
   expect(after.days).toEqual(before.days)
   expect(after.costs.items).toContainEqual(expect.objectContaining({ category: 'lodging', amount_minor: 0,
     estimated_before_payment_minor: 20000, covered_by_expense_id: expect.any(String) }))
-  expect(after.costs.expense_offset_note).toMatch(/已按 \d+ 月 \d+ 日记录的已付费用冲抵/)
+  expect(after.costs.expense_offset_note).toMatch(/预计待付费用已扣除你在 \d+ 月 \d+ 日记录的付款/)
   expect(after.budget_summary.paid_included_minor).toBe(20000)
   expect(after.budget_summary.estimated_pending.known_total_minor)
     .toBe(before.budget_summary.estimated_pending.known_total_minor - 20000)

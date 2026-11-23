@@ -315,7 +315,7 @@ void loadPlaces().catch((error) => {
         <small>安排这趟旅行的时间与落脚点</small>
         <h1>出行条件</h1>
       </div>
-      <RouterLink class="v2-round-action" to="/basket" aria-label="查看兴趣快照" title="查看兴趣快照">
+      <RouterLink class="v2-round-action" to="/basket" aria-label="查看已确认的兴趣" title="查看已确认的兴趣">
         <ShoppingBasket :size="19" aria-hidden="true" />
       </RouterLink>
     </div>
@@ -381,11 +381,11 @@ void loadPlaces().catch((error) => {
           <template v-else-if="name === 'day_windows'">
             <RequirementInputs :name="name" :field="fields[name]" />
             <details>
-              <summary>逐日调整时间窗</summary>
+              <summary>分别调整每天的时间</summary>
               <div v-if="outdatedWindows.length" class="v2-notice">
-                旧日期时间窗：{{ outdatedWindows.join('、') }}，已超出当前旅行日期。
+                这些时间已不在旅行日期内：{{ outdatedWindows.join('、') }}。
                 <button type="button" class="button" @click="removeOutdatedWindows">
-                  移除旧日期时间窗
+                  删除旧日期的时间
                 </button>
               </div>
               <div v-for="day in days" :key="day">
@@ -486,11 +486,11 @@ void loadPlaces().catch((error) => {
             ><p class="v2-muted">系统默认安排早、中、晚三餐；不需要的餐次取消勾选即可。</p>
             <p v-if="!days.length" class="v2-muted">先填写旅行日期，再选择餐次。</p>
             <div v-if="outdatedMeals.length" class="v2-notice">
-              旧补餐授权已超出当前旅行日期：{{
+              这些餐次已不在旅行日期内：{{
                 outdatedMeals.map((meal) => `${meal.date} ${mealNames[meal.meal]}`).join('、')
               }}。
               <button type="button" class="button" @click="removeOutdatedMeals">
-                移除旧日期补餐授权
+                删除旧日期的餐次
               </button>
             </div>
             <div v-for="day in days" :key="day">
@@ -555,13 +555,13 @@ void loadPlaces().catch((error) => {
           >
           <template v-else-if="name === 'entry_authorizations'"
             ><div v-for="gap in entryGaps" :key="gap.object_id" class="v2-list-row">
-              <p>{{ gap.date }} · {{ gap.place_id }} · 为 {{ gap.for_item_id }} 必要进入</p>
+              <p>{{ gap.date }} · {{ places.find((item) => item.place?.place_id === gap.place_id)?.title || (gap.reason === 'backup_vendor_requires_choice' ? '候补门店' : '节目所在景区') }} · {{ travel.state.snapshot?.entries.find((item) => item.item_id === gap.for_item_id)?.title || '你选的项目' }}</p>
               <label class="v2-check"
                 ><input
                   type="checkbox"
                   :checked="fields.entry_authorizations.value.some((entry: Json) => matchesEntryAuthorization(entry, gap))"
                   @change.stop="toggleEntryAuthorization(gap, ($event.target as HTMLInputElement).checked)"
-                />允许必要进入（不增加完整游览目标）</label
+                />{{ gap.reason === 'backup_vendor_requires_choice' ? '同意去候补门店吃这道菜' : '同意只为看这场节目入园' }}</label
               >
             </div></template
           >
