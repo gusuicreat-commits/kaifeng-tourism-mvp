@@ -100,6 +100,8 @@ PATCH 对最终同名项逐项校验，先采用 dates，再校验依赖日期�
 
 迁移 `0004_jobs` 增加 `planning_input_snapshots`、`planning_jobs`、`job_events`。输入冻结完整条件文档及兴趣、条件、费用版本，记录当时的正式版本指针；进度版本尚未接入，保存 null。数据库禁止更新、删除输入快照，只允许将空的 `fact_snapshot` 一次填为非空对象；事件只能追加。任务状态全部通过 `bianliang.jobs.state.transition` 修改并追加事件，业务结果仅在 succeeded 时发布。
 
+迁移 `0020_planning_job_progress` 增加可空的 `planning_jobs.progress`。准备资料期间，任务详情返回当前查路程的日期序号、总天数、本日已查和待查总段数及开始时间。每日开始和完成 10 段或超过 5 秒后，通过任务心跳保存进度，缓存命中也计一段。进入计算后清除进度。
+
 所有路径以 `/api/v2` 开头并沿用 `X-BL-Owner`：
 
 | 方法与路径 | 请求与用途 |
@@ -220,11 +222,11 @@ AgentResult 的 `replan_request` 支持 `dates` 或 `day_refs`（`today` / `tomo
 | `/weather` | `place_id`、`date=YYYY-MM-DD` |
 | `/hotels` | `check_in`、`check_out`、`adults`、可选 `max_price`（人民币元） |
 
-迁移 `0006_provider_snapshots` 新建快照表，`0014_amap_regeo` 增加逆地理编码能力。数据库触发器禁止修改、删除快照。仅复用同参数、未过期的 ok/empty；命中返回原 snapshot_id、获取时间及 `from_cache=true`，不追加。步行缓存 7 天，驾车/打车/公交、POI 和逆地理编码 1 天，天气 3 小时，酒店 3 分钟。路线和逆地理查询坐标保留 6 位，驾车/打车/公交查询时刻向下取整至半小时；天气坐标保留 2 位。所有影响结果的查询条件都参与键计算。
+迁移 `0006_provider_snapshots` 新建快照表，`0014_amap_regeo` 增加逆地理编码能力。数据库触发器禁止修改、删除快照。仅复用同缓存键、未过期的 ok/empty；命中返回原 snapshot_id、获取时间及 `from_cache=true`，不追加。步行缓存 7 天，驾车/打车/公交、POI 和逆地理编码 1 天，天气 3 小时，酒店 3 分钟。步行、驾车、打车的路线键按有方向的地点对和方式计算，可以跨日复用；公交键还包含日期和半小时时段。快照参数仍保留首次查询的日期和原有时间字段。路线和逆地理查询坐标保留 6 位，天气坐标保留 2 位。
 
 路线 `data.modes` 保存各方式分钟、米数、计价单位和快照引用，含“参考估计”说明。缺价保留 null/known=false。无可用坐标返回 empty/coordinate_unavailable，S5 中记录对应 transfer 缺口；不以直线距离代替交通。坐标系标签去除首尾空白且不区分大小写；WGS84 本地转 GCJ02，其他坐标系不查询。旧资料导入统一写小写，未知标签写 unknown 并将原值保存在 unresolved_refs 和原始快照中。公交按人、打车按车计价，驾车的完整费用仍未知。
 
-S5 以当日时间窗起点作为各地点对的参考出发时刻（`source_ref.departure_basis=day_window_start`），保留全部允许方式的估时及失败引用，选最快的可用方式。打车按高德估时加 5 分钟等车参与比较和排程，选中时记录 `source_ref.taxi_wait_min`，时间线据此显示等车时间。高德快照、资料问答和车费沿用原值。drive/taxi 共用一次请求。查询间检查取消并续租；同一 park_visit 内不查询外部交通。补餐每顿最多 5 家，按与已选景区/门店及起终点的最小直线距离排序、无坐标在后、vendor_id 破同序；只作候选筛选，并在 assumptions 中说明。起终点反向地点对不查，缺口按五字段去重。
+S5 以当日时间窗起点作为各地点对的参考出发时刻（`source_ref.departure_basis=day_window_start`），保留所查询方式的估时及失败引用，选最快的可用方式。直线距离超过 3 公里且允许打车或驾车时省去步行查询，低于 1 公里且允许步行时省去公交查询。仅作为同一个餐次的系统补餐候选的两个地点之间不查路程，不生成缺口。打车按高德估时加 5 分钟等车参与比较和排程，选中时记录 `source_ref.taxi_wait_min`，时间线据此显示等车时间。高德快照、资料问答和车费沿用原值。drive/taxi 共用一次请求。查询间检查取消并续租；同一 park_visit 内不查询外部交通。补餐每顿最多 5 家，按与已选景区/门店及起终点的最小直线距离排序、无坐标在后、vendor_id 破同序；只作候选筛选，并在 assumptions 中说明。起终点反向地点对不查，缺口按五字段去重。
 
 天气缺字段保留 null，不推断停演。酒店 `data.hotels` 保留展示起价、可解析的人民币分、经纬度和评分；`booked=false`、`occupancy_verified=false`。人数进入查询依据和缓存键，当前官方 CLI 参数不证明人数适配，也不锁定库存。
 

@@ -231,6 +231,19 @@ def test_in_park_session_pairs_do_not_query_city_transfer_provider(db_session, p
                    for origin, destination, _, _ in provider.calls)
 
 
+def test_one_lunch_is_feasible_without_direct_routes_between_its_system_candidates(db_session, planning_catalog):
+    provider = FixtureTransferProvider(default_minutes=5)
+    snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()), provider=provider)
+    restaurants = {"place:restaurant1", "place:restaurant2"}
+    meal_ids = {row["activity_id"] for row in snapshot["activities"] if row["kind"] == "meal" and row["loc_id"] in restaurants}
+    assert {row["loc_id"] for row in snapshot["activities"] if row["activity_id"] in meal_ids} == restaurants
+    assert not any({origin, destination} == restaurants for origin, destination, _, _ in provider.calls)
+    assert not any(gap["field"] == "transfer" for gap in snapshot["gaps"])
+    result, checked = run(snapshot)
+    assert checked["confirmable"]
+    assert len(meal_ids.intersection(row.activity_id for row in result.schedule)) == 1
+
+
 def test_missing_meal_parameters_use_defaults(db_session, planning_catalog):
     authorization = lunch()
     authorization["meals"][0]["window"] = None

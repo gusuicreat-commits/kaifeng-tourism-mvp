@@ -167,7 +167,7 @@ def test_validity_migration_backfills_existing_tickets_and_downgrades(database_f
                 assert connection.scalar(text("SELECT validity_days FROM ticket_products")) == 1
                 with pytest.raises(IntegrityError):
                     connection.execute(text("UPDATE ticket_products SET validity_days = 0"))
-            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            run_command(["-m", "alembic", "downgrade", "0018_agent_model_calls"], url)
             assert "validity_days" not in {column["name"] for column in inspect(engine).get_columns("ticket_products")}
             with engine.connect() as connection:
                 assert connection.scalar(text("SELECT ticket_product_id FROM ticket_products")) == "existing"

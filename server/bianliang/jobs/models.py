@@ -66,6 +66,7 @@ class PlanningJob(Timestamps, Base):
     business_result: Mapped[str | None] = mapped_column(Text)
     result_ref: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     error: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    progress: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     cancel_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     invalidated_reason: Mapped[str | None] = mapped_column(Text)
     retry_of_job_id: Mapped[UUID | None] = mapped_column(ForeignKey("planning_jobs.job_id"), index=True)

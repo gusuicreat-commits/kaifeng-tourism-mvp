@@ -19,6 +19,7 @@ from bianliang.planning.presentation import candidate_days, duration_suggestions
 from bianliang.planning.costs import candidate_costs
 from bianliang.planning.prepare import prepare, value
 from bianliang.planning.review import meal_coverage, review
+from bianliang.planning.route_progress import RouteProgressReporter
 from bianliang.planning.show_durations import resolve_show_estimates
 from bianliang.planning.visit_durations import resolve_model_estimates
 from bianliang.planning.weather_rules import candidate_assumptions
@@ -73,6 +74,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
     model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
     show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, trip_dates(document), facts, model_client)
+    report_routes = RouteProgressReporter(ctx.heartbeat)
 
     def build(lodging, *, provisional=False, failures=None):
         return prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
@@ -80,7 +82,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
                        replan=ctx.input_snapshot.context.get("replan"), lodging_failures=failures, provisional=provisional,
                        model_estimates=model_estimates, show_estimates=show_estimates,
                        coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
-                       interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id))
+                       interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id), report_routes=report_routes)
 
     failures = None
     if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts"):
@@ -95,6 +97,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
         options, failures = search_missing(trip_dates(document), document, lodging, hotels, before_query)
         if options:
             draft = build(lodging, provisional=True)
+            ctx.heartbeat(progress={"stage": "solve"})
             provisional_result = call_engine(ctx, engine, PlannerInput.model_validate(draft["planner_input"])) if draft["planner_input"] else None
             if provisional_result is not None and provisional_result.schedule is not None:
                 days = candidate_days(draft, provisional_result.schedule)

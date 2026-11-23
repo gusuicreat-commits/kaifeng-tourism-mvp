@@ -94,8 +94,10 @@ class AmapProvider:
         if origin is None or destination is None:
             return self.coordinate_gap("route", params, route_source(mode))
         ttl = timedelta(days=7 if mode == "walk" else 1)
+        cache_params = None if mode == "transit" else {name: params[name] for name in ("origin", "destination", "mode")}
         return self.store.query("amap", "route", params, route_source(mode), ttl,
-                                lambda: self.fetch_route(params, before_retry=before_retry), configured=bool(self.key))
+                                lambda: self.fetch_route(params, before_retry=before_retry), configured=bool(self.key),
+                                cache_params=cache_params)
 
     def fetch_route(self, params, *, before_retry=None):
         mode = params["mode"]

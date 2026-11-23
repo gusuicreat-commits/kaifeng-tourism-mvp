@@ -46,9 +46,11 @@ class SnapshotStore:
                 ("provider", "capability", "params", "status", "data", "error", "fetched_at", "valid_until", "snapshot_id")}
 
     def query(self, provider: Provider, capability: Capability, params: dict, source: Source,
-              ttl: timedelta, fetch: Callable[[], Outcome], *, configured: bool = True) -> ProviderResult:
+              ttl: timedelta, fetch: Callable[[], Outcome], *, configured: bool = True,
+              cache_params: dict | None = None) -> ProviderResult:
         params = redactor.clean(params)
-        cache_key = sha256(json.dumps(params, sort_keys=True, ensure_ascii=True, allow_nan=False).encode()).hexdigest()
+        cache_inputs = params if cache_params is None else redactor.clean(cache_params)
+        cache_key = sha256(json.dumps(cache_inputs, sort_keys=True, ensure_ascii=True, allow_nan=False).encode()).hexdigest()
         cached = self.latest(provider, capability, cache_key) if configured else None
         if cached:
             return self.result(cached, source, True)

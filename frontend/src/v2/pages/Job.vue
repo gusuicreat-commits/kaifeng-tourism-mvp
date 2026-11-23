@@ -8,6 +8,10 @@ import { errorMessage } from '../client'
 import { fieldLabel, requirementLink } from '../utils'
 import { providerReason } from '../tripDetails'
 import type { Job, Json } from '../types'
+type JobWithProgress = Job & {
+  progress?: { stage: 'routes'; day_index: number; day_count: number; done: number; total: number; started_at: string }
+    | { stage: 'solve' } | null
+}
 const route = useRoute(),
   router = useRouter(),
   id = String(route.params.job_id)
@@ -15,7 +19,19 @@ const report = ref<Json | null>(null),
   pollingError = ref('')
 let disposed = false,
   timer: ReturnType<typeof setTimeout> | undefined
-const job = ref<Job | null>(travel.state.job?.job_id === id ? travel.state.job : null)
+const job = ref<JobWithProgress | null>(travel.state.job?.job_id === id ? travel.state.job : null)
+const routeProgress = computed(() => {
+  const progress = job.value?.progress
+  if (job.value?.status !== 'preparing' || progress?.stage !== 'routes') return ''
+  const { day_index, day_count, done, total, started_at } = progress
+  const text = `正在查第 ${day_index}/${day_count} 天的路程：已查 ${done}/${total} 段`
+  if (done < 20) return text
+  const elapsed = Math.max(0, Date.now() - Date.parse(started_at))
+  const remainingMinutes = (total - done) * elapsed / done / 60_000
+  if (!Number.isFinite(remainingMinutes)) return text
+  const estimate = remainingMinutes < 1 ? '不到 1 分钟' : ` ${Math.ceil(remainingMinutes)} 分钟`
+  return `${text}，这一天约还需${estimate}`
+})
 const decisions = computed(() => (job.value?.result_ref?.needs || []).filter(
   (need) => need.field !== 'visit_durations' && need.requirement !== 'advisory',
 ))
@@ -98,6 +114,7 @@ void poll()
             {{ stages[stage] }}
           </li>
         </ol>
+        <p v-if="routeProgress" role="status">{{ routeProgress }}</p>
         <button
           v-if="active"
           class="button"

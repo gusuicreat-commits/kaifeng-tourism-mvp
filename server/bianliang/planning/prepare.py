@@ -12,7 +12,7 @@ from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import clock_minute, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
-from bianliang.planning.transfers import Gap, TransferProvider
+from bianliang.planning.transfers import Gap, TransferProvider, transfer_modes, transfer_pairs
 from bianliang.planning.visit_durations import data_estimate, matches_meal, meal_estimate, place_estimate, user_estimate, vendor_estimate
 from bianliang.requirements.defaults import daily_window, effective_value
 
@@ -374,32 +374,29 @@ class Preparation:
         self.locations[identity] = loc
         return loc
 
-    def transfer_estimates(self, start, end):
-        route_locations = {a.loc_id for a in self.activities if a.parent_activity_id is None}
+    def transfer_estimates(self, start, end, report_routes=None):
         core_locations = {a.loc_id for a in self.activities if a.parent_activity_id is None and a.kind != "meal"}
         core_locations.update(endpoint.loc_id for endpoint in (start, end) if endpoint)
-        origins = route_locations | ({start.loc_id} if start else set())
-        destinations = route_locations | ({end.loc_id} if end else set())
         modes = effective_value(self.document, "transport_modes")
-        for origin in sorted(origins):
-            for destination in sorted(destinations):
-                if origin == destination:
-                    continue
-                if end and origin == end.loc_id and (not start or end.loc_id != start.loc_id):
-                    continue
-                if start and destination == start.loc_id and (not end or start.loc_id != end.loc_id):
-                    continue
-                estimate = self.provider.estimate(self.locations[origin], self.locations[destination], modes, self.day)
-                if isinstance(estimate, Gap):
-                    self.gap("transfer", estimate.reason, object_type="location_pair", object_id=f"{origin}->{destination}",
-                             from_loc=origin, to_loc=destination, source_ref=estimate.source_ref,
-                             blocking=origin in core_locations and destination in core_locations)
-                else:
-                    self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=estimate.minutes,
-                                                   mode=estimate.mode, source_ref=estimate.source_ref,
-                                                   walking_m=walking_distance(estimate.mode, estimate.source_ref)))
+        pairs = transfer_pairs(self.activities, start, end)
+        total = len(pairs)
+        if report_routes is not None:
+            report_routes(0, total)
+        for done, (origin, destination) in enumerate(pairs, 1):
+            first, second = self.locations[origin], self.locations[destination]
+            estimate = self.provider.estimate(first, second, transfer_modes(first, second, modes), self.day)
+            if isinstance(estimate, Gap):
+                self.gap("transfer", estimate.reason, object_type="location_pair", object_id=f"{origin}->{destination}",
+                         from_loc=origin, to_loc=destination, source_ref=estimate.source_ref,
+                         blocking=origin in core_locations and destination in core_locations)
+            else:
+                self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=estimate.minutes,
+                                               mode=estimate.mode, source_ref=estimate.source_ref,
+                                               walking_m=walking_distance(estimate.mode, estimate.source_ref)))
+            if report_routes is not None:
+                report_routes(done, total)
 
-    def build(self):
+    def build(self, *, report_routes=None):
         assigned = value(self.document, "day_assignments", {})
         for entry in sorted(self.entries, key=lambda entry: entry["item_id"] in self.projects):
             item = self.facts.get("catalog", entry["item_id"])
@@ -446,7 +443,7 @@ class Preparation:
                           for index, window in enumerate(rest["windows"])]
             self.assumptions.append({"code": "rest_time_only", "detail": "休息只预留时间，不代表有座椅等设施。"})
         start, end = self.endpoint("start_point"), self.endpoint("end_point")
-        self.transfer_estimates(start, end)
+        self.transfer_estimates(start, end, report_routes)
         parents = {activity.parent_activity_id for activity in self.activities if activity.parent_activity_id}
         if parents:
             self.assumptions.append({"code": "in_park_transition_estimate", "minutes": POLICY.in_park_transition_min,
@@ -490,13 +487,13 @@ class Preparation:
 def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict,
             provider: TransferProvider, *, lodging=None, expense_context=None, weather=None, replan=None,
             coverage_exceptions=(), interest_snapshot_id=None, lodging_failures=None, provisional=False,
-            model_estimates=None, show_estimates=None) -> dict:
+            model_estimates=None, show_estimates=None, report_routes=None) -> dict:
     from .multiday import prepare_trip
 
     snapshot = prepare_trip(snapshot_id, entries, document, groups, day, facts, provider,
                             lodging=lodging or {}, expense_context=expense_context, weather=weather, replan=replan,
                             lodging_failures=lodging_failures, provisional=provisional, model_estimates=model_estimates,
-                            show_estimates=show_estimates)
+                            show_estimates=show_estimates, report_routes=report_routes)
     snapshot["coverage_exceptions"] = list(coverage_exceptions)
     snapshot["interest_snapshot_id"] = interest_snapshot_id
     if snapshot["planner_input"]:
