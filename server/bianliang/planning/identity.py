@@ -87,6 +87,10 @@ def is_default_rest_id(identity: str) -> bool:
     return identity.startswith("rest:default:")
 
 
+def explicit_rest_slot(identity: str) -> str:
+    return identity.rsplit(":", 1)[-1].partition("#r")[0]
+
+
 def _same_dish(old, dish_id, detail, details, previous_dishes):
     old_id = old["activity_id"]
     old_dish_id = (old.get("dining") or {}).get("dish_id") or previous_dishes.get(old_id)

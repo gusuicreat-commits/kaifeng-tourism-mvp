@@ -8,7 +8,9 @@ from pydantic import Field, ValidationError, model_validator
 
 from bianliang.itinerary.progress import in_progress_window, local_minute
 from bianliang.jobs.errors import JobError
-from bianliang.planning.identity import distinguish_duplicate_ids, is_default_rest_id, previous_activity_ids
+from bianliang.planning.identity import (
+    distinguish_duplicate_ids, explicit_rest_slot, is_default_rest_id, previous_activity_ids, revised_id,
+)
 from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import authorized_meals
 from bianliang.requirements.defaults import effective_value, window_for_day
@@ -103,15 +105,35 @@ def base_days(context):
     return context["base"].get("days") or [context["base"]["day"]]
 
 
+def with_retired_dates(context, document):
+    dates = value(document, "dates")
+    if not dates:
+        return context
+    retired = [day["date"] for day in base_days(context)
+               if not dates["start_date"] <= day["date"] <= dates["end_date"]]
+    return {**context, "retired_dates": retired}
+
+
+def keep_activity(row, context):
+    state = context["states"].get(row["activity_id"], {}).get("state")
+    if row["date"] in context.get("retired_dates", []):
+        return state in ("arrived", "in_progress", "completed", "skipped")
+    return (row["date"] not in context["scope"]["dates"] or state in ("completed", "skipped", "in_progress")
+            or (state == "arrived" and row.get("kind") == "rest"))
+
+
 def preserved(context, *, include_completed_times=False):
     dates = context["scope"]["dates"]
     rows = [deepcopy(row) for day in base_days(context) for row in day["activities"]
-            if day["date"] not in dates or context["states"].get(row["activity_id"], {}).get("state") in ("completed", "skipped", "in_progress")]
+            if keep_activity(row, context)]
+    retained_ids = {row["activity_id"] for row in rows}
     anchor = context["scope"].get("anchor")
     extensions = {row["activity_id"]: row["minutes"] for row in context.get("stay_extensions", [])}
     for row in rows:
         state = context["states"].get(row["activity_id"], {})
         if row["date"] not in dates:
+            if row["date"] in context.get("retired_dates", []) and row.get("parent_activity_id") not in retained_ids:
+                row["parent_activity_id"] = None
             continue
         if include_completed_times and state.get("state") == "completed":
             started_at = state.get("started_at")
@@ -140,12 +162,15 @@ def daily_document(document, context, day):
     daily = deepcopy(document)
     original = next((row for row in base_days(context) if row["date"] == str(day)), None)
     if original:
+        old_dates = value(context.get("base_document", {}), "dates", {})
+        new_dates = value(document, "dates", {})
         for field, key in (("start_point", "start"), ("end_point", "end")):
             night = str(day - timedelta(days=1)) if key == "start" else str(day)
             if night in context["scope"].get("overnight_nights", []):
                 continue
-            old_dates = value(context.get("base_document", {}), "dates", {})
             edge = "start_date" if key == "start" else "end_date"
+            if old_dates.get(edge) != new_dates.get(edge) and str(day) in (old_dates.get(edge), new_dates.get(edge)):
+                continue
             if (str(day) == old_dates.get(edge) and value(context["base_document"], field) != value(document, field)):
                 continue
             point = {name: val for name, val in original[key].items() if name in Endpoint.model_fields}
@@ -198,7 +223,7 @@ def preserved_meals(context, new_meals):
     for meal in context["base"].get("meals", []):
         if meal["need_id"] in updated:
             continue
-        if meal.get("date") and meal["date"] not in context["scope"]["dates"]:
+        if meal.get("date") and meal["date"] not in context["scope"]["dates"] and meal["date"] not in context.get("retired_dates", []):
             yield meal
             continue
         rows = [identity for identity in meal["activity_ids"] if identity in retained]
@@ -233,28 +258,41 @@ def protect_and_rename(snapshot, context):
             row["optional"] = False
             if row["fixed_start"] is not None:
                 row["fixed_end"] = row["fixed_start"] + row["duration_min"]
-    rests = []
-    for row in snapshot["rests"]:
-        old = next((old for old in original if old["kind"] == "rest" and old["activity_id"] == row["rest_id"]), None)
-        if row["rest_id"] in historical_ids:
-            continue
-        if old:
-            row.update(window_start=old["start"], window_end=old["end"], duration_min=old["end"] - old["start"])
-            extension = next((entry for entry in context.get("stay_extensions", []) if entry["activity_id"] == row["rest_id"]), None)
-            if extension:
-                row["window_end"] += extension["minutes"]
-                row["duration_min"] += extension["minutes"]
-        rests.append(row)
-    existing_rests = {row["rest_id"] for row in rests}
-    for old in original:
-        if (old["kind"] == "rest" and not is_default_rest_id(old["activity_id"]) and old["date"] in context["scope"]["dates"]
-                and old["activity_id"] not in historical_ids | existing_rests):
-            rests.append({"rest_id": old["activity_id"], "date": old["date"], "window_start": old["start"],
-                          "window_end": old["end"], "duration_min": old["end"] - old["start"]})
-    snapshot["rests"] = rests
+    refresh_rests(snapshot, context, original, history)
     snapshot["replan"] = deepcopy(context)
     snapshot["covered_items"] = sorted(covered_items(context))
     snapshot["stable_ids"] = stable_ids
+
+
+def refresh_rests(snapshot, context, original, history):
+    old_rests = {(row["date"], explicit_rest_slot(row["activity_id"])): row for row in original
+                 if row["kind"] == "rest" and not is_default_rest_id(row["activity_id"])}
+    historical_ids = {row["activity_id"] for row in history if row["kind"] == "rest"}
+    extensions = {row["activity_id"]: row["minutes"] for row in context.get("stay_extensions", [])}
+    rest_changed = value(context.get("base_document", {}), "rest") != value(snapshot.get("document", {}), "rest")
+    rests = []
+    for row in snapshot["rests"]:
+        old = old_rests.get((row["date"], explicit_rest_slot(row["rest_id"])))
+        if old:
+            identity = old["activity_id"]
+            if identity in historical_ids:
+                continue
+            row["rest_id"] = identity
+            if not rest_changed:
+                row.update(window_start=old["start"], window_end=old["end"], duration_min=old["end"] - old["start"])
+            row["window_end"] += extensions.get(identity, 0)
+            row["duration_min"] += extensions.get(identity, 0)
+        elif row["rest_id"] in historical_ids:
+            row["rest_id"] = revised_id(row["rest_id"], original)
+        rests.append(row)
+    if not rest_changed:
+        existing_rests = {row["rest_id"] for row in rests}
+        for old in old_rests.values():
+            identity = old["activity_id"]
+            if old["date"] in context["scope"]["dates"] and identity not in historical_ids | existing_rests:
+                rests.append({"rest_id": identity, "date": old["date"], "window_start": old["start"],
+                              "window_end": old["end"], "duration_min": old["end"] - old["start"]})
+    snapshot["rests"] = rests
 
 
 def canonical_days(snapshot, days, costs):
@@ -294,45 +332,64 @@ def check_preserved(snapshot, days):
     context = snapshot.get("replan")
     if not context:
         return []
+    context = with_retired_dates(context, snapshot.get("document", {}))
     by_day = {row["date"]: row for row in days}
     issues = []
+    history = preserved(context, include_completed_times=True)
     for day in base_days(context):
-        if day["date"] not in context["scope"]["dates"] and by_day.get(day["date"]) != day:
+        if day["date"] not in context["scope"]["dates"] and by_day.get(day["date"]) != protected_day(day, context, history):
             issues.append({"code": "protected_day_changed", "date": day["date"]})
-    for expected in preserved(context, include_completed_times=True):
+    for expected in history:
         found = [row for day in days for row in day["activities"] if row["activity_id"] == expected["activity_id"]]
         if found != [expected]:
             issues.append({"code": "protected_activity_changed", "activity_id": expected["activity_id"]})
     return issues
 
 
+def protected_day(day, context, history):
+    if day["date"] not in context.get("retired_dates", []):
+        return day
+    rows = [row for row in history if row["date"] == day["date"]]
+    if not rows:
+        return None
+    result = {**day, "activities": rows, "transfers": []}
+    result.pop("overnight", None)
+    return result
+
+
 def merge_days(snapshot, days):
     context = snapshot.get("replan")
     if not context:
         return days
-    old = {day["date"]: deepcopy(day) for day in base_days(context)}
+    originals = {day["date"]: day for day in base_days(context)}
     history = preserved(context, include_completed_times=True)
+    merged = {key: deepcopy(day) for key, original in originals.items()
+              if (day := protected_day(original, context, history)) is not None}
+    last_date = value(snapshot["document"], "dates")["end_date"]
+    old_last_date = value(context.get("base_document", {}), "dates", {}).get("end_date")
     for day in days:
         rows = [deepcopy(row) for row in history if row["date"] == day["date"]]
         day = deepcopy(day)
         day["activities"] = sorted(rows + day["activities"], key=lambda row: (row["start"], -row["end"], row["activity_id"]))
-        original = old.get(day["date"])
-        if original and day["date"] not in context["scope"].get("overnight_nights", []):
+        original = originals.get(day["date"])
+        lodging_edge_changed = last_date != old_last_date and day["date"] in (last_date, old_last_date)
+        if original and not lodging_edge_changed and day["date"] not in context["scope"].get("overnight_nights", []):
             day.pop("overnight", None)
             if "overnight" in original:
                 day["overnight"] = original["overnight"]
-        old[day["date"]] = day
-    return [old[key] for key in sorted(old)]
+        merged[day["date"]] = day
+    return [merged[key] for key in sorted(merged)]
 
 
 def diff(context, days, costs):
     dates = context["scope"]["dates"]
+    compared_dates = set(dates) | set(context.get("retired_dates", []))
     states = context.get("states", {})
-    before = {row["activity_id"]: row for day in base_days(context) if day["date"] in dates for row in day["activities"]}
-    after = {row["activity_id"]: row for day in days if day["date"] in dates for row in day["activities"]}
+    before = {row["activity_id"]: row for day in base_days(context) if day["date"] in compared_dates for row in day["activities"]}
+    after = {row["activity_id"]: row for day in days if day["date"] in compared_dates for row in day["activities"]}
     common = before.keys() & after.keys()
-    old_costs = [row for row in context["base"]["costs"]["items"] if row.get("date") in dates]
-    new_costs = [row for row in costs["items"] if row.get("date") in dates]
+    old_costs = [row for row in context["base"]["costs"]["items"] if row.get("date") in compared_dates]
+    new_costs = [row for row in costs["items"] if row.get("date") in compared_dates]
     result = {"added": sorted(after.keys() - before.keys()), "removed": sorted(before.keys() - after.keys()),
             "moved_day": [{"activity_id": key, "from": before[key]["date"], "to": after[key]["date"]}
                           for key in sorted(common) if before[key]["date"] != after[key]["date"]],
