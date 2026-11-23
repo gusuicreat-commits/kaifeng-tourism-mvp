@@ -23,10 +23,10 @@ const categoryTotals = computed(() => Object.entries(props.costs?.by_category ||
 function title(item: Costs['items'][number]) {
   if (item.night) return props.days?.find((day) => day.date === item.night)?.end?.label ||
     travel.state.trip?.overnights?.find((row) => row.night_date === item.night)?.place.label || '住宿'
-  if (item.transfer) return '城市转场'
+  if (item.transfer) return '两站之间的交通'
   return props.activities.find((row) => (item.activity_id && row.activity_id === item.activity_id) ||
     (item.item_id && row.item_id === item.item_id))?.title ||
-    travel.state.snapshot?.entries.find((row) => row.item_id === item.item_id)?.title || '费用对象待补'
+    travel.state.snapshot?.entries.find((row) => row.item_id === item.item_id)?.title || '对应项目待确认'
 }
 </script>
 <template>
@@ -47,12 +47,12 @@ function title(item: Costs['items'][number]) {
         <div class="v2-heading"><strong>{{ CATEGORY_LABELS[item.category] || '其他' }} · {{ title(item) }}</strong>
           <span>{{ item.known ? formatMoney(item.amount_minor) : `未知 · ${priceReason(item.reason, item.ticket_first_date?.slice(5))}` }}</span></div>
         <small>{{ item.date }} · {{ unitLabel(item.unit) }}<template v-if="item.quantity != null"> · 数量 {{ item.quantity }}</template></small>
-        <p v-if="item.covered_by_expense_id" class="v2-notice">已付，已冲抵</p>
+        <p v-if="item.covered_by_expense_id" class="v2-notice">你已支付，预计待付费用里已扣除</p>
         <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason, item.ticket_first_date?.slice(5)) }}</p>
       </li>
     </ul>
     <p v-if="costs?.expense_offset_note" class="v2-muted">{{ costs.expense_offset_note }}</p>
-    <p v-if="hasKnownPrices" class="v2-muted">逐项金额为按数量计算后的合计；按当前估价核算，以实际消费为准。</p>
+    <p v-if="hasKnownPrices" class="v2-muted">每项都已按数量算出总价，最终以实际消费为准。</p>
     <RouterLink
       v-if="(costs?.full_price_estimate_count ?? 0) > 0 || items.some((item) => item.reason === 'party_breakdown_needed')"
       to="/trip/requirements#party"

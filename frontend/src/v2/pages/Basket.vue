@@ -73,7 +73,7 @@ function confirm() {
       </section>
     </div>
     <section class="v2-panel">
-      <p>同档顺位可并列、可不设；候补不会自动参与安排。</p>
+      <p>同一等级的兴趣可以并列，也可以不填顺序。候补不会自动参与安排。</p>
       <p v-if="!participating">至少要有一项必去 / 想去或必吃 / 想吃</p>
       <div class="v2-inline">
         <button
@@ -93,7 +93,7 @@ function confirm() {
         >
       </div>
       <small v-if="travel.state.trip?.current_interest_snapshot" class="v2-block"
-        >快照时间：{{ dateTime(travel.state.trip.current_interest_snapshot.created_at) }}</small
+        >兴趣确认于 {{ dateTime(travel.state.trip.current_interest_snapshot.created_at) }}</small
       >
     </section>
   </div>

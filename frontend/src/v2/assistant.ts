@@ -18,8 +18,8 @@ export const OUTCOME_STYLES: Record<OutcomeKind, { label: string; className: str
 export const JOB_LABELS: Record<string, string> = {
   queued: '排队中',
   preparing: '正在准备资料',
-  solving: '计算中',
-  reviewing: '复核中',
+  solving: '正在安排行程',
+  reviewing: '正在检查方案',
   succeeded: '已结束',
   failed: '失败',
   cancelled: '已取消',

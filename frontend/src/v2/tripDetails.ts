@@ -26,30 +26,30 @@ const PRICE_REASONS: Record<string, string> = {
   price_rules_missing: '缺少适用日期的价格资料', price_unit_unknown: '计价单位待补',
   party_breakdown_needed: '请填写人群构成（成人 / 儿童 / 老人…）',
   full_price_no_breakdown: '按全价估算（未填人群构成），有学生、老人、儿童可能更便宜',
-  audience_price_missing: '部分人群的票价资料待补', transfer_price_missing: '交通费用资料待补',
+  audience_price_missing: '还缺部分同行人的票价', transfer_price_missing: '还缺交通费用',
   in_park_dining_price_missing: '园内餐饮价格未收录',
-  lodging_quote_missing: '未填写明确的每间夜价格', held_ticket: '已持票',
+  lodging_quote_missing: '还缺每间房每晚的价格', held_ticket: '你已持票',
   included_in_park_ticket: '已含在景区门票中', included_in_ticket: '已含在通票中',
   included_in_multiday_ticket: '已含在多日票中',
-  covered_by_expense: '已付，已冲抵',
+  covered_by_expense: '你已支付，预计待付费用里已扣除',
 }
 export function priceReason(reason?: string | null, ticketFirstDate?: string | null) {
   if (reason === 'included_in_multiday_ticket' && ticketFirstDate)
     return `${PRICE_REASONS[reason]}（${ticketFirstDate} 起有效）`
-  return PRICE_REASONS[reason || ''] || '价格资料待补'
+  return PRICE_REASONS[reason || ''] || '目前还没有价格资料'
 }
 const PROVIDER_REASONS: Record<string, string> = {
   date_out_of_range: '该日期超出天气预报范围', out_of_range: '该日期超出天气预报范围',
-  coordinate_unavailable: '缺少可用坐标', provider_unavailable: '查询服务暂不可用',
-  not_configured: '查询服务尚未配置', unavailable: '查询服务暂不可用',
+  coordinate_unavailable: '还缺地点的位置，暂时查不到', provider_unavailable: '暂时查不到，请稍后再试',
+  not_configured: '暂时无法查询', unavailable: '暂时查不到，请稍后再试',
   timeout: '查询超时，请稍后重试', rate_limited: '查询繁忙，请稍后重试',
-  invalid_response: '查询结果不完整', upstream_error: '查询服务返回错误',
+  invalid_response: '查到的信息不完整', upstream_error: '暂时查不到，请稍后再试',
   empty: '暂无对应资料', missing: '暂无对应资料',
-  hotel_not_configured: '飞猪查询尚未配置', hotel_query_failed: '飞猪查询失败，请稍后重试',
+  hotel_not_configured: '暂时无法查询飞猪酒店', hotel_query_failed: '暂时查不到飞猪酒店，请稍后再试',
   check_in_in_past: '该晚已过，无法查询在售酒店，可选择“我已订好”',
   hotel_night_in_past: '该晚已过，无法查询在售酒店，可选择“我已订好”',
-  hotel_no_quote: '飞猪暂未返回可用于规划的参考价', hotel_over_budget: '按当前价格估算，查询到的酒店超出住宿可用预算',
-  hotel_no_usable_location: '有价格的酒店缺少可用于市区路线的坐标',
+  hotel_no_quote: '飞猪暂时没有可用的参考价', hotel_over_budget: '按当前价格估算，查询到的酒店超出住宿可用预算',
+  hotel_no_usable_location: '查到价格的酒店还缺位置资料，暂时排不进行程',
 }
 export function providerReason(reason?: string | null) {
   return PROVIDER_REASONS[reason || ''] || '资料暂不可用'
@@ -62,7 +62,7 @@ export function weatherText(weather?: Weather | null) {
     value !== null && value !== undefined && String(value).trim() !== '' && Number.isFinite(Number(value))
       ? `${value}°C` : '未知'
   const text = [...new Set([data.text_day, data.text_night].filter(Boolean))].join(' / ')
-  return `最低 ${temperature(data.temp_min)} / 最高 ${temperature(data.temp_max)} · ${text || '天气文字待补'}`
+  return `最低 ${temperature(data.temp_min)} / 最高 ${temperature(data.temp_max)} · ${text || '暂无天气描述'}`
 }
 export function weatherAssumptions(assumptions: Json[] = []): WeatherAssumption[] {
   return assumptions.filter((row): row is WeatherAssumption =>
@@ -96,7 +96,7 @@ export function budgetStatus(summary: BudgetSummary) {
   if (!summary.complete) return '费用不完整，无法判断是否在预算内'
   if (summary.can_claim_within_hard_budget) return '按当前已知估价，在预算内。'
   const balance = budgetBalance(summary)
-  return balance !== null && balance < 0 ? '已知费用超出预算。' : '预算额度待核算。'
+  return balance !== null && balance < 0 ? '已知费用超出预算。' : '还无法判断是否在预算内。'
 }
 
 export interface LodgingDraft {
@@ -115,7 +115,7 @@ export function validateLodging(draft: LodgingDraft): string[] {
     } else if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) {
       errors.push('住宿位置超出有效范围')
     } else if (coordinate_system === 'unknown') {
-      errors.push('住宿位置的坐标系未知，请更换地点')
+      errors.push('这个住宿地点暂时无法用来规划路线，请重新选位置')
     }
   }
   if (String(draft.price).trim() !== '' && moneyToMinor(draft.price) === null)

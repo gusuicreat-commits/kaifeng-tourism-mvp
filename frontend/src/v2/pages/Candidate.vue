@@ -39,14 +39,14 @@ const severeWeather = computed(() => weatherNotes.value.filter((row) => row.code
 const activities = computed(() => days.value.flatMap((day) => day.activities))
 const reviewSummary = computed(() => {
   const issues = reviewIssues.value
-  if (!issues.length) return '这个方案还不能确认。'
+  if (!issues.length) return '这个方案有问题，暂时不能确认。'
   const reasons = issues.slice(0, 3).map((issue) => {
     const activity = activities.value.find((row) => row.activity_id === issue.activity_id)
     const label = fieldLabel(issue.code)
     return activity ? `${label} · ${activity.title}` : label
   })
   const total = issues.length > 3 ? `等 ${issues.length} 项` : ''
-  return `这个方案还不能确认：${reasons.join('、')}${total}`
+  return `这个方案有问题，暂时不能确认。${reasons.join('、')}${total}`
 })
 const timeline = ref<InstanceType<typeof PlanDays>>()
 async function load() {
@@ -90,7 +90,7 @@ void load().catch((error) => {
         <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
         <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
       </section>
-      <p v-if="!candidate.is_current_input && candidate.budget_summary" class="v2-notice">费用已更新，确认调整前需要重新核算方案。</p>
+      <p v-if="!candidate.is_current_input && candidate.budget_summary" class="v2-notice">费用已更新，请重新安排行程后再确认调整。</p>
       <p v-else-if="!candidate.is_current_input" class="v2-error">条件已变化，此结果作废</p>
       <p v-else-if="candidate.status !== 'draft' && candidate.status !== 'confirmable'" class="v2-notice">
         {{ candidate.status === 'confirmed' ? '此方案已确认' : '此方案已被替代' }}
@@ -129,7 +129,7 @@ void load().catch((error) => {
             </p>
           </template>
           <p v-else-if="!confirmable && candidate.status !== 'confirmed'">
-            当前方案不可确认，请查看阻塞原因或重新生成。
+            这个方案暂时不能确认，你可以重新安排。
           </p>
         </section>
       </PlanDetails>

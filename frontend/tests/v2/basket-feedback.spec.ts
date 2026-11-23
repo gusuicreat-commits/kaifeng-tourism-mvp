@@ -190,7 +190,7 @@ for (const status of [409, 500]) {
     await page.goto('/item/food:f8_served')
     const add = page.getByRole('button', { name: '加入素材篮', exact: true })
     await add.click()
-    await expect(toast(page)).toHaveText(status === 409 ? '内容已在别处更新，已刷新' : '操作未完成（代码 http_500）')
+    await expect(toast(page)).toHaveText(status === 409 ? '内容已在别处更新，已刷新' : '操作未完成，请稍后再试')
     await expect(add).toBeEnabled()
     await expect(badge(page)).toHaveText('0')
     await expect(flight(page)).toHaveCount(0)

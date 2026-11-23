@@ -1,7 +1,7 @@
 from bianliang.requirements.fields import budget_categories
 
 
-BUDGET_PARTS = {"per": "人均或全体", "period": "每日或全程", "mode": "总额或剩余额"}
+BUDGET_PARTS = {"per": "每人还是所有人", "period": "全程还是每天", "mode": "总预算还是剩余预算"}
 PART_VALUES = {"per": ("person", "group"), "period": ("day", "trip"), "mode": ("total", "remaining")}
 
 
@@ -32,5 +32,5 @@ def resolve_budget(change, text, previous):
         known["currency"] = "CNY"
     categories = value.get("categories")
     known["categories"] = budget_categories(categories if isinstance(categories, list) else None)
-    return change, {"title": "预算口径待确认", "prefill": known, "missing_parts": missing,
+    return change, {"title": "预算是按总额还是每人、全程还是每天，还需要你确认", "prefill": known, "missing_parts": missing,
                     "strength": change.strength}

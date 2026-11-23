@@ -82,7 +82,7 @@ export function useSpeechInput(
           if (current === generation)
             error.value =
               cause instanceof ApiError && cause.code === 'speech_not_configured'
-                ? '语音识别未配置'
+                ? cause.message
                 : '语音识别未能完成，请输入文字'
         } finally {
           if (audioContext) await audioContext.close().catch(() => {})

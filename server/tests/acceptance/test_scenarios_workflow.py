@@ -102,7 +102,7 @@ def test_workflow_no_new_evidence_stops_with_specific_queries_and_no_writes(clie
     assert result["stop_reason"] == "no_progress" and len(model.calls) == 3
     assert not result["applied"] and len(result["answer"]["queries"]) == 3
     assert all(query["data"]["items"] == [] for query in result["answer"]["queries"])
-    assert result["answer"]["unfinished"] and "未获得新依据" in result["display_text"]
+    assert result["answer"]["unfinished"] and "没有查到更多信息" in result["display_text"]
     assert client.get(f"/api/v2/trips/{trip_id}", headers=OWNER).json() == before
 
 

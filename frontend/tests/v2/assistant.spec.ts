@@ -191,11 +191,11 @@ test('ambiguous budget asks for scope and saves the typed question answer', asyn
   const chat = await open(page)
   await send(page, '预算三百元')
   const question = chat.getByTestId('assistant-question')
-  await expect(question).toContainText('预算口径待确认')
+  await expect(question).toContainText('预算是按总额还是每人、全程还是每天，还需要你确认')
   await expect(question.getByLabel('预算金额（元）')).toHaveValue('300')
-  await question.getByLabel('人数口径').selectOption('group')
-  await question.getByLabel('日期口径').selectOption('trip')
-  await question.getByLabel('金额口径').selectOption('total')
+  await question.getByLabel('每人还是所有人').selectOption('group')
+  await question.getByLabel('全程还是每天').selectOption('trip')
+  await question.getByLabel('总预算还是剩余预算').selectOption('total')
   const answer = page.waitForRequest((request) =>
     /\/questions\/[^/]+\/answers$/.test(request.url()),
   )
@@ -279,7 +279,7 @@ for (const confirmed of [false, true]) {
     await unlimitedBudget.check()
     await expect(unlimitedBudget).toBeChecked()
     await expect(budgetAmount).toHaveCount(0)
-    for (const name of ['人数口径', '日期口径', '金额口径'])
+    for (const name of ['每人还是所有人', '全程还是每天', '总预算还是剩余预算'])
       await expect(card.getByRole('combobox', { name, exact: true })).toHaveCount(0)
     const answer = page.waitForRequest((request) => /\/questions\/[^/]+\/answers$/.test(request.url()))
     await save()
@@ -287,7 +287,7 @@ for (const confirmed of [false, true]) {
       { field: 'budget', state: 'unlimited', value: null, strength: null },
     ])
 
-    const stepText = confirmed ? '条件已经齐了，可以生成方案' : '条件已经齐了，请先确认想去的地方'
+    const stepText = confirmed ? '条件已经齐了，可以生成方案' : '出行条件已填好，请确认你想玩和想吃的项目'
     await expect(chat.getByText(stepText, { exact: true })).toBeVisible()
     await expect(card).toHaveCount(0)
     const saved = await api(page, `/trips/${id}/requirements`)
@@ -386,11 +386,11 @@ test('the conditions page can reconfirm day windows after a date change', async 
   const card = page.getByTestId('assistant-question')
   await expect(card.getByRole('heading', { name: '从哪出发、到哪结束' })).toBeVisible()
   await page.goto('/trip/requirements')
-  await expect(page.getByText('每日时间窗需要按旅行日期重新确认')).toBeVisible()
-  await page.getByText('逐日调整时间窗', { exact: true }).click()
-  await page.getByRole('button', { name: '移除旧日期时间窗' }).click()
+  await expect(page.getByText('每天的时间需要按旅行日期重新确认')).toBeVisible()
+  await page.getByText('分别调整每天的时间', { exact: true }).click()
+  await page.getByRole('button', { name: '删除旧日期的时间' }).click()
   await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
-  await expect(page.getByText('每日时间窗需要按旅行日期重新确认')).toHaveCount(0)
+  await expect(page.getByText('每天的时间需要按旅行日期重新确认')).toHaveCount(0)
   const saved = await api(page, endpoint)
   expect(saved.fields.day_windows.value).toEqual({ default: { start: '09:00', end: '21:00' }, overrides: {} })
   expect(saved.needs_recheck).toEqual([])
@@ -627,6 +627,6 @@ test('recording uploads WAV then fills editable text without sending it', async 
   )
   await chat.getByRole('button', { name: '开始录音' }).click()
   await chat.getByRole('button', { name: '停止录音' }).click()
-  await expect(chat.getByRole('alert')).toContainText('语音识别未配置')
+  await expect(chat.getByRole('alert')).toContainText('暂时无法使用语音，请输入文字')
   expect(messages).toBe(0)
 })

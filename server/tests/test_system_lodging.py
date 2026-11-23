@@ -228,14 +228,15 @@ def test_flyai_display_price_with_unlabelled_coordinates_is_costed_as_an_estimat
 
 
 @pytest.mark.parametrize("outcome,reason,message", [
-    (failure("not_configured", "not_configured"), "hotel_not_configured", "暂时查不到合适的酒店"),
-    (failure("timeout", "timeout"), "hotel_query_failed", "暂时查不到合适的酒店"),
-    (Outcome("empty"), "hotel_no_quote", "飞猪暂未返回可用于规划的参考价"),
-    (Outcome("ok", {"hotels": [hotel("no-price", None)]}), "hotel_no_quote", "飞猪暂未返回可用于规划的参考价"),
+    (failure("not_configured", "not_configured"), "hotel_not_configured", "暂时查不到合适的酒店，请自己选择或填写已订酒店"),
+    (failure("timeout", "timeout"), "hotel_query_failed", "暂时查不到合适的酒店，请自己选择或填写已订酒店"),
+    (Outcome("empty"), "hotel_no_quote", "飞猪暂时没有可用的参考价，你可以自己选酒店或填写已订酒店"),
+    (Outcome("ok", {"hotels": [hotel("no-price", None)]}),
+     "hotel_no_quote", "飞猪暂时没有可用的参考价，你可以自己选酒店或填写已订酒店"),
     (Outcome("ok", {"hotels": [hotel("outside", 10000, lon=115.4, crs="unknown")]}),
-     "hotel_no_usable_location", "有价格的酒店缺少可用于市区路线的坐标"),
+     "hotel_no_usable_location", "查到价格的酒店还缺位置资料，暂时排不进行程。你可以自己选酒店或填写已订酒店"),
     (Outcome("ok", {"hotels": [hotel("over-budget", 30000, basis="display_reference")]}),
-     "hotel_over_budget", "按当前价格估算，查询到的酒店超出住宿可用预算"),
+     "hotel_over_budget", "按当前价格估算，查询到的酒店超出住宿可用预算，请自己选择或填写已订酒店"),
 ])
 def test_missing_hotel_reports_the_actual_reason(planning_sessions, outcome, reason, message):
     job = setup_job(planning_sessions, trip_document(budget=budget(10000)))
@@ -243,7 +244,7 @@ def test_missing_hotel_reports_the_actual_reason(planning_sessions, outcome, rea
     assert result.business_result == "need_user_info" and candidate is None
     need = next(row for row in result.result_ref["needs"] if row["field"] == "overnights")
     assert need["nights"] == [str(DAY)] and need["lodging_reason"] == reason
-    assert need["message"] == f"{message}，请自己选择或填写已订酒店"
+    assert need["message"] == message
     with planning_sessions() as session:
         assert session.get(ProviderSnapshot, UUID(need["provider_snapshot_id"])).status == outcome.status
 

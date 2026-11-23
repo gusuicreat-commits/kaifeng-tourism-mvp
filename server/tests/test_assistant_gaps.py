@@ -28,7 +28,7 @@ ALL_FIELDS = TIME[1] + TRANSPORT[1] + BUDGET[1]
     (["budget", "transport_modes", "start_point"], (TRANSPORT[0], ["start_point"])),
     (["day_windows", "transport_modes"], None),
     (["budget", "future_field"], BUDGET),
-    (["future_field"], ("其他必填条件", ["future_field"])),
+    (["future_field"], ("还有这些出行信息需要你填写", ["future_field"])),
     ([], None),
 ])
 def test_next_gap_group_order_and_fallback(missing, expected):
@@ -66,7 +66,7 @@ def test_answered_conversation_cards_continue_without_model_and_restore_next_ste
         revision, question = receipt["revision"], receipt["next_question"]
     assert question is None and receipt["missing_key_requirements"] == []
     assert receipt["next_step"] == ({"kind": "next_step", "text": "条件已经齐了，可以生成方案", "action": "generate_plan"}
-        if confirmed else {"kind": "next_step", "text": "条件已经齐了，请先确认想去的地方", "action": "confirm_interests"})
+        if confirmed else {"kind": "next_step", "text": "出行条件已填好，请确认你想玩和想吃的项目", "action": "confirm_interests"})
     assert len(model.calls) == calls
     assert requirements(client, result)["open_questions"] == []
     history = client.get(f"/api/v2/assistant/conversations/{conversation}", headers=OWNER).json()

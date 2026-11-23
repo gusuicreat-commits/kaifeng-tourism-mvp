@@ -38,7 +38,7 @@ async function regenerate() {
 <template>
   <section v-if="offers.length" class="v2-panel">
     <template v-for="offer in offers" :key="offer.group">
-      <h2>{{ offer.group === 'play' ? '玩组未覆盖' : '吃组未覆盖' }}</h2>
+      <h2>{{ offer.group === 'play' ? '想玩的项目排不进去' : '想吃的项目排不进去' }}</h2>
       <template v-if="accepted.includes(offer.group)">
         <p role="status">已记录，可重新生成</p>
         <button class="button primary" :disabled="travel.state.busy" @click="travel.run(regenerate)">重新生成</button>
@@ -50,8 +50,8 @@ async function regenerate() {
         <p v-if="!snapshotId" class="v2-error" role="status">请刷新后再试</p>
       </template>
       <template v-else>
-        <p>请先在素材篮调整以下必选目标：</p>
-        <ul><li v-for="item in offer.blocking_must_items" :key="item.item_id">{{ item.title || item.item_id }}</li></ul>
+        <p>请先在素材篮调整这些必去或必吃的项目。</p>
+        <ul><li v-for="item in offer.blocking_must_items" :key="item.item_id">{{ item.title || '所选项目' }}</li></ul>
         <RouterLink class="text-link" to="/trip/basket">调整素材篮</RouterLink>
       </template>
     </template>

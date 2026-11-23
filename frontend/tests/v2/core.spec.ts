@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 import { ApiError, createClient, errorMessage } from '../../src/v2/client'
-import { clockToMinute, minuteToClock, OUTCOME_LABELS } from '../../src/v2/utils'
+import { clockToMinute, FIELD_LABELS, fieldLabel, minuteToClock, OUTCOME_LABELS } from '../../src/v2/utils'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
 import { dateRange, draftState, emptyFormFields, fieldChange, formFieldStatus, mealDraft, mealDraftValue } from '../../src/v2/requirements'
 import { fallbackCover, selectRailItems } from '../../src/v2/coverFallback'
@@ -14,6 +15,45 @@ import { gcjPosition, type AmapSdk } from '../../src/v2/amap'
 import { locationUsable, markerUrl, navigationUrl, type MapLocation } from '../../src/v2/mapLocation'
 import { groupMapMarkers, tripMapStops, type MapStop } from '../../src/v2/tripMap'
 import type { Activity } from '../../src/v2/types'
+
+test('traveler labels cover every review issue and interest outcome reason', async () => {
+  const source = (path: string) => readFile(new URL(`../../../server/bianliang/${path}`, import.meta.url), 'utf8')
+  const [review, contract, service, scoring, notices, preparation, meals, multiday] = await Promise.all([
+    source('planning/review.py'), source('planner/contract.py'), source('planning/service.py'),
+    source('planner/scoring.py'), source('planning/timing_notices.py'), source('planning/prepare.py'),
+    source('planning/meal_candidates.py'), source('planning/multiday.py'),
+  ])
+  const reviewCodes = [...review.matchAll(/self\.issue\(([^,\n]+)/g)].flatMap(([, expression]) => {
+    if (expression === 'f"{activity.kind}_outside_park"') {
+      const kinds = contract.match(/class Activity\([\s\S]*?kind: Literal\[([^\]]+)\]/)?.[1] ?? ''
+      expect(kinds).not.toBe('')
+      return [...kinds.matchAll(/"([a-z_]+)"/g)].map(([, kind]) => `${kind}_outside_park`)
+    }
+    const codes = [...expression.matchAll(/"([a-z_]+)"/g)].map(([, code]) => code)
+    expect(codes.length, expression).toBeGreaterThan(0)
+    return codes
+  })
+  const outcomeReasons = [...`${service}\n${scoring}\n${notices}`.matchAll(
+    /(?:"reason"\s*:|\breason=|\["reason"\]\s*=)\s*"([a-z_]+)"/g,
+  )].map(([, code]) => code).filter((code) => code !== 'review_rejected')
+  const gapFields = [...`${preparation}\n${meals}\n${multiday}`.matchAll(
+    /(?:\.gap\(|"field"\s*:\s*|trip_gap\(snapshot_id, [^,]+, )"([a-z_]+)"/g,
+  )].map(([, field]) => field)
+  expect(reviewCodes.length).toBeGreaterThan(40)
+  expect(outcomeReasons.length).toBeGreaterThan(10)
+  expect(gapFields).toContain('entry_authorizations')
+  for (const code of new Set([...reviewCodes, ...outcomeReasons, ...gapFields])) {
+    expect(Object.hasOwn(FIELD_LABELS, code), code).toBe(true)
+    expect(fieldLabel(code), code).toMatch(/\p{Script=Han}/u)
+    expect(fieldLabel(code), code).not.toMatch(/[a-z]/i)
+  }
+  for (const label of Object.values(OUTCOME_LABELS)) {
+    expect(label).toMatch(/\p{Script=Han}/u)
+    expect(label).not.toMatch(/[a-z]/i)
+  }
+  expect(fieldLabel('future_issue')).toBe('其他原因')
+  expect(fieldLabel('constructor')).toBe('其他原因')
+})
 
 test('multiday ticket price reason includes the first date when supplied', () => {
   expect(priceReason('included_in_multiday_ticket', '2026-11-20')).toBe('已含在多日票中（2026-11-20 起有效）')
@@ -276,7 +316,7 @@ test('rail selection ranks renderable covers before local illustrations and pres
 
 test('client maps codes, sends owner and refreshes once on 409 without retrying writes', async () => {
   expect(errorMessage('revision_conflict')).toContain('已刷新')
-  expect(errorMessage('new_code')).toBe('操作未完成（代码 new_code）')
+  expect(errorMessage('new_code')).toBe('操作未完成，请稍后再试')
   const calls: string[] = [],
     conflicts: string[] = []
   const request = createClient({

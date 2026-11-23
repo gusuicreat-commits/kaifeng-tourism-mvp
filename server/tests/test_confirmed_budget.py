@@ -85,7 +85,7 @@ def test_recording_payment_updates_only_the_current_cost_view(client, db_session
     assert paid["amount_minor"] == 0 and paid["covered_by_expense_id"] == recorded["expense"]["expense_id"]
     assert paid["estimated_before_payment_minor"] == 20000
     day = datetime.fromisoformat(recorded["expense"]["created_at"]).astimezone(ZoneInfo("Asia/Shanghai")).date()
-    note = f"已按 {day.month} 月 {day.day} 日记录的已付费用冲抵"
+    note = f"预计待付费用已扣除你在 {day.month} 月 {day.day} 日记录的付款"
     assert updated["costs"]["expense_offset_note"] == note
     summary = updated["budget_summary"]
     assert summary["expense_revision"] == 1 and summary["paid_included_minor"] == 20000

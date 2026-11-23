@@ -19,11 +19,11 @@ defineProps<{ item: CatalogItem; eager?: boolean }>()
           <h2>{{ item.title }}</h2>
           <ArrowUpRight :size="18" />
         </div>
-        <p>{{ item.summary || item.place?.name || '简介资料待补' }}</p>
+        <p>{{ item.summary || item.place?.name || '还没有收录简介' }}</p>
         <p v-if="item.item_type === 'food' && item.vendor_count">{{ item.vendor_count }} 家店有售</p>
         <p v-if="item.item_type === 'place' && item.program_count">{{ item.program_count }} 个节目</p>
         <small>
-          {{ item.status.validation_status === 'verified' ? '已核验' : '未核验' }} ·
+          {{ item.status.validation_status === 'verified' ? '已核实' : '待核实' }} ·
           {{ item.status.planning_status === 'reference' ? '参考资料' : '目录资料' }}
         </small>
       </div>

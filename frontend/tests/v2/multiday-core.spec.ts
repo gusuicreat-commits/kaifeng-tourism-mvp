@@ -21,7 +21,7 @@ test('cost units and unknown-price reasons use Chinese without conflating per-pe
   expect(unitLabel('vehicle')).toBe('每车')
   expect(unitLabel('room_night')).toBe('每间夜')
   expect(unitLabel('unknown')).toBe('计价单位未知')
-  expect(priceReason('lodging_quote_missing')).toContain('每间夜')
+  expect(priceReason('lodging_quote_missing')).toBe('还缺每间房每晚的价格')
   expect(priceReason('party_breakdown_needed')).toContain('成人 / 儿童 / 老人')
   expect(priceReason('full_price_no_breakdown')).toBe('按全价估算（未填人群构成），有学生、老人、儿童可能更便宜')
 })
@@ -33,10 +33,10 @@ test('weather displays missing temperatures and every unavailable state without 
   expect(weatherText({ date: '', status: 'ok', data: { temp_min: null, temp_max: '' } })).toContain('最低 未知 / 最高 未知')
   for (const reason of ['date_out_of_range', 'out_of_range'])
     expect(weatherText({ date: '', status: 'out_of_range', reason })).toBe('该日期超出天气预报范围')
-  for (const [status, message] of [['not_configured', '尚未配置'], ['timeout', '超时'],
-    ['rate_limited', '繁忙'], ['invalid_response', '不完整'], ['upstream_error', '错误'], ['empty', '暂无']] as const)
+  for (const [status, message] of [['not_configured', '暂时无法查询'], ['timeout', '超时'],
+    ['rate_limited', '繁忙'], ['invalid_response', '不完整'], ['upstream_error', '暂时查不到'], ['empty', '暂无']] as const)
     expect(weatherText({ date: '', status })).toContain(message)
-  expect(weatherText({ date: '', status: 'empty', reason: 'coordinate_unavailable' })).toBe('缺少可用坐标')
+  expect(weatherText({ date: '', status: 'empty', reason: 'coordinate_unavailable' })).toBe('还缺地点的位置，暂时查不到')
   expect(weatherText()).toBe('暂无对应资料')
   expect(weatherText({ date: '', status: 'unavailable', data: { text_day: '晴' } })).not.toContain('晴')
 })
@@ -64,7 +64,7 @@ test('lodging validates names, paired coordinates, coordinate systems and option
   expect(validateLodging({ ...coordinates, place: { ...coordinates.place, lat: null } })).toContain('请选择有位置的住宿地点')
   expect(validateLodging({ ...coordinates, place: { ...coordinates.place, lon: 181 } })).toContain('住宿位置超出有效范围')
   expect(validateLodging({ ...coordinates, place: { ...coordinates.place, lat: -91 } })).toContain('住宿位置超出有效范围')
-  expect(validateLodging({ ...coordinates, place: { ...coordinates.place, coordinate_system: 'unknown' } })).toContain('住宿位置的坐标系未知，请更换地点')
+  expect(validateLodging({ ...coordinates, place: { ...coordinates.place, coordinate_system: 'unknown' } })).toContain('这个住宿地点暂时无法用来规划路线，请重新选位置')
   expect(validateLodging({ ...booked(), price: '200.001' })).toContain('每晚价格须为非负金额，最多两位小数')
   const catalog = lodgingValues({ ...booked(), price: 200,
     place: { ...booked().place, place_id: 'hotel', source: 'catalog', lon: 1, lat: 2 } })

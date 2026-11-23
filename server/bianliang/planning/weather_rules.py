@@ -115,7 +115,7 @@ def weather_assumption(row, rule, document, modes, changed, legs):
     if walking.get("strength") == "hard" and walking.get("state") == "value":
         actions.append("遵守你设定的步行上限")
     elif any(leg["walking_m"] is None for leg in legs):
-        actions.append("部分路段缺步行数据，无法按距离优化")
+        actions.append("部分步行距离未知，出发前请再看一下路线")
     else:
         actions.append("尽量少走路")
     if rule.hot and rest_is_unset(document):

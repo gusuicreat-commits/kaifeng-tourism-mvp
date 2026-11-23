@@ -25,7 +25,7 @@ def next_gap_group(missing: Sequence[str]) -> tuple[str, list[str]] | None:
         if fields:
             return ("预算" if fields == ["budget"] else title), fields
     remaining = [field for field in missing if field not in DEFAULT_VALUES]
-    return ("其他必填条件", remaining) if remaining else None
+    return ("还有这些出行信息需要你填写", remaining) if remaining else None
 
 
 def covering_question(questions, fields):
@@ -53,7 +53,7 @@ def planning_next_step(*, missing=(), interests_confirmed=False):
     if missing:
         return schemas.NextStep(text=f"还差 {len(missing)} 项条件，先填下面这张卡")
     if not interests_confirmed:
-        return schemas.NextStep(text="条件已经齐了，请先确认想去的地方", action="confirm_interests")
+        return schemas.NextStep(text="出行条件已填好，请确认你想玩和想吃的项目", action="confirm_interests")
     return schemas.NextStep(text="条件已经齐了，可以生成方案", action="generate_plan")
 
 

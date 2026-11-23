@@ -182,7 +182,7 @@ function toggleMeal(date: string, meal: string, enabled: boolean) {
                     row.for_item_id !== gap.for_item_id,
                 ))
           "
-        />{{ gap.date }} 允许为节目必要进入景区（不增加完整游览目标）
+        />{{ gap.date }} {{ gap.reason === 'backup_vendor_requires_choice' ? '同意去候补门店吃这道菜' : '同意只为看这场节目入园' }}
       </label>
     </template>
     <RouterLink v-else class="text-link" to="/trip/requirements">到出行条件页补充 →</RouterLink>

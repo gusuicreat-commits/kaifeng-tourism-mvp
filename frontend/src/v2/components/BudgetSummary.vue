@@ -30,15 +30,15 @@ watch(() => [props.candidateId, props.stale, props.planSummary, hasBudget.value,
 <template>
   <section v-if="hasBudget" class="v2-panel" data-testid="budget-summary">
     <h2>预算</h2>
-    <p v-if="stale" class="v2-notice">方案依据已变化，请重新生成后核算预算。</p>
-    <p v-else-if="error" class="v2-notice">{{ error }}，请重新生成后核算预算。</p>
-    <p v-else-if="loading">正在核算预算…</p>
+    <p v-if="stale" class="v2-notice">安排所用的信息有变化，请重新安排行程再看预算。</p>
+    <p v-else-if="error" class="v2-notice">{{ error }}。你可以重新安排行程再看预算。</p>
+    <p v-else-if="loading">正在估算费用…</p>
     <template v-else-if="summary">
       <dl class="v2-cost-summary">
         <div><dt>已付（计入）</dt><dd>{{ formatMoney(summary.paid_included_minor) }}</dd></div>
         <div><dt>预计待付（已知部分）</dt><dd>{{ pendingPriceText(summary.estimated_pending) }}</dd></div>
         <div><dt>已记录尚欠（已知部分）</dt><dd>{{ formatMoney(summary.known_outstanding_minor) }}</dd></div>
-        <div><dt>未知项</dt><dd v-if="summary.estimated_pending.reason === 'no_candidate'">方案待付费用尚未核算<template v-if="summary.unknown_outstanding.length">；另有 {{ summary.unknown_outstanding.length }} 项尚欠金额未知</template></dd>
+        <div><dt>价格未知</dt><dd v-if="summary.estimated_pending.reason === 'no_candidate'">还没排好行程，待付费用未知<template v-if="summary.unknown_outstanding.length">。另有 {{ summary.unknown_outstanding.length }} 项欠款金额未知</template></dd>
           <dd v-else>{{ (summary.estimated_pending.unknown_count ?? 0) + summary.unknown_outstanding.length }} 项</dd></div>
         <div><dt>{{ remaining !== null && remaining < 0 ? '超出（按已知部分）' : '剩余（扣除已知待付后）' }}</dt><dd>{{ remaining === null ? '未知' : formatMoney(Math.abs(remaining)) }}</dd></div>
       </dl>
