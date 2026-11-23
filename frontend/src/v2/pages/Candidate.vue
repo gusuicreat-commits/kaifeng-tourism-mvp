@@ -9,6 +9,7 @@ import PlanDiff from '../components/PlanDiff.vue'
 import CoverageException from '../components/CoverageException.vue'
 import { travel } from '../store'
 import { planDays, weatherAssumptions } from '../tripDetails'
+import { fieldLabel } from '../utils'
 import type { Job } from '../types'
 const route = useRoute(),
   router = useRouter(),
@@ -22,17 +23,31 @@ const key = crypto.randomUUID(),
 const candidate = computed(() =>
   travel.state.candidate?.candidate_id === id ? travel.state.candidate : null,
 )
+const reviewIssues = computed(() => candidate.value?.review?.issues || [])
+const reviewBlocked = computed(() => candidate.value?.status === 'draft' || reviewIssues.value.length > 0)
 const confirmable = computed(
   () =>
     ready.value &&
     candidate.value?.status === 'confirmable' &&
     candidate.value.is_current_input &&
-    candidate.value.confirmable,
+    candidate.value.confirmable &&
+    !reviewBlocked.value,
 )
 const days = computed(() => candidate.value ? planDays(candidate.value) : [])
 const weatherNotes = computed(() => weatherAssumptions(candidate.value?.assumptions))
 const severeWeather = computed(() => weatherNotes.value.filter((row) => row.code === 'weather_severe' && row.warning))
 const activities = computed(() => days.value.flatMap((day) => day.activities))
+const reviewSummary = computed(() => {
+  const issues = reviewIssues.value
+  if (!issues.length) return '这个方案还不能确认。'
+  const reasons = issues.slice(0, 3).map((issue) => {
+    const activity = activities.value.find((row) => row.activity_id === issue.activity_id)
+    const label = fieldLabel(issue.code)
+    return activity ? `${label} · ${activity.title}` : label
+  })
+  const total = issues.length > 3 ? `等 ${issues.length} 项` : ''
+  return `这个方案还不能确认：${reasons.join('、')}${total}`
+})
 const timeline = ref<InstanceType<typeof PlanDays>>()
 async function load() {
   await travel.ensureTrip()
@@ -77,8 +92,7 @@ void load().catch((error) => {
       </section>
       <p v-if="!candidate.is_current_input && candidate.budget_summary" class="v2-notice">费用已更新，确认调整前需要重新核算方案。</p>
       <p v-else-if="!candidate.is_current_input" class="v2-error">条件已变化，此结果作废</p>
-      <p v-else-if="candidate.status === 'draft'" class="v2-notice">这是草案，复核问题仍阻塞确认</p>
-      <p v-else-if="candidate.status !== 'confirmable'" class="v2-notice">
+      <p v-else-if="candidate.status !== 'draft' && candidate.status !== 'confirmable'" class="v2-notice">
         {{ candidate.status === 'confirmed' ? '此方案已确认' : '此方案已被替代' }}
       </p>
       <PlanDiff v-if="candidate.diff && Object.keys(candidate.diff).length" :diff="candidate.diff" />
@@ -88,34 +102,37 @@ void load().catch((error) => {
       <PlanDays ref="timeline" :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
         :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
-      <PlanDetails
-        :plan="candidate"
-        :activities="activities"
-      />
-      <section class="v2-panel">
-        <div v-if="confirmable && severeWeather.length" class="v2-error" data-testid="severe-weather-confirm">
-          <p v-for="row in severeWeather" :key="row.date">{{ row.warning }}</p>
-        </div>
-        <p v-if="confirmable && travel.state.trip?.needs_interest_confirmation" class="v2-notice">
-          素材有变化。确认这个方案不会包含新加的项。想加入这些项，请先确认兴趣并重新生成。
-        </p>
-        <button
-          v-if="confirmable"
-          class="button primary"
-          :disabled="travel.state.busy || submitting"
-          @click="travel.run(confirm)"
-        >
-          {{ submitting ? '正在确认' : '确认这个方案' }}</button
-        ><RouterLink
-          v-if="candidate.status === 'confirmed'"
-          class="button primary"
-          to="/trip/itinerary"
-          >查看正式行程</RouterLink
-        >
-        <p v-if="!confirmable && candidate.status !== 'confirmed'">
-          当前方案不可确认，请查看阻塞原因或重新生成。
-        </p>
-      </section></template
-    >
+      <PlanDetails :plan="candidate" :activities="activities">
+        <section class="v2-panel" aria-label="确认方案">
+          <div v-if="confirmable && severeWeather.length" class="v2-error" data-testid="severe-weather-confirm">
+            <p v-for="row in severeWeather" :key="row.date">{{ row.warning }}</p>
+          </div>
+          <p v-if="confirmable && travel.state.trip?.needs_interest_confirmation" class="v2-notice">
+            素材有变化。确认这个方案不会包含新加的项。想加入这些项，请先确认兴趣并重新生成。
+          </p>
+          <button
+            v-if="confirmable"
+            class="button primary"
+            :disabled="travel.state.busy || submitting"
+            @click="travel.run(confirm)"
+          >
+            {{ submitting ? '正在确认' : '确认这个方案' }}
+          </button>
+          <RouterLink v-if="candidate.status === 'confirmed'" class="button primary" to="/trip/itinerary">
+            查看正式行程
+          </RouterLink>
+          <template v-if="reviewBlocked">
+            <p class="v2-notice">{{ reviewSummary }}</p>
+            <p>
+              可以返回修改出行条件后重新生成。
+              <RouterLink to="/trip/requirements" class="text-link">修改出行条件</RouterLink>
+            </p>
+          </template>
+          <p v-else-if="!confirmable && candidate.status !== 'confirmed'">
+            当前方案不可确认，请查看阻塞原因或重新生成。
+          </p>
+        </section>
+      </PlanDetails>
+    </template>
   </div>
 </template>

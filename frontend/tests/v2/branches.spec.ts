@@ -1,5 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
+import type { Candidate } from '../../src/v2/types'
+
+test.beforeEach(async ({ page }) => {
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::\d+)?\/)/, (route) => route.abort())
+})
 
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
@@ -119,7 +124,9 @@ test('draft/current-input gates and version conflicts prevent confirmation from 
     })
   })
   await page.goto('/trip/candidates/gated')
-  await expect(page.getByText('这是草案，复核问题仍阻塞确认')).toBeVisible()
+  await expect(page.getByRole('region', { name: '确认方案' })).toContainText(
+    '这个方案还不能确认：费用不完整，无法判断是否在预算内',
+  )
   await expect(page.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
   confirmable = true
   current = false
@@ -134,8 +141,133 @@ test('draft/current-input gates and version conflicts prevent confirmation from 
   expect(writes).toBe(1)
 })
 
+const notesDate = '2026-10-27'
+const openingHours = { code: 'regular_opening_hours', detail: '按常规营业时间，出发前请再核实。未逐日核实。' }
+const hiddenAssumptions = [
+  { code: 'meal_candidates_pruned', detail: '取榜单前五道菜各最近的一家可用门店' },
+  { code: 'entry_overhead_estimate', detail: '进出园缓冲', minutes: 30 },
+  { code: 'default_rest', detail: '采用默认休息' },
+  { code: 'future_rule', detail: '新增加的内部规则' },
+  ...['unavailable', 'rain', 'hot', 'severe'].map((kind) => ({
+    code: `weather_${kind}`, date: notesDate, detail: '当天的天气提示',
+  })),
+]
+
+async function mockCandidate(page: Page, overrides: Partial<Candidate>) {
+  await ready(page)
+  await page.route('**/api/v2/candidates/traveler-notes', (route) => route.fulfill({ json: {
+    candidate_id: 'traveler-notes', job_id: 'notes-preview', trip_id: 't',
+    status: 'confirmable', is_current_input: true, confirmable: true,
+    day: { date: notesDate, activities: [] }, costs: {}, assumptions: [], interest_outcomes: [],
+    review: { confirmable: true, issues: [] }, ...overrides,
+  } }))
+  await page.route('**/api/v2/planning-jobs/notes-preview', (route) =>
+    route.fulfill({ json: { input: { base_itinerary_version_id: null, progress_version: 0 } } }),
+  )
+}
+
+test('candidate shows only the three traveler notes and merges defaults', async ({ page }) => {
+  const parkEstimate = { code: 'in_park_transition_estimate', minutes: 18 }
+  await mockCandidate(page, { assumptions: [
+    ...hiddenAssumptions, openingHours, { ...openingHours, detail: '另一处景点未逐日核实' },
+    parkEstimate, parkEstimate,
+    { code: 'default_day_window', detail: '未填写每日时间，按 08:30–20:45 安排' },
+    { code: 'default_transport_modes', detail: '未填写交通方式，按步行和打车安排' },
+  ] })
+  await page.goto('/trip/candidates/traveler-notes')
+  const notes = page.getByRole('region', { name: '出发前提醒' })
+  const openingNote = '部分景点按常规营业时间安排，出发前请再核实当天是否开放。'
+  await expect(notes.getByRole('listitem')).toHaveText([
+    '你没有填写每日时间和交通方式，先按 08:30–20:45、步行和打车安排。 去修改',
+    openingNote,
+    '园内项目之间按每次约 18 分钟走动预留，实际可能更长。',
+  ])
+  await expect(notes.getByRole('link', { name: '去修改' })).toHaveAttribute('href', '/trip/requirements')
+  await expect(page.getByText(openingNote, { exact: true })).toHaveCount(1)
+  await expect(page.getByText(/假设与说明|复核问题|取榜单前五道菜|本次方案复核通过/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '确认这个方案' })).toBeEnabled()
+})
+
+test('candidate hides the reminder section when none of the notes are visible', async ({ page }) => {
+  await mockCandidate(page, { assumptions: hiddenAssumptions })
+  await page.goto('/trip/candidates/traveler-notes')
+  await expect(page.getByRole('button', { name: '确认这个方案' })).toBeEnabled()
+  await expect(page.getByRole('heading', { name: '出发前提醒' })).toHaveCount(0)
+})
+
+for (const { assumption, text } of [
+  { assumption: { code: 'default_day_window', detail: '未填写每日时间，按 09:30–20:00 安排' },
+    text: '你没有填写每日时间，先按 09:30–20:00 安排。' },
+  { assumption: { code: 'default_transport_modes', detail: '未填写交通方式，按步行和打车安排' },
+    text: '你没有填写交通方式，先按步行和打车安排。' },
+]) {
+  test(`candidate explains ${assumption.code} on its own`, async ({ page }) => {
+    await mockCandidate(page, { assumptions: [assumption] })
+    await page.goto('/trip/candidates/traveler-notes')
+    const notes = page.getByRole('region', { name: '出发前提醒' })
+    await expect(notes.getByRole('listitem')).toHaveText([`${text} 去修改`])
+    await expect(notes.getByRole('link', { name: '去修改' })).toHaveAttribute('href', '/trip/requirements')
+  })
+}
+
+test('draft confirmation card summarizes up to three review issues with activity names', async ({ page }) => {
+  await mockCandidate(page, {
+    status: 'draft', confirmable: false,
+    day: { date: notesDate, activities: [{ activity_id: 'garden', title: '清明上河园', kind: 'park_visit',
+      start: 600, end: 720, origin: 'basket', parent_activity_id: null, selected_vendor: null }] },
+    review: { confirmable: false, issues: [
+      { code: 'opening_rules', activity_id: 'garden' }, { code: 'budget_incomplete' },
+      { code: 'sessions' }, { code: 'group_coverage' },
+    ] },
+  })
+  await page.goto('/trip/candidates/traveler-notes')
+  const card = page.getByRole('region', { name: '确认方案' })
+  await expect(card).toContainText('这个方案还不能确认：开放时间 · 清明上河园、费用不完整，无法判断是否在预算内、场次等 4 项')
+  await expect(card).toContainText('可以返回修改出行条件后重新生成。')
+  await expect(card.getByRole('link', { name: '修改出行条件' })).toHaveAttribute('href', '/trip/requirements')
+  await expect(card.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
+  await expect(page.getByText(/\{|"code"|兴趣组覆盖|复核问题/)).toHaveCount(0)
+})
+
+test('debug shows both panels below confirmation and deduplicates by code and detail', async ({ page }) => {
+  await mockCandidate(page, {
+    status: 'draft', confirmable: false,
+    assumptions: [openingHours, openingHours, { ...openingHours, detail: '另一处景点未逐日核实' }],
+    review: { confirmable: false, issues: [{ code: 'budget_incomplete' }] },
+  })
+  await page.goto('/trip/candidates/traveler-notes?debug=1')
+  const assumptions = page.getByRole('region', { name: '假设与说明（调试）' })
+  const review = page.getByRole('region', { name: '复核问题（调试）' })
+  await expect(assumptions.locator('p')).toHaveText([
+    `regular_opening_hours · ${openingHours.detail}`,
+    'regular_opening_hours · 另一处景点未逐日核实',
+  ])
+  await expect(review.locator('pre')).toContainText('"code": "budget_incomplete"')
+  await expect(page.locator('.v2-narrow > section').nth(-3)).toHaveAccessibleName('确认方案')
+  await expect(page.locator('.v2-narrow > section').last()).toHaveAccessibleName('复核问题（调试）')
+})
+
+test('confirmed itinerary keeps traveler notes and hides the old panels', async ({ page }) => {
+  await ready(page)
+  const tripId = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
+  await page.route(`**/api/v2/trips/${tripId}`, async (route) => {
+    const response = await route.fetch()
+    const trip = await response.json()
+    await route.fulfill({ response, json: { ...trip, current_itinerary_version_id: 'notes-version' } })
+  })
+  await page.route(`**/api/v2/trips/${tripId}/itinerary`, (route) => route.fulfill({ json: {
+    itinerary_version_id: 'notes-version', lifecycle: 'confirmed', version_no: 1, progress_version: 0,
+    date: notesDate, day: [], affected: [], versions: [], assumptions: [openingHours, ...hiddenAssumptions],
+  } }))
+  await page.goto('/trip/itinerary')
+  await expect(page.getByRole('button', { name: '出发', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: '出发前提醒' })).toContainText(
+    '部分景点按常规营业时间安排，出发前请再核实当天是否开放。',
+  )
+  await expect(page.getByText(/假设与说明|复核问题|本次方案复核通过/)).toHaveCount(0)
+})
+
 test('adding optional advice keeps the frozen candidate confirmable', async ({ page }) => {
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   const travel = await multidaySetup(undefined, '2031-11-21', '2031-11-22')
   await travel.saveOvernight('2031-11-21', lodging)
   const job = await finished(travel)
