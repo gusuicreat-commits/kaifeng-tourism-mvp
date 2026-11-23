@@ -29,6 +29,26 @@ function job(result: string | null, status = 'succeeded') {
   }
 }
 
+test('planning shows route progress and estimated time only while querying routes', async ({ page }) => {
+  await ready(page)
+  await page.clock.setFixedTime(new Date('2026-11-23T09:02:00+08:00'))
+  let status = 'preparing'
+  let done = 19
+  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: {
+    ...job(null, status),
+    progress: { stage: 'routes', day_index: 2, day_count: 3, total: 270, done, started_at: '2026-11-23T09:00:00+08:00' },
+  } }))
+  await page.goto('/trip/jobs/branch')
+  await expect(page.getByText('正在查第 2/3 天的路程：已查 19/270 段', { exact: true })).toBeVisible()
+  done = 120
+  await expect(page.getByText('正在查第 2/3 天的路程：已查 120/270 段，这一天约还需 3 分钟', { exact: true })).toBeVisible()
+  done = 260
+  await expect(page.getByText('正在查第 2/3 天的路程：已查 260/270 段，这一天约还需不到 1 分钟', { exact: true })).toBeVisible()
+  status = 'solving'
+  await expect(page.getByRole('heading', { name: '计算', exact: true })).toBeVisible()
+  await expect(page.getByText('正在查第 2/3 天的路程', { exact: false })).toHaveCount(0)
+})
+
 test('business branches retain conflict numbers, retry unfinished calculation and distinguish invalidation/failure', async ({
   page,
 }) => {

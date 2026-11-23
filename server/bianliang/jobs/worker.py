@@ -100,7 +100,7 @@ class JobContext:
             raise ValueError("Result writer already registered")
         self._save_result = write
 
-    def _progress(self, stage: str | None = None) -> None:
+    def _progress(self, stage: str | None = None, *, progress: dict | None = None) -> None:
         if self._worker.stopping.is_set():
             raise WorkerStopping()
         with self._worker.sessions.begin() as session:
@@ -110,6 +110,10 @@ class JobContext:
                 raise LeaseLost()
             if stage is not None and job.status != stage:
                 transition(job, stage, reason="stage_advanced")
+            if progress is not None:
+                if _stop_status(job) is not None:
+                    raise JobInterrupted()
+                job.progress = progress
             _renew(job, now, self._worker.lease_seconds)
             session.flush()
             session.expunge(job)
@@ -120,8 +124,8 @@ class JobContext:
             raise ValueError("Unknown execution stage")
         self._progress(stage)
 
-    def heartbeat(self) -> None:
-        self._progress()
+    def heartbeat(self, *, progress: dict | None = None) -> None:
+        self._progress(progress=progress)
 
     def should_stop(self) -> bool:
         if self._worker.stopping.is_set():

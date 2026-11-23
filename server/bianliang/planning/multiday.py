@@ -1,5 +1,6 @@
 from copy import deepcopy
 from datetime import date, timedelta
+from functools import partial
 
 from bianliang.planner.contract import Interest, PlannerInput
 from bianliang.planner.policy import POLICY
@@ -36,9 +37,9 @@ def commitment_entries(entries, commitments, facts):
 
 
 def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider, replan=None,
-                model_estimates=None, show_estimates=None):
+                model_estimates=None, show_estimates=None, report_routes=None):
     parts = []
-    for current in dates:
+    for day_index, current in enumerate(dates, 1):
         daily = deepcopy(document)
         previous = str(current - timedelta(days=1))
         if previous in nights:
@@ -49,7 +50,10 @@ def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, pr
             from bianliang.planning.replan import daily_document
 
             daily = daily_document(daily, replan, current)
-        part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider, model_estimates, show_estimates).build()
+        daily_progress = partial(report_routes, day_index, len(dates)) if report_routes is not None else None
+        part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider, model_estimates, show_estimates).build(
+            report_routes=daily_progress,
+        )
         parts.append(part)
     return parts
 
@@ -103,7 +107,8 @@ def fixed_commitments(snapshot, snapshot_id):
 
 
 def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *, lodging, expense_context, weather,
-                 replan=None, lodging_failures=None, provisional=False, model_estimates=None, show_estimates=None):
+                 replan=None, lodging_failures=None, provisional=False, model_estimates=None, show_estimates=None,
+                 report_routes=None):
     dates = trip_dates(document)
     nights = {row["night_date"]: row for row in lodging.get("overnights", [])}
     missing = [str(day) for day in dates[:-1] if str(day) not in nights]
@@ -117,7 +122,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
                                             if row["date"] in replan["scope"]["dates"] and row["item_id"] not in covered_items(replan)]}
     augmented = commitment_entries(entries, lodging.get("commitments", []), facts)
     parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider,
-                        replan, model_estimates, show_estimates)
+                        replan, model_estimates, show_estimates, report_routes)
     snapshot = merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
     if replan:
         from bianliang.planning.replan import protect_and_rename

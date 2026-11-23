@@ -65,6 +65,19 @@ class JobFailure(BaseModel):
     detail: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
+class RouteProgress(BaseModel):
+    stage: Literal["routes"] = "routes"
+    day_index: int
+    day_count: int
+    done: int
+    total: int
+    started_at: datetime
+
+
+class SolveProgress(BaseModel):
+    stage: Literal["solve"] = "solve"
+
+
 class JobView(BaseModel):
     job_id: UUID
     trip_id: UUID
@@ -74,6 +87,7 @@ class JobView(BaseModel):
     business_result: BusinessResult | None
     result_ref: dict[str, Any] | None
     error: JobFailure | None
+    progress: RouteProgress | SolveProgress | None = None
     cancel_requested: bool
     invalidated_reason: str | None
     retry_of_job_id: UUID | None

@@ -230,7 +230,7 @@ def job_view(session: Session, job: PlanningJob) -> schemas.JobView:
                                   .order_by(JobEvent.event_id.desc()).limit(20)))
     return schemas.JobView(
         job_id=job.job_id, trip_id=job.trip_id, kind=job.kind, scope=job.scope, status=job.status,
-        business_result=job.business_result, result_ref=job.result_ref, error=job.error,
+        business_result=job.business_result, result_ref=job.result_ref, error=job.error, progress=job.progress,
         cancel_requested=job.cancel_requested_at is not None, invalidated_reason=job.invalidated_reason,
         retry_of_job_id=job.retry_of_job_id, attempt=job.attempt, input=snapshot,
         is_current_input=is_current_input(snapshot, trip), can_preview_adjustment=can_preview_adjustment(job, snapshot, trip),

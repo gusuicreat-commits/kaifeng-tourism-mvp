@@ -174,8 +174,7 @@ def test_cache_hit_reuses_snapshot_and_expiry_appends(db_session, providers, kin
     assert count(db_session) == 2
 
 
-@pytest.mark.parametrize("changes", [{"mode": "taxi"}, {"day": DAY + timedelta(days=1)}, {"departure": time(9, 30)},
-    {"origin": (114.348, 34.809)}, {"destination": (114.355, 34.788)}])
+@pytest.mark.parametrize("changes", [{"mode": "taxi"}, {"origin": (114.348, 34.809)}, {"destination": (114.355, 34.788)}])
 def test_route_cache_includes_each_required_dimension(db_session, providers, changes):
     service = providers()
     first = invoke(service, "drive")
@@ -184,12 +183,32 @@ def test_route_cache_includes_each_required_dimension(db_session, providers, cha
     assert count(db_session) == len(providers.calls) == 2
 
 
-def test_route_rounds_coordinates_to_six_decimals_and_drive_time_to_half_hour(db_session, providers):
+@pytest.mark.parametrize("mode,reused", [("walk", True), ("taxi", True), ("drive", True), ("transit", False)])
+def test_route_cache_across_business_dates_keeps_snapshot_params(db_session, providers, mode, reused):
     service = providers()
-    first = invoke(service, "drive")
-    same = invoke(service, "drive", origin=(114.3470001, 34.8090001), departure=time(9, 29, 59))
+    first_day = DAY.replace(day=23)
+    second_day = first_day + timedelta(days=1)
+    first = invoke(service, mode, day=first_day)
+    second = invoke(service, mode, day=second_day)
+    assert first.status == second.status == "ok"
+    assert second.from_cache is reused
+    assert (second.snapshot_id == first.snapshot_id) is reused
+    assert count(db_session) == len(providers.calls) == (1 if reused else 2)
+    assert first.params["date"] == str(first_day)
+    assert second.params["date"] == str(first_day if reused else second_day)
+    assert first.params["time"] == second.params["time"] == (None if mode == "walk" else "09:00")
+
+
+@pytest.mark.parametrize("mode", ["drive", "taxi", "transit"])
+def test_route_rounds_coordinates_and_only_transit_cache_uses_time_bucket(db_session, providers, mode):
+    service = providers()
+    first = invoke(service, mode)
+    same = invoke(service, mode, origin=(114.3470001, 34.8090001), departure=time(9, 29, 59))
     assert same.from_cache and same.snapshot_id == first.snapshot_id
-    assert count(db_session) == len(providers.calls) == 1
+    later = invoke(service, mode, departure=time(9, 30))
+    assert later.from_cache is (mode != "transit")
+    assert count(db_session) == len(providers.calls) == (2 if mode == "transit" else 1)
+    assert later.params["time"] == ("09:30" if mode == "transit" else "09:00")
 
 
 @pytest.mark.parametrize("changes", [{"check_in": DAY - timedelta(days=1)}, {"check_out": DAY + timedelta(days=2)},
@@ -321,7 +340,12 @@ def test_secrets_never_appear_in_success_failure_snapshots_logs_or_settings(db_s
             # Distinct parameters keep success-cache hits from bypassing failure paths.
             config = settings(amap_web_service_key=SECRET, qweather_api_host=f"{case}.example.test")
             service = providers(lambda request, case=case: response_for(kind, case), config=config)
-            kwargs = {"keywords": case} if kind == "poi" else {"day": DAY + timedelta(days=len(results))}
+            if kind == "poi":
+                kwargs = {"keywords": case}
+            elif kind == "weather":
+                kwargs = {"day": DAY + timedelta(days=len(results))}
+            else:
+                kwargs = {"origin": (ORIGIN[0] + 0.0001 * len(results), ORIGIN[1])}
             results.append(invoke(service, kind, **kwargs))
             assert results[-1].status != "ok"
     payload = hotels_payload()

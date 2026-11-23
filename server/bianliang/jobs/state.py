@@ -32,6 +32,8 @@ def transition(job: PlanningJob, to: str, **detail) -> JobEvent:
     if session is None:
         raise InvalidTransition("Job transitions require a session")
     job.status = to
+    if to != "preparing":
+        job.progress = None
     job.business_result = business_result
     if "result_ref" in detail:
         job.result_ref = deepcopy(detail["result_ref"])

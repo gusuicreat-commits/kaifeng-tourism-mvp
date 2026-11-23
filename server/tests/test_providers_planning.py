@@ -200,11 +200,19 @@ def test_default_s5_handler_uses_amap_snapshots_or_transfer_gaps(planning_sessio
         assert saved.status == "succeeded"
         if success:
             assert saved.business_result == "feasible"
+            expected_modes = {
+                ("place:start", "place:end"): {"walk", "transit", "drive", "taxi"},
+                ("place:start", "place:park"): {"walk", "drive", "taxi"},
+                ("place:park", "place:end"): {"walk", "drive", "taxi"},
+            }
+            assert len(facts["transfers"]) == len(expected_modes)
             for transfer in facts["transfers"]:
                 reference = transfer["source_ref"]
-                assert transfer["minutes"] == 5 and set(reference["modes"]) == {"walk", "transit", "drive", "taxi"}
+                pair = (transfer["from_loc"], transfer["to_loc"])
+                assert transfer["minutes"] == 5 and set(reference["modes"]) == expected_modes[pair]
                 assert session.get(ProviderSnapshot, UUID(reference["snapshot_id"])) is not None
                 assert all(session.get(ProviderSnapshot, UUID(estimate["source_ref"])) is not None for estimate in reference["modes"].values())
+            assert sum(request.url.path.startswith("/v5/direction/") for request in providers.calls) == 7
             assert session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id)).status == "confirmable"
         else:
             assert saved.business_result == "need_facts" and not facts["transfers"]
@@ -241,8 +249,9 @@ def test_thirty_meal_vendors_pruned_before_transfer_queries(db_session, planning
     assert len(meals) == POLICY.meal_nearby_limit == 3
     vendors = {snapshot["activity_details"][a["activity_id"]]["vendor_id"] for a in meals}
     assert vendors == {"vendor1", "vendor2", "additional00"}
-    assert len(provider.calls) <= len(snapshot["locations"]) ** 2
-    assert len(provider.calls) == 21
+    meal_locations = {activity["loc_id"] for activity in meals}
+    assert not any({origin, destination} <= meal_locations for origin, destination, *_ in provider.calls)
+    assert len(provider.calls) == 15
     assert all(origin != "place:end" and destination != "place:start" for origin, destination, *_ in provider.calls)
     assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
     assert (assumption["kept"], assumption["available"], assumption["nearby_limit"]) == (3, 30, 3)
