@@ -210,11 +210,21 @@ test('double send creates one event; later sends and retries get new UUIDs and r
 })
 
 test('model 503 preserves a retry and displays the fallback message', async () => {
-  const { store } = harness(() => Response.json({ detail: 'model_error' }, { status: 503 }))
+  const calls: any[] = []
+  const { store } = harness((_url, body) => {
+    calls.push(body)
+    return calls.length === 1
+      ? Response.json({ detail: 'model_error' }, { status: 503 })
+      : Response.json(reply())
+  })
   await store.sendAssistant(input)
   expect(store.state.assistantError).toBe('小汴梁暂时不可用，可以先用页面操作')
-  expect(store.state.assistantRetry).toEqual(input)
+  expect(store.state.assistantRetry).toEqual({ ...input, event_id: calls[0].event_id })
   expect(store.state.busy).toBe(false)
+  await store.sendAssistant(store.state.assistantRetry!)
+  expect(calls).toHaveLength(2)
+  expect(calls[1]).toEqual(calls[0])
+  expect(store.state.messages.filter((message) => message.role === 'user')).toHaveLength(1)
 })
 
 test('proposal uses current store versions; stale proposals refresh once and never replay writes', async () => {

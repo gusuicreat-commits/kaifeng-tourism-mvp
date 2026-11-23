@@ -442,9 +442,12 @@ def candidate_costs(snapshot, days):
         identities = {row["activity_id"] for row in preserved(context)
                       if context["states"].get(row["activity_id"], {}).get("state") != "skipped"}
         dates = context["scope"]["dates"]
+        retired_dates = context.get("retired_dates", [])
+        last_date = snapshot["document"]["dates"]["value"]["end_date"]
         changed_nights = context["scope"].get("overnight_nights", [])
         items.extend(before_payment(row) for row in context["base"]["costs"]["items"] if row.get("activity_id") in identities
-                     or row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))
+                     or (row.get("date") not in retired_dates and row.get("night") != last_date
+                         and (row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))))
         items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())
     return summarize(apply_payments(items, (snapshot.get("expense_context") or {}).get("records", [])))
 

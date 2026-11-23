@@ -75,6 +75,8 @@ const transferNote = computed(() =>
 const affectedLabels: Record<string, string> = {
   skipped: '已跳过，原安排受影响',
   session_time_passed: '场次时间已过',
+  session_withdrawn: '这场演出已取消或调整，请重新安排',
+  item_withdrawn: '这个地点的资料已下架，请重新安排',
   previous_ran_late: '受前项延误影响',
   time_passed: '计划时间已过',
 }
