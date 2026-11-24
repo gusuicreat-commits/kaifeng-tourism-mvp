@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ShoppingBasket } from 'lucide-vue-next'
+import { ChevronDown } from 'lucide-vue-next'
 import FieldCard from '../components/FieldCard.vue'
 import MealWindowInputs from '../components/MealWindowInputs.vue'
 import RequirementInputs from '../components/RequirementInputs.vue'
 import EndpointInput from '../components/EndpointInput.vue'
 import LodgingCard from '../components/LodgingCard.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
-import BudgetSummary from '../components/BudgetSummary.vue'
 import { ApiError, errorMessage } from '../client'
 import {
   dateRange,
@@ -79,12 +78,64 @@ const names = computed(() =>
       name !== 'entry_authorizations' || entryGaps.value.length || fields[name].state !== 'unset' || expanded.has(name),
   ),
 )
-const fieldGroups = [
-  { id: 'departure', title: '出发与返回', fields: ['dates', 'day_windows', 'free_days', 'start_point', 'end_point'] },
-  { id: 'transport', title: '同行与交通', fields: ['party', 'transport_modes', 'walking_limit'] },
-  { id: 'food', title: '吃什么', fields: ['meal_authorizations', 'spiciness', 'taste_preferences', 'dietary_exclusions'] },
-  { id: 'pace', title: '预算与节奏', fields: ['budget', 'pace', 'rest', 'play_eat_focus', 'visit_durations', 'crowd_preferences', 'entry_authorizations'] },
-]
+const BASIC_FIELDS = ['entry_authorizations', 'dates', 'party', 'start_point', 'end_point', 'budget']
+const ARRANGED_FIELDS = ['day_windows', 'meal_authorizations', 'transport_modes', 'free_days']
+const MORE_FIELDS = ['pace', 'rest', 'walking_limit', 'play_eat_focus', 'visit_durations', 'spiciness',
+  'taste_preferences', 'dietary_exclusions', 'crowd_preferences']
+const ALWAYS_OPEN = new Set(['free_days', 'transport_modes', 'meal_authorizations'])
+const NUMERALS = ['壹', '贰', '叁', '肆']
+const moreOpen = ref(false),
+  moreOrder = ref<string[]>([...MORE_FIELDS]),
+  showEndEditor = ref(false)
+const moreSetCount = computed(() => MORE_FIELDS.filter((name) => fields[name].state !== 'unset').length)
+const sections = computed(() => {
+  const list = [
+    { id: 'basics', title: '这趟怎么走', hint: '这几项填好，就能生成方案', fields: BASIC_FIELDS },
+    { id: 'arranged', title: '已经帮你安排好的', hint: '按默认安排就能出发，需要时再调整', fields: ARRANGED_FIELDS },
+    ...(days.value.length > 1 ? [{ id: 'lodging', title: '住宿', hint: '可以留空，生成方案时会帮你查酒店', fields: [] }] : []),
+    { id: 'more', title: '更多偏好', hint: '都可以不填', fields: moreOrder.value },
+  ]
+  return list.map((section, index) => ({ ...section, numeral: NUMERALS[index] }))
+})
+function shortDate(day: string) {
+  const [, month, date] = day.split('-').map(Number)
+  const weekday = '日一二三四五六'[new Date(`${day}T00:00:00`).getDay()]
+  return `${month}月${date}日 周${weekday}`
+}
+const tripSummary = computed(() => {
+  const parts: string[] = []
+  if (days.value.length) {
+    const first = shortDate(days.value[0]).split(' ')[0]
+    const last = shortDate(days.value[days.value.length - 1]).split(' ')[0]
+    parts.push(days.value.length > 1 ? `${first} – ${last} · ${days.value.length} 天` : `${first} · 1 天`)
+  }
+  if (fields.party.value.size) parts.push(`${fields.party.value.size} 人同行`)
+  if (fields.start_point.state === 'value' && fields.start_point.value.label) parts.push(`${fields.start_point.value.label}出发`)
+  return parts
+})
+const startPassed = computed(() => fields.dates.state === 'value' && !travel.state.trip?.current_itinerary_version_id &&
+  !!fields.dates.value.start_date && fields.dates.value.start_date < localDate())
+const dayWindowSummary = computed(() => {
+  const window = fields.day_windows.value.default
+  const base = window.start && window.end ? `每天 ${window.start} – ${window.end}` : '每天按默认时间安排'
+  const count = Object.keys(fields.day_windows.value.overrides).length
+  return count ? `${base}，另有 ${count} 天单独设置` : base
+})
+function samePoint(a?: Json | null, b?: Json | null) {
+  return !!a?.label && a.label === b?.label && (a.place_id ?? null) === (b?.place_id ?? null) &&
+    (a.lon ?? null) === (b?.lon ?? null) && (a.lat ?? null) === (b?.lat ?? null)
+}
+const endSameAsStart = computed(() => fields.start_point.state === 'value' && fields.end_point.state === 'value' &&
+  samePoint(fields.start_point.value, fields.end_point.value))
+const hasItinerary = computed(() => !!travel.state.trip?.current_itinerary_version_id)
+const missing = computed(() => requirements.value?.missing_key_requirements || [])
+const barStatus = computed(() => {
+  if (dirty.size) return `有 ${dirty.size} 项修改还没保存`
+  if (startPassed.value) return '开始日期已经过去，请先改日期'
+  if (missing.value.length) return `还缺：${missing.value.map(fieldLabel).join('、')}`
+  if (hasItinerary.value) return '条件已保存'
+  return '条件已齐，可以生成方案'
+})
 function hydrate() {
   const defaults = emptyFormFields(defaultValues.value)
   expanded.clear()
@@ -115,6 +166,9 @@ function hydrate() {
   }
   dirty.clear()
   if (isPrefilledDates(fields.dates)) dirty.add('dates')
+  showEndEditor.value = false
+  moreOrder.value = [...MORE_FIELDS].sort((a, b) =>
+    Number(fields[b].state !== 'unset') - Number(fields[a].state !== 'unset'))
 }
 function ensureMeals() {
   if (fields.meal_authorizations.state === 'unset') {
@@ -151,6 +205,8 @@ const suggestedMinutes = computed(() => {
 })
 async function focusField(name: string, itemId: string | null = null) {
   if (itemId || Object.hasOwn(defaultValues.value, name)) expanded.add(name)
+  if (MORE_FIELDS.includes(name)) moreOpen.value = true
+  if (name === 'end_point') showEndEditor.value = true
   await nextTick()
   if (typeof document === 'undefined') return
   const card = document.getElementById(name)
@@ -291,6 +347,20 @@ async function save() {
     saving.value = false
   }
 }
+watch(errors, (value) => {
+  if (Object.keys(value).some((name) => MORE_FIELDS.includes(name))) moreOpen.value = true
+})
+async function saveAndGenerate() {
+  if (dirty.size) {
+    await save()
+    const blocked = Object.keys(errors.value)[0] || [...dirty][0]
+    if (blocked) {
+      await focusField(blocked)
+      return
+    }
+  }
+  await generate()
+}
 async function generate() {
   reasons.value = []
   try {
@@ -311,18 +381,16 @@ void loadPlaces().catch((error) => {
 })
 </script>
 <template>
-  <div class="page v2-page">
-    <div class="v2-heading">
-      <div>
-        <small>安排这趟旅行的时间与落脚点</small>
-        <h1>出行条件</h1>
-      </div>
-      <RouterLink class="v2-round-action" to="/basket" aria-label="查看已确认的兴趣" title="查看已确认的兴趣">
-        <ShoppingBasket :size="19" aria-hidden="true" />
-      </RouterLink>
-    </div>
+  <div class="page v2-page v2-req">
+    <header class="v2-req-head">
+      <small>安排这趟旅行的时间与落脚点</small>
+      <h1>出行条件</h1>
+      <p v-if="tripSummary.length" class="v2-req-summary">
+        <span v-for="part in tripSummary" :key="part">{{ part }}</span>
+      </p>
+    </header>
     <div
-      v-if="requirements && (requirements.missing_key_requirements.length || dirty.size || requirements.needs_recheck.length)"
+      v-if="requirements && (requirements.missing_key_requirements.length || requirements.needs_recheck.length)"
       class="v2-panel v2-missing"
     >
       <template v-if="requirements.missing_key_requirements.length">
@@ -338,7 +406,6 @@ void loadPlaces().catch((error) => {
           >
         </div>
       </template>
-      <p v-if="dirty.size" class="v2-muted">有 {{ dirty.size }} 组未保存修改</p>
       <p
         v-for="entry in requirements.needs_recheck"
         :key="entry.field"
@@ -347,25 +414,41 @@ void loadPlaces().catch((error) => {
         {{ fieldLabel(entry.field) }}需要按旅行日期重新确认
       </p>
     </div>
-    <div class="v2-requirement-grid">
-      <fieldset v-for="group in fieldGroups" :key="group.id" class="v2-form-group">
-        <legend>{{ group.title }}</legend>
-        <form :id="`v2-requirements-${group.id}`" novalidate @submit.prevent="travel.run(save)">
+    <section v-for="section in sections" :key="section.id" class="v2-req-section" :class="`v2-req-${section.id}`"
+      :aria-labelledby="`v2-req-title-${section.id}`">
+      <div class="v2-req-section-head">
+        <span class="v2-req-numeral" aria-hidden="true">{{ section.numeral }}</span>
+        <div>
+          <h2 :id="`v2-req-title-${section.id}`">{{ section.title }}</h2>
+          <p>{{ section.hint }}<template v-if="section.id === 'more' && moreSetCount">，已设 {{ moreSetCount }} 项</template></p>
+        </div>
+        <button v-if="section.id === 'more'" type="button" class="v2-req-toggle" :aria-expanded="moreOpen"
+          aria-controls="v2-req-more-body" @click="moreOpen = !moreOpen">
+          {{ moreOpen ? '收起' : '展开' }}<ChevronDown :size="16" aria-hidden="true" />
+        </button>
+      </div>
+      <div v-if="section.id === 'lodging'" class="v2-req-card">
+        <LodgingCard :days="days" :places="places" :dates-saved="datesSaved" :adult-count="fields.party.value.breakdown?.adult" />
+      </div>
+      <form v-else v-show="section.id !== 'more' || moreOpen" :id="section.id === 'more' ? 'v2-req-more-body' : `v2-requirements-${section.id}`"
+        class="v2-req-card" novalidate @submit.prevent="travel.run(save)">
         <FieldCard
-          v-for="name in group.fields.filter((field) => names.includes(field))"
+          v-for="name in section.fields.filter((field) => names.includes(field))"
           :key="name"
           :name="name"
           :field="fields[name]"
           :required="isRequiredField(name)"
           :expanded="expanded.has(name) || name === 'meal_authorizations' || (name === 'rest' && fields.pace.value === 'relaxed')"
-          :always-open="name === 'free_days'"
+          :always-open="ALWAYS_OPEN.has(name)"
           :default-label="name === 'meal_authorizations' || Object.hasOwn(defaultValues, name) ? '默认安排' : undefined"
           :valid="validDraft(name)"
-          :strength="VARIABLE_STRENGTH.has(name)"
+          :strength="VARIABLE_STRENGTH.has(name) && name !== 'budget'"
           :errors="errors[name]"
           :unlimited-label="UNLIMITED_LABELS[name]"
+          :summary="name === 'day_windows' ? dayWindowSummary : undefined"
           @edit="edit(name)"
           @expand="expanded.add(name)"
+          @collapse="expanded.delete(name)"
           @clear="clearField(name)"
           @unlimited="toggleUnlimited(name, $event)"
           @strength="setStrength(name, $event)"
@@ -373,12 +456,17 @@ void loadPlaces().catch((error) => {
           <template v-if="name === 'dates'">
             <RequirementInputs :name="name" :field="fields[name]" />
             <p v-if="fields.dates.state === 'value' && !days.length" class="v2-error">请选择连续 1–3 天</p>
-            <small v-else-if="days.length">连续 {{ days.length }} 天；多日行程需要填写每晚住宿。</small></template
+            <small v-else-if="days.length">共 {{ days.length }} 天{{ days.length > 1 ? '，下面的住宿可以留空' : '' }}</small>
+            <p v-if="startPassed" class="v2-error" role="alert">开始日期已经过去，请改成今天或之后</p></template
           >
           <template v-else-if="name === 'free_days'">
-            <label v-for="day in days" :key="day" class="v2-check">
-              <input v-model="fields.free_days.value" type="checkbox" :value="day" />{{ day }} 这天留空 / 自由活动
-            </label>
+            <div v-if="days.length" class="v2-inline v2-chips">
+              <label v-for="day in days" :key="day" class="v2-check">
+                <input v-model="fields.free_days.value" type="checkbox" :value="day"
+                  :aria-label="`${day} 这天留空 / 自由活动`" />{{ shortDate(day) }}
+              </label>
+            </div>
+            <small v-if="days.length">勾选的日子不排行程，留给你自由安排。</small>
             <small v-if="!days.length">选好旅行日期后可标记自由活动日。</small>
           </template>
           <template v-else-if="name === 'day_windows'">
@@ -418,6 +506,10 @@ void loadPlaces().catch((error) => {
                 </div>
               </div></details
           ></template>
+          <div v-else-if="name === 'end_point' && endSameAsStart && !showEndEditor" class="v2-endpoint-same">
+            <p>与起点相同<span aria-hidden="true"> · </span><strong>{{ fields.end_point.value.label }}</strong></p>
+            <button type="button" class="text-link" @click="showEndEditor = true">改为其他地点</button>
+          </div>
           <EndpointInput
             v-else-if="name === 'start_point' || name === 'end_point'"
             :model-value="fields[name].value"
@@ -459,7 +551,7 @@ void loadPlaces().catch((error) => {
             <RequirementInputs :name="name" :field="fields[name]" @edit="edit(name)" />
           </template>
           <RequirementInputs v-else-if="['transport_modes', 'pace', 'walking_limit', 'rest', 'budget'].includes(name)"
-            :name="name" :field="fields[name]" @edit="edit(name)" />
+            :name="name" :field="fields[name]" @edit="edit(name)" @strength="setStrength(name, $event)" />
           <label v-else-if="name === 'play_eat_focus'"
             >侧重<select v-model="fields[name].value" aria-label="游玩美食侧重">
               <option value="" disabled>请选择侧重</option>
@@ -485,8 +577,7 @@ void loadPlaces().catch((error) => {
               aria-label="忌口"
               placeholder="逐项填写不能或不想吃的内容"
           /></label>
-          <template v-else-if="name === 'meal_authorizations'"
-            ><p class="v2-muted">系统默认安排早、中、晚三餐；不需要的餐次取消勾选即可。</p>
+          <template v-else-if="name === 'meal_authorizations'">
             <p v-if="!days.length" class="v2-muted">先填写旅行日期，再选择餐次。</p>
             <div v-if="outdatedMeals.length" class="v2-notice">
               这些餐次已不在旅行日期内：{{
@@ -496,36 +587,47 @@ void loadPlaces().catch((error) => {
                 删除旧日期的餐次
               </button>
             </div>
-            <div v-for="day in days" :key="day">
-              <h3>{{ day }}</h3>
-              <div v-for="meal in Object.keys(mealNames)" :key="meal" class="v2-meal">
-                <label class="v2-check"
-                  ><input v-model="mealDrafts[`${day}:${meal}`].enabled" type="checkbox" />{{
-                    mealNames[meal]
-                  }}</label
-                ><template v-if="mealDrafts[`${day}:${meal}`].enabled"
-                  ><div class="v2-form-grid">
-                    <MealWindowInputs :meal="mealDrafts[`${day}:${meal}`]" :label="`${day}${mealNames[meal]}`" />
-                    <label v-if="snackTargets.length"
-                      >用素材中的美食代餐<select
-                        v-model="mealDrafts[`${day}:${meal}`].snack_item"
-                        :aria-label="`${day}${mealNames[meal]}代餐`"
-                      >
-                        <option value="">不以美食素材代餐</option>
-                        <option
-                          v-for="target in snackTargets"
-                          :key="target.item_id"
-                          :value="target.item_id"
+            <table v-if="days.length" class="v2-meal-grid">
+              <thead>
+                <tr><th scope="col"><span class="v2-sr-only">日期</span></th>
+                  <th v-for="meal in Object.keys(mealNames)" :key="meal" scope="col">{{ mealNames[meal] }}</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="day in days" :key="day">
+                  <th scope="row">{{ shortDate(day) }}</th>
+                  <td v-for="meal in Object.keys(mealNames)" :key="meal">
+                    <label class="v2-meal-toggle" :title="`${day} ${mealNames[meal]}`"
+                      ><input v-model="mealDrafts[`${day}:${meal}`].enabled" type="checkbox" :aria-label="mealNames[meal]"
+                    /><span aria-hidden="true"></span></label>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <details v-if="days.length" class="v2-meal-details">
+              <summary>调整用餐时段{{ snackTargets.length ? '或用美食代替正餐' : '' }}</summary>
+              <template v-for="day in days" :key="day">
+                <template v-for="meal in Object.keys(mealNames)" :key="meal">
+                  <div v-if="mealDrafts[`${day}:${meal}`].enabled" class="v2-meal-row">
+                    <strong>{{ shortDate(day) }} · {{ mealNames[meal] }}</strong>
+                    <div class="v2-meal-inputs">
+                      <MealWindowInputs :meal="mealDrafts[`${day}:${meal}`]" :label="`${day}${mealNames[meal]}`" />
+                      <label v-if="snackTargets.length"
+                        >用素材中的美食代餐<select
+                          v-model="mealDrafts[`${day}:${meal}`].snack_item"
+                          :aria-label="`${day}${mealNames[meal]}代餐`"
                         >
-                          {{ target.title }}
-                        </option>
-                      </select></label
-                    >
-                  </div></template
-                >
-              </div>
-            </div></template
-          >
+                          <option value="">不以美食素材代餐</option>
+                          <option v-for="target in snackTargets" :key="target.item_id" :value="target.item_id">
+                            {{ target.title }}
+                          </option>
+                        </select></label
+                      >
+                    </div>
+                  </div>
+                </template>
+              </template>
+            </details>
+          </template>
           <template v-else-if="name === 'visit_durations'"
             ><p v-if="!durationTargets.length">请先确认素材篮中的景区或美食目标。</p>
             <label v-for="target in durationTargets" :key="target.item_id"
@@ -569,22 +671,13 @@ void loadPlaces().catch((error) => {
             </div></template
           >
         </FieldCard>
-        <button v-if="group.id !== 'departure'" type="submit" hidden :disabled="travel.state.busy"></button>
-        </form>
-        <LodgingCard v-if="group.id === 'departure'" :days="days" :places="places" :dates-saved="datesSaved" :adult-count="fields.party.value.breakdown?.adult" />
-      </fieldset>
-    </div>
-      <section class="v2-panel">
-        <button class="button primary" type="submit" form="v2-requirements-departure" :disabled="travel.state.busy">
-          保存出行条件
-        </button>
-        <p class="v2-muted">各项独立保存，被拒项目的原因显示在对应卡片下。</p>
-      </section>
-    <ExpenseEntry />
-    <BudgetSummary :candidate-id="travel.state.candidate?.is_current_input ? travel.state.candidate.candidate_id : undefined" />
-    <section class="v2-panel">
-      <h2>生成此行方案</h2>
-      <p v-if="dirty.size" class="v2-notice">请先保存当前修改</p>
+        <button type="submit" hidden :disabled="travel.state.busy"></button>
+      </form>
+      <div v-if="section.id === 'basics'" class="v2-req-expenses">
+        <ExpenseEntry />
+      </div>
+    </section>
+    <div v-if="reasons.length" class="v2-req-reasons">
       <div v-for="reason in reasons" :key="reason.code" class="v2-error">
         <p>{{ errorMessage(reason.code) }}</p>
         <RouterLink v-if="reason.code === 'interests_not_confirmed'" to="/basket" class="text-link"
@@ -598,23 +691,27 @@ void loadPlaces().catch((error) => {
           >去填{{ fieldLabel(field) }} →</RouterLink
         >
       </div>
-      <button
-        v-if="!travel.state.trip?.current_itinerary_version_id"
-        class="button primary"
-        :disabled="travel.state.busy || !!dirty.size"
-        @click="travel.run(generate)"
-      >
-        生成方案
-      </button>
-      <RouterLink v-else-if="travel.state.trip.latest_adjustment" class="button primary"
-        :to="`/trip/jobs/${travel.state.trip.latest_adjustment.job_id}`">查看调整方案</RouterLink>
-      <RouterLink v-else class="button" to="/trip/itinerary">查看当前行程</RouterLink>
-      <RouterLink
-        v-if="travel.state.trip?.latest_job"
-        :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
-        class="text-link"
-        >查看上次任务 →</RouterLink
-      >
-    </section>
+    </div>
+    <div class="v2-req-bar" role="region" aria-label="保存与生成方案">
+      <div class="v2-req-bar-inner">
+        <p class="v2-req-bar-status" :class="{ 'is-pending': dirty.size || missing.length || startPassed }" aria-live="polite">
+          <span>{{ barStatus }}</span>
+          <RouterLink v-if="travel.state.trip?.latest_job" :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
+            class="text-link">查看上次任务 →</RouterLink>
+        </p>
+        <div class="v2-req-bar-actions">
+          <button v-if="dirty.size" class="button" type="button" :disabled="travel.state.busy" @click="travel.run(save)">
+            保存出行条件
+          </button>
+          <button v-if="!hasItinerary" class="button primary" type="button" :disabled="travel.state.busy"
+            @click="travel.run(saveAndGenerate)">
+            {{ dirty.size ? '保存并生成方案' : '生成方案' }}
+          </button>
+          <RouterLink v-else-if="travel.state.trip?.latest_adjustment" class="button primary"
+            :to="`/trip/jobs/${travel.state.trip.latest_adjustment.job_id}`">查看调整方案</RouterLink>
+          <RouterLink v-else class="button primary" to="/trip/itinerary">查看当前行程</RouterLink>
+        </div>
+      </div>
+    </div>
   </div>
 </template>

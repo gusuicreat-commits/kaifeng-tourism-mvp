@@ -27,7 +27,8 @@ async function saveRequirements(page: Page) {
   expect(response.ok(), await response.text()).toBe(true)
   const result = await response.json()
   expect(result.rejected).toEqual([])
-  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('还没保存')
   return result.fields
 }
 
@@ -37,9 +38,25 @@ async function fill(page: Page, label: string, value: string) {
   await expect(input).toHaveValue(value)
 }
 
+const MORE_FIELDS = ['pace', 'rest', 'walking_limit', 'play_eat_focus', 'visit_durations', 'spiciness',
+  'taste_preferences', 'dietary_exclusions', 'crowd_preferences']
+async function openMore(page: Page) {
+  const toggle = page.locator('.v2-req-toggle')
+  await expect(toggle).toBeVisible()
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+}
+
+async function openDetails(page: Page, field: string, summary: RegExp) {
+  const details = page.locator(`#${field} details`).filter({ has: page.locator('summary', { hasText: summary }) })
+  if (!(await details.evaluate((node: HTMLDetailsElement) => node.open))) await details.locator('summary').click()
+}
+
 async function expand(page: Page, field: string) {
+  if (MORE_FIELDS.includes(field)) await openMore(page)
   const card = page.locator(`#${field}`)
-  await card.getByRole('button', { name: '添加要求', exact: true }).click()
+  if (field === 'transport_modes') return card
+  await card.getByRole('button', { name: field === 'day_windows' ? '调整' : '添加要求', exact: true }).click()
   return card
 }
 
@@ -57,8 +74,9 @@ test('F23 saves today from the conditions page without touching either date', as
   await expect(dates.getByLabel('开始日期')).toHaveValue(day)
   await expect(dates.getByLabel('结束日期')).toHaveValue(day)
   await expect(hint).toBeVisible()
-  await expect(page.getByText('有 1 组未保存修改')).toBeVisible()
-  await expect(page.getByRole('button', { name: '生成方案', exact: true })).toBeDisabled()
+  await expect(page.getByText('有 1 项修改还没保存')).toBeVisible()
+  await expect(page.getByRole('button', { name: '生成方案', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '保存并生成方案', exact: true })).toBeEnabled()
   await expect(freeDays).toHaveCount(0)
   await expect(override).toHaveCount(0)
   await expect(meals).toHaveCount(0)
@@ -98,20 +116,20 @@ test('F23 enforces date limits and keeps saved dates after today changes', async
   await expect(start).toHaveValue('2026-10-29')
   await expect(end).toHaveValue('2026-10-30')
   await expect(start).toHaveAttribute('min', '2026-10-31')
-  await expect(page.getByText(/组未保存修改/)).toHaveCount(0)
+  await expect(page.getByText(/项修改还没保存/)).toHaveCount(0)
 })
 
 test('S19 saves a free day and allows disabling relaxed default rest', async ({ page }) => {
   await openRequirements(page)
   const freeDays = page.locator('#free_days')
   const optional = freeDays.getByLabel('自由活动日状态：可不填')
-  await expect(optional).toBeVisible()
+  await expect(optional).toBeAttached()
   await expect(optional).not.toHaveClass(/\bis-pending\b/)
   await fill(page, '开始日期', day)
   await fill(page, '结束日期', '2026-10-29')
   const free = freeDays.getByLabel('2026-10-28 这天留空 / 自由活动')
   await free.check()
-  await expect(freeDays.getByLabel('自由活动日状态：已填写')).toBeVisible()
+  await expect(freeDays.getByLabel('自由活动日状态：已填写')).toBeAttached()
   const pace = await expand(page, 'pace')
   await pace.getByLabel('节奏', { exact: true }).selectOption('relaxed')
   await expect(page.getByText(/默认休息共 60 分钟/)).toBeVisible()
@@ -121,9 +139,10 @@ test('S19 saves a free day and allows disabling relaxed default rest', async ({ 
   expect(saved.free_days).toMatchObject({ state: 'value', strength: 'soft', value: ['2026-10-28'] })
   expect(saved.rest.value).toEqual({ needed: false, windows: [] })
   await page.reload()
+  await openMore(page)
   await rest.uncheck()
   await free.uncheck()
-  await expect(optional).toBeVisible()
+  await expect(optional).toBeAttached()
   const cleared = await saveRequirements(page)
   expect(cleared.free_days.state).toBe('unset')
   expect(cleared.rest.state).toBe('unset')
@@ -131,13 +150,13 @@ test('S19 saves a free day and allows disabling relaxed default rest', async ({ 
   await free.check()
   await freeDays.getByRole('button', { name: '不设要求', exact: true }).click()
   await expect(free).not.toBeChecked()
-  await expect(freeDays.getByLabel('自由活动日状态：无偏好')).toBeVisible()
+  await expect(freeDays.getByLabel('自由活动日状态：无偏好')).toBeAttached()
   expect((await saveRequirements(page)).free_days).toMatchObject({ state: 'unlimited', value: null })
 })
 
 test('transport and budget categories keep first choices, clear to unset and can be selected again', async ({ page }) => {
   await openRequirements(page)
-  await expect(page.getByLabel('交通方式状态：默认安排')).toBeVisible()
+  await expect(page.getByLabel('交通方式状态：默认安排')).toBeAttached()
   await expect(page.getByRole('link', { name: '填写交通方式 →', exact: true })).toHaveCount(0)
   await expand(page, 'transport_modes')
   const walk = page.getByLabel('步行', { exact: true })
@@ -156,6 +175,7 @@ test('transport and budget categories keep first choices, clear to unset and can
   ])
   const shopping = budget.getByLabel('购物', { exact: true })
   await expect(budget.getByLabel('预算状态：待填写')).toBeVisible()
+  await openDetails(page, 'budget', /^更多预算选项$/)
   await shopping.check()
   await fill(page, '预算金额', '120.5')
   await expect(shopping).toBeChecked()
@@ -174,7 +194,7 @@ test('transport and budget categories keep first choices, clear to unset and can
   const cleared = await saveRequirements(page)
   expect(cleared.transport_modes).toMatchObject({ state: 'unset', value: null })
   expect(cleared.budget).toMatchObject({ state: 'unset', value: null })
-  await expect(page.getByLabel('交通方式状态：默认安排')).toBeVisible()
+  await expect(page.getByLabel('交通方式状态：默认安排')).toBeAttached()
   await expect(page.getByLabel('预算金额', { exact: true })).toHaveValue('120.5')
 
   await transit.check()
@@ -197,6 +217,7 @@ test('a saved intercity-only budget shows defaults and can be cleared', async ({
   }, { times: 1 })
   await openRequirements(page)
   const budget = page.locator('#budget')
+  await openDetails(page, 'budget', /^更多预算选项$/)
   for (const label of ['门票', '餐饮', '市内交通', '住宿']) {
     const category = budget.getByLabel(label, { exact: true })
     await expect(category).toBeChecked()
@@ -239,7 +260,7 @@ test('intercity expenses show an exclusion notice in the form and a saved total 
 test('first dates, times, party, endpoints and meal edits stay visible and submit their values', async ({ page }) => {
   await openRequirements(page)
   await expect(page.getByRole('link', { name: '填写每天的时间 →', exact: true })).toHaveCount(0)
-  await expect(page.getByLabel('每天的时间状态：默认安排')).toBeVisible()
+  await expect(page.getByLabel('每天的时间状态：默认安排')).toBeAttached()
   await expect(page.getByLabel('每日开始', { exact: true })).toHaveCount(0)
   await expand(page, 'day_windows')
   await expect(page.getByLabel('每日开始', { exact: true })).toHaveValue('09:00')
@@ -247,9 +268,9 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
   await fill(page, '结束日期', '')
   await expect(page.getByLabel('日期状态：待填写')).toBeVisible()
   await fill(page, '结束日期', day)
-  await expect(page.getByLabel('每天的时间状态：默认安排')).toBeVisible()
+  await expect(page.getByLabel('每天的时间状态：默认安排')).toBeAttached()
   await fill(page, '每日结束', '21:00')
-  await expect(page.getByLabel('每天的时间状态：已填写')).toBeVisible()
+  await expect(page.getByLabel('每天的时间状态：已填写')).toBeAttached()
   await page.getByText('分别调整每天的时间', { exact: true }).click()
   await page.getByLabel(day, { exact: true }).check()
   await fill(page, `${day}结束`, '20:00')
@@ -267,6 +288,7 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
   await expect(lunch).toBeChecked()
   await page.getByLabel('早餐', { exact: true }).uncheck()
   await page.getByLabel('晚餐', { exact: true }).uncheck()
+  await openDetails(page, 'meal_authorizations', /^调整用餐时段/)
   await expect(page.getByLabel(`${day}午餐开始`, { exact: true })).toHaveValue('11:00')
   await expect(page.getByLabel(`${day}午餐结束`, { exact: true })).toHaveValue('12:30')
   await fill(page, `${day}午餐开始`, '12:00')
