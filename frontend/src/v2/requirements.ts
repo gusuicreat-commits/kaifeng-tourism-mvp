@@ -135,11 +135,12 @@ export function draftState(name: string, value: Json, unlimited = false): FieldS
 }
 
 export function formFieldStatus(
-  state: FieldState, required: boolean, expanded: boolean, valid: boolean,
+  state: FieldState, required: boolean, expanded: boolean, valid: boolean, alwaysOpen = false,
 ) {
   if (state === 'unlimited') return required ? '不限' : '无偏好'
   if (state === 'value' && valid) return '已填写'
-  return required || expanded ? '待填写' : '可不填'
+  const pending = required || (alwaysOpen ? state === 'value' : expanded)
+  return pending ? '待填写' : '可不填'
 }
 
 function validWindow(window: Json) {

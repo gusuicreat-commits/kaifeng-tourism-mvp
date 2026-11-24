@@ -231,6 +231,7 @@ function toggleUnlimited(name: string, checked: boolean) {
 function clearField(name: string) {
   fields[name] = emptyFormFields(defaultValues.value)[name]
   if (name === 'dates') fields.dates.value = { start_date: '', end_date: '' }
+  if (name === 'free_days') fields.free_days.state = 'unlimited'
   expanded.delete(name)
   delete errors.value[name]
   if (name === 'party') {
@@ -356,7 +357,8 @@ void loadPlaces().catch((error) => {
           :name="name"
           :field="fields[name]"
           :required="isRequiredField(name)"
-          :expanded="expanded.has(name) || name === 'meal_authorizations' || name === 'free_days' || (name === 'rest' && fields.pace.value === 'relaxed')"
+          :expanded="expanded.has(name) || name === 'meal_authorizations' || (name === 'rest' && fields.pace.value === 'relaxed')"
+          :always-open="name === 'free_days'"
           :default-label="name === 'meal_authorizations' || Object.hasOwn(defaultValues, name) ? '默认安排' : undefined"
           :valid="validDraft(name)"
           :strength="VARIABLE_STRENGTH.has(name)"

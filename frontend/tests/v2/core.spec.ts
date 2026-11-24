@@ -510,6 +510,12 @@ test('only budget and meals can opt out, and saved optional unlimited remains vi
   expect(formFieldStatus('value', true, false, true)).toBe('已填写')
 })
 
+test('empty optional fields show pending only when manually expanded', () => {
+  expect(formFieldStatus('unset', false, true, true)).toBe('待填写')
+  expect(formFieldStatus('unset', false, false, true, true)).toBe('可不填')
+  expect(formFieldStatus('unset', false, true, true, true)).toBe('可不填')
+})
+
 test('store restores latest job and conflict refresh adopts latest revision without replay', async () => {
   const persistence = safeStorage(() => {
     throw new Error('blocked')
