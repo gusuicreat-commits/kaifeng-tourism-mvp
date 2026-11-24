@@ -701,6 +701,7 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
       createSSRApp(component, {
         title: '清明上河园',
         type: 'place',
+        preferMedia: true,
         media: { path: source, kind: 'image', usage_scope: '不公开，仅供校内演示' },
       }),
     )
@@ -708,6 +709,18 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
     expect(html).not.toContain('v2-cover-placeholder')
     expect(html).toContain('仅校内演示')
   }
+  const card = await renderToString(createSSRApp(component, {
+    title: '清明上河园', type: 'place',
+    media: { path: 'https://www.qingmings.com/images/index_q_02_2.jpg', kind: 'image', usage_scope: '不公开，仅供校内演示' },
+  }))
+  expect(card).toContain('src="/images/scenics/qingming.jpg"')
+  expect(card).not.toContain('仅校内演示')
+  const photoOnly = await renderToString(createSSRApp(component, {
+    title: '没有插画的景区', type: 'place',
+    media: { path: 'https://media.example.test/only.jpg', kind: 'image', usage_scope: '不公开，仅供校内演示' },
+  }))
+  expect(photoOnly).toContain('src="https://media.example.test/only.jpg"')
+  expect(photoOnly).toContain('仅校内演示')
   for (const [type, label] of [
     ['place', '景区'],
     ['program', '节目'],
