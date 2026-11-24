@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
 
-const groupNames = ['出发与返回', '同行与交通', '吃什么', '预算与节奏']
+const sectionNames = ['这趟怎么走', '已经帮你安排好的', '住宿', '更多偏好']
 
 declare global {
   interface Window {
@@ -153,9 +153,9 @@ test('grouped conditions protect the last action and the formal itinerary render
     localStorage.setItem('bl-v2-trip', trip)
   }, { owner, trip })
   await page.goto('/trip/requirements')
-  for (const name of groupNames) await expect(page.getByRole('group', { name, exact: true })).toBeVisible()
-  await expect(page.getByRole('group', { name: '出发与返回' }).getByTestId('lodging-card')).toBeVisible()
-  await expect(page.getByLabel('步行上限状态：可不填', { exact: true })).toBeVisible()
+  for (const name of sectionNames) await expect(page.getByRole('region', { name, exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: '住宿', exact: true }).getByTestId('lodging-card')).toBeVisible()
+  await expect(page.getByLabel('步行上限状态：可不填', { exact: true })).toBeAttached()
   const walking = page.locator('#walking_limit input')
   await expect(walking).toBeHidden()
   await screenshot(page, info, 'requirements')
@@ -166,7 +166,9 @@ test('grouped conditions protect the last action and the formal itinerary render
     await expect(action).toBeInViewport({ ratio: 1 })
     const actionBox = (await action.boundingBox())!
     const launcherBox = (await launcher.boundingBox())!
-    expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(launcherBox.y)
+    const apart = actionBox.y + actionBox.height <= launcherBox.y || launcherBox.y + launcherBox.height <= actionBox.y ||
+      actionBox.x + actionBox.width <= launcherBox.x || launcherBox.x + launcherBox.width <= actionBox.x
+    expect(apart).toBe(true)
     await action.click({ trial: true })
   }
   await travel.saveOvernight('2026-10-27', lodging)

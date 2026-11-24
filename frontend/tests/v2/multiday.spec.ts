@@ -342,7 +342,7 @@ test('three-day overrides, custom lodging and condition-page expenses preserve u
   await row.getByRole('button', { name: '保存该晚住宿' }).click()
   await expect(row.getByTestId('lodging-choice')).toContainText('其他落脚点')
   await expect(page.getByLabel('人数', { exact: true })).toHaveValue('3')
-  await expect(page.getByText('有 1 组未保存修改')).toBeVisible()
+  await expect(page.getByText('有 1 项修改还没保存')).toBeVisible()
   const entry = page.getByTestId('expense-entry')
   await entry.getByRole('button', { name: '记一笔已付费用' }).click()
   await entry.getByLabel('已付费用类别').selectOption('tickets')

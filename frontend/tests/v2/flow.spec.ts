@@ -102,24 +102,30 @@ async function interests(page: Page, info?: TestInfo, missingEnd = false) {
   await page.getByRole('link', { name: '填写出行条件' }).click()
   return { park, program }
 }
+async function openMore(page: Page) {
+  const toggle = page.locator('.v2-req-toggle')
+  await expect(toggle).toBeVisible()
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+}
 async function conditions(page: Page, park: any, duration: boolean) {
   await mockEndpoints(page)
   await expect(page.getByLabel('日期状态：待填写', { exact: true })).toBeVisible()
   await page.getByLabel('开始日期', { exact: true }).fill('2026-10-27')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-27')
-  await page.locator('#day_windows').getByRole('button', { name: '添加要求', exact: true }).click()
+  await page.locator('#day_windows').getByRole('button', { name: '调整', exact: true }).click()
   await page.getByLabel('每日开始', { exact: true }).fill('09:00')
   await page.getByLabel('每日结束', { exact: true }).fill('21:00')
   await selectEndpoint(page.locator('#start_point'), '起点', park.title, '目录地点')
   await page.locator('#end_point').getByRole('button', { name: '与起点相同' }).click()
   await page.getByLabel('人数', { exact: true }).fill('2')
-  await page.locator('#transport_modes').getByRole('button', { name: '添加要求', exact: true }).click()
   await page.getByLabel('出租车', { exact: true }).uncheck()
   await page.getByLabel('不用帮我安排吃饭', { exact: true }).check()
   await page.getByLabel('预算不限', { exact: true }).check()
   await expect(page.locator('#meal_authorizations').getByLabel('午餐', { exact: true })).toBeDisabled()
   await expect(page.getByLabel('预算金额', { exact: true })).toBeDisabled()
   if (duration) {
+    await openMore(page)
     await page.locator('#visit_durations').getByRole('button', { name: '添加要求', exact: true }).click()
     await page.getByLabel(`${park.title}停留分钟`, { exact: true }).fill('240')
   }
@@ -127,8 +133,8 @@ async function conditions(page: Page, park: any, duration: boolean) {
   await expect(page.getByRole('status')).toContainText('出行条件已保存')
   await expect(page.getByText('还缺：', { exact: false })).toHaveCount(0)
   await expect(page.locator('.v2-missing')).toHaveCount(0)
-  await expect(page.getByLabel('交给我们安排的餐次状态：不安排')).toBeVisible()
-  await expect(page.getByLabel('预算状态：不限')).toBeVisible()
+  await expect(page.getByLabel('交给我们安排的餐次状态：不安排')).toBeAttached()
+  await expect(page.getByLabel('预算状态：不限')).toBeAttached()
 }
 
 test('direct conditions persist values, clear fields and stay within the viewport', async ({ page }, info) => {
@@ -156,22 +162,21 @@ test('direct conditions persist values, clear fields and stay within the viewpor
   }
   for (const name of defaultedFields) {
     await expect(missing.getByRole('link', { name: `填写${name} →`, exact: true })).toHaveCount(0)
-    await expect(page.getByLabel(`${name}状态：默认安排`)).toBeVisible()
+    await expect(page.getByLabel(`${name}状态：默认安排`)).toBeAttached()
   }
   await expect(firstDate).toHaveValue('2026-10-27')
   await expect(party).toHaveValue('')
-  await expect(walking.getByLabel('步行上限状态：可不填')).toBeVisible()
+  await expect(walking.getByLabel('步行上限状态：可不填')).toBeAttached()
   await capture('initial')
 
   await missing.getByRole('link', { name: '填写日期 →', exact: true }).click()
   await expect(firstDate).toBeFocused()
   await firstDate.fill('2026-10-27')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-27')
-  await page.locator('#day_windows').getByRole('button', { name: '添加要求', exact: true }).click()
+  await page.locator('#day_windows').getByRole('button', { name: '调整', exact: true }).click()
   await page.getByLabel('每日开始', { exact: true }).fill('09:00')
   await page.getByLabel('每日结束', { exact: true }).fill('21:00')
   await party.fill('2')
-  await page.locator('#transport_modes').getByRole('button', { name: '添加要求', exact: true }).click()
   await page.getByLabel('公交', { exact: true }).check()
   const budgetAmount = page.getByLabel('预算金额', { exact: true })
   const unlimitedBudget = page.getByLabel('预算不限', { exact: true })
@@ -182,6 +187,7 @@ test('direct conditions persist values, clear fields and stay within the viewpor
   await expect(budgetAmount).toBeEnabled()
   await expect(budgetAmount).toHaveValue('120')
   await budgetAmount.fill('')
+  await openMore(page)
   await walking.getByRole('button', { name: '添加要求', exact: true }).click()
   const pendingWalking = walking.getByLabel('步行上限状态：待填写')
   await expect(pendingWalking).toBeVisible()
@@ -191,7 +197,7 @@ test('direct conditions persist values, clear fields and stay within the viewpor
   await expect(notice).toContainText('出行条件已保存')
   for (const name of [...basicFields, ...defaultedFields]) {
     await expect(missing.getByRole('link', { name: `填写${name} →`, exact: true })).toHaveCount(0)
-    await expect(page.getByLabel(`${name}状态：已填写`)).toBeVisible()
+    await expect(page.getByLabel(`${name}状态：已填写`)).toBeAttached()
   }
   const trip = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
   expect((await api(page, `/trips/${trip}/requirements`)).fields.walking_limit)
@@ -199,12 +205,13 @@ test('direct conditions persist values, clear fields and stay within the viewpor
   await capture('partial')
   await page.reload()
   await expect(walking.getByLabel('最多步行公里')).toHaveValue('3')
+  await openMore(page)
   await walking.getByRole('button', { name: '不设要求', exact: true }).click()
   await party.fill('')
   await expect(page.getByLabel('人数状态：待填写')).toBeVisible()
   await save.click()
   await expect(notice).toContainText('出行条件已保存')
-  await expect(walking.getByLabel('步行上限状态：可不填')).toBeVisible()
+  await expect(walking.getByLabel('步行上限状态：可不填')).toBeAttached()
   await expect(walking.getByLabel('最多步行公里')).toBeHidden()
   await expect(missing.getByRole('link', { name: '填写人数 →', exact: true })).toBeVisible()
   const { fields } = await api(page, `/trips/${trip}/requirements`)
@@ -360,7 +367,8 @@ test('estimated duration links to adjustment; changing date still exposes missin
   await expect(page.getByLabel(`${park.title}停留分钟`, { exact: true })).toHaveValue(minutes)
   await page.getByLabel('开始日期', { exact: true }).fill('2026-11-20')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-11-20')
-  await expect(page.locator('.v2-missing')).toHaveText('有 1 组未保存修改')
+  await expect(page.locator('.v2-missing')).toHaveCount(0)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存')
   await expect(page.getByText('还缺：', { exact: false })).toHaveCount(0)
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.getByRole('status')).toContainText('出行条件已保存')

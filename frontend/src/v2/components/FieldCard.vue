@@ -15,9 +15,10 @@ const props = defineProps<{
   unlimitedLabel?: string
   defaultLabel?: string
   question?: boolean
+  summary?: string
 }>()
 const emit = defineEmits<{
-  edit: []; clear: []; expand: []; unlimited: [checked: boolean]; strength: [value: string]
+  edit: []; clear: []; expand: []; collapse: []; unlimited: [checked: boolean]; strength: [value: string]
 }>()
 const open = computed(() => props.expanded || props.alwaysOpen)
 const status = computed(() => {
@@ -25,6 +26,7 @@ const status = computed(() => {
   if (props.defaultLabel && props.field.state === 'unlimited') return '不安排'
   return formFieldStatus(props.field.state, !!props.required, !!props.expanded, props.valid, props.alwaysOpen)
 })
+const quietStatus = computed(() => !props.question && status.value !== '待填写')
 function editOnInput(event: Event) {
   const target = event.target
   if (target instanceof HTMLSelectElement ||
@@ -38,12 +40,16 @@ function editOnInput(event: Event) {
       <component :is="question ? 'h4' : 'h2'">{{ fieldLabel(name) }}<small v-if="required && !question"> · 必填</small></component>
       <span
         class="v2-field-status"
-        :class="{ 'is-pending': status === '待填写', 'is-complete': status === '已填写' || status === '不限' }"
+        :class="{ 'is-pending': status === '待填写', 'is-complete': status === '已填写' || status === '不限', 'v2-sr-only': quietStatus }"
         :aria-label="`${fieldLabel(name)}状态：${status}`"
         role="group"
       >{{ status }}</span>
     </div>
-    <div v-if="!required && !open" class="v2-field-options">
+    <div v-if="!required && !open && summary" class="v2-field-options v2-field-summary">
+      <p>{{ summary }}</p>
+      <button type="button" class="text-link" @click="emit('expand')">调整</button>
+    </div>
+    <div v-else-if="!required && !open" class="v2-field-options">
       <small v-if="!defaultLabel" class="v2-muted">不填就不做限制</small>
       <button type="button" class="text-link" @click="emit('expand')">
         {{ field.state === 'unlimited' ? '改为填写' : '添加要求' }}
@@ -73,6 +79,9 @@ function editOnInput(event: Event) {
       <button type="button" class="text-link" @click="emit('clear')">
         {{ defaultLabel ? '恢复默认' : required ? '清空' : '不设要求' }}
       </button>
+    </div>
+    <div v-else-if="summary && expanded && field.state === 'unset'" class="v2-field-options">
+      <button type="button" class="text-link" @click="emit('collapse')">收起</button>
     </div>
     <p v-for="error in errors || []" :key="error" class="v2-error" role="alert">{{ error }}</p>
   </section>
