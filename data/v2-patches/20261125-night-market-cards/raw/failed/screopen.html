@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>请完成拼图验证以继续访问</title>
+    <link rel="stylesheet" href="//imgbdb3.bendibao.com/images/challenge2026.css?v=1.2.0">
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; padding: 12px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: #f5f7fa; color: #333;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: pan-y;
+      }
+      .challenge-container { max-width: 440px; margin: 0 auto; }
+      .header { text-align: center; margin-bottom: 12px; }
+      .header h1 { font-size: 1.25rem; margin: 0 0 6px; }
+      .header p { margin: 0; color: #666; font-size: 0.9rem; }
+      .stage-wrap {
+        width: 100%;
+        max-width: 400px;
+        margin: 0 auto;
+      }
+      .puzzle-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 400 / 300;
+        margin: 0 auto;
+        background-size: cover;
+        background-position: center;
+        border-radius: 8px;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .piece {
+        position: absolute;
+        width: 20.00%;
+        height: 26.67%;
+        left: 5%; top: 70%;
+        background: rgba(52,152,219,0.88);
+        border: 2px solid #fff;
+        border-radius: 4px;
+        cursor: grab;
+        z-index: 5;
+        touch-action: none;
+      }
+      .target-area {
+        position: absolute;
+        width: 20.00%;
+        height: 26.67%;
+        left: 52.25%;
+        top: 34.33%;
+        border: 2px dashed rgba(255,255,255,0.85);
+        pointer-events: none;
+      }
+      .msg { display:none; margin-top:10px; text-align:center; font-size: 0.95rem; }
+      .msg.show { display:block; }
+      .attempts-info { text-align:center; margin: 10px 0; color:#666; font-size: 0.9rem; }
+      .submit-btn {
+        display: block; width: 100%; max-width: 400px; margin: 0 auto;
+        padding: 14px 16px; font-size: 1rem;
+        border: 0; border-radius: 8px; background: #2f80ed; color: #fff;
+        -webkit-appearance: none; appearance: none;
+      }
+      .submit-btn:disabled { opacity: 0.55; }
+      @media (min-width: 480px) {
+        body { padding: 24px; }
+        .header h1 { font-size: 1.5rem; }
+      }
+    </style>
+</head>
+<body>
+    <div class="challenge-container">
+        <div class="header">
+            <h1>请完成拼图验证</h1>
+            <p>拖动蓝色块到虚线框后点提交</p>
+        </div>
+        <div class="content">
+            <div class="stage-wrap">
+              <div class="puzzle-container" id="puzzleContainer" style="background-image:url('https://imgbdb3.bendibao.com/images/puzzle_bg_5.jpg')">
+                  <div class="target-area" id="targetArea"></div>
+                  <div class="piece" id="piece"></div>
+              </div>
+            </div>
+            <div class="msg" id="errorMessage" style="color:#c0392b">位置不正确，请重试</div>
+            <div class="msg" id="successMessage" style="color:#27ae60">验证成功！正在跳转…</div>
+            <div class="attempts-info">剩余尝试：<span id="attemptsCount">3</span></div>
+            <button class="submit-btn" id="submitBtn" type="button">提交验证</button>
+        </div>
+    </div>
+    <script>
+    (function () {
+      var DESIGN_W = 400;
+      var DESIGN_H = 300;
+      var cfg = {
+        challengeId: "b9e0e75adc34d117a521293ad8c1365f",
+        token: "v2:1795533892:209:103:8:ec90efbbc3f82d75c77f1b79f293e645",
+        returnUrl: "/tour/2022129/6996.shtm",
+        maxAttempts: 3
+      };
+      var piece = document.getElementById("piece");
+      var box = document.getElementById("puzzleContainer");
+      var attempts = cfg.maxAttempts;
+      var dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      function clientPoint(e) {
+        if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        if (e.changedTouches && e.changedTouches[0]) return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+        return { x: e.clientX, y: e.clientY };
+      }
+
+      // 当前像素位置 → 服务端设计坐标（400x300）
+      function designPos() {
+        var sx = box.clientWidth / DESIGN_W;
+        var sy = box.clientHeight / DESIGN_H;
+        if (sx <= 0) sx = 1;
+        if (sy <= 0) sy = 1;
+        return {
+          x: Math.round(piece.offsetLeft / sx),
+          y: Math.round(piece.offsetTop / sy)
+        };
+      }
+
+      function onDown(e) {
+        dragging = true;
+        var p = clientPoint(e);
+        startX = p.x; startY = p.y;
+        origLeft = piece.offsetLeft;
+        origTop = piece.offsetTop;
+        piece.style.cursor = "grabbing";
+        e.preventDefault();
+      }
+      function onMove(e) {
+        if (!dragging) return;
+        var p = clientPoint(e);
+        var x = origLeft + (p.x - startX);
+        var y = origTop + (p.y - startY);
+        var maxX = box.clientWidth - piece.offsetWidth;
+        var maxY = box.clientHeight - piece.offsetHeight;
+        if (x < 0) x = 0; if (y < 0) y = 0;
+        if (x > maxX) x = maxX; if (y > maxY) y = maxY;
+        piece.style.left = x + "px";
+        piece.style.top = y + "px";
+        e.preventDefault();
+      }
+      function onUp(e) {
+        if (!dragging) return;
+        dragging = false;
+        piece.style.cursor = "grab";
+        if (e && e.cancelable) e.preventDefault();
+      }
+
+      piece.addEventListener("mousedown", onDown);
+      piece.addEventListener("touchstart", onDown, {passive:false});
+      window.addEventListener("mousemove", onMove, {passive:false});
+      window.addEventListener("touchmove", onMove, {passive:false});
+      window.addEventListener("mouseup", onUp);
+      window.addEventListener("touchend", onUp, {passive:false});
+      window.addEventListener("touchcancel", onUp);
+
+      document.getElementById("submitBtn").onclick = function () {
+        if (attempts <= 0) return;
+        var p = designPos();
+        // POST body 传 vt，避免 GET query 中 token 被中间层剥离导致 400 invalid token
+        var body = "challenge_id=" + encodeURIComponent(cfg.challengeId)
+          + "&vt=" + encodeURIComponent(cfg.token)
+          + "&pos_x=" + encodeURIComponent(p.x)
+          + "&pos_y=" + encodeURIComponent(p.y)
+          + "&return=" + encodeURIComponent(cfg.returnUrl || "/");
+        var btn = document.getElementById("submitBtn");
+        btn.disabled = true;
+        fetch("/verify_puzzle", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          redirect: "follow",
+          headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+          body: body
+        }).then(function (r) {
+          return r.text().then(function (t) { return { status: r.status, body: t }; });
+        }).then(function (res) {
+          if (res.status === 200 && res.body) {
+            var dest = "";
+            var raw = (res.body || "").replace(/^\uFEFF/, "").trim();
+            try {
+              var okj = JSON.parse(raw);
+              if (okj && (okj.success === true || okj.redirect)) {
+                dest = okj.redirect || cfg.returnUrl || "/";
+              }
+            } catch (e1) {}
+            // 兼容旧版纯文本 return_url
+            if (!dest && raw.charAt(0) === "/") dest = raw.split(/\r?\n/)[0].trim();
+            if (!dest || dest.charAt(0) !== "/") dest = cfg.returnUrl || "/";
+            if (dest.charAt(0) !== "/") dest = "/";
+
+            document.getElementById("successMessage").className = "msg show";
+            document.getElementById("errorMessage").className = "msg";
+            btn.disabled = true;
+
+            // Cookie 需写入后再顶栏跳转；replace 避免回退到挑战页
+            var go = function () {
+              try { window.top.location.replace(dest); } catch (e2) {
+                try { location.replace(dest); } catch (e3) {
+                  location.href = dest;
+                }
+              }
+            };
+            setTimeout(go, 500);
+            setTimeout(go, 1500);
+            return;
+          }
+          attempts -= 1;
+          document.getElementById("attemptsCount").textContent = Math.max(0, attempts);
+          document.getElementById("errorMessage").className = "msg show";
+          btn.disabled = attempts <= 0;
+          try {
+            var j = JSON.parse(res.body);
+            if (j.locked) location.replace("/challenge?locked=1");
+          } catch (err) {}
+        }).catch(function () {
+          btn.disabled = false;
+          document.getElementById("errorMessage").className = "msg show";
+        });
+      };
+    })();
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,183 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "item_id": "place:pl_wb_000013",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://img.henan.gov.cn/b4fb5d0bd9644f39b2e1727150bbdae9?p=0",
+          "notes": "画面有食客，人物多为远景，未见清晰游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "开封市文化广电和旅游局（河南省文化和旅游厅网站发布）",
+          "caption": "鼓楼夜市灯火与摊位全景",
+          "media_id": "media_000201",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hct.henan.gov.cn/2023/08-27/2803475.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/JSjW6Bxr.png",
+          "notes": "前景可见部分食客正脸，未见水印。",
+          "order": 2,
+          "author": null,
+          "source": "开封市文化广电和旅游局（顺河回族区人民政府网站发布）",
+          "caption": "鼓楼下的夜市摊位与用餐区",
+          "media_id": "media_000202",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d13_henan_culture",
+        "src_d13_shunhe"
+      ]
+    },
+    {
+      "item_id": "place:pl_wb_000014",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/pakTjEX2.png",
+          "notes": "可见部分迎面行人的正脸，有人戴口罩，未见水印。",
+          "order": 1,
+          "author": null,
+          "source": "开封市文化广电和旅游局（顺河回族区人民政府网站发布）",
+          "caption": "河南大学明伦校区西门外的夜市摊位",
+          "media_id": "media_000203",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/ZPAtzPwn.png",
+          "notes": "有人群，部分行人朝向镜头，脸部细节难辨；左下有“河南开封·老河大西门夜市”地点字幕，未见其他水印。",
+          "order": 2,
+          "author": null,
+          "source": "开封市文化广电和旅游局（顺河回族区人民政府网站发布）",
+          "caption": "老河大西门夜市俯瞰",
+          "media_id": "media_000204",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d13_shunhe"
+      ]
+    },
+    {
+      "item_id": "place:pl_wb_000015",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/NLI4zD6R.jpg",
+          "notes": "有人群，部分行人朝向镜头，脸部细节难辨；左下有“河南开封·西司夜市”地点字幕，未见其他水印。",
+          "order": 1,
+          "author": null,
+          "source": "开封市文化广电和旅游局（顺河回族区人民政府网站发布）",
+          "caption": "西司夜市的摊位与街巷夜景",
+          "media_id": "media_000205",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/bm0LYwM6.png",
+          "notes": "有行人，前景人物多为侧面或背影，未见清晰游客正脸；画面左侧有红色“汴”标识水印。",
+          "order": 2,
+          "author": null,
+          "source": "开封市文化广电和旅游局（顺河回族区人民政府网站发布）",
+          "caption": "西司夜市灯下摊位与街景",
+          "media_id": "media_000206",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d13_shunhe"
+      ]
+    },
+    {
+      "item_id": "place:pl_wb_000016",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://img.henan.gov.cn/95a62225e86781e017214670d3ccaf15?p=0",
+          "notes": "可见仿宋楼阁、灯笼和水道，未见清晰游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "开封市文化广电和旅游局（河南省文化和旅游厅网站发布）",
+          "caption": "汴梁小宋城室内仿宋街巷与水道",
+          "media_id": "media_000207",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hct.henan.gov.cn/2023/08-27/2803475.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://rmfile.dahe.cn/ltJ6aAjNibY_QqRBtjtZI2euA85b?imageMogr2/auto-orient/strip/interlace/1/thumbnail/600%3E/format/jpg",
+          "notes": "门头可见“汴梁小宋城”字样；未见游客正脸或水印。原报于2019年刊发，摄影者未署名。",
+          "order": 2,
+          "author": null,
+          "source": "大河网",
+          "caption": "汴梁小宋城主入口夜景",
+          "media_id": "media_000208",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://news.dahe.cn/2019/11-07/554941.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d13_henan_culture",
+        "src_d13_dahe_song_city"
+      ]
+    }
+  ]
+}

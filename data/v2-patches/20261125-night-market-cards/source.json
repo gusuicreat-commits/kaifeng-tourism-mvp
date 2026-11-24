@@ -1,0 +1,50 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "source_id": "src_d13_shunhe",
+      "name": "清明文化节公共服务信息合集",
+      "source_type": "public_web",
+      "publisher": "开封市文化广电和旅游局（顺河回族区人民政府网站发布）",
+      "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+      "collected_at": "2026-11-24T23:18:09+08:00",
+      "observed_at": "2026-11-24T23:18:09+08:00",
+      "locator": "raw/hdgov.html\n2025-04-03 18:07 · “（三）开封三大夜市”，分别在老河大夜市、西司夜市、鼓楼夜市小节配图。老河大夜市首段明确指向河南大学明伦校区西门。\n鼓楼夜市 · media_000202 · 鼓楼下的夜市摊位与用餐区 · https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/JSjW6Bxr.png\n老河大夜市 · media_000203 · 河南大学明伦校区西门外的夜市摊位 · https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/pakTjEX2.png\n老河大夜市 · media_000204 · 老河大西门夜市俯瞰 · https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/ZPAtzPwn.png\n西司夜市 · media_000205 · 西司夜市的摊位与街巷夜景 · https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/NLI4zD6R.jpg\n西司夜市 · media_000206 · 西司夜市灯下摊位与街景 · https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/1909548820819951616/bm0LYwM6.png"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "source_id": "src_d13_henan_culture",
+      "name": "开封这些文旅夜消费场景喊你来逛",
+      "source_type": "public_web",
+      "publisher": "开封市文化广电和旅游局（河南省文化和旅游厅网站发布）",
+      "url": "https://hct.henan.gov.cn/2023/08-27/2803475.html",
+      "collected_at": "2026-11-24T23:24:51+08:00",
+      "observed_at": "2026-11-24T23:24:51+08:00",
+      "locator": "raw/schct.html\n2023-08-27 · “05 鼓楼夜市”及“10 开封市汴梁小宋城”小节配图；后者介绍室内餐饮文化景区。\n鼓楼夜市 · media_000201 · 鼓楼夜市灯火与摊位全景 · https://img.henan.gov.cn/b4fb5d0bd9644f39b2e1727150bbdae9?p=0\n汴梁小宋城 · media_000207 · 汴梁小宋城室内仿宋街巷与水道 · https://img.henan.gov.cn/95a62225e86781e017214670d3ccaf15?p=0"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "source_id": "src_d13_dahe_song_city",
+      "name": "开封东京艺术公司发表声明称不再使用“小宋城”标识  “宋城”商标之争你怎么看？",
+      "source_type": "public_web",
+      "publisher": "大河网",
+      "url": "https://news.dahe.cn/2019/11-07/554941.html",
+      "collected_at": "2026-11-24T23:20:31+08:00",
+      "observed_at": "2026-11-24T23:20:31+08:00",
+      "locator": "raw/scdahepc.html\n2019-11-07 · 图注“△ ‘汴梁小宋城’”对应入口图。正文记载经营方规范标识及突出“汴梁”元素。\n汴梁小宋城 · media_000208 · 汴梁小宋城主入口夜景 · https://rmfile.dahe.cn/ltJ6aAjNibY_QqRBtjtZI2euA85b?imageMogr2/auto-orient/strip/interlace/1/thumbnail/600%3E/format/jpg"
+    }
+  ]
+}
