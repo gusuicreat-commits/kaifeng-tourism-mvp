@@ -1,0 +1,73 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "observed_at": "2026-11-24T22:26:53+08:00",
+      "source_ids": [
+        "src_d11_lan_list",
+        "src_d11_jiao_bdb"
+      ],
+      "planning_note": "公开参观资料；入场资格和现场条件以现场公告为准。",
+      "ticket_product_id": "tkt_d11_jiaoyulu",
+      "name": "焦裕禄纪念园免费参观",
+      "description": "兰考县政府列焦裕禄纪念园及其下属场馆免费开放，2026年馆区参观资料再次列出纪念馆免费。此条只覆盖纪念园。",
+      "place_id": "jiaoyulu"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "observed_at": "2026-11-24T22:26:53+08:00",
+      "source_ids": [
+        "src_d11_lan_list"
+      ],
+      "planning_note": "公开参观资料；入场资格和现场条件以现场公告为准。",
+      "ticket_product_id": "tkt_d11_lankaowenhua",
+      "name": "兰考县文化交流中心免费参观",
+      "description": "兰考县人民政府公开景区介绍中的入场政策。",
+      "place_id": "lankaowenhua"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "observed_at": "2026-11-24T22:24:40+08:00",
+      "source_ids": [
+        "src_d11_qi_operator",
+        "src_d11_qi_bdb"
+      ],
+      "planning_note": "仅记录11月24日公开商品页展示的价格，实际购票以商品页为准。",
+      "effective_from": "2026-11-24T00:00:00+08:00",
+      "effective_to": "2026-11-25T00:00:00+08:00",
+      "ticket_product_id": "tkt_d11_qifeng",
+      "name": "朱仙镇启封故园优待票",
+      "description": "票面30元，商品对象为老人、儿童或学生。购票资格按票页及现场核验，未扩展为全价成人票。",
+      "place_id": "qifeng"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "observed_at": "2026-11-24T22:26:53+08:00",
+      "source_ids": [
+        "src_d11_lan_list"
+      ],
+      "planning_note": "公开参观资料；入场资格和现场条件以现场公告为准。",
+      "ticket_product_id": "tkt_d11_zhangzhuang",
+      "name": "梦里张庄景区免费参观",
+      "description": "兰考县政府所列梦里张庄景区公共参观政策。独立研学和有价体验另询。",
+      "place_id": "zhangzhuang"
+    }
+  ]
+}

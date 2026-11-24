@@ -1,0 +1,39 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "ticket_product_id": "tkt_d11_jiaoyulu",
+      "covered_type": "place",
+      "covered_id": "jiaoyulu",
+      "source_ids": [
+        "src_d11_lan_list",
+        "src_d11_jiao_bdb"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d11_lankaowenhua",
+      "covered_type": "place",
+      "covered_id": "lankaowenhua",
+      "source_ids": [
+        "src_d11_lan_list"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d11_qifeng",
+      "covered_type": "place",
+      "covered_id": "qifeng",
+      "source_ids": [
+        "src_d11_qi_operator",
+        "src_d11_qi_bdb"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d11_zhangzhuang",
+      "covered_type": "place",
+      "covered_id": "zhangzhuang",
+      "source_ids": [
+        "src_d11_lan_list"
+      ]
+    }
+  ]
+}

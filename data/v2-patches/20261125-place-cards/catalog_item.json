@@ -1,0 +1,460 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "item_id": "place:aisijia",
+      "operation": "update",
+      "base_revision": 2,
+      "summary": "祥符区西姜寨的农业主题园区，可了解现代种植技术，在温室里看瓜果蔬菜和花卉，也有面向亲子的农事研学。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://res.yanxuekaifeng.com/2024/02/fd20b12024021814253214328.jpg",
+          "notes": "未见游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "开封市中小学综合实践服务平台",
+          "caption": "蔬汇高科主题馆",
+          "media_id": "media_000109",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.yanxuekaifeng.com/site/791.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://res.yanxuekaifeng.com/2024/02/58a9952024021814340359357.png",
+          "notes": "未见游客正脸或水印。",
+          "order": 2,
+          "author": null,
+          "source": "开封市中小学综合实践服务平台",
+          "caption": "汴都水韵主题馆",
+          "media_id": "media_000110",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.yanxuekaifeng.com/site/791.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_ai_bid",
+        "src_d11_ai_edu"
+      ]
+    },
+    {
+      "item_id": "place:huangsongdaguan",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "由老棉纺厂改造的文化园，保留部分工业厂房空间，以宋茶文化为主题，汇集茶城、书院和艺术展示。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://res.orgcc.cn/2023/03/dc363b2023032315412751392.jpg",
+          "notes": "未见游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "开封市中小学综合实践服务平台",
+          "caption": "皇宋大观文化园灯笼与招幡",
+          "media_id": "media_000111",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.yanxuekaifeng.com/site/781.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_huang_party",
+        "src_d11_huang_qunar",
+        "src_d11_huang_school"
+      ]
+    },
+    {
+      "item_id": "place:jiaoyulu",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "兰考县城的焦裕禄纪念园，园内有革命烈士纪念碑、烈士墓和纪念馆，展陈讲述焦裕禄在兰考治理“三害”的经历。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/100t0n000000ef296D786_W_750_0.jpg?proc=autoorient",
+          "notes": "未见游客正脸；右下角可见浅色平台水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程攻略",
+          "caption": "焦裕禄同志纪念馆序厅",
+          "media_id": "media_000112",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/sight/lankao1446072/9479.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_jiao_gov",
+        "src_d11_jiao_trip",
+        "src_d11_lan_list"
+      ]
+    },
+    {
+      "item_id": "place:lankaowenhua",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "兰考县城东北的公共文化场馆群，可看焦裕禄事迹和兰考历史展，也能了解当地泡桐乐器、非遗和版画。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.jylgbxy.cn/documents/20123/5a310eb0-0e7e-3aa6-e939-154ebcb5e2ff",
+          "notes": "远景未见游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "河南焦裕禄干部学院",
+          "caption": "兰考县展览馆基地夜景",
+          "media_id": "media_000113",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.jylgbxy.cn/web/guest/m_m_jxky_view?id=849752",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_lan_edu",
+        "src_d11_lan_gov",
+        "src_d11_lan_list"
+      ]
+    },
+    {
+      "item_id": "place:liushaoqi",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "开封北土街的刘少奇主题陈列馆，利用刘少奇逝世处旧址设展，院内有纪念碑、铜像与生平资料。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "http://www.kfdsw.com/uploads/20231103/8c86f611f6aaae32b9282219f9702cb0.png",
+          "notes": "画面为铜像，未见游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "开封党史方志网",
+          "caption": "陈列馆内的刘少奇半身铜像",
+          "media_id": "media_000114",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://kfdsw.com/index/detail/id/263.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "http://www.kfdsw.com/uploads/20231103/398f5a248d3933d5575bbbf405477977.png",
+          "notes": "展板内有历史照片，未见游客正脸或水印。",
+          "order": 2,
+          "author": null,
+          "source": "开封党史方志网",
+          "caption": "陈列馆展柜与图文陈列",
+          "media_id": "media_000115",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://kfdsw.com/index/detail/id/263.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_liu_bdb",
+        "src_d11_liu_party",
+        "src_d11_liu_trip"
+      ]
+    },
+    {
+      "item_id": "place:place_shudianjie_night_market",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "鼓楼北侧书店街上的夜市，沿街能见到小吃餐车、甜点饮品和小商品摊位，也保留着老街书店与文房铺面。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.hncia.cn/upload/202110291635498212499646.jpg",
+          "notes": "街上少量远景行人，无可辨识的游客正脸；未见水印。",
+          "order": 1,
+          "author": null,
+          "source": "河南省文化产业协会",
+          "caption": "书店街牌楼与街道",
+          "media_id": "media_000116",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.hncia.cn/yqjd-57.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_shu_assoc",
+        "src_d11_shu_people"
+      ]
+    },
+    {
+      "item_id": "place:qifeng",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "朱仙镇运粮河边的古镇风情园，沿水可看漕运码头、粮仓和街巷，也有展示地方非遗与民俗的空间。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/5XG2dcau.jpg",
+          "notes": "未见游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "祥符区人民政府",
+          "caption": "启封故园古建门楼",
+          "media_id": "media_000117",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/pc/content/content_1878989614586728448.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/c3WlH85r.jpg",
+          "notes": "远景是表演者，未见可辨识游客正脸或水印。",
+          "order": 2,
+          "author": null,
+          "source": "祥符区人民政府",
+          "caption": "启封故园门楼前的活动资料照",
+          "media_id": "media_000118",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/pc/content/content_1878989614586728448.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_qi_gov"
+      ]
+    },
+    {
+      "item_id": "place:yudian",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "开封鼓楼区仙人庄街道的乡村旅游点，依托余店村的老院落和田野建成，保留民俗街巷和乡村景观。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.moa.gov.cn/ztzl/xnl2021/202107/W020210709369272748070.jpg",
+          "notes": "未见游客正脸或水印；拍摄早于近期探访。",
+          "order": 1,
+          "author": null,
+          "source": "农业农村部",
+          "caption": "余店民俗文化村街巷（2021年资料照）",
+          "media_id": "media_000119",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_yu_moa",
+        "src_d11_yu_stock"
+      ]
+    },
+    {
+      "item_id": "place:yuefeimiao",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "朱仙镇岳庙大街上的纪念性庙宇，三进院落内有精忠岳庙山门、拜殿、岳飞塑像和记录修庙历史的碑刻。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/NE0NYwy6.jpg",
+          "notes": "未见游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "祥符区人民政府",
+          "caption": "朱仙镇岳飞庙山门",
+          "media_id": "media_000120",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/pc/content/content_1878635548747055104.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/VucaZoFF.jpg",
+          "notes": "未见游客正脸或水印。",
+          "order": 2,
+          "author": null,
+          "source": "祥符区人民政府",
+          "caption": "朱仙镇岳飞庙碑刻",
+          "media_id": "media_000121",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/pc/content/content_1878635548747055104.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_yue_gov",
+        "src_d11_yue_level"
+      ]
+    },
+    {
+      "item_id": "place:yunuo",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "通许县孙营乡北孙营村的生态农业园，资料记载这里有荷塘、种植区和农事研学空间，现场经营状态待确认。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://mediabluk.cnr.cn/img/cnr/CNRCDP/2022/0708/da6b02ec8eaba165724863932549743511.png?auth=a08a8017da60f30f2d5e049838b8fccf",
+          "notes": "无游客，右下角有央广网水印。",
+          "order": 1,
+          "author": null,
+          "source": "央广网",
+          "caption": "北孙营村和熙园荷塘（2022年夏）",
+          "media_id": "media_000122",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hn.cnr.cn/hnpdgb/hngexb/20220708/t20220708_525904154.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_nuo_cnr",
+        "src_d11_nuo_daily",
+        "src_d11_nuo_gov"
+      ]
+    },
+    {
+      "item_id": "place:yuwangtai",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "开封城东南以古吹台和禹王庙为中心的公园，园内可以看古建筑、碑刻，也有辛亥革命烈士纪念园。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/FEBFgIXc.jpeg",
+          "notes": "未见游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "禹王台区人民政府",
+          "caption": "禹王台公园古吹台牌坊",
+          "media_id": "media_000123",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/pc/content/content_1891396657440931840.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/UxNuNsIW.jpeg",
+          "notes": "未见游客正脸或水印。",
+          "order": 2,
+          "author": null,
+          "source": "禹王台区人民政府",
+          "caption": "禹王台公园古建筑",
+          "media_id": "media_000124",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/pc/content/content_1891396657440931840.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_tai_gov",
+        "src_d11_tai_trip"
+      ]
+    },
+    {
+      "item_id": "place:zhangzhuang",
+      "operation": "update",
+      "base_revision": 1,
+      "summary": "兰考县东坝头镇黄河转弯附近的村庄，可沿幸福路看村落风貌，并在四面红旗纪念馆了解当地治沙历史。",
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111511n.jpeg",
+          "notes": "有远景行人，未见可辨识游客正脸或水印。",
+          "order": 1,
+          "author": null,
+          "source": "新华社",
+          "caption": "张庄村幸福路（新华社资料照）",
+          "media_id": "media_000125",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.xinhuanet.com/local/2021-04/21/c_1127358579.htm",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        },
+        {
+          "kind": "image",
+          "path": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111521n.jpeg",
+          "notes": "未见游客正脸或水印。",
+          "order": 2,
+          "author": null,
+          "source": "新华社",
+          "caption": "张庄村院落（新华社资料照）",
+          "media_id": "media_000126",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.xinhuanet.com/local/2021-04/21/c_1127358579.htm",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ],
+      "source_ids": [
+        "src_d11_lan_list",
+        "src_d11_zhang_gov",
+        "src_d11_zhang_xinhua"
+      ]
+    }
+  ]
+}
