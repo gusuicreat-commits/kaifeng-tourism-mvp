@@ -111,6 +111,7 @@ void initialize().catch((e) => {
             :media="cover"
             :title="detail.title"
             :type="detail.item_type"
+            prefer-media
           />
         </div>
         <div class="v2-panel">
