@@ -146,8 +146,8 @@ def test_prevalidate_repairs_before_any_business_write_and_can_query(client, db_
             "interest_changes": [interest(item="food:cake", quote="加进去")]}
     response, model = send(client, script=[bad, correction, good], trip=trip.trip_id, text="三位，加进去，私密补充")
     assert response["stop_reason"] == "final" and response["rejected"] == [] and len(model.calls) == 3
-    assert trip.requirement_revision == 1 and len(response["proposals"]) == 1
-    assert response["proposals"][0]["payload"]["object"] == "food:cake"
+    assert trip.requirement_revision == 1 and not response["proposals"]
+    assert next(row for row in response["applied"] if row["kind"] == "interest")["item_id"] == "food:cake"
 
 
 @pytest.mark.parametrize("status", ["draft", "withdrawn"])

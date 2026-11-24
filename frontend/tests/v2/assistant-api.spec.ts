@@ -48,7 +48,7 @@ test('scripted Workflow answers dated detail queries and persists two independen
   expect(travel.state.messages.at(-1)?.outcome_lines).toEqual(saved?.outcome_lines)
 })
 
-test('adopting a backup only writes on acceptance and creates a new interest snapshot', async () => {
+test('spoken backup adoption immediately refreshes basket and interest snapshot', async () => {
   const { travel, park, send } = await setup()
   const other = (await travel.request<{ items: CatalogItem[] }>('/catalog?type=place&q=开封府'))
     .items[0]
@@ -58,10 +58,8 @@ test('adopting a backup only writes on acceptance and creates a new interest sna
   const snapshot = travel.state.snapshot!.snapshot_id,
     revision = travel.state.trip!.basket_revision
   const response = await send('把候补改为想去')
-  expect(response?.proposals).toHaveLength(1)
-  expect(travel.state.trip?.basket_revision).toBe(revision)
-  expect(travel.state.snapshot?.snapshot_id).toBe(snapshot)
-  await travel.acceptProposal(response!.proposals[0].proposal_id)
+  expect(response?.proposals).toHaveLength(0)
+  expect(travel.state.trip?.basket_revision).toBe(revision + 1)
   expect(travel.state.snapshot?.snapshot_id).not.toBe(snapshot)
   expect(travel.state.trip?.basket.play.want.some((item) => item.item_id === other.item_id)).toBe(
     true,
@@ -69,6 +67,30 @@ test('adopting a backup only writes on acceptance and creates a new interest sna
   expect(
     travel.state.snapshot?.entries.find((item) => item.item_id === other.item_id)?.priority,
   ).toBe('want')
+})
+
+test('spoken add and remove persist their basket links and refresh the store', async () => {
+  const { travel, park, send } = await setup()
+  const added = await send('把清明上河园加入想去')
+  expect(added?.proposals).toEqual([])
+  expect(added?.outcome_lines).toContainEqual({
+    kind: 'saved', text: '已把「清明上河园」加入想去', action: 'view_basket',
+  })
+  expect(travel.state.trip?.basket.play.want.map((item) => item.item_id)).toEqual([park.item_id])
+  expect(travel.state.snapshot?.entries.map((item) => item.item_id)).toEqual([park.item_id])
+
+  const removed = await send('把清明上河园从素材篮移除')
+  expect(removed?.proposals).toEqual([])
+  expect(removed?.outcome_lines).toContainEqual({
+    kind: 'saved', text: '已从素材篮移除「清明上河园」', action: 'view_basket',
+  })
+  expect(travel.state.trip?.basket.play.want).toEqual([])
+  expect(travel.state.snapshot?.entries).toEqual([])
+  travel.state.messages = []
+  await travel.loadConversation()
+  expect(travel.state.messages.filter((message) =>
+    message.outcome_lines?.some((line) => line.action === 'view_basket'),
+  )).toHaveLength(2)
 })
 
 test('ambiguous budget becomes a current question; typed card saves the requested scope', async () => {

@@ -329,7 +329,9 @@ A1 按规划前提使用的缺口清单依次补时间和人数、出发与交�
 | `POST /trips/{trip_id}/proposals/{proposal_id}/confirm` | `{idempotency_key,expected_basket_revision,expected_interest_snapshot_id,expected_requirement_revision}`；版本不符为 `409 proposal_stale`，组前提不成立/未明为 `409 premise_not_satisfied`。接受兴趣只生成上一快照加已接受差异的新快照；其他素材修改仍待确认。 |
 | `POST /speech/transcriptions` | multipart `file`；16 kHz、单声道、16 位 PCM WAV，最长 60 秒、最大 2 MiB；只返回 `{text}`，不调用 Workflow、不写业务表。未配置为 `503 speech_not_configured`。 |
 
-兴趣快照新增 `is_partial`：提议只确认部分变化时保留待确认标志；完整兴趣确认仍采用当前素材篮。部分快照不占同素材版本的完整确认唯一索引，避免之后无法完整确认。提议回执持久保存，重放不产生第二个快照、条件修订或规划任务。取消/放宽不会由模型文字或“可以”自动执行，正式行程始终经 S6 候选确认接口。
+F41 起，当前消息中有原话依据、通过校验且不属于前提组的加入、移除、改档和采用候补会在同一事务中保存。一轮兴趣修改共用一次快照写入，返回 `applied.kind=interest`；结果行用 `kind=saved` 和 `action=view_basket` 指向素材篮。带前提组的修改仍等待接受。两条写入路径按相同规则保留原话与时间依据，并生成影响正式行程的调整任务。
+
+`is_partial` 标记仍有其他素材修改待确认。直接写入和接受提议都只把当次差异并入原兴趣快照；完整兴趣确认采用当前素材篮。部分快照不占同素材版本的完整确认唯一索引。重放消息或提议回执不会重复写入。正式行程经 S6 候选确认接口发布。
 
 消息返回 `outcome_lines:[{kind:"saved"|"proposal"|"question"|"not_applied"|"confirmation_required",text}]`，Workflow 用全部注册字段及提议类型的中文模板列出已保存条件、待接受提议、问题和未采用原因。`answer.basis` 默认 tools，此时 evidence 须非空且全部为有效工具索引；none 仅供不含事实的追问、寒暄和引导，可无 evidence。`answer.text` 仅在用户意图含 question、只有 smalltalk 或存在 clarifications 时展示，纯修改、兴趣和规划请求隐藏模型文本；`display_text` 按“允许展示的回答 + 空行 + 结果行”组合，会话历史保存该展示文本。存在可确认候选或正式版本，或本轮含 feedback 且 applied 为空时，追加“这条消息没有确认任何内容。确认方案请点「确认这个方案」；接受提议请点对应按钮。”，确认操作信息仍在 `confirmation_buttons`。提示词将同意、认可和就这样归为 feedback，禁止模型文字陈述已确认、已保存、已提交或已预订。模型原始输出仍保留在诊断中。
 

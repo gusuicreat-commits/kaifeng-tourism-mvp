@@ -8,8 +8,8 @@ from bianliang.expenses.models import ExpenseRecord
 from bianliang.jobs.models import PlanningJob
 from bianliang.requirements.service import current_document
 from bianliang.workspace.models import InterestSnapshot, Trip
-from tests.assistant_helpers import accept, interest, req, send
-from tests.itinerary_helpers import confirm, s6_candidate
+from tests.assistant_helpers import accept, interest, req, search_catalog, send
+from tests.itinerary_helpers import confirm, generate, s6_candidate
 from tests.planning_helpers import document, enqueue, lunch, worker
 from tests.test_multiday_costs import BUDGET, record_payment
 from tests.test_replan_s10 import conflict
@@ -42,17 +42,55 @@ def test_spoken_demotion_preserves_old_snapshot_and_formal_until_new_confirmatio
     original = db_session.get(InterestSnapshot, trip.current_interest_snapshot_id)
     result, _ = send(client, {"interest_changes": [interest("change_priority", "place:park", "改为候补", priority="backup")]},
                      trip=candidate.trip_id, text="这个景区改为候补")
-    assert len(result["proposals"]) == 1
-    assert db_session.get(Trip, trip.trip_id).current_interest_snapshot_id == original.snapshot_id
-    accepted = accept(client, result["proposals"][0])
-    assert UUID(accepted["snapshot"]["snapshot_id"]) != original.snapshot_id
-    assert next(row for row in accepted["snapshot"]["entries"] if row["item_id"] == "place:park")["priority"] == "backup"
+    assert not result["proposals"]
+    updated = db_session.get(InterestSnapshot, UUID(result["versions"]["interest_snapshot_id"]))
+    assert updated.snapshot_id != original.snapshot_id
+    assert next(row for row in updated.entries if row["item_id"] == "place:park")["priority"] == "backup"
     assert next(row for row in db_session.get(InterestSnapshot, original.snapshot_id).entries if row["item_id"] == "place:park")["priority"] == "must"
     resumed, _ = send(client, {"planning_request": True}, trip=trip.trip_id, text="按新兴趣重新规划")
     assert resumed["job"]["is_current_input"]
-    assert resumed["job"]["kind"] == "replan" and accepted["job_id"] == resumed["job"]["job_id"]
+    assert resumed["job"]["kind"] == "replan" and result["job"]["job_id"] == resumed["job"]["job_id"]
     assert worker(planning_sessions).run_once(job_id=UUID(resumed["job"]["job_id"]))
     assert client.get(f"/api/v2/trips/{trip.trip_id}", headers=OWNER).json()["current_itinerary_version_id"] == formal
+
+
+def test_direct_interest_and_group_acceptance_save_equivalent_plan_inputs(client, planning_sessions, monkeypatch):
+    from datetime import datetime
+
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: datetime.fromisoformat("2026-11-16T09:00:00+08:00"))
+    candidates = [generate(planning_sessions), generate(planning_sessions)]
+    results = []
+    for grouped, candidate in zip((False, True), candidates):
+        formal = confirm(client, candidate)["itinerary_version"]["itinerary_version_id"]
+        quote = "把另一个景区加入想去"
+        raw = {"interest_changes": [interest(item="place:otherpark", quote=quote)]}
+        text = quote
+        if grouped:
+            text = "如果上午有节目，" + quote
+            raw["groups"] = [{"group_key": "conditional-add",
+                "premise": {"kind": "session_exists", "item_id": "program:show1", "date": "2026-11-17",
+                            "window_start": "09:00", "window_end": "11:00"},
+                "actions": [{"kind": "interest_changes", "index": 0}]}]
+        response, _ = send(client, script=[search_catalog("otherpark"), raw], text=text, trip=candidate.trip_id)
+        if grouped:
+            receipt = accept(client, response["proposals"][0])
+            assert accept(client, response["proposals"][0], status=409)["detail"] == "proposal_not_open"
+            job_id, snapshot_id = receipt["job_id"], receipt["snapshot"]["snapshot_id"]
+        else:
+            assert not response["proposals"]
+            job_id, snapshot_id = response["job"]["job_id"], response["versions"]["interest_snapshot_id"]
+        with planning_sessions() as session:
+            trip = session.get(Trip, candidate.trip_id)
+            assert str(trip.current_itinerary_version_id) == formal
+            snapshot = session.get(InterestSnapshot, UUID(snapshot_id))
+            expression = next(row["expression"] for row in snapshot.entries if row["item_id"] == "place:otherpark")
+            assert expression.pop("channel") == ("card" if grouped else "text")
+            jobs = session.scalars(select(PlanningJob).where(PlanningJob.trip_id == candidate.trip_id,
+                                                            PlanningJob.kind == "replan")).all()
+            job, = jobs
+            assert str(job.job_id) == job_id
+            results.append((snapshot.entries, job.scope, job.status))
+    assert results[0] == results[1]
 
 
 def test_spoken_remaining_budget_binds_existing_payments_and_never_resets_on_replan(

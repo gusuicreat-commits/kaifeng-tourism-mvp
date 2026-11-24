@@ -35,8 +35,7 @@ from bianliang.jobs.worker import Worker
 from bianliang.providers.security import redactor
 from bianliang.requirements import service as requirements
 from bianliang.workspace import schemas, service as workspace
-from bianliang.workflow.proposals import confirm_proposal
-from bianliang.workflow.schemas import ConfirmProposal, SendMessage
+from bianliang.workflow.schemas import SendMessage
 from bianliang.workflow.service import send_message
 from bianliang.workflow.state import read_state
 
@@ -220,13 +219,16 @@ async def run_case(sessions, case, client, *, dump_dir=None):
         changed = response["itinerary_version_id"] != (str(previous) if previous else None)
         answer = response["display_text"].replace("\n", " ")[:80]
         print(redactor.clean(f"{case['name']}/{index} | {response['stage']} | {response['stop_reason']} | {effects} | {rejected} | {created} | {changed} | {answer}"))
-        if case.get("accept_first_proposal") and response["proposals"]:
-            row = response["proposals"][0]
-            refs = row["expected_versions"]
-            with sessions.begin() as session:
-                confirm_proposal(session, trip_id, UUID(row["proposal_id"]), OWNER, ConfirmProposal(
-                    idempotency_key=uuid4().hex, expected_basket_revision=refs["basket_revision"],
-                    expected_interest_snapshot_id=refs["interest_snapshot_id"], expected_requirement_revision=refs["requirement_revision"]))
+        if index == len(case["messages"]) and (checks := case.get("check_basket")):
+            with sessions() as session:
+                trip = workspace.get_trip(session, trip_id, OWNER)
+                basket = workspace.trip_view(session, trip).basket.model_dump()
+                priorities = {row["item_id"]: priority for group in basket.values()
+                              for priority, rows in group.items() for row in rows}
+                for expected in checks:
+                    identity = selected_item(session, expected)
+                    if priorities.get(identity) != expected.get("priority"):
+                        raise ValueError(f"basket_priority_mismatch: {identity}")
 
 
 def main():

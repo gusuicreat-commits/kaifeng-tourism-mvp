@@ -10,12 +10,13 @@ from bianliang.jobs.errors import JobError
 from bianliang.planning.prepare import value
 from bianliang.planning.multiday import trip_dates
 from bianliang.planning.input_adjustments import (
-    added_free_days, adjustment_receipt, pending_scope, planned_start_anchor, requirement_dates,
+    added_free_days, adjustment_receipt, interest_dates, pending_scope, planned_start_anchor, requirement_dates,
 )
 from bianliang.planning.replan import Anchor, preserved, validate_extensions, validate_scope
 from bianliang.requirements.models import Question
 from bianliang.requirements import service as requirements
 from bianliang.requirements.defaults import effective_value
+from bianliang.workspace.models import InterestSnapshot
 from bianliang.workflow.budget import quoted
 from bianliang.workflow.interest_timing import date_references
 from bianliang.workflow.state import version_refs
@@ -143,7 +144,7 @@ def timing_notices(session, job):
 
 
 def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, context, tool_calls, applied, rejected,
-                 *, now=None, location_override=None, requirements_before=None):
+                 *, now=None, location_override=None, requirements_before=None, interests_before=None):
     now = local_time(now)
     try:
         if trip.current_itinerary_version_id is None:
@@ -169,6 +170,11 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
         free_days = added_free_days(requirements_before, document)
         affected, global_change = (requirement_dates(requirements_before, document, trip_day_keys, now)
                                    if requirements_before is not None else (set(), False))
+        if interests_before is not None:
+            current = session.get(InterestSnapshot, trip.current_interest_snapshot_id)
+            interest_affected, interest_global = interest_dates(base, interests_before, current, trip_day_keys)
+            affected.update(interest_affected)
+            global_change |= interest_global
         remaining = {day for day in trip_day_keys if day >= str(now.date())}
         affected = remaining if global_change else affected & remaining
         pending = set(prior.get("dates", [])) & remaining
@@ -190,7 +196,7 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
         scope = {"dates": dates, **({"walking": request.walking} if request.walking else {})}
         if full:
             scope["full_trip"] = True
-        if prior.get("input_changes") or affected - set(dates) or (affected and pending - set(dates)):
+        if prior.get("input_changes") or affected - set(dates) or (affected and pending - set(dates)) or (interests_before is not None and affected):
             if len(set(dates)) != len(dates):
                 raise JobError(422, "invalid_scope")
             walking_dates = set(dates) if request.walking else set()

@@ -97,13 +97,10 @@ def test_all_idempotent_entry_points_replay_original_results(client, s6_candidat
     for conversation in (None, result["conversation_id"]):
         repeated, model = send(client, {}, trip=candidate.trip_id, event="repeat-message", conversation=conversation)
         assert repeated == result and not model.calls
-    proposal = result["proposals"][0]
-    accepted = accept(client, proposal, key="repeat-proposal")
-    assert accept(client, proposal, key="repeat-proposal") == accepted
-    assert accept(client, proposal, key="repeat-proposal") == accepted
+    assert not result["proposals"] and result["applied"][0]["action"] == "change_priority"
     replay(path + "/lifecycle", {"action": "finish", "idempotency_key": "repeat-finish"}, first_status=200)
     for model, expected in ((PlanningJob, 3), (ItineraryVersion, 1), (ConfirmationReceipt, 1),
-                            (ProgressEvent, 1), (AgentTurn, 1), (ChangeProposal, 1), (InterestSnapshot, 2), (RequirementRevision, 1)):
+                            (ProgressEvent, 1), (AgentTurn, 1), (ChangeProposal, 0), (InterestSnapshot, 2), (RequirementRevision, 1)):
         assert db_session.scalar(select(func.count()).select_from(model)) == expected
     assert str(db_session.get(Trip, candidate.trip_id).current_itinerary_version_id) == receipt["itinerary_version"]["itinerary_version_id"]
     assert db_session.get(Trip, candidate.trip_id).lifecycle_start_key == "repeat-start"

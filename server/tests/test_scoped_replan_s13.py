@@ -23,7 +23,7 @@ from bianliang.workspace.models import Trip
 from bianliang.workflow.models import AgentTurn
 from bianliang.workflow.schemas import SendMessage
 from bianliang.workflow.service import send_message
-from tests.assistant_helpers import accept, interest, req, send
+from tests.assistant_helpers import interest, req, send
 from tests.itinerary_helpers import frozen_body, lifecycle, post_event
 from tests.planning_helpers import DAY, at, document, enqueue, lunch, worker
 from tests.test_replan_s10 import formal, job_result, replan, saved_candidate
@@ -107,10 +107,9 @@ def test_removing_temple_replans_after_actual_baogong_visit(client, planning_ses
     payload = {"interest_changes": [interest("remove", "place:temple", "大相国寺我们不去了")],
                "replan_request": {"quote": text, "day_refs": ["today"]}}
     response, _ = send(client, payload, text=text, trip=initial.trip_id)
-    accepted = accept(client, response["proposals"][0])
-    assert accepted["job_id"], accepted["adjustment"]
+    assert not response["proposals"] and response["job"], response["rejected"]
     with planning_sessions() as session:
-        job = session.get(PlanningJob, UUID(accepted["job_id"]))
+        job = session.get(PlanningJob, UUID(response["job"]["job_id"]))
     assert job.scope["anchor"]["time"] == "12:30"
     worker(planning_sessions, provider=provider).run_once(job_id=job.job_id)
     saved = saved_candidate(planning_sessions, job)
@@ -715,10 +714,9 @@ def test_latest_recent_completed_place_anchors_replan(client, planning_sessions,
         assert not response["questions"] and job.scope["anchor"]["place_id"] == "park"
         assert job.scope["anchor"]["time"] == now.strftime("%H:%M")
         assert "按刚完成的park作为当前位置" in response["display_text"]
-        proposal_reply, _ = send(client, {"interest_changes": [interest("remove", "vendor:vendor1", "不吃了")]},
-                                 text="不吃了", trip=candidate.trip_id)
-        accepted = accept(client, proposal_reply["proposals"][0])
-        assert accepted["job_id"] and "按刚完成的park作为当前位置" in accepted["adjustment"]["text"]
+        removal, _ = send(client, {"interest_changes": [interest("remove", "vendor:vendor1", "不吃了")]},
+                          text="不吃了", trip=candidate.trip_id)
+        assert removal["job"] and "按刚完成的park作为当前位置" in removal["display_text"]
     else:
         assert response["questions"][0]["card"]["purpose"] == "replan_location"
         assert not any(row["kind"] == "replan" for row in response["applied"])
@@ -763,7 +761,8 @@ def test_conversation_location_answer_is_scoped_to_replan(client, planning_sessi
     if mode != "no_question":
         initial_payload["replan_request"] = {"day_refs": ["today"], "quote": request_text}
     initial, _ = send(client, initial_payload, text=request_text, trip=candidate.trip_id)
-    assert bool(initial["questions"]) == (mode != "no_question") and len(initial["proposals"]) == 1
+    assert bool(initial["questions"]) == (mode != "no_question") and not initial["proposals"]
+    assert initial["applied"][0]["action"] == "remove"
     if mode == "stale":
         post_event(client, candidate, kind="skipped")
     with planning_sessions() as session:
@@ -794,5 +793,3 @@ def test_conversation_location_answer_is_scoped_to_replan(client, planning_sessi
         assert not response["questions"] and not response["rejected"]
         assert response_job(planning_sessions, response).scope["anchor"]["place_id"] == "park"
         assert "已按你在包公祠重新安排今天后面的行程" in response["display_text"]
-        if mode == "resume":
-            assert accept(client, initial["proposals"][0])["accepted_proposal_ids"] == [initial["proposals"][0]["proposal_id"]]

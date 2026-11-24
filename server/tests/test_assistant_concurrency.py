@@ -12,16 +12,20 @@ from bianliang.workflow.proposals import confirm_proposal
 from bianliang.workflow.schemas import ConfirmProposal, SendMessage
 from bianliang.workflow.service import send_message
 from bianliang.workspace.models import InterestSnapshot, Trip
-from tests.assistant_helpers import interest
+from tests.assistant_helpers import interest, search_catalog
 
 OWNER = "assistant-concurrent"
 
 
 def proposed(sessions):
+    result = {"interest_changes": [interest()], "groups": [{"group_key": "conditional-add",
+        "premise": {"kind": "session_exists", "item_id": "program:show1", "date": "2026-11-17",
+                    "window_start": "09:00", "window_end": "11:00"},
+        "actions": [{"kind": "interest_changes", "index": 0}]}]}
     with sessions.begin() as session:
         return asyncio.run(send_message(session, OWNER, SendMessage(event_id="seed", text="加进去",
                 page_context={"route": "/place/park", "item_id": "place:park"}),
-                ScriptedModelClient([{"interest_changes": [interest()]}])))
+                ScriptedModelClient([search_catalog("show1"), result])))
 
 
 def test_initial_message_race_returns_one_original_receipt(planning_database):
@@ -36,8 +40,9 @@ def test_initial_message_race_returns_one_original_receipt(planning_database):
         first, second = list(pool.map(lambda _: run(), range(2)))
     assert first == second and len(model.calls) == 1
     with sessions() as session:
-        for table in (Conversation, AgentTurn, ChangeProposal, Trip):
+        for table in (Conversation, AgentTurn, InterestSnapshot, Trip):
             assert session.scalar(select(func.count()).select_from(table)) == 1
+        assert session.scalar(select(func.count()).select_from(ChangeProposal)) == 0
 
 
 def test_proposal_confirmation_race_replays_same_snapshot(planning_database):

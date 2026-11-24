@@ -39,7 +39,8 @@ def validate_replan_answer(session, trip, question, body):
     return adopted["value"]
 
 
-def resume_replan_question(session, trip, question, owner, answer, *, turn_id=None, now=None, requirements_before=None):
+def resume_replan_question(session, trip, question, owner, answer, *, turn_id=None, now=None,
+                           requirements_before=None, interests_before=None):
     field = question.fields[0]
     request = ReplanRequest.model_validate(question.card["replan_request"])
     if field == "dates":
@@ -51,7 +52,8 @@ def resume_replan_question(session, trip, question, owner, answer, *, turn_id=No
     question.status, question.answered_revision = "answered", trip.requirement_revision
     apply_replan(session, trip, owner, question.conversation_ref, turn_id or UUID(question.card["source_turn_id"]),
                  question.card["source_text"], request, context, [], applied, rejected,
-                 location_override=answer if field == "start_point" else None, now=now, requirements_before=requirements_before)
+                 location_override=answer if field == "start_point" else None, now=now,
+                 requirements_before=requirements_before, interests_before=interests_before)
     if rejected:
         raise RequirementError(422, "invalid_replan_answer", rejected=rejected)
     session.flush()

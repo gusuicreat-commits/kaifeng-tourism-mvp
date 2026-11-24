@@ -157,6 +157,20 @@ def priority_text(priority, item_id):
     return {"must": "必吃" if eating else "必去", "want": "想吃" if eating else "想去", "backup": "候补"}[priority]
 
 
+def saved_interest_text(row, name):
+    title = f"「{name(row['item_id'])}」"
+    if row["action"] == "remove":
+        return f"已从素材篮移除{title}"
+    priority = priority_text(row["priority"], row["item_id"])
+    if row["action"] == "add":
+        text = f"{title}已经在{priority}里了" if row["already_present"] else f"已把{title}加入{priority}"
+    else:
+        text = f"已把{title}改为{priority}"
+    if row["rank"] is not None:
+        text += f"，在同一等级里排第 {row['rank']} 位"
+    return text
+
+
 PROPOSAL_TEMPLATES = {
     "coverage_exception": lambda p, n: "本次只安排" + ("吃的" if p["group"] == "play" else "玩的") + "，保留原兴趣",
     "conflict_adjustment": lambda p, n: {"extend_window": "调整当日时间", "move_to_other_day": "调整目标日期",
@@ -224,6 +238,8 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.append({"kind": "saved", "text": "已保存的条件：" + field_text(row["field"], fields[row["field"]], name)})
             lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
                          for entry in row.get("defaulted_windows", []))
+        elif row["kind"] == "interest":
+            lines.append({"kind": "saved", "text": saved_interest_text(row, name), "action": "view_basket"})
         elif row["kind"] == "job":
             lines.append({"kind": "saved", "text": "开始为你安排行程，完成后就能预览。" if row["created"] else "可以继续查看这次安排的进度。"})
         elif row["kind"] == "replan" and not (row.get("global_change") or row.get("free_days")):

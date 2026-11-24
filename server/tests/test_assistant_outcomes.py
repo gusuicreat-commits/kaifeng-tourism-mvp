@@ -60,12 +60,11 @@ def test_saved_lines_cover_all_fields_using_actual_saved_values(client, db_sessi
     assert trip.requirement_revision == 1
 
 
-@pytest.mark.parametrize("kind,action,priority", [
-    ("add_interest", "add", "want"), ("remove_interest", "remove", None),
-    ("change_priority", "change_priority", "must"), ("adopt_backup", "adopt_backup", "must"),
+@pytest.mark.parametrize("action,priority", [
+    ("add", "want"), ("remove", None), ("change_priority", "must"), ("adopt_backup", "must"),
 ])
 @pytest.mark.parametrize("item", ["food:cake", "place:park"])
-def test_interest_proposals_use_real_outcomes_and_hide_model_claim(client, db_session, planning_catalog, kind, action, priority, item):
+def test_interest_writes_use_real_outcomes_and_hide_model_claim(client, db_session, planning_catalog, action, priority, item):
     if item == "food:cake":
         db_session.get(CatalogItem, item).title = "小笼灌汤包子"
     selections = [(item, "backup" if action == "adopt_backup" else "want")]
@@ -77,17 +76,20 @@ def test_interest_proposals_use_real_outcomes_and_hide_model_claim(client, db_se
     response, _ = send(client, {"intents": [{"kind": "interest_change"}],
         "answer": {"text": claim, "basis": "none"},
         "interest_changes": [interest(action, item, "调整", priority=priority)]}, text="调整", trip=trip.trip_id)
-    assert response["proposals"][0]["kind"] == kind
+    assert not response["proposals"] and response["applied"][0]["action"] == action
     assert response["answer"] is None and claim not in response["display_text"]
     assert response["visible_answer"] is None
-    assert "需要你点击接受" in response["display_text"]
-    assert [row["kind"] for row in response["outcome_lines"]] == ["proposal"]
+    assert [row["kind"] for row in response["outcome_lines"]] == ["saved"]
     assert response["display_text"] == "\n".join(row["text"] for row in response["outcome_lines"])
-    assert before == (trip.basket_revision, trip.current_interest_snapshot_id, trip.requirement_revision)
-    if item == "food:cake":
-        assert "小笼灌汤包子" in response["display_text"]
-        if priority:
-            assert ("必吃" if priority == "must" else "想吃") in response["display_text"]
+    assert response["versions"]["basket_revision"] == before[0] + 1
+    assert response["versions"]["interest_snapshot_id"] != str(before[1])
+    assert response["versions"]["requirement_revision"] == before[2]
+    title = db_session.get(CatalogItem, item).title
+    want, must = ("想吃", "必吃") if item == "food:cake" else ("想去", "必去")
+    assert response["display_text"] == {
+        "add": f"「{title}」已经在{want}里了", "remove": f"已从素材篮移除「{title}」",
+        "change_priority": f"已把「{title}」改为{must}", "adopt_backup": f"已把「{title}」改为{must}",
+    }[action]
 
 
 def test_hard_budget_proposal_does_not_claim_amount_saved(client, db_session, planning_catalog):
@@ -204,7 +206,7 @@ def test_query_plus_change_displays_facts_and_receipts_and_persists_display(clie
          "interest_changes": [interest(quote="加进去")]}])
     assert response["display_text"] == "查询资料尚未核验。\n\n" + "\n".join(row["text"] for row in response["outcome_lines"])
     assert response["visible_answer"] == "查询资料尚未核验。"
-    assert "人数：3 人" in response["display_text"] and "需要你点击接受" in response["display_text"]
+    assert "人数：3 人" in response["display_text"] and "已把「park」加入想去" in response["display_text"]
     saved = db_session.scalar(select(Message).where(Message.turn_id == UUID(response["turn_id"]), Message.role == "assistant"))
     assert saved.content == response["display_text"]
     history = client.get(f"/api/v2/assistant/conversations/{response['conversation_id']}", headers=OWNER).json()
