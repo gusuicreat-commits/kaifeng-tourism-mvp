@@ -236,8 +236,8 @@ class AmapTransferProvider:
                      "departure_time": departure.strftime("%H:%M"), "departure_basis": "day_window_start", "note": NOTE}
         if not estimates:
             return Gap("provider_unavailable", reference)
-        minutes, mode_index = min(
-            (estimate["minutes"] + (TAXI_WAIT_MIN if mode == "taxi" else 0), requested.index(mode))
+        minutes, _, mode_index = min(
+            (estimate["minutes"] + (TAXI_WAIT_MIN if mode == "taxi" else 0), mode != "walk", requested.index(mode))
             for mode, estimate in estimates.items()
         )
         mode = requested[mode_index]

@@ -15,7 +15,7 @@ from bianliang.planner.policy import POLICY
 from bianliang.planning.handler import make_handler
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider, Gap
-from bianliang.planning.weather_rules import prefer_taxi
+from bianliang.planning.weather_rules import apply_weather, prefer_taxi
 from bianliang.providers.amap import AmapTransferProvider
 from bianliang.providers.models import ProviderSnapshot
 from tests.planning_helpers import DAY, document, enqueue, lunch, prepared
@@ -49,7 +49,7 @@ def test_transfer_queries_each_mode_once_shares_drive_and_selects_fastest(provid
     (1191, 16, 10, ["walk", "taxi"], ("taxi", 15), ("taxi", 15)),
     (1406, 19, 9, ["walk", "taxi"], ("taxi", 14), ("taxi", 14)),
     (400, 10, 5, ["walk", "taxi"], ("walk", 10), ("walk", 10)),
-    (400, 10, 5, ["taxi", "walk"], ("taxi", 10), ("taxi", 10)),
+    (400, 10, 5, ["taxi", "walk"], ("walk", 10), ("walk", 10)),
 ])
 def test_amap_transfer_applies_taxi_wait_before_mode_selection_and_weather(providers, walk_m, walk_min, taxi_min,
                                                                           modes, sunny, rainy):
@@ -79,6 +79,35 @@ def test_amap_transfer_applies_taxi_wait_before_mode_selection_and_weather(provi
     assert reference["modes"]["taxi"]["minutes"] == taxi_min
     assert reference["snapshot_id"] == reference["modes"][rainy[0]]["source_ref"]
     assert len(providers.calls) == 2
+
+
+@pytest.mark.parametrize("modes,route_minutes,expected,forecast,expected_after_weather", [
+    (["taxi", "walk"], {"walk": 9, "taxi": 4}, ("walk", 9), "晴", ("walk", 9)),
+    (["walk", "taxi"], {"walk": 9, "taxi": 4}, ("walk", 9), "晴", ("walk", 9)),
+    (["walk", "taxi"], {"walk": 10, "taxi": 4}, ("taxi", 9), "晴", ("taxi", 9)),
+    (["taxi", "transit"], {"transit": 12, "taxi": 7}, ("taxi", 12), "晴", ("taxi", 12)),
+    (["transit", "taxi"], {"transit": 12, "taxi": 7}, ("transit", 12), "晴", ("transit", 12)),
+    (["taxi", "walk"], {"walk": 9, "taxi": 4}, ("walk", 9), "小雨", ("taxi", 9)),
+])
+def test_transfer_mode_tiebreak(modes, route_minutes, expected, forecast, expected_after_weather):
+    def route(origin, destination, mode, day, departure, *, before_retry):
+        return SimpleNamespace(status="ok", snapshot_id=f"{mode}-snapshot",
+                               data={"modes": {mode: {"minutes": route_minutes[mode], "distance_m": 500}}})
+
+    provider = AmapTransferProvider(SimpleNamespace(route=route), departure_time=time(9))
+    start = Location(loc_id="a", place_id=None, label="A", lon=114.33, lat=34.8, coordinate_system="gcj02")
+    end = Location(loc_id="b", place_id=None, label="B", lon=114.335, lat=34.8, coordinate_system="gcj02")
+    result = provider.estimate(start, end, modes, DAY)
+    assert isinstance(result, Estimate)
+    assert (result.mode, result.minutes) == expected
+    assert result.source_ref["snapshot_id"] == f"{result.mode}-snapshot"
+
+    leg = {"date": str(DAY), "mode": result.mode, "minutes": result.minutes, "source_ref": result.source_ref,
+           "walking_m": 500 if result.mode == "walk" else 0}
+    apply_weather({"document": document(transport_modes=modes), "transfers": [leg], "assumptions": [],
+                   "weather": [{"date": str(DAY), "status": "ok", "data": {"text_day": forecast}}]})
+    assert (leg["mode"], leg["minutes"]) == expected_after_weather
+    assert leg["source_ref"]["snapshot_id"] == f"{leg['mode']}-snapshot"
 
 
 @pytest.mark.parametrize("system", ["unknown", "nonstandard_legacy_tag", "gcj02", "wgs84", "GCJ02", " WGS84 "])
