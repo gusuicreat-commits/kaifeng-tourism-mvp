@@ -256,22 +256,12 @@ def test_candidate_advice_uses_existing_agent_and_basket_workflow(client, planni
         trip=job.trip_id, text="把河边街区加上")
     assert any("free_time_suggestions" in tool_result and "河边街区" in tool_result for call in model.calls[1:]
                if (tool_result := json.dumps(call["messages"], ensure_ascii=False)))
-    assert [row["kind"] for row in response["proposals"]] == ["add_interest"]
-    assert client.get(trip_url, headers=OWNER).json()["basket_revision"] == before["basket_revision"]
-    confirm(client, saved)
-    itinerary = client.get(f"{trip_url}/itinerary", headers=OWNER).json()
-    assert itinerary["days"][0]["free_time_suggestions"] == saved.day["free_time_suggestions"]
-    assert "place:promenade" not in {row["item_id"] for row in itinerary["days"][0]["activities"]}
-
-    added = client.put(f"{trip_url}/basket/items/place:promenade", headers=OWNER, json={
-        "expected_revision": before["basket_revision"], "priority": "want", "rank": None,
-        "expression": {"channel": "card", "quote": "来自空闲建议"},
-    }).json()
-    revision = before["basket_revision"] + 1
-    assert added["basket_revision"] == revision and added["needs_interest_confirmation"]
+    assert not response["proposals"] and response["applied"][0]["item_id"] == "place:promenade"
+    added = client.get(trip_url, headers=OWNER).json()
+    assert added["basket_revision"] == before["basket_revision"] + 1 and not added["needs_interest_confirmation"]
+    confirm(client, saved, status=409)
     basket_row = planning_catalog.session.scalar(select(BasketItem).where(BasketItem.item_id == "place:promenade"))
-    assert basket_row.expression == {"channel": "card", "quote": "来自空闲建议"}
-    assert client.post(f"{trip_url}/interests/confirm", headers=OWNER, json={"expected_revision": revision}).status_code == 200
+    assert basket_row.expression == {"channel": "text", "quote": "把河边街区加上"}
     with planning_sessions.begin() as session:
         next_job = enqueue(session, [], trip_id=job.trip_id)
     assert worker(planning_sessions).run_once(job_id=next_job.job_id)

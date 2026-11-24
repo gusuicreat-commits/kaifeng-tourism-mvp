@@ -51,7 +51,8 @@ def test_current_tool_result_grounds_id_even_during_repair(client, db_session, p
     raw = {"interest_changes": [interest(item="place:otherpark")]}
     response, model = send(client, script=([raw] if repair_first else []) + [search("otherpark"), raw], text="加进去")
     assert len(model.calls) == 2 + int(repair_first)
-    assert response["rejected"] == [] and response["proposals"][0]["payload"]["object"] == "place:otherpark"
+    assert not response["rejected"] and not response["proposals"]
+    assert response["applied"][0]["item_id"] == "place:otherpark"
     turn = db_session.get(AgentTurn, UUID(response["turn_id"]))
     assert bool(turn.usage.get("corrections")) == repair_first
 
@@ -62,12 +63,12 @@ def test_unconfirmed_basket_and_page_objects_ground_ids(client, db_session, plan
     db_session.commit()
     response, model = send(client, {"interest_changes": [interest("change_priority", "place:otherpark", priority="must")]},
                            text="加进去", trip=trip.trip_id)
-    assert len(model.calls) == 1 and not response["rejected"] and trip.current_interest_snapshot_id is None
+    assert len(model.calls) == 1 and not response["rejected"] and response["versions"]["interest_snapshot_id"]
     context = json.loads(model.calls[0]["messages"][1]["content"])
     assert context["basket"][0]["item_id"] == "place:otherpark"
     response, model = send(client, {"interest_changes": [interest(item="food:cake")]}, text="加进去",
                            page_context={"route": "/food/cake", "item_id": "food:cake"})
-    assert len(model.calls) == 1 and response["proposals"][0]["payload"]["object"] == "food:cake"
+    assert len(model.calls) == 1 and response["applied"][0]["item_id"] == "food:cake"
 
 
 @pytest.mark.parametrize("root", ["interest_snapshot", "basket", "page_context", "questions", "candidate", "formal"])
@@ -186,8 +187,12 @@ def test_agreement_has_no_confirmation_effect_and_returns_buttons(client, db_ses
     if pending == "candidate":
         generate(planning_sessions, trip_id=trip.trip_id)
     elif pending == "proposal":
-        send(client, {"interest_changes": [interest("change_priority", "place:park", "调整", priority="want")]},
-             text="调整", trip=trip.trip_id)
+        requirements.apply_changes(db_session, trip, trip.requirement_revision,
+                                   [change("walking_limit", {"max_km": 3}, strength="hard")])
+        db_session.commit()
+        response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 5}, "最多五公里")]},
+                           text="最多五公里", trip=trip.trip_id)
+        assert response["proposals"][0]["kind"] == "relax_requirement"
     before = trip.current_itinerary_version_id, trip.requirement_revision, trip.basket_revision
     count = db_session.scalar(select(func.count()).select_from(ConfirmationReceipt))
     response, _ = send(client, {"intents": [{"kind": intent}], "answer": {"text": "好的，已确认当前行程。", "basis": "none"}},

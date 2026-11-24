@@ -73,6 +73,22 @@ class TextScriptedModel:
             result = {"intents": [{"kind": "interest_change"}], "interest_changes": [
                 {"action": "adopt_backup", "item_id": backup["item_id"], "priority": "want", "quote": text},
             ]}
+        elif text == "把清明上河园加入想去":
+            if not calls:
+                return ModelReply(tool_calls=[ToolCall("catalog_search", {"q": "清明上河园", "type": "place"})])
+            garden = next(row for row in calls[0]["data"]["items"] if row["title"] == "清明上河园")
+            result = {"intents": [{"kind": "interest_change"}], "interest_changes": [
+                {"action": "add", "item_id": garden["item_id"], "quote": text},
+            ]}
+        elif text == "把清明上河园从素材篮移除":
+            garden = next(row for row in context["basket"] if row["title"] == "清明上河园")
+            result = {"intents": [{"kind": "interest_change"}], "interest_changes": [
+                {"action": "remove", "item_id": garden["item_id"], "quote": text},
+            ]}
+        elif text == "最多步行五公里":
+            result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
+                {"field": "walking_limit", "state": "value", "value": {"max_km": 5}, "strength": "hard", "quote": text},
+            ]}
         elif text == "预算三百元":
             result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
                 {"field": "budget", "state": "value", "value": {"amount_minor": 30000, "currency": "CNY"}, "quote": text},

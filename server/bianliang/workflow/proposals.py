@@ -10,7 +10,8 @@ from sqlalchemy import select
 from bianliang.content.models import CatalogItem, ShowSession
 from bianliang.requirements import service as requirements
 from bianliang.workspace.models import InterestSnapshot
-from bianliang.workspace.service import adopt_interest_differences, get_trip
+from bianliang.workspace.service import get_trip
+from bianliang.workflow.interests import apply_interest_changes
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workflow.state import proposal_versions
 
@@ -90,9 +91,8 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
     if selected.group_id and premise_status(session, selected.premise)[0] != "satisfied":
         raise HTTPException(409, "premise_not_satisfied")
     rows.sort(key=lambda row: row.payload.get("action_order", 0))
-    previous = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
     before = requirements.current_document(session, trip)
-    diffs, changes = [], []
+    interests, changes = [], []
     for row in rows:
         if row.kind == "relax_requirement":
             raw = deepcopy(row.payload["change"])
@@ -101,41 +101,15 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
             raw["provenance"] = {"channel": "card", "proposal_id": str(row.proposal_id)}
             changes.append(raw)
         else:
-            diff = deepcopy(row.payload["change"])
-            item = session.get(CatalogItem, diff["item_id"])
-            if diff["action"] != "remove" and (item is None or item.publish_status != "published"):
-                raise HTTPException(409, "catalog_item_unavailable")
-            existing = (row.payload.get("from") or {}).get("expression", {})
-            new_timing = diff.pop("timing", {})
-            timing_quote = diff.pop("timing_quote", None)
-            quote_turn = diff.pop("quote_turn", None)
-            timing = {**existing.get("timing", {}), **new_timing}
-            diff["expression"] = {**existing, "channel": "card", "quote": diff.pop("quote")}
-            if timing:
-                if "start" in new_timing and "end" not in new_timing:
-                    timing.pop("end", None)
-                if "date" in new_timing:
-                    timing.pop("trip_day", None)
-                elif "trip_day" in new_timing:
-                    timing.pop("date", None)
-                diff["expression"]["timing"] = timing
-                diff["expression"]["timing_quote"] = timing_quote or existing.get("timing_quote")
-                if quote_turn:
-                    diff["expression"]["quote_turn"] = quote_turn
-                elif new_timing:
-                    diff["expression"].pop("quote_turn", None)
-            diffs.append(diff)
+            interests.append(row.payload)
     if changes:
         revision = requirements.apply_changes(session, trip, trip.requirement_revision, changes,
                     proposal_ids=frozenset(row.proposal_id for row in rows if row.kind == "relax_requirement"),
                     defer_adjustment=True)
         if revision.rejected:
             raise HTTPException(409, "proposal_change_invalid")
-    snapshot = adopt_interest_differences(session, trip, owner, diffs, defer_adjustment=True) if diffs else None
-    from bianliang.planning.input_adjustments import queue_adjustment
-
-    adjustment = queue_adjustment(session, trip, requirements_before=before if changes else None,
-                                  interests_before=previous if diffs else None)
+    snapshot, adjustment = apply_interest_changes(session, trip, owner, interests, channel="card",
+                                                  requirements_before=before if changes else None)
     session.flush()
     response = jsonable_encoder({"accepted_proposal_ids": [row.proposal_id for row in rows],
                 "snapshot": {"snapshot_id": snapshot.snapshot_id, "entries": snapshot.entries,

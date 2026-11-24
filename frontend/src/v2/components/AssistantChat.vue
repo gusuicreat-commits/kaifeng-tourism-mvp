@@ -139,7 +139,7 @@ onMounted(async () => {
           >
             <small>{{ OUTCOME_STYLES[line.kind]?.label }}</small
             ><span>{{ line.text }}</span>
-            <div v-if="line.action" class="v2-next-step-action">
+            <div v-if="line.action && line.action !== 'view_basket'" class="v2-next-step-action">
               <RouterLink v-if="line.action === 'confirm_interests'" class="button" to="/basket"
                 @click="!fullPage && emit('close')">去确认兴趣</RouterLink>
               <button v-else-if="line.action === 'generate_plan'" class="button primary" type="button"
@@ -147,6 +147,11 @@ onMounted(async () => {
             </div>
           </li>
         </ul>
+        <p v-if="message.outcome_lines?.some((line) => line.action === 'view_basket')">
+          <RouterLink class="text-link" to="/basket" @click="!fullPage && emit('close')"
+            >去素材篮看看 →</RouterLink
+          >
+        </p>
         <p v-if="message.unavailable" class="v2-muted">小汴梁暂时不可用，可以先用页面操作</p>
         <button
           v-if="message.retry"

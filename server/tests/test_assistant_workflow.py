@@ -12,6 +12,7 @@ from bianliang.requirements.models import Question, RequirementRevision
 from bianliang.requirements.service import ask_question, current_document
 from bianliang.workflow.models import AgentTurn, ChangeProposal, Message
 from bianliang.workspace import schemas, service as workspace
+from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
 from tests.assistant_helpers import accept, interest, req, search_catalog, send
 from tests.planning_helpers import enqueue, worker
@@ -33,19 +34,67 @@ def trip_with_interests(session, selections=None):
 
 
 @pytest.mark.parametrize("initial_trip", [False, True])
-def test_empty_basket_recommendation_only_proposes_then_accepts(client, db_session, planning_catalog, initial_trip):
+def test_spoken_add_and_remove_write_basket_and_snapshot(client, db_session, planning_catalog, initial_trip):
+    db_session.get(CatalogItem, "place:park").title = "万岁山武侠城"
     trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng") if initial_trip else None
     db_session.commit()
-    result, _ = send(client, script=[search_catalog("park"), {"interest_changes": [interest()]}],
-                     text="把它加进去", trip=trip.trip_id if trip else None)
-    assert result["proposals"][0]["kind"] == "add_interest"
-    assert db_session.scalar(select(func.count()).select_from(BasketItem)) == 0
+    result, _ = send(client, script=[search_catalog("万岁山"), {"interest_changes": [interest(quote="帮我加入")]}],
+                     text="我想去万岁山玩，帮我加入", trip=trip.trip_id if trip else None)
+    trip = workspace.get_trip(db_session, UUID(result["trip_id"]), OWNER_REF)
+    snapshot = db_session.get(InterestSnapshot, trip.current_interest_snapshot_id)
+    assert [(row["kind"], row["action"], row["priority"]) for row in result["applied"]] == [("interest", "add", "want")]
+    assert not result["proposals"] and db_session.scalar(select(func.count()).select_from(ChangeProposal)) == 0
+    assert [(entry["item_id"], entry["priority"]) for entry in snapshot.entries] == [("place:park", "want")]
+    assert db_session.scalar(select(BasketItem).where(BasketItem.removed_at.is_(None))).expression == {
+        "channel": "text", "quote": "帮我加入"}
+    assert result["outcome_lines"] == [{"kind": "saved", "text": "已把「万岁山武侠城」加入想去", "action": "view_basket"}]
     turn = db_session.get(AgentTurn, UUID(result["turn_id"]))
     assert turn.stage == ("interest" if initial_trip else "browse")
-    receipt = accept(client, result["proposals"][0])
-    assert receipt["snapshot"]["entries"][0]["item_id"] == "place:park"
-    assert not receipt["needs_interest_confirmation"]
-    assert db_session.get(Trip, UUID(result["trip_id"])).current_itinerary_version_id is None
+    assert not snapshot.is_partial and trip.current_itinerary_version_id is None
+
+    removed, _ = send(client, {"interest_changes": [interest("remove", quote="给我删掉")]},
+                      text="我又不想去了，给我删掉", conversation=result["conversation_id"])
+    trip = workspace.get_trip(db_session, trip.trip_id, OWNER_REF)
+    empty = db_session.get(InterestSnapshot, trip.current_interest_snapshot_id)
+    assert empty.entries == [] and empty.snapshot_id != snapshot.snapshot_id
+    assert db_session.scalar(select(BasketItem).where(BasketItem.removed_at.is_(None))) is None
+    assert removed["outcome_lines"][0]["text"] == "已从素材篮移除「万岁山武侠城」"
+
+    rejected, _ = send(client, {"interest_changes": [interest("remove", quote="删掉")]},
+                       text="删掉", conversation=result["conversation_id"],
+                       page_context={"route": "/place/park", "item_id": "place:park"})
+    assert [row["reason"] for row in rejected["rejected"]] == ["interest_not_found"]
+    assert workspace.get_trip(db_session, trip.trip_id, OWNER_REF).current_interest_snapshot_id == empty.snapshot_id
+
+
+@pytest.mark.parametrize("conflict", [False, True])
+def test_two_spoken_additions_share_one_snapshot_and_transaction(client, db_session, planning_catalog, monkeypatch, conflict):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    db_session.commit()
+    if conflict:
+        put_item = workspace.put_item
+
+        def conflict_on_second(session, trip_id, owner, item_id, body):
+            if item_id == "food:cake":
+                raise WorkspaceError(409, "revision_conflict")
+            return put_item(session, trip_id, owner, item_id, body)
+
+        monkeypatch.setattr(workspace, "put_item", conflict_on_second)
+    raw = {"interest_changes": [interest(quote="加景区"), interest(item="food:cake", quote="加糖糕")],
+           "requirement_changes": [req("party", {"size": 2}, "两人")]}
+    result, _ = send(client, script=[search_catalog("park"), search_catalog("cake"), raw],
+                     text="两人，加景区、加糖糕", trip=trip.trip_id, status=409 if conflict else 200)
+    trip = workspace.get_trip(db_session, trip.trip_id, OWNER_REF)
+    snapshots = db_session.scalars(select(InterestSnapshot).where(InterestSnapshot.trip_id == trip.trip_id)).all()
+    if conflict:
+        assert result["detail"] == "revision_conflict"
+        assert snapshots == [] and trip.basket_revision == trip.requirement_revision == 0
+        for table in (Message, AgentTurn, BasketItem, RequirementRevision, PlanningJob):
+            assert db_session.scalar(select(func.count()).select_from(table)) == 0
+    else:
+        assert len(snapshots) == 1 and trip.current_interest_snapshot_id == snapshots[0].snapshot_id
+        assert {entry["item_id"] for entry in snapshots[0].entries} == {"place:park", "food:cake"}
+        assert [row["item_id"] for row in result["applied"] if row["kind"] == "interest"] == ["place:park", "food:cake"]
 
 
 def test_many_conditions_quote_validation_and_item_tolerance(client, db_session):
@@ -248,8 +297,8 @@ def test_question_and_add_in_one_message(client, db_session, planning_catalog):
         {"intents": [{"kind": "question"}, {"kind": "interest_change"}],
          "answer": {"text": "查询资料记载当天20点关门，仍需注意核验范围。", "evidence": [0]},
          "interest_changes": [interest(quote="明天把它加进去")]}])
-    assert result["answer"]["evidence"] == [0] and len(result["proposals"]) == 1
-    assert db_session.scalar(select(func.count()).select_from(BasketItem)) == 0
+    assert result["answer"]["evidence"] == [0] and not result["proposals"]
+    assert db_session.scalar(select(func.count()).select_from(BasketItem)) == 1
 
 
 def group_result(window="13:00", day="2026-11-17"):
@@ -301,31 +350,34 @@ def test_backup_requires_real_priority(client, db_session, planning_catalog, pri
     if priority not in ("must", "want"):
         assert not result["proposals"] and result["rejected"][0]["reason"] == "priority_required"
     else:
-        receipt = accept(client, result["proposals"][0])
-        assert next(e for e in receipt["snapshot"]["entries"] if e["item_id"] == "food:cake")["priority"] == priority
+        assert not result["proposals"]
+        snapshot = db_session.get(InterestSnapshot, UUID(result["versions"]["interest_snapshot_id"]))
+        assert next(e for e in snapshot.entries if e["item_id"] == "food:cake")["priority"] == priority
 
 
-def test_accept_never_includes_unconfirmed_basket_changes_and_replays(client, db_session, planning_catalog):
+def test_direct_add_keeps_other_basket_changes_unconfirmed_and_replays(client, db_session, planning_catalog):
     trip = trip_with_interests(db_session)
     workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:otherpark", schemas.BasketItemWrite(expected_revision=trip.basket_revision))
     db_session.commit()
-    result, _ = send(client, script=[search_catalog("cake"), {"interest_changes": [interest(item="food:cake")]}], text="加进去", trip=trip.trip_id)
-    proposal = result["proposals"][0]
-    receipt = accept(client, proposal, key="accept")
-    assert {e["item_id"] for e in receipt["snapshot"]["entries"]} == {"place:park", "food:cake"}
-    assert receipt["needs_interest_confirmation"]
+    result, _ = send(client, script=[search_catalog("cake"), {"interest_changes": [interest(item="food:cake")]}],
+                     text="加进去", trip=trip.trip_id, event="add-cake")
+    assert not result["proposals"]
+    snapshot = db_session.get(InterestSnapshot, UUID(result["versions"]["interest_snapshot_id"]))
+    assert {e["item_id"] for e in snapshot.entries} == {"place:park", "food:cake"}
+    assert snapshot.is_partial
     count = db_session.scalar(select(func.count()).select_from(InterestSnapshot))
-    assert accept(client, proposal, key="accept") == receipt
+    repeated, model = send(client, text="加进去", trip=trip.trip_id, event="add-cake")
+    assert repeated == result and not model.calls
     assert db_session.scalar(select(func.count()).select_from(InterestSnapshot)) == count
-    assert accept(client, proposal, key="different", status=409)["detail"] == "proposal_not_open"
     confirmed = workspace.confirm_interests(db_session, trip.trip_id, OWNER_REF, trip.basket_revision)[0]
     assert {e["item_id"] for e in confirmed.entries} == {"place:park", "food:cake", "place:otherpark"}
     assert not confirmed.is_partial
 
 
 def test_proposal_stale_and_owner_checks(client, db_session, planning_catalog):
-    trip = trip_with_interests(db_session)
-    result, _ = send(client, script=[search_catalog("cake"), {"interest_changes": [interest(item="food:cake")]}], text="加进去", trip=trip.trip_id)
+    trip = trip_with_interests(db_session, [("program:show1", "want")])
+    result, _ = send(client, script=[search_catalog("show2"), group_result("10:00")],
+                     text="三个人，只有下午有场次才取消上午场并换到下午场", trip=trip.trip_id)
     workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:otherpark", schemas.BasketItemWrite(expected_revision=trip.basket_revision))
     db_session.commit()
     assert accept(client, result["proposals"][0], status=409)["detail"] == "proposal_stale"
@@ -345,7 +397,7 @@ def test_event_idempotence_and_append_only_turn(client, db_session, planning_cat
     with pytest.raises(IntegrityError), db_session.begin_nested():
         db_session.execute(sql_text("UPDATE agent_turns SET stage='other'"))
     view = client.get(f"/api/v2/assistant/conversations/{result['conversation_id']}", headers=OWNER).json()
-    assert len(view["messages"]) == 2 and view["run"]["stage"] == "interest"
+    assert len(view["messages"]) == 2 and view["run"]["stage"] == "collect"
 
 
 @pytest.mark.parametrize("existing_conversation", [False, True])
@@ -394,7 +446,7 @@ def test_other_unconfirmed_note_remains_pending(client, db_session, planning_cat
     workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:park", schemas.BasketItemWrite(expected_revision=trip.basket_revision, note="待确认备注"))
     db_session.commit()
     result, _ = send(client, script=[search_catalog("cake"), {"interest_changes": [interest(item="food:cake")]}], text="加进去", trip=trip.trip_id)
-    assert accept(client, result["proposals"][0])["needs_interest_confirmation"]
+    assert db_session.get(InterestSnapshot, UUID(result["versions"]["interest_snapshot_id"])).is_partial
 
 
 def test_malformed_first_action_keeps_original_group_indices(client, db_session, planning_catalog):
@@ -447,4 +499,6 @@ def test_unchanged_priority_preserves_unspecified_rank(client, db_session, plann
     workspace.confirm_interests(db_session, trip.trip_id, OWNER_REF, trip.basket_revision)
     db_session.commit()
     result, _ = send(client, {"interest_changes": [interest("change_priority", "place:park", "保留想去", priority="want")]}, text="保留想去", trip=trip.trip_id)
-    assert accept(client, result["proposals"][0])["snapshot"]["entries"][0]["rank"] == 2
+    snapshot = db_session.get(InterestSnapshot, UUID(result["versions"]["interest_snapshot_id"]))
+    assert snapshot.entries[0]["rank"] == 2
+    assert "在同一等级里排第 2 位" in result["outcome_lines"][0]["text"]

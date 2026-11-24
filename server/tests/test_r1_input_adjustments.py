@@ -13,9 +13,9 @@ from bianliang.planning.timing_notices import earliest_visit_end, timing_tradeof
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.requirements.service import ask_question, current_document
 from bianliang.workflow.models import ChangeProposal
-from bianliang.workspace.models import Trip
+from bianliang.workspace.models import InterestSnapshot, Trip
 from bianliang.workflow.interest_timing import interest_timing
-from tests.assistant_helpers import accept, interest, req, search_catalog, send
+from tests.assistant_helpers import interest, req, search_catalog, send
 from tests.itinerary_helpers import confirm as confirm_itinerary, lifecycle
 from tests.planning_helpers import at, document, worker
 from tests.test_lodging import lodging_body
@@ -267,8 +267,7 @@ def test_unavailable_night_preference_does_not_conflict_with_must_visit(client, 
     text = "第二天晚上一定要去早集"
     addition = {"interest_changes": [interest("add", "place:early-market", "一定要去早集", priority="must")]}
     response, _ = send(client, script=[search_catalog("早集"), addition, addition], text=text, trip=old.trip_id)
-    accepted = accept(client, response["proposals"][0])
-    job = queued(planning_sessions, accepted["job_id"], [SECOND])
+    job = queued(planning_sessions, response["job"]["job_id"], [SECOND])
     assert worker(planning_sessions).run_once(job_id=job.job_id)
     candidate = saved_candidate(planning_sessions, job)
     assert candidate and candidate.status == "confirmable", job_result(planning_sessions, job)
@@ -305,12 +304,14 @@ def test_night_market_reply_inherits_only_adjacent_unanswered_timing(client, pla
     change = {"interest_changes": [interest("add", "place:night-market", "鼓楼夜市", priority="want")]}
     conversation = {"trip": old.trip_id} if context == "other_conversation" else {"conversation": first["conversation_id"]}
     second, _ = send(client, script=[search_catalog("鼓楼夜市"), change, change], text=text, **conversation)
-    accepted = accept(client, second["proposals"][0])
-    expression = next(row["expression"] for row in accepted["snapshot"]["entries"] if row["item_id"] == "place:night-market")
+    with planning_sessions() as session:
+        snapshot = session.get(InterestSnapshot, UUID(second["versions"]["interest_snapshot_id"]))
+        expression = next(row["expression"] for row in snapshot.entries if row["item_id"] == "place:night-market")
+    assert expression["channel"] == "text" and expression["quote"] == "鼓楼夜市"
     if context == "previous_question":
         assert expression["timing"] == {"date": str(SECOND), "date_label": "第二天", "time_label": "晚上", "start": "18:00", "end": "22:00"}
         assert expression["timing_quote"] == question and expression["quote_turn"] == "previous"
-        job = queued(planning_sessions, accepted["job_id"], [SECOND])
+        job = queued(planning_sessions, second["job"]["job_id"], [SECOND])
         assert worker(planning_sessions).run_once(job_id=job.job_id)
         candidate = saved_candidate(planning_sessions, job)
         assert candidate.days[0] == version.content["days"][0]
@@ -318,7 +319,7 @@ def test_night_market_reply_inherits_only_adjacent_unanswered_timing(client, pla
     elif context == "current_timing":
         assert expression["timing"]["time_label"] == "上午" and expression["timing_quote"] == text
         assert "quote_turn" not in expression
-        queued(planning_sessions, accepted["job_id"], [SECOND])
+        queued(planning_sessions, second["job"]["job_id"], [SECOND])
     else:
         assert not {"timing", "timing_quote", "quote_turn"}.intersection(expression)
 
@@ -333,7 +334,7 @@ def test_evening_cannot_fit_before_return_and_rounds_suggested_end(client, plann
     change = {"interest_changes": [interest("add", "place:night-market", "鼓楼夜市", priority="must")]}
     response, _ = send(client, script=[search_catalog("鼓楼夜市"), change, change],
                        text="第二天晚上想去鼓楼夜市逛逛", trip=old.trip_id)
-    job = queued(planning_sessions, accept(client, response["proposals"][0])["job_id"], [SECOND])
+    job = queued(planning_sessions, response["job"]["job_id"], [SECOND])
     provider = FixtureTransferProvider({("place:night-market", "place:end"): Estimate(115, "walk", {"kind": "fixture"})}, default_minutes=5)
     assert worker(planning_sessions, provider=provider).run_once(job_id=job.job_id)
     candidate = saved_candidate(planning_sessions, job)
@@ -387,19 +388,19 @@ def test_earliest_visit_end_includes_required_park_entry_time():
     assert earliest_visit_end(child.model_dump(), {"entry": parent.model_dump()}, {"window_start": 540}, 1080, 1319) == (1160, "gate")
 
 
-def test_remove_and_add_proposals_keep_second_day_and_evening(client, planning_sessions, confirmed_trip):
+def test_spoken_remove_and_add_keep_second_day_and_evening(client, planning_sessions, confirmed_trip):
     old, _ = confirmed_trip
     removal, _ = send(client, {"interest_changes": [interest("remove", "place:end", "不去龙亭了")]},
                       text="第二天不去龙亭了", trip=old.trip_id)
-    removed = accept(client, removal["proposals"][0])
-    removed_job = queued(planning_sessions, removed["job_id"], [SECOND])
+    removed_job = queued(planning_sessions, removal["job"]["job_id"], [SECOND])
     text = "第二天晚上想加一个夜市"
     added_interest = {"interest_changes": [interest("add", "place:night-market", "加一个夜市", priority="want")]}
     addition, _ = send(client, script=[search_catalog("鼓楼夜市"), added_interest, added_interest], text=text, trip=old.trip_id)
-    accepted = accept(client, addition["proposals"][0])
-    job = queued(planning_sessions, accepted["job_id"], [SECOND])
+    job = queued(planning_sessions, addition["job"]["job_id"], [SECOND])
     assert job_result(planning_sessions, removed_job)["status"] == "invalidated"
-    entry = next(row for row in accepted["snapshot"]["entries"] if row["item_id"] == "place:night-market")
+    with planning_sessions() as session:
+        snapshot = session.get(InterestSnapshot, UUID(addition["versions"]["interest_snapshot_id"]))
+        entry = next(row for row in snapshot.entries if row["item_id"] == "place:night-market")
     assert entry["expression"]["timing"] == {"date": str(SECOND), "date_label": "第二天", "time_label": "晚上", "start": "18:00", "end": "22:00"}
     assert entry["expression"]["timing_quote"] == text
     assert worker(planning_sessions).run_once(job_id=job.job_id)

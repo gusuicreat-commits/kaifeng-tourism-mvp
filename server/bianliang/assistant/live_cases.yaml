@@ -40,15 +40,15 @@ cases:
     preset:
       interests: [{query: 清明上河园, type: place}, {query: 灌汤包, type: food, priority: backup}]
       confirm_interests: true
-    accept_first_proposal: true
+    check_basket: [{query: 灌汤包, type: food, priority: must}]
     messages: ["把候补里的灌汤包改为必吃。"]
-  - name: 提议接受保留其他未确认修改
+  - name: 直接加入保留其他未确认修改
     preset:
       interests: [{query: 清明上河园, type: place}]
       confirm_interests: true
       unconfirmed_interests: [{query: 开封府, type: place}]
-    accept_first_proposal: true
-    messages: ["另提议把灌汤包加入想吃，不要把素材篮其他未确认修改一起采用。"]
+    check_basket: [{query: 灌汤包, type: food, priority: want}]
+    messages: ["把灌汤包加入想吃，不要把素材篮其他未确认修改一起采用。"]
   - name: 太累与放宽硬条件
     preset:
       interests: [{query: 清明上河园, type: place}]

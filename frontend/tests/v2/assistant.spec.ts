@@ -82,26 +82,6 @@ async function captureQuestion(card: Locator, info: TestInfo, group: string) {
   await mkdir(directory, { recursive: true })
   await card.screenshot({ path: `${directory}/f7-${info.project.name}-${group}.png` })
 }
-async function backup(page: Page) {
-  const garden = await park(page),
-    other = (await api(page, '/catalog?type=place&q=开封府')).items[0]
-  const id = await tripId(page)
-  let trip = await api(page, `/trips/${id}`)
-  for (const [item, priority] of [
-    [garden, 'must'],
-    [other, 'backup'],
-  ] as const)
-    trip = await api(page, `/trips/${id}/basket/items/${item.item_id}`, 'PUT', {
-      priority,
-      expected_revision: trip.basket_revision,
-    })
-  const confirmed = await api(page, `/trips/${id}/interests/confirm`, 'POST', {
-    expected_revision: trip.basket_revision,
-  })
-  await page.reload()
-  return { id, garden, other, snapshot: confirmed.snapshot.snapshot_id }
-}
-
 test('network retry replays the message even when the first response never reached the browser', async ({ page }) => {
   await ready(page)
   const chat = await open(page)
@@ -196,25 +176,29 @@ test('one sentence saves party and transport once; conditions survive refresh', 
   await expect(page.getByLabel('公交', { exact: true })).toBeChecked()
 })
 
-test('backup proposal acceptance refreshes basket and interest snapshot', async ({ page }) => {
+test('spoken add and remove refresh the basket and link directly to it', async ({ page }) => {
   await ready(page)
-  const { id, other, snapshot } = await backup(page)
   const chat = await open(page)
-  const result = await send(page, '把候补改为想去')
+  const result = await send(page, '把清明上河园加入想去')
   expect(result.visible_answer).toBeNull()
-  await expect(chat.locator('.v2-chat-assistant .v2-chat-text')).toHaveCount(0)
   await expectSingleOutcomes(chat, result.outcome_lines)
-  const card = chat.getByTestId('assistant-proposal')
-  await expect(card).toContainText(other.title)
-  expect((await api(page, `/trips/${id}`)).current_interest_snapshot.snapshot_id).toBe(snapshot)
-  await card.getByRole('button', { name: '接受', exact: true }).click()
-  await expect(card).toHaveCount(0)
-  await expect
-    .poll(async () => (await api(page, `/trips/${id}`)).current_interest_snapshot.snapshot_id)
-    .not.toBe(snapshot)
-  await close(page)
-  await page.goto('/basket')
-  await expect(page.getByLabel(`${other.title}档位`)).toHaveValue('want')
+  await expect(chat.getByText('已把「清明上河园」加入想去', { exact: true })).toBeVisible()
+  await expect(chat.getByRole('button', { name: '接受', exact: true })).toHaveCount(0)
+  await chat.getByRole('link', { name: '去素材篮看看 →' }).click()
+  await expect(page).toHaveURL(/\/basket$/)
+  await expect(chat).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '旅行素材篮（1 项）' })).toBeVisible()
+  await expect(page.getByLabel('清明上河园档位')).toHaveValue('want')
+
+  await open(page)
+  await send(page, '把清明上河园从素材篮移除')
+  const reply = chat.locator('.v2-chat-assistant').last()
+  await expect(reply.getByText('已从素材篮移除「清明上河园」', { exact: true })).toBeVisible()
+  await expect(chat.getByRole('button', { name: '接受', exact: true })).toHaveCount(0)
+  await reply.getByRole('link', { name: '去素材篮看看 →' }).click()
+  await expect(chat).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '旅行素材篮（0 项）' })).toBeVisible()
+  await expect(page.getByLabel('清明上河园档位')).toHaveCount(0)
 })
 
 test('ambiguous budget asks for scope and saves the typed question answer', async ({ page }) => {
@@ -525,9 +509,15 @@ test('dismiss is local, stale acceptance refreshes and premise failures explain 
   page,
 }) => {
   await ready(page)
-  const { id, garden } = await backup(page)
+  const id = await tripId(page)
+  const garden = await park(page)
+  await api(page, `/trips/${id}/requirements`, 'PATCH', {
+    expected_revision: 0,
+    changes: [{ field: 'walking_limit', state: 'value', value: { max_km: 3 }, strength: 'hard',
+      provenance: { channel: 'text' } }],
+  })
   const chat = await open(page)
-  await send(page, '把候补改为想去')
+  await send(page, '最多步行五公里')
   let writes = 0
   page.on('request', (request) => {
     if (request.url().includes('/proposals/') && request.method() === 'POST') writes++
@@ -538,7 +528,7 @@ test('dismiss is local, stale acceptance refreshes and premise failures explain 
   await close(page)
   await page.reload()
   await open(page)
-  await send(page, '把候补改为想去')
+  await send(page, '最多步行五公里')
   const trip = await api(page, `/trips/${id}`)
   await api(page, `/trips/${id}/basket/items/${garden.item_id}`, 'PUT', {
     priority: 'must',
