@@ -1,0 +1,89 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "observed_at": "2026-11-24T22:26:53+08:00",
+      "source_ids": [
+        "src_d11_lan_list",
+        "src_d11_jiao_bdb"
+      ],
+      "planning_note": "公开参观资料；入场资格和现场条件以现场公告为准。",
+      "price_rule_id": "price_d11_jiaoyulu",
+      "object_type": "ticket_product",
+      "object_id": "tkt_d11_jiaoyulu",
+      "audience": "免票参观",
+      "amount_minor": 0,
+      "unit": "人",
+      "currency": "CNY",
+      "raw_text": "焦裕禄纪念园及其下属场馆免费开放。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "observed_at": "2026-11-24T22:26:53+08:00",
+      "source_ids": [
+        "src_d11_lan_list"
+      ],
+      "planning_note": "公开参观资料；入场资格和现场条件以现场公告为准。",
+      "price_rule_id": "price_d11_lankaowenhua",
+      "object_type": "ticket_product",
+      "object_id": "tkt_d11_lankaowenhua",
+      "audience": "免票参观",
+      "amount_minor": 0,
+      "unit": "人",
+      "currency": "CNY",
+      "raw_text": "兰考县文化交流中心景区免费开放。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "observed_at": "2026-11-24T22:24:40+08:00",
+      "source_ids": [
+        "src_d11_qi_operator",
+        "src_d11_qi_bdb"
+      ],
+      "planning_note": "仅记录11月24日公开商品页展示的价格，实际购票以商品页为准。",
+      "effective_from": "2026-11-24T00:00:00+08:00",
+      "effective_to": "2026-11-25T00:00:00+08:00",
+      "price_rule_id": "price_d11_qifeng",
+      "object_type": "ticket_product",
+      "object_id": "tkt_d11_qifeng",
+      "audience": "符合条件的老人、儿童或学生",
+      "amount_minor": 3000,
+      "unit": "人",
+      "currency": "CNY",
+      "raw_text": "￥30，特惠优待票票1张：老人/学生/儿童。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "observed_at": "2026-11-24T22:26:53+08:00",
+      "source_ids": [
+        "src_d11_lan_list"
+      ],
+      "planning_note": "公开参观资料；入场资格和现场条件以现场公告为准。",
+      "price_rule_id": "price_d11_zhangzhuang",
+      "object_type": "ticket_product",
+      "object_id": "tkt_d11_zhangzhuang",
+      "audience": "免票参观",
+      "amount_minor": 0,
+      "unit": "人",
+      "currency": "CNY",
+      "raw_text": "梦里张庄景区免费开放。"
+    }
+  ]
+}

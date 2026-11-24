@@ -1,0 +1,272 @@
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" /><link rel="stylesheet" href="/layui/css/layui.css" /><link rel="stylesheet" href="/css/MasterPage.css" />
+<script src="/js/jquery-2.1.1.js"></script>
+<script src="/layui/layui.js"></script>
+<script src="/js/function.js"></script>
+<script src="/js/store.min.js"></script>
+
+<title>爱思嘉农业嘉年华文旅项目合作招商招标公告——河南省招标投标协会</title>
+<meta name="description" content="" />
+<meta  name="keywords" content="" />
+
+
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?60defbec838e4f009c24c100b6796c0b";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+
+
+</head>
+<body>
+<div class="layui-fluid header0">
+    <div class="layui-container">
+        <iframe width="300" height="30" src="https://i.tianqi.com/?c=code&a=getcode&id=34&icon=1" frameborder="0"></iframe>
+        <span id="spanId"></span>
+    </div>
+</div>
+<div class="layui-fluid header1">
+    <div class="layui-container">
+        <a href="/" class="logo"><img src="/image/logo.png"></a>
+        <div class="rightSearch">
+            <span class="input-group-btn"><button class="btn" onclick="search()" type="button"><span class="imgSrc searchIcon"></span></button></span>
+            <input type="text" class="form-control" placeholder="请输入搜索内容" value="" id="search"/>
+            <select name="" id="selector">
+                <option value="affiches">招采信息</option>
+                <option value="news">新闻资讯</option>
+            </select>
+        </div>
+    </div>       
+</div>
+
+<div class="layui-fluid navBox">
+    <div class="layui-container">
+        <div class="homepage">
+            <a href="">网站首页</a>
+        </div>
+        <i class="layui-icon layui-icon-app mobile-icon"></i>
+        <i class="layui-icon layui-icon-search header_search"></i>
+        <ul class="navBox1">
+            <li>
+                <a href="/"><span class="imgSrc nav01"></span>首页</a>
+            </li>
+            <li>
+                <a href="/zhaobiao/"><span class="imgSrc nav02"></span>招标信息</a>
+            </li>
+            <li>
+                <a href="/shenqing.aspx"><span class="imgSrc nav02"></span>申请入会</a>
+            </li>
+            <li>
+                <a href="/news/list16.html"><span class="imgSrc nav03"></span>行业论坛</a>
+            </li>
+            <li>
+                <a href="/news/list3.html"><span class="imgSrc nav04"></span>政策法规</a>
+            </li>
+            <li>
+                <a href="/news/menber0.html"><span class="imgSrc nav06"></span>会员动态</a>
+                <div class="nav-child nav-childleft4">
+                    <a href="/news/menber18.html">会员风采</a>
+                    <a href="/news/menber17.html">招聘信息</a>
+                </div>
+            </li>
+            <li>
+                <a href="/news/list22.html"><span class="imgSrc nav03"></span>行业信用</a>
+            </li>
+            <li>
+                <a href="/news/special.aspx"><span class="imgSrc nav08"></span>关于协会</a>
+                <div class="nav-child nav-childleft6">
+                    <a href="/news/1933.html">协会简介</a>
+                    <a href="/news/1934.html">协会章程</a>
+                    <a href="/news/1935.html">行业自律</a>
+                    <a href="/news/1937.html">秘书处</a>
+		    <a href="/news/2174.html">会费收取与管理办法</a>
+                    <a href="/message.aspx">意见建议</a>
+                </div>
+            </li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    $(".navBox1 li").hover(function () {//鼠标进入和离开事件
+        $(this).find(".nav-child").addClass("nav-childleft1").show();
+        //alert($(this).offset().left);
+    }, function () {//离开就恢复初始样式
+        $(this).find(".nav-child").hide();
+    })
+
+    $(".mobile-icon").click(function () {
+        $(".navBox1").toggleClass('layui-show');
+    });
+</script>
+
+<script>
+    $(function() {
+        var days = getNowFormatDate();
+        $("#spanId").text(days);
+
+        var strPath = window.document.location.pathname;
+        var postPath = strPath.substring(1, 8);
+        if (postPath == "zhaobiao") {
+            $("#selector").val("affiches");
+        }
+        else $("#selector").val("news");
+
+        $("#search").keydown(function(event) {
+            if (event.keyCode == "13") {//keyCode=13是回车键；数字不同代表监听的按键不同
+                search();
+            }
+        });
+    })
+			//搜索
+    function search() {
+        var search = document.getElementById("search").value;
+        if (isblank(search)) {
+            layer.msg("搜索关键字不能为空！");
+            return false;
+        }
+        var checkValue = $("#selector").val();
+        if (checkValue == "news") window.location.href = "/news/search.aspx?search=" + search;
+        else window.location.href = "/zhaobiao/search.aspx?search=" + search;
+    }
+</script>
+
+
+<style>
+.daohang{height:60px;line-height:60px;}
+
+.content{border:1px solid #ccc; padding:40px;}
+.listTitle1{margin-bottom:20px;border-bottom:2px solid #e5e5e5;padding-bottom:20px; text-align:center}
+.listTitle1 h1{font-weight:bold;color:#2b50a7;margin-bottom:10px;}
+.listTitle1 .views{text-align:center; color:#999}
+
+.detail{box-sizing:border-box;width:100%;line-height:32px;font-size:16px;}
+.detail table{border-collapse: collapse;width:100%;word-break:break-all;}
+.detail table td,.detail table th{border: 1px solid #999; padding:0 5px}
+.detail p{text-indent:25px; margin:20px 0 0 0;}
+.detail img{max-width:100%; margin-bottom:5px; border:0; display:block; margin:0 auto; height:auto}
+
+@media screen and (max-width:1024px){
+    .listTitle1 h1{font-weight:bold;font-size:20px}
+    .content{padding:10px;border:0}
+}
+
+</style>
+<div class="layui-container daohang">
+    当前位置：<a href="/">首页</a> > <a href="/zhaobiao/">招标信息</a> > <a href='/zhaobiao/list1.html'>招标公告</a>> 正文
+</div>
+<div class="layui-container content">
+    <div class="listTitle1">
+        <h1>爱思嘉农业嘉年华文旅项目合作招商招标公告</h1>
+        <div class="views">浏览量：1907&nbsp;&nbsp;发布时间：2025/7/4 11:44:00</div>
+
+    </div>
+    <div class="detail"><p><strong>1.招标条件</strong></p><p>本招标项目爱思嘉农业嘉年华文旅项目合作招商，招标人为河南爱思嘉农业旅游开发有限公司，该项目已具备招标条件，现对该项目进行公开招标。</p><p><strong>2.项目概况与招标范围</strong></p><p>2.1项目名称：爱思嘉农业嘉年华文旅项目合作招商</p><p>2.2项目概况：爱思嘉农业嘉年华文旅项目，位于河南省开封市祥符区西姜寨镇开港大道与X013交叉口东南920米路南，包含：爱思嘉农业嘉年华景区，景区建筑面积约6万㎡，主要内容：六大农业主题场馆、无动力设施、田园小火车、思嘉木屋小院、停车场、游客中心及其他旅游配套设施等；建筑面积约9800㎡的爱思嘉大食堂，内含三农供销社卖场、室内特色小吃街、宴会厅及包房、中央厨房操作间等，可同时容纳2000人次同时就餐；建筑面积约6000㎡的乡村振兴大学堂，是集展览、会议、办公为一体的多功能商业体；占地面积480㎡的城市书房，及待开发建设用地约80亩。</p><p>现计划对爱思嘉农业嘉年华文旅项目以农业文旅景区为主题，进行二次开发建设、提升、运营管理，招募合作方整体管理经营。</p><p>2.3标段划分：本项目共分为一个标段。</p><p>2.4招标范围：对爱思嘉农业嘉年华文旅项目进行合作运营，招标方提供爱思嘉农业嘉年华文旅项目现状资产，投标方对爱思嘉农业嘉年华文旅项目现状资产进行二次开发建设、提升、运营管理等的投资，双方合作、收益共享。</p><p>2.5服务期限：8年（自交付场地之日起）。</p><p>2.6质量要求：满足招标人要求。</p><p><strong>3.投标人资格要求</strong></p><p>3.1经营资格要求：投标人须为在中华人民共和国境内合法注册设立并有效存续的企业法人，具有有效营业执照。</p><p>3.2业绩要求：投标人2022年1月1日以来（以合同签订时间为准）至少承担过1项类似（景区运营管理）业绩，需提供加盖甲乙双方公章（或合同章）的合同。</p><p>3.3财务要求：投标人财务状况良好，无不良债务。（提供加盖单位公章的承诺书）。</p><p>3.4信誉要求：</p><p>（1）在近三年内，投标人、投标人法定代表人均无行贿犯罪记录（提供加盖单位公章的承诺书）。</p><p><strong>注：近三年是指该项目投标截止之日起往前顺推3年，以事实实际发生的时间为准。</strong></p><p>（2）投标人没有处于被责令停产、停业或者投标资格被暂停、取消状态（提供加盖单位公章的承诺书）。</p><p>（3）投标人及投标人法定代表人须满足未列入失信被执行人的要求；若存在失信记录的，拒绝其参与本次投标活动。提供在“中国执行信息公开网”（http://zxgk.court.gov.cn）查询相关主体（包含投标人、企业法定代表人）未列入失信被执行人网页打印页或截图，查询结果需显示查询时的日期，查询时的日期须在招标公告发布之日后。</p><p><strong>注：对于投标人查询过程中输入信息或查询路径不准确等或未显示查询时间的，可由招标人或代理机构在开评标当天进行查询复核并留档，以查询复核结果为准。</strong></p><p>3.5其他要求：</p><p>（1）法定代表人或单位负责人为同一人或者存在控股、管理关系的不同单位，不得同时参加本项目的投标（提供加盖单位公章的承诺书）。</p><p>（2）本次招标不接受联合体投标。</p><p><strong>4.招标文件获取</strong></p><p>4.1招标文件获取时间：2025年07月07日至2025年07月11日，每天上午09：00至12：00；下午14：30至17：00（北京时间）。</p><p>4.2招标文件领取方式：</p><p>①现场领取：河南兴达工程咨询有限公司（郑州市电厂路泾河路向西200米路南15号楼F西座）。</p><p>②网上领取：凡有意参加的潜在投标人且无法及时到达现场领取文件的，须在文件发放时间内联系河南兴达工程咨询有限公司，电话：0371-68865936，邮箱：xingdadailibu@163.com，以电子邮件的形式进行招标文件申请，潜在投标人将申请资料扫描成一个PDF发送至邮箱，文件名为项目名称+公司名称，<strong>邮件申请须编辑备注清楚单位名称、联系人、联系电话等内容</strong>。</p><p>4.3.潜在投标人须具备提供以下资料的能力：①法定代表人身份证明（包含身份证），或法定代表人授权委托书及被授权委托人身份证、②“三、投标人资格要求”中的涉及所有资料。</p><p><strong>潜在投标人所提供的资料必须真实和完整</strong>。</p><p>4.4招标文件售价：人民币800元/份，售后不退。</p><p><strong>5.投标文件的递交信息</strong></p><p>5.1投标文件递交截止时间：2025年07月28日15时00分</p><p>5.2投标文件递交地点：河南达兴交易中心会议室（郑州市电厂路与泾河路交叉口向西200米路南15F）。</p><p>注：投标人须投标文件递交截止时间前将投标文件递交至以上地点，逾期递交或未递交至指定地点的投标文件，招标人不予接收。</p><p><strong>6.发布公告的媒介</strong></p><p>本次招标公告在《中国招标投标公共服务平台》《河南招标采购综合网》上发布，招标人及招标代理机构对任何转载信息不承担责任。</p><p><strong>7.联系方式</strong></p><p>招&nbsp;标&nbsp;人：河南爱思嘉农业旅游开发有限公司</p><p>地????址：河南省开封市祥符区西姜寨镇开港大道与X013交叉口东南920米路南</p><p>联 系 人：郭中华</p><p>电????话：15517813801</p><p>招标代理机构：河南兴达工程咨询有限公司</p><p>地 &nbsp;&nbsp;&nbsp;址：河南省国家大学科技园东区15号楼F座（郑州市电厂路泾河路向西200米路南）</p><p>联 系 人：段先生、乔先生</p><p>电 &nbsp;&nbsp;&nbsp;话：0371-68865936</p><p>邮 &nbsp;&nbsp;&nbsp;箱：xingdadailibu@163.com</p><p>&nbsp;</p><p>2025年07月04日</p><p></p></div>
+</div>
+<script>
+    $(".navBox1 li").eq(4).addClass("navBox2");
+$(document).bind("contextmenu",function(){return false;});
+$(document).bind("selectstart",function(){return false;});
+$(document).keydown(function(){return key(arguments[0])});
+</script>
+
+<div class="modal-body1">
+    <div id="schform">
+        <i class="layui-icon layui-icon-search" id="search_btn"></i>
+        <div class="search_tx">
+            <input name="keyword" type="text" id="keyboard" placeholder="输入关键字进行全文搜索">
+        </div>
+    </div>
+    <div class="hotsearch" id="hotsearch">热门搜索：</div>
+</div>
+<div class="layui-fluid footer">
+    <div class="layui-container">
+        <p>业务指导单位：河南省发展和改革委员会&nbsp;&nbsp;&nbsp;&nbsp;主办单位：河南省招标投标协会</p>
+        <p>邮箱：hnszbtb@163.com&nbsp;&nbsp;&nbsp;&nbsp;地址：河南省郑州市花园路85号新闻大厦16楼D座</p>
+        <p>未经许可,任何单位和个人不得在任何媒体上转载和引用本网站标讯内容</p>
+
+    </div>
+    <div class="foot">河南省招标投标协会</div>
+</div>
+
+<script>
+    var bodywidth = $(window).width();
+    var width = "500px";
+    var height = "380px";
+    var carouselH = '360px';
+    if (bodywidth < 760) {
+        width = "90%";
+        height = "60%";
+        carouselH = '240px';
+    }
+
+    //JavaScript代码区域
+    layui.use(['element', 'layer', 'carousel'], function () {
+        var element = layui.element;
+        var layer = layui.layer;
+
+        var carousel = layui.carousel;
+        //建造实例
+        carousel.render({
+            elem: '#test1'
+          , width: '100%' //设置容器宽度
+          , height: carouselH
+          , arrow: '' //始终显示箭头
+            //,anim: 'updown' //切换动画方式
+        });
+    });
+
+    $(window).scroll(function () {
+        if ($(this).scrollTop() > $('.header').height()) $(".header").addClass("sticky");
+        else $(".header").removeClass("sticky");
+
+    });
+    var searchId;
+    $(".header_search").click(function () {
+        var mysearch = store.get("mysearch");
+        if (isblank(mysearch)) $("#mysearch").hide();
+        else $("#mysearch").html("我的搜索：" + mysearch);
+
+        searchId = layer.open({
+            type: 1,
+            title: "搜索",
+            area: [width, height],
+            content: $('.modal-body1') //这里content是一个DOM，注意：最好该元素要存放在body最外层，否则可能被其它的相对元素所影响
+        });
+    });
+
+    var searchid = 1;//设置搜索默认项
+    if (isblank(searchid) == false) $("#SearchType").children("option").eq(searchid).prop('selected', true);
+    $("#search_btn").on('click', function () {
+        var searchtitle = $("#keyboard").val();
+        if (isblank(searchtitle)) {
+            layer.msg("关键字不能为空");
+            return false;
+        }
+        layer.close(searchId);
+        var url = "/news/search.aspx?kwords=" + searchtitle;
+        var mysearch = store.get("mysearch");
+        if (isblank(mysearch)) {
+            store.set("mysearch", "<a href='" + url + "' target='_blank'>" + searchtitle + "</a>");  //存储 key 的值为 val；
+        }
+        else {
+            if (mysearch.indexOf("<a href='" + url + "' target='_blank'>" + searchtitle + "</a>") < 0) {
+                mysearch+="<a href='" + url + "' target='_blank'>" + searchtitle + "</a>";
+                store.set("mysearch", mysearch);
+            }
+        }
+        $("#mysearch").html(mysearch);
+        $(location).prop('href',url)
+    });
+
+
+</script>
+
+</body>
+</html>

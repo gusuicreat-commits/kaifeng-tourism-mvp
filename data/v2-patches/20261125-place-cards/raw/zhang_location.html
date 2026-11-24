@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>河南政务服务网</title>
+    <link rel="stylesheet" href="https://static.hnzwfw.gov.cn/lib/fonts/iconfont.css" />
+    <link rel="stylesheet" href="https://static.hnzwfw.gov.cn/lib/element.css" />
+    <link rel="stylesheet" href="https://static.hnzwfw.gov.cn/410000/index/css/home.css" />
+    <link rel="stylesheet" href="https://static.hnzwfw.gov.cn/410000/index2/layui/css/layui.css">
+    <link rel="stylesheet" href="https://static.hnzwfw.gov.cn/410000/index2/css/hn-websecondindex.css" />
+    <link rel="stylesheet" href="https://static.hnzwfw.gov.cn/lib/web-common.css" />
+    <!-- import Vue before Element -->
+    <script src="https://static.hnzwfw.gov.cn/lib/vue.min.js"></script>
+    <script src="https://static.hnzwfw.gov.cn/lib/router.min.js"></script>
+    <script src="https://static.hnzwfw.gov.cn/lib/fonts/iconfont.js"></script>
+    <!-- import JavaScript -->
+    <script src="https://static.hnzwfw.gov.cn/lib/element.min.js"></script>
+    <script src="https://static.hnzwfw.gov.cn/410000/index/js/es6-promise.min.js"></script>
+    <script src="https://static.hnzwfw.gov.cn/410000/index/js/es6-promise.auto.min.js"></script>
+    <!-- 公共组件 -->
+    <script src="https://static.hnzwfw.gov.cn/lib/web-common.js?v=202409131125"></script>
+    <script src="https://api.tianditu.gov.cn/api?v=4.0&tk=409d728aa6b4da8b7aa9a19d4b606066" type="text/javascript">
+    </script>
+    <script src="https://static.hnzwfw.gov.cn/410000/index2/js/tianditu.js" type="text/javascript" charset="utf-8">
+    </script>
+    <script src="https://static.hnzwfw.gov.cn/410000/index2/js/bigmap.js" type="text/javascript" charset="utf-8">
+    </script>
+    <script src="https://static.hnzwfw.gov.cn/410000/index2/js/initMap.js" type="text/javascript" charset="utf-8">
+    </script>
+</head>
+
+<body>
+    <div id="app">
+        <div class="hn-wrapper">
+            <el-container>
+                <el-header class="hn-wrapper-header">
+                    <portal-header></portal-header>
+                </el-header>
+                <portal-sidebar></portal-sidebar>
+
+                <div style="background: #F3F5F9;">
+                    <div class="select-site">
+                        <div class="site-name">
+                            <div class="site-layout"><a href="https://www.hnzwfw.gov.cn">河南省</a> > <a
+                                    href="https://www.hnzwfw.gov.cn/410200000000/?region=410200000000">开封市</a> >
+                                     <a href = 'https://www.hnzwfw.gov.cn/410225000000/?region=410225000000'>兰考县</a> >  <a href = 'https://www.hnzwfw.gov.cn/410225202000/?region=410225202000'>东坝头镇</a> > 
+                                 张庄村</div>
+                            <div class="map-detail">
+                                <div class="map-con fl">
+                                    <h3 class="map-street">张庄村办事处 <span class="slelect-site">切换区域 <img
+                                                src="https://static.hnzwfw.gov.cn/410000/index2/img/xiala.png"></span>
+                                                
+                                    </h3>
+                                    <p class="map-detailAdress"><span
+                                            class="add-b">办事处位置：</span>东坝头镇政府院内</span></p>
+                                    <p class="map-phone"><span class="add-b">办事处电话：</span>0371-26160003</p>
+                                    <p class="map-code"><span class="add-b">邮政编码 ：</span>475300</p>
+                                    <a href="https://www.hnzwfw.gov.cn/410225202207/detail.html?region=410225202207"
+                                        target="_blank">
+                                        <p class="intro">查看简介</p>
+                                    </a>
+                                </div>
+                                <div class="map-address fr">
+                                    <span class="select-mapsite" onClick="loadMap('114.800028,34.932969')"><img src="https://static.hnzwfw.gov.cn/410000/index2/img/fangda.png">地图放大</span>
+                                    <tianditu :center=[114.800028,34.932969]></tianditu>
+                                </div>
+              </div>
+
+            </div>
+            <div class="site-diolag hide">
+              <div class="diolog-box">
+                <ul class="cl">
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202200?region=410225202200">雷集村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202201?region=410225202201">朱庄村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202202?region=410225202202">东坝头村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202203?region=410225202203">杨庄村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202204?region=410225202204">雷新庄村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202205?region=410225202205">孟房村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202206?region=410225202206">高寨村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202207?region=410225202207">张庄村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202208?region=410225202208">长胜村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202209?region=410225202209">栗场村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202210?region=410225202210">朱庵村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202211?region=410225202211">魏庄村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202212?region=410225202212">双井村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202213?region=410225202213">韩李村</a>
+                                </li>
+                                <li><a
+                                        href="https://www.hnzwfw.gov.cn/410225202214?region=410225202214">南北庄村</a>
+                                </li>
+               
+                </ul>
+                <div class="dilog-btn">
+                  <button class="cancels">取消</button>
+                </div>
+              </div>
+            </div>
+            <div class="map-diolag hide" >
+                    <div id="bigmap" class="diolog-box-map"  onClick="event.cancelBubble = true">
+               
+                </div>
+            </div>
+          </div>
+          <div class="app-main" style="max-width: 1150px; margin: 0 auto;">
+
+            <div class="matter">
+              <div class="mat-type">
+                <h3 class="fl">事项分类</h3>
+
+              </div>
+              <ul class="matter-list cl">
+             
+              </ul>
+              <div class="spread">
+                展开全部
+              </div>
+            </div>
+            <div class="sensus">
+              <div class="census-title">
+                <span class="sensus-show fl layui-form">
+                  <input type="checkbox" name="" title="仅显示可以在线办理事项" lay-skin="primary" lay-filter="online">
+ <span class="subject">共<b class="sub-num">0</b>项   <b class="item-num">0</b>个业务办理项</span>
+                </span>
+                <div class="mat-search fr">
+                  <input type="text" class="mat-input fl" placeholder="请输入您要搜索的事项名称">
+                  <button class="fl searchkw">搜索</button>
+                </div>
+              </div>
+              <ul class="online-work">
+                
+             
+              </ul>
+              <div id="peoplePage"></div>
+            </div>
+          </div>
+        </div>
+        
+        <portal-footer></portal-footer>
+      </el-container>
+    </div>
+
+    <right-panel></right-panel>
+  </div>
+
+      <script>
+      (function() {
+          // ========== 功能1：拦截“我的证照”点击 ==========
+          document.addEventListener("click", function(e) {
+              const target = e.target.closest("span, li, div");
+              if (!target) return;
+              const txt = (target.textContent || "").trim();
+              if (txt === "我的证照") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  try {
+                      window.top.location.href = "/portal/mine/index/zhengzhao";
+                  } catch(e) {
+                      window.location.href = "/portal/mine/index/zhengzhao";
+                  }
+              }
+          }, true);
+
+          // ========== 功能2：监听“惠民惠农补贴查询”卡片 ==========
+          document.addEventListener("DOMContentLoaded", function() {
+              let targetCard = null;
+              const observer = new MutationObserver(function() {
+                  const textSpans = document.querySelectorAll(".main-text");
+                  let tempCard = null;
+                  for (const span of textSpans) {
+                      const spanText = span.textContent.trim();
+                      if (spanText.includes("惠民惠农补贴查询")) {
+                          tempCard = span.closest(".cards");
+                          break;
+                      }
+                  }
+                  if (tempCard && !tempCard.dataset.binded) {
+                      observer.disconnect();
+                      targetCard = tempCard;
+                      targetCard.dataset.binded = "1";
+                      targetCard.addEventListener("click", function() {
+                          location.href = "https://ntysl.hnzwfw.gov.cn:18080/ftgl/1c2b568cdc830000/index.html";
+                      });
+                  }
+              });
+              observer.observe(document.body, {
+                  childList: true,
+                  subtree: true
+              });
+              window.addEventListener("beforeunload", function() {
+                  observer.disconnect();
+              });
+          });
+      })();
+      </script>
+      </body>
+
+<script>
+  // router暂时先留着，看到时候是否真的需要
+  var routes = [];
+  var router = new VueRouter({
+    mode: 'history', // require service support
+    routes: routes, // (缩写) 相当于 routes: routes
+  });
+
+  // 数据
+  new Vue({
+    el: '#app',
+    router:router,
+    methods: {},
+    components:{
+                    'tianditu':tianditu,
+                    'bigmap' : bigmap
+                }
+  });
+  function switchStyleMode(type){ 
+    if(type == 2){
+            window.location.href= 'https://www.hnzwfw.gov.cn/gbkh/portal/elderlyIndex/oldIndex';
+        }
+    }
+</script>
+<script src="https://static.hnzwfw.gov.cn/410000/index/js/jquery.min.js "></script>
+<script src="https://static.hnzwfw.gov.cn/410000/index2/layui/layui.js"></script>
+<script src="https://static.hnzwfw.gov.cn/410000/index/js/axios.min.js"></script>
+<script src="https://static.hnzwfw.gov.cn/410000/index2/js/hn-websecondindex.js"></script>
+<script src="https://www.hnzwfw.gov.cn/gbkh/lib/common/changeBtn.js"></script>
+<script src="https://www.hnzwfw.gov.cn/aria/dist/aria.js?appid=81ecc148b431627bb66e63246e3310fb" charset="utf-8"></script>
+<script type="text/javascript" src="https://static.hnzwfw.gov.cn/lib/common/wuzhangaiBtn.js"></script>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?6b2608499cef887517c1febcba5a6259";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+</html>

@@ -1,0 +1,1561 @@
+{
+  "sources": [
+    {
+      "key": "ai_bid",
+      "url": "https://hnzbcg.cn/zhaobiao/131208.html",
+      "effective_url": "https://hnzbcg.cn/zhaobiao/131208.html",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "path": "ai_bid.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "059dbda9ec533c2d5893d3476145ae928b568443572f349be9ad63953edddaa7",
+      "source_id": "src_d11_ai_bid",
+      "byte_size": 16772
+    },
+    {
+      "key": "ai_edu",
+      "url": "https://www.yanxuekaifeng.com/site/791.html",
+      "effective_url": "https://www.yanxuekaifeng.com/site/791.html",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "path": "ai_edu.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "3c3bcce618f596ed44179f9aa73df2bef82422e5a44733e4e4963cf7340e6527",
+      "source_id": "src_d11_ai_edu",
+      "byte_size": 15712
+    },
+    {
+      "key": "ai_overview",
+      "url": "https://kf.bendibao.com/jingdian/aisijianongyejianianhua/",
+      "effective_url": "https://kf.bendibao.com/jingdian/aisijianongyejianianhua/",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "path": "ai_overview.html",
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8;",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "046e04df05db56f84ea75e1c38a13da2f83e6722bdd3da4d30a931f49d15812d",
+      "source_id": "src_d11_ai_overview",
+      "byte_size": 52720
+    },
+    {
+      "key": "ai_qunar",
+      "url": "https://touch.travel.qunar.com/poi/36156451",
+      "effective_url": "https://touch.travel.qunar.com/poi/36156451",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "path": "ai_qunar.html",
+      "status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "8d3f1a62d8032f38ccfd9e31f1152a575b5f5e9c845ad1e4776483078e5e64ba",
+      "source_id": "src_d11_ai_qunar",
+      "byte_size": 9999
+    },
+    {
+      "key": "ai_ticket",
+      "url": "https://kf.bendibao.com/tour/202629/23703.shtm",
+      "effective_url": "https://kf.bendibao.com/tour/202629/23703.shtm",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "path": "ai_ticket.html",
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8;",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "e8a10f26e0b97d4e2aee90b15edd0cbe530afee29bf6ddddc1d12006149b3303",
+      "source_id": "src_d11_ai_ticket",
+      "byte_size": 49020
+    },
+    {
+      "key": "ai_trip",
+      "url": "https://you.ctrip.com/sight/kaifeng165/5712510.html",
+      "effective_url": "https://you.ctrip.com/sight/kaifeng165/5712510.html",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "path": "ai_trip.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "6010fef2e8401069ca7c5e253207a29f18be795f17e3f82d74907d045fb26327",
+      "source_id": "src_d11_ai_trip",
+      "byte_size": 2343810
+    },
+    {
+      "url": "http://www.kfsfq.gov.cn/cxythsfq/ly/pc/content/content_1874704907328372736.html",
+      "fetched_at": null,
+      "fetched_on": "2026-10-23",
+      "channel": "pre-existing agent-reach archive",
+      "original_path": "data/collection-20261023-expanded/raw/search_lesser_a_levels_20261023.json",
+      "path": "search_lesser_a_levels_20261023.json",
+      "sha256": "60901e2f890904cebae98cb8eb5243cfec351d219b049d3810b45c2aa0069bd4",
+      "source_id": "src_d11_archive_list",
+      "byte_size": 15915
+    },
+    {
+      "url": "http://kf.bendibao.com/tour/lvyouditu/",
+      "fetched_at": null,
+      "fetched_on": "2026-10-23",
+      "channel": "pre-existing agent-reach archive",
+      "original_path": "data/collection-20261023-expanded/raw/read_tourism_map_20261023.json",
+      "path": "read_tourism_map_20261023.json",
+      "sha256": "be6c66737459121a7476d647e1e9899811e87b7c17c5531e6d05752d86488caa",
+      "source_id": "src_d11_archive_map",
+      "byte_size": 14096
+    },
+    {
+      "key": "huang_party",
+      "url": "https://www.kfdsw.com/index/detail/id/7.html",
+      "effective_url": "https://www.kfdsw.com/index/detail/id/7.html",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "path": "huang_party.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "b9e44b31650f1ad1f9a9795346f131792982add9bf525b298e5b9f3c5de5e498",
+      "source_id": "src_d11_huang_party",
+      "byte_size": 58554
+    },
+    {
+      "key": "huang_qunar",
+      "url": "https://sight.qunar.com/3083089364",
+      "effective_url": "https://sight.qunar.com/3083089364",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "path": "huang_qunar.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "027e79edf0cdd48714ed52103b07b2aaed1b5e33bf731fb59cc269663097785c",
+      "source_id": "src_d11_huang_qunar",
+      "byte_size": 59353
+    },
+    {
+      "key": "huang_school",
+      "url": "https://www.yanxuekaifeng.com/site/781.html",
+      "effective_url": "https://www.yanxuekaifeng.com/site/781.html",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "path": "huang_school.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "09eeaaa461c2b0fc0a80175c8f15c6a0fd1516e4a1005d52a859ea90f55228a2",
+      "source_id": "src_d11_huang_school",
+      "byte_size": 8423
+    },
+    {
+      "key": "jiao_bdb",
+      "url": "https://kf.bendibao.com/tour/2026128/23572.shtm",
+      "effective_url": "https://kf.bendibao.com/tour/2026128/23572.shtm",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "path": "jiao_bdb.html",
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8;",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "7d21e143b3442e4afa5425576e58febc17ab92303b98bcead2835d5d628084c5",
+      "source_id": "src_d11_jiao_bdb",
+      "byte_size": 51954
+    },
+    {
+      "key": "jiao_gov",
+      "url": "https://www.lankao.gov.cn/kfslkxwz/c00356/pc/content/content_1976559538683678720.html",
+      "effective_url": "https://www.lankao.gov.cn/kfslkxwz/c00356/pc/content/content_1976559538683678720.html",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "path": "jiao_gov.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "e0564d2d039cfc3692fb374f1c48cdc6e8dcde4da84408cd228648319618948b",
+      "source_id": "src_d11_jiao_gov",
+      "byte_size": 99852
+    },
+    {
+      "key": "jiao_media",
+      "url": "https://gzstv.com/a/86226f458cf44124a95d6d9e8b9b77b7",
+      "effective_url": "https://gzstv.com/a/86226f458cf44124a95d6d9e8b9b77b7",
+      "fetched_at": "2026-11-24T22:45:32+08:00",
+      "path": "jiao_media.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "c83c28cd8e15a493fbf3bbadf0c54b6abb1902f881d90834e089c50e04a7680b",
+      "source_id": "src_d11_jiao_media",
+      "byte_size": 42460
+    },
+    {
+      "key": "jiao_trip",
+      "url": "https://gs.ctrip.com/html5/you/sight/lankao1446072/9479.html",
+      "effective_url": "https://gs.ctrip.com/html5/you/sight/lankao1446072/9479.html",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "path": "jiao_trip.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "551a6ae08565850d16abf0a280822ae8ff4e880fc60963940bee99dee4df9aad",
+      "source_id": "src_d11_jiao_trip",
+      "byte_size": 44968
+    },
+    {
+      "key": "lan_edu",
+      "url": "https://www.jylgbxy.cn/web/guest/m_m_jxky_view?id=849752",
+      "effective_url": "https://www.jylgbxy.cn/web/guest/m_m_jxky_view?id=849752",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "path": "lan_edu.html",
+      "status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "c471ba3664289d0c0d85f15588a2b41edf249fff0c19165c074245563d7447f5",
+      "source_id": "src_d11_lan_edu",
+      "byte_size": 102186
+    },
+    {
+      "key": "lan_gov",
+      "url": "https://www.lankao.gov.cn/kfslkxwz/c00356/pc/content/content_1976559623924518912.html",
+      "effective_url": "https://www.lankao.gov.cn/kfslkxwz/c00356/pc/content/content_1976559623924518912.html",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "path": "lan_gov.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "95fa450c3c94f938558e1d041a777bd741e5f51737922c79ad5c221470b6e9c3",
+      "source_id": "src_d11_lan_gov",
+      "byte_size": 94704
+    },
+    {
+      "key": "lan_list",
+      "url": "https://www.lankao.gov.cn/kfslkxwz/c00977/pc/content/content_1976907636375195648.html",
+      "effective_url": "https://www.lankao.gov.cn/kfslkxwz/c00977/pc/content/content_1976907636375195648.html",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "path": "lan_list.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "112fcea15c39a23fba120e901804ccd5c93a0501e8f07c70c488d622a9186aac",
+      "source_id": "src_d11_lan_list",
+      "byte_size": 88707
+    },
+    {
+      "key": "liu_bdb",
+      "url": "https://kf.bendibao.com/tour/2021923/5299.shtm",
+      "effective_url": "https://kf.bendibao.com/tour/2021923/5299.shtm",
+      "fetched_at": "2026-11-24T22:22:25+08:00",
+      "path": "liu_bdb.html",
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8;",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "ef3b9dbeab0cf5987f3f0bcf062232be2e4512e5b6a57eef9691473374ccdc42",
+      "source_id": "src_d11_liu_bdb",
+      "byte_size": 50749
+    },
+    {
+      "key": "liu_hours",
+      "url": "https://www.kfdsw.com/index/detail/id/971.html",
+      "effective_url": "https://www.kfdsw.com/index/detail/id/971.html",
+      "fetched_at": "2026-11-24T22:48:03+08:00",
+      "path": "liu_hours.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "daaaf5fa5b73dc26556a4813c725bd6358f56b8b5042edac984483118e0dfab3",
+      "source_id": "src_d11_liu_hours",
+      "byte_size": 37281
+    },
+    {
+      "key": "liu_party",
+      "url": "https://kfdsw.com/index/detail/id/263.html",
+      "effective_url": "https://kfdsw.com/index/detail/id/263.html",
+      "fetched_at": "2026-11-24T22:22:25+08:00",
+      "path": "liu_party.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "f1d1333936fb6abab913b71c8696d8b471493d717b0c0d8371792801ae2b54c9",
+      "source_id": "src_d11_liu_party",
+      "byte_size": 38121
+    },
+    {
+      "key": "liu_trip",
+      "url": "https://you.ctrip.com/sight/kaifeng165/71750.html",
+      "effective_url": "https://you.ctrip.com/sight/kaifeng165/71750.html",
+      "fetched_at": "2026-11-24T22:22:25+08:00",
+      "path": "liu_trip.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "8032f6932e98d26b56c464702e7c04321e03d9e4398cabbe21d852193c311c75",
+      "source_id": "src_d11_liu_trip",
+      "byte_size": 2306575
+    },
+    {
+      "key": "liu_work",
+      "url": "https://www.kfsggzyjyw.cn/zcgkfs/85436.jhtml",
+      "effective_url": "https://www.kfsggzyjyw.cn/zcgkfs/85436.jhtml",
+      "fetched_at": "2026-11-24T22:22:25+08:00",
+      "path": "liu_work.html",
+      "status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "4d923b3eaa2594e37815407ff945941ee5f1459715fea6b6222450cdd6a1f52a",
+      "source_id": "src_d11_liu_work",
+      "byte_size": 25637
+    },
+    {
+      "key": "nuo_closed",
+      "url": "http://laibinjy.cn/poi/info/19731545",
+      "effective_url": "http://laibinjy.cn/poi/info/19731545",
+      "fetched_at": "2026-11-24T22:26:54+08:00",
+      "path": "nuo_closed.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "80edbc929256f667ecf2708f6b6415975c245be224634d76c1773525476ac673",
+      "source_id": "src_d11_nuo_closed",
+      "byte_size": 11040
+    },
+    {
+      "key": "nuo_cnr",
+      "url": "https://hn.cnr.cn/hnpdgb/hngexb/20220708/t20220708_525904154.html",
+      "effective_url": "https://hn.cnr.cn/hnpdgb/hngexb/20220708/t20220708_525904154.html",
+      "fetched_at": "2026-11-24T22:24:41+08:00",
+      "path": "nuo_cnr.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "24eb0bdf59550250cde7c42384515364d9330a8f87cd4db2830d4f2b2c979638",
+      "source_id": "src_d11_nuo_cnr",
+      "byte_size": 15329
+    },
+    {
+      "key": "nuo_daily",
+      "url": "https://cn.chinadaily.com.cn/a/202208/22/WS63030b3ba3101c3ee7ae4e08.html",
+      "effective_url": "https://cn.chinadaily.com.cn/a/202208/22/WS63030b3ba3101c3ee7ae4e08.html",
+      "fetched_at": "2026-11-24T22:26:54+08:00",
+      "path": "nuo_daily.html",
+      "status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "a4a3f81d928b7c5ca6f44dbbd317397773f8218c65ef46a8997acbdac442e889",
+      "source_id": "src_d11_nuo_daily",
+      "byte_size": 47048
+    },
+    {
+      "key": "nuo_gov",
+      "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "effective_url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "fetched_at": "2026-11-24T22:22:27+08:00",
+      "path": "nuo_gov.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "fd324d4a793ba89f14fc531c6acc7c2ba05c383dfd2183f9f9af579fed35db58",
+      "source_id": "src_d11_nuo_gov",
+      "byte_size": 62038
+    },
+    {
+      "key": "qi_bdb",
+      "url": "https://kf.bendibao.com/tour/20251217/22958.shtm",
+      "effective_url": "https://kf.bendibao.com/tour/20251217/22958.shtm",
+      "fetched_at": "2026-11-24T22:24:40+08:00",
+      "path": "qi_bdb.html",
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8;",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "96893e400957d47376f7cf20f526293b2bcdc9ea711e0cc38f9c5d52d0083f98",
+      "source_id": "src_d11_qi_bdb",
+      "byte_size": 49824
+    },
+    {
+      "key": "qi_gov",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/pc/content/content_1878989614586728448.html",
+      "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/pc/content/content_1878989614586728448.html",
+      "fetched_at": "2026-11-24T22:22:26+08:00",
+      "path": "qi_gov.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "10db6f01028ca0ea9a254bcf210aef9787ff31c8505649093bb8f43aea849ba7",
+      "source_id": "src_d11_qi_gov",
+      "byte_size": 62902
+    },
+    {
+      "key": "qi_hours",
+      "url": "https://kf.bendibao.com/jingdian/zhuxianzhenqifengguyuan/",
+      "effective_url": "https://kf.bendibao.com/jingdian/zhuxianzhenqifengguyuan/",
+      "fetched_at": "2026-11-24T22:22:26+08:00",
+      "path": "qi_hours.html",
+      "status": 200,
+      "content_type": "text/html; charset=UTF-8;",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "3f88f989d674ef3badb455922c1d1b98d46889d9ed1629a92b764b947a258ed2",
+      "source_id": "src_d11_qi_hours",
+      "byte_size": 55472
+    },
+    {
+      "key": "qi_operator",
+      "url": "https://1189935mqlwh.sjdzp.cn/Miniwx/Index/buy.html?goods_id=12718399",
+      "effective_url": "https://1189935mqlwh.sjdzp.cn/Miniwx/Index/buy.html?goods_id=12718399",
+      "fetched_at": "2026-11-24T22:24:40+08:00",
+      "path": "qi_operator.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "f495cc4eb532636b37e406e24ba540486b09935720dd6468ed8a1611d7985d44",
+      "source_id": "src_d11_qi_operator",
+      "byte_size": 38329
+    },
+    {
+      "key": "qi_trip",
+      "url": "https://you.ctrip.com/sight/kaifeng165/1983040.html",
+      "effective_url": "https://you.ctrip.com/sight/kaifeng165/1983040.html",
+      "fetched_at": "2026-11-24T22:22:26+08:00",
+      "path": "qi_trip.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "0593936fafc8be9dcd8c1025253fa2bd15737ff20eef5943e4562d3f0a11baf8",
+      "source_id": "src_d11_qi_trip",
+      "byte_size": 2363889
+    },
+    {
+      "key": "shu_assoc",
+      "url": "https://www.hncia.cn/yqjd-57.html",
+      "effective_url": "https://www.hncia.cn/yqjd-57.html",
+      "fetched_at": "2026-11-24T22:22:25+08:00",
+      "path": "shu_assoc.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "96cb5a6b5372d5dc36d543e39cd3c624a9989db7fafa1222fa698649a693f193",
+      "source_id": "src_d11_shu_assoc",
+      "byte_size": 8463
+    },
+    {
+      "key": "shu_people",
+      "url": "https://cpc.people.com.cn/n1/2024/0814/c64387-40298470.html",
+      "effective_url": "https://cpc.people.com.cn/n1/2024/0814/c64387-40298470.html",
+      "fetched_at": "2026-11-24T22:22:25+08:00",
+      "path": "shu_people.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "2a2e03d1f3b2e1f7eedccbc6b99b1887cd9daedf7fb05f2c468cb79470c1bb33",
+      "source_id": "src_d11_shu_people",
+      "byte_size": 50943
+    },
+    {
+      "key": "shu_street",
+      "url": "https://gs.ctrip.com/html5/you/sight/kaifeng165/1469029.html",
+      "effective_url": "https://gs.ctrip.com/html5/you/sight/kaifeng165/1469029.html",
+      "fetched_at": "2026-11-24T22:36:33+08:00",
+      "path": "shu_street.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "099027894308e8158896559d22fcbe6f31c453a3c38d5cf0b4b1a66ee5833cc4",
+      "source_id": "src_d11_shu_street",
+      "byte_size": 117692
+    },
+    {
+      "key": "tai_gov",
+      "url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/pc/content/content_1891396657440931840.html",
+      "effective_url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/pc/content/content_1891396657440931840.html",
+      "fetched_at": "2026-11-24T22:24:41+08:00",
+      "path": "tai_gov.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "44f93b0b434b96040a4eb30a2f7068892d146e9b95ba1541aa9a7b45afa81698",
+      "source_id": "src_d11_tai_gov",
+      "byte_size": 60184
+    },
+    {
+      "key": "tai_hours",
+      "url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00977/pc/content/content_1895383882790682624.html",
+      "effective_url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00977/pc/content/content_1895383882790682624.html",
+      "fetched_at": "2026-11-24T22:22:27+08:00",
+      "path": "tai_hours.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "201c36dd9b51bfb95c27f3a9b744afa09b0c9b9f485499aa040e97c3d43496c9",
+      "source_id": "src_d11_tai_hours",
+      "byte_size": 66069
+    },
+    {
+      "key": "tai_trip",
+      "url": "https://you.ctrip.com/sight/kaifeng165/9466.html",
+      "effective_url": "https://you.ctrip.com/sight/kaifeng165/9466.html",
+      "fetched_at": "2026-11-24T22:22:27+08:00",
+      "path": "tai_trip.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "b7c16570be6e2395f4c2ac39c091aeb7d7cfdc1134dfc4959e03354ed64fbe10",
+      "source_id": "src_d11_tai_trip",
+      "byte_size": 2353961
+    },
+    {
+      "key": "yu_moa",
+      "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+      "effective_url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+      "fetched_at": "2026-11-24T22:26:54+08:00",
+      "path": "yu_moa.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "a1d33ef4b92254ba1440593a476944e136975be2a9118ccdaa017dc2dfd1e5d8",
+      "source_id": "src_d11_yu_moa",
+      "byte_size": 61396
+    },
+    {
+      "key": "yu_stock",
+      "url": "https://epaper.cs.com.cn/zgzqb/html/2021-05/25/nw.D110000zgzqb_20210525_5-B039.htm",
+      "effective_url": "https://epaper.cs.com.cn/zgzqb/html/2021-05/25/nw.D110000zgzqb_20210525_5-B039.htm",
+      "fetched_at": "2026-11-24T22:24:40+08:00",
+      "path": "yu_stock.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "a537d928d574eba05d1c8cf42a5862fb03d411b95a0665a45fb826b17c2550c8",
+      "source_id": "src_d11_yu_stock",
+      "byte_size": 86114
+    },
+    {
+      "key": "yu_visit",
+      "url": "https://www.zdushi.com/news/show_4662200.html",
+      "effective_url": "https://www.zdushi.com/news/show_4662200.html",
+      "fetched_at": "2026-11-24T22:26:54+08:00",
+      "path": "yu_visit.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "ef448a35e2b21867eaf4a804b9c681082ba89e25378049283b1f23d37b5af918",
+      "source_id": "src_d11_yu_visit",
+      "byte_size": 26414
+    },
+    {
+      "key": "yue_gov",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/pc/content/content_1878635548747055104.html",
+      "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/pc/content/content_1878635548747055104.html",
+      "fetched_at": "2026-11-24T22:22:26+08:00",
+      "path": "yue_gov.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "fc5556fe3c0c1a6a4442be13714433b354e7fa1f8396c6d7602ff611b0cf1e04",
+      "source_id": "src_d11_yue_gov",
+      "byte_size": 67636
+    },
+    {
+      "key": "yue_guide",
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-3-days-2-nights-travel-itinerary",
+      "effective_url": "https://travelnews.qunar.com/qa_strategy/kaifeng-3-days-2-nights-travel-itinerary",
+      "fetched_at": "2026-11-24T22:36:33+08:00",
+      "path": "yue_guide.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "6b475e5fc3a22431a13fa88545d2e58d6a57e3b8da810bbada1e542f1ac47417",
+      "source_id": "src_d11_yue_guide",
+      "byte_size": 66662
+    },
+    {
+      "key": "yue_level",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00977/pc/content/content_2001919751164915712.html",
+      "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00977/pc/content/content_2001919751164915712.html",
+      "fetched_at": "2026-11-24T22:22:27+08:00",
+      "path": "yue_level.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "53695c4dd68a46acbb99299e4bff5ed34210a1f10106623c3a3368a80a33b6ef",
+      "source_id": "src_d11_yue_level",
+      "byte_size": 91451
+    },
+    {
+      "key": "yue_qunar",
+      "url": "https://sight.qunar.com/8243",
+      "effective_url": "https://sight.qunar.com/8243",
+      "fetched_at": "2026-11-24T22:22:27+08:00",
+      "path": "yue_qunar.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "5210710eaf83234daa128c15f36ed55a00a3125ca4ee9986fb1dbed1a462dc8d",
+      "source_id": "src_d11_yue_qunar",
+      "byte_size": 79247
+    },
+    {
+      "key": "yue_sale",
+      "url": "https://touch.piao.qunar.com/touch/detail_1661843065.html",
+      "effective_url": "https://touch.piao.qunar.com/touch/detail_1661843065.html",
+      "fetched_at": "2026-11-24T22:45:32+08:00",
+      "path": "yue_sale.html",
+      "status": 200,
+      "content_type": "text/html;charset=UTF-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "8a7c1410b97ab424e3097e8a249f97eb209b0d893b6a6b4924840e3ea7dc275f",
+      "source_id": "src_d11_yue_sale",
+      "byte_size": 60454
+    },
+    {
+      "key": "yue_trip",
+      "url": "https://you.ctrip.com/sight/kaifeng165/70218.html",
+      "effective_url": "https://you.ctrip.com/sight/kaifeng165/70218.html",
+      "fetched_at": "2026-11-24T22:22:27+08:00",
+      "path": "yue_trip.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "181124ac1521e9f1604e6c2a2102e1f12d68e2d2d997d923525e217c30bf975b",
+      "source_id": "src_d11_yue_trip",
+      "byte_size": 2355226
+    },
+    {
+      "key": "zhang_gov",
+      "url": "https://www.lankao.gov.cn/kfslkxwz/c10000/pc/content/content_2029476707244224512.html",
+      "effective_url": "https://www.lankao.gov.cn/kfslkxwz/c10000/pc/content/content_2029476707244224512.html",
+      "fetched_at": "2026-11-24T22:22:27+08:00",
+      "path": "zhang_gov.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "4448bca2750dbb98396ebf6ec869efab9ef7f130c3e09fe91a1c5b2adcb4f9e7",
+      "source_id": "src_d11_zhang_gov",
+      "byte_size": 112876
+    },
+    {
+      "key": "zhang_location",
+      "url": "https://www.hnzwfw.gov.cn/410225202207/?region=410225202207",
+      "effective_url": "https://www.hnzwfw.gov.cn/410225202207/?region=410225202207",
+      "fetched_at": "2026-11-24T22:22:28+08:00",
+      "path": "zhang_location.html",
+      "status": 200,
+      "content_type": "text/html",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "c4634d4320d5c55b2e5d6a14572e851afd895fd7eebae9b93933096af204f89a",
+      "source_id": "src_d11_zhang_location",
+      "byte_size": 13103
+    },
+    {
+      "key": "zhang_xinhua",
+      "url": "https://www.xinhuanet.com/local/2021-04/21/c_1127358579.htm",
+      "effective_url": "https://www.xinhuanet.com/local/2021-04/21/c_1127358579.htm",
+      "fetched_at": "2026-11-24T22:24:41+08:00",
+      "path": "zhang_xinhua.html",
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "curl_code": 0,
+      "error": "",
+      "sha256": "a2e54959919080c9ea15d98dd353a196f50ad3ed0f478c27574d1eaf4c1349d4",
+      "source_id": "src_d11_zhang_xinhua",
+      "byte_size": 15561
+    }
+  ],
+  "search": [
+    {
+      "path": "search/search-aisijia-1.json",
+      "sha256": "89a012c81622069bfffeee1b7a4c5b910785a4b8bd7447aa0cb7b4c56cafae17",
+      "source_id": null
+    },
+    {
+      "path": "search/search-aisijia-2.json",
+      "sha256": "aaee166012133a0368190527462e38ecfc496672ad3e180d76a156555d58cd8d",
+      "source_id": null
+    },
+    {
+      "path": "search/search-aisijia-3.json",
+      "sha256": "abcefd97a9b86741d5148c0e59956feeb43435c52f2fb3c0c2eb5633f4eafedd",
+      "source_id": null
+    },
+    {
+      "path": "search/search-huangsongdaguan-1.json",
+      "sha256": "9bd183a7ada9525341c2801ab98e99f1c507ae1410bece22004b19bcc6a89957",
+      "source_id": null
+    },
+    {
+      "path": "search/search-huangsongdaguan-2.json",
+      "sha256": "2f19fc22fcec523f4159eee7cc54714eb0e4d2e12470f92a45e411b0856564e7",
+      "source_id": null
+    },
+    {
+      "path": "search/search-huangsongdaguan-3.json",
+      "sha256": "e5135ae657944d5be3f66e0642733651eb1c5b5060618b6559f056b1d3ffea75",
+      "source_id": null
+    },
+    {
+      "path": "search/search-jiaoyulu-1.json",
+      "sha256": "07a705fceb377d8e524d7d0e6a6a87f80eb561a5abaae70c06573be5acb42823",
+      "source_id": null
+    },
+    {
+      "path": "search/search-jiaoyulu-2.json",
+      "sha256": "bc494b0ebfcf268726f89035b164384d3f7ca386056d2b2cf839ca372e27fb7c",
+      "source_id": null
+    },
+    {
+      "path": "search/search-jiaoyulu-3.json",
+      "sha256": "6a47c6b8f57b8eeced9ee6d08e3352569d59726856d48a3445ec96d27dd996e6",
+      "source_id": null
+    },
+    {
+      "path": "search/search-lankaowenhua-1.json",
+      "sha256": "39fcb8c2657f546a62ed561129f62b0341e64720e37c9912980b98b0e90d6acc",
+      "source_id": null
+    },
+    {
+      "path": "search/search-lankaowenhua-2.json",
+      "sha256": "86387a0d87f12535c7d100be1c9480b3059cabbbc6713caaf7d6b7826d19f662",
+      "source_id": null
+    },
+    {
+      "path": "search/search-lankaowenhua-3.json",
+      "sha256": "0813a63d112e70e532a2e3081c0faa37e8e818c9b55ca71d132340ebcd83e823",
+      "source_id": null
+    },
+    {
+      "path": "search/search-liushaoqi-1.json",
+      "sha256": "7948d2fdf96d15729b7dfa45399993610db484cad0e8f1426bd651bfc45867bb",
+      "source_id": null
+    },
+    {
+      "path": "search/search-liushaoqi-2.json",
+      "sha256": "de94d79ba82fd7bd1a4e87e9c6f6485ad638a5ed22e9bf0d9fdd8d6ccb095a55",
+      "source_id": null
+    },
+    {
+      "path": "search/search-liushaoqi-3.json",
+      "sha256": "15a891787cc384b950ffb23205014f34630a5333be80b24085ea284630e1b052",
+      "source_id": null
+    },
+    {
+      "path": "search/search-place_shudianjie_night_market-1.json",
+      "sha256": "2f853d5d0a5f72dba80d969994c7913ccaa703a556a985e682851d6331da04d0",
+      "source_id": null
+    },
+    {
+      "path": "search/search-place_shudianjie_night_market-2.json",
+      "sha256": "000265643467580e6095c8c55fbe49a797eeb025b80e0c2bbc8bc7dbd2d002a9",
+      "source_id": null
+    },
+    {
+      "path": "search/search-place_shudianjie_night_market-3.json",
+      "sha256": "3bf1775a5a93296e46fc994836b6e02f0347be0d630fe7656846ec51b02c96aa",
+      "source_id": null
+    },
+    {
+      "path": "search/search-qifeng-1.json",
+      "sha256": "7485cd272150afcceb210402fec1b458c3a1c8c29c35e63299375840c19087fa",
+      "source_id": null
+    },
+    {
+      "path": "search/search-qifeng-2.json",
+      "sha256": "bca6108d8c551b593be9763df4ebe578c64c2393d98e5e3675094d8c74c70256",
+      "source_id": null
+    },
+    {
+      "path": "search/search-qifeng-3.json",
+      "sha256": "4cf102981d80c823e2cadd5f6fed58c4da31d8be9385205568c9e44282c04ca9",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yudian-1.json",
+      "sha256": "ebf7c396c6c952f1c94cf7431cfffeb6a2f291f691bcf620c11d58adf19620fa",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yudian-2.json",
+      "sha256": "da78c88d81eb84a4a1de008445768729fd3e706cda98a804937b2caa5b1fc823",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yudian-3.json",
+      "sha256": "fb70bb646ef8864386f09eff515f101cdd3c88854aa3ae5f54dcf65b8121152c",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yuefeimiao-1.json",
+      "sha256": "71a04fa1c44603f4cb6d16eabe3eb713d79c5f46952be13d87bd3402602800a4",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yuefeimiao-2.json",
+      "sha256": "55ced7b62f6887b9d8538d5a228eaab22c48dd8856d19ec41460231a7a13ce42",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yuefeimiao-3.json",
+      "sha256": "21f393820e3830c7c2ae59b456d17dc62e2dc19d88446ae3491e26cc31b9e515",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yunuo-1.json",
+      "sha256": "66ac5f1b5be36883867ef71c34db91112f19288f3bb49c55092c45bb349e17bb",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yunuo-2.json",
+      "sha256": "c2a4f7bce031750949b1a597a33f80c5181eba1ca5d38edc9fce04f99d686f17",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yunuo-3.json",
+      "sha256": "f3bcbe708587844084ff149e6a341c3e62e48f72f4a39ae2dc576b21afc9daaf",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yuwangtai-1.json",
+      "sha256": "286931f9ed3346c25cd7a8356ed269ca0d7bbc88b643893217070ed2d68eb8c6",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yuwangtai-2.json",
+      "sha256": "dc28e55530e2f2bc0a240cb072f45c2ccb0247612ab9d30e3bb309b4d6a8732c",
+      "source_id": null
+    },
+    {
+      "path": "search/search-yuwangtai-3.json",
+      "sha256": "527e761f8ba9a7d90e7d88cb67efd568c471c98b3714e1f7d838e06ba05dff85",
+      "source_id": null
+    },
+    {
+      "path": "search/search-zhangzhuang-1.json",
+      "sha256": "509619ea0e6111b0cbef454bc29e8a65330892ce889f79e21c984e29a48f90b8",
+      "source_id": null
+    },
+    {
+      "path": "search/search-zhangzhuang-2.json",
+      "sha256": "2efa0a3085bf521cbd25c1cf75146e8aa0ee13e3938acfa3fe2d6d7edee269ad",
+      "source_id": null
+    },
+    {
+      "path": "search/search-zhangzhuang-3.json",
+      "sha256": "63d52eab5a5386b1e76d6038acb07bba0e9816d9f3db2e671d22f02f6f4a366c",
+      "source_id": null
+    },
+    {
+      "path": "search/reach-ai-exa.json",
+      "sha256": "8a4a59098763278b77bf91c0a17f3f03d7581ccb41f6cef7fc8f172549e00913",
+      "source_id": null
+    },
+    {
+      "path": "search/reach-jiao.json",
+      "sha256": "8a3dfef3231041d086eb726df12e26d5a365af296795ffe84abd02ae12c12f08",
+      "source_id": null
+    },
+    {
+      "path": "search/reach-lan-exa.json",
+      "sha256": "59b138f3b571ea07e0c8c40a61f53251e6fa526f2d024f24f541e79dd4d11d1d",
+      "source_id": "src_d11_lan_list"
+    },
+    {
+      "path": "search/reach-nuo.json",
+      "sha256": "e4e1ba38b94bb1411b67504e2cd8f4766932b9b601add54446e58c73b733ef13",
+      "source_id": null
+    },
+    {
+      "path": "search/reach-qi.json",
+      "sha256": "ecd6e9a149f4177a69c485251d091d517ef60782de62c9a03573738afdff66e1",
+      "source_id": null
+    },
+    {
+      "path": "search/reach-yu-exa.json",
+      "sha256": "a8aa9a24e473e84a17572c81464645ee8cacf67dbe39959b7e76c2813757a630",
+      "source_id": null
+    },
+    {
+      "path": "search/queries.tsv",
+      "sha256": "ae8642b4edc3501b97b7952eb0bce1254e7a3e6ce37a390928b68f834327c9d2",
+      "source_id": null
+    }
+  ],
+  "image_checks": [
+    {
+      "page": "ai_edu",
+      "url": "https://res.yanxuekaifeng.com/2024/02/fd20b12024021814253214328.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://res.yanxuekaifeng.com/2024/02/fd20b12024021814253214328.jpg",
+      "fetched_at": "2026-11-24T22:30:49+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000109",
+      "place_id": "aisijia",
+      "source_id": "src_d11_ai_edu",
+      "sha256": "af62c3b0a529b668515889713cd140caf4957bce5bd918dd1355a4f6e7987213",
+      "post_publish": {
+        "media_id": "media_000109",
+        "url": "https://res.yanxuekaifeng.com/2024/02/fd20b12024021814253214328.jpg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://res.yanxuekaifeng.com/2024/02/fd20b12024021814253214328.jpg",
+        "fetched_at": "2026-11-24T22:54:06+08:00",
+        "sha256": "af62c3b0a529b668515889713cd140caf4957bce5bd918dd1355a4f6e7987213",
+        "error": null
+      }
+    },
+    {
+      "page": "ai_edu",
+      "url": "https://res.yanxuekaifeng.com/2024/02/58a9952024021814340359357.png",
+      "status": 200,
+      "content_type": "image/png",
+      "effective_url": "https://res.yanxuekaifeng.com/2024/02/58a9952024021814340359357.png",
+      "fetched_at": "2026-11-24T22:30:49+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000110",
+      "place_id": "aisijia",
+      "source_id": "src_d11_ai_edu",
+      "sha256": "0f5807c3f8f7cdf6d3fe7eb133f58550fb83712cbe648c96592edda0ea5c7a27",
+      "post_publish": {
+        "media_id": "media_000110",
+        "url": "https://res.yanxuekaifeng.com/2024/02/58a9952024021814340359357.png",
+        "http_status": 200,
+        "content_type": "image/png",
+        "effective_url": "https://res.yanxuekaifeng.com/2024/02/58a9952024021814340359357.png",
+        "fetched_at": "2026-11-24T22:53:58+08:00",
+        "sha256": "0f5807c3f8f7cdf6d3fe7eb133f58550fb83712cbe648c96592edda0ea5c7a27",
+        "error": null
+      }
+    },
+    {
+      "page": "huang_school",
+      "url": "https://res.orgcc.cn/2023/03/dc363b2023032315412751392.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://res.orgcc.cn/2023/03/dc363b2023032315412751392.jpg",
+      "fetched_at": "2026-11-24T22:30:49+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000111",
+      "place_id": "huangsongdaguan",
+      "source_id": "src_d11_huang_school",
+      "sha256": "c00169d067b8f5d1d52c0d997aadafe0038da86b67738f6a88dc74150e18ce85",
+      "post_publish": {
+        "media_id": "media_000111",
+        "url": "https://res.orgcc.cn/2023/03/dc363b2023032315412751392.jpg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://res.orgcc.cn/2023/03/dc363b2023032315412751392.jpg",
+        "fetched_at": "2026-11-24T22:53:55+08:00",
+        "sha256": "c00169d067b8f5d1d52c0d997aadafe0038da86b67738f6a88dc74150e18ce85",
+        "error": null
+      }
+    },
+    {
+      "page": "jiao_trip",
+      "url": "https://dimg04.c-ctrip.com/images/100t0n000000ef296D786_W_750_0.jpg?proc=autoorient",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://dimg04.c-ctrip.com/images/100t0n000000ef296D786_W_750_0.jpg?proc=autoorient",
+      "fetched_at": "2026-11-24T22:30:49+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000112",
+      "place_id": "jiaoyulu",
+      "source_id": "src_d11_jiao_trip",
+      "sha256": "514e9e9c409a599a09387326f4438e3a35ecccdfa2a5ec7a07617e87d6a98a1f",
+      "post_publish": {
+        "media_id": "media_000112",
+        "url": "https://dimg04.c-ctrip.com/images/100t0n000000ef296D786_W_750_0.jpg?proc=autoorient",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://dimg04.c-ctrip.com/images/100t0n000000ef296D786_W_750_0.jpg?proc=autoorient",
+        "fetched_at": "2026-11-24T22:53:54+08:00",
+        "sha256": "514e9e9c409a599a09387326f4438e3a35ecccdfa2a5ec7a07617e87d6a98a1f",
+        "error": null
+      }
+    },
+    {
+      "page": "lan_edu",
+      "url": "https://www.jylgbxy.cn/documents/20123/5a310eb0-0e7e-3aa6-e939-154ebcb5e2ff",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.jylgbxy.cn/documents/20123/5a310eb0-0e7e-3aa6-e939-154ebcb5e2ff",
+      "fetched_at": "2026-11-24T22:30:49+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000113",
+      "place_id": "lankaowenhua",
+      "source_id": "src_d11_lan_edu",
+      "sha256": "243b114cfeb374ef1f17af2399286ae49667fd0fcb6bd5b5caeaef9348ffa380",
+      "post_publish": {
+        "media_id": "media_000113",
+        "url": "https://www.jylgbxy.cn/documents/20123/5a310eb0-0e7e-3aa6-e939-154ebcb5e2ff",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.jylgbxy.cn/documents/20123/5a310eb0-0e7e-3aa6-e939-154ebcb5e2ff",
+        "fetched_at": "2026-11-24T22:53:53+08:00",
+        "sha256": "243b114cfeb374ef1f17af2399286ae49667fd0fcb6bd5b5caeaef9348ffa380",
+        "error": null
+      }
+    },
+    {
+      "page": "liu_party",
+      "url": "http://www.kfdsw.com/uploads/20231103/8c86f611f6aaae32b9282219f9702cb0.png",
+      "status": 200,
+      "content_type": "image/png",
+      "effective_url": "https://www.kfdsw.com/uploads/20231103/8c86f611f6aaae32b9282219f9702cb0.png",
+      "fetched_at": "2026-11-24T22:30:49+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000114",
+      "place_id": "liushaoqi",
+      "source_id": "src_d11_liu_party",
+      "sha256": "8f1b896110c6e49bf8b562a44aa04b74f62a551be9be998d0275e5b4deda1c91",
+      "post_publish": {
+        "media_id": "media_000114",
+        "url": "http://www.kfdsw.com/uploads/20231103/8c86f611f6aaae32b9282219f9702cb0.png",
+        "http_status": 200,
+        "content_type": "image/png",
+        "effective_url": "https://www.kfdsw.com/uploads/20231103/8c86f611f6aaae32b9282219f9702cb0.png",
+        "fetched_at": "2026-11-24T22:53:54+08:00",
+        "sha256": "8f1b896110c6e49bf8b562a44aa04b74f62a551be9be998d0275e5b4deda1c91",
+        "error": null
+      }
+    },
+    {
+      "page": "liu_party",
+      "url": "http://www.kfdsw.com/uploads/20231103/398f5a248d3933d5575bbbf405477977.png",
+      "status": 200,
+      "content_type": "image/png",
+      "effective_url": "https://www.kfdsw.com/uploads/20231103/398f5a248d3933d5575bbbf405477977.png",
+      "fetched_at": "2026-11-24T22:30:49+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000115",
+      "place_id": "liushaoqi",
+      "source_id": "src_d11_liu_party",
+      "sha256": "28c7f51f408ab5cec18f4d778eaf4c2864b754e24e914b1dd978ada347299362",
+      "post_publish": {
+        "media_id": "media_000115",
+        "url": "http://www.kfdsw.com/uploads/20231103/398f5a248d3933d5575bbbf405477977.png",
+        "http_status": 200,
+        "content_type": "image/png",
+        "effective_url": "https://www.kfdsw.com/uploads/20231103/398f5a248d3933d5575bbbf405477977.png",
+        "fetched_at": "2026-11-24T22:53:54+08:00",
+        "sha256": "28c7f51f408ab5cec18f4d778eaf4c2864b754e24e914b1dd978ada347299362",
+        "error": null
+      }
+    },
+    {
+      "page": "shu_assoc",
+      "url": "https://www.hncia.cn/upload/202110291635498212499646.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.hncia.cn/upload/202110291635498212499646.jpg",
+      "fetched_at": "2026-11-24T22:30:50+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000116",
+      "place_id": "place_shudianjie_night_market",
+      "source_id": "src_d11_shu_assoc",
+      "sha256": "302493c91bc4dc06f9ac4a6b28e63b66205584093e1e7ec900ad15c598a9bf0e",
+      "post_publish": {
+        "media_id": "media_000116",
+        "url": "https://www.hncia.cn/upload/202110291635498212499646.jpg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.hncia.cn/upload/202110291635498212499646.jpg",
+        "fetched_at": "2026-11-24T22:53:54+08:00",
+        "sha256": "302493c91bc4dc06f9ac4a6b28e63b66205584093e1e7ec900ad15c598a9bf0e",
+        "error": null
+      }
+    },
+    {
+      "page": "qi_gov",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/5XG2dcau.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/5XG2dcau.jpg",
+      "fetched_at": "2026-11-24T22:30:50+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000117",
+      "place_id": "qifeng",
+      "source_id": "src_d11_qi_gov",
+      "sha256": "a0aa637e80b15e001b5c7dc6d246c2648df2846b6e4610dc94b0f92189a311e1",
+      "post_publish": {
+        "media_id": "media_000117",
+        "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/5XG2dcau.jpg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/5XG2dcau.jpg",
+        "fetched_at": "2026-11-24T22:53:54+08:00",
+        "sha256": "a0aa637e80b15e001b5c7dc6d246c2648df2846b6e4610dc94b0f92189a311e1",
+        "error": null
+      }
+    },
+    {
+      "page": "qi_gov",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/c3WlH85r.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/c3WlH85r.jpg",
+      "fetched_at": "2026-11-24T22:30:50+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000118",
+      "place_id": "qifeng",
+      "source_id": "src_d11_qi_gov",
+      "sha256": "0887ce4b0d708ff6ebd8cbd2960c9cf94df1eca4a3965fe71bf93f6231e7b838",
+      "post_publish": {
+        "media_id": "media_000118",
+        "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/c3WlH85r.jpg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/1878989614586728448/c3WlH85r.jpg",
+        "fetched_at": "2026-11-24T22:53:54+08:00",
+        "sha256": "0887ce4b0d708ff6ebd8cbd2960c9cf94df1eca4a3965fe71bf93f6231e7b838",
+        "error": null
+      }
+    },
+    {
+      "page": "yu_moa",
+      "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/W020210709369272748070.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/W020210709369272748070.jpg",
+      "fetched_at": "2026-11-24T22:30:50+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000119",
+      "place_id": "yudian",
+      "source_id": "src_d11_yu_moa",
+      "sha256": "9d0ddc07ac8bb22b03f2f03e86551f718c415ee47d76bc2aaafffe49137f6463",
+      "post_publish": {
+        "media_id": "media_000119",
+        "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/W020210709369272748070.jpg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/W020210709369272748070.jpg",
+        "fetched_at": "2026-11-24T22:53:54+08:00",
+        "sha256": "9d0ddc07ac8bb22b03f2f03e86551f718c415ee47d76bc2aaafffe49137f6463",
+        "error": null
+      }
+    },
+    {
+      "page": "yue_gov",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/NE0NYwy6.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/NE0NYwy6.jpg",
+      "fetched_at": "2026-11-24T22:30:50+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000120",
+      "place_id": "yuefeimiao",
+      "source_id": "src_d11_yue_gov",
+      "sha256": "48fc477e64dfb01cd61e8af8045e267c410f2a6949d5d5fae267cfc5653333a9",
+      "post_publish": {
+        "media_id": "media_000120",
+        "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/NE0NYwy6.jpg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/NE0NYwy6.jpg",
+        "fetched_at": "2026-11-24T22:54:07+08:00",
+        "sha256": "48fc477e64dfb01cd61e8af8045e267c410f2a6949d5d5fae267cfc5653333a9",
+        "error": null
+      }
+    },
+    {
+      "page": "yue_gov",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/VucaZoFF.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/VucaZoFF.jpg",
+      "fetched_at": "2026-11-24T22:30:51+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000121",
+      "place_id": "yuefeimiao",
+      "source_id": "src_d11_yue_gov",
+      "sha256": "86ed7bba567e1de1ba07b881569e4321de0110cc487c3249f6eec7563b637466",
+      "post_publish": {
+        "media_id": "media_000121",
+        "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/VucaZoFF.jpg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/1878635548747055104/VucaZoFF.jpg",
+        "fetched_at": "2026-11-24T22:53:56+08:00",
+        "sha256": "86ed7bba567e1de1ba07b881569e4321de0110cc487c3249f6eec7563b637466",
+        "error": null
+      }
+    },
+    {
+      "page": "nuo_cnr",
+      "url": "https://mediabluk.cnr.cn/img/cnr/CNRCDP/2022/0708/da6b02ec8eaba165724863932549743511.png?auth=a08a8017da60f30f2d5e049838b8fccf",
+      "status": 200,
+      "content_type": "image/png",
+      "effective_url": "https://mediabluk.cnr.cn/img/cnr/CNRCDP/2022/0708/da6b02ec8eaba165724863932549743511.png?auth=a08a8017da60f30f2d5e049838b8fccf",
+      "fetched_at": "2026-11-24T22:30:51+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000122",
+      "place_id": "yunuo",
+      "source_id": "src_d11_nuo_cnr",
+      "sha256": "b3857d503b8542410cf78e99a23cf44d4030918e47cddc660edfd68c1334c727",
+      "post_publish": {
+        "media_id": "media_000122",
+        "url": "https://mediabluk.cnr.cn/img/cnr/CNRCDP/2022/0708/da6b02ec8eaba165724863932549743511.png?auth=a08a8017da60f30f2d5e049838b8fccf",
+        "http_status": 200,
+        "content_type": "image/png",
+        "effective_url": "https://mediabluk.cnr.cn/img/cnr/CNRCDP/2022/0708/da6b02ec8eaba165724863932549743511.png?auth=a08a8017da60f30f2d5e049838b8fccf",
+        "fetched_at": "2026-11-24T22:53:56+08:00",
+        "sha256": "b3857d503b8542410cf78e99a23cf44d4030918e47cddc660edfd68c1334c727",
+        "error": null
+      }
+    },
+    {
+      "page": "tai_gov",
+      "url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/FEBFgIXc.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/FEBFgIXc.jpeg",
+      "fetched_at": "2026-11-24T22:30:51+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000123",
+      "place_id": "yuwangtai",
+      "source_id": "src_d11_tai_gov",
+      "sha256": "ed06782f46d9d2598908e24023ffdb9a57720c9596c772a3ec32b8a2f2dfd529",
+      "post_publish": {
+        "media_id": "media_000123",
+        "url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/FEBFgIXc.jpeg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/FEBFgIXc.jpeg",
+        "fetched_at": "2026-11-24T22:53:55+08:00",
+        "sha256": "ed06782f46d9d2598908e24023ffdb9a57720c9596c772a3ec32b8a2f2dfd529",
+        "error": null
+      }
+    },
+    {
+      "page": "tai_gov",
+      "url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/UxNuNsIW.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/UxNuNsIW.jpeg",
+      "fetched_at": "2026-11-24T22:30:51+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000124",
+      "place_id": "yuwangtai",
+      "source_id": "src_d11_tai_gov",
+      "sha256": "0e5d83e7463cbbc1bc06680cd8c105b56511c9ee02f908de4dd60487133c0b4a",
+      "post_publish": {
+        "media_id": "media_000124",
+        "url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/UxNuNsIW.jpeg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/1891396657440931840/UxNuNsIW.jpeg",
+        "fetched_at": "2026-11-24T22:54:02+08:00",
+        "sha256": "0e5d83e7463cbbc1bc06680cd8c105b56511c9ee02f908de4dd60487133c0b4a",
+        "error": null
+      }
+    },
+    {
+      "page": "zhang_xinhua",
+      "url": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111511n.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111511n.jpeg",
+      "fetched_at": "2026-11-24T22:30:51+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000125",
+      "place_id": "zhangzhuang",
+      "source_id": "src_d11_zhang_xinhua",
+      "sha256": "953b8f364d455eb26017b81676e09746dda64589faa8305334922a176b5d4f58",
+      "post_publish": {
+        "media_id": "media_000125",
+        "url": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111511n.jpeg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111511n.jpeg",
+        "fetched_at": "2026-11-24T22:53:55+08:00",
+        "sha256": "953b8f364d455eb26017b81676e09746dda64589faa8305334922a176b5d4f58",
+        "error": null
+      }
+    },
+    {
+      "page": "zhang_xinhua",
+      "url": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111521n.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "effective_url": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111521n.jpeg",
+      "fetched_at": "2026-11-24T22:30:52+08:00",
+      "curl_code": 0,
+      "error": "",
+      "media_id": "media_000126",
+      "place_id": "zhangzhuang",
+      "source_id": "src_d11_zhang_xinhua",
+      "sha256": "53c876bf1b4b36810ef268f1bf5f7c24b1ab94c46d34e5f4eb1afe424c1ce0df",
+      "post_publish": {
+        "media_id": "media_000126",
+        "url": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111521n.jpeg",
+        "http_status": 200,
+        "content_type": "image/jpeg",
+        "effective_url": "https://www.xinhuanet.com/local/2021-04/21/1127358579_16190171111521n.jpeg",
+        "fetched_at": "2026-11-24T22:53:57+08:00",
+        "sha256": "53c876bf1b4b36810ef268f1bf5f7c24b1ab94c46d34e5f4eb1afe424c1ce0df",
+        "error": null
+      }
+    }
+  ],
+  "failed_requests": [
+    {
+      "key": "huang_addr",
+      "url": "https://wl.chenmo.com.cn/jingdian/city/kaifeng/B0FFF2U432.html",
+      "fetched_at": "2026-11-24T22:24:40+08:00",
+      "status": 0,
+      "curl_code": 35,
+      "error": "curl: (35) LibreSSL SSL_connect: SSL_ERROR_SYSCALL in connection to wl.chenmo.com.cn:443"
+    },
+    {
+      "key": "huang_annual",
+      "url": "https://www.kfdsw.com/uploads/20260128/bd51330f953270cdb539c809da55afd0.pdf",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "status": 200,
+      "curl_code": 28,
+      "error": "curl: (28) Operation timed out after 24000 milliseconds with 44564444 out of 46544506 bytes received"
+    },
+    {
+      "key": "huang_dahe",
+      "url": "https://www.dahebao.cn/dahe/appweb/1324754",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "status": 0,
+      "curl_code": 52,
+      "error": "curl: (52) Empty reply from server"
+    },
+    {
+      "key": "huang_edu",
+      "url": "https://hn.ifeng.com/a/20190628/7312872_0.shtml",
+      "fetched_at": "2026-11-24T22:24:40+08:00",
+      "status": 404,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "huang_media",
+      "url": "https://www.hnr.cn/news/dj/201404/t20140403_909759.html",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "status": 403,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "huang_new",
+      "url": "https://hn.cri.cn/20250806/87f04718-348a-8413-d9cc-c79d6bc796a9.html",
+      "fetched_at": "2026-11-24T22:24:40+08:00",
+      "status": 405,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "huang_trip",
+      "url": "https://tw.trip.com/travel-guide/attraction/kaifeng/imperial-song-grand-view-cultural-park-131917593",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "status": 432,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "jiao_hours",
+      "url": "https://ytsc.rootinhenan.gov.cn/sitesources/ytsc/page_pc/hnly/lyxl/article5e0998217d7b4dd29bca7f554ceecc56.html",
+      "fetched_at": "2026-11-24T22:22:24+08:00",
+      "status": 404,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "lan_museum",
+      "url": "https://m.kf.bendibao.com/tour/23569.shtm",
+      "fetched_at": "2026-11-24T22:22:25+08:00",
+      "status": 200,
+      "curl_code": 0,
+      "error": "HTTP 200 返回拼图验证码页"
+    },
+    {
+      "key": "nuo_media",
+      "url": "https://iot.china.com.cn/content/2023-07/19/content_42451621.html",
+      "fetched_at": "2026-11-24T22:22:27+08:00",
+      "status": 0,
+      "curl_code": 60,
+      "error": "curl: (60) SSL: no alternative certificate subject name matches target host name 'iot.china.com.cn'\nMore details here: https://curl.se/docs/sslcerts.html\n\ncurl failed to verify the legitimacy of the server and therefore could not\nestablish a secure connection to it. To learn more about this situation and\nhow to fix it, please visit the web page mentioned above."
+    },
+    {
+      "key": "qi_ticket",
+      "url": "https://kf.bendibao.com/tour/2026825/24624.shtm",
+      "fetched_at": "2026-11-24T22:22:26+08:00",
+      "status": 404,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "shu_gov",
+      "url": "https://www.gulou.gov.cn/kfsglqwz/c00173/pc/content/content_1889528269503926272.html",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "status": 0,
+      "curl_code": 35,
+      "error": "curl: (35) LibreSSL/3.3.6: error:1404B438:SSL routines:ST_CONNECT:tlsv1 alert internal error"
+    },
+    {
+      "key": "shu_pause",
+      "url": "https://yuqing.hnr.cn/yxwjcsy/article/1/2062871585059061761",
+      "fetched_at": "2026-11-24T22:26:53+08:00",
+      "status": 403,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "shu_stalls",
+      "url": "https://tw.trip.com/moments/detail/kaifeng-165-152814600/",
+      "fetched_at": "2026-11-24T22:36:33+08:00",
+      "status": 432,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "town_list",
+      "url": "https://wgl.kaifeng.gov.cn/kfswhgdhlyj/swgljlyjq/pc/content/content_1805439358781935616.html",
+      "fetched_at": "2026-11-24T22:36:33+08:00",
+      "status": 404,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "yu_gov",
+      "url": "https://www.gulou.gov.cn/kfsglqwz/c00112/pc/content/content_1889507037177909248.html",
+      "fetched_at": "2026-11-24T22:24:40+08:00",
+      "status": 0,
+      "curl_code": 35,
+      "error": "curl: (35) LibreSSL/3.3.6: error:1404B438:SSL routines:ST_CONNECT:tlsv1 alert internal error"
+    },
+    {
+      "key": "yu_media",
+      "url": "https://hn.cri.cn/20211026/600b8e5c-254b-4cb1-3fdc-18c5e85337e9.html",
+      "fetched_at": "2026-11-24T22:22:26+08:00",
+      "status": 405,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "yu_mobile",
+      "url": "https://hn.cri.cn/2021-10-26/600b8e5c-254b-4cb1-3fdc-18c5e85337e9.html",
+      "fetched_at": "2026-11-24T22:24:40+08:00",
+      "status": 405,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "yu_open",
+      "url": "https://www.sohu.com/a/463969939_121106991",
+      "fetched_at": "2026-11-24T22:22:26+08:00",
+      "status": 403,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "yu_qq",
+      "url": "https://news.qq.com/rain/a/20211015A04ZVY00",
+      "fetched_at": "2026-11-24T22:26:54+08:00",
+      "status": 501,
+      "curl_code": 0,
+      "error": ""
+    },
+    {
+      "key": "reach-ai-exa",
+      "url": "https://hnzbcg.cn/zhaobiao/131208.html",
+      "detail": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "channel": null
+    },
+    {
+      "key": "reach-jiao",
+      "url": "https://www.lankao.gov.cn/kfslkxwz/c00356/pc/content/content_1976559538683678720.html",
+      "detail": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "channel": null
+    },
+    {
+      "key": "reach-nuo",
+      "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "detail": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "HTTP 401: Unauthorized",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "channel": null
+    },
+    {
+      "key": "reach-qi",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00349/pc/content/content_1878989614586728448.html",
+      "detail": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "HTTP 401: Unauthorized",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "channel": null
+    },
+    {
+      "key": "reach-yu-exa",
+      "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+      "detail": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "channel": null
+    }
+  ]
+}
