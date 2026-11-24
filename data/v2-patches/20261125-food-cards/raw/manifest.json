@@ -1,0 +1,992 @@
+{
+  "pages": [
+    {
+      "source_id": "src_d12_food_gov",
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+      "fetched_at": "2026-11-24T22:33:12+08:00",
+      "sha256": "c1c5939b4d1e6696c4cb9f7ea2b76dc9aed9494872d8352355e91b108503fa1f",
+      "file": "raw/src_d12_food_gov.html"
+    },
+    {
+      "source_id": "src_d12_food_hubei",
+      "url": "https://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+      "effective_url": "http://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+      "fetched_at": "2026-11-24T22:33:12+08:00",
+      "sha256": "62290bb4dee6842299d3e0a5b146c215843a3620a100113f5304d9ddb64f097e",
+      "file": "raw/src_d12_food_hubei.html"
+    },
+    {
+      "source_id": "src_d12_food_paper",
+      "url": "https://m.thepaper.cn/newsDetail_forward_27062258?commTag=true",
+      "effective_url": "https://m.thepaper.cn/newsDetail_forward_27062258?commTag=true",
+      "fetched_at": "2026-11-24T22:33:12+08:00",
+      "sha256": "ff58a1114387bc455b3e2bd519a86a75624987124d6e2738dd37df41ee47282b",
+      "file": "raw/src_d12_food_paper.html"
+    },
+    {
+      "source_id": "src_d12_food_diyilou",
+      "url": "http://www.kfdyl.com/mingcai/",
+      "effective_url": "http://www.kfdyl.com/mingcai/",
+      "fetched_at": "2026-11-24T22:35:20+08:00",
+      "sha256": "32c691f0b27687907e60f79f7b6430b548b4648cdd441ff96d5323c1b754886c",
+      "file": "raw/src_d12_food_diyilou.html"
+    },
+    {
+      "source_id": "src_d12_food_hong_gov",
+      "url": "https://www.zgqx.gov.cn/qx/c01978/pc/content/content_1900780933967855616.html",
+      "effective_url": "https://www.zgqx.gov.cn/qx/c01978/pc/content/content_1900780933967855616.html",
+      "fetched_at": "2026-11-24T22:40:06+08:00",
+      "sha256": "affaa12785d0e10a39d5d14740153e1d4563475329f557dfba4ce859b3d18eb3",
+      "file": "raw/src_d12_food_hong_gov.html"
+    },
+    {
+      "source_id": "src_d12_food_mofcom",
+      "url": "https://lzhbwg.mofcom.gov.cn/edi_ecms_web_front/thb/detail/8a43fd72f22a4a789c1e5de85295f694",
+      "effective_url": "https://lzhbwg.mofcom.gov.cn/edi_ecms_web_front/thb/detail/8a43fd72f22a4a789c1e5de85295f694",
+      "fetched_at": "2026-11-24T22:35:21+08:00",
+      "sha256": "b429188f81d438ae0d7f47a3be2475381a6f984dc253375cc592bbf65aaced5e",
+      "file": "raw/src_d12_food_mofcom.html"
+    },
+    {
+      "source_id": "src_d12_food_soup",
+      "url": "https://m.thepaper.cn/newsDetail_forward_26639977",
+      "effective_url": "https://m.thepaper.cn/newsDetail_forward_26639977",
+      "fetched_at": "2026-11-24T22:35:21+08:00",
+      "sha256": "72fe0233e19db2caa76736124a1b3b2b7207567f01567af22a5342f0326e9d62",
+      "file": "raw/src_d12_food_soup.html"
+    },
+    {
+      "source_id": "src_d12_food_peanut",
+      "url": "https://dzb.henandaily.cn/html5/2026-04/22/content_13_1789935.htm",
+      "effective_url": "https://dzb.henandaily.cn/html5/2026-04/22/content_13_1789935.htm",
+      "fetched_at": "2026-11-24T22:35:21+08:00",
+      "sha256": "f1bc67e956ef9c42316e3d3ff68e7c4538cb8e9cf8c3f42611e5f714ac29c143",
+      "file": "raw/src_d12_food_peanut.html"
+    },
+    {
+      "source_id": "src_d12_food_ali_fried",
+      "url": "https://hn.ifeng.com/c/8gQxCBLGuYR",
+      "effective_url": "https://hn.ifeng.com/c/8gQxCBLGuYR",
+      "fetched_at": "2026-11-24T22:35:25+08:00",
+      "sha256": "7fc7dc1b5173eb0bc33f2412e6577638a5a6f0f037b343b8ffc8f789cf0f120b",
+      "file": "raw/src_d12_food_ali_fried.html"
+    },
+    {
+      "source_id": "src_d12_food_fried_alias",
+      "url": "https://feeds-drcn.cloud.huawei.com.cn/landingpage/latest?cpid=666&ctype=news&docid=1051612fc9c8a40bb337771cf6a051c0bf126ef&dy_scenario=relate&r=CN&tn=30ff3c1b9d3cde019d246bbf37eb7d0723bcb21290188db8d82af197ef700bd2&to_app=hwbrowser",
+      "effective_url": "https://feeds-drcn.cloud.huawei.com.cn/landingpage/latest?cpid=666&ctype=news&docid=1051612fc9c8a40bb337771cf6a051c0bf126ef&dy_scenario=relate&r=CN&tn=30ff3c1b9d3cde019d246bbf37eb7d0723bcb21290188db8d82af197ef700bd2&to_app=hwbrowser",
+      "fetched_at": "2026-11-24T22:40:06+08:00",
+      "sha256": "17e9cd730d08ef077aed2884a54ea0ba88f01dd36ee9db531afd036f96b42322",
+      "file": "raw/src_d12_food_fried_alias.html"
+    },
+    {
+      "source_id": "src_d12_food_doumo_sina",
+      "url": "https://k.sina.cn/article_7426044002_1baa07062001010niy.html?from=food",
+      "effective_url": "https://k.sina.cn/article_7426044002_1baa07062001010niy.html?from=food",
+      "fetched_at": "2026-11-24T22:40:06+08:00",
+      "sha256": "3bb18ee42ab0246460d3a8a2fb0833fd700ba6107391ae54af32331255442e03",
+      "file": "raw/src_d12_food_doumo_sina.html"
+    },
+    {
+      "source_id": "src_d12_food_sina",
+      "url": "https://k.sina.cn/article_7205458433_1ad7a920100100jy6f.html",
+      "effective_url": "https://k.sina.cn/article_7205458433_1ad7a920100100jy6f.html",
+      "fetched_at": "2026-11-24T22:33:13+08:00",
+      "sha256": "e8d88214f516aefe012ea2f9ac01d4223ca3867dbd823ca355e8697252f296b2",
+      "file": "raw/src_d12_food_sina.html"
+    },
+    {
+      "source_id": "src_d12_food_duck_local",
+      "url": "https://kfdsw.com/index/detail/id/395.html",
+      "effective_url": "https://kfdsw.com/index/detail/id/395.html",
+      "fetched_at": "2026-11-24T22:53:07+08:00",
+      "sha256": "a838971f3a9d3221895d01953fe6daa6ef797befb39cf72cc3de37ec62ac05bd",
+      "file": "raw/src_d12_food_duck_local.html"
+    },
+    {
+      "source_id": "src_d12_food_rice_sina",
+      "url": "https://k.sina.com.cn/article_2806967424_a74eec80019005ep7.html",
+      "effective_url": "https://k.sina.com.cn/article_2806967424_a74eec80019005ep7.html",
+      "fetched_at": "2026-11-24T22:58:27+08:00",
+      "sha256": "3b26ef6ce0bb70a0344c6c33d1bace281829a42c58279e307358343a3a1754a4",
+      "file": "raw/src_d12_food_rice_sina.html"
+    },
+    {
+      "source_id": "src_d12_food_amap",
+      "url": "https://www.amap.com/ranking/kaifeng/food/410202",
+      "effective_url": "https://www.amap.com/ranking/kaifeng/food/410202",
+      "fetched_at": "2026-11-24T22:35:24+08:00",
+      "sha256": "6591c2321c67b8e48ac5401c229c9626c719ebaf4f732a3c3bebfaccaa43a1f3",
+      "file": "raw/src_d12_food_amap.html"
+    },
+    {
+      "source_id": "src_d12_food_tripbeef",
+      "url": "https://hk.trip.com/restaurant/china/kaifeng/detail/liangshankaorou-42269656/",
+      "effective_url": "https://hk.trip.com/restaurant/china/kaifeng/detail/liangshankaorou-42269656/",
+      "fetched_at": "2026-11-24T22:33:13+08:00",
+      "sha256": "c8dc69469fd845b486b9cc70e37a6ab7d5b7684fc63c311b94f02ca62aca7f55",
+      "file": "raw/src_d12_food_tripbeef.html"
+    },
+    {
+      "source_id": "src_d12_food_triprib",
+      "url": "https://tw.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/",
+      "effective_url": "https://tw.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/",
+      "fetched_at": "2026-11-24T22:33:14+08:00",
+      "sha256": "6ca1eb40f69167269bd1c4e5d0b8318f9584f1ea296e613a4b8463f6f815f903",
+      "file": "raw/src_d12_food_triprib.html"
+    },
+    {
+      "source_id": "src_d12_food_hula_ctrip",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/11196542.html",
+      "effective_url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/11196542.html",
+      "fetched_at": "2026-11-24T22:35:22+08:00",
+      "sha256": "983f5da7728ad4e3da9de2224119fb8d5914cd988eb9ea234d99cb9c823a6af4",
+      "file": "raw/src_d12_food_hula_ctrip.html"
+    },
+    {
+      "source_id": "src_d12_food_huang_ctrip",
+      "url": "https://you.ctrip.com/food/kaifeng165/107473.html",
+      "effective_url": "https://you.ctrip.com/food/kaifeng165/107473.html",
+      "fetched_at": "2026-11-24T22:35:24+08:00",
+      "sha256": "b84a101ca7cd8b865bdb147f00b946c7201ca7516fee0a2a1e2347cefc1fbac9",
+      "file": "raw/src_d12_food_huang_ctrip.html"
+    },
+    {
+      "source_id": "src_d12_food_xiangfu",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/msyc/pc/content/content_1878635830931439616.html",
+      "effective_url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/msyc/pc/content/content_1878635830931439616.html",
+      "fetched_at": "2026-11-24T22:35:27+08:00",
+      "sha256": "25a1f77a0ec7b2ead4e69d7adb550aa064f42a011c6f4171f926e5a189ecbaf0",
+      "file": "raw/src_d12_food_xiangfu.html"
+    },
+    {
+      "source_id": "src_d12_food_first_ctrip",
+      "url": "https://you.ctrip.com/food/kaifeng165/4926446.html",
+      "effective_url": "https://you.ctrip.com/food/kaifeng165/4926446.html",
+      "fetched_at": "2026-11-24T22:35:23+08:00",
+      "sha256": "e3c3c0dd732bb18610bd9452b61fde77db706959b72702bb31f17e741494d818",
+      "file": "raw/src_d12_food_first_ctrip.html"
+    },
+    {
+      "source_id": "src_d12_food_pea_kf",
+      "url": "https://www.xjlxw.com/hz/hen/yj/19335.html",
+      "effective_url": "https://www.xjlxw.com/hz/hen/yj/19335.html",
+      "fetched_at": "2026-11-24T22:53:08+08:00",
+      "sha256": "63df504a02b4f961ac3b94bd7dcd18b6ba18be40996bec93e1b1b698a8c68aed",
+      "file": "raw/src_d12_food_pea_kf.html"
+    },
+    {
+      "source_id": "src_d12_food_corn_sina",
+      "url": "https://k.sina.com.cn/article_5197691424_135ce7a2000100cueo.html",
+      "effective_url": "https://k.sina.com.cn/article_5197691424_135ce7a2000100cueo.html",
+      "fetched_at": "2026-11-24T22:53:08+08:00",
+      "sha256": "8bb70e046cce914156c20e71cd57c29d6cf8f575bece17e7a19c387956a3b5b5",
+      "file": "raw/src_d12_food_corn_sina.html"
+    },
+    {
+      "source_id": "src_d12_food_hula",
+      "url": "https://www.thepaper.cn/newsDetail_forward_11820816",
+      "effective_url": "https://www.thepaper.cn/newsDetail_forward_11820816",
+      "fetched_at": "2026-11-24T22:35:21+08:00",
+      "sha256": "5d207f0020347e4d77ac0d56ae27232d1f805963275cbea9156351e747f41eea",
+      "file": "raw/src_d12_food_hula.html"
+    },
+    {
+      "source_id": "src_d12_food_zhong_ctrip",
+      "url": "https://you.ctrip.com/food/kaifeng165/4926492.html",
+      "effective_url": "https://you.ctrip.com/food/kaifeng165/4926492.html",
+      "fetched_at": "2026-11-24T22:35:24+08:00",
+      "sha256": "f48b9a783036d7dbe535b72d1ac077583b56539b916d71bac660ff775273d3b5",
+      "file": "raw/src_d12_food_zhong_ctrip.html"
+    },
+    {
+      "source_id": "src_d12_food_doumo_shunhe",
+      "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+      "effective_url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+      "fetched_at": "2026-11-24T22:40:06+08:00",
+      "sha256": "68fe3f90f92ddf5b26c3d69653ab7ffdbb8e5adb72912f414144d18534b231b6",
+      "file": "raw/src_d12_food_doumo_shunhe.html"
+    },
+    {
+      "source_id": "src_d12_food_rice_smzdm",
+      "url": "https://post.smzdm.com/p/ar0803l7/",
+      "effective_url": "https://post.smzdm.com/p/ar0803l7/",
+      "fetched_at": "2026-11-24T22:58:28+08:00",
+      "sha256": "8722c9e080d5f370705f15951aa35213d2e47b19be57510679f3fc02419d1b20",
+      "file": "raw/src_d12_food_rice_smzdm.html"
+    }
+  ],
+  "initial_image_requests": [
+    {
+      "item_id": "food:food_hongshuni",
+      "media_id": "media_000501",
+      "image_source": "diyilou",
+      "original_url": "http://www.kfdyl.com/userfiles/image//2012090516080977.jpg",
+      "url": "http://www.kfdyl.com/userfiles/image//2012090516080977.jpg",
+      "effective_url": "http://www.kfdyl.com/userfiles/image//2012090516080977.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:07+08:00",
+      "curl_exit": 0,
+      "size": [
+        550,
+        370
+      ],
+      "pixel_sha256": "7d8c9f199913ba9c00ecfe2cbe43a49701b95dcbc50494b565fd0b9c6615187d"
+    },
+    {
+      "item_id": "food:food_wb_000001",
+      "media_id": "media_000502",
+      "image_source": "hubei",
+      "original_url": "http://news.cnhubei.com/a/10001/202501/aeeb7ce54dc92ae02e186f9a6cd8b8ec.jpeg",
+      "url": "https://news.cnhubei.com/a/10001/202501/aeeb7ce54dc92ae02e186f9a6cd8b8ec.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/aeeb7ce54dc92ae02e186f9a6cd8b8ec.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:10+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        299
+      ],
+      "pixel_sha256": "3ddbad39d2919f26c9e6f7e24ef9441744f290e04567a870a6398688a40e4289"
+    },
+    {
+      "item_id": "food:food_wb_000002",
+      "media_id": "media_000503",
+      "image_source": "hubei",
+      "original_url": "http://news.cnhubei.com/a/10001/202501/3e2523908a97735ec35274b2f95e3e8c.jpeg",
+      "url": "https://news.cnhubei.com/a/10001/202501/3e2523908a97735ec35274b2f95e3e8c.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/3e2523908a97735ec35274b2f95e3e8c.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:10+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        373
+      ],
+      "pixel_sha256": "61a3c3f8feb575cfa87d4f77dd5d13f5fa9b6587dc9e395976e1488019764f11"
+    },
+    {
+      "item_id": "food:food_wb_000003",
+      "media_id": "media_000504",
+      "image_source": "hubei",
+      "original_url": "http://news.cnhubei.com/a/10001/202501/c953e9717034965c3a7ece6342725a3c.jpeg",
+      "url": "https://news.cnhubei.com/a/10001/202501/c953e9717034965c3a7ece6342725a3c.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/c953e9717034965c3a7ece6342725a3c.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:10+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        467
+      ],
+      "pixel_sha256": "2e2648ae7b36184ac6590d9721a59dce370d47a7b60f8936a9ce2602ef4e04ad"
+    },
+    {
+      "item_id": "food:food_wb_000004",
+      "media_id": "media_000505",
+      "image_source": "gov",
+      "original_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YtxBxsSb.jpg",
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YtxBxsSb.jpg",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YtxBxsSb.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:07+08:00",
+      "curl_exit": 0,
+      "size": [
+        441,
+        333
+      ],
+      "pixel_sha256": "9bcfef9168e52275494f9d41be1b7c89721d3b4589f7b1341004e7ad6ce0eddb"
+    },
+    {
+      "item_id": "food:food_wb_000005",
+      "media_id": "media_000506",
+      "image_source": "hubei",
+      "original_url": "http://news.cnhubei.com/a/10001/202501/bc3014e63be8cc3e5cbb1b4a12b2beb9.jpeg",
+      "url": "https://news.cnhubei.com/a/10001/202501/bc3014e63be8cc3e5cbb1b4a12b2beb9.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/bc3014e63be8cc3e5cbb1b4a12b2beb9.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:11+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        467
+      ],
+      "pixel_sha256": "5d91161390ad4daf559690d07945eb4c9638ac488643ca94650f4404b295d5c4"
+    },
+    {
+      "item_id": "food:food_wb_000006",
+      "media_id": "media_000507",
+      "image_source": "paper",
+      "original_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/221.jpg",
+      "url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/221.jpg",
+      "effective_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/221.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:07+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        750
+      ],
+      "pixel_sha256": "5fd7f09640cdb7758145b7a50c6eba0579a0f20d8c314b9e96244e8511e8a0b4"
+    },
+    {
+      "item_id": "food:food_wb_000007",
+      "media_id": "media_000508",
+      "image_source": "gov",
+      "original_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/kjqkZVuY.png",
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/kjqkZVuY.png",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/kjqkZVuY.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:09+08:00",
+      "curl_exit": 0,
+      "size": [
+        521,
+        348
+      ],
+      "pixel_sha256": "ce9dbdf56ff6a0b028859c5b60286075ff6ef45c2a11f35e10ca7231a47fbfc7"
+    },
+    {
+      "item_id": "food:food_wb_000008",
+      "media_id": "media_000509",
+      "image_source": "gov",
+      "original_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/DvoYDMcT.png",
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/DvoYDMcT.png",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/DvoYDMcT.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:09+08:00",
+      "curl_exit": 0,
+      "size": [
+        567,
+        378
+      ],
+      "pixel_sha256": "38282de12763afed9817b16c033454f7bf8e2afe1007e88df1201d49756b1e65"
+    },
+    {
+      "item_id": "food:food_wb_000009",
+      "media_id": "media_000510",
+      "image_source": "paper",
+      "original_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/211.jpg",
+      "url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/211.jpg",
+      "effective_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/211.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:07+08:00",
+      "curl_exit": 0,
+      "size": [
+        1002,
+        678
+      ],
+      "pixel_sha256": "62ed7cce4adbe11b449b1fa274945981f9017ff5f8a12d4f5e58676092123651"
+    },
+    {
+      "item_id": "food:food_wb_000010",
+      "media_id": "media_000511",
+      "image_source": "gov",
+      "original_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/UkXLzAzs.jpg",
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/UkXLzAzs.jpg",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/UkXLzAzs.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:08+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        810
+      ],
+      "pixel_sha256": "af12f0f10c2f2196e793a57feda769b300a8447fb3bb100ddecb0bb2899277dd"
+    },
+    {
+      "item_id": "food:food_wb_000012",
+      "media_id": "media_000512",
+      "image_source": "hubei",
+      "original_url": "http://news.cnhubei.com/a/10001/202501/f8d68f27d0ef47b986407a691f3468c3.jpeg",
+      "url": "https://news.cnhubei.com/a/10001/202501/f8d68f27d0ef47b986407a691f3468c3.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/f8d68f27d0ef47b986407a691f3468c3.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:10+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        467
+      ],
+      "pixel_sha256": "5fa5777ed0f44a76b5e527000ba19cf564e8cfcfa53f91fb320b86082c5c8a81"
+    },
+    {
+      "item_id": "food:food_wb_000013",
+      "media_id": "media_000513",
+      "image_source": "ali_fried",
+      "original_url": "https://x0.ifengimg.com/ucms/2025_04/E53521908F561DB599505D3E41DC26C8E07B1284_size1014_w1080_h723.png",
+      "url": "https://x0.ifengimg.com/ucms/2025_04/E53521908F561DB599505D3E41DC26C8E07B1284_size1014_w1080_h723.png",
+      "effective_url": "https://x0.ifengimg.com/ucms/2025_04/E53521908F561DB599505D3E41DC26C8E07B1284_size1014_w1080_h723.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:10+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        723
+      ],
+      "pixel_sha256": "b2eb29d8ac3cfffa0f6e7f6300bb4d151e186d57da5250a669f8ce98c068c143"
+    },
+    {
+      "item_id": "food:food_wb_000014",
+      "media_id": "media_000514",
+      "image_source": "paper",
+      "original_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/217.jpg",
+      "url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/217.jpg",
+      "effective_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/217.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:07+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        662
+      ],
+      "pixel_sha256": "196079852ccc7e547c6562374e779509b67e6830932d272688cd85263e40099a"
+    },
+    {
+      "item_id": "food:food_wb_000015",
+      "media_id": "media_000515",
+      "image_source": "gov",
+      "original_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/wLvBAqJv.png",
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/wLvBAqJv.png",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/wLvBAqJv.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:10+08:00",
+      "curl_exit": 0,
+      "size": [
+        486,
+        443
+      ],
+      "pixel_sha256": "b44e288e89a84164b3acb4e8291b64df9225483e4e7f75cc5d4a0bf66e46bf8c"
+    },
+    {
+      "item_id": "food:food_wb_000016",
+      "media_id": "media_000516",
+      "image_source": "hubei",
+      "original_url": "http://news.cnhubei.com/a/10001/202501/f55ce39f6e695a3297126ea3d6127d20.jpeg",
+      "url": "https://news.cnhubei.com/a/10001/202501/f55ce39f6e695a3297126ea3d6127d20.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/f55ce39f6e695a3297126ea3d6127d20.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:10+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        490
+      ],
+      "pixel_sha256": "fd2e1187cf53cc84e65a62d6f1a3fb0a285907d44dd4d64b109a22b344237a7f"
+    },
+    {
+      "item_id": "food:food_wb_000017",
+      "media_id": "media_000517",
+      "image_source": "doumo_sina",
+      "original_url": "http://k.sinaimg.cn/n/sinakd20200428ac/232/w640h392/20200428/b05b-isuiksp2255453.jpg/w700d1q75cms.jpg",
+      "url": "https://k.sinaimg.cn/n/sinakd20200428ac/232/w640h392/20200428/b05b-isuiksp2255453.jpg/w700d1q75cms.jpg",
+      "effective_url": "https://k.sinaimg.cn/n/sinakd20200428ac/232/w640h392/20200428/b05b-isuiksp2255453.jpg/w700d1q75cms.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:11+08:00",
+      "curl_exit": 0,
+      "size": [
+        640,
+        392
+      ],
+      "pixel_sha256": "c41f40103cf3772c008855159d6e4c5cd2b211453188914b218db5a00d9d9f8e"
+    },
+    {
+      "item_id": "food:food_wb_000018",
+      "media_id": "media_000518",
+      "image_source": "soup",
+      "original_url": "https://imagepphcloud.thepaper.cn/pph/image/295/213/770.jpg",
+      "url": "https://imagepphcloud.thepaper.cn/pph/image/295/213/770.jpg",
+      "effective_url": "https://imagepphcloud.thepaper.cn/pph/image/295/213/770.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:08+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        1620
+      ],
+      "pixel_sha256": "9e933b31b24d397c44e71f1190cfaf68c439e527eff95d194c54ef8de61a2f62"
+    },
+    {
+      "item_id": "food:food_wb_000019",
+      "media_id": "media_000519",
+      "image_source": "hubei",
+      "original_url": "http://news.cnhubei.com/a/10001/202501/a5103a4df1a9a8d933a314ec94f93c93.jpeg",
+      "url": "https://news.cnhubei.com/a/10001/202501/a5103a4df1a9a8d933a314ec94f93c93.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/a5103a4df1a9a8d933a314ec94f93c93.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:11+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        525
+      ],
+      "pixel_sha256": "7ac08db7f4de1cb45ad7b0109c1818e8d0a0e1456ea182e852960d9a45de21e2"
+    },
+    {
+      "item_id": "food:food_wb_000020",
+      "media_id": "media_000520",
+      "image_source": "duck_local",
+      "original_url": "http://www.kfdsw.com/uploads/20231108/b1674547afdae5f96f52cbe2c8d8f643.png",
+      "url": "https://www.kfdsw.com/uploads/20231108/b1674547afdae5f96f52cbe2c8d8f643.png",
+      "effective_url": "https://www.kfdsw.com/uploads/20231108/b1674547afdae5f96f52cbe2c8d8f643.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:11+08:00",
+      "curl_exit": 0,
+      "size": [
+        420,
+        269
+      ],
+      "pixel_sha256": "1cde8804ca4f750c8a03bd676b4f3220eec9782793098e0994b88861958dfe02"
+    },
+    {
+      "item_id": "food:food_wb_000021",
+      "media_id": "media_000521",
+      "image_source": "gov",
+      "original_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YQZHD2QB.png",
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YQZHD2QB.png",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YQZHD2QB.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:10+08:00",
+      "curl_exit": 0,
+      "size": [
+        544,
+        408
+      ],
+      "pixel_sha256": "e7077d94528a18af7b72049e6c4c992c5b2945a1c73c38c4d3ff558198d5044d"
+    },
+    {
+      "item_id": "food:food_wb_000022",
+      "media_id": "media_000522",
+      "image_source": "hula_ctrip",
+      "original_url": "https://dimg04.c-ctrip.com/images/0106j1200084odjcy49AF_D_180_180.jpg?proc=autoorient",
+      "url": "https://dimg04.c-ctrip.com/images/0106j1200084odjcy49AF_D_180_180.jpg?proc=autoorient",
+      "effective_url": "https://dimg04.c-ctrip.com/images/0106j1200084odjcy49AF_D_180_180.jpg?proc=autoorient",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:09+08:00",
+      "curl_exit": 0,
+      "size": [
+        180,
+        180
+      ],
+      "pixel_sha256": "a74e7defd329429a17605338bdb1825b5eae59eda127599847b0215651483624"
+    },
+    {
+      "item_id": "food:food_wb_000024",
+      "media_id": "media_000523",
+      "image_source": "sina",
+      "original_url": "http://k.sinaimg.cn/n/sinacn10110/493/w800h493/20190812/91d2-icapxph4376755.jpg/w700d1q75cms.jpg",
+      "url": "https://k.sinaimg.cn/n/sinacn10110/493/w800h493/20190812/91d2-icapxph4376755.jpg/w700d1q75cms.jpg",
+      "effective_url": "https://k.sinaimg.cn/n/sinacn10110/493/w800h493/20190812/91d2-icapxph4376755.jpg/w700d1q75cms.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:11+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        432
+      ],
+      "pixel_sha256": "c55f5f01a39ecf93140556fd9862c9e1f7bb679efa07b3af3daea81416a35bba"
+    },
+    {
+      "item_id": "food:food_wb_000026",
+      "media_id": "media_000524",
+      "image_source": "rice_sina",
+      "original_url": "http://k.sinaimg.cn/n/translate/408/w690h518/20180326/oFF8-fysqfnh0662184.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "url": "https://k.sinaimg.cn/n/translate/408/w690h518/20180326/oFF8-fysqfnh0662184.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "effective_url": "https://k.sinaimg.cn/n/translate/408/w690h518/20180326/oFF8-fysqfnh0662184.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:09:11+08:00",
+      "curl_exit": 0,
+      "size": [
+        690,
+        518
+      ],
+      "pixel_sha256": "5ca9c8611a0dbc14f8cc4a55f468b47d48d3b131944f2cb3638fc61756a77339"
+    }
+  ],
+  "post_publish_image_requests": {
+    "media_000501": {
+      "url": "http://www.kfdyl.com/userfiles/image//2012090516080977.jpg",
+      "effective_url": "http://www.kfdyl.com/userfiles/image//2012090516080977.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        550,
+        370
+      ],
+      "pixel_sha256": "7d8c9f199913ba9c00ecfe2cbe43a49701b95dcbc50494b565fd0b9c6615187d"
+    },
+    "media_000502": {
+      "url": "https://news.cnhubei.com/a/10001/202501/aeeb7ce54dc92ae02e186f9a6cd8b8ec.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/aeeb7ce54dc92ae02e186f9a6cd8b8ec.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:37+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        299
+      ],
+      "pixel_sha256": "3ddbad39d2919f26c9e6f7e24ef9441744f290e04567a870a6398688a40e4289"
+    },
+    "media_000503": {
+      "url": "https://news.cnhubei.com/a/10001/202501/3e2523908a97735ec35274b2f95e3e8c.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/3e2523908a97735ec35274b2f95e3e8c.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:37+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        373
+      ],
+      "pixel_sha256": "61a3c3f8feb575cfa87d4f77dd5d13f5fa9b6587dc9e395976e1488019764f11"
+    },
+    "media_000504": {
+      "url": "https://news.cnhubei.com/a/10001/202501/c953e9717034965c3a7ece6342725a3c.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/c953e9717034965c3a7ece6342725a3c.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:37+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        467
+      ],
+      "pixel_sha256": "2e2648ae7b36184ac6590d9721a59dce370d47a7b60f8936a9ce2602ef4e04ad"
+    },
+    "media_000505": {
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YtxBxsSb.jpg",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YtxBxsSb.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:37+08:00",
+      "curl_exit": 0,
+      "size": [
+        441,
+        333
+      ],
+      "pixel_sha256": "9bcfef9168e52275494f9d41be1b7c89721d3b4589f7b1341004e7ad6ce0eddb"
+    },
+    "media_000506": {
+      "url": "https://news.cnhubei.com/a/10001/202501/bc3014e63be8cc3e5cbb1b4a12b2beb9.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/bc3014e63be8cc3e5cbb1b4a12b2beb9.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:37+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        467
+      ],
+      "pixel_sha256": "5d91161390ad4daf559690d07945eb4c9638ac488643ca94650f4404b295d5c4"
+    },
+    "media_000507": {
+      "url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/221.jpg",
+      "effective_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/221.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:37+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        750
+      ],
+      "pixel_sha256": "5fd7f09640cdb7758145b7a50c6eba0579a0f20d8c314b9e96244e8511e8a0b4"
+    },
+    "media_000508": {
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/kjqkZVuY.png",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/kjqkZVuY.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:38+08:00",
+      "curl_exit": 0,
+      "size": [
+        521,
+        348
+      ],
+      "pixel_sha256": "ce9dbdf56ff6a0b028859c5b60286075ff6ef45c2a11f35e10ca7231a47fbfc7"
+    },
+    "media_000509": {
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/DvoYDMcT.png",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/DvoYDMcT.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:38+08:00",
+      "curl_exit": 0,
+      "size": [
+        567,
+        378
+      ],
+      "pixel_sha256": "38282de12763afed9817b16c033454f7bf8e2afe1007e88df1201d49756b1e65"
+    },
+    "media_000510": {
+      "url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/211.jpg",
+      "effective_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/211.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:37+08:00",
+      "curl_exit": 0,
+      "size": [
+        1002,
+        678
+      ],
+      "pixel_sha256": "62ed7cce4adbe11b449b1fa274945981f9017ff5f8a12d4f5e58676092123651"
+    },
+    "media_000511": {
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/UkXLzAzs.jpg",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/UkXLzAzs.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:38+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        810
+      ],
+      "pixel_sha256": "af12f0f10c2f2196e793a57feda769b300a8447fb3bb100ddecb0bb2899277dd"
+    },
+    "media_000512": {
+      "url": "https://news.cnhubei.com/a/10001/202501/f8d68f27d0ef47b986407a691f3468c3.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/f8d68f27d0ef47b986407a691f3468c3.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:38+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        467
+      ],
+      "pixel_sha256": "5fa5777ed0f44a76b5e527000ba19cf564e8cfcfa53f91fb320b86082c5c8a81"
+    },
+    "media_000513": {
+      "url": "https://x0.ifengimg.com/ucms/2025_04/E53521908F561DB599505D3E41DC26C8E07B1284_size1014_w1080_h723.png",
+      "effective_url": "https://x0.ifengimg.com/ucms/2025_04/E53521908F561DB599505D3E41DC26C8E07B1284_size1014_w1080_h723.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        723
+      ],
+      "pixel_sha256": "b2eb29d8ac3cfffa0f6e7f6300bb4d151e186d57da5250a669f8ce98c068c143"
+    },
+    "media_000514": {
+      "url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/217.jpg",
+      "effective_url": "https://imagepphcloud.thepaper.cn/pph/image/300/852/217.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:38+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        662
+      ],
+      "pixel_sha256": "196079852ccc7e547c6562374e779509b67e6830932d272688cd85263e40099a"
+    },
+    "media_000515": {
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/wLvBAqJv.png",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/wLvBAqJv.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:38+08:00",
+      "curl_exit": 0,
+      "size": [
+        486,
+        443
+      ],
+      "pixel_sha256": "b44e288e89a84164b3acb4e8291b64df9225483e4e7f75cc5d4a0bf66e46bf8c"
+    },
+    "media_000516": {
+      "url": "https://news.cnhubei.com/a/10001/202501/f55ce39f6e695a3297126ea3d6127d20.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/f55ce39f6e695a3297126ea3d6127d20.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:38+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        490
+      ],
+      "pixel_sha256": "fd2e1187cf53cc84e65a62d6f1a3fb0a285907d44dd4d64b109a22b344237a7f"
+    },
+    "media_000517": {
+      "url": "https://k.sinaimg.cn/n/sinakd20200428ac/232/w640h392/20200428/b05b-isuiksp2255453.jpg/w700d1q75cms.jpg",
+      "effective_url": "https://k.sinaimg.cn/n/sinakd20200428ac/232/w640h392/20200428/b05b-isuiksp2255453.jpg/w700d1q75cms.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:38+08:00",
+      "curl_exit": 0,
+      "size": [
+        640,
+        392
+      ],
+      "pixel_sha256": "c41f40103cf3772c008855159d6e4c5cd2b211453188914b218db5a00d9d9f8e"
+    },
+    "media_000518": {
+      "url": "https://imagepphcloud.thepaper.cn/pph/image/295/213/770.jpg",
+      "effective_url": "https://imagepphcloud.thepaper.cn/pph/image/295/213/770.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        1080,
+        1620
+      ],
+      "pixel_sha256": "9e933b31b24d397c44e71f1190cfaf68c439e527eff95d194c54ef8de61a2f62"
+    },
+    "media_000519": {
+      "url": "https://news.cnhubei.com/a/10001/202501/a5103a4df1a9a8d933a314ec94f93c93.jpeg",
+      "effective_url": "http://news.cnhubei.com/a/10001/202501/a5103a4df1a9a8d933a314ec94f93c93.jpeg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        525
+      ],
+      "pixel_sha256": "7ac08db7f4de1cb45ad7b0109c1818e8d0a0e1456ea182e852960d9a45de21e2"
+    },
+    "media_000520": {
+      "url": "https://www.kfdsw.com/uploads/20231108/b1674547afdae5f96f52cbe2c8d8f643.png",
+      "effective_url": "https://www.kfdsw.com/uploads/20231108/b1674547afdae5f96f52cbe2c8d8f643.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        420,
+        269
+      ],
+      "pixel_sha256": "1cde8804ca4f750c8a03bd676b4f3220eec9782793098e0994b88861958dfe02"
+    },
+    "media_000521": {
+      "url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YQZHD2QB.png",
+      "effective_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YQZHD2QB.png",
+      "status": 200,
+      "content_type": "image/png",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        544,
+        408
+      ],
+      "pixel_sha256": "e7077d94528a18af7b72049e6c4c992c5b2945a1c73c38c4d3ff558198d5044d"
+    },
+    "media_000522": {
+      "url": "https://dimg04.c-ctrip.com/images/0106j1200084odjcy49AF_D_180_180.jpg?proc=autoorient",
+      "effective_url": "https://dimg04.c-ctrip.com/images/0106j1200084odjcy49AF_D_180_180.jpg?proc=autoorient",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        180,
+        180
+      ],
+      "pixel_sha256": "a74e7defd329429a17605338bdb1825b5eae59eda127599847b0215651483624"
+    },
+    "media_000523": {
+      "url": "https://k.sinaimg.cn/n/sinacn10110/493/w800h493/20190812/91d2-icapxph4376755.jpg/w700d1q75cms.jpg",
+      "effective_url": "https://k.sinaimg.cn/n/sinacn10110/493/w800h493/20190812/91d2-icapxph4376755.jpg/w700d1q75cms.jpg",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        700,
+        432
+      ],
+      "pixel_sha256": "c55f5f01a39ecf93140556fd9862c9e1f7bb679efa07b3af3daea81416a35bba"
+    },
+    "media_000524": {
+      "url": "https://k.sinaimg.cn/n/translate/408/w690h518/20180326/oFF8-fysqfnh0662184.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "effective_url": "https://k.sinaimg.cn/n/translate/408/w690h518/20180326/oFF8-fysqfnh0662184.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+      "status": 200,
+      "content_type": "image/jpeg",
+      "error": "",
+      "fetched_at": "2026-11-24T23:10:39+08:00",
+      "curl_exit": 0,
+      "size": [
+        690,
+        518
+      ],
+      "pixel_sha256": "5ca9c8611a0dbc14f8cc4a55f468b47d48d3b131944f2cb3638fc61756a77339"
+    }
+  }
+}

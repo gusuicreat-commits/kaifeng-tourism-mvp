@@ -1,0 +1,748 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_d3_grilled_beef",
+      "summary": "一道以烤牛肉为主的招牌菜，适合正餐吃烧烤时点一份，和同桌分着吃。",
+      "source_ids": [
+        "src_d12_food_tripbeef"
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_d3_smoked_pork_ribs",
+      "summary": "猪肋排经过烟熏慢烤，带烟熏香和甜味，可以作为正餐烤肉拼盘里的一道肉菜。",
+      "source_ids": [
+        "src_d12_food_triprib"
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_hongshuni",
+      "summary": "红薯煮软压成泥，再和糖、香油一起炒，吃起来细软香甜，可以作点心或餐后甜菜。",
+      "source_ids": [
+        "src_d12_food_hong_gov",
+        "src_d12_food_diyilou"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "http://www.kfdyl.com/userfiles/image//2012090516080977.jpg",
+          "notes": "门店官网，未见可辨认人脸，画面有红色菜名标字，未见署名水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "开封第一楼",
+          "caption": "红薯泥成品",
+          "media_id": "media_000501",
+          "publisher": "开封第一楼",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://www.kfdyl.com/mingcai/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000001",
+      "summary": "薄面皮包住肉馅和汤汁，小笼现蒸，咬开鲜香多汁，趁热吃，可作点心或午餐主食。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_hubei"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://news.cnhubei.com/a/10001/202501/aeeb7ce54dc92ae02e186f9a6cd8b8ec.jpeg",
+          "notes": "权威媒体，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": "鼓楼区委宣传部供图",
+          "source": "荆楚网",
+          "caption": "灌汤小笼包特写",
+          "media_id": "media_000502",
+          "publisher": "荆楚网",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000002",
+      "summary": "把酥脆的细龙须面盖在糖醋熘鲤鱼上，鱼肉鲜嫩、酸甜开胃，适合作为正餐主菜。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_hubei"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://news.cnhubei.com/a/10001/202501/3e2523908a97735ec35274b2f95e3e8c.jpeg",
+          "notes": "权威媒体，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": "王旭 摄",
+          "source": "荆楚网",
+          "caption": "鲤鱼焙面成品",
+          "media_id": "media_000503",
+          "publisher": "荆楚网",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000003",
+      "summary": "整鸡按传统卤法做成，鸡皮带脆劲，肉嫩味咸香，切块端上桌，是开封常见的正餐菜。",
+      "source_ids": [
+        "src_d12_food_mofcom",
+        "src_d12_food_gov",
+        "src_d12_food_hubei"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://news.cnhubei.com/a/10001/202501/c953e9717034965c3a7ece6342725a3c.jpeg",
+          "notes": "权威媒体，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": "清明上河园供图",
+          "source": "荆楚网",
+          "caption": "桶子鸡成品",
+          "media_id": "media_000504",
+          "publisher": "荆楚网",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000004",
+      "summary": "红薯凉粉切块后在铁板上炒，外层微焦、里面滑嫩，带点豆豉酱香，是开封夜市小吃。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_hubei"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YtxBxsSb.jpg",
+          "notes": "政府，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "鼓楼区人民政府",
+          "caption": "炒凉粉成品",
+          "media_id": "media_000505",
+          "publisher": "鼓楼区人民政府",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000005",
+      "summary": "用沸水冲调杏仁粉，再撒上芝麻、花生、玫瑰等配料，清香带甜，是开封夜市常见的甜食。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_hubei"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://news.cnhubei.com/a/10001/202501/bc3014e63be8cc3e5cbb1b4a12b2beb9.jpeg",
+          "notes": "权威媒体，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": "清明上河园供图",
+          "source": "荆楚网",
+          "caption": "杏仁茶成品",
+          "media_id": "media_000506",
+          "publisher": "荆楚网",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000006",
+      "summary": "炒香的花生配上麦芽糖，经熬糖、拉酥做成一层层薄片，松酥香甜，平时可当茶点吃。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_paper"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://imagepphcloud.thepaper.cn/pph/image/300/852/221.jpg",
+          "notes": "媒体刊载，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "澎湃新闻·湃客",
+          "caption": "花生糕成品",
+          "media_id": "media_000507",
+          "publisher": "澎湃新闻·湃客",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://m.thepaper.cn/newsDetail_forward_27062258?commTag=true",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000007",
+      "summary": "薄面饼夹着羊肉末、葱和孜然等调料一起炕熟，饼皮焦香有嚼劲，是开封夜市的小吃。",
+      "source_ids": [
+        "src_d12_food_gov"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/kjqkZVuY.png",
+          "notes": "政府，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "鼓楼区人民政府",
+          "caption": "羊肉炕馍成品",
+          "media_id": "media_000508",
+          "publisher": "鼓楼区人民政府",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000008",
+      "summary": "把带馅的面皮贴锅煎，底部焦脆，趁热咬开有鲜香的汁水，可以蘸醋当小吃或主食。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_rice_smzdm"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/DvoYDMcT.png",
+          "notes": "政府，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "鼓楼区人民政府",
+          "caption": "锅贴成品",
+          "media_id": "media_000509",
+          "publisher": "鼓楼区人民政府",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000009",
+      "summary": "肉丝、笋丝和木耳丝煮成汤，用胡椒调出辣味，喝起来酸、咸、辣，天冷时可热着喝。",
+      "source_ids": [
+        "src_d12_food_paper"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://imagepphcloud.thepaper.cn/pph/image/300/852/211.jpg",
+          "notes": "媒体刊载，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "澎湃新闻·湃客",
+          "caption": "三狠汤成品",
+          "media_id": "media_000510",
+          "publisher": "澎湃新闻·湃客",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://m.thepaper.cn/newsDetail_forward_27062258?commTag=true",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000010",
+      "summary": "小鱼裹粉炸过，再放进加香料的汤里慢慢焖，鱼肉细嫩，汤鲜味浓，是开封街头小吃。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_hubei"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/UkXLzAzs.jpg",
+          "notes": "政府，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "鼓楼区人民政府",
+          "caption": "黄焖鱼成品",
+          "media_id": "media_000511",
+          "publisher": "鼓楼区人民政府",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000011",
+      "summary": "五香豆腐干切成细丝，豆干先经香料卤制和风干，带豆香和卤香，适合作为正餐配菜。",
+      "source_ids": [
+        "src_d12_food_xiangfu",
+        "src_d12_food_huang_ctrip"
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000012",
+      "summary": "把带骨鸡肉分切成块，腌入味后下锅炸，外皮焦酥、里面鲜嫩，是开封的一道正餐菜。",
+      "source_ids": [
+        "src_d12_food_hubei",
+        "src_d12_food_ali_fried"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://news.cnhubei.com/a/10001/202501/f8d68f27d0ef47b986407a691f3468c3.jpeg",
+          "notes": "权威媒体，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": "清明上河园供图",
+          "source": "荆楚网",
+          "caption": "炸八块成品",
+          "media_id": "media_000512",
+          "publisher": "荆楚网",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000013",
+      "summary": "开封也叫炸八块，把鸡翅、鸡腿等部位切块腌好再炸，外脆里嫩，正餐可蘸椒盐吃。",
+      "source_ids": [
+        "src_d12_food_fried_alias",
+        "src_d12_food_ali_fried",
+        "src_d12_food_zhong_ctrip"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://x0.ifengimg.com/ucms/2025_04/E53521908F561DB599505D3E41DC26C8E07B1284_size1014_w1080_h723.png",
+          "notes": "媒体刊载，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "凤凰网河南",
+          "caption": "炸八件成品",
+          "media_id": "media_000513",
+          "publisher": "凤凰网河南",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hn.ifeng.com/c/8gQxCBLGuYR",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000014",
+      "summary": "煮熟的红薯压细去掉粗纤维，再加糖和香油翻炒，成品细润香甜，可作正餐的甜菜。",
+      "source_ids": [
+        "src_d12_food_paper",
+        "src_d12_food_hong_gov"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://imagepphcloud.thepaper.cn/pph/image/300/852/217.jpg",
+          "notes": "媒体刊载，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "澎湃新闻·湃客",
+          "caption": "炒红薯泥成品",
+          "media_id": "media_000514",
+          "publisher": "澎湃新闻·湃客",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://m.thepaper.cn/newsDetail_forward_27062258?commTag=true",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000015",
+      "summary": "把面筋、粉条等配料煮进汤里，用胡椒调出辛香，常在开封早上配油条或烧饼吃。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_hula"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/wLvBAqJv.png",
+          "notes": "政府，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "鼓楼区人民政府",
+          "caption": "胡辣汤成品",
+          "media_id": "media_000515",
+          "publisher": "鼓楼区人民政府",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000016",
+      "summary": "羊大小肠和羊腰等羊杂一锅同煮，出锅是一碗热腾腾的鲜汤，开封人常在清早喝。",
+      "source_ids": [
+        "src_d12_food_hubei",
+        "src_d12_food_gov"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://news.cnhubei.com/a/10001/202501/f55ce39f6e695a3297126ea3d6127d20.jpeg",
+          "notes": "权威媒体，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": "汪元蒙 摄",
+          "source": "荆楚网",
+          "caption": "羊双肠汤特写",
+          "media_id": "media_000516",
+          "publisher": "荆楚网",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000017",
+      "summary": "用小米面和黄豆、粉条、青菜等煮成稠糊，撒上芝麻或拌芝麻酱，是带咸香的早点。",
+      "source_ids": [
+        "src_d12_food_doumo_sina",
+        "src_d12_food_doumo_shunhe"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://k.sinaimg.cn/n/sinakd20200428ac/232/w640h392/20200428/b05b-isuiksp2255453.jpg/w700d1q75cms.jpg",
+          "notes": "媒体刊载，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "新浪新闻",
+          "caption": "五香豆沫成品",
+          "media_id": "media_000517",
+          "publisher": "新浪新闻",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://k.sina.cn/article_7426044002_1baa07062001010niy.html?from=food",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000018",
+      "summary": "驴肉煮进浓汤里，肉质紧实鲜香，可加一点辣椒油、泡些饼丝，是开封常见的早餐。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_soup"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://imagepphcloud.thepaper.cn/pph/image/295/213/770.jpg",
+          "notes": "媒体刊载，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "澎湃新闻·湃客",
+          "caption": "驴肉汤成品",
+          "media_id": "media_000518",
+          "publisher": "澎湃新闻·湃客",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://m.thepaper.cn/newsDetail_forward_26639977",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000019",
+      "summary": "花生仁去皮腌入味，再下锅炸到金黄，嚼起来香脆，带麻辣咸香，常当休闲零食吃。",
+      "source_ids": [
+        "src_d12_food_peanut",
+        "src_d12_food_hubei"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://news.cnhubei.com/a/10001/202501/a5103a4df1a9a8d933a314ec94f93c93.jpeg",
+          "notes": "权威媒体，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": "开封市委宣传部供图",
+          "source": "荆楚网",
+          "caption": "麻辣花生特写",
+          "media_id": "media_000519",
+          "publisher": "荆楚网",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://news.cnhubei.com/content/2025-01/31/content_18905163.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000020",
+      "summary": "鸭子挂进炉里用果木明火烤，油脂随烤制滴出，成菜带果木香，是汴京传统正餐菜。",
+      "source_ids": [
+        "src_d12_food_duck_local"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://www.kfdsw.com/uploads/20231108/b1674547afdae5f96f52cbe2c8d8f643.png",
+          "notes": "政府，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "中共开封市委党史和地方史志研究室",
+          "caption": "汴京果木烤鸭成品",
+          "media_id": "media_000520",
+          "publisher": "中共开封市委党史和地方史志研究室",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://kfdsw.com/index/detail/id/395.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000021",
+      "summary": "将焖牛脯、烧丸子、煨面筋和黄花菜用羊汤烩在一起，汤热味鲜，早饭常配烙馍。",
+      "source_ids": [
+        "src_d12_food_gov"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "http://www.gulou.gov.cn/kfsglqwz/c00202/1935255435885350912/YQZHD2QB.png",
+          "notes": "政府，未见可辨认人脸，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "鼓楼区人民政府",
+          "caption": "四味菜成品",
+          "media_id": "media_000521",
+          "publisher": "鼓楼区人民政府",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "http://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000022",
+      "summary": "把羊肉煮入汤底，胡椒带来辛香，喝起来鲜辣，早上常与烧饼或炸面点搭配着吃。",
+      "source_ids": [
+        "src_d12_food_hula_ctrip",
+        "src_d12_food_hula",
+        "src_d12_food_gov"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/0106j1200084odjcy49AF_D_180_180.jpg?proc=autoorient",
+          "notes": "平台用户图，未见可辨认人脸，点评中的汤图，未见水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "携程",
+          "caption": "羊肉胡辣汤特写",
+          "media_id": "media_000522",
+          "publisher": "携程",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/11196542.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000023",
+      "summary": "将磨碎的玉米粒加水煮成粥，带着淡淡的玉米香和颗粒口感，常作早餐的热粥。",
+      "source_ids": [
+        "src_d12_food_hula_ctrip",
+        "src_d12_food_corn_sina"
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000024",
+      "summary": "面坯下油锅炸到鼓起，开口灌入鸡蛋再炸熟，外壳酥脆、内馅嫩，是开封的早点。",
+      "source_ids": [
+        "src_d12_food_sina",
+        "src_d12_food_hula_ctrip"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://k.sinaimg.cn/n/sinacn10110/493/w800h493/20190812/91d2-icapxph4376755.jpg/w700d1q75cms.jpg",
+          "notes": "媒体刊载，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "新浪新闻",
+          "caption": "鸡蛋布袋成品",
+          "media_id": "media_000523",
+          "publisher": "新浪新闻",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://k.sina.cn/article_7205458433_1ad7a920100100jy6f.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000025",
+      "summary": "用豌豆做成的传统甜点，豆香里带着清甜，可以在正餐后吃一小块，也可当茶点。",
+      "source_ids": [
+        "src_d12_food_first_ctrip",
+        "src_d12_food_pea_kf"
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "item_id": "food:food_wb_000026",
+      "summary": "开封传统细米线煮成汤食，搭配豆皮、海带等配料，加点咖喱粉调香，柔韧有嚼劲，可作简餐。",
+      "source_ids": [
+        "src_d12_food_amap",
+        "src_d12_food_rice_sina"
+      ],
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://k.sinaimg.cn/n/translate/408/w690h518/20180326/oFF8-fysqfnh0662184.jpg/w700d1q75cms.jpg?by=cms_fixed_width",
+          "notes": "媒体刊载，未见可辨认人脸，有图源水印，网页未注明开放许可。",
+          "order": 1,
+          "author": null,
+          "source": "新浪新闻",
+          "caption": "开封传统米线成品",
+          "media_id": "media_000524",
+          "publisher": "新浪新闻",
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://k.sina.com.cn/article_2806967424_a74eec80019005ep7.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    }
+  ]
+}
