@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import type { PlanMeal } from '../../src/v2/types'
+import type { Job, PlanMeal } from '../../src/v2/types'
 import { localDate } from '../../src/v2/utils'
 
 const today = localDate()
@@ -73,8 +73,10 @@ async function mockAmap(page: Page, mode: 'gps' | 'denied' | 'failed' = 'gps') {
   return requests
 }
 
-async function mockTrip(page: Page, { formal = true, question = false, itineraryDays = days, meals }:
-  { formal?: boolean; question?: boolean; itineraryDays?: typeof days; meals?: PlanMeal[] } = {}) {
+async function mockTrip(page: Page, { formal = true, question = false, itineraryDays = days, meals,
+  job = { status: 'succeeded', result_ref: { candidate_id: 'preview' } }, confirmable = true }:
+  { formal?: boolean; question?: boolean; itineraryDays?: typeof days; meals?: PlanMeal[];
+    job?: Pick<Job, 'status' | 'result_ref'> | null; confirmable?: boolean } = {}) {
   const writes: { kind: string; location?: unknown }[] = []
   const answers: unknown[] = []
   let state = 'pending'
@@ -91,15 +93,17 @@ async function mockTrip(page: Page, { formal = true, question = false, itinerary
       case '/trips/map-trip':
         json = { trip_id: 'map-trip', lifecycle: 'in_progress', overnights: [],
           basket: { play: { must: [], want: [], backup: [] }, eat: { must: [], want: [], backup: [] } },
-          current_itinerary_version_id: formal ? 'formal' : null, latest_job: { job_id: 'preview-job' } }
+          current_itinerary_version_id: formal ? 'formal' : null,
+          latest_job: job && { job_id: 'preview-job', status: job.status, is_current_input: true } }
         break
       case '/trips/map-trip/requirements': json = requirements; break
       case '/planning-jobs/preview-job':
-        json = { result_ref: { candidate_id: 'preview' }, input: { progress_version: 0 } }
+        json = { ...job, job_id: 'preview-job', trip_id: 'map-trip', is_current_input: true,
+          business_result: job?.result_ref?.candidate_id ? 'feasible' : null, input: { progress_version: 0 } }
         break
       case '/candidates/preview':
         json = { trip_id: 'map-trip', candidate_id: 'preview', job_id: 'preview-job', status: 'confirmable',
-          is_current_input: true, confirmable: true, meals, days: [{ ...day, activities: [{ ...row, title: '候选景区' }] }] }
+          is_current_input: true, confirmable, meals, days: [{ ...day, activities: [{ ...row, title: '候选景区' }] }] }
         break
       case '/trips/map-trip/itinerary/confirm':
         expect(route.request().method()).toBe('POST')
@@ -400,17 +404,68 @@ test('the replan location card fills a nearby place and waits for the visitor to
   await expect(page.getByRole('button', { name: '使用当前定位' })).toHaveCount(0)
 })
 
-test('guide and candidate preview can show the latest candidate before confirmation', async ({ page }, testInfo) => {
+test('itinerary and guide link to a pending candidate preview without showing its map', async ({ page }, testInfo) => {
   await mockTrip(page, { formal: false })
   await mockAmap(page)
-  await page.goto('/guide')
+  await page.goto('/trip/itinerary')
   const map = page.getByRole('region', { name: '行程地图' })
-  await expect(map.getByRole('button', { name: /1 候选景区/ })).toBeVisible()
-  await expect(map.getByRole('button', { name: /^(展开|收起)地图$/ })).toHaveCount(0)
-  await page.getByRole('link', { name: '查看方案预览' }).click()
+  const pending = page.getByRole('heading', { name: '你有一份方案还没确认' })
+  const preview = page.getByRole('link', { name: '查看方案并确认' })
+  await expect(pending).toBeVisible()
+  await expect(preview).toHaveAttribute('href', '/trip/candidates/preview')
+  await expect(map).toHaveCount(0)
+  await page.getByRole('link', { name: '地图', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '此行地图' })).toBeVisible()
+  await expect(pending).toBeVisible()
+  await expect(map).toHaveCount(0)
+  await preview.click()
+  await expect(page).toHaveURL(/\/trip\/candidates\/preview$/)
   await expect(page.getByRole('heading', { name: '方案预览' })).toBeVisible()
   await openMobileMap(page, testInfo.project.name)
   await expect(map.getByRole('button', { name: /1 候选景区/ })).toBeVisible()
+  await expect(page.locator('#activity-park')).toContainText('候选景区')
+  await expect(page.getByRole('button', { name: '确认这个方案' })).toBeVisible()
+})
+
+test('itinerary and guide show the formal itinerary when a candidate also exists', async ({ page }) => {
+  await mockTrip(page)
+  await mockAmap(page)
+  await page.goto('/guide')
+  const map = page.getByRole('region', { name: '行程地图' })
+  await expect(map.getByRole('button', { name: /1 测试景区/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: '查看方案并确认' })).toHaveCount(0)
+  await page.getByRole('link', { name: '查看行程时间轴' }).click()
+  await expect(page.getByText('当前正式版本', { exact: false })).toBeVisible()
+  await page.getByRole('tab', { name: new RegExp(today) }).click()
+  await expect(page.locator('#activity-park')).toContainText(park.label)
+  await expect(page.getByRole('link', { name: '查看方案并确认' })).toHaveCount(0)
+})
+
+for (const { title, job, confirmable } of [
+  { title: 'a running job', job: { status: 'solving', result_ref: null }, confirmable: true },
+  { title: 'a completed job without a candidate', job: { status: 'succeeded', result_ref: {} }, confirmable: true },
+  { title: 'a candidate the backend says cannot be confirmed',
+    job: { status: 'succeeded', result_ref: { candidate_id: 'preview' } }, confirmable: false },
+]) {
+  test(`itinerary and guide link to the job for ${title}`, async ({ page }) => {
+    await mockTrip(page, { formal: false, job, confirmable })
+    await page.goto('/trip/itinerary')
+    const taskLink = page.getByRole('link', { name: '继续查看方案任务', exact: true })
+    await expect(taskLink).toHaveAttribute('href', '/trip/jobs/preview-job')
+    await page.getByRole('link', { name: '地图', exact: true }).click()
+    await expect(taskLink).toHaveAttribute('href', '/trip/jobs/preview-job')
+    await expect(page.getByRole('region', { name: '行程地图' })).toHaveCount(0)
+  })
+}
+
+test('itinerary and guide link to the basket before any planning job', async ({ page }) => {
+  await mockTrip(page, { formal: false, job: null })
+  await page.goto('/trip/itinerary')
+  const basket = page.getByRole('link', { name: '去素材篮', exact: true })
+  await expect(basket).toHaveAttribute('href', '/basket')
+  await page.getByRole('link', { name: '地图', exact: true }).click()
+  await expect(basket).toHaveAttribute('href', '/basket')
+  await expect(page.getByRole('region', { name: '行程地图' })).toHaveCount(0)
 })
 
 test('detail maps use catalog coordinates or scoped Amap name search', async ({ page }) => {

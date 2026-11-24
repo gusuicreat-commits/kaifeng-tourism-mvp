@@ -208,10 +208,12 @@ test('candidate and itinerary pages pass their respective transfer lists to the 
     loadCandidate: travel.loadCandidate,
     refresh: travel.refresh,
     loadItinerary: travel.loadItinerary,
+    loadItineraryView: travel.loadItineraryView,
   }
   const savedPayload = payload
   Object.assign(travel, {
     loadCandidate: async () => {}, refresh: async () => {}, loadItinerary: async () => {},
+    loadItineraryView: async () => {},
   })
   payload = { input: { base_itinerary_version_id: null, progress_version: 0 } }
   try {

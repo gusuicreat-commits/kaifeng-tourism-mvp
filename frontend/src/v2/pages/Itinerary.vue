@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { ArrowRight, MapPin, SlidersHorizontal } from 'lucide-vue-next'
+import { ArrowRight, SlidersHorizontal } from 'lucide-vue-next'
 import PlanDays from '../components/PlanDays.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
+import NoItinerary from '../components/NoItinerary.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import ProgressActions from '../components/ProgressActions.vue'
 import TripMap from '../components/TripMap.vue'
@@ -30,9 +31,7 @@ function changeLifecycle(action: 'start' | 'finish') {
   void travel.run(() => travel.lifecycle(action))
 }
 async function load() {
-  await travel.ensureTrip()
-  await travel.refresh()
-  if (travel.state.trip?.current_itinerary_version_id) await travel.loadItinerary()
+  await travel.loadItineraryView()
   ready.value = true
 }
 watch(version, (value) => {
@@ -53,8 +52,7 @@ void load().catch((error) => {
         <SlidersHorizontal :size="20" aria-hidden="true" />
       </RouterLink>
     </div>
-    <template v-if="itinerary"
-      >
+    <template v-if="itinerary">
       <section v-if="severeWeather.length" aria-label="恶劣天气提醒" class="v2-error" data-testid="severe-weather">
         <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
         <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
@@ -129,17 +127,7 @@ void load().catch((error) => {
         <span><small>小汴梁</small><strong>让小汴梁安排行程</strong></span>
         <ArrowRight :size="20" aria-hidden="true" />
       </button>
-      <section class="v2-empty">
-        <MapPin :size="30" aria-hidden="true" />
-        <h2>还没有正式行程</h2>
-        <p>先选兴趣点，再生成并确认一份方案。</p>
-        <RouterLink
-          v-if="travel.state.trip?.latest_job"
-          class="button"
-          :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
-          >继续查看方案任务</RouterLink
-        ><RouterLink v-else class="button" to="/basket">去素材篮</RouterLink>
-      </section>
+      <NoItinerary />
     </template>
   </div>
 </template>

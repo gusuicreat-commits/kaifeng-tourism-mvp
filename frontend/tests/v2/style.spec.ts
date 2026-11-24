@@ -134,6 +134,7 @@ test('basket, empty itinerary and assistant use the shared visual language', asy
   await screenshot(page, info, 'basket')
   await page.goto('/trip/itinerary')
   await expect(page.getByRole('heading', { name: '还没有正式行程' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '去素材篮', exact: true })).toBeVisible()
   await screenshot(page, info, 'itinerary-empty')
   await page.getByRole('button', { name: /让小汴梁安排行程/ }).click()
   await expect(page.getByRole('heading', { name: '小汴梁', exact: true })).toBeVisible()
