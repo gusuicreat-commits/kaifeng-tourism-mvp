@@ -44,6 +44,7 @@ const taste = ref(''),
   breakdown = ref(false)
 const breakdownValues = reactive<Json>({ adult: 0, child: 0, senior: 0, student: 0 })
 const mealDrafts = reactive<Record<string, Json>>({})
+const requirements = computed(() => travel.state.requirements)
 const defaultValues = computed(() => requirementDefaults(travel.state.requirements))
 const days = computed(() => fields.dates.state === 'value'
   ? dateRange(fields.dates.value.start_date, fields.dates.value.end_date) : [])
@@ -319,26 +320,26 @@ void loadPlaces().catch((error) => {
         <ShoppingBasket :size="19" aria-hidden="true" />
       </RouterLink>
     </div>
-    <div class="v2-panel v2-missing">
-      <strong
-        >还缺：{{
-          travel.state.requirements?.missing_key_requirements.map(fieldLabel).join('、') ||
-          '关键条件已齐'
-        }}</strong
-      >
-      <div class="v2-inline">
-        <RouterLink
-          v-for="name in travel.state.requirements?.missing_key_requirements"
-          :key="name"
-          :to="requirementLink(name)"
-          @click="focusField(name)"
-          class="text-link"
-          >填写{{ fieldLabel(name) }} →</RouterLink
-        >
-      </div>
+    <div
+      v-if="requirements && (requirements.missing_key_requirements.length || dirty.size || requirements.needs_recheck.length)"
+      class="v2-panel v2-missing"
+    >
+      <template v-if="requirements.missing_key_requirements.length">
+        <strong>还缺：{{ requirements.missing_key_requirements.map(fieldLabel).join('、') }}</strong>
+        <div class="v2-inline">
+          <RouterLink
+            v-for="name in requirements.missing_key_requirements"
+            :key="name"
+            :to="requirementLink(name)"
+            @click="focusField(name)"
+            class="text-link"
+            >填写{{ fieldLabel(name) }} →</RouterLink
+          >
+        </div>
+      </template>
       <p v-if="dirty.size" class="v2-muted">有 {{ dirty.size }} 组未保存修改</p>
       <p
-        v-for="entry in travel.state.requirements?.needs_recheck"
+        v-for="entry in requirements.needs_recheck"
         :key="entry.field"
         class="v2-error"
       >

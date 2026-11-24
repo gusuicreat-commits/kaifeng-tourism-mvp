@@ -125,7 +125,8 @@ async function conditions(page: Page, park: any, duration: boolean) {
   }
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.getByRole('status')).toContainText('出行条件已保存')
-  await expect(page.getByText('还缺：关键条件已齐', { exact: true })).toBeVisible()
+  await expect(page.getByText('还缺：', { exact: false })).toHaveCount(0)
+  await expect(page.locator('.v2-missing')).toHaveCount(0)
   await expect(page.getByLabel('交给我们安排的餐次状态：不安排')).toBeVisible()
   await expect(page.getByLabel('预算状态：不限')).toBeVisible()
 }
@@ -148,6 +149,7 @@ test('direct conditions persist values, clear fields and stay within the viewpor
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `${directory}/f6-${info.project.name}-${stage}.png`, fullPage: true })
   }
+  await expect(missing.locator('strong')).toHaveText(/^还缺：日期(?:、|$)/)
   for (const name of basicFields) {
     await expect(missing.getByRole('link', { name: `填写${name} →`, exact: true })).toBeVisible()
     await expect(page.getByLabel(`${name}状态：待填写`)).toBeVisible()
@@ -356,6 +358,8 @@ test('estimated duration links to adjustment; changing date still exposes missin
   await expect(page.getByLabel(`${park.title}停留分钟`, { exact: true })).toHaveValue(minutes)
   await page.getByLabel('开始日期', { exact: true }).fill('2026-11-20')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-11-20')
+  await expect(page.locator('.v2-missing')).toHaveText('有 1 组未保存修改')
+  await expect(page.getByText('还缺：', { exact: false })).toHaveCount(0)
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.getByRole('status')).toContainText('出行条件已保存')
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
