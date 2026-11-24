@@ -171,6 +171,13 @@ def saved_interest_text(row, name):
     return text
 
 
+def nothing_changed_line(intents):
+    # A turn must never come back blank; the model sometimes only tags an intent without any change.
+    if any(intent.kind == "interest_change" for intent in intents):
+        return {"kind": "not_applied", "text": "素材篮没有变化：没找到要改的项目，它可能不在素材篮里。", "action": "view_basket"}
+    return {"kind": "not_applied", "text": "这条消息没有改动任何内容，可以换个说法再试一次。"}
+
+
 PROPOSAL_TEMPLATES = {
     "coverage_exception": lambda p, n: "本次只安排" + ("吃的" if p["group"] == "play" else "玩的") + "，保留原兴趣",
     "conflict_adjustment": lambda p, n: {"extend_window": "调整当日时间", "move_to_other_day": "调整目标日期",
