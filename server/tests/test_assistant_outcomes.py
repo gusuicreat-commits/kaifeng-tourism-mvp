@@ -256,3 +256,15 @@ def test_turn_without_answer_or_changes_is_never_blank(client, kind, text):
     response, _ = send(client, {"intents": [{"kind": kind}]}, text="把龙亭删掉")
     assert response["outcome_lines"][-1]["text"] == text and response["display_text"]
     assert ("view_basket" == response["outcome_lines"][-1].get("action")) == (kind == "interest_change")
+
+
+@pytest.mark.parametrize("basis,shown", [("tools", True), ("none", False)])
+def test_change_turn_without_changes_shows_only_tool_backed_answer(client, planning_catalog, basis, shown):
+    text = "明天晚上没有《大宋·东京梦华》场次，因此不执行替换。"
+    final = {"intents": [{"kind": "interest_change"}],
+             "answer": {"text": text, "basis": basis, "evidence": [0] if basis == "tools" else []}}
+    response, _ = send(client, text="如果明晚有东京梦华就把铁塔换成清明上河园", script=[
+        ModelReply(tool_calls=[ToolCall("catalog_detail", {"item_id": "place:park", "date": "2026-11-17"})]), final, final])
+    assert (response["visible_answer"] == text) == shown
+    assert (text in response["display_text"]) == shown
+    assert bool(response["outcome_lines"]) == (not shown)

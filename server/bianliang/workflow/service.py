@@ -54,7 +54,7 @@ def summarize(state):
     return digest
 
 
-def answer_for(session, outcome, rejected):
+def answer_for(session, outcome, rejected, *, changed=True):
     if outcome.stop_reason != "final":
         queries = [{"index": i, "tool": row["name"], "status": row["status"],
                     "data": row["result"]["data"], "gaps": row["result"]["gaps"]} for i, row in enumerate(outcome.tool_calls)]
@@ -67,7 +67,10 @@ def answer_for(session, outcome, rejected):
             rejected.append({"kind": "answer", "reason": "invalid_evidence"})
             answer = None
     intents = {intent.kind for intent in outcome.result.intents}
-    allowed = outcome.result.clarifications or "question" in intents or intents == {"smalltalk"}
+    # Change turns normally hide the model's own wording so receipts stay authoritative; when nothing changed,
+    # a tool-backed explanation (e.g. "no show tomorrow, so no swap") is the only thing the user can read.
+    allowed = (outcome.result.clarifications or "question" in intents or intents == {"smalltalk"}
+               or (answer is not None and answer["basis"] == "tools" and not changed))
     return answer if allowed else None
 
 
@@ -129,7 +132,7 @@ def confirmation_buttons(trip_id, latest, proposals):
 
 
 def message_response(session, conversation, message, turn_id, latest, proposals, outcome, applied, rejected):
-    answer = answer_for(session, outcome, rejected)
+    answer = answer_for(session, outcome, rejected, changed=bool(applied or proposals))
     visible_answer = answer["text"] if answer else None
     lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
                           final=outcome.stop_reason == "final", intents=outcome.result.intents, text=message.content)
