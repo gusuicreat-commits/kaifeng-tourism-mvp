@@ -7,6 +7,7 @@ const props = defineProps<{
   name: string
   field: FieldValue
   expanded?: boolean
+  alwaysOpen?: boolean
   required?: boolean
   valid: boolean
   strength?: boolean
@@ -18,10 +19,11 @@ const props = defineProps<{
 const emit = defineEmits<{
   edit: []; clear: []; expand: []; unlimited: [checked: boolean]; strength: [value: string]
 }>()
+const open = computed(() => props.expanded || props.alwaysOpen)
 const status = computed(() => {
   if (props.defaultLabel && props.field.state === 'unset') return props.defaultLabel
   if (props.defaultLabel && props.field.state === 'unlimited') return '不安排'
-  return formFieldStatus(props.field.state, !!props.required, !!props.expanded, props.valid)
+  return formFieldStatus(props.field.state, !!props.required, !!props.expanded, props.valid, props.alwaysOpen)
 })
 function editOnInput(event: Event) {
   const target = event.target
@@ -41,7 +43,7 @@ function editOnInput(event: Event) {
         role="group"
       >{{ status }}</span>
     </div>
-    <div v-if="!required && !expanded" class="v2-field-options">
+    <div v-if="!required && !open" class="v2-field-options">
       <small v-if="!defaultLabel" class="v2-muted">不填就不做限制</small>
       <button type="button" class="text-link" @click="emit('expand')">
         {{ field.state === 'unlimited' ? '改为填写' : '添加要求' }}
@@ -51,7 +53,7 @@ function editOnInput(event: Event) {
       <input type="checkbox" :checked="field.state === 'unlimited'"
         @change="emit('unlimited', ($event.target as HTMLInputElement).checked)" />{{ unlimitedLabel }}
     </label>
-    <fieldset v-if="(required || expanded) && !(question && unlimitedLabel && field.state === 'unlimited')" class="v2-field-inputs"
+    <fieldset v-if="(required || open) && !(question && unlimitedLabel && field.state === 'unlimited')" class="v2-field-inputs"
       :disabled="!!unlimitedLabel && field.state === 'unlimited'"
       @input="editOnInput" @change="emit('edit')">
       <slot />
@@ -66,7 +68,7 @@ function editOnInput(event: Event) {
         </select></label
       >
     </fieldset>
-    <div v-if="(!required && expanded && (!defaultLabel || field.state === 'value')) || (required && !unlimitedLabel && field.state === 'value')"
+    <div v-if="(!required && open && (!defaultLabel || field.state === 'value')) || (required && !unlimitedLabel && field.state === 'value')"
       class="v2-field-options">
       <button type="button" class="text-link" @click="emit('clear')">
         {{ defaultLabel ? '恢复默认' : required ? '清空' : '不设要求' }}

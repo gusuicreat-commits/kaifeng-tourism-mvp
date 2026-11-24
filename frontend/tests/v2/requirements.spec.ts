@@ -103,10 +103,15 @@ test('F23 enforces date limits and keeps saved dates after today changes', async
 
 test('S19 saves a free day and allows disabling relaxed default rest', async ({ page }) => {
   await openRequirements(page)
+  const freeDays = page.locator('#free_days')
+  const optional = freeDays.getByLabel('自由活动日状态：可不填')
+  await expect(optional).toBeVisible()
+  await expect(optional).not.toHaveClass(/\bis-pending\b/)
   await fill(page, '开始日期', day)
   await fill(page, '结束日期', '2026-10-29')
-  const free = page.getByLabel('2026-10-28 这天留空 / 自由活动')
+  const free = freeDays.getByLabel('2026-10-28 这天留空 / 自由活动')
   await free.check()
+  await expect(freeDays.getByLabel('自由活动日状态：已填写')).toBeVisible()
   const pace = await expand(page, 'pace')
   await pace.getByLabel('节奏', { exact: true }).selectOption('relaxed')
   await expect(page.getByText(/默认休息共 60 分钟/)).toBeVisible()
@@ -115,11 +120,19 @@ test('S19 saves a free day and allows disabling relaxed default rest', async ({ 
   const saved = await saveRequirements(page)
   expect(saved.free_days).toMatchObject({ state: 'value', strength: 'soft', value: ['2026-10-28'] })
   expect(saved.rest.value).toEqual({ needed: false, windows: [] })
+  await page.reload()
   await rest.uncheck()
   await free.uncheck()
+  await expect(optional).toBeVisible()
   const cleared = await saveRequirements(page)
   expect(cleared.free_days.state).toBe('unset')
   expect(cleared.rest.state).toBe('unset')
+
+  await free.check()
+  await freeDays.getByRole('button', { name: '不设要求', exact: true }).click()
+  await expect(free).not.toBeChecked()
+  await expect(freeDays.getByLabel('自由活动日状态：无偏好')).toBeVisible()
+  expect((await saveRequirements(page)).free_days).toMatchObject({ state: 'unlimited', value: null })
 })
 
 test('transport and budget categories keep first choices, clear to unset and can be selected again', async ({ page }) => {
