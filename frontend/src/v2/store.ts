@@ -264,6 +264,27 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   async function loadCandidate(id: string) {
     state.candidate = await request<Candidate>(`/candidates/${id}`)
   }
+  function latestSuccessfulCandidateId() {
+    const job = state.job
+    if (job?.status === 'succeeded' && job.job_id === state.trip?.latest_job?.job_id)
+      return job.result_ref?.candidate_id
+  }
+  async function loadItineraryView() {
+    if (state.trip) await refresh()
+    else await ensureTrip()
+    if (state.itinerary) return
+    const candidateId = latestSuccessfulCandidateId()
+    if (candidateId && state.candidate?.candidate_id !== candidateId) await loadCandidate(candidateId)
+  }
+  function noItineraryState() {
+    const candidateId = latestSuccessfulCandidateId()
+    const candidate = state.candidate
+    if (candidateId && candidate?.candidate_id === candidateId && candidate.confirmable)
+      return { kind: 'pending_candidate', candidateId } as const
+    const jobId = state.trip?.latest_job?.job_id
+    if (jobId) return { kind: 'job_in_progress_or_other', jobId } as const
+    return { kind: 'nothing' } as const
+  }
   async function confirmCandidate(
     candidate: Candidate,
     key: string,
@@ -502,6 +523,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     loadJob,
     cancelJob,
     loadCandidate,
+    loadItineraryView,
+    noItineraryState,
     confirmCandidate,
     loadItinerary,
     lifecycle,
