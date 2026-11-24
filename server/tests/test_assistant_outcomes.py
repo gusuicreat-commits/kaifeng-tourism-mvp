@@ -246,3 +246,13 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     for case in cases:
         assert all(message not in prompt for message in case["messages"])
     assert all(word not in "".join(examples) for word in ("太累", "灌汤包", "王婆说媒", "一千五"))
+
+
+@pytest.mark.parametrize("kind,text", [
+    ("interest_change", "素材篮没有变化：没找到要改的项目，它可能不在素材篮里。"),
+    ("requirement_update", "这条消息没有改动任何内容，可以换个说法再试一次。"),
+])
+def test_turn_without_answer_or_changes_is_never_blank(client, kind, text):
+    response, _ = send(client, {"intents": [{"kind": kind}]}, text="把龙亭删掉")
+    assert response["outcome_lines"][-1]["text"] == text and response["display_text"]
+    assert ("view_basket" == response["outcome_lines"][-1].get("action")) == (kind == "interest_change")

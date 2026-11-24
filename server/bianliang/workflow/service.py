@@ -18,7 +18,7 @@ from bianliang.workflow.apply import apply_result
 from bianliang.workflow.gaps import next_gap_group, requests_planning
 from bianliang.workflow.grounding import grounded_items
 from bianliang.workflow.models import AgentTurn, Conversation, Message, WorkflowRun
-from bianliang.workflow.outcomes import outcome_lines, stopped_text
+from bianliang.workflow.outcomes import nothing_changed_line, outcome_lines, stopped_text
 from bianliang.workflow.proposals import open_proposals
 from bianliang.workflow.prevalidate import prevalidate_result
 from bianliang.workflow.requirement_hints import requirement_hints
@@ -133,6 +133,8 @@ def message_response(session, conversation, message, turn_id, latest, proposals,
     visible_answer = answer["text"] if answer else None
     lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
                           final=outcome.stop_reason == "final", intents=outcome.result.intents, text=message.content)
+    if not visible_answer and not lines and not proposals and outcome.stop_reason == "final":
+        lines.append(nothing_changed_line(outcome.result.intents))
     display = "\n\n".join(part for part in ((answer or {}).get("text", ""), "\n".join(row["text"] for row in lines)) if part)
     return jsonable_encoder({"conversation_id": conversation.conversation_id, "message_id": message.message_id,
         "trip_id": conversation.trip_id, "stage": latest["stage"], "answer": answer,
