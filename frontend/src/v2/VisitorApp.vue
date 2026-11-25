@@ -4,13 +4,13 @@ import { festivalOn } from './festival'
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  Compass,
   Map,
   CalendarDays,
   MapPinned,
   UserRound,
 } from 'lucide-vue-next'
 import AssistantChat from './components/AssistantChat.vue'
+import BrandSeal from './components/BrandSeal.vue'
 import BasketAccess from './components/BasketAccess.vue'
 import { pendingBasketItem } from './basketFeedback'
 import { travel } from './store'
@@ -52,7 +52,7 @@ function reconnect() {
     <header class="site-header">
       <div class="header-inner">
         <RouterLink to="/" class="brand" aria-label="汴梁游记首页" @pointerenter="scatterPetals($event.currentTarget as Element)"
-          ><span class="brand-icon"><Compass :size="24" /><span v-if="festival" class="v2-festival-mark"
+          ><span class="brand-icon"><BrandSeal /><span v-if="festival" class="v2-festival-mark"
               :title="festival.greeting">{{ festival.mark }}</span></span
           ><strong>汴梁游记<span>BIAN LIANG JOURNAL</span></strong></RouterLink
         >

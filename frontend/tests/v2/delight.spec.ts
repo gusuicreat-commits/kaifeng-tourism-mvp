@@ -112,6 +112,20 @@ test('waiting page tells Kaifeng stories with sources, legends marked and a way 
   await expect(card.locator('.v2-story-count')).toHaveText(`1 / ${KAIFENG_STORIES.length}`)
 })
 
+test('the brand mark is the 汴 seal drawn as outlines, in the header and the tab icon', async ({ page }) => {
+  await page.goto('/')
+  const seal = page.locator('.brand .v2-brand-seal')
+  await expect(seal).toBeVisible()
+  // outlines, not text: the mark must look the same without Songti installed
+  await expect(seal.locator('text')).toHaveCount(0)
+  await expect(seal.locator('path')).toHaveCount(1)
+  const box = (await seal.boundingBox())!
+  expect(box.width).toBeGreaterThanOrEqual(34)
+  const favicon = readFileSync(new URL('../../public/favicon.svg', import.meta.url), 'utf8')
+  expect(favicon).not.toContain('<text')
+  expect(favicon).toContain('#b23a2e')
+})
+
 test('festival marks cover fixed and lunar holidays only', () => {
   expect(festivalOn(new Date(2026, 9, 3))?.mark).toBe('国')
   expect(festivalOn(new Date(2026, 8, 25))?.greeting).toBe('中秋快乐')
