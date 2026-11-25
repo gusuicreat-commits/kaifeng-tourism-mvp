@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import defaultdict
 from typing import TYPE_CHECKING
 
 from bianliang.content.opening import opening_identity
@@ -67,7 +68,12 @@ def _ranked_vendor(preparation, vendor_id, meal, diet_issues):
     return (place, rules) if rules else None
 
 
-def _ranked_candidates(preparation, meal, *, value, diet_issues):
+def basket_dish_ids(entries, catalog):
+    return {dish_identity(item["food_id"], item["title"]) for entry in entries
+            if (item := catalog.get(entry["item_id"])) and item["item_type"] == "food"}
+
+
+def _available_ranked_candidates(preparation, meal, *, value, diet_issues):
     anchors = _meal_anchors(preparation, value)
     candidates = {}
     spicy = likes_spicy(value(preparation.document, "taste_preferences", []))
@@ -94,22 +100,43 @@ def _ranked_candidates(preparation, meal, *, value, diet_issues):
             point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
             distance = min((distance_m(point, anchor) for anchor in anchors), default=0) if point else float("inf")
             candidates[key] = (rank, distance, vendor_id, place, rules, list_name, dish, supply)
-    closest_by_dish, best_by_vendor = {}, {}
+    return candidates
+
+
+def _ranked_candidates(preparation, meal, *, value, diet_issues, basket_dishes, occupied_dishes):
+    candidates = _available_ranked_candidates(preparation, meal, value=value, diet_issues=diet_issues)
+    by_dish, best_by_vendor = defaultdict(list), {}
     for key, candidate in candidates.items():
         vendor_id, dish_id = key
-        distance = candidate[1]
-        best_by_vendor.setdefault(vendor_id, key)
-        closest = closest_by_dish.get(dish_id)
-        if closest is None or (distance, vendor_id) < (candidates[closest][1], closest[0]):
-            closest_by_dish[dish_id] = key
-    ranked = list(closest_by_dish.values())[:POLICY.meal_ranked_limit]
-    nearby = sorted(best_by_vendor.values(), key=lambda key: (candidates[key][1], candidates[key][0], key[0]))
+        by_dish[dish_id].append(key)
+        priority = (dish_id in basket_dishes, candidate[0])
+        if vendor_id not in best_by_vendor or priority < best_by_vendor[vendor_id][0]:
+            best_by_vendor[vendor_id] = (priority, key)
+    used_dishes = basket_dishes | occupied_dishes
+    unused = [dish_id for dish_id in by_dish if dish_id not in used_dishes]
+    fallback = [dish_id for dish_id in by_dish if dish_id in basket_dishes]
+    ranked = [key for dish_id in (unused + fallback)[:POLICY.meal_ranked_limit]
+              for key in sorted(by_dish[dish_id], key=lambda key: (candidates[key][1], key[0]))[
+                  :POLICY.meal_ranked_vendors_per_dish]]
+    nearby = sorted((key for _, key in best_by_vendor.values()),
+                    key=lambda key: (candidates[key][1], candidates[key][0], key[0]))
     kept = dict.fromkeys([*ranked, *nearby[:POLICY.meal_nearby_limit]])
+    vendors = {vendor_id for vendor_id, _ in kept}
+    for key in nearby:
+        if len(vendors) >= POLICY.meal_min_vendors:
+            break
+        if key[0] not in vendors:
+            kept[key] = None
+            vendors.add(key[0])
     preparation.assumptions.append({
-        "code": "meal_candidates_pruned", "meal": meal["meal"], "kept": len(kept),
-        "available": len(candidates), "ranked_limit": POLICY.meal_ranked_limit,
-        "nearby_limit": POLICY.meal_nearby_limit,
-        "detail": "取榜单前五道菜各最近的一家可用门店，及距本日景区、门店或起终点最近的三家榜单门店，合并去重。",
+        "code": "meal_candidates_pruned", "meal": meal["meal"],
+        "available": len(candidates), "available_vendors": len(best_by_vendor),
+        "kept": len(kept), "vendors": len(vendors), "ranked_limit": POLICY.meal_ranked_limit,
+        "ranked_vendors_per_dish": POLICY.meal_ranked_vendors_per_dish, "nearby_limit": POLICY.meal_nearby_limit,
+        "min_vendors": POLICY.meal_min_vendors,
+        "detail": "按菜取未入篮且未占用的榜单前五道，不足用篮内菜补齐，每道取距当日锚点最近的两家可用店。"
+                  "另按店取最近的三家榜单店，优先配排名最高的篮外菜，无篮外菜则配最高排名菜。"
+                  "按店菜组合去重，不足六家不同店按距离补店，直到六家或用尽。",
     })
     return [candidates[key] for key in kept]
 
@@ -144,7 +171,7 @@ def _in_park_meals(preparation, need, diet_issues):
             ), title=MEAL_LABELS[need.meal], place_id=place_id)
 
 
-def add_meal_candidates(preparation: Preparation, *, value, diet_issues):
+def add_meal_candidates(preparation: Preparation, *, value, diet_issues, basket_dishes, occupied_dishes):
     effective = {meal["meal"]: meal for meal in preparation.effective_meals}
     for authorized in authorized_meals(preparation.document, preparation.day):
         meal = effective.get(authorized["meal"], authorized)
@@ -166,7 +193,8 @@ def add_meal_candidates(preparation: Preparation, *, value, diet_issues):
                     and (activity.last_entry is None or start <= activity.last_entry)
                     and matches_meal(vendor, activity.item_id, detail.get("food_id"), meal)):
                 activity.satisfies_meals.append(need_id)
-        candidates = _ranked_candidates(preparation, authorized, value=value, diet_issues=diet_issues)
+        candidates = _ranked_candidates(preparation, meal, value=value, diet_issues=diet_issues,
+                                        basket_dishes=basket_dishes, occupied_dishes=occupied_dishes)
         for rank, _, vendor_id, place, rules, list_name, dish, supply in candidates:
             dish_id = dish_identity(dish.food_id, dish.name)
             for rule, opens, closes, last in rules:

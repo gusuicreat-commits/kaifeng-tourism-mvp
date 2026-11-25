@@ -4,6 +4,7 @@ from functools import partial
 
 from bianliang.planner.contract import Interest, PlannerInput
 from bianliang.planner.policy import POLICY
+from bianliang.planning.meal_candidates import basket_dish_ids
 from bianliang.planning.prepare import Preparation, value
 from bianliang.planning.transfers import classify_transfer_gaps
 from bianliang.planning.weather_rules import apply_weather
@@ -38,7 +39,7 @@ def commitment_entries(entries, commitments, facts):
 
 
 def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider, replan=None,
-                model_estimates=None, show_estimates=None, report_routes=None):
+                model_estimates=None, show_estimates=None, report_routes=None, *, basket_dishes, occupied_dishes):
     parts = []
     for day_index, current in enumerate(dates, 1):
         daily = deepcopy(document)
@@ -53,7 +54,7 @@ def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, pr
             daily = daily_document(daily, replan, current)
         daily_progress = partial(report_routes, day_index, len(dates)) if report_routes is not None else None
         part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider, model_estimates, show_estimates).build(
-            report_routes=daily_progress,
+            report_routes=daily_progress, basket_dishes=basket_dishes, occupied_dishes=occupied_dishes,
         )
         parts.append(part)
     return parts
@@ -114,11 +115,13 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     nights = {row["night_date"]: row for row in lodging.get("overnights", [])}
     missing = [str(day) for day in dates[:-1] if str(day) not in nights]
     original_entries = entries
+    occupied = []
     if replan:
         from bianliang.planning.replan import covered_items, occupied_dining, with_retired_dates
 
         retained_nights = set(map(str, dates[:-1]))
         replan = with_retired_dates(replan, document)
+        occupied = occupied_dining(replan)
         dates = [date.fromisoformat(day) for day in replan["scope"]["dates"]]
         covered = covered_items(replan)
         entries = [entry for entry in entries if entry["item_id"] not in covered]
@@ -128,7 +131,9 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
                                    if row["date"] in replan["scope"]["dates"] and row["item_id"] not in covered]}
     augmented = commitment_entries(entries, lodging.get("commitments", []), facts)
     parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider,
-                        replan, model_estimates, show_estimates, report_routes)
+                        replan, model_estimates, show_estimates, report_routes,
+                        basket_dishes=basket_dish_ids(original_entries, facts.get("catalog", {})),
+                        occupied_dishes={row.get("dish_id") for row in occupied})
     snapshot = merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
     if replan:
         from bianliang.planning.replan import protect_and_rename
@@ -171,7 +176,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
             day=snapshot["days"][0], days=snapshot["days"], interests=interests,
             activities=snapshot["activities"], transfers=snapshot["transfers"],
             rests=snapshot["rests"], meal_needs=snapshot["meal_needs"], participating_groups=groups,
-            occupied_dining=occupied_dining(replan) if replan else [],
+            occupied_dining=occupied,
             pace=value(document, "pace", "balanced"), play_eat_focus=value(document, "play_eat_focus", "balanced"),
             required_options=required_options, scoped_dates=bool(replan and replan["scope"].get("input_changes")),
         ).model_dump(mode="json")

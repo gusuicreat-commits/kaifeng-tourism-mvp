@@ -5,6 +5,7 @@ MealName = Literal["breakfast", "lunch", "dinner"]
 MealPeriod = Literal[MealName, "late_night"]
 MEAL_NAMES = frozenset(get_args(MealName))
 MEAL_PERIODS = frozenset(get_args(MealPeriod))
+HEAVY_REPEAT_KEYS = {"same_day_vendor", "pair"}
 
 
 def serves_meal(periods: list[str], meal: MealName) -> bool:
@@ -29,35 +30,66 @@ def meal_satisfied(basket_count: int, system_count: int, current_policy: bool) -
     return (basket_count > 0 and system_count == 0) or (basket_count == 0 and system_count == 1)
 
 
-def dining_keys(dining):
-    return [key for key in (("vendor", dining.vendor_id), ("dish", dining.dish_id)) if key[1] is not None]
+def dining_repeat_keys(dining, *, system_day=None):
+    keys = []
+    if system_day is not None:
+        keys.append(("same_day_vendor", system_day, dining.vendor_id))
+    if dining.dish_id is not None:
+        keys.extend([("pair", dining.vendor_id, dining.dish_id), ("dish", dining.dish_id)])
+    keys.append(("vendor", dining.vendor_id))
+    return keys
 
 
-def repeated_meals(model, conjunction):
+def _repeat_signal(cp, signals, name):
+    if any(signal is True for signal in signals):
+        return True
+    if len(signals) < 2:
+        return next(iter(signals), None)
+    conflict = cp.new_bool_var(name)
+    cp.add_max_equality(conflict, signals)
+    return conflict
+
+
+def meal_repeat_terms(model, conjunction):
     cp = model.cp
-    used = {key for dining in model.problem.occupied_dining for key in dining_keys(dining)}
-    basket = defaultdict(set)
+    occupied = {key for dining in model.problem.occupied_dining for key in dining_repeat_keys(dining)}
+    groups = defaultdict(list)
+    system_meals = []
     for row in model.problem.activities:
-        if row.origin == "basket" and row.dining:
-            for key in dining_keys(row.dining):
-                basket[key].add(model.intervals[row.activity_id].present)
-    prior = defaultdict(set)
-    meals = sorted(model.problem.meal_needs, key=lambda meal: (meal.date, meal.window_start, meal.need_id))
-    for meal in meals:
-        current = defaultdict(set)
-        for row in model.problem.activities:
-            if row.meal_pick is None or row.dining is None or meal.need_id not in row.satisfies_meals:
-                continue
-            present = model.intervals[row.activity_id].present
-            keys = dining_keys(row.dining)
-            blockers = set().union(*(basket[key] | prior[key] for key in keys))
-            if used.intersection(keys):
-                yield present
-            elif blockers:
-                conflict = cp.new_bool_var(f"dining_conflict:{row.activity_id}")
-                cp.add_max_equality(conflict, sorted(blockers, key=lambda literal: literal.index))
-                yield conjunction(cp, [present, conflict], f"repeat_meal:{row.activity_id}")
-            for key in keys:
-                current[key].add(present)
-        for key, selected in current.items():
-            prior[key].update(selected)
+        if row.dining is None or (row.meal_pick is None and row.origin != "basket"):
+            continue
+        present = model.intervals[row.activity_id].present
+        system_day = model.object_dates[row.activity_id] if row.meal_pick is not None else None
+        keys = dining_repeat_keys(row.dining, system_day=system_day)
+        for key in keys:
+            groups[key].append(present)
+        if row.meal_pick is not None:
+            system_meals.append((row.activity_id, present, keys))
+
+    repeats = {}
+    for key in dict.fromkeys(key for _, _, keys in system_meals for key in keys):
+        if key in occupied:
+            repeats[key] = True
+        elif len(groups[key]) > 1:
+            count = sum(groups[key])
+            repeats[key] = signal = cp.new_bool_var(f"dining_repeat:{key}")
+            cp.add(count >= 2).only_enforce_if(signal)
+            cp.add(count <= 1).only_enforce_if(~signal)
+
+    heavy, light = [], []
+    for identity, present, keys in system_meals:
+        severe = _repeat_signal(cp, [repeats[key] for key in keys if key in repeats and key[0] in HEAVY_REPEAT_KEYS],
+                                f"heavy_conflict:{identity}")
+        if severe is True:
+            heavy.append(present)
+            continue
+        if severe is not None:
+            heavy.append(conjunction(cp, [present, severe], f"heavy_repeat:{identity}"))
+        mild = _repeat_signal(cp, [repeats[key] for key in keys if key in repeats and key[0] not in HEAVY_REPEAT_KEYS],
+                              f"light_conflict:{identity}")
+        if mild is not None:
+            checks = [present] if mild is True else [present, mild]
+            if severe is not None:
+                checks.append(~severe)
+            light.append(conjunction(cp, checks, f"light_repeat:{identity}") if len(checks) > 1 else present)
+    return heavy, light

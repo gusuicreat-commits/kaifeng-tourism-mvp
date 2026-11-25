@@ -212,7 +212,7 @@ def occupied_dining(context):
         if dining is None and detail.get("vendor_id"):
             dining = {"vendor_id": detail["vendor_id"], "dish_id": dish_identity(detail.get("food_id"), None)}
         if dining:
-            result.append(dining)
+            result.append({**dining, "date": row.get("date")})
     return result
 
 

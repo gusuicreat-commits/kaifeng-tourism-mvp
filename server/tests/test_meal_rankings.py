@@ -98,10 +98,11 @@ def test_candidate_pruning_unites_top_five_and_nearest_three(db_session, plannin
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
     options = [row for row in snapshot["activities"] if row.get("meal_pick")]
     assert {(row["meal_pick"]["rank"], row["dining"]["vendor_id"]) for row in options} == {
-        (1, far[0]), (2, "vendor2"), (3, near[0]), (3, near[1]), (4, far[1]), (5, far[2]),
+        (1, far[0]), (1, far[1]), (2, "vendor2"), (3, near[0]), (3, near[1]), (4, far[1]), (5, far[2]),
     }
     assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
-    assert (assumption["kept"], assumption["available"], assumption["ranked_limit"]) == (6, 13, 5)
+    assert (assumption["kept"], assumption["available"], assumption["ranked_limit"]) == (7, 13, 5)
+    assert (assumption["vendors"], assumption["available_vendors"], assumption["ranked_vendors_per_dish"]) == (6, 10, 2)
 
 
 @pytest.fixture
@@ -126,20 +127,46 @@ def extra_lunch_vendors(db_session, planning_catalog):
     planning_catalog.food("food_wb_000003", ["vendor1"])
 
 
-def test_lunch_candidates_keep_three_dishes_and_distinguish_dishes_at_the_same_vendor(db_session, extra_lunch_vendors):
+def test_lunch_candidates_keep_three_dishes_and_distinguish_dishes_at_the_same_vendor(db_session, planning_catalog,
+                                                                                       extra_lunch_vendors):
+    planning_catalog.add(content.FoodSupply, supply_id="vendor1-fish", vendor_id="vendor1", food_id="food_wb_000002")
     snapshot = prepared(db_session, [("place:park", "must")], document(meal_authorizations=lunch()))
     options = [row for row in snapshot["activities"] if row.get("meal_pick")]
     assert {(row["dining"]["vendor_id"], row["meal_pick"]["dish"], row["meal_pick"]["rank"]) for row in options} == {
-        ("vendor1", "灌汤包", 1), ("vendor1", "桶子鸡", 3), ("vendor2", "鲤鱼焙面", 2),
-        ("dumpling-2", "灌汤包", 1), ("dumpling-3", "灌汤包", 1),
+        ("vendor1", "灌汤包", 1), ("vendor1", "鲤鱼焙面", 2), ("vendor1", "桶子鸡", 3),
+        ("vendor2", "鲤鱼焙面", 2), ("dumpling-2", "灌汤包", 1), ("dumpling-3", "灌汤包", 1),
+        ("dumpling-4", "灌汤包", 1), ("dumpling-5", "灌汤包", 1),
     }
-    assert len(options) == len({row["activity_id"] for row in options}) == 5
+    assert len(options) == len({row["activity_id"] for row in options}) == 8
     for row in options:
         detail = snapshot["activity_details"][row["activity_id"]]
         assert detail["food_id"] == row["dining"]["dish_id"]
     assumption = next(row for row in snapshot["assumptions"] if row["code"] == "meal_candidates_pruned")
-    assert (assumption["kept"], assumption["available"]) == (5, 9)
-    assert assumption["detail"] == "取榜单前五道菜各最近的一家可用门店，及距本日景区、门店或起终点最近的三家榜单门店，合并去重。"
+    assert (assumption["kept"], assumption["available"], assumption["vendors"]) == (8, 10, 6)
+
+
+@pytest.mark.parametrize("source", ["basket", "occupied"])
+def test_ranked_quota_skips_first_dish_in_basket_or_occupied(db_session, planning_catalog, source):
+    for food_id in ("food_wb_000003", "food_wb_000020", "food_wb_000010", "food_wb_000008"):
+        planning_catalog.food(food_id, ["vendor2"])
+    second_day = DAY + timedelta(days=1)
+    selections = [("place:park", "must")]
+    replan = None
+    if source == "basket":
+        selections.append(("food:food_wb_000001", "want"))
+        snapshot = prepared(db_session, selections, document(meal_authorizations=lunch()))
+    else:
+        base = prepared(db_session, selections, document(meal_authorizations=lunch()))
+        days = candidate_days(base, solved(base).schedule)
+        for place_id in ("park", "restaurant1", "restaurant2"):
+            planning_catalog.opening(place_id, day=second_day)
+        authorization = lunch()
+        authorization["meals"][0]["date"] = str(second_day)
+        replan = {"base": {"days": days, "costs": candidate_costs(base, days)}, "base_preparation": base,
+                  "scope": {"dates": [str(second_day)], "input_changes": True}, "states": {}}
+        snapshot = trip_prepared(db_session, selections, trip_document(meal_authorizations=authorization),
+                                 nights=[overnight()], replan=replan)
+    assert {row["meal_pick"]["rank"] for row in snapshot["activities"] if row.get("meal_pick")} == set(range(1, 7))
 
 
 def test_two_lunches_vary_with_many_top_dish_vendors(db_session, extra_lunch_vendors):
@@ -169,7 +196,7 @@ def test_second_day_lunch_avoids_dish_eaten_on_first_day(db_session, extra_lunch
               "states": {first_lunch["activity_id"]: {"state": "completed"}}}
     refreshed = trip_prepared(db_session, selections, trip_document(meal_authorizations=authorization),
                               nights=[overnight()], replan=replan)
-    assert refreshed["planner_input"]["occupied_dining"] == [first_lunch["dining"]]
+    assert refreshed["planner_input"]["occupied_dining"] == [{**first_lunch["dining"], "date": str(DAY)}]
     assert any(row.get("meal_pick", {}).get("dish") == "灌汤包"
                for row in refreshed["activities"] if row["kind"] == "meal")
     refreshed_days = candidate_days(refreshed, solved(refreshed).schedule)
@@ -226,6 +253,67 @@ def test_ranked_lunch_avoids_basket_dish_and_vendor_independently():
     assert {row.activity_id for row in result.schedule} == {"basket", "third"}
 
 
+def shown_meals(request, schedule):
+    planner_input = request.model_dump(mode="json")
+    activities = planner_input["activities"]
+    snapshot = {"date": planner_input["day"]["date"], "planner_input": planner_input, "activities": activities,
+                "activity_details": {row["activity_id"]: {"title": row["activity_id"]} for row in activities},
+                "transfers": planner_input["transfers"], "locations": {}}
+    return [row for day in candidate_days(snapshot, schedule) for row in day["activities"] if row["meal_pick"]]
+
+
+@pytest.mark.parametrize("same_store_dish,has_alternative,dinner_id,notes", [
+    ("other-dish", True, "different-vendor", [None, "套餐行程里已有，换一家店尝尝"]),
+    ("set", False, "same-vendor", [None, "与当天午饭同一家店（附近可选门店不足）"]),
+])
+def test_same_day_heavy_repeat_loses_to_same_dish_at_another_store(same_store_dish, has_alternative, dinner_id, notes):
+    lunch_pick = {**ranked_lunch("lunch-pick", 1), "loc_id": "here", "dining": {"vendor_id": "first", "dish_id": "set"}}
+    dinner = {**ranked_lunch("same-vendor", 1), "loc_id": "here", "satisfies_meals": ["dinner"],
+              "earliest_start": 960, "latest_end": 1020, "dining": {"vendor_id": "first", "dish_id": same_store_dish}}
+    alternative = {**dinner, "activity_id": "different-vendor", "dining": {"vendor_id": "second", "dish_id": "set"},
+                   "meal_pick": {"list": SIGNATURE, "rank": 5, "dish": "套餐"}}
+    park = activity("park", 60, fixed_start=540, fixed_end=600)
+    request = problem([park, lunch_pick, dinner, *([alternative] if has_alternative else [])], meal_needs=[
+        {"need_id": "lunch", "date": str(DAY), "meal": "lunch", "window_start": 660, "window_end": 720, "stay_min": 60},
+        {"need_id": "dinner", "date": str(DAY), "meal": "dinner", "window_start": 960, "window_end": 1020, "stay_min": 60},
+    ])
+    result = solve(request)
+    assert result.status == "feasible"
+    meals = shown_meals(request, result.schedule)
+    assert [meal["activity_id"] for meal in meals] == ["lunch-pick", dinner_id]
+    assert [meal["meal_note"] for meal in meals] == notes
+
+
+def test_same_store_with_basket_different_dish_is_light_not_heavy():
+    basket = activity("basket", 60, fixed_start=540, fixed_end=600,
+                      dining={"vendor_id": "same", "dish_id": "old"})
+    duplicate = {**ranked_lunch("duplicate", 1), "loc_id": "here", "dining": basket["dining"]}
+    new_dish = {**ranked_lunch("new-dish", 5), "loc_id": "here", "dining": {"vendor_id": "same", "dish_id": "new"}}
+    result = solve(lunch_problem([basket, duplicate, new_dish], []))
+    assert result.status == "feasible"
+    assert {row.activity_id for row in result.schedule} == {"basket", "new-dish"}
+
+
+@pytest.mark.parametrize("previous_vendor,previous_dish,selected,occupied,expected", [
+    ("same", "new", False, False, None),
+    ("same", "other", True, False, "这家店行程里已去过，这次推荐灌汤包"),
+    ("other", "new", True, False, "灌汤包行程里已有，换一家店尝尝"),
+    ("same", "new", True, False, "灌汤包在11月17日已在这家店安排过（附近可选门店不足）"),
+    ("same", "new", False, True, "灌汤包在9月3日已在这家店安排过（附近可选门店不足）"),
+])
+def test_repeat_note_uses_only_scheduled_basket_and_occupied_dining(previous_vendor, previous_dish, selected, occupied, expected):
+    dining = {"vendor_id": previous_vendor, "dish_id": previous_dish}
+    basket = activity("basket", 60, dining=dining)
+    lunch_pick = {**ranked_lunch("lunch-pick", 1), "loc_id": "here", "dining": {"vendor_id": "same", "dish_id": "new"},
+                  "meal_pick": {"list": SIGNATURE, "rank": 1, "dish": "灌汤包"}}
+    request = lunch_problem([basket, lunch_pick], [], occupied_dining=[{**dining, "date": "2026-09-03"}] if occupied else [])
+    schedule = [{"activity_id": "lunch-pick", "start": 660, "end": 720}]
+    if selected:
+        schedule.append({"activity_id": "basket", "start": 900, "end": 960})
+    meal, = shown_meals(request, schedule)
+    assert meal["meal_note"] == expected
+
+
 @pytest.mark.parametrize("only_one", [False, True])
 def test_two_days_avoid_repeat_store_and_dish_until_candidates_run_out(db_session, planning_catalog, only_one):
     second_day = DAY + timedelta(days=1)
@@ -245,7 +333,7 @@ def test_two_days_avoid_repeat_store_and_dish_until_candidates_run_out(db_sessio
     assert len({row["dining"]["vendor_id"] for row in meals}) == distinct
     assert len({row["meal_pick"]["dish"] for row in meals}) == distinct
     assert not meals[0].get("meal_note")
-    assert meals[1].get("meal_note") == ("榜单内可选门店已用完，重复推荐" if only_one else None)
+    assert meals[1].get("meal_note") == ("灌汤包在11月17日已在这家店安排过（附近可选门店不足）" if only_one else None)
 
 
 def test_nearby_food_appears_once_at_best_store_and_excludes_scheduled_food_and_stores(db_session, planning_catalog):
@@ -278,7 +366,7 @@ def test_replan_keeps_completed_default_meal_and_drops_removed_pending_coverage(
                "states": {"served": {"state": "completed"}}, "base_preparation": {"activity_details": {}}}
     doc = document(meal_authorizations={"state": "unset"}, day_windows={"default": {"start": "07:00", "end": "21:00"}})
     assert [row["meal"] for row in effective_meals(daily_document(doc, context, DAY), DAY)] == ["lunch", "dinner"]
-    assert occupied_dining(context) == [served]
+    assert occupied_dining(context) == [{**served, "date": str(DAY)}]
     assert list(preserved_meals(context, [])) == [coverage[0], later_omission]
 
 
