@@ -1542,3 +1542,19 @@ button.v2-map-marker { cursor: pointer; box-shadow: 0 1px 5px #0006; }
   .v2-endpoint-results { max-height: 220px; margin-inline-end: 28px; }
   .v2-endpoint-map { height: 200px; }
 }
+
+/* Proposals the trip has moved past: one quiet note instead of dead 接受 buttons. */
+.v2-chat-card.v2-chat-card-stale {
+  border-style: dashed; border-color: #cfc3ad;
+  background: repeating-linear-gradient(135deg, #f6f1e7 0 10px, #f2ecdf 10px 20px);
+}
+.v2-chat-card-stale h3 { color: #7b6f60; }
+.v2-chat-stale-list { margin: 4px 0 8px; padding: 0; list-style: none; }
+.v2-chat-stale-list li {
+  position: relative; padding: 3px 0 3px 16px; color: #8c8173; font-size: 13px;
+  text-decoration: line-through; text-decoration-color: #b9ad99;
+}
+.v2-chat-stale-list li::before { content: ''; position: absolute; left: 4px; top: .85em; width: 5px; height: 5px; border-radius: 50%; background: #c7b89f; }
+.v2-chat-stale-why { margin: 0 0 10px; color: #5e5446; font-size: 13px; line-height: 1.7; }
+.v2-chat-outcomes .v2-outcome-past { --tint: #9a8d7a; --wash: #f1ece2; }
+.v2-chat-outcomes .v2-outcome-past span { color: #7d7264; }

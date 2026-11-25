@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
-  CircleArrowRight, CircleCheck, CircleSlash, Info, MessageCircleQuestion, Mic, RefreshCw, Send, Square, Stamp, X,
+  CircleArrowRight, CircleCheck, CircleSlash, History, Info, MessageCircleQuestion, Mic, RefreshCw, Send, Square, Stamp, X,
 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import QuestionCard from './QuestionCard.vue'
 import { JOB_LABELS, OUTCOME_STYLES, messageBody, previewId, proposalDescription } from '../assistant'
-import { errorMessage } from '../client'
+import { ApiError, errorMessage } from '../client'
 import { fieldLabel } from '../utils'
 import { useSpeechInput } from '../speech'
 import { travel } from '../store'
-import type { AssistantInput, OutcomeKind } from '../types'
+import type { AssistantInput, ChatMessage, OutcomeKind, OutcomeLine, Proposal } from '../types'
 const props = defineProps<{ fullPage?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const router = useRouter()
@@ -48,6 +48,38 @@ const proposals = computed(
       (row) => row.status === 'open' && !travel.state.dismissedProposals.includes(row.proposal_id),
     ) || [],
 )
+// A proposal is made against the trip as it was then. Once the basket, interests or conditions move on
+// (for example the plan was generated again), the server refuses it, so say so on the card instead of
+// leaving an 接受 button that silently fails.
+const staleLocal = ref<string[]>([])
+function isStale(row: Proposal) {
+  if (staleLocal.value.includes(row.proposal_id)) return true
+  const expected = row.expected_versions
+  const trip = travel.state.trip
+  const requirements = travel.state.requirements
+  if (!expected || !trip || !requirements) return false
+  return expected.basket_revision !== trip.basket_revision
+    || (expected.interest_snapshot_id ?? null) !== (trip.current_interest_snapshot?.snapshot_id ?? null)
+    || expected.requirement_revision !== requirements.revision
+}
+const freshProposals = computed(() => proposals.value.filter((row) => !isStale(row)))
+const staleProposals = computed(() => proposals.value.filter(isStale))
+const latestPath = computed(() => (travel.state.job ? `/trip/jobs/${travel.state.job.job_id}` : '/trip/itinerary'))
+function dismiss(rows: Proposal[]) {
+  travel.state.dismissedProposals.push(...rows.map((row) => row.proposal_id))
+}
+// The cards below already carry each proposal's text, so the reply bubble doesn't repeat it.
+const cardTexts = computed(() => new Set(response.value
+  ? proposals.value.map((row) => proposalDescription(row, response.value!)) : []))
+// Proposal lines in older replies have no card (and no 接受 button) any more: show them as what was suggested
+// then, without the "click to accept" instruction.
+function linesOf(message: ChatMessage): (OutcomeLine & { past?: boolean })[] {
+  const lines = message.outcome_lines || []
+  if (message.id !== response.value?.message_id)
+    return lines.map((line) => line.kind === 'proposal'
+      ? { ...line, past: true, text: line.text.replace(/——需要你点击接受$/, '') } : line)
+  return lines.filter((line) => line.kind !== 'proposal' || !cardTexts.value.has(line.text))
+}
 const candidateId = computed(() => previewId(response.value))
 const job = computed(() => (response.value?.job ? travel.state.job : null))
 async function scroll(questionId?: string) {
@@ -88,7 +120,18 @@ async function send(retry?: AssistantInput) {
   input.value?.focus()
 }
 function accept(id: string) {
-  void travel.run(() => travel.acceptProposal(id))
+  void travel.run(async () => {
+    try {
+      await travel.acceptProposal(id)
+    } catch (error) {
+      if (error instanceof ApiError && (error.code === 'proposal_stale' || error.code === 'proposal_not_open')) {
+        staleLocal.value.push(id)
+        travel.state.notice = ''
+        return
+      }
+      throw error
+    }
+  })
 }
 function generate() {
   void travel.run(async () => {
@@ -144,25 +187,25 @@ onMounted(async () => {
         </span>
         <p>想了解哪处风物，或补充这次旅行的想法？</p>
       </div>
+      <template v-for="message in travel.state.messages" :key="message.id">
       <article
-        v-for="message in travel.state.messages"
-        :key="message.id"
+        v-if="message.role !== 'assistant' || messageBody(message) || linesOf(message).length || message.unavailable || message.retry"
         :class="['v2-chat-message', `v2-chat-${message.role}`,
-          { 'v2-chat-bare': message.role === 'assistant' && !messageBody(message) && message.outcome_lines?.length }]"
+          { 'v2-chat-bare': message.role === 'assistant' && !messageBody(message) && linesOf(message).length }]"
         :aria-label="message.role === 'user' ? '我的消息' : '小汴梁回复'"
       >
         <p v-if="messageBody(message)" class="v2-chat-text" data-testid="assistant-text">
           {{ messageBody(message) }}
         </p>
-        <ul v-if="message.outcome_lines?.length" class="v2-chat-outcomes">
+        <ul v-if="linesOf(message).length" class="v2-chat-outcomes">
           <li
-            v-for="(line, index) in message.outcome_lines"
+            v-for="(line, index) in linesOf(message)"
             :key="index"
-            :class="OUTCOME_STYLES[line.kind]?.className"
+            :class="[OUTCOME_STYLES[line.kind]?.className, { 'v2-outcome-past': line.past }]"
             :data-kind="line.kind"
           >
             <component :is="OUTCOME_ICONS[line.kind] || Info" class="v2-outcome-icon" :size="16" aria-hidden="true" />
-            <small>{{ OUTCOME_STYLES[line.kind]?.label }}</small
+            <small>{{ line.past ? '当时的提议' : OUTCOME_STYLES[line.kind]?.label }}</small
             ><span>{{ line.text }}</span>
             <div v-if="line.action && line.action !== 'view_basket'" class="v2-next-step-action">
               <RouterLink v-if="line.action === 'confirm_interests'" class="button" to="/basket"
@@ -187,12 +230,13 @@ onMounted(async () => {
           重试
         </button>
       </article>
+      </template>
       <div v-if="travel.state.assistantSending" role="status" class="v2-chat-waiting">
         小汴梁正在核对…
       </div>
       <div v-if="response" class="v2-chat-current">
         <article
-          v-for="proposal in proposals"
+          v-for="proposal in freshProposals"
           :key="proposal.proposal_id"
           class="v2-chat-card"
           data-testid="assistant-proposal"
@@ -214,6 +258,19 @@ onMounted(async () => {
             >
               不用了
             </button>
+          </div>
+        </article>
+        <article v-if="staleProposals.length" class="v2-chat-card v2-chat-card-stale" data-testid="assistant-proposal-stale">
+          <h3><History :size="16" aria-hidden="true" />{{ staleProposals.length > 1 ? `这 ${staleProposals.length} 条建议已过时` : '这条建议已过时' }}</h3>
+          <ul class="v2-chat-stale-list">
+            <li v-for="proposal in staleProposals" :key="proposal.proposal_id">
+              {{ proposalDescription(proposal, response).replace(/——需要你点击接受$/, '') }}
+            </li>
+          </ul>
+          <p class="v2-chat-stale-why">之后素材篮或出行条件有了变化，方案也已重新核对，这些建议不再适用，不用再接受。</p>
+          <div class="v2-inline v2-chat-card-actions">
+            <RouterLink class="button primary" :to="latestPath" @click="!fullPage && emit('close')">看最新进度</RouterLink>
+            <button class="button" type="button" @click="dismiss(staleProposals)">收起</button>
           </div>
         </article>
         <p v-if="candidateId" class="v2-chat-card">

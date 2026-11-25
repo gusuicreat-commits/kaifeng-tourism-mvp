@@ -112,9 +112,12 @@ export interface Question {
 export interface Proposal {
   proposal_id: string
   trip_id: string
+  kind?: string
   status: string
   payload: Json
   premise_status: string
+  /** Trip versions the proposal was made against; once the trip moves on, accepting it is refused (409 proposal_stale). */
+  expected_versions?: { basket_revision: number; interest_snapshot_id: string | null; requirement_revision: number } | null
 }
 export interface AssistantResponse {
   conversation_id: string
