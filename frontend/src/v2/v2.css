@@ -133,21 +133,45 @@ html:has(.v2-shell) {
   object-fit: contain;
 }
 .v2-chat-message {
-  padding: 14px;
+  position: relative;
+  padding: 13px 15px;
   margin-bottom: 16px;
-  border-radius: 3px 15px 3px 15px;
+  border-radius: 4px 16px 16px 16px;
   background: #fffcf7;
-  border: 1px solid #e4d9c8;
+  border: 1px solid #e8dfcf;
+  box-shadow: 0 1px 2px #6b4a200d;
   overflow-wrap: anywhere;
 }
+/* 小汴梁's little portrait beside each reply */
+.v2-chat-assistant { margin-left: 40px; }
+.v2-chat-assistant::before {
+  content: '';
+  position: absolute;
+  left: -40px;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #e2d3b8;
+  background: #f4ecdc url('/images/assistant/xiaobianliang-character.png') 50% 3% / 66px auto no-repeat;
+}
 .v2-chat-user {
-  margin-left: 32px;
+  margin-left: 48px;
+  border-radius: 16px 4px 16px 16px;
   background: #e9eee3;
-  border-color: #d2ddc9;
+  border-color: #d6e0cd;
+}
+/* A reply made only of status slips drops the bubble so the slips stand on their own */
+.v2-chat-bare {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 .v2-chat-text {
   white-space: pre-wrap;
   margin: 0;
+  line-height: 1.75;
 }
 .v2-chat-outcomes {
   list-style: none;
@@ -156,62 +180,97 @@ html:has(.v2-shell) {
   display: grid;
   gap: 8px;
 }
+.v2-chat-bare .v2-chat-outcomes { margin-top: 0; }
 .v2-chat-outcomes li {
-  padding: 9px;
-  border-left: 3px solid;
-  border-radius: 3px;
-  font-size: 12px;
+  --tint: #8a7a60;
+  --wash: #f6f0e4;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
+  padding: 11px 13px 11px 11px;
+  border: 1px solid color-mix(in srgb, var(--tint) 30%, transparent);
+  border-left: 3px solid var(--tint);
+  border-radius: 6px 12px 12px 6px;
+  background: linear-gradient(100deg, var(--wash) 0%, color-mix(in srgb, var(--wash) 55%, #fffdf8) 100%);
+  color: #3d3428;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.v2-chat-outcomes .v2-outcome-icon {
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #fffdf8;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 30%, transparent);
+  color: var(--tint);
 }
 .v2-chat-outcomes small {
   display: block;
+  color: var(--tint);
   font-size: 11px;
   font-weight: 600;
-  margin-bottom: 2px;
+  letter-spacing: .12em;
+  line-height: 1.5;
+  margin-bottom: 1px;
 }
 .v2-next-step-action {
-  margin-top: 6px;
+  grid-column: 2;
+  margin-top: 8px;
 }
-.v2-outcome-saved {
-  color: #3e6653;
-  background: #ecf3e9;
-  border-color: #7c9c7a;
-}
-.v2-outcome-proposal {
-  color: #906230;
-  background: #fbf0de;
-  border-color: #c8a064;
-}
-.v2-outcome-question {
-  color: #4b6d7c;
-  background: #edf2f4;
-  border-color: #8ca9b7;
-}
-.v2-outcome-not-applied {
-  color: #9b5949;
-  background: #faeee7;
-  border-color: #c68973;
-}
+.v2-chat-outcomes .v2-outcome-saved { --tint: #4c7a62; --wash: #e3eedd; }
+.v2-chat-outcomes .v2-outcome-proposal { --tint: #a86f2c; --wash: #f8e8cc; }
+.v2-chat-outcomes .v2-outcome-question { --tint: #4e7488; --wash: #e1ebf0; }
+.v2-chat-outcomes .v2-outcome-not-applied { --tint: #a35a47; --wash: #f5e2d9; }
 .v2-chat-outcomes .v2-outcome-hint {
-  color: #817b70;
+  --tint: #8f8676;
   background: transparent;
-  border-color: #d5cec0;
-  font-size: 11px;
+  border: 1px dashed #d5cbb8;
+  border-radius: 12px;
+  color: #6f675b;
+  font-size: 12px;
 }
-.v2-chat-card {
-  border: 1px solid #d8c6a8;
+.v2-chat-followup { margin: 8px 0 0; }
+.v2-chat .v2-chat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border: 1px solid #d6c6a6;
+  border-radius: 999px;
   background: #fffaf1;
-  padding: 16px;
-  border-radius: 3px 16px 3px 16px;
-  margin: 0 0 16px;
+  color: #54766a;
+  font-size: 12px;
+  text-decoration: none;
+}
+.v2-chat .v2-chat-pill:hover { border-color: #b18a58; background: #fbf3e3; }
+.v2-chat-card {
+  border: 1px solid #e0cda9;
+  background: linear-gradient(180deg, #fbf0dc, #fffaf1 46px);
+  padding: 14px 16px 16px;
+  border-radius: 14px;
+  margin: 0 0 16px 40px;
+  box-shadow: 0 2px 8px #6b4a2012;
   overflow-wrap: anywhere;
 }
 .v2-chat-card h3 {
-  font-size: 18px;
-  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a86f2c;
+  font-size: 15px;
+  letter-spacing: .08em;
+  margin: 0 0 6px;
 }
 .v2-chat-card p {
   margin: 6px 0 12px;
+  line-height: 1.7;
 }
+.v2-chat-card-actions .button { flex: 1; }
+.v2-chat-card > :last-child { margin-bottom: 0; }
 .v2-chat .text-link {
   font-size: 13px;
 }
