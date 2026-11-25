@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { LoaderCircle } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { basketFeedback, basketItems, pendingBasketItem } from '../basketFeedback'
@@ -23,6 +23,7 @@ const justAdded = computed(() => item.value && addedId.value === props.itemId)
 const text = computed(() => pending.value ? '正在加入…' : justAdded.value ? '✓ 已加入'
   : item.value ? '✓ 已在素材篮' : props.label)
 watch(item, (current) => { if (!current) addedId.value = null })
+onBeforeUnmount(() => clearTimeout(holdTimer))
 
 function priorityLabel(entry: BasketItem) {
   if (entry.priority === 'backup') return '候补'
@@ -30,7 +31,33 @@ function priorityLabel(entry: BasketItem) {
   return (entry.priority === 'must' ? '必' : '想') + (food ? '吃' : '去')
 }
 
+// Press and hold (Design Spells #7, Instagram's super like): a tap adds as 想去, holding adds — or upgrades — to 必去.
+const HOLD_MS = 550
+const charging = ref(false)
+let holdTimer: ReturnType<typeof setTimeout> | undefined
+let heldAction = false
+const canHold = computed(() => !props.fromSuggestion && props.priority !== 'must' && item.value?.priority !== 'must')
+function pressStart(event: PointerEvent) {
+  if (event.button !== 0 || !canHold.value || pendingBasketItem.value || travel.state.busy) return
+  const button = event.currentTarget as HTMLButtonElement
+  heldAction = false
+  charging.value = true
+  clearTimeout(holdTimer)
+  holdTimer = setTimeout(() => {
+    charging.value = false
+    heldAction = true
+    void write(button, 'must')
+  }, HOLD_MS)
+}
+function pressEnd() {
+  clearTimeout(holdTimer)
+  charging.value = false
+}
 async function add(event: MouseEvent) {
+  if (heldAction) {
+    heldAction = false
+    return
+  }
   if (pendingBasketItem.value || travel.state.busy) return
   if (justAdded.value) {
     await router.push('/basket')
@@ -40,15 +67,20 @@ async function add(event: MouseEvent) {
     basketFeedback.value = { kind: 'duplicate', message: '已在素材篮里' }
     return
   }
+  await write(event.currentTarget as HTMLButtonElement, props.priority)
+}
 
-  const { itemId, priority, fromSuggestion, media } = props
-  const button = event.currentTarget as HTMLButtonElement
+async function write(button: HTMLButtonElement, priority: Priority) {
+  const { itemId, fromSuggestion, media } = props
+  const upgrade = !!item.value
+  if (upgrade && item.value!.priority === priority) return
   pendingBasketItem.value = itemId
   try {
     const saved = await travel.run(async () => {
-      await travel.basketWrite(itemId, fromSuggestion
-        ? { priority, rank: null, expression: { channel: 'card', quote: '来自空闲建议' } }
-        : { priority })
+      await travel.basketWrite(itemId, upgrade ? { priority }
+        : fromSuggestion
+          ? { priority, rank: null, expression: { channel: 'card', quote: '来自空闲建议' } }
+          : { priority })
       travel.state.notice = ''
       return basketItems.value.get(itemId)
     })
@@ -60,9 +92,9 @@ async function add(event: MouseEvent) {
     }
     addedId.value = itemId
     basketFeedback.value = {
-      kind: 'added', itemId, media,
+      kind: 'added', itemId, media, must: priority === 'must',
       origin: button.isConnected ? button.getBoundingClientRect() : undefined,
-      message: `已加入素材篮 · ${priorityLabel(saved)}`,
+      message: upgrade ? `已改为${priorityLabel(saved)}` : `已加入素材篮 · ${priorityLabel(saved)}`,
     }
   } finally {
     pendingBasketItem.value = null
@@ -71,9 +103,12 @@ async function add(event: MouseEvent) {
 </script>
 
 <template>
-  <button type="button" class="button v2-add-basket" :disabled="travel.state.busy || pending"
+  <button type="button" class="button v2-add-basket" :class="{ 'v2-add-charging': charging }"
+    :disabled="travel.state.busy || pending"
     :aria-busy="pending || undefined" :aria-label="accessibleName ? `${text}：${accessibleName}` : undefined"
-    @click="add">
+    :title="canHold ? '长按可直接设为必去' : undefined"
+    @click="add" @pointerdown="pressStart" @pointerup="pressEnd" @pointerleave="pressEnd" @pointercancel="pressEnd"
+    @contextmenu="canHold && $event.preventDefault()">
     <LoaderCircle v-if="pending" class="v2-basket-spinner" :size="16" aria-hidden="true" />{{ text }}
   </button>
 </template>

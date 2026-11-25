@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { releaseLanterns } from '../effects'
 import { computed, ref, watch } from 'vue'
 import { ArrowRight, SlidersHorizontal } from 'lucide-vue-next'
 import PlanDays from '../components/PlanDays.vue'
@@ -28,7 +29,10 @@ const lifecycleLabels: Record<string, string> = {
   finished: '旅行已结束',
 }
 function changeLifecycle(action: 'start' | 'finish') {
-  void travel.run(() => travel.lifecycle(action))
+  void travel.run(async () => {
+    await travel.lifecycle(action)
+    if (action === 'finish') releaseLanterns()
+  })
 }
 async function load() {
   await travel.loadItineraryView()

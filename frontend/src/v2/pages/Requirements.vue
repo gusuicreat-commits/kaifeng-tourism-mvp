@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sendLetter } from '../effects'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown } from 'lucide-vue-next'
@@ -350,7 +351,7 @@ async function save() {
 watch(errors, (value) => {
   if (Object.keys(value).some((name) => MORE_FIELDS.includes(name))) moreOpen.value = true
 })
-async function saveAndGenerate() {
+async function saveAndGenerate(button?: Element | null) {
   if (dirty.size) {
     await save()
     const blocked = Object.keys(errors.value)[0] || [...dirty][0]
@@ -359,12 +360,17 @@ async function saveAndGenerate() {
       return
     }
   }
-  await generate()
+  await generate(button)
 }
-async function generate() {
+function onGenerate(event: MouseEvent) {
+  const button = event.currentTarget as Element | null
+  void travel.run(() => saveAndGenerate(button))
+}
+async function generate(button?: Element | null) {
   reasons.value = []
   try {
     const job = await travel.startJob()
+    await sendLetter(button)
     await router.push(`/trip/jobs/${job.job_id}`)
   } catch (error) {
     if (error instanceof ApiError) reasons.value = error.data.reasons || []
@@ -704,7 +710,7 @@ void loadPlaces().catch((error) => {
             保存出行条件
           </button>
           <button v-if="!hasItinerary" class="button primary" type="button" :disabled="travel.state.busy"
-            @click="travel.run(saveAndGenerate)">
+            @click="onGenerate">
             {{ dirty.size ? '保存并生成方案' : '生成方案' }}
           </button>
           <RouterLink v-else-if="travel.state.trip?.latest_adjustment" class="button primary"

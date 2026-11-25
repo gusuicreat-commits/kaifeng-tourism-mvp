@@ -3,7 +3,7 @@ import { travel } from './store'
 import type { Media } from './types'
 
 type Feedback =
-  | { kind: 'added'; message: string; itemId: string; origin?: DOMRect; media?: Media }
+  | { kind: 'added'; message: string; itemId: string; origin?: DOMRect; media?: Media; must?: boolean }
   | { kind: 'duplicate'; message: string }
   | { kind: 'error'; message: string }
 

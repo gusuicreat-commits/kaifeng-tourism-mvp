@@ -7,6 +7,7 @@ export function defaultMapExpanded(viewportWidth: number) {
 <script setup lang="ts">
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
 import { gcjPosition, locateAmap, type AmapSdk } from '../amap'
+import { prefersReducedMotion } from '../effects'
 import { useMap } from '../mapView'
 import { LOCATION_FAILED, LOCATION_ROUGH, locationUsable } from '../mapLocation'
 import { BOUNDARY_LABELS, groupMapMarkers, tripMapStops, STATION_LABELS, type MapMarkerGroup, type MapStop } from '../tripMap'
@@ -89,7 +90,30 @@ function marker(amap: AmapSdk, group: MapMarkerGroup) {
     event.stopPropagation()
     openPopup(stop.id)
   })
+  // Markers pop in one after another (Design Spells #13, Waze-style smooth route changes).
+  button.style.setProperty('--i', String(markerOrder++))
+  button.classList.add('v2-map-marker-in')
   return new amap.Marker({ position: point, content: button, anchor: 'center' })
+}
+let markerOrder = 0
+let drawFrame = 0
+// Draw the dashed route segment by segment instead of dropping it in all at once.
+function drawRoute(lines: Array<{ setPath?: (path: MapPoint[]) => void }>, segments: Array<[MapPoint, MapPoint]>) {
+  cancelAnimationFrame(drawFrame)
+  if (prefersReducedMotion() || !lines.every((line) => typeof line.setPath === 'function')) return
+  const total = Math.min(900, 220 + segments.length * 110)
+  const started = performance.now()
+  lines.forEach((line, index) => line.setPath!([segments[index][0], segments[index][0]]))
+  const tick = (now: number) => {
+    const progress = Math.min(1, (now - started) / total) * segments.length
+    lines.forEach((line, index) => {
+      const t = Math.max(0, Math.min(1, progress - index))
+      const [[x1, y1], [x2, y2]] = segments[index]
+      line.setPath!([[x1, y1], [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]])
+    })
+    if (progress < segments.length) drawFrame = requestAnimationFrame(tick)
+  }
+  drawFrame = requestAnimationFrame(tick)
 }
 
 function fitMap(view: InstanceType<AmapSdk['Map']>) {
@@ -102,7 +126,8 @@ function fitMap(view: InstanceType<AmapSdk['Map']>) {
   const markers = location ? [...routeFrame.markers, location.marker] : routeFrame.markers
   if (markers.length) {
     if (props.collapsible) view.resize?.()
-    view.setFitView(markers, true, [32, 32, 32, 32], 16)
+    // First framing is instant; later changes (another day, a new plan) glide to the new bounds.
+    view.setFitView(markers, !fitted || prefersReducedMotion(), [32, 32, 32, 32], 16)
   }
   fitted = key
 }
@@ -131,11 +156,15 @@ watch([map, sdk, stops], async ([view, amap, rows], _, onCleanup) => {
   const points = await Promise.all(rows.map((stop) => gcjPosition(stop.place, amap)))
   if (!current) return
   positions.value = Object.fromEntries(rows.map((stop, index) => [stop.id, points[index]]))
+  const segments: Array<[MapPoint, MapPoint]> = []
   const lines = points.slice(1).flatMap((point, index) => {
     const previous = points[index]
-    return point && previous ? [new amap.Polyline({ path: [previous, point], strokeColor: '#94643a',
-      strokeWeight: 3, strokeStyle: 'dashed' })] : []
+    if (!point || !previous) return []
+    segments.push([previous, point])
+    return [new amap.Polyline({ path: [previous, point], strokeColor: '#94643a',
+      strokeWeight: 3, strokeStyle: 'dashed' })]
   })
+  markerOrder = 0
   const markers = markerGroups.value.map((group) => marker(amap, group))
   const mergedPositions = markerGroups.value.flatMap(([first, ...others]) => others
     .filter(({ point }) => point[0] !== first.point[0] || point[1] !== first.point[1])
@@ -143,6 +172,7 @@ watch([map, sdk, stops], async ([view, amap, rows], _, onCleanup) => {
   if (overlays.length) view.remove(overlays)
   overlays = [...lines, ...markers]
   if (overlays.length) view.add(overlays)
+  drawRoute(lines as Array<{ setPath?: (path: MapPoint[]) => void }>, segments)
   routeFrame = { rows, points, markers: [...markers, ...mergedPositions] }
   fitMap(view)
 }, { immediate: true })
@@ -189,7 +219,7 @@ async function locate() {
     locating.value = false
   }
 }
-onBeforeUnmount(() => { active = false })
+onBeforeUnmount(() => { active = false; cancelAnimationFrame(drawFrame) })
 </script>
 
 <template>

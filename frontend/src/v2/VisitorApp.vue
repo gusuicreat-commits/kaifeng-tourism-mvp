@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { scatterPetals } from './effects'
+import { festivalOn } from './festival'
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -12,6 +14,7 @@ import AssistantChat from './components/AssistantChat.vue'
 import BasketAccess from './components/BasketAccess.vue'
 import { pendingBasketItem } from './basketFeedback'
 import { travel } from './store'
+const festival = festivalOn(new Date())
 const route = useRoute()
 const router = useRouter()
 const assistantOpen = ref(false),
@@ -48,8 +51,9 @@ function reconnect() {
   <div class="app-shell v2-shell" :class="{ 'v2-assistant-route': route.path === '/assistant' }">
     <header class="site-header">
       <div class="header-inner">
-        <RouterLink to="/" class="brand" aria-label="汴梁游记首页"
-          ><span class="brand-icon"><Compass :size="24" /></span
+        <RouterLink to="/" class="brand" aria-label="汴梁游记首页" @pointerenter="scatterPetals($event.currentTarget as Element)"
+          ><span class="brand-icon"><Compass :size="24" /><span v-if="festival" class="v2-festival-mark"
+              :title="festival.greeting">{{ festival.mark }}</span></span
           ><strong>汴梁游记<span>BIAN LIANG JOURNAL</span></strong></RouterLink
         >
         <div class="header-actions">
