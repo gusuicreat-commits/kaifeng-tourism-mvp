@@ -1,0 +1,564 @@
+[
+  {
+    "id": "iron-pagoda",
+    "title": "铁塔不是铁做的",
+    "kind": "风物",
+    "era": "北宋",
+    "legend": false,
+    "body": "开封铁塔远看像用生铁铸的，走近才看出是一块块褐色琉璃砖。它的前身是木塔，毁于火灾后，北宋人在别处用砖重建，连楼阁的样子也用砖仿出来了。铁塔这个名字说的是颜色，不是材料。",
+    "place_item_id": "place:pl_wb_000006",
+    "food": null,
+    "sources": [
+      {
+        "name": "顺河回族区人民政府·开封铁塔",
+        "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00173/pc/content/content_1876531828957724672.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "河南日报·开封铁塔",
+        "url": "https://dzb.henandaily.cn/html5/2025-09/24/content_18_1759343.htm",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·开封主要景点",
+        "url": "https://www.kfdsw.com/index/detail/id/7.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "区政府和河南日报写露出地面的部分高55.08米，方志写55.88米但未交代测量口径。正文不写塔高，也不把1049年始建写成竣工。"
+  },
+  {
+    "id": "midnight-stalls",
+    "title": "夜市吃到三更",
+    "kind": "典故",
+    "era": "北宋",
+    "legend": false,
+    "body": "《东京梦华录》里，从州桥往南走，沿街就有熟肉和肉脯，到了朱雀门附近还能遇到现煎的羊肉。夏天有冰凉的饮食，冬天有现烤的猪皮肉和野鸭。这一路的夜宵卖到三更，汴京人的深夜菜单还跟着季节变。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "《东京梦华录》卷二（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%84/%E5%8D%B7%E4%BA%8C",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "新华网·河南州桥遗址考古发现实证开封“城摞城”",
+        "url": "https://www.news.cn/2022-09/28/c_1129038021.htm",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "写的是州桥至龙津桥一带的宋代夜市，不等同于今天的鼓楼夜市或其他上架夜市。"
+  },
+  {
+    "id": "willow-crows",
+    "title": "拔柳是为赶乌鸦",
+    "kind": "传说",
+    "era": "北宋",
+    "legend": true,
+    "body": "《水浒传》里，大相国寺派鲁智深去看酸枣门外的菜园。有回他和众人喝酒，墙角柳树上的乌鸦叫个不停。旁人想搬梯子拆鸟窝，他倒省了这道工序，走过去把柳树连根拔起。原来这场出名的力气戏，是被几声鸦叫引出来的。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "《水浒传》百回本第六回（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%B0%B4%E6%BB%B8%E5%82%B3_(100%E5%9B%9E%E6%9C%AC)/%E7%AC%AC006%E5%9B%9E",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "《水浒传》百回本第七回（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%B0%B4%E6%BB%B8%E5%82%B3_(100%E5%9B%9E%E6%9C%AC)/%E7%AC%AC007%E5%9B%9E",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "按百回本第六、七回。菜园归大相国寺，拔柳发生在酸枣门外，不绑定今天的大相国寺景点。"
+  },
+  {
+    "id": "soup-dumpling",
+    "title": "夹起灯笼先喝汤",
+    "kind": "美食来历",
+    "era": "近代",
+    "legend": false,
+    "body": "开封第一楼的小笼灌汤包是包子师傅黄继善创制的。薄皮被筷子夹起时像小灯笼，放回盘里，褶子又像一朵菊花。吃法也和寻常包子不同，先在皮上咬个小口喝汤，再吃包子，汤才不至于一下漏到盘里。",
+    "place_item_id": null,
+    "food": "灌汤包",
+    "sources": [
+      {
+        "name": "开封党史方志网·第一楼小笼包子",
+        "url": "https://www.kfdsw.com/index/detail/id/316.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "河南日报·来河南总有一款美食适合你",
+        "url": "https://dzb.henandaily.cn/html5/2025-01/29/content_11_1718999.htm",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "央广网·舌尖上的开封",
+        "url": "https://m.cnr.cn/news/20170214/t20170214_523597495.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "方志与央广网将第一楼包子追溯至宋代梅花包子，但《东京梦华录》卷二没记该包子是否灌汤。正文只讲有据可查的近代做法。"
+  },
+  {
+    "id": "unsigned-scroll",
+    "title": "名画没有落款",
+    "kind": "人物",
+    "era": "北宋",
+    "legend": false,
+    "body": "画里连铺子的招牌都看得见，画家却没留下自己的落款。故宫这卷《清明上河图》能认出是张择端的作品，靠的是金代张著写在卷尾的题跋。今天逛清明上河园时，看到的是以这幅画为蓝本搭出来的街景。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "故宫博物院·清明上河图卷数字展",
+        "url": "https://www.dpm.org.cn/vr/stone-moat/wyd_17.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "故宫博物院·张择端清明上河图卷",
+        "url": "https://www.dpm.org.cn/collection/paint/228226.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·开封主要景点",
+        "url": "https://www.kfdsw.com/index/detail/id/7.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "故事主体是画卷及题跋。清明上河园是后世参照画卷建设的景区，不作为故事发生地。"
+  },
+  {
+    "id": "temple-market",
+    "title": "在寺里买猫买书",
+    "kind": "典故",
+    "era": "北宋",
+    "legend": false,
+    "body": "北宋的大相国寺不光能进香，还定期开集。《东京梦华录》写得像一张逛街地图，先到大三门看飞禽、猫狗，穿过两廊能碰上卖绣品的尼姑，再走到佛殿后面的资圣门，就能翻书、挑画。买猫和买书，还真能逛同一处。",
+    "place_item_id": "place:pl_wb_000005",
+    "food": null,
+    "sources": [
+      {
+        "name": "《东京梦华录》卷三（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%84/%E5%8D%B7%E4%B8%89",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·从第一次收藏高潮看开封在中国收藏史上的地位",
+        "url": "https://www.kfdsw.com/index/detail/id/366.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "《东京梦华录》卷三写每月开放五次，正文只写定期开集，免把特定时期的制度当成北宋通例。"
+  },
+  {
+    "id": "city-under-city",
+    "title": "清车辙压着明路",
+    "kind": "风物",
+    "era": "今天",
+    "legend": false,
+    "body": "考古人员在开封州桥看到一个拼不成同一年代的街景：北宋的河堤托着明代的桥，明代道路上又叠着清代留下的车辙。洪水和泥沙曾多次掩埋城址，后来的城又在原地建起来。所谓城摞城，在这里连一条路都能看出好几层。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "新华网·河南州桥遗址考古发现实证开封“城摞城”",
+        "url": "https://www.news.cn/2022-09/28/c_1129038021.htm",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "新华网·城摞城 打开开封的另一种方式",
+        "url": "https://www.xinhuanet.com/politics/2023-06/25/c_1212237453.htm",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "考古地点是州桥遗址，不是现有目录里的开封城墙景区。"
+  },
+  {
+    "id": "justice-no-favor",
+    "title": "包公摘下乌纱帽",
+    "kind": "传说",
+    "era": "北宋",
+    "legend": true,
+    "body": "京剧《铡美案》里，陈世美当上驸马后不肯认妻子秦香莲。包拯把他引到开封府当面对案，劝他相认。太后和公主赶来阻拦，秦香莲又讥讽包拯官官相护。戏演到这里，包拯索性摘掉自己的乌纱帽，再下令动铡。",
+    "place_item_id": "place:pl_wb_000003",
+    "food": null,
+    "sources": [
+      {
+        "name": "国家京剧院·《铡美案》讲了怎样的故事？",
+        "url": "https://www.cnpoc.cn/cnpoc/gjkt/200902/6c805a74b1f8470caf3a3f7dcebfa15b.shtml",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·开封主要景点",
+        "url": "https://www.kfdsw.com/index/detail/id/7.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "依国家京剧院所载京剧版本。陈世美案不当成《宋史》所载事件，今景区建筑也非戏中公堂原物。"
+  },
+  {
+    "id": "carp-noodles",
+    "title": "一尾鱼盖一床面",
+    "kind": "美食来历",
+    "era": "近代",
+    "legend": false,
+    "body": "开封的鲤鱼焙面看着像给鱼盖了一层细丝。那不是装饰，而是炸酥的龙须面。厨师把它铺在糖醋熘鱼上，鱼肉吃的是软嫩，细面吃的是酥脆，也能蘸盘里的糖醋汁。原本分开做的鱼和面，合到一盘才有这两种口感。",
+    "place_item_id": null,
+    "food": "鲤鱼焙面",
+    "sources": [
+      {
+        "name": "开封文明网·开封鲤鱼焙面",
+        "url": "https://hnkf.wenming.cn/whly/tsms/201507/t20150720_1856612.shtml",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "中国天气网河南站·鲤鱼焙面",
+        "url": "https://www.weather.com.cn/henan/hnly/tcxc/05/449321.shtml",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "中国天气网明确以传说写慈禧把面盖在鱼上，开封文明网将两者配制归于近代厨师。正文不写首创时间和人物。"
+  },
+  {
+    "id": "open-court-doors",
+    "title": "包拯先开的门",
+    "kind": "人物",
+    "era": "北宋",
+    "legend": false,
+    "body": "包拯到开封府任职时，来告状的人原先不能直接走到公堂前。包拯索性打开衙门正门，让他们走进去，当面讲清是非。这样一来，衙役就没那么容易在中间做手脚。和戏台上的铡刀相比，这扇门才是史书里记下的一招。",
+    "place_item_id": "place:pl_wb_000003",
+    "food": null,
+    "sources": [
+      {
+        "name": "开封市政协·包龙图打坐在开封府",
+        "url": "https://kf.hnzx.gov.cn/2022/07-06/4282450.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "《宋史》卷三一六（维基文库）",
+        "url": "https://zh.wikisource.org/wiki/%E5%AE%8B%E5%8F%B2/%E5%8D%B7316",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·开封主要景点",
+        "url": "https://www.kfdsw.com/index/detail/id/7.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "地点关联历史上的开封府机构，今开封府景区为重建。"
+  },
+  {
+    "id": "qingming-souvenirs",
+    "title": "清明带点城外货",
+    "kind": "典故",
+    "era": "北宋",
+    "legend": false,
+    "body": "北宋汴京人清明出城扫墓，也会在树下摆酒吃饭，天晚才回。进城时手里没空着，有人带炊饼，有人带鲜花、果子或小玩具。《东京梦华录》还记下了这类东西的名字，叫门外土，就是从城门外带回来的土仪。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "《东京梦华录》卷七（维基文库）",
+        "url": "https://zh.wikisource.org/wiki/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%84/%E5%8D%B7%E4%B8%83",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "《东京梦华录》四库全书本全卷（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%B2_%28%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC%29/%E5%85%A8%E8%A6%BD",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "土仪指地方物产或礼物。不把当时的出城游玩等同于今天的清明上河园。"
+  },
+  {
+    "id": "raised-pavilion",
+    "title": "整座古阁抬起来",
+    "kind": "风物",
+    "era": "今天",
+    "legend": false,
+    "body": "延庆观的玉皇阁是青砖砌的，后来地基沉降，阁身出了裂纹。修护人员没把砖拆开重砌，而是用千斤顶把整座阁往上托。刚开始，每次只抬三毫米，边抬边测。最后阁身升了三点一米，底下的元代地层也保住了。",
+    "place_item_id": "place:pl_wb_000012",
+    "food": null,
+    "sources": [
+      {
+        "name": "河南博物院·开封延庆观玉皇阁顺利顶升3.1米",
+        "url": "https://www.chnmus.net/sitesources/hnsbwy/page_pc/hnsbwg/wbdt/article72350c2c046f4c28b00f92e6ca099472.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": null
+  },
+  {
+    "id": "grandmother-general",
+    "title": "寿席变成出征令",
+    "kind": "传说",
+    "era": "北宋",
+    "legend": true,
+    "body": "京剧《杨门女将》一开场，天波府正为守边关的杨宗保摆寿席。百岁的祖母佘太君等来的不是孙儿，而是他阵亡的消息。朝廷有意求和，她却按下悲痛，自己挂帅，带着家中女眷和重孙杨文广出征。祝寿的热闹一下变成了点将。",
+    "place_item_id": "place:pl_wb_000009",
+    "food": null,
+    "sources": [
+      {
+        "name": "文化和旅游部·国家京剧院京剧《杨门女将》",
+        "url": "https://www.mct.gov.cn/ggfw/zyjzzt/yanchu/yanchuwqhg/202203/t20220309_931733.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·开封主要景点",
+        "url": "https://www.kfdsw.com/index/detail/id/7.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "按国家京剧院这版剧情，年龄和人物关系都是戏文设定，不当作宋代杨氏家谱。今景区是为纪念杨家将而建的仿宋建筑。"
+  },
+  {
+    "id": "bucket-chicken",
+    "title": "鸡怎么成了桶",
+    "kind": "美食来历",
+    "era": "近代",
+    "legend": false,
+    "body": "开封的桶子鸡，名字说的是鸡的模样。厨师从鸡翅下开个小口取出内脏，卤好的鸡还能保住整个外形，圆鼓鼓像个小桶。老开封还有一首提到鼓楼和马豫兴的民谣，连到哪一带买、找哪一家，都唱进了顺口话。",
+    "place_item_id": null,
+    "food": "桶子鸡",
+    "sources": [
+      {
+        "name": "河南省文化和旅游厅·看《梦华录》品开封美食",
+        "url": "https://hct.henan.gov.cn/2022/06-19/2470852.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "央广网·舌尖上的开封",
+        "url": "https://m.cnr.cn/news/20170214/t20170214_523597495.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "不从做法和民谣倒推桶子鸡始于宋代，也不写具体开店年份或旧店方位。"
+  },
+  {
+    "id": "imperial-garden-stones",
+    "title": "三株黄杨入汴京",
+    "kind": "人物",
+    "era": "北宋",
+    "legend": false,
+    "body": "宋徽宗喜欢奇花异石。《宋史》说，朱勔起初从浙江进献了三株黄杨，皇帝很喜欢。后来贡品越来越多，运花石的船沿淮河、汴河接连开到京城，成了花石纲。等艮岳修成，里面已摆满各地搜罗来的奇花异木。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "《宋史》卷四七〇（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E5%AE%8B%E5%8F%B2/%E5%8D%B7470",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "写《宋史·朱勔传》的进贡与营园，不把艮岳等同于龙亭或万岁山武侠城。"
+  },
+  {
+    "id": "summer-ice-stalls",
+    "title": "冰摊摆上银器",
+    "kind": "典故",
+    "era": "北宋",
+    "legend": false,
+    "body": "北宋汴京的六月，路口和桥头支起青布伞，摊子上有甜瓜、白桃，也有卖冰雪的。《东京梦华录》特地提到，旧宋门外有两家卖冰雪最出名，还用银器来盛。消暑这事从来不只靠摇扇，城门外已经做起了生意。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "《东京梦华录》四库全书本卷八（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%B2_%28%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC%29/%E5%8D%B708",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "《东京梦华录》卷二（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%84/%E5%8D%B7%E4%BA%8C",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "用古籍的冰雪、冷食说法，不按现代配方称作冰淇淋。"
+  },
+  {
+    "id": "guildhall-carvings",
+    "title": "会馆藏着三绝",
+    "kind": "风物",
+    "era": "清代",
+    "legend": false,
+    "body": "清代，住在开封的山西、陕西和甘肃商人凑钱建了会馆，好让在外做生意的同乡有个聚会处。如今逛会馆，光看大殿上的木雕还不算看全。砖、木、石是三种不同的雕刻材料，三样合起来，才叫会馆的雕刻三绝。",
+    "place_item_id": "place:pl_wb_000011",
+    "food": null,
+    "sources": [
+      {
+        "name": "开封党史方志网·开封主要景点",
+        "url": "https://www.kfdsw.com/index/detail/id/7.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "中国侨网·走进开封山陕甘会馆",
+        "url": "https://www.chinaqw.com/hwjy/2025/05-16/393421.shtml",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": null
+  },
+  {
+    "id": "musicians-terrace",
+    "title": "吹台为何叫禹王台",
+    "kind": "传说",
+    "era": "民间",
+    "legend": true,
+    "body": "禹王台的牌坊上，写的却是古吹台。相传晋国乐师师旷常在这座高台上吹奏，吹台便有了名字。后来开封屡遭水灾，人们在台上盖起纪念大禹的庙，盼着少受洪水之苦。这样，一座台就有了两个听上去毫无关系的名字。",
+    "place_item_id": "place:yuwangtai",
+    "food": null,
+    "sources": [
+      {
+        "name": "禹王台区人民政府·禹王台·古吹台",
+        "url": "https://www.yuwangtai.gov.cn/kfsywtqwz/c00349/pc/content/content_1891396657440931840.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·开封主要景点",
+        "url": "https://www.kfdsw.com/index/detail/id/7.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "师旷在此演奏属传说。两个来源均写嘉靖二年建庙，方志又括注1522年，正文不换算或写具体公历年份。"
+  },
+  {
+    "id": "layered-peanut-candy",
+    "title": "花生糕里有细网",
+    "kind": "美食来历",
+    "era": "今天",
+    "legend": false,
+    "body": "掰开一片开封花生糕，断面能看见细细的网纹。它不是把花生拌进糖里凝成一块就完事，师傅要熬糖、拨糖，再垫上花生面，成形后用刀切成片。薄薄的糕片里叠着不少疏松的层次，吃在嘴里很容易化开。",
+    "place_item_id": null,
+    "food": "花生糕",
+    "sources": [
+      {
+        "name": "央广网·舌尖上的开封",
+        "url": "https://m.cnr.cn/news/20170214/t20170214_523597495.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "顺河回族区人民政府·第二批区级非物质文化遗产名录",
+        "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00189/pc/content/content_1876532114598215680.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "央广稿同时称花生糕源自宋朝宫廷，未找到能把该说法坐实的宋代材料。区级非遗名录支持当代地方技艺，不用于倒推起源。"
+  },
+  {
+    "id": "pledged-coats",
+    "title": "当衣服买碑文",
+    "kind": "人物",
+    "era": "北宋",
+    "legend": false,
+    "body": "李清照在《金石录后序》里回忆，赵明诚还在太学念书时，两人舍得典当衣服，拿换来的钱步行到相国寺。买的不是新衣，而是碑文和果子。回家后，他们一边摊开碑文细看，一边吃果子。逛寺里的集市，也成了两个人的读书乐事。",
+    "place_item_id": "place:pl_wb_000005",
+    "food": null,
+    "sources": [
+      {
+        "name": "李清照《金石录后序》（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E9%87%91%E7%9F%B3%E9%8C%84%E5%BE%8C%E5%BA%8F_%28%E6%9D%8E%E6%B8%85%E7%85%A7%29",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "山东省地方史志办公室·《李清照志》载《金石录后序》",
+        "url": "https://shandong-chorography.org/database/c1a/section/3/article/51/",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": null
+  },
+  {
+    "id": "chrysanthemum-doorways",
+    "title": "酒家拿菊花做门",
+    "kind": "典故",
+    "era": "北宋",
+    "legend": false,
+    "body": "北宋汴京的重阳，去酒家不用先进门，就能看出节到了。孟元老记得，酒家用菊花扎成门洞。街上还能看到黄而圆的金铃菊、粉红的桃花菊。如今菊花成了开封的市花，宋人那扇用花扎成的门，倒很像一块过节招牌。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "《东京梦华录》四库全书本全卷（维基文库）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%9D%B1%E4%BA%AC%E5%A4%A2%E8%8F%AF%E9%8C%B2_%28%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC%29/%E5%85%A8%E8%A6%BD",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·开封菊花",
+        "url": "https://www.kfdsw.com/index/detail/id/28.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": null
+  },
+  {
+    "id": "woodblock-door-gods",
+    "title": "年画人高马却矮",
+    "kind": "风物",
+    "era": "今天",
+    "legend": false,
+    "body": "看开封朱仙镇的木版年画，有时人很高，马却画得矮，人物的头也格外大。画师没打算照真马的比例画，这样安排，能把要紧的人物从紧凑的画面里凸显出来。颜色也有讲究，传统颜料用矿物和植物作原料，印出来对比鲜明。",
+    "place_item_id": null,
+    "food": null,
+    "sources": [
+      {
+        "name": "中国非物质文化遗产网·朱仙镇木版年画",
+        "url": "https://www.ihchina.cn/art/detail/id/22354.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "中国非物质文化遗产网·朱仙镇木版年画项目",
+        "url": "https://www.ihchina.cn/project_details/13906/",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "核对的是朱仙镇年画技艺，不写具体起源年代，也不把全镇的技艺指定为在启封故园发生。"
+  },
+  {
+    "id": "four-birds-one-dish",
+    "title": "鸭肚里还有三只",
+    "kind": "美食来历",
+    "era": "清末",
+    "legend": false,
+    "body": "套四宝端上桌，看着只是一只整鸭。里面却还藏着鸡、鸽子和鹌鹑，一层裹一层。开封厨师得先把四禽的骨头剔出来，又不能把外皮弄破，才能把它们套进去。每一层都还能看出原来的样子，是这道菜最费刀工的地方。",
+    "place_item_id": null,
+    "food": "套四宝",
+    "sources": [
+      {
+        "name": "河南省文化和旅游厅·看《梦华录》品开封美食",
+        "url": "https://hct.henan.gov.cn/2022/06-19/2470852.html",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "河南县域经济网·开封套四宝",
+        "url": "https://m.henance.com/meishi/show-7824.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "省文旅厅归为清末菜式，河南县域经济网指向陈氏厨家。正文只写工艺，不采用慈禧品尝、赞赏的叙事。"
+  },
+  {
+    "id": "poets-on-the-terrace",
+    "title": "杜甫记得那杯酒",
+    "kind": "人物",
+    "era": "唐代",
+    "legend": false,
+    "body": "杜甫后来写《遣怀》，想起在梁宋游历时和高适、李白一同饮酒的日子。诗里的酒喝得正畅快，接着便写登上吹台，望着旷野怀想古人。开封禹王台也留着三人的游踪记忆。走到这座高台上，不妨想想杜甫笔下那片旷野。",
+    "place_item_id": "place:yuwangtai",
+    "food": null,
+    "sources": [
+      {
+        "name": "《李太白全集》卷三十二（维基文库，载杜甫《遣怀》）",
+        "url": "https://zh.wikisource.org/zh-hans/%E6%9D%8E%E5%A4%AA%E7%99%BD%E5%85%A8%E9%9B%86/%E5%8D%B7%E4%B8%89%E5%8D%81%E4%BA%8C",
+        "accessed": "2026-11-25"
+      },
+      {
+        "name": "开封党史方志网·开封主要景点",
+        "url": "https://www.kfdsw.com/index/detail/id/7.html",
+        "accessed": "2026-11-25"
+      }
+    ],
+    "note": "地方方志定为744年，《遣怀》未记具体日期。正文不把具体年份或当场写了什么当成确定事实。"
+  }
+]
