@@ -69,7 +69,7 @@ function remove() {
     <div class="v2-inline">
       <button class="button" :disabled="travel.state.busy" @click="travel.run(save)">
         保存修改</button
-      ><button class="v2-danger" :disabled="travel.state.busy" @click="remove()">删除</button>
+      ><button class="button v2-danger" :disabled="travel.state.busy" @click="remove()">删除</button>
     </div>
   </article>
 </template>

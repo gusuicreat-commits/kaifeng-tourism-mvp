@@ -133,3 +133,20 @@ test('the paper kite flies from the button into the basket, and is skipped under
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await fly()).toEqual({ seen: false, left: 0 })
 })
+
+test('captioned fields and buttons in one row line up, including the basket row actions', async ({ page }) => {
+  const box = async (name: string | RegExp, role: 'button' | 'combobox' = 'button') => {
+    const element = role === 'combobox' ? page.getByLabel(name as string) : page.getByRole('button', { name, exact: true })
+    return (await element.first().boundingBox())!
+  }
+  const lined = (a: { y: number; height: number }, b: { y: number; height: number }) => {
+    expect(Math.abs(a.y + a.height - (b.y + b.height))).toBeLessThanOrEqual(1)
+    expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1)
+  }
+  await page.goto('/item/food:f8_served')
+  lined(await box('兴趣等级', 'combobox'), await box('加入素材篮'))
+  await page.getByRole('button', { name: '加入素材篮', exact: true }).click()
+  await expect(page.getByRole('button', { name: '✓ 已加入', exact: true })).toBeVisible()
+  await page.goto('/basket')
+  lined(await box('保存修改'), await box('删除'))
+})
