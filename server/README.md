@@ -136,6 +136,8 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 `s19-v2` 沿用 `s19-v1` 对明确偏好和想去、想吃的取舍顺序。先确定这些活动，再尝试安排高温日的午休。之后最大化有兴趣安排的天数，再按交通、等待和步行代价优化路线。已冻结的 `s19-v1` 输入按原策略计算。兴趣不足时，剩余日期可以留白，满足条件的空档照常提供可选建议。
 
+分层引擎 `cpsat-s29-1` 默认使用单线程和 19 秒预算。对于可按天拆分的稠密行程，引擎逐日枚举，再合并跨天互斥的兴趣组合，由原 CP-SAT 模型核对选取、时刻、费用、覆盖天数和餐饮重复层。跨天票价、园内嵌套活动等条件走通用求解。`stage_report.best_bound` 按该层原始计分单位记录已证明的界。通用搜索按确定性工作量停止。墙钟先到时，对应层标记 `wall_limit_reached`，已有完整可行解则送交复核，尚无解才返回 `not_found_yet`。双路径对照及 HTTP 场景分别见 `server/scripts/s29_compare.py` 和 `server/scripts/s29_http.py`。
+
 `s18-v2` 沿用原有加权评分。等待每分钟罚 1 分，交通每分钟罚 2 分，`empty_interest_day_weight` 取 1，每个可安排兴趣却无兴趣的日期扣 `1 + 2 × 全程可用分钟数`。已冻结的 `s18-v1` 求解输入沿用该版本的原评分。
 
 非关键条件 `session_preferences` 按节目 item_id 保存 `{date:"YYYY-MM-DD"|null,window:{start:"HH:MM",end:"HH:MM"}}`，支持 hard/soft；目标须为已存在的节目，日期已确定时须落在旅行日期内，未确定时可先保存。hard 仅生成开始时间落在窗口内（含 start、不含 end）的场次选项；无选项沿用缺资料/冲突分支。soft 保留窗口外选项并加 `session_window_miss` 罚分，权重 `POLICY.session_window_miss_penalty=500`，独立复核另查硬窗口。有前提的同节目换场使用 `session_exists` 组与一条条件变更提议；前提满足且用户接受后才写条件修订，不改节目兴趣。

@@ -160,12 +160,77 @@ def test_first_slice_without_incumbent_uses_remaining_budget_for_feasibility(mon
     attempts = []
 
     def limited_search(model, deadline, **options):
-        attempts.append(deadline)
+        attempts.append(options.get('work'))
         if options.get('first_solution'):
             return original(model, deadline, **options)
         return cp_model.CpSolver(), cp_model.UNKNOWN
 
     monkeypatch.setattr(stages, 'search', limited_search)
     assert stages.preferences_and_meals() in (cp_model.OPTIMAL, cp_model.FEASIBLE)
-    assert attempts[0] < attempts[1] < stages.deadline
+    assert attempts[0] < attempts[1] <= problem().budget.max_seconds
     assert stages.best.boolean_value(model.intervals['first'].present)
+
+
+def test_search_work_quota_is_independent_of_wall_clock(monkeypatch):
+    model = Model(problem())
+    model.dense = True
+    model.activities()
+    model.route()
+    observed = []
+    for elapsed in (0.02, 0.5):
+        monkeypatch.setattr('bianliang.planner.scoring.monotonic', lambda: elapsed)
+        stages = Stages(model, 0.)
+        stages.begin('pace_cost')
+        solver, status = stages.search(model.cp, stages.stage_deadline)
+        assert status == cp_model.OPTIMAL and solver.parameters.num_search_workers == 1
+        observed.append((solver.parameters.max_time_in_seconds, solver.parameters.max_deterministic_time))
+    assert observed[0][0] > observed[1][0] and observed[0][1] == observed[1][1]
+
+
+def test_wall_interruption_returns_the_complete_incumbent(monkeypatch):
+    original = Stages.search
+
+    def interrupt(stages, model, deadline, **kwargs):
+        solver, status = original(stages, model, deadline, **kwargs)
+        assert status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
+        stages.mark_wall_limit()
+        return solver, cp_model.FEASIBLE
+
+    monkeypatch.setattr(Stages, 'search', interrupt)
+    result = solve(problem())
+    assert result.stop_reason == 'time_limit_feasible'
+    assert [row.activity_id for row in result.schedule] == ['first']
+    assert any(row.wall_limit_reached for row in result.stage_report)
+
+
+def test_wall_before_first_solution_reports_no_schedule(monkeypatch):
+    original = Stages.search
+
+    def interrupt(stages, model, deadline, **kwargs):
+        stages.safety_deadline = 0
+        return original(stages, model, deadline, **kwargs)
+
+    monkeypatch.setattr(Stages, 'search', interrupt)
+    result = solve(problem())
+    assert result.status == 'not_found_yet' and result.schedule is None
+    assert any(row.wall_limit_reached for row in result.stage_report)
+
+
+def test_wall_with_worse_sparse_solution_retains_better_incumbent(monkeypatch):
+    original = Stages.search
+
+    def interrupt(stages, model, deadline, **kwargs):
+        if stages.active_stage != 'route_cost':
+            return original(stages, model, deadline, **kwargs)
+        trial = model.clone()
+        trial.add(stages.cost > stages.best.value(stages.cost))
+        solver, status = original(stages, trial, deadline, **kwargs)
+        assert status == cp_model.OPTIMAL
+        stages.mark_wall_limit()
+        return solver, cp_model.FEASIBLE
+
+    monkeypatch.setattr(Stages, 'search', interrupt)
+    result = solve(problem())
+    route = next(stage for stage in result.stage_report if stage.name == 'route_cost')
+    assert route.value == 0 and route.retained_incumbent and route.wall_limit_reached
+    assert result.schedule[0].start == 540

@@ -342,7 +342,9 @@ class StageResult(ContractModel):
     seconds: Annotated[float, Field(ge=0)] = 0
     budget_seconds: Annotated[float, Field(ge=0)] = 0
     value: int | None = None
+    best_bound: int | None = None
     retained_incumbent: bool = False
+    wall_limit_reached: bool = False
 
 
 class PlannerResult(ContractModel):
