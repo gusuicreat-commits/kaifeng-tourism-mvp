@@ -6,6 +6,7 @@ const scenicFiles = new Map([
   ['龙亭景区', 'longting'],
   ['铁塔景区', 'tieta'],
   ['开封府', 'kaifengfu'],
+  ['开封城墙', 'chengqiang'],
 ])
 
 const foodFiles = new Map([

@@ -266,7 +266,7 @@ test('endpoint values save source-specific fields and open the confirmed positio
 test('cover fallback resolves illustration names within their own category', () => {
   const expected = {
     place: {
-      万岁山武侠城: 'wansui', 清明上河园: 'qingming', 龙亭景区: 'longting', 铁塔景区: 'tieta', 开封府: 'kaifengfu',
+      万岁山武侠城: 'wansui', 清明上河园: 'qingming', 龙亭景区: 'longting', 铁塔景区: 'tieta', 开封府: 'kaifengfu', 开封城墙: 'chengqiang',
     },
     food: {
       宫廷杏仁茶: 'xingrentea', 开封花生糕: 'huashenggao', 炒凉粉: 'chaoliangfen', 开封小笼包: 'xiaolongbao',
@@ -285,8 +285,10 @@ test('cover fallback resolves illustration names within their own category', () 
   expect(fallbackCover('program', '开封府')).toBeNull()
   expect(fallbackCover('place', '龙亭展厅')).toBeNull()
   expect(fallbackCover('food', 'constructor')).toBeNull()
-  for (const file of Object.values(expected.food)) {
-    expect(existsSync(new URL(`../../public/images/foods/${file}.jpg`, import.meta.url))).toBe(true)
+  for (const [directory, files] of [['foods', expected.food], ['scenics', expected.place]] as const) {
+    for (const file of Object.values(files)) {
+      expect(existsSync(new URL(`../../public/images/${directory}/${file}.jpg`, import.meta.url))).toBe(true)
+    }
   }
 })
 
