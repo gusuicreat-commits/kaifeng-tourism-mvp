@@ -31,6 +31,7 @@ class Model:
         self.idle_minutes = []
         self.first_waits = []
         self.meal_hits = {}
+        self.meal_covers = {}
         self.travel_minutes = []
         self.park_minutes = []
         self.park_meal_arrivals = []
@@ -301,7 +302,6 @@ class Model:
 
     def meals(self):
         cp = self.cp
-        covers_by_activity = {a.activity_id: [] for a in self.problem.activities}
         for meal in self.problem.meal_needs:
             basket, system = [], []
             for activity in self.problem.activities:
@@ -320,7 +320,7 @@ class Model:
                 cp.add_bool_and(checks).only_enforce_if(cover)
                 cp.add_bool_or([~check for check in checks]).only_enforce_if(~cover)
                 (system if activity.kind == "meal" else basket).append(cover)
-                covers_by_activity[activity.activity_id].append(cover)
+                self.meal_covers.setdefault(activity.activity_id, {})[meal.need_id] = cover
             # meal_satisfied allows multiple basket covers or one system cover on its own.
             if self.current:
                 covered = cp.new_bool_var(f"meal_covered:{meal.need_id}")
@@ -334,7 +334,7 @@ class Model:
                 cp.add(sum(basket + system) == 1).only_enforce_if(self.assumption("meal", meal.need_id))
         for activity in self.problem.activities:
             if activity.kind == "meal":
-                cp.add(self.intervals[activity.activity_id].present <= sum(covers_by_activity[activity.activity_id]))
+                cp.add(self.intervals[activity.activity_id].present <= sum(self.meal_covers.get(activity.activity_id, {}).values()))
 
     def interest_days(self):
         if len(self.days) == 1 or self.problem.policy_version == LEGACY_POLICY_VERSION:

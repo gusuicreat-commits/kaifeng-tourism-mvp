@@ -5,7 +5,6 @@ MealName = Literal["breakfast", "lunch", "dinner"]
 MealPeriod = Literal[MealName, "late_night"]
 MEAL_NAMES = frozenset(get_args(MealName))
 MEAL_PERIODS = frozenset(get_args(MealPeriod))
-HEAVY_REPEAT_KEYS = {"same_day_vendor", "pair"}
 
 
 def serves_meal(periods: list[str], meal: MealName) -> bool:
@@ -30,10 +29,8 @@ def meal_satisfied(basket_count: int, system_count: int, current_policy: bool) -
     return (basket_count > 0 and system_count == 0) or (basket_count == 0 and system_count == 1)
 
 
-def dining_repeat_keys(dining, *, system_day=None):
+def dining_repeat_keys(dining):
     keys = []
-    if system_day is not None:
-        keys.append(("same_day_vendor", system_day, dining.vendor_id))
     if dining.dish_id is not None:
         keys.extend([("pair", dining.vendor_id, dining.dish_id), ("dish", dining.dish_id)])
     keys.append(("vendor", dining.vendor_id))
@@ -50,7 +47,7 @@ def _repeat_signal(cp, signals, name):
     return conflict
 
 
-def meal_repeat_terms(model, conjunction):
+def _ranked_conflicts(model, kinds):
     cp = model.cp
     occupied = {key for dining in model.problem.occupied_dining for key in dining_repeat_keys(dining)}
     groups = defaultdict(list)
@@ -59,8 +56,7 @@ def meal_repeat_terms(model, conjunction):
         if row.dining is None or (row.meal_pick is None and row.origin != "basket"):
             continue
         present = model.intervals[row.activity_id].present
-        system_day = model.object_dates[row.activity_id] if row.meal_pick is not None else None
-        keys = dining_repeat_keys(row.dining, system_day=system_day)
+        keys = [key for key in dining_repeat_keys(row.dining) if key[0] in kinds]
         for key in keys:
             groups[key].append(present)
         if row.meal_pick is not None:
@@ -76,20 +72,45 @@ def meal_repeat_terms(model, conjunction):
             cp.add(count >= 2).only_enforce_if(signal)
             cp.add(count <= 1).only_enforce_if(~signal)
 
-    heavy, light = [], []
     for identity, present, keys in system_meals:
-        severe = _repeat_signal(cp, [repeats[key] for key in keys if key in repeats and key[0] in HEAVY_REPEAT_KEYS],
-                                f"heavy_conflict:{identity}")
-        if severe is True:
-            heavy.append(present)
-            continue
-        if severe is not None:
-            heavy.append(conjunction(cp, [present, severe], f"heavy_repeat:{identity}"))
-        mild = _repeat_signal(cp, [repeats[key] for key in keys if key in repeats and key[0] not in HEAVY_REPEAT_KEYS],
-                              f"light_conflict:{identity}")
-        if mild is not None:
-            checks = [present] if mild is True else [present, mild]
-            if severe is not None:
-                checks.append(~severe)
-            light.append(conjunction(cp, checks, f"light_repeat:{identity}") if len(checks) > 1 else present)
-    return heavy, light
+        conflict = _repeat_signal(cp, [repeats[key] for key in keys if key in repeats], f"dining_conflict:{identity}")
+        if conflict is not None:
+            yield identity, present, conflict
+
+
+def daily_vendor_groups(model):
+    groups = defaultdict(dict)
+    for row in model.problem.activities:
+        covers = model.meal_covers.get(row.activity_id)
+        if row.dining and covers:
+            groups[model.object_dates[row.activity_id], row.dining.vendor_id][row.activity_id] = covers
+    return [rows for rows in groups.values() if len(rows) > 1 and len(set().union(*rows.values())) > 1]
+
+
+def heavy_meal_terms(model, groups, conjunction):
+    cp = model.cp
+    terms = defaultdict(list)
+    for rows in groups:
+        peer_signals = {}
+        for identity, covers in rows.items():
+            for slot, cover in covers.items():
+                key = (slot, identity if len(covers) > 1 else None)
+                if key not in peer_signals:
+                    peers = [other_cover for other, slots in rows.items() if other != identity
+                             for other_slot, other_cover in slots.items() if other_slot != slot]
+                    peer_signals[key] = _repeat_signal(cp, peers, f"other_meal:{slot}:{identity}")
+                if (other_meal := peer_signals[key]) is not None:
+                    terms[identity].append(conjunction(cp, [cover, other_meal], f"same_day_vendor:{slot}:{identity}"))
+    for identity, present, conflict in _ranked_conflicts(model, {"pair"}):
+        terms[identity].append(present if conflict is True else conjunction(cp, [present, conflict], f"pair:{identity}"))
+    return {identity: _repeat_signal(cp, signals, f"heavy_repeat:{identity}") for identity, signals in terms.items()}
+
+
+def light_meal_terms(model, heavy, conjunction):
+    terms = []
+    for identity, present, conflict in _ranked_conflicts(model, {"dish", "vendor"}):
+        checks = [present] if conflict is True else [present, conflict]
+        if identity in heavy:
+            checks.append(~heavy[identity])
+        terms.append(conjunction(model.cp, checks, f"light_repeat:{identity}") if len(checks) > 1 else present)
+    return terms
