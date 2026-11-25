@@ -22,14 +22,17 @@ def opening_reason(snapshot, options, day, start, last, title, period):
         return None
     facts = Facts(snapshot["available_facts"])
     target = date.fromisoformat(day)
-    rules = facts.opening(next(iter(places)), target)
-    windows = [opening_window(facts, rule, target) for rule in rules if not rule["closed"]]
-    if not windows or any(window is None for window in windows):
-        return None
-    if any(opens <= last and start < closes for opens, closes, _ in windows):
-        return None
-    hours = "、".join(f"{clock_text(opens)}–{clock_text(closes)}" for opens, closes, _ in windows)
-    return f"{title}{period}不营业（营业 {hours}）"
+    hours = []
+    for rule in facts.opening(next(iter(places)), target):
+        if rule["closed"]:
+            continue
+        window = opening_window(facts, rule, target)
+        if window is None or (window[0] <= last and start < window[1]):
+            return None
+        closes_at = rule["closes_at"]
+        next_day = "次日 " if closes_at.date() > target else ""
+        hours.append(f"{rule['opens_at']:%H:%M}–{next_day}{closes_at:%H:%M}")
+    return f"{title}{period}不营业（营业 {'、'.join(hours)}）" if hours else None
 
 
 def earliest_visit_end(option, activities, day, start, last):

@@ -64,6 +64,33 @@ def test_solve_meal_inside_one_segment(db_session, restaurant, meal, start, end,
     assert "opening_window" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
 
 
+@pytest.mark.parametrize("basis", ["regular", "dated"])
+def test_same_vendor_can_serve_both_meals_in_one_schedule(client, db_session, restaurant, basis):
+    slots = [("lunch", "11:00", "14:30"), ("dinner", "17:00", "21:30")]
+    if basis == "dated":
+        rows = [fact(rule_id=f"dated-{meal}", place_id="restaurant", business_date=str(DAY),
+                     opens_at=f"{DAY}T{start}+08:00", closes_at=f"{DAY}T{end}+08:00")
+                for meal, start, end in slots]
+        publish(client, validate(client, import_records(client, "opening_rule", rows)))
+    doc = document(day_windows={"default": {"start": "09:00", "end": "21:30"}, "overrides": {}},
+                   meal_authorizations={"meals": [{"meal": meal, "date": str(DAY), "stay_min": 90,
+                                                   "window": {"start": start, "end": end}} for meal, start, end in slots]})
+    snapshot = prepared(db_session, [("place:park", "must")], doc)
+    schedule = solved(snapshot)
+    by_slot = {}
+    for row in schedule:
+        detail = snapshot["activity_details"].get(row["activity_id"], {})
+        if detail.get("vendor_id") == "vendor":
+            assert detail["opening_basis"] == basis
+            identity, = detail["opening_rule_ids"]
+            by_slot[identity] = (row["start"], row["end"])
+    prefix = "dated-" if basis == "dated" else ""
+    assert set(by_slot) == {prefix + "lunch", prefix + "dinner"}
+    for meal, opens, closes in (("lunch", 660, 870), ("dinner", 1020, 1290)):
+        start, end = by_slot[prefix + meal]
+        assert opens <= start < end <= closes and end - start == 90
+
+
 def test_segment_sources_order_and_partial_closure(client, db_session, restaurant):
     extra = regular("earlier-source", "10:00", "22:00")
     publish(client, validate(client, import_records(client, REGULAR_KIND, [extra], csv_format=True)))
@@ -171,3 +198,6 @@ def test_overnight_second_window_and_dated_override(client, db_session, restaura
         assert dinner["closes_at"].isoformat() == "2026-11-18T02:00:00+08:00"
         assert dinner["last_entry_at"].isoformat() == "2026-11-18T01:00:00+08:00"
         assert opening_window(facts, dinner, DAY) == (1110, 1440, 1440)
+        snapshot = {"available_facts": facts.rows, "activity_details": {"visit": {"place_id": "restaurant"}}}
+        reason = opening_reason(snapshot, [{"activity_id": "visit"}], str(DAY), 930, 930, "门店", "此时")
+        assert reason == "门店此时不营业（营业 11:00–14:30、18:30–次日 02:00）"

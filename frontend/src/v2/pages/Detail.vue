@@ -10,7 +10,7 @@ import ParkPrograms from '../components/ParkPrograms.vue'
 import SupplyBasis from '../components/SupplyBasis.vue'
 import { foodPriceText, type SupplyEvidence } from '../foodDetail'
 import { travel } from '../store'
-import { dateTime, localDate, timeOf, TYPE_LABELS } from '../utils'
+import { closedLabel, dateTime, localDate, timeOf, TYPE_LABELS } from '../utils'
 import type { Json, Priority } from '../types'
 const route = useRoute(),
   router = useRouter(),
@@ -168,7 +168,7 @@ void initialize().catch((e) => {
               <p class="v2-related-meta"><MapPin :size="14" aria-hidden="true" />{{ entry.address || '地址待补' }}</p>
               <p v-if="!entry.opening?.items?.length" class="v2-food-fact">营业时间待补</p>
               <p v-for="rule in entry.opening?.items || []" :key="rule.rule_id" class="v2-food-fact">
-                <template v-if="rule.closed">停业</template>
+                <template v-if="rule.closed">{{ closedLabel(rule, entry.opening?.items, '停业') }}</template>
                 <template v-else-if="rule.opens_at && rule.closes_at">
                   {{ timeOf(rule.opens_at) }}–{{ timeOf(rule.closes_at) }}{{ rule.closes_at.slice(0, 10) > date ? '（次日）' : '' }}
                 </template>
@@ -203,7 +203,7 @@ void initialize().catch((e) => {
         <h2>{{ openingDate }} 开放时间</h2>
         <p v-if="!detail.opening?.items?.length">该日期开放时间待补</p>
         <p v-for="rule in detail.opening?.items || []" :key="rule.rule_id">
-          <template v-if="rule.closed">闭馆 / 停业</template>
+          <template v-if="rule.closed">{{ closedLabel(rule, detail.opening?.items, '闭馆 / 停业') }}</template>
           <template v-else-if="rule.opens_at && rule.closes_at">
             {{ timeOf(rule.opens_at) }} — {{ timeOf(rule.closes_at) }}{{ rule.closes_at.slice(0, 10) > openingDate ? '（次日）' : '' }}
           </template>
