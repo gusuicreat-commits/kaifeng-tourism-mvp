@@ -156,8 +156,11 @@
   width: 60px; height: 104px; overflow: visible; border: 0; border-radius: 0; background: none;
   z-index: 123; offset-anchor: 30px 34px; animation: v2-basket-kite-fly 900ms cubic-bezier(.4,0,.5,1) both;
 }
+/* The flight box only travels along the path. Scaling it would also scale the path offset
+   (scale applies outside offset) and pull the kite toward the top-left corner, so size and sway live here. */
 .v2-basket-kite { position: relative; width: 60px; height: 104px; transform-origin: 30px 34px;
-  filter: drop-shadow(0 5px 7px #3b2a1638); animation: v2-basket-kite-sway .45s ease-in-out infinite alternate; }
+  filter: drop-shadow(0 5px 7px #3b2a1638);
+  animation: v2-basket-kite-sway .45s ease-in-out infinite alternate, v2-basket-kite-size 900ms cubic-bezier(.4,0,.5,1) both; }
 .v2-basket-kite-art svg { display: block; overflow: visible; }
 .v2-basket-kite-window {
   position: absolute; left: 19px; top: 23px; width: 22px; height: 22px; overflow: hidden;
@@ -170,10 +173,12 @@
 .v2-basket-kite-window .v2-cover-placeholder svg { width: 14px; height: 14px; }
 .v2-basket-kite-window .v2-cover span { display: none; }
 @keyframes v2-basket-kite-fly {
-  0% { offset-distance: 0%; scale: .4; opacity: 1; }
-  14% { scale: 1.05; }
-  82% { offset-distance: 92%; scale: .62; opacity: 1; }
-  100% { offset-distance: 100%; scale: .25; opacity: 0; }
+  0% { offset-distance: 0%; opacity: 1; }
+  88% { offset-distance: 100%; opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+@keyframes v2-basket-kite-size {
+  0% { scale: .4; } 14% { scale: 1.05; } 80% { scale: .62; } 100% { scale: .3; }
 }
 @keyframes v2-basket-kite-sway { from { rotate: -10deg; } to { rotate: 9deg; } }
 .v2-basket-flight-must .v2-basket-kite {
