@@ -112,6 +112,41 @@ test('waiting page tells Kaifeng stories with sources, legends marked and a way 
   await expect(card.locator('.v2-story-count')).toHaveText(`1 / ${KAIFENG_STORIES.length}`)
 })
 
+test('confirming presses a real seal: the stamp falls, lifts away, and leaves 已定 on the itinerary sheet', async ({ page }) => {
+  await page.goto('/')
+  const run = page.evaluate(async () => {
+    const { pressSeal } = await import('/src/v2/effects.ts')
+    const lift = await pressSeal('已定', '11月26日 — 11月27日 · 共 9 处')
+    const stamp = document.querySelector('.v2-fx-seal-stamp') as HTMLElement
+    const state = {
+      caption: document.querySelector('.v2-fx-seal-caption')?.textContent,
+      chars: [...document.querySelectorAll('.v2-fx-seal text')].map((node) => node.textContent).join(''),
+      imprint: getComputedStyle(document.querySelector('.v2-fx-seal')!).opacity,
+      stampGone: stamp.getAnimations().every((animation) => animation.playState === 'finished') && getComputedStyle(stamp).opacity === '0',
+      inks: document.querySelectorAll('.v2-fx-seal-ink').length,
+    }
+    lift()
+    return state
+  })
+  // while it plays, the stamp object is on screen above the sheet
+  await expect(page.locator('.v2-fx-seal-stamp svg')).toBeAttached()
+  await expect(page.locator('.v2-fx-seal-paper')).toBeVisible()
+  const state = await run
+  expect(state).toEqual({ caption: '11月26日 — 11月27日 · 共 9 处', chars: '已定', imprint: '1', stampGone: true, inks: 7 })
+  await expect(page.locator('.v2-fx-seal-layer')).toHaveCount(0)
+})
+
+test('the seal is skipped under reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const layers = await page.evaluate(async () => {
+    const { pressSeal } = await import('/src/v2/effects.ts')
+    ;(await pressSeal('已定'))()
+    return document.querySelectorAll('.v2-fx-seal-layer').length
+  })
+  expect(layers).toBe(0)
+})
+
 test('the brand mark is the 汴 seal drawn as outlines, in the header and the tab icon', async ({ page }) => {
   await page.goto('/')
   const seal = page.locator('.brand .v2-brand-seal')

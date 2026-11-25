@@ -15,23 +15,43 @@
 /* #2 seal */
 .v2-fx-seal-layer {
   inset: 0; display: grid; place-items: center;
-  background: radial-gradient(circle at 50% 46%, #f8f2e6f2 0, #f6f1e7e6 45%, #f1ebdfd9 100%);
+  background: radial-gradient(circle at 50% 46%, #f8f2e6f2 0, #f6f1e7e6 45%, #efe7d8e0 100%);
   pointer-events: auto;
 }
-.v2-fx-seal {
-  display: grid; grid-template-rows: 1fr 1fr; place-items: center;
-  width: 112px; height: 132px; padding: 8px 0;
-  border: 5px solid #b23a2e; border-radius: 6px;
-  outline: 1.5px solid #b23a2e; outline-offset: -11px;
-  color: #b23a2e; font: 700 46px/1 'STKaiti', 'Kaiti SC', 'Songti SC', serif;
-  mix-blend-mode: multiply;
-  -webkit-mask-image: radial-gradient(circle at 30% 20%, #000 60%, #000c 70%, #000 78%),
-    repeating-linear-gradient(115deg, #000 0 7px, #000d 7px 9px);
-  mask-image: radial-gradient(circle at 30% 20%, #000 60%, #000c 70%, #000 78%),
-    repeating-linear-gradient(115deg, #000 0 7px, #000d 7px 9px);
+/* a sheet of letter paper (信笺) with faint ruled columns */
+.v2-fx-seal-paper {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  width: min(300px, 82vw); padding: 26px 22px 30px; border: 1px solid #e2d3b4; border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 29px, #e7cfb466 29px 30px),
+    radial-gradient(120% 90% at 30% 0%, #fffdf6, #f7efdc);
+  box-shadow: 0 18px 46px #6b4a2026, 0 2px 6px #6b4a2014;
+  opacity: 0;
 }
-.v2-fx-seal-landed .v2-fx-seal { box-shadow: 0 0 0 0 #b23a2e40; animation: v2-fx-ink .5s ease-out; }
-@keyframes v2-fx-ink { from { box-shadow: 0 0 0 0 #b23a2e55; } to { box-shadow: 0 0 0 26px #b23a2e00; } }
+.v2-fx-seal-head { margin: 0; color: #6b5537; font: 600 15px/1.4 'Songti SC', 'STSong', serif; letter-spacing: .3em; }
+.v2-fx-seal-caption { margin: 6px 0 0; color: #8b7a62; font: 13px/1.5 'Songti SC', 'STSong', serif; letter-spacing: .06em; }
+.v2-fx-seal-spot { position: relative; width: 112px; height: 132px; margin-top: 92px; }
+.v2-fx-seal {
+  position: absolute; inset: 0; width: 112px; height: 132px; opacity: 0;
+  rotate: -6deg; mix-blend-mode: multiply;
+}
+.v2-fx-seal-shadow {
+  position: absolute; left: 6px; right: 6px; bottom: -10px; height: 26px; border-radius: 50%;
+  background: radial-gradient(closest-side, #3b2a16aa, #3b2a1600); opacity: 0;
+}
+.v2-fx-seal-ink {
+  position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2);
+  border-radius: 50%; background: #b23a2e; opacity: 0; mix-blend-mode: multiply;
+}
+/* the stamp is drawn so its inked face lines up with the imprint below it */
+.v2-fx-seal-stamp {
+  position: absolute; left: 50%; bottom: -14px; width: 146px; margin-left: -73px;
+  /* rotate about the imprint's centre so the inked face lands exactly on it */
+  transform-origin: 50% 65.4%; opacity: 0; filter: drop-shadow(0 10px 14px #3b2a1640);
+}
+.v2-fx-seal-stamp svg { display: block; width: 100%; height: auto; }
+.v2-fx-seal-landed .v2-fx-seal { animation: v2-fx-ink .6s ease-out; }
+@keyframes v2-fx-ink { from { filter: drop-shadow(0 0 0 #b23a2e66); } to { filter: drop-shadow(0 0 14px #b23a2e00); } }
 
 /* #3 lanterns */
 .v2-fx-lanterns { inset: 0; overflow: hidden; pointer-events: auto; cursor: pointer; }
