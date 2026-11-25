@@ -1,0 +1,1325 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "item_id": "vendor:ven_wb_000001",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/1mh4l12000st67l8f0EEA_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。近景有游客，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "第一楼寺后街总店门头",
+          "media_id": "media_001001",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926446.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000002",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/1me2b12000b4dpt405BCD_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。未见清晰人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "黄家老店宋城路店夜间门头",
+          "media_id": "media_001002",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/107473.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000003",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/0100f120008k6pwjuAD91_C_340_230_R5_Q70.jpg?proc=source%2ftrip",
+          "notes": "平台图。未见清晰人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "黄家老店晋安路店门头",
+          "media_id": "media_001003",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hk.trip.com/restaurant/china/kaifeng/detail/huangjia-old-restaurant-20554653/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000004",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/100v0k000000ckjqpB6A1_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。无可见人脸，有平台水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "楼中楼酒店小宋城店的灌汤小笼包",
+          "media_id": "media_001004",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2033356/7578897.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000005",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/0104k120008qvnkj99C3D_D_180_180.jpg?proc=autoorient",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "中兴楼汴京路店正面招牌",
+          "media_id": "media_001005",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926492.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000006",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/0105612000nvsju5hF25C_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "梅利汴京烤鸭东司门店的烤鸭摆盘",
+          "media_id": "media_001006",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107493.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000007",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/1mh0112000iaiukp40670_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。未见清晰人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "稻香居锅贴宋都御街店门头",
+          "media_id": "media_001007",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926448.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000008",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/1mh3v12000d8vxeao03A8_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "兴盛德花生中山路店入口招牌",
+          "media_id": "media_001008",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/7577515.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000009",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/0104p1200084ofo86A800_D_180_180.jpg?proc=autoorient",
+          "notes": "平台图。可见排队食客，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "李小记羊肉胡辣汤清真店门头",
+          "media_id": "media_001009",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/11196542.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000010",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/0102t12000kv3lm1f7B2F_D_340_230_R5_Q70.jpg",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "邢家锅贴大梁门总店的锅贴",
+          "media_id": "media_001010",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hk.trip.com/restaurant/china/kaifeng/detail/xing-jia-guo-tie-29954153/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000016",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/100v0k000000comivB531_D_454_358_R5_Q70.jpg?proc=autoorient",
+          "notes": "平台图。可见用餐顾客，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "黄家老店西司店堂食区",
+          "media_id": "media_001011",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hk.trip.com/restaurant/china/kaifeng/detail/huang-s-restaurant-20824704/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000017",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/0102m12000nvsgi1yD4C8_D_1200_675_R5_Q70.jpg?proc=autoorient",
+          "notes": "平台图。仅见手部，未见清晰人脸或明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "张记逍遥胡辣汤大坑沿街店的胡辣汤",
+          "media_id": "media_001012",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://tw.trip.com/restaurant/china/kaifeng/detail/zhang-ji-xiaoyao-spicy-pepper-soup-15801303/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000018",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/0104m120008sxyo5d5856_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。未见清晰人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "化三驴肉汤馆总店门头",
+          "media_id": "media_001013",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2538/12814379.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000019",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/1tx1012000quilhvj75F5_D_340_230_R5_Q70.jpg",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "西门郑羊双肠大梁路店的羊双肠",
+          "media_id": "media_001014",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://tw.trip.com/restaurant/china/kaifeng/detail/xi-men-zheng-33211195/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000020",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/0100w12000nvssbaoA539_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。仅见手部，未见人脸或明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "李记五香豆沫成品",
+          "media_id": "media_001015",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/16004338.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000021",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/0101c12000r3el69o7B52_D_340_230_R5_Q70.jpg",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "宋园灌汤小笼包黄河路店的灌汤包",
+          "media_id": "media_001016",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://tw.trip.com/restaurant/china/kaifeng/detail/song-yuan-129872873/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000022",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/1me2112000rebx7nvF9A2_D_454_358_R5_Q70.jpg?proc=autoorient",
+          "notes": "平台图。有远景食客，未见清晰人脸或明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "宋风雅宴双龙巷店的堂食区",
+          "media_id": "media_001017",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hk.trip.com/restaurant/china/kaifeng/detail/song-feng-ya-yan-restaurant-144559420/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000023",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/0100c12000nvt3um62219_D_1200_675_R5_Q70.jpg?proc=autoorient",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "李记四味菜馆书店街店的汤菜",
+          "media_id": "media_001018",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://tw.trip.com/restaurant/china/kaifeng/detail/liji-siwei-restaurant-shudian-street-branch-15800693/?rankingId=100900014673&source=uccrank",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000024",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://dimg04.c-ctrip.com/images/0105912000r3ekpfwAD47_D_750_450_Q90.jpg?proc=autoorient",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "宋都禾源汉兴路直营店的灌汤小笼包",
+          "media_id": "media_001019",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/16005332.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000025",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/1me5j12000mp3q93c1FAC_D_454_358_R5_Q70.jpg?proc=autoorient",
+          "notes": "平台图。未见清晰人脸，有平台水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "贪烤店内的吧台和菜单",
+          "media_id": "media_001020",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://tw.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000026",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://ak-d.tripcdn.com/images/0100212000tjw9tk0E36C_D_340_230_R5_Q70.png",
+          "notes": "平台图。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "携程 / Trip.com",
+          "caption": "梁山烤肉东京总店的铁签烤肉",
+          "media_id": "media_001021",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://tw.trip.com/restaurant/china/kaifeng/detail/liangshankaorou-42269656/",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000028",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://lzhbwgresources.mofcom.gov.cn//thb/image/24e5ba78f11d4f7894e8cddbacd186d2.jpg",
+          "notes": "老字号介绍页。无可见人脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "商务部老字号数字博物馆",
+          "caption": "宜生斋桶子鸡成品",
+          "media_id": "media_001022",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://lzhbwg.mofcom.gov.cn/edi_ecms_web_front/thb/detail/475d775db53642e89cc65e9772b5a015",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "vendor:ven_wb_000030",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://qcloud.dpfile.com/pc/rsA4wVGKkiwdUBct4TQdrxJehqhhK1ffJesODdytICPC3wLLkQSYRd-QXEutyGfnl0cm-Lf9tDMlLZpO7rb3bg.jpg",
+          "notes": "平台图。未见人脸或明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "大众点评",
+          "caption": "三胜街田庆辉田记米线门头",
+          "media_id": "media_001023",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.dianping.com/shop/4022422/photos",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_001",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://m.hnlysjb.com/upfiles2/image/20230428/20230428131155_21849.jpg",
+          "notes": "媒体报道。有远景演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "m.hnlysjb.com",
+          "caption": "中华巨马展演中巨马从布景间亮相",
+          "media_id": "media_001024",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://m.hnlysjb.com/details_28721.html",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_014",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20260104/1767510245665248.jpg",
+          "notes": "景区官网。演员远景，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "高空叠凳现场，杂技演员在叠起的凳子上倒立",
+          "media_id": "media_001025",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4125",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_029",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://z1.sinaimg.cn/auto/resize?img=http%3A%2F%2Fimage2.sina.com.cn%2Fdy%2Fo%2F2006-10-18%2Fae7b8127d672efd7f0771171851835e3.jpg&size=328_218",
+          "notes": "媒体报道。无可见人脸，红网水印。",
+          "order": 1,
+          "author": null,
+          "source": "news.sina.cn",
+          "caption": "清明上河园斗鸡表演",
+          "media_id": "media_001026",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://news.sina.cn/sa/2006-10-18/detail-ikknscsk1076802.d.html?vt=4",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_040",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20250407/1743991331482311.jpg",
+          "notes": "景区官网。可见演员和远景观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "灵猴献艺演出现场",
+          "media_id": "media_001027",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=3774",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_047",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://mc-gxlmmz-public.8531.cn/16186005113732.jpg?width=1080&height=1921&size=167212",
+          "notes": "媒体报道。有侧面演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "tidenews.com.cn",
+          "caption": "舞中幡现场，演员用额头顶长幡",
+          "media_id": "media_001028",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://tidenews.com.cn/tmh_news.html?id=69343d8c51e7670001b84b39",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_053",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20250407/1743991331900698.jpg",
+          "notes": "景区官网。有远景演员及观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "上刀山表演中演员攀上高梯",
+          "media_id": "media_001029",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=3774",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_063",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20260601/1780324044814864.jpg",
+          "notes": "景区官网。有远景演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "五鼠闹东京高空威亚秀城门打斗现场",
+          "media_id": "media_001030",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://2023.qmsyun.com/wechat/o_newsinfo.php?softid=4186",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_069",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20260601/1780324064432542.jpg",
+          "notes": "景区官网。有远景演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "宋廷队舞舞台演出现场",
+          "media_id": "media_001031",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://2023.qmsyun.com/wechat/o_newsinfo.php?softid=4186",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_090",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1647479021172.jpg",
+          "notes": "景区官网。有角色演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "梁山好汉劫囚车街头演出现场",
+          "media_id": "media_001032",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_101",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20261116/1794831571249376.jpg",
+          "notes": "景区官网。演员面部可见，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "燕青打擂演出现场，背景可见擂台标志",
+          "media_id": "media_001033",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4246",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_113",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20261116/1794831668188794.jpg",
+          "notes": "景区官网。有远景演员与围观游客，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "跟着岳飞打金贼的城门攻防演出现场",
+          "media_id": "media_001034",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4246",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_114",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20261116/1794830482694654.jpg",
+          "notes": "景区官网。有演员与观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "玉面佳人执扇舞广场演出现场",
+          "media_id": "media_001035",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4245",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_115",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20261116/1794830482946899.jpg",
+          "notes": "景区官网。可见演员正脸，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "玉面书生大巡游中的书生队伍",
+          "media_id": "media_001036",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4245",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_123",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20261116/1794831654306313.jpg",
+          "notes": "景区官网。有演员与观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "我在宋朝点霓裳夜间群舞现场",
+          "media_id": "media_001037",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4246",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_125",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20260104/1767510122585222.jpg",
+          "notes": "景区官网。可见游客面部，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "鱼灯巡游现场，游客手持鱼灯穿过街巷",
+          "media_id": "media_001038",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4125",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_131",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1750218307875.jpg",
+          "notes": "景区官网。演员面部可见，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "菊美人群舞演出现场",
+          "media_id": "media_001039",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_136",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20260104/1767510245939018.jpg",
+          "notes": "景区官网。可见演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "火裙舞现场，演员旋裙时脚边形成火圈",
+          "media_id": "media_001040",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4125",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_142",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1750559141800.png",
+          "notes": "景区官网。未见可辨人脸或明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "铁花庆归航水上演出现场",
+          "media_id": "media_001041",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_144",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20260104/1767510268357698.jpg",
+          "notes": "景区官网。有远景演员与观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "凤舞九天飞天秀现场，凤凰造型飞过桥上观众",
+          "media_id": "media_001042",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4125",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_hist_qms_program_147",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20261116/1794830482202911.jpg",
+          "notes": "景区官网。有演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "菊舞千年实景威亚秀菊花舞台",
+          "media_id": "media_001043",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4245",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000001",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1750219010169.jpg",
+          "notes": "景区官网。有远景演员与观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "包公迎宾广场演出现场",
+          "media_id": "media_001044",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000002",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1647476958962.jpg",
+          "notes": "景区官网。有远景演员与观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "包公巡视汴河漕运的船队现场",
+          "media_id": "media_001045",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000003",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1684288221732.jpg",
+          "notes": "景区官网。演员面部可见，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "宋廷梦乐舞台演出现场",
+          "media_id": "media_001046",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000004",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1750216892474.jpg",
+          "notes": "景区官网。演员面部可见，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "王员外招婿演出中抛绣球前的场景",
+          "media_id": "media_001047",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000005",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1711526320515.jpg",
+          "notes": "景区官网。有演员和远景观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "岳飞枪挑小梁王的马战现场",
+          "media_id": "media_001048",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000006",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1750217269811.jpg",
+          "notes": "景区官网。有远景演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "大宋·东京保卫战水上演出现场",
+          "media_id": "media_001049",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000007",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/uploadfile/image/20250407/1743991331457842.jpg",
+          "notes": "景区官网。可见演员与观众，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "清明上河园大巡游的队伍与花车",
+          "media_id": "media_001050",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=3774",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000008",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1750562383594.png",
+          "notes": "景区官网。未见可辨人脸或明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "打铁花之盛世大宋演出现场",
+          "media_id": "media_001051",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000009",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://console.qmsyun.com/admin/uploadfile/website/05yanchu/2-1792638096849.jpg",
+          "notes": "景区官网。未见可辨人脸或明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "清明上河园官网",
+          "caption": "大宋·东京梦华夜间水上舞台",
+          "media_id": "media_001052",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://www.qmsyun.com/Mobile_page/o_perform.php",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000011",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://p2.img.cntv.cn/photoworkspace/contentimg/2024/11/07/2024110718192545792.jpg",
+          "notes": "媒体报道。有骑马演员，右下有国际在线水印。",
+          "order": 1,
+          "author": null,
+          "source": "news.cctv.cn",
+          "caption": "三打祝家庄马战演出现场",
+          "media_id": "media_001053",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://news.cctv.cn/2024/11/07/ARTIJujCgv4b8wjx4DieteHY241107.shtml",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:prg_wb_000020",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://x0.ifengimg.com/ucms/2025_05/2380CFEE12CD4722836648ED1101874A09452307_size78_w700_h525.jpg",
+          "notes": "媒体报道。可见演员，有中新网水印。",
+          "order": 1,
+          "author": null,
+          "source": "hn.ifeng.com",
+          "caption": "开封府开衙迎宾现场，包公与衙役在府门前列队",
+          "media_id": "media_001054",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hn.ifeng.com/c/8gY34FkE7FV",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    },
+    {
+      "item_id": "program:program:98a5ee6f3531e96ee579f4adff05d1c6",
+      "operation": "update",
+      "base_revision": 1,
+      "media": [
+        {
+          "kind": "image",
+          "path": "https://x0.ifengimg.com/ucms/2025_25/2C99DD35C9D3894A682EA94F4CA6C8D2AE5796E1_size101_w1034_h675.jpg",
+          "notes": "媒体报道。有远景演员，未见明显水印。",
+          "order": 1,
+          "author": null,
+          "source": "hn.ifeng.com",
+          "caption": "月影霓裳飞天秀现场，演员随新月造型悬在虹桥上空",
+          "media_id": "media_001055",
+          "publisher": null,
+          "description": null,
+          "usage_scope": "仅校内课程演示，不公开传播、不商业使用",
+          "rights_status": "public_view_only",
+          "source_page_url": "https://hn.ifeng.com/c/8kCoNzLj0iz",
+          "validation_status": "candidate",
+          "publication_status": "restricted"
+        }
+      ]
+    }
+  ]
+}

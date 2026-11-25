@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-cmn-Hans">
+<head>
+<meta charset="utf-8">
+<title>新闻&活动 - 清明上河园</title>
+<meta name="description" content="">
+<meta name="viewport"
+content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no"/>
+<!-- 引入样式 -->
+<link rel="stylesheet" href="js/vendor/nutui/nutui.min.css">
+<link rel="stylesheet" href="css/normalize.css">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/all.css">
+<link rel="stylesheet" href="js/vendor/swiper/swiper.min.css">
+<script src="js/vendor/icon_svg.js"></script>
+<script>
+checkPlatform()
+function checkPlatform() {
+// 获取用户代理字符串
+let userAgent = navigator.userAgent;
+let mobileUrl = 'https://2023.qmsyun.com/wechat/';   //手机端首页完整url，按实际地址修改
+let pcUrl = 'https://2023.qmsyun.com/';    //PC端首页完整url，按实际地址修改
+
+// 检测是否为移动设备
+let isMobile = (/Mobi|Android|iPhone/i.test(userAgent));
+
+//跳转pc版首页
+if (isMobile && window.location.href.indexOf(mobileUrl) === -1) {
+window.location.href = mobileUrl;
+}
+
+//跳转手机版首页
+if (!isMobile && window.location.href.indexOf(pcUrl) === -1) {
+window.location.href = pcUrl;
+}
+}
+</script>
+</head>
+
+<body>
+<div id="app" class="main" style="display: none;" :style="{display: 'block'}">
+<div class="menu-box">
+<div class="menu-header">
+<div class="flex">
+<div @click="showNav" class="icon">
+<svg class="iconpark-icon"><use href="#hamburger-button"></use></svg>
+</div>
+<a href="./" class="logo flex1"><img src="img/logo.png" alt=""></a>
+<div @click="showLang" class="icon">
+<svg class="iconpark-icon"><use href="#international"></use></svg>
+</div>
+</div>
+</div>
+
+<!--导航-->
+<nut-popup class="menu-pop" position="left" v-model="show1" :style="{ width, height }">
+<div class="close" @click="showNav">
+<svg class="iconpark-icon"><use href="#close-small"></use></svg>
+退出导航
+</div>
+<div class="menu">
+<a href="./">首页 <span class="iconfont icon-arrow-right"></span></a>
+<a href="q.php">清明上河园 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="q.php">瑰伟建筑</a>
+<a href="q_perform.php">精彩演出</a>
+<a href="q_food.php">美食住宿</a>
+</div>
+<a href="m.php">大宋东京梦华 <span class="iconfont icon-arrow-right"></span></a>
+<a href="o_program.php">游客服务 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="service_routes.php">旅游线路</a>
+<a href="service_strategy.php">旅游攻略</a>
+<a href="map/demo/">地图导览</a>
+<a href="o_program.php">节目单</a>
+</div>
+<a href="o_news.php">活动&新闻 <span class="iconfont icon-arrow-right"></span></a>
+<a href="o_party.php">党建 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="o_news.php?cid=35">党建工作</a>
+<a href="o_news.php?cid=36">群团工作</a>
+<a href="o_news.php?cid=37">文明创建</a>
+</div>
+</div>
+</nut-popup>
+</div>
+<!--新闻&活动-->
+<div class="page">
+<div class="news-detail">
+<div class="date font-gotham-light">开封清明上河园景区&nbsp;&nbsp;发布时间: 2026-11-15&nbsp;&nbsp;浏览次数: 322</div>
+<div class="title">清明上河园：明星嘉宾赖伟明惊喜空降！菊展延期、菊花入馔、千场演出……多重惊喜邀你共度汴梁深秋！</div>
+<div class="detail">
+<p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832119194920.jpg" title="1794832119194920.jpg" alt="6401.jpg"/></p><p>汴梁的秋，斑斓里裹着温柔。我们想把这一季最动人的秋色留住，</p><p>于是准备了几件温柔小事，少年忽至、菊展延期、菊花入馔，想在这个初冬，邀你共赴一场秋日之约。</p><p><br/></p><p><span style="font-size: 18px;"><strong>第一份温柔 赖伟明空降清明上河园</strong></span></p><p>11月21日，演员赖伟明空降清明上河园，明星嘉宾和游客邂逅在宋韵满满、菊香环绕的市井街巷里，一同赏汴水悠悠，菊漫虹桥，与少年一起共度汴梁好秋光。</p><p><br/></p><p><span style="font-size: 18px;"><strong>第二份温柔 国际菊花展延期</strong></span></p><p>原本该谢幕的秋天，被开封的阳光轻轻留住了。第十五届国际菊花展，仍在灿烂盛放，怕你还没来得及赏遍满园金黄，所以，菊展延期继续。这一次，我们让大宋的秋日再等一等你。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832231917272.jpg" title="1794832231917272.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832231548253.jpg" title="1794832231548253.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832231757813.jpg" title="1794832231757813.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832231784927.jpg" title="1794832231784927.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832231286284.jpg" title="1794832231286284.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832231195534.jpg" title="1794832231195534.jpg"/></p><p><br/></p><p><span style="font-size: 18px;"><strong>第三份温柔 喂你一口菊花味的秋天</strong></span></p><p>11月14日起，菊花饺子免费尝。菊香揉进面里，馅里裹满秋意，</p><p>一口咬开，是麦香，是花气，是可以吃下去的秋天，是开封人待客的热乎劲。</p><p>来清明上河园，对诗词，用交子兑换一口清香。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832269848964.jpg" title="1794832269848964.jpg" alt="640-(5).jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832286493767.jpg" title="1794832286493767.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832287163739.jpg" title="1794832287163739.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832287392281.jpg" title="1794832287392281.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832287699127.jpg" title="1794832287699127.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832287694627.jpg" title="1794832287694627.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832287677290.jpg" title="1794832287677290.jpg"/></p><p>除了三份温柔的秋日限定惊喜，清明上河园每天还有三重精彩无限刷新游园体验！</p><p><br/></p><p><span style="font-size: 18px;"><strong>第一重精彩 千场好戏接连上演</strong></span></p><p>从开园到闭园，千场好戏不间断。《岳飞枪挑小梁王》《大宋·东京保卫战》</p><p>《决战汴梁城·五鼠闹东京》《大宋·杨门女将》《月影霓裳飞天秀》《铁花庆归航》</p><p>《打铁花之盛世大宋》《凤舞九天实景威亚秀》《宋廷梦乐》《宋廷队舞》……</p><p>步步皆景，场场入画，或震撼或唯美，全天精彩程度直接拉满。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832337386896.jpg" title="1794832337386896.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832337120859.jpg" title="1794832337120859.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832337141490.jpg" title="1794832337141490.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832337313142.jpg" title="1794832337313142.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832337957838.jpg" title="1794832337957838.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832337402125.jpg" title="1794832337402125.jpg"/></p><p><br/></p><p><span style="font-size: 18px;"><strong>第二重精彩 千名NPC互动不停</strong></span></p><p>千场好戏之外，千名NPC遍布园中街巷，等你一秒入画。无论你是E人还是I人，</p><p>总有一位大宋子民把你拉进剧情里。《清明上河图》《大宋传奇》《大宋百戏》《九品官途》四大主题互动，</p><p>每一次对话，都可能触发一段意想不到的剧情。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832375498386.jpg" title="1794832375498386.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832375803464.jpg" title="1794832375803464.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832375751761.jpg" title="1794832375751761.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832375212745.jpg" title="1794832375212745.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832375890092.jpg" title="1794832375890092.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832375627127.jpg" title="1794832375627127.jpg"/></p><p>《决战汴梁城·跟着岳飞打金贼》《我在宋朝点霓裳》《大宋歌王》《大宋舞王》</p><p>《比武招亲》《黄袍加身》，互动类演出有文有武，可唱可跳，爆梗频出，心有多大，舞台就有多大！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832403699425.jpg" title="1794832403699425.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832403801985.jpg" title="1794832403801985.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832403802532.jpg" title="1794832403802532.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832403178718.jpg" title="1794832403178718.jpg"/></p><p><br/></p><p><span style="font-size: 18px;"><strong>第三重精 彩六大设施运转不断</strong></span></p><p>金戈铁马碰碰车、神舟出海海盗船、龙腾鼓舞过山车、</p><p>凤舞九天飞天转盘、骕骦千里旋转木马、花灯初上逍遥花灯，</p><p>六大免费游乐设施，全天候不停运转，单刷还是N刷，怎么过瘾怎么玩！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832432241551.jpg" title="1794832432241551.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832432511476.jpg" title="1794832432511476.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832432338325.jpg" title="1794832432338325.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832432410631.jpg" title="1794832432410631.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832432482926.jpg" title="1794832432482926.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794832432124753.jpg" title="1794832432124753.jpg"/></p><p>三份温柔，是这座园递出的请柬，三重精彩，是大宋为你常亮的灯。秋天说要走，我们说请再等等，你们说要来，菊花说会继续开。趁秋光未消，趁阳光正好，来清明上河园吧，把秋天，留在汴梁。</p><p><br style="white-space: normal;"/></p><p><br/></p></div>
+</div>
+
+</div>
+
+<!--扫码订票-->
+<div class="buy-info">
+<div class="t1">微信扫码订票</div>
+<div class="t2">长按二维码保存至手机</div>
+<div class="qrcode"><img src="img/qrcode.jpg" alt=""></div>
+<div class="t3">服务电话</div>
+<div class="tel">0371-25663819</div>
+<div class="time">
+<svg class="iconpark-icon">
+<use href="#time"></use>
+</svg>
+<span>周一至周日 AM9:00-PM22:00</span>
+</div>
+</div>
+
+<!--footer-->
+<div class="ft">
+<div class="link">
+<a @click="showCodePic('wx')"><span class="iconfont icon-weixin"></span></a>
+<a @click="showCodePic('dy')"><span class="iconfont icon-douyin"></span></a>
+</div>
+<div class="copyright">
+COPYRIGHT 2009-2023 ALL RIGHTS RESERVED.
+<br>
+备案许可证号 <a href="" class="icp">豫ICP备11006380号-1</a>
+</div>
+</div>
+
+<nut-popup v-model="showCode">
+<img class="code-pic" src="img/code.png" alt="" v-if="codeType==='wx'">
+<img class="code-pic" src="img/code.png" alt="" v-if="codeType==='dy'">
+</nut-popup></div>
+
+<script src="http://g.tbcdn.cn/mtb/lib-flexible/0.3.4/??flexible_css.js,flexible.js"></script>
+
+<!-- 引入Vue -->
+<script src="js/vendor/vue.min.js"></script>
+
+<!-- 引入组件库 -->
+<script src="js/vendor/nutui/nutui.min.js"></script>
+<script src="js/vendor/swiper/swiper.min.js"></script>
+
+<script src="js/main.js"></script>
+<script>
+var app = new Vue({
+el: '#app',
+data: {
+show1: false,
+show2: false,
+showCode: false,
+codeType: 'wx',
+width: '100%',
+height: '100%',
+},
+methods: {
+showNav() {
+this.show1 = !this.show1
+},
+showLang() {
+this.show2 = !this.show2
+},
+showCodePic(type) {
+this.showCode = true
+this.codeType = type
+},
+}
+})
+</script>
+
+</body>
+
+</html>

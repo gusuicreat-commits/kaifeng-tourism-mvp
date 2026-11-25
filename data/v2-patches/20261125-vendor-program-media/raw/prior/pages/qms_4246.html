@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-cmn-Hans">
+<head>
+<meta charset="utf-8">
+<title>新闻&活动 - 清明上河园</title>
+<meta name="description" content="">
+<meta name="viewport"
+content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no"/>
+<!-- 引入样式 -->
+<link rel="stylesheet" href="js/vendor/nutui/nutui.min.css">
+<link rel="stylesheet" href="css/normalize.css">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/all.css">
+<link rel="stylesheet" href="js/vendor/swiper/swiper.min.css">
+<script src="js/vendor/icon_svg.js"></script>
+<script>
+checkPlatform()
+function checkPlatform() {
+// 获取用户代理字符串
+let userAgent = navigator.userAgent;
+let mobileUrl = 'https://2023.qmsyun.com/wechat/';   //手机端首页完整url，按实际地址修改
+let pcUrl = 'https://2023.qmsyun.com/';    //PC端首页完整url，按实际地址修改
+
+// 检测是否为移动设备
+let isMobile = (/Mobi|Android|iPhone/i.test(userAgent));
+
+//跳转pc版首页
+if (isMobile && window.location.href.indexOf(mobileUrl) === -1) {
+window.location.href = mobileUrl;
+}
+
+//跳转手机版首页
+if (!isMobile && window.location.href.indexOf(pcUrl) === -1) {
+window.location.href = pcUrl;
+}
+}
+</script>
+</head>
+
+<body>
+<div id="app" class="main" style="display: none;" :style="{display: 'block'}">
+<div class="menu-box">
+<div class="menu-header">
+<div class="flex">
+<div @click="showNav" class="icon">
+<svg class="iconpark-icon"><use href="#hamburger-button"></use></svg>
+</div>
+<a href="./" class="logo flex1"><img src="img/logo.png" alt=""></a>
+<div @click="showLang" class="icon">
+<svg class="iconpark-icon"><use href="#international"></use></svg>
+</div>
+</div>
+</div>
+
+<!--导航-->
+<nut-popup class="menu-pop" position="left" v-model="show1" :style="{ width, height }">
+<div class="close" @click="showNav">
+<svg class="iconpark-icon"><use href="#close-small"></use></svg>
+退出导航
+</div>
+<div class="menu">
+<a href="./">首页 <span class="iconfont icon-arrow-right"></span></a>
+<a href="q.php">清明上河园 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="q.php">瑰伟建筑</a>
+<a href="q_perform.php">精彩演出</a>
+<a href="q_food.php">美食住宿</a>
+</div>
+<a href="m.php">大宋东京梦华 <span class="iconfont icon-arrow-right"></span></a>
+<a href="o_program.php">游客服务 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="service_routes.php">旅游线路</a>
+<a href="service_strategy.php">旅游攻略</a>
+<a href="map/demo/">地图导览</a>
+<a href="o_program.php">节目单</a>
+</div>
+<a href="o_news.php">活动&新闻 <span class="iconfont icon-arrow-right"></span></a>
+<a href="o_party.php">党建 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="o_news.php?cid=35">党建工作</a>
+<a href="o_news.php?cid=36">群团工作</a>
+<a href="o_news.php?cid=37">文明创建</a>
+</div>
+</div>
+</nut-popup>
+</div>
+<!--新闻&活动-->
+<div class="page">
+<div class="news-detail">
+<div class="date font-gotham-light">开封清明上河园景区&nbsp;&nbsp;发布时间: 2026-11-14&nbsp;&nbsp;浏览次数: 361</div>
+<div class="title">菊花饺子全国游客免费吃？开封清明上河园就要宠你，共品菊香百味！</div>
+<div class="detail">
+<p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831178472420.jpg" title="1794831178472420.jpg" alt="640-(0-1).jpg"/></p><p>叮咚叮咚！最新消息播报！谁还在惦记清明上河园的秋日限定？&nbsp;</p><p>最近阳光在线，温度刚好，限定活动，限定场景它它它它来啦，</p><p>晒秋再添新景，菊香又出新味 ！这一次，我们把满园菊香“煮”进了烟火里。</p><p><br/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831195496362.jpg" title="1794831195496362.jpg" alt="640-(0-2).jpg"/></p><p>秋香入豫菜，花开宴宾朋。 我们留住暮秋最后的菊香，揉进了滋味里，</p><p><strong>菊花饺子、菊花包子、菊花鸡蛋、菊花蒸菜，暖心奉上，秋日限时，限量派送，免费尝鲜！</strong></p><p>&nbsp;游客可凭“大宋交子”兑换，也可与NPC对诗闯关，赢得菊香美食！</p><p><strong>活动地点：宋宴门前（孙羊正店西侧）</strong></p><p><strong>活动时间：10:00—11:00、16:00—17:00（具体活动以现场实际公示为准。）</strong></p><p>这里是独属于汴京的舌尖味道。百味菊香，快来Pick你心仪的秋日风味！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831283767204.jpg" title="1794831283767204.jpg" alt="640.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831289246591.jpg" title="1794831289246591.jpg" alt="640-(1).jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831299525066.jpg" title="1794831299525066.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831299671624.jpg" title="1794831299671624.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831299891186.jpg" title="1794831299891186.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831299996182.jpg" title="1794831299996182.jpg"/></p><p>立冬风渐凉，好在花期未谢，留住一季清秋。菊穗盈筐，满是丰收宋韵，出片绝佳， 看完花海，把汴京的秋天揣回家～这里是独属于汴京的丰收画面。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831323647045.jpg" title="1794831323647045.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831323857319.jpg" title="1794831323857319.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831323567717.jpg" title="1794831323567717.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831323460052.jpg" title="1794831323460052.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831323664789.jpg" title="1794831323664789.jpg"/></p><p>时序到访，精彩不止花海！每日千场演出、千名NPC互动、六大免费游乐趣味加持， 一步走进汴梁。以下三大免费游园赏菊福利，千万别错过。</p><p>赏大型水上实景演出《大宋·东京梦华》可3日免费无限次游清明上河园；</p><p>品宋文化沉浸式餐秀《清明上河·宋宴》可3日免费无限次游清明上河园；</p><p>赴沉浸式茶文化体验《清明上河·茶会》可3日免费无限次游清明上河园。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831420452004.jpg" title="1794831420452004.jpg" alt="东京梦华购票.jpg" width="200"/>&nbsp;&nbsp;<img width="200" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831426863512.jpg" title="1794831426863512.jpg" alt="宋宴茶会小程序码.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831457383206.jpg" title="1794831457383206.jpg" alt="640-(11).jpg"/></p><p><br/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831463398752.jpg" title="1794831463398752.jpg" alt="640-(11-1).jpg"/></p><p>清波之中亦藏菊色？ 水下浮菊静卧水面，花影随波摇曳，虚实相映，是绝佳出片点位。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831475645536.jpg" title="1794831475645536.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831475688754.jpg" title="1794831475688754.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831475155276.jpg" title="1794831475155276.jpg"/></p><p>各式菊艺景观铺开大宋秋色，主题展馆、主题菊艺、打卡景致、精致盆栽，有热烈明艳，也有清雅含蓄，光影逐帧，快来Pick你心中的最佳景色！ 在评论区分享给我们吧~</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831490206426.jpg" title="1794831490206426.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831490989976.jpg" title="1794831490989976.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831490492135.jpg" title="1794831490492135.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831490786933.jpg" title="1794831490786933.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831490592154.jpg" title="1794831490592154.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831490660097.jpg" title="1794831490660097.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831490768440.jpg" title="1794831490768440.jpg"/></p><p><br/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831510246664.jpg" title="1794831510246664.jpg" alt="640-(19-1).jpg"/></p><p>菊海当舞台，好戏上新啦。 《菊舞千年实景威亚秀》《玉面书生大巡游》《玉面佳人执扇舞》惊艳连连！舞台藏在菊海之间，哪幕是你最爱的大宋盛景？</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831526864623.jpg" title="1794831526864623.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831526994049.jpg" title="1794831526994049.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831526914977.jpg" title="1794831526914977.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831526655636.jpg" title="1794831526655636.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831526834830.jpg" title="1794831526834830.jpg"/></p><p>《岳飞枪挑小梁王》《大宋·东京保卫战》《包公迎宾》《王员外招婿》《大宋·杨门女将》威亚秀、大巡游、实景大戏......有凌空飒爽，也有温婉雅致， 曲韵悠长，大宋好戏轮番上演。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831545454222.jpg" title="1794831545454222.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831545617635.jpg" title="1794831545617635.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831545583581.jpg" title="1794831545583581.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831545432249.jpg" title="1794831545432249.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831546991690.jpg" title="1794831546991690.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831546921794.jpg" title="1794831546921794.jpg"/></p><p>待到夜色垂落，灯火漫染汴梁，《岳飞·郾城大捷》《燕青打擂》《千里共婵娟》答谢仪式等，夜游接续登场， 月影伴歌，快来Pick你心中最爱的一幕好戏！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831571482857.jpg" title="1794831571482857.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831571249376.jpg" title="1794831571585397.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831571585397.jpg" title="1794831571249376.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831572148075.jpg" title="1794831572148075.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831572953751.jpg" title="1794831572953751.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831572480534.jpg" title="1794831572480534.jpg"/></p><p><br/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831619553829.jpg" title="1794831619553829.jpg" alt="640-(33-1).jpg"/></p><p>《九品官途》《大宋百戏》《清明上河图》《大宋传奇》四大主题互动，一身宋装，各有故事，街市闯关博弈，凭本事赚交子！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831634182150.jpg" title="1794831634182150.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831634512061.jpg" title="1794831634512061.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831634383097.jpg" title="1794831634383097.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831634269575.jpg" title="1794831634269575.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831635364052.jpg" title="1794831635364052.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831635660105.jpg" title="1794831635660105.jpg"/></p><p>全新互动《我在宋朝点霓裳》上线！赚大宋交子，点一段NPC专属群舞，赏霓裳翩跹，体验一把皇帝的瘾，游园高光，千万别错过！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831654306313.jpg" title="1794831654306313.jpg" alt="640-(40).jpg"/></p><p>《决战汴梁城・跟着岳飞打金贼》热血开启，擂鼓助战、呐喊冲锋、亲身参与攻防大战。各式剧情，快来Pick你心中最爱的一幕桥段！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831663115385.jpg" title="1794831663115385.jpg" alt="640-(41).jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831668188794.jpg" title="1794831668188794.jpg" alt="640-(42).jpg"/></p><p><br/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831683219572.jpg" title="1794831683219572.jpg" alt="640-(42-1).jpg"/></p><p>《骕骦千里》《神舟出海》《凤舞九天》《龙腾鼓舞》《花灯初上》《金戈铁马碰碰车》六大游乐，免费！免费！免费玩！融入大宋美学设计，有轻快悠然，也有欢畅刺激， 笑语飞扬，快来Pick你心中最爱的一款趣玩！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831697101278.jpg" title="1794831697101278.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831697138602.jpg" title="1794831697138602.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831697607248.jpg" title="1794831697607248.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831697814783.jpg" title="1794831697814783.jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831697441411.jpg" title="1794831697441411.jpg" width="396"/>&nbsp;&nbsp;<img width="396" src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831697897852.jpg" title="1794831697897852.jpg"/></p><p>菊香限时开启，秋味在此留驻！愿大宋菊香与菊间鲜味，拂去微凉，带给您一段轻松愉悦的游园时光。快来评论区聊聊你最爱的菊花限定美味，晒出你的尝鲜实拍吧~</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831712549663.jpg" title="1794831712549663.jpg" alt="640-(50).jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20261116/1794831718572271.jpg" title="1794831718572271.jpg" alt="640-(49).jpg"/></p><p><br/></p></div>
+</div>
+
+</div>
+
+<!--扫码订票-->
+<div class="buy-info">
+<div class="t1">微信扫码订票</div>
+<div class="t2">长按二维码保存至手机</div>
+<div class="qrcode"><img src="img/qrcode.jpg" alt=""></div>
+<div class="t3">服务电话</div>
+<div class="tel">0371-25663819</div>
+<div class="time">
+<svg class="iconpark-icon">
+<use href="#time"></use>
+</svg>
+<span>周一至周日 AM9:00-PM22:00</span>
+</div>
+</div>
+
+<!--footer-->
+<div class="ft">
+<div class="link">
+<a @click="showCodePic('wx')"><span class="iconfont icon-weixin"></span></a>
+<a @click="showCodePic('dy')"><span class="iconfont icon-douyin"></span></a>
+</div>
+<div class="copyright">
+COPYRIGHT 2009-2023 ALL RIGHTS RESERVED.
+<br>
+备案许可证号 <a href="" class="icp">豫ICP备11006380号-1</a>
+</div>
+</div>
+
+<nut-popup v-model="showCode">
+<img class="code-pic" src="img/code.png" alt="" v-if="codeType==='wx'">
+<img class="code-pic" src="img/code.png" alt="" v-if="codeType==='dy'">
+</nut-popup></div>
+
+<script src="http://g.tbcdn.cn/mtb/lib-flexible/0.3.4/??flexible_css.js,flexible.js"></script>
+
+<!-- 引入Vue -->
+<script src="js/vendor/vue.min.js"></script>
+
+<!-- 引入组件库 -->
+<script src="js/vendor/nutui/nutui.min.js"></script>
+<script src="js/vendor/swiper/swiper.min.js"></script>
+
+<script src="js/main.js"></script>
+<script>
+var app = new Vue({
+el: '#app',
+data: {
+show1: false,
+show2: false,
+showCode: false,
+codeType: 'wx',
+width: '100%',
+height: '100%',
+},
+methods: {
+showNav() {
+this.show1 = !this.show1
+},
+showLang() {
+this.show2 = !this.show2
+},
+showCodePic(type) {
+this.showCode = true
+this.codeType = type
+},
+}
+})
+</script>
+
+</body>
+
+</html>

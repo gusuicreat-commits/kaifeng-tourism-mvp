@@ -1,0 +1,121 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d20_iron_001",
+      "place_id": "pl_d20_vendor_001",
+      "valid_from": "2026-11-25",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "11:00",
+      "closes_time": "21:00",
+      "closed": false,
+      "last_entry_time": null,
+      "raw_text": "11:00-21:00",
+      "observed_at": "2026-11-25T10:32:46.893Z",
+      "source_ids": [
+        "src_d20_004"
+      ],
+      "planning_note": "平台所列常规时段，未公布分星期差异、停业日或最后接单时间，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d20_jin_002",
+      "place_id": "pl_d20_vendor_002",
+      "valid_from": "2026-11-25",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "10:00",
+      "closes_time": "21:00",
+      "closed": false,
+      "last_entry_time": null,
+      "raw_text": "10:00-21:00",
+      "observed_at": "2026-11-25T10:32:46.918Z",
+      "source_ids": [
+        "src_d20_006"
+      ],
+      "planning_note": "平台所列常规时段，未公布分星期差异、停业日或最后接单时间，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d20_daxing_003",
+      "place_id": "pl_d20_vendor_003",
+      "valid_from": "2026-11-25",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "09:00",
+      "closes_time": "21:30",
+      "closed": false,
+      "last_entry_time": null,
+      "raw_text": "09:00-21:30",
+      "observed_at": "2026-11-25T10:32:46.941Z",
+      "source_ids": [
+        "src_d20_009"
+      ],
+      "planning_note": "平台所列常规时段，未公布分星期差异、停业日或最后接单时间，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d20_forest_004",
+      "place_id": "pl_d20_vendor_004",
+      "valid_from": "2026-11-25",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "10:00",
+      "closes_time": "21:30",
+      "closed": false,
+      "last_entry_time": null,
+      "raw_text": "10:00-21:30",
+      "observed_at": "2026-11-25T10:33:09.634Z",
+      "source_ids": [
+        "src_d20_012"
+      ],
+      "planning_note": "平台所列常规时段，未公布分星期差异、停业日或最后接单时间，出发前请再核实。"
+    }
+  ]
+}
