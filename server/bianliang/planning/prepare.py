@@ -5,7 +5,7 @@ from bianliang.content.opening import opening_identity
 from bianliang.planner.contract import Activity, Day, Interest, Location, PlannerInput, Rest, Transfer
 from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply, dated_minute, opening_window, session_window
-from bianliang.planning.facts import Facts, usable
+from bianliang.planning.facts import Facts, reference_eligible, usable
 from bianliang.planning.identity import eat_id, entry_id, nested_visit_id, rest_id, session_id, visit_id
 from bianliang.planning.meal_candidates import add_meal_candidates
 from bianliang.planning.meal_rankings import dish_identity
@@ -220,10 +220,14 @@ class Preparation:
         if not usable(program):
             self.gap("sessions", "program_unavailable", entry=entry)
             return
-        sessions = [row for row in self.facts.find("session", program_id=item["program_id"])
-                    if row["business_date"] == self.day.isoformat() and usable(row)]
+        venue = self.facts.get("place", program["place_id"])
+        if venue is not None and not reference_eligible(venue):
+            self.gap("location", "session_location_missing", entry=entry)
+            return
+        known_sessions = [row for row in self.facts.find("session", program_id=item["program_id"]) if reference_eligible(row)]
+        sessions = [row for row in known_sessions if row["business_date"] == self.day.isoformat() and usable(row)]
         if not sessions:
-            dates = sorted({row["business_date"] for row in self.facts.find("session", program_id=item["program_id"])})
+            dates = sorted({row["business_date"] for row in known_sessions})
             self.gap("sessions", "no_sessions_on_date", entry=entry, nearest_known_dates=dates)
             return
         preference = session_preference(self.document, entry["item_id"], self.day)
@@ -239,6 +243,7 @@ class Preparation:
                         if (catalog := self.facts.get("catalog", candidate["item_id"])) and park
                         and catalog["item_type"] == "place" and catalog["place_id"] == park["place_id"]]
         available = 0
+        candidate_stage = False
         for session in sessions:
             duration = self.show_durations.for_session(program, session, self.day)
             window = session_window(self.facts, session, self.day, estimated_minutes=duration["minutes"]) if duration else None
@@ -247,7 +252,14 @@ class Preparation:
                          entry=entry, object_type="session", object_id=session["session_id"], blocking=False)
                 continue
             start, end = window
+            stage = self.facts.get("place", session["stage_place_id"])
+            if stage is not None and not reference_eligible(stage):
+                candidate_stage = True
+                continue
             available += 1
+            if not park and not usable(stage):
+                self.gap("location", "session_location_missing", entry=entry)
+                continue
             parents = []
             if park:
                 if park_entries:
@@ -264,10 +276,6 @@ class Preparation:
                     parents = self.entry_parks(entry, park, session, end - start)
                     if not parents:
                         continue
-            else:
-                if not session["stage_place_id"] or not usable(self.facts.get("place", session["stage_place_id"])):
-                    self.gap("location", "session_location_missing", entry=entry)
-                    continue
             for parent in parents or [None]:
                 parent_id = parent.activity_id if parent else None
                 self.add(Activity(
@@ -284,7 +292,10 @@ class Preparation:
                     program_id=program["program_id"], parent_place_id=park["place_id"] if park else None,
                     visit_duration=duration)
         if available == 0:
-            self.gap("session_time", "no_usable_session_time", entry=entry)
+            if candidate_stage:
+                self.gap("location", "session_location_missing", entry=entry)
+            else:
+                self.gap("session_time", "no_usable_session_time", entry=entry)
 
     def vendor_options(self, entry, vendor_ids, *, food_id=None):
         valid, diet_rejected, unauthorized = [], [], []
@@ -301,6 +312,9 @@ class Preparation:
                     unauthorized.append(vendor)
                     continue
             if not vendor["place_id"]:
+                continue
+            place = self.facts.get("place", vendor["place_id"])
+            if place is not None and not reference_eligible(place):
                 continue
             rules = self.opening_rules(vendor["place_id"])
             if not rules:
@@ -363,11 +377,14 @@ class Preparation:
 
     def endpoint(self, name):
         point = value(self.document, name, {})
-        if not point.get("place_id") and (point.get("lat") is None or point.get("lon") is None):
+        place_id = point.get("place_id")
+        place = self.facts.get("place", place_id) if place_id else None
+        if (place is not None and not reference_eligible(place)) or (
+                not place_id and (point.get("lat") is None or point.get("lon") is None)):
             self.gap(name, "location_unresolved", kind="user_info")
             return None
-        if point.get("place_id"):
-            return self.locations[self.location(point["place_id"], point["label"])]
+        if place_id:
+            return self.locations[self.location(place_id, point["label"])]
         identity = f"coordinates:{point['coordinate_system']}:{point['lat']}:{point['lon']}"
         loc = Location(loc_id=identity, place_id=None, label=point["label"], lon=point["lon"], lat=point["lat"],
                        coordinate_system=point["coordinate_system"])

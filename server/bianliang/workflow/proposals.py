@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 
-from bianliang.content.models import CatalogItem, ShowSession
+from bianliang.content.models import CatalogItem, Program, ShowSession
 from bianliang.requirements import service as requirements
 from bianliang.workspace.models import InterestSnapshot
 from bianliang.workspace.service import get_trip
@@ -26,8 +26,12 @@ def premise_status(session, premise):
     item = session.get(CatalogItem, premise["item_id"])
     if item is None or item.item_type != "program" or item.publish_status != "published":
         return "failed", {"reason": "program_unavailable"}
+    program = session.get(Program, item.program_id)
+    if program is None or program.planning_status != "reference":
+        return "failed", {"reason": "program_unavailable"}
     rows = list(session.scalars(select(ShowSession).where(ShowSession.program_id == item.program_id,
-                        ShowSession.business_date == day, ShowSession.publish_status == "published")))
+                        ShowSession.business_date == day, ShowSession.publish_status == "published",
+                        ShowSession.planning_status == "reference")))
     for row in rows:
         if row.starts_at and row.business_status == "active":
             clock = row.starts_at.astimezone(ZoneInfo("Asia/Shanghai")).strftime("%H:%M")

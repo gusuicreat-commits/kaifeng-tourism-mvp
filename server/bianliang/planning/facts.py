@@ -61,7 +61,7 @@ class Facts:
 
     def reference(self, kind, identity):
         row = self.get(kind, identity)
-        if row is None:
+        if not reference_eligible(row):
             return []
         result = [{"object_type": kind, "object_id": str(identity), "revision": row.get("revision"),
                    "planning_status": row.get("planning_status"), "validation_status": row.get("validation_status")}]
@@ -71,6 +71,8 @@ class Facts:
             if evidence["object_type"] not in (kind, legacy_kinds.get(kind), aliases.get(kind)) or not usable(evidence):
                 continue
             source = self.get("source", evidence["source_id"])
+            if source is not None and not reference_eligible(source):
+                continue
             result.append({"source_id": evidence["source_id"], "revision": source["revision"] if source else None,
                            "field": evidence["field"], "note": evidence["note"]})
         return result
@@ -87,5 +89,10 @@ def opening_kind(rule):
     return REGULAR_KIND if rule["basis"] == "regular" else "opening_rule"
 
 
+def reference_eligible(row):
+    return row is not None and row.get("planning_status", "reference") == "reference"
+
+
 def usable(row):
-    return row is not None and row.get("publish_status", "published") == "published" and not row.get("is_demo", False) and row.get("business_status") not in {"cancelled", "closed", "superseded"}
+    return (reference_eligible(row) and row.get("publish_status", "published") == "published"
+            and not row.get("is_demo", False) and row.get("business_status") not in {"cancelled", "closed", "superseded"})
