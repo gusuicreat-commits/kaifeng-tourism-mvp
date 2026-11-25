@@ -110,3 +110,26 @@ test('assistant status slips are tinted by kind and bare replies drop the bubble
   expect(await bare.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('0px')
   await expect(bare.getByRole('link', { name: '去素材篮看看 →' })).toHaveClass(/v2-chat-pill/)
 })
+
+test('the paper kite flies from the button into the basket, and is skipped under reduced motion', async ({ page }) => {
+  await page.goto('/item/food:f8_served')
+  const add = page.getByRole('button', { name: '加入素材篮', exact: true })
+  await add.waitFor()
+  const fly = () => page.evaluate(async () => {
+    const { flyKite } = await import('/src/v2/effects.ts')
+    const button = [...document.querySelectorAll('button')].find((row) => row.textContent?.includes('加入素材篮'))
+    const seen = new Promise<boolean>((resolve) => {
+      const watch = new MutationObserver(() => {
+        if (document.querySelector('.v2-fx-kite svg text')?.textContent === '汴') { watch.disconnect(); resolve(true) }
+      })
+      watch.observe(document.body, { childList: true, subtree: true })
+      setTimeout(() => { watch.disconnect(); resolve(false) }, 400)
+    })
+    await flyKite(button)
+    return { seen: await seen, left: document.querySelectorAll('.v2-fx-kite, .v2-fx-kite-ghost').length }
+  })
+  expect(await fly()).toEqual({ seen: true, left: 0 })
+  await expect(page.locator('.v2-basket-icon svg.v2-basket-catch')).toHaveCount(1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await fly()).toEqual({ seen: false, left: 0 })
+})

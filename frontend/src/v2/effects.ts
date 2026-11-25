@@ -20,31 +20,82 @@ async function finished(animation: Animation) {
   try { await animation.finished } catch { /* cancelled when the page goes away */ }
 }
 
-/** The clicked button folds into a sealed letter and flies off toward the top of the screen (Design Spells #1). */
-export async function sendLetter(from: Element | null | undefined) {
-  if (prefersReducedMotion() || !from?.isConnected || typeof Element.prototype.animate !== 'function') return
-  const rect = from.getBoundingClientRect()
+const KITE_SVG = `<svg viewBox="0 0 60 104" width="60" height="104" aria-hidden="true">
+  <g class="v2-fx-kite-tail">
+    <path d="M30 70 C 24 78, 36 84, 30 92 S 26 100, 31 104" fill="none" stroke="#b23a2e" stroke-width="1.6"/>
+    <path d="M30 79 l-6 -3 v6 z M30 79 l6 -3 v6 z" fill="#c99b5a"/>
+    <path d="M29 91 l-6 -3 v6 z M29 91 l6 -3 v6 z" fill="#b23a2e"/>
+    <path d="M31 101 l-5 -2.5 v5 z M31 101 l5 -2.5 v5 z" fill="#c99b5a"/>
+  </g>
+  <path d="M30 2 L56 34 L30 34 Z" fill="#f6ead2"/>
+  <path d="M30 2 L4 34 L30 34 Z" fill="#c8402f"/>
+  <path d="M4 34 L30 70 L30 34 Z" fill="#f6ead2"/>
+  <path d="M56 34 L30 70 L30 34 Z" fill="#2f6b5a"/>
+  <path d="M30 6 L52 34 L30 66 L8 34 Z" fill="none" stroke="#c99b5a" stroke-width=".8" stroke-dasharray="2 2"/>
+  <path d="M30 2 L56 34 L30 70 L4 34 Z" fill="none" stroke="#5b3d22" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M30 2 V70 M4 34 Q30 26 56 34" fill="none" stroke="#5b3d22" stroke-width="1.1"/>
+  <rect x="23" y="27" width="14" height="14" rx="2" fill="#b23a2e" stroke="#fbefe0" stroke-width="1"/>
+  <text x="30" y="38.2" text-anchor="middle" font-size="10" font-family="Songti SC, STSong, serif" fill="#fbefe0">汴</text>
+</svg>`
+
+/** Where the basket icon sits, so things can fly into it. */
+function basketTarget() {
+  const icon = document.querySelector('.v2-basket-icon')
+  const rect = icon?.getBoundingClientRect()
+  if (!rect || !rect.width || rect.bottom < 0 || rect.top > window.innerHeight) return null
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
+
+/**
+ * The clicked button folds into a Song-style paper kite that sways up into the basket (Design Spells #1).
+ * Resolves once the kite has dropped into the basket.
+ */
+export interface KiteOrigin { rect: DOMRect; color: string }
+/** Record where the clicked button is now; it may be replaced by the time the kite takes off. */
+export function kiteOrigin(from: Element | null | undefined): KiteOrigin | null {
+  if (!from?.isConnected) return null
+  return { rect: from.getBoundingClientRect(), color: getComputedStyle(from).backgroundColor || '#26352f' }
+}
+export async function flyKite(from: Element | KiteOrigin | null | undefined) {
+  if (prefersReducedMotion() || typeof Element.prototype.animate !== 'function') return
+  const origin = from instanceof Element ? kiteOrigin(from) : from
+  if (!origin) return
+  const { rect } = origin
   if (!rect.width || rect.bottom < 0 || rect.top > window.innerHeight) return
-  const letter = layer('v2-fx-letter')
-  letter.innerHTML = '<span class="v2-fx-letter-flap"></span><span class="v2-fx-letter-seal">汴</span>'
-  const fromColor = getComputedStyle(from).backgroundColor || '#26352f'
   const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2
-  const w = 58, h = 40
-  const dx = Math.min(window.innerWidth - cx - w, 200), dy = cy + h + 40
-  const box = (left: number, top: number, width: number, height: number) =>
-    ({ left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` })
-  const flight = letter.animate([
-    { ...box(rect.left, rect.top, rect.width, rect.height), borderRadius: '8px', transform: 'none', opacity: 1,
-      backgroundColor: fromColor },
-    { ...box(cx - w / 2, cy - h / 2, w, h), borderRadius: '3px', transform: 'rotate(0deg)', opacity: 1,
-      backgroundColor: '#f8f1e2', offset: 0.32 },
-    { ...box(cx - w / 2, cy - h / 2, w, h), borderRadius: '3px', transform: 'translateY(4px) rotate(-6deg)', opacity: 1,
-      backgroundColor: '#f8f1e2', offset: 0.45 },
-    { ...box(cx - w / 2, cy - h / 2, w, h), borderRadius: '3px',
-      transform: `translate(${dx}px, ${-dy}px) rotate(-28deg) scale(.45)`, opacity: 0, backgroundColor: '#f8f1e2' },
-  ], { duration: 980, easing: 'cubic-bezier(.45,.05,.3,1)', fill: 'forwards' })
-  await finished(flight)
-  letter.remove()
+  // 1. the button collapses into a point
+  const ghost = layer('v2-fx-kite-ghost')
+  Object.assign(ghost.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`,
+    height: `${rect.height}px`, background: origin.color })
+  void finished(ghost.animate([
+    { transform: 'none', opacity: 1, borderRadius: '8px' },
+    { transform: `scale(${30 / rect.width}, ${30 / rect.height}) rotate(45deg)`, opacity: 0, borderRadius: '4px' },
+  ], { duration: 260, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' })).then(() => ghost.remove())
+  // 2. the kite unfolds there and sways along an arc into the basket
+  const kite = layer('v2-fx-kite')
+  kite.innerHTML = KITE_SVG
+  const target = basketTarget() ?? { x: window.innerWidth - 30, y: -60 }
+  const w = 60, anchorY = 34 // the kite's centre of the diamond within the 60×104 box
+  // Climb from the lower left on a bow that stays on screen, hover just above the basket, then drop in.
+  const hover = { x: target.x - 4, y: Math.max(target.y - 16, 30) }
+  const peakX = Math.max(48, Math.min(cx, hover.x) - Math.min(90, window.innerWidth * 0.18))
+  const peakY = Math.max(90, Math.min(cy - 40, (cy + hover.y) / 2))
+  const frames: Keyframe[] = []
+  const steps = 16
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps
+    const x = (1 - t) ** 2 * cx + 2 * (1 - t) * t * peakX + t ** 2 * hover.x
+    const y = (1 - t) ** 2 * cy + 2 * (1 - t) * t * peakY + t ** 2 * hover.y
+    const scale = i === 0 ? 0.35 : t < 0.12 ? 1.25 : 1.25 - (t - 0.12) * 0.8
+    const sway = Math.sin(t * Math.PI * 3) * 12 * (1 - t * 0.6)
+    frames.push({ transform: `translate(${x - w / 2}px, ${y - anchorY}px) rotate(${sway}deg) scale(${scale})`,
+      opacity: 1, offset: t * 0.84 })
+  }
+  frames.push({ transform: `translate(${target.x - w / 2}px, ${target.y + 4 - anchorY}px) rotate(0deg) scale(.24)`,
+    opacity: 0, offset: 1 })
+  await finished(kite.animate(frames, { duration: 1300, easing: 'linear', fill: 'forwards' }))
+  kite.remove()
+  window.dispatchEvent(new CustomEvent('v2-basket-catch'))
 }
 
 /**
