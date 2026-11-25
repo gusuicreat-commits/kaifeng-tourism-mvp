@@ -46,6 +46,10 @@ const breakdownValues = reactive<Json>({ adult: 0, child: 0, senior: 0, student:
 const mealDrafts = reactive<Record<string, Json>>({})
 const requirements = computed(() => travel.state.requirements)
 const defaultValues = computed(() => requirementDefaults(travel.state.requirements))
+// Until the saved conditions arrive the form only shows defaults; editing then would be overwritten when they load.
+const loaded = computed(() => !!travel.state.requirements)
+// set when newer saved conditions were loaded underneath this page's unsaved edits; cleared once they are saved
+const keptEdits = ref(false)
 const days = computed(() => fields.dates.state === 'value'
   ? dateRange(fields.dates.value.start_date, fields.dates.value.end_date) : [])
 const datesSaved = computed(() => fields.dates.state === 'value' && !dirty.has('dates') &&
@@ -131,13 +135,22 @@ const endSameAsStart = computed(() => fields.start_point.state === 'value' && fi
 const hasItinerary = computed(() => !!travel.state.trip?.current_itinerary_version_id)
 const missing = computed(() => requirements.value?.missing_key_requirements || [])
 const barStatus = computed(() => {
-  if (dirty.size) return `有 ${dirty.size} 项修改还没保存`
+  if (!loaded.value) return '正在读取已保存的条件…'
+  if (dirty.size) return `有 ${dirty.size} 项修改还没保存${keptEdits.value ? '（别处的更新已载入，你的修改已保留）' : ''}`
   if (startPassed.value) return '开始日期已经过去，请先改日期'
   if (missing.value.length) return `还缺：${missing.value.map(fieldLabel).join('、')}`
   if (hasItinerary.value) return '条件已保存'
   return '条件已齐，可以生成方案'
 })
-function hydrate() {
+// keepEdits: the saved conditions changed elsewhere (for example through the assistant) while this page had
+// unsaved edits. Load the new values but put the user's own edits back on top instead of silently dropping them.
+function hydrate(keepEdits = false) {
+  const kept = keepEdits
+    ? [...dirty].filter((name) => !(name === 'dates' && isPrefilledDates(fields.dates)))
+        .map((name) => [name, JSON.parse(JSON.stringify(fields[name]))] as const)
+    : []
+  const drafts = { taste: taste.value, exclusions: exclusions.value, breakdown: breakdown.value,
+    breakdownValues: { ...breakdownValues }, meals: JSON.parse(JSON.stringify(mealDrafts)) }
   const defaults = emptyFormFields(defaultValues.value)
   expanded.clear()
   for (const name of Object.keys(defaults)) {
@@ -167,6 +180,15 @@ function hydrate() {
   }
   dirty.clear()
   if (isPrefilledDates(fields.dates)) dirty.add('dates')
+  for (const [name, field] of kept) {
+    fields[name] = field
+    dirty.add(name)
+    if (name === 'taste_preferences') taste.value = drafts.taste
+    if (name === 'dietary_exclusions') exclusions.value = drafts.exclusions
+    if (name === 'party') { breakdown.value = drafts.breakdown; Object.assign(breakdownValues, drafts.breakdownValues) }
+    if (name === 'meal_authorizations') Object.assign(mealDrafts, drafts.meals)
+  }
+  keptEdits.value = kept.length > 0
   showEndEditor.value = false
   moreOrder.value = [...MORE_FIELDS].sort((a, b) =>
     Number(fields[b].state !== 'unset') - Number(fields[a].state !== 'unset'))
@@ -185,8 +207,9 @@ function ensureMeals() {
 }
 watch(
   () => `${travel.state.trip?.trip_id}:${travel.state.requirements?.revision}`,
-  () => {
-    if (!saving.value) hydrate()
+  (now, before) => {
+    const sameTrip = !!before && now.split(':')[0] === before.split(':')[0] && !before.endsWith(':undefined')
+    if (!saving.value) hydrate(sameTrip)
     ensureMeals()
   },
   { immediate: true },
@@ -329,6 +352,7 @@ async function save() {
   saving.value = true
   try {
     const result = await travel.saveRequirements(changes)
+    if (!result.rejected.length) keptEdits.value = false
     for (const applied of result.applied as Json[]) {
       dirty.delete(applied.field)
       if (applied.field === 'dates' && isPrefilledDates(fields.dates)) fields.dates.state = 'value'
@@ -420,6 +444,8 @@ void loadPlaces().catch((error) => {
         {{ fieldLabel(entry.field) }}需要按旅行日期重新确认
       </p>
     </div>
+    <p v-if="!loaded" class="v2-muted v2-req-loading" role="status">正在读取已保存的条件…</p>
+    <fieldset class="v2-req-fields" :disabled="!loaded" :aria-busy="!loaded">
     <section v-for="section in sections" :key="section.id" class="v2-req-section" :class="`v2-req-${section.id}`"
       :aria-labelledby="`v2-req-title-${section.id}`">
       <div class="v2-req-section-head">
@@ -683,6 +709,7 @@ void loadPlaces().catch((error) => {
         <ExpenseEntry />
       </div>
     </section>
+    </fieldset>
     <div v-if="reasons.length" class="v2-req-reasons">
       <div v-for="reason in reasons" :key="reason.code" class="v2-error">
         <p>{{ errorMessage(reason.code) }}</p>
@@ -706,10 +733,10 @@ void loadPlaces().catch((error) => {
             class="text-link">查看上次任务 →</RouterLink>
         </p>
         <div class="v2-req-bar-actions">
-          <button v-if="dirty.size" class="button" type="button" :disabled="travel.state.busy" @click="travel.run(save)">
+          <button v-if="dirty.size" class="button" type="button" :disabled="travel.state.busy || !loaded" @click="travel.run(save)">
             保存出行条件
           </button>
-          <button v-if="!hasItinerary" class="button primary" type="button" :disabled="travel.state.busy"
+          <button v-if="!hasItinerary" class="button primary" type="button" :disabled="travel.state.busy || !loaded"
             @click="onGenerate">
             {{ dirty.size ? '保存并生成方案' : '生成方案' }}
           </button>
