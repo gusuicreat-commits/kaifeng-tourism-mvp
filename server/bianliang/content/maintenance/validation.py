@@ -257,6 +257,8 @@ class Validation:
                 errors, notes = self.sources(change, payload)
                 result["errors"].extend(errors + self.dates(change.object_type, payload) + self.unknown_values(change.object_type, payload, notes))
                 result["warnings"] = self.duplicate_sessions(change, payload)
+                if payload.get("planning_status") == "candidate":
+                    result["warnings"].append(issue("candidate_not_plannable", "planning_status", message="该资料为候选，不会进入规划"))
                 if change.operation == "update":
                     current = self.current[change.object_type][change.object_id]
                     if not record_diff(current, effective_payload(change, current)):

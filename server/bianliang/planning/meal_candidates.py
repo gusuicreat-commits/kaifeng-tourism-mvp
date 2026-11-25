@@ -8,7 +8,7 @@ from bianliang.planner.contract import Activity, MealNeed
 from bianliang.planner.meals import covers_meal_window, serves_meal
 from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply
-from bianliang.planning.facts import usable
+from bianliang.planning.facts import reference_eligible, usable
 from bianliang.planning.identity import in_park_meal_id, system_meal_id
 from bianliang.planning.meal_rankings import SPICY, dish_identity, likes_spicy, ranked_dishes
 from bianliang.planning.meals import MEAL_LABELS, authorized_meals
@@ -27,14 +27,16 @@ def _meal_anchors(preparation, value):
         item = preparation.facts.get("catalog", entry["item_id"])
         if item and item["item_type"] in ("place", "vendor"):
             row = item if item["item_type"] == "place" else preparation.facts.get("vendor", item["vendor_id"])
-            place = preparation.facts.get("place", row["place_id"]) if row else None
-            if place:
+            place = preparation.facts.get("place", row["place_id"]) if reference_eligible(row) else None
+            if reference_eligible(place):
                 point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
                 if point:
                     anchors.append(point)
     for name in ("start_point", "end_point"):
         endpoint = value(preparation.document, name, {})
         place = preparation.facts.get("place", endpoint.get("place_id"))
+        if place is not None and not reference_eligible(place):
+            continue
         point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"]) if place else gcj02_point(
             endpoint.get("lon"), endpoint.get("lat"), endpoint.get("coordinate_system"))
         if point:
