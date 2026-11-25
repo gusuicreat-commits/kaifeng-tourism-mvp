@@ -160,12 +160,43 @@ def test_first_slice_without_incumbent_uses_remaining_budget_for_feasibility(mon
     attempts = []
 
     def limited_search(model, deadline, **options):
-        attempts.append(deadline)
+        attempts.append(options.get('work'))
         if options.get('first_solution'):
             return original(model, deadline, **options)
         return cp_model.CpSolver(), cp_model.UNKNOWN
 
     monkeypatch.setattr(stages, 'search', limited_search)
     assert stages.preferences_and_meals() in (cp_model.OPTIMAL, cp_model.FEASIBLE)
-    assert attempts[0] < attempts[1] < stages.deadline
+    assert attempts[0] < attempts[1] <= problem().budget.max_seconds
     assert stages.best.boolean_value(model.intervals['first'].present)
+
+
+def test_search_work_quota_is_independent_of_wall_clock(monkeypatch):
+    model = Model(problem())
+    model.dense = True
+    model.activities()
+    model.route()
+    observed = []
+    for elapsed in (0.02, 0.5):
+        monkeypatch.setattr('bianliang.planner.scoring.monotonic', lambda: elapsed)
+        stages = Stages(model, 0.)
+        stages.begin('pace_cost')
+        solver, status = stages.search(model.cp, stages.stage_deadline)
+        assert status == cp_model.OPTIMAL and solver.parameters.num_search_workers == 1
+        observed.append((solver.parameters.max_time_in_seconds, solver.parameters.max_deterministic_time))
+    assert observed[0][0] > observed[1][0] and observed[0][1] == observed[1][1]
+
+
+def test_wall_interruption_does_not_publish_a_partial_search_schedule(monkeypatch):
+    original = Stages.search
+
+    def interrupt(stages, model, deadline, **kwargs):
+        solver, status = original(stages, model, deadline, **kwargs)
+        assert status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
+        stages.wall_stopped = True
+        return solver, cp_model.FEASIBLE
+
+    monkeypatch.setattr(Stages, 'search', interrupt)
+    result = solve(problem())
+    assert result.status == 'not_found_yet' and result.schedule is None
+    assert any(row.wall_limit_reached for row in result.stage_report)
