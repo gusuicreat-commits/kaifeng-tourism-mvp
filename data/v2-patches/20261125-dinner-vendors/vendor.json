@@ -1,0 +1,106 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "vendor_id": "ven_wb_000032",
+      "operation": "update",
+      "base_revision": 5,
+      "meal_periods": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "source_ids": [
+        "src_d20_001"
+      ]
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "vendor_id": "ven_d20_001",
+      "place_id": "pl_d20_vendor_001",
+      "cuisine": "河南菜",
+      "meal_periods": [
+        "lunch",
+        "dinner"
+      ],
+      "business_hours_text": "11:00-21:00（平台参考）",
+      "price_band_text": "参考人均 50 元（携程）",
+      "external_poi_id": "B017A00K8Q",
+      "observed_at": "2026-11-25T10:32:46.893Z",
+      "source_ids": [
+        "src_d20_004",
+        "src_d20_005"
+      ]
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "vendor_id": "ven_d20_002",
+      "place_id": "pl_d20_vendor_002",
+      "cuisine": "河南菜",
+      "meal_periods": [
+        "lunch",
+        "dinner"
+      ],
+      "business_hours_text": "10:00-21:00（平台参考）",
+      "price_band_text": "参考人均 55 元（携程）",
+      "external_poi_id": "B017A00INK",
+      "observed_at": "2026-11-25T10:32:46.918Z",
+      "source_ids": [
+        "src_d20_006",
+        "src_d20_007"
+      ]
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "vendor_id": "ven_d20_003",
+      "place_id": "pl_d20_vendor_003",
+      "cuisine": "快餐简餐",
+      "meal_periods": [
+        "lunch",
+        "dinner"
+      ],
+      "business_hours_text": "09:00-21:30（平台参考）",
+      "price_band_text": "参考人均 37 元（携程）",
+      "external_poi_id": "B0FFLBGX8B",
+      "observed_at": "2026-11-25T10:32:46.941Z",
+      "source_ids": [
+        "src_d20_009",
+        "src_d20_010"
+      ]
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "vendor_id": "ven_d20_004",
+      "place_id": "pl_d20_vendor_004",
+      "cuisine": "河南菜",
+      "meal_periods": [
+        "lunch",
+        "dinner"
+      ],
+      "business_hours_text": "10:00-21:30（平台参考）",
+      "price_band_text": "参考人均 51 元（携程）",
+      "external_poi_id": "B0IR5UY6CS",
+      "observed_at": "2026-11-25T10:33:09.634Z",
+      "source_ids": [
+        "src_d20_012",
+        "src_d20_013"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"schema_version": 1, "ok": false, "channel": "web", "action": "search", "backend": null, "items": [], "meta": {"elapsed_ms": 17, "attempts": []}, "error": {"code": "RATE_LIMITED", "message": "Platform reported a rate limit", "hint": "Wait 3597 seconds before retrying this channel."}}

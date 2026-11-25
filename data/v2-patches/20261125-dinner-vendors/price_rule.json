@@ -1,0 +1,81 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d20_001",
+      "object_type": "vendor",
+      "object_id": "ven_d20_001",
+      "audience": "general",
+      "amount_minor": 5000,
+      "unit": "person",
+      "currency": "CNY",
+      "raw_text": "携程人均 ¥50，非单菜定价或结算报价。",
+      "observed_at": "2026-11-25T10:32:46.893Z",
+      "source_ids": [
+        "src_d20_004"
+      ]
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d20_002",
+      "object_type": "vendor",
+      "object_id": "ven_d20_002",
+      "audience": "general",
+      "amount_minor": 5500,
+      "unit": "person",
+      "currency": "CNY",
+      "raw_text": "携程人均 ¥55，非单菜定价或结算报价。",
+      "observed_at": "2026-11-25T10:32:46.918Z",
+      "source_ids": [
+        "src_d20_006"
+      ]
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d20_003",
+      "object_type": "vendor",
+      "object_id": "ven_d20_003",
+      "audience": "general",
+      "amount_minor": 3700,
+      "unit": "person",
+      "currency": "CNY",
+      "raw_text": "携程人均 ¥37，非单菜定价或结算报价。",
+      "observed_at": "2026-11-25T10:32:46.941Z",
+      "source_ids": [
+        "src_d20_009"
+      ]
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d20_004",
+      "object_type": "vendor",
+      "object_id": "ven_d20_004",
+      "audience": "general",
+      "amount_minor": 5100,
+      "unit": "person",
+      "currency": "CNY",
+      "raw_text": "携程人均 ¥51，非单菜定价或结算报价。",
+      "observed_at": "2026-11-25T10:33:09.634Z",
+      "source_ids": [
+        "src_d20_012"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,453 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_001",
+      "vendor_id": "ven_wb_000010",
+      "food_id": "food_wb_000001",
+      "source_ids": [
+        "src_d20_002"
+      ],
+      "observed_at": "2026-11-25T10:32:47.970Z",
+      "evidence_note": "开封灌汤包",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_002",
+      "vendor_id": "ven_wb_000010",
+      "food_id": "food_wb_000002",
+      "source_ids": [
+        "src_d20_002"
+      ],
+      "observed_at": "2026-11-25T10:32:47.970Z",
+      "evidence_note": "黄河鲤鱼焙面",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_003",
+      "vendor_id": "ven_wb_000010",
+      "food_id": "food_wb_000003",
+      "source_ids": [
+        "src_d20_002"
+      ],
+      "observed_at": "2026-11-25T10:32:47.970Z",
+      "evidence_note": "汴梁桶子鸡",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_004",
+      "vendor_id": "ven_wb_000010",
+      "food_id": "food_wb_000004",
+      "source_ids": [
+        "src_d20_002"
+      ],
+      "observed_at": "2026-11-25T10:32:47.970Z",
+      "evidence_note": "炒凉粉",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_005",
+      "vendor_id": "ven_wb_000010",
+      "food_id": "food_wb_000009",
+      "source_ids": [
+        "src_d20_002"
+      ],
+      "observed_at": "2026-11-25T10:32:47.970Z",
+      "evidence_note": "开封三狠汤",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_006",
+      "vendor_id": "ven_wb_000010",
+      "food_id": "food_wb_000012",
+      "source_ids": [
+        "src_d20_002"
+      ],
+      "observed_at": "2026-11-25T10:32:47.970Z",
+      "evidence_note": "炸八块",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_007",
+      "vendor_id": "ven_wb_000003",
+      "food_id": "food_wb_000002",
+      "source_ids": [
+        "src_d20_003"
+      ],
+      "observed_at": "2026-11-25T10:35:46.410Z",
+      "evidence_note": "鲤鱼焙面",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_008",
+      "vendor_id": "ven_wb_000003",
+      "food_id": "food_wb_000012",
+      "source_ids": [
+        "src_d20_003"
+      ],
+      "observed_at": "2026-11-25T10:35:46.410Z",
+      "evidence_note": "炸八块",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_009",
+      "vendor_id": "ven_wb_000003",
+      "food_id": "food_wb_000014",
+      "source_ids": [
+        "src_d20_003"
+      ],
+      "observed_at": "2026-11-25T10:35:46.410Z",
+      "evidence_note": "炒红薯泥",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_010",
+      "vendor_id": "ven_d20_001",
+      "food_id": "food_wb_000020",
+      "source_ids": [
+        "src_d20_004"
+      ],
+      "observed_at": "2026-11-25T10:32:46.893Z",
+      "evidence_note": "梅利汴京果木烤鸭",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_011",
+      "vendor_id": "ven_d20_001",
+      "food_id": "food_wb_000002",
+      "source_ids": [
+        "src_d20_004"
+      ],
+      "observed_at": "2026-11-25T10:32:46.893Z",
+      "evidence_note": "鲤鱼焙面",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_012",
+      "vendor_id": "ven_d20_001",
+      "food_id": "food_wb_000003",
+      "source_ids": [
+        "src_d20_004"
+      ],
+      "observed_at": "2026-11-25T10:32:46.893Z",
+      "evidence_note": "汴京桶子鸡",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_013",
+      "vendor_id": "ven_d20_001",
+      "food_id": "food_wb_000009",
+      "source_ids": [
+        "src_d20_004"
+      ],
+      "observed_at": "2026-11-25T10:32:46.893Z",
+      "evidence_note": "地道三狠汤",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_014",
+      "vendor_id": "ven_d20_001",
+      "food_id": "food_wb_000001",
+      "source_ids": [
+        "src_d20_004"
+      ],
+      "observed_at": "2026-11-25T10:32:46.893Z",
+      "evidence_note": "开封灌汤小笼包",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_015",
+      "vendor_id": "ven_d20_002",
+      "food_id": "food_wb_000020",
+      "source_ids": [
+        "src_d20_006"
+      ],
+      "observed_at": "2026-11-25T10:32:46.918Z",
+      "evidence_note": "梅利汴京果木烤鸭",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_016",
+      "vendor_id": "ven_d20_002",
+      "food_id": "food_wb_000004",
+      "source_ids": [
+        "src_d20_006"
+      ],
+      "observed_at": "2026-11-25T10:32:46.918Z",
+      "evidence_note": "特色炒凉粉",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_017",
+      "vendor_id": "ven_d20_002",
+      "food_id": "food_wb_000001",
+      "source_ids": [
+        "src_d20_006"
+      ],
+      "observed_at": "2026-11-25T10:32:46.918Z",
+      "evidence_note": "开封灌汤小笼包",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_018",
+      "vendor_id": "ven_d20_002",
+      "food_id": "food_wb_000003",
+      "source_ids": [
+        "src_d20_006"
+      ],
+      "observed_at": "2026-11-25T10:32:46.918Z",
+      "evidence_note": "桶子鸡",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_019",
+      "vendor_id": "ven_d20_002",
+      "food_id": "food_wb_000009",
+      "source_ids": [
+        "src_d20_006"
+      ],
+      "observed_at": "2026-11-25T10:32:46.918Z",
+      "evidence_note": "老开封三狠汤",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_020",
+      "vendor_id": "ven_d20_002",
+      "food_id": "food_wb_000012",
+      "source_ids": [
+        "src_d20_008"
+      ],
+      "observed_at": "2026-11-25T18:31:31+08:00",
+      "evidence_note": "炸八块",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_021",
+      "vendor_id": "ven_d20_002",
+      "food_id": "food_wb_000002",
+      "source_ids": [
+        "src_d20_008"
+      ],
+      "observed_at": "2026-11-25T18:31:31+08:00",
+      "evidence_note": "鲤鱼焙面",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_022",
+      "vendor_id": "ven_d20_003",
+      "food_id": "food_wb_000001",
+      "source_ids": [
+        "src_d20_011"
+      ],
+      "observed_at": "2026-11-25T10:32:46.941Z",
+      "evidence_note": "招牌的灌汤小笼包",
+      "planning_note": "该分店食客食用记录，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_023",
+      "vendor_id": "ven_d20_003",
+      "food_id": "food_wb_000009",
+      "source_ids": [
+        "src_d20_011"
+      ],
+      "observed_at": "2026-11-25T10:32:46.941Z",
+      "evidence_note": "三狠汤酸辣爽口",
+      "planning_note": "该分店食客食用记录，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_024",
+      "vendor_id": "ven_d20_004",
+      "food_id": "food_wb_000010",
+      "source_ids": [
+        "src_d20_012"
+      ],
+      "observed_at": "2026-11-25T10:33:09.634Z",
+      "evidence_note": "黄焖鱼",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_025",
+      "vendor_id": "ven_d20_004",
+      "food_id": "food_wb_000001",
+      "source_ids": [
+        "src_d20_012"
+      ],
+      "observed_at": "2026-11-25T10:33:09.634Z",
+      "evidence_note": "开封灌汤包",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_026",
+      "vendor_id": "ven_d20_004",
+      "food_id": "food_wb_000002",
+      "source_ids": [
+        "src_d20_012"
+      ],
+      "observed_at": "2026-11-25T10:33:09.634Z",
+      "evidence_note": "鲤鱼焙面",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_027",
+      "vendor_id": "ven_d20_004",
+      "food_id": "food_wb_000003",
+      "source_ids": [
+        "src_d20_012"
+      ],
+      "observed_at": "2026-11-25T10:33:09.634Z",
+      "evidence_note": "开封桶子鸡",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "supply_id": "vf_d20_028",
+      "vendor_id": "ven_d20_004",
+      "food_id": "food_wb_000004",
+      "source_ids": [
+        "src_d20_012"
+      ],
+      "observed_at": "2026-11-25T10:33:09.634Z",
+      "evidence_note": "炒凉粉",
+      "planning_note": "该分店推荐菜列表列有此菜，实际供应以到店为准。"
+    }
+  ]
+}

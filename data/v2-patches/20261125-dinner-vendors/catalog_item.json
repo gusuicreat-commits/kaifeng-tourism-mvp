@@ -1,0 +1,53 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "item_id": "vendor:ven_d20_001",
+      "item_type": "vendor",
+      "vendor_id": "ven_d20_001",
+      "title": "梅利汴京烤鸭（铁北街店）",
+      "summary": "位于开封高中对面的铁北街，经营汴京烤鸭和开封家常菜，平台还列有三狠汤与灌汤小笼包。",
+      "category": "河南菜",
+      "source_ids": [
+        "src_d20_004",
+        "src_d20_005"
+      ]
+    },
+    {
+      "item_id": "vendor:ven_d20_002",
+      "item_type": "vendor",
+      "vendor_id": "ven_d20_002",
+      "title": "梅利汴京烤鸭（晋安路店）",
+      "summary": "位于晋安路八号，是梅利烤鸭的独立分店，平台列有果木烤鸭、炒凉粉和老开封三狠汤。",
+      "category": "河南菜",
+      "source_ids": [
+        "src_d20_006",
+        "src_d20_007"
+      ]
+    },
+    {
+      "item_id": "vendor:ven_d20_003",
+      "item_type": "vendor",
+      "vendor_id": "ven_d20_003",
+      "title": "大兴街扣碗包子馆",
+      "summary": "开在大兴街北仁义胡同，靠近社区卫生服务站，经营小笼包和腐乳肉等开封扣碗菜。",
+      "category": "快餐简餐",
+      "source_ids": [
+        "src_d20_009",
+        "src_d20_010"
+      ]
+    },
+    {
+      "item_id": "vendor:ven_d20_004",
+      "item_type": "vendor",
+      "vendor_id": "ven_d20_004",
+      "title": "第一楼·灌汤包（森林半岛店）",
+      "summary": "位于晋安路与三大街交会处的森林半岛底商，平台列有灌汤包、黄焖鱼、桶子鸡和炒凉粉。",
+      "category": "河南菜",
+      "source_ids": [
+        "src_d20_012",
+        "src_d20_013"
+      ]
+    }
+  ]
+}

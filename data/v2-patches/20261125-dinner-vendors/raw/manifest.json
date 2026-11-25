@@ -1,0 +1,1568 @@
+{
+  "format": "d20-evidence/1",
+  "entries": [
+    {
+      "path": "raw/acceptance.json",
+      "sha256": "19af12ae0f7051dbd79d69d93bfa2f4d44bceca25a9171e1043e1b2ec7ea538c",
+      "collected_at": "2026-11-25T19:01:42+08:00",
+      "source_ids": [],
+      "channel": "副本维护验收"
+    },
+    {
+      "path": "raw/amap-chen.json",
+      "sha256": "ab24dd9174731bd91d2add1b1dc00abdf289691a149fa3b95b7d148abe3a9a73",
+      "collected_at": "2026-11-25T10:31:16.506436Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E5%9B%9B%E4%BB%A3%E7%A5%96%E4%BC%A0%E8%80%81%E9%99%88%E9%BB%84%E7%84%96%E9%B1%BC&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-daxing.json",
+      "sha256": "79f89e93bee2969f7da2258f0ab1a76a0fdecd0c38e2189647cca894a6c87585",
+      "collected_at": "2026-11-25T10:31:17.225270Z",
+      "source_ids": [
+        "src_d20_010"
+      ],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E5%A4%A7%E5%85%B4%E8%A1%97%E6%89%A3%E7%A2%97%E5%8C%85%E5%AD%90%E9%A6%86&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-first-test.json",
+      "sha256": "1cfce57d6392e3641566392daa4d33866bd4414d4a77add062b45c928d744f2a",
+      "collected_at": "2026-11-25T10:28:13.192052Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E7%AC%AC%E4%B8%80%E6%A5%BC%E5%AF%BA%E5%90%8E%E8%A1%97%E6%80%BB%E5%BA%97&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-forest.json",
+      "sha256": "c8c0c0f9632b9e4cf5c09c7f828f0977eca0e576b24a0ee635e869e114f05a4f",
+      "collected_at": "2026-11-25T10:35:46.351900Z",
+      "source_ids": [
+        "src_d20_013"
+      ],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E7%AC%AC%E4%B8%80%E6%A5%BC+%E6%A3%AE%E6%9E%97%E5%8D%8A%E5%B2%9B%E5%BA%97&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-huang.json",
+      "sha256": "015aab7b4a9bccd140e6f1a09cf09edfd00c64e5a1bf6ecd903dc3a115306b49",
+      "collected_at": "2026-11-25T10:31:18.311738Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E9%BB%84%E5%AE%B6%E8%80%81%E5%BA%97&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-iron.json",
+      "sha256": "fb47198159194c461e3de6a3f3914865805aa243643ec97396758fb7fc0ac5d5",
+      "collected_at": "2026-11-25T10:31:14.978768Z",
+      "source_ids": [
+        "src_d20_005"
+      ],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E6%A2%85%E5%88%A9%E6%B1%B4%E4%BA%AC%E7%83%A4%E9%B8%AD+%E9%93%81%E5%8C%97%E8%A1%97%E5%BA%97&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-jin.json",
+      "sha256": "01ee57ce6d5f2885cfe2ff27f753c1c4b761a4d87aeed9325c635372b8b602fe",
+      "collected_at": "2026-11-25T10:31:15.426999Z",
+      "source_ids": [
+        "src_d20_007"
+      ],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E6%A2%85%E5%88%A9%E6%B1%B4%E4%BA%AC%E7%83%A4%E9%B8%AD+%E6%99%8B%E5%AE%89%E8%B7%AF%E5%BA%97&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-kaoya.json",
+      "sha256": "2e93ee9d911d5386b2fc4a9115b130d1308994eda13ffdb6b7fdf59e351b1f82",
+      "collected_at": "2026-11-25T10:31:17.979112Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E6%B1%B4%E4%BA%AC%E7%83%A4%E9%B8%AD&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-lou.json",
+      "sha256": "0657530f5fb376771359b653932dd5e6e2cdda22e60b09beed5aa02d8d473bbb",
+      "collected_at": "2026-11-25T10:31:17.538701Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E6%A5%BC%E4%B8%8A%E6%A5%BC%E7%81%8C%E6%B1%A4%E5%8C%85%E5%AD%90%E9%A6%86&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-luhuaxuan.json",
+      "sha256": "9e7ef93a3280013928ea5ee9dbd91a980b35a82813bc996cf77ac83d3fa1192b",
+      "collected_at": "2026-11-25T10:31:16.957740Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E5%BC%80%E5%B0%81%E5%BB%BA%E4%B8%9A%E9%9B%85%E9%AB%98%E9%93%82%E5%B0%94%E6%9B%BC%E9%85%92%E5%BA%97%E9%9C%B2%E5%8D%8E%E8%BD%A9%E4%B8%AD%E9%A4%90%E5%8E%85&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-sunyang.json",
+      "sha256": "acb3c64baf14f90cccb2d2144e349fa2bbbefc14f337ad85920695b3def40faf",
+      "collected_at": "2026-11-25T10:31:16.194697Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E5%AD%99%E7%BE%8A%E6%AD%A3%E5%BA%97&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-youyi.json",
+      "sha256": "6414783628cdf8c4e41fc3918c953132247cee89554fb15fb5a6dbd6a69a63cc",
+      "collected_at": "2026-11-25T10:31:15.650823Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E5%8F%88%E4%B8%80%E6%96%B0%E9%A5%AD%E5%BA%97+%E5%AF%BA%E5%90%8E%E8%A1%97&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-稻香居锅贴.json",
+      "sha256": "1fe180afd35c0bd790e57af740ea06fd6e3fba9b0a393183044c5582b2172cd4",
+      "collected_at": "2026-11-25T10:37:15.657833Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E7%A8%BB%E9%A6%99%E5%B1%85%E9%94%85%E8%B4%B4&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-邢家锅贴.json",
+      "sha256": "e6fc14da1786dc80bbb694cb7832776f0aad45bfe82fe07592cc3edac0a6da8e",
+      "collected_at": "2026-11-25T10:37:15.335972Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E9%82%A2%E5%AE%B6%E9%94%85%E8%B4%B4&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/amap-锅贴.json",
+      "sha256": "4b37c930a3da864265ce2f2ba1717861ec6d0d52fc11336e6c82d02181967d35",
+      "collected_at": "2026-11-25T10:37:15.087677Z",
+      "source_ids": [],
+      "channel": "演示后端高德 POI 代理",
+      "ok": true,
+      "url": "http://127.0.0.1:8027/api/v2/providers/poi?keywords=%E9%94%85%E8%B4%B4&city=%E5%BC%80%E5%B0%81&limit=10"
+    },
+    {
+      "path": "raw/archive-d2-vendor-hours.json",
+      "sha256": "ceaf479f054a55342bc14bd6806bb236a15fafdf52dc8a93dc4a902720811980",
+      "collected_at": "2026-11-25T18:53:09+08:00",
+      "source_ids": [
+        "src_d20_001"
+      ],
+      "channel": "D2 既有证据摘录",
+      "original_path": "data/v2-patches/20261119-city-week-d2/evidence/vendor_hours.json"
+    },
+    {
+      "path": "raw/demo-evidence.json",
+      "sha256": "a154ce01bd0f09cdb5ff5875d8598fb31e4f2c777f067d66b8ecd34b5cc39b5d",
+      "collected_at": "2026-11-25T18:53:09+08:00",
+      "source_ids": [],
+      "channel": "演示库只读 SELECT"
+    },
+    {
+      "path": "raw/demo-vendors.json",
+      "sha256": "8ff8adf8e0a2472a04dcb7507598c64037c8ec4e76af142d068bb319bf262167",
+      "collected_at": "2026-11-25T18:27:31+08:00",
+      "source_ids": [],
+      "channel": "演示库只读 SELECT"
+    },
+    {
+      "path": "raw/jina-accor.json",
+      "sha256": "cf476ea40c473b8896f2884273bcef59ac1adaa608c17cbd6e042c1e3c6eb11c",
+      "collected_at": "2026-11-25T10:33:10.384Z",
+      "source_ids": [],
+      "url": "https://all.accor.com/hotel/8509/index.zh.shtml",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-accor.txt",
+      "sha256": "b083f6bc413d6d90a80759399c69803829f557e6ca43125aea5dd1cb53ec78cf",
+      "collected_at": "2026-11-25T10:33:10.384Z",
+      "source_ids": [],
+      "url": "https://all.accor.com/hotel/8509/index.zh.shtml",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-amap-chen.json",
+      "sha256": "6e92ebe61ca89c92a23e7f407eca879d5aea42260eb8ba84b069ffb55ce869e2",
+      "collected_at": "2026-11-25T10:33:06.829Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B017A0N04L",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-chen.txt",
+      "sha256": "386e95741898f8d151c2f26bce6041901a32e3ddea2dcecb672fc5dc42fddd7e",
+      "collected_at": "2026-11-25T10:33:06.829Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B017A0N04L",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-east.json",
+      "sha256": "6775028e8ad7be2e4716fc2bd80e1c8e309fa2cc9776612982e45061d004a2a1",
+      "collected_at": "2026-11-25T10:33:08.434Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B0FFG78ZSX",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-east.txt",
+      "sha256": "386e95741898f8d151c2f26bce6041901a32e3ddea2dcecb672fc5dc42fddd7e",
+      "collected_at": "2026-11-25T10:33:08.434Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B0FFG78ZSX",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-iron.json",
+      "sha256": "13df17b918e26576bdf166086b927dc9fd2ad9eae4e5623b6e7e129374373c2a",
+      "collected_at": "2026-11-25T10:33:04.899Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B017A00K8Q",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-iron.txt",
+      "sha256": "386e95741898f8d151c2f26bce6041901a32e3ddea2dcecb672fc5dc42fddd7e",
+      "collected_at": "2026-11-25T10:33:04.899Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B017A00K8Q",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-jin.json",
+      "sha256": "db533cdc9e220a5ce575e8aa4b084fa0d02c015557b3d0d5207f68ed1eb49433",
+      "collected_at": "2026-11-25T10:33:06.752Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B017A00INK",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-jin.txt",
+      "sha256": "386e95741898f8d151c2f26bce6041901a32e3ddea2dcecb672fc5dc42fddd7e",
+      "collected_at": "2026-11-25T10:33:06.752Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B017A00INK",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-lou.json",
+      "sha256": "026bf44c5b6601bb2e39bb66f22aad7a8932e285fab48337aa242fef293e3776",
+      "collected_at": "2026-11-25T10:33:08.263Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B0GRGOROMS",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-lou.txt",
+      "sha256": "386e95741898f8d151c2f26bce6041901a32e3ddea2dcecb672fc5dc42fddd7e",
+      "collected_at": "2026-11-25T10:33:08.263Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B0GRGOROMS",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-xing.json",
+      "sha256": "6cf6ac7af0db4475448576c94abcd9013ea38616733e1dce94b111ed57fe3975",
+      "collected_at": "2026-11-25T10:33:08.209Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B017A00K1Y",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-amap-xing.txt",
+      "sha256": "386e95741898f8d151c2f26bce6041901a32e3ddea2dcecb672fc5dc42fddd7e",
+      "collected_at": "2026-11-25T10:33:08.209Z",
+      "source_ids": [],
+      "url": "https://www.amap.com/place/B017A00K1Y",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 403,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-candidate.json",
+      "sha256": "2566ed2574dda7adaa5e65115bde9c2f35915a41e2a59fabe74b5df5a0257d73",
+      "collected_at": "2026-11-25T10:33:09.634Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/15802281.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-candidate.txt",
+      "sha256": "9fb4028183228a4f1245e20c8c2f68b9a96bc3866758b325ff0619fc60ff58e8",
+      "collected_at": "2026-11-25T10:33:09.634Z",
+      "source_ids": [
+        "src_d20_012"
+      ],
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/15802281.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-chen-review.json",
+      "sha256": "cf5f4cf7d0c2df593339fe07725f2985743dd5e83f114dc6a598e16765d64793",
+      "collected_at": "2026-11-25T10:35:47.231Z",
+      "source_ids": [],
+      "url": "https://www.toutiao.com/article/7648128446819779126/",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-chen-review.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:47.231Z",
+      "source_ids": [],
+      "url": "https://www.toutiao.com/article/7648128446819779126/",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-daxing.json",
+      "sha256": "1d3163cc632ec37a8d6339c3d04193be96cedf170f18324dfabc25ee2c1a4241",
+      "collected_at": "2026-11-25T10:32:46.941Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/17653456.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-daxing.txt",
+      "sha256": "2db3f8ed873a32c3be9d248237cf201b5891f4a6331df6971fa12c9fab802584",
+      "collected_at": "2026-11-25T10:32:46.941Z",
+      "source_ids": [
+        "src_d20_009",
+        "src_d20_011"
+      ],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/17653456.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-first-ctrip.json",
+      "sha256": "2339bbd0fe835a7d3d25f2d74c947bf92214a37fe7693a480127ce1672468311",
+      "collected_at": "2026-11-25T10:35:46.413Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926446.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-first-ctrip.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:46.413Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926446.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-first-official.json",
+      "sha256": "9dba676ac82c9c4b46f3708357c8832ef478a127520245e2fa353649f1cf3064",
+      "collected_at": "2026-11-25T10:35:49.140Z",
+      "source_ids": [],
+      "url": "http://www.kfdyl.com/home/",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-first-official.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:49.140Z",
+      "source_ids": [],
+      "url": "http://www.kfdyl.com/home/",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-first.json",
+      "sha256": "012346b7e1cc4c55681d7dd23a59afbbc1c203518ed727ce4b29dd34381f130c",
+      "collected_at": "2026-11-25T10:32:56.402Z",
+      "source_ids": [],
+      "url": "https://m.cncn.com/meishi/kaifeng/store/1665",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-first.txt",
+      "sha256": "10b055e224d0baf4c3b3f0c912504d89007c28759308eda94d2afc94ad4906ac",
+      "collected_at": "2026-11-25T10:32:56.402Z",
+      "source_ids": [],
+      "url": "https://m.cncn.com/meishi/kaifeng/store/1665",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-forest.json",
+      "sha256": "1936a7c94df4281a0b691debada1d34a2e14aba55a7471a820e141a45bfe4879",
+      "collected_at": "2026-11-25T10:35:46.403Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/7581555.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-forest.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:46.403Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/7581555.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-huang-city.json",
+      "sha256": "f0bf473a122f924305cea5a720793d44903b88368e9ce6d42074b85ffaeca85d",
+      "collected_at": "2026-11-25T10:32:46.935Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/107473.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-huang-city.txt",
+      "sha256": "ad27fa583a5919bb22f7c3d05f0cfa25c515135c12013d8024d656e8476809f1",
+      "collected_at": "2026-11-25T10:32:46.935Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/107473.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-huang-jinan.json",
+      "sha256": "99f64f661ebfd83bdc8374823f4e8c93077a17d91747470cf703ada1c5bdf019",
+      "collected_at": "2026-11-25T10:35:46.410Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/food/shanghai165/11169507-dianping.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-huang-jinan.txt",
+      "sha256": "4f695e0c8b29604f3eb059b0e74bfca6f44979b4b1bc82e4ae0033df34f8b207",
+      "collected_at": "2026-11-25T10:35:46.410Z",
+      "source_ids": [
+        "src_d20_003"
+      ],
+      "url": "https://you.ctrip.com/food/shanghai165/11169507-dianping.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-huang-song-dishes.json",
+      "sha256": "964515b92750f0d64e4725ce3f0ac89b6383250a2c07fd4f1ee6de6f3bfb4398",
+      "collected_at": "2026-11-25T10:35:48.343Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/food/165/107473.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-huang-song-dishes.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:48.343Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/food/165/107473.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-huang-xis.json",
+      "sha256": "458f0bb87a6ecd0ea031c16507f0d6c200a96e511b700a84402d159e419fa1d5",
+      "collected_at": "2026-11-25T10:35:47.949Z",
+      "source_ids": [],
+      "url": "https://www.zaoseo.com/place/113358",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-huang-xis.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:47.949Z",
+      "source_ids": [],
+      "url": "https://www.zaoseo.com/place/113358",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-iron-mobile.json",
+      "sha256": "5692cc79db656e11e28db0daf3ba28e8f53827df3de4193225891f8db425320f",
+      "collected_at": "2026-11-25T10:32:46.893Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107168.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-iron-mobile.txt",
+      "sha256": "e619625dbc71c5d3e3ab3bf32f5c19653bb83a92b4d1b87ca4bf122d85c867f6",
+      "collected_at": "2026-11-25T10:32:46.893Z",
+      "source_ids": [
+        "src_d20_004"
+      ],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107168.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-jin-mobile.json",
+      "sha256": "e0fb71ea3423faa29fc2701fb89d28095685035231e593aa01a5e8a96a5958a6",
+      "collected_at": "2026-11-25T10:32:46.918Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107260.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-jin-mobile.txt",
+      "sha256": "43ac8779e069d6e24dd494bcc336946fd5684dc1233c1b7d7cc6bd98a0a89509",
+      "collected_at": "2026-11-25T10:32:46.918Z",
+      "source_ids": [
+        "src_d20_006"
+      ],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107260.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-louzhong-mobile.json",
+      "sha256": "a4edbed4d1e6dcf36458829354b870f02ed1eff810d1ac312d87a7045448ad65",
+      "collected_at": "2026-11-25T10:35:47.325Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/15800923.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-louzhong-mobile.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:47.325Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/15800923.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-louzhong.json",
+      "sha256": "2378f60fb4a7e31f16f9530e741da231a11b344f01ead7aac3c600c0c68a3ec0",
+      "collected_at": "2026-11-25T10:33:09.832Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/15800923.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": null,
+      "failure_kind": "network_error"
+    },
+    {
+      "path": "raw/jina-louzhong.txt",
+      "sha256": "de9f4f733bfa411af02d89766b3b4a35765332425a957be827b83ea26e2ed7bb",
+      "collected_at": "2026-11-25T10:33:09.832Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/15800923.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": null,
+      "failure_kind": "network_error"
+    },
+    {
+      "path": "raw/jina-luhuaxuan.json",
+      "sha256": "406706cef322f64e366840c0acfd49df9e0533c946e48587d32ed4e3016c6561",
+      "collected_at": "2026-11-25T10:32:55.437Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2/78136321.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-luhuaxuan.txt",
+      "sha256": "c140bb442f3524a7e944079778e2e78f00c380d1554ada450024562ce746f597",
+      "collected_at": "2026-11-25T10:32:55.437Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2/78136321.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-meili-east.json",
+      "sha256": "0e91ea1dbe21c02aac7ea5f5877392b876f510aec89ccaba14b568b26a44f4d3",
+      "collected_at": "2026-11-25T10:35:48.263Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107493.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-meili-east.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:48.263Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107493.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-rice-qunar.json",
+      "sha256": "77ae49c61542bffd6aa671bfa4b6d1fcbe9fb577463397ea923d9f6641ef34ce",
+      "collected_at": "2026-11-25T10:35:48.677Z",
+      "source_ids": [],
+      "url": "https://touch.travel.qunar.com/poi/3289579",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-rice-qunar.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:48.677Z",
+      "source_ids": [],
+      "url": "https://touch.travel.qunar.com/poi/3289579",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-songfeng.json",
+      "sha256": "f910f1cf02e3ca51fdce3258a1d50a3e81a98ff2d516a985de62d5b9c4aa3fc8",
+      "collected_at": "2026-11-25T10:33:08.556Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/144559420.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-songfeng.txt",
+      "sha256": "72c3348eea0d7342cf33357bd70fdd1844c1b7e346c7b1940111741f6496e6ad",
+      "collected_at": "2026-11-25T10:33:08.556Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/144559420.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-xing-apple.json",
+      "sha256": "c79dd8228c01b86b41cd4eb27cffede4fabef6d73511ef21b68d638576514ac7",
+      "collected_at": "2026-11-25T10:35:46.411Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2033356/107416.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-xing-apple.txt",
+      "sha256": "1d9f06ef9ca47c90ceea483f98e3d9a0b84f2598917b5b516d74441318779e61",
+      "collected_at": "2026-11-25T10:35:46.411Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2033356/107416.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": false,
+      "http_status": 401,
+      "failure_kind": "http_error"
+    },
+    {
+      "path": "raw/jina-xing.json",
+      "sha256": "986a13d601eef3a981aab70c2f3f6729b7c5234bbf7daa5072326eb81ccff3da",
+      "collected_at": "2026-11-25T10:32:47.970Z",
+      "source_ids": [],
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/29954153.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-xing.txt",
+      "sha256": "3246de8115ff9e338576609781602a4b71473c2b00e5e7c3e6555229414c745d",
+      "collected_at": "2026-11-25T10:32:47.970Z",
+      "source_ids": [
+        "src_d20_002"
+      ],
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/29954153.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-youyi.json",
+      "sha256": "be33e39205c6a6369e0cf0ffa21f539d6e2226671ab1b341582112e8dcbd0779",
+      "collected_at": "2026-11-25T10:32:55.669Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/4926461.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/jina-youyi.txt",
+      "sha256": "a4befec0faff76b82039401628a1e295190fab3fc0a548e4918e7a521a732051",
+      "collected_at": "2026-11-25T10:32:55.669Z",
+      "source_ids": [],
+      "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/4926461.html",
+      "channel": "agent-reach/web · Jina Reader",
+      "ok": true,
+      "http_status": 200,
+      "failure_kind": null
+    },
+    {
+      "path": "raw/reach-read-candidate.json",
+      "sha256": "047943d76dcd9b55a4621acbb91491f2023539c63a5df8d310bc176b22700fe4",
+      "collected_at": "2026-11-25T18:31:39+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": "null",
+      "failure_kind": "timeout",
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/15802281.html"
+    },
+    {
+      "path": "raw/reach-read-daxing.json",
+      "sha256": "5fc75e32394b9a135bc696279bbe90ae29a416218f97f333ef036657c3654a59",
+      "collected_at": "2026-11-25T18:31:14+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "failure_kind": "UPSTREAM_BROKEN",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/17653456.html"
+    },
+    {
+      "path": "raw/reach-read-first.json",
+      "sha256": "ba9d7f8759d20a3d92df963e8aa0fcf0eec40c9f83024b85777cd1095ba0131d",
+      "collected_at": "2026-11-25T18:31:15+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "failure_kind": "UPSTREAM_BROKEN",
+      "url": "https://m.cncn.com/meishi/kaifeng/store/1665"
+    },
+    {
+      "path": "raw/reach-read-huang-song.json",
+      "sha256": "211d95773d793749a417fd6ff02617d9ad3db5a5d3adc5fc49d49b01f2a24944",
+      "collected_at": "2026-11-25T18:31:14+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "failure_kind": "UPSTREAM_BROKEN",
+      "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/107473.html"
+    },
+    {
+      "path": "raw/reach-read-iron.json",
+      "sha256": "da035dc6f082850cfacda1069d2c8b65d82c8498d660eb7eaffa88badbe57d98",
+      "collected_at": "2026-11-25T18:31:14+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "failure_kind": "UPSTREAM_BROKEN",
+      "url": "https://you.ctrip.com/food/165/107168.html"
+    },
+    {
+      "path": "raw/reach-read-jin.json",
+      "sha256": "8c539156055d46e562da74e414e04b1e65527229a997718004f5a8cb1529e006",
+      "collected_at": "2026-11-25T18:31:31+08:00",
+      "source_ids": [
+        "src_d20_008"
+      ],
+      "channel": "agent-reach/web",
+      "backend": "jina",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "url": "https://you.ctrip.com/food/165/107260.html"
+    },
+    {
+      "path": "raw/reach-read-luhuaxuan.json",
+      "sha256": "62736f0d04969c12b7c3a7179f561a42089a2117accf8bec7d3cfe5b425a70ef",
+      "collected_at": "2026-11-25T18:31:14+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "failure_kind": "UPSTREAM_BROKEN",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2/78136321.html"
+    },
+    {
+      "path": "raw/reach-read-rice.json",
+      "sha256": "9c862e2868a7e37fb5e6cac13398088c3eba9042fe16fe285804c26746a5c341",
+      "collected_at": "2026-11-25T18:31:29+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "jina",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/4926448.html"
+    },
+    {
+      "path": "raw/reach-read-songfeng.json",
+      "sha256": "047943d76dcd9b55a4621acbb91491f2023539c63a5df8d310bc176b22700fe4",
+      "collected_at": "2026-11-25T18:31:32+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": "null",
+      "failure_kind": "timeout",
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/144559420.html"
+    },
+    {
+      "path": "raw/reach-read-sunyang.json",
+      "sha256": "8fec9dbf7bef27f5533b8715deb01187362712946084dd1f33e5f872c2324834",
+      "collected_at": "2026-11-25T18:31:19+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "jina",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/148/107172.html"
+    },
+    {
+      "path": "raw/reach-read-xing.json",
+      "sha256": "1cb900f9e90b264a6820dacd7e04ee685bceff88940d12f0bfc5d569eb04d1a9",
+      "collected_at": "2026-11-25T18:31:14+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "failure_kind": "UPSTREAM_BROKEN",
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/29954153.html"
+    },
+    {
+      "path": "raw/reach-read-youyi.json",
+      "sha256": "9c05f5595b661f2cdf23574317c4e4a65f706154964e40a1a11d42392cfeb1c6",
+      "collected_at": "2026-11-25T18:31:14+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "UPSTREAM_BROKEN",
+        "message": "network error: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1032)",
+        "hint": "This channel is temporarily not working; `message` is what was reported. Tell the user in plain words which platform has a problem, without naming tools; suggest `agent-reach update` only if the message points to an outdated tool; do not retry in a loop."
+      },
+      "failure_kind": "UPSTREAM_BROKEN",
+      "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/4926461.html"
+    },
+    {
+      "path": "raw/reach-read-zhongxing.json",
+      "sha256": "9b0a51ec747fdb04cc8c1566a30139e5dfc832183e3c4b25eb48efc2d88c3b0b",
+      "collected_at": "2026-11-25T18:31:16+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "jina",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926492.html"
+    },
+    {
+      "path": "raw/reach-search-001.json",
+      "sha256": "6f7bae256d9b4592e7c2aea53b6e6f957666c5b6cbf66a87b1c15d31c15136f5",
+      "collected_at": "2026-11-25T18:31:18+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "exa",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "query": "开封 第一楼·中华老字号（寺后街总店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-002.json",
+      "sha256": "1ecc9fc545b498e781529ae4dddf78a3d642e7b880463a48157e4aa357916d0b",
+      "collected_at": "2026-11-25T18:31:18+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "exa",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "query": "开封 黄家老店（宋城路店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-003.json",
+      "sha256": "f5b4e08cc660f5aafc10b187daa5170913c9575421786fbebb27e774447731cc",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "exa",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "query": "开封 黄家老店（晋安路店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-004.json",
+      "sha256": "d22bfa75de02f67980bf6f2162c581951a1d26403ee877b55c5724866cad97bc",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "exa",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "query": "开封 楼中楼酒店（汴梁小宋城店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-005.json",
+      "sha256": "a9f151c7ac099426a9236327d5e5ccefc011e720592ca39f4b1f541947ebecea",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "exa",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "query": "开封 中兴楼（汴京路店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-006.json",
+      "sha256": "972160cdf55c6add1fc3bbe3769435a05514360b696ebc1c226afa093a2bca02",
+      "collected_at": "2026-11-25T18:31:23+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "HTTP 429",
+        "hint": "The platform reported a rate limit. Reach pauses this channel; respect retry_after_seconds and do not switch backends."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 梅利汴京烤鸭·开封豫菜地标店（东司门店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-007.json",
+      "sha256": "8b9da172b9ddf9b564f58c088dea9a07a75ebcf28d7a4623ba438aa963f7767e",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": "exa",
+      "ok": true,
+      "error": null,
+      "failure_kind": null,
+      "query": "开封 稻香居锅贴（宋都御街店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-008.json",
+      "sha256": "b09b65380b5441d94010b290462629cbb2f9b9581d2282f7958f3e0849f3fe8e",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3599 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 兴盛德花生老店（中山路店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-009.json",
+      "sha256": "a4e5f5c899cae70a7274f2ad4216bf28bea8ec979d2d0bee4140e4c513d8be2e",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3598 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 李小记羊肉胡辣汤（清真店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-010.json",
+      "sha256": "cee44f4a7ceeb2c0cb3132b2471c5f81095ed16ff96ce22ea9be2e42e4f9ccb6",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3598 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 邢家锅贴老店（大梁门总店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-011.json",
+      "sha256": "a4e5f5c899cae70a7274f2ad4216bf28bea8ec979d2d0bee4140e4c513d8be2e",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3598 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 邢家锅贴老店（苹果园店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-012.json",
+      "sha256": "8f3f9b9dc9f2e5a7d7b44f7df153a4eb4df2143264b11aa8437d83977c2ec6db",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3598 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 宋都禾源灌汤包子（鼎立店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-013.json",
+      "sha256": "cee44f4a7ceeb2c0cb3132b2471c5f81095ed16ff96ce22ea9be2e42e4f9ccb6",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3598 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 宋园灌汤小笼包子（集英街店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-014.json",
+      "sha256": "c2b851141785b818cb065c7cdcfa5acf3a9ce460f45260e770d8f168ce9e10ad",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3598 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 闫记灌汤包 营业时间"
+    },
+    {
+      "path": "raw/reach-search-015.json",
+      "sha256": "8f3f9b9dc9f2e5a7d7b44f7df153a4eb4df2143264b11aa8437d83977c2ec6db",
+      "collected_at": "2026-11-25T18:31:24+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3598 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 马豫兴桶子鸡（金玉斋牛肉万宝店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-016.json",
+      "sha256": "6d4513ac4bfa5925b2e744c7eb5ace809088795b210f1a210fd0e224c5ee6290",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 黄家老店（西司店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-017.json",
+      "sha256": "9224d8f6fd5bddd9a82087cf35a59dcbfbc81a1a6b62cb24e8f3643515bb8a46",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 张记逍遥胡辣汤（大坑沿街店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-018.json",
+      "sha256": "bad02fe313812335c35344143b84d3de0f77c57e1dcb055b02f810706314216d",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 化三驴肉汤馆（总店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-019.json",
+      "sha256": "bad02fe313812335c35344143b84d3de0f77c57e1dcb055b02f810706314216d",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 西门郑羊双肠（大梁路店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-020.json",
+      "sha256": "c33fcc6778c79c93c1755297e1bc6627f1d26466b081bfedb99125b2791bbd9d",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 李记五香豆沫 营业时间"
+    },
+    {
+      "path": "raw/reach-search-021.json",
+      "sha256": "6e47787b467294af58b0ba845b6bd1f3aefb414448bb598acf4d8d64f5809a24",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 宋园灌汤小笼包（黄河路店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-022.json",
+      "sha256": "6e47787b467294af58b0ba845b6bd1f3aefb414448bb598acf4d8d64f5809a24",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 宋风雅宴·宋文化餐厅（双龙巷店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-023.json",
+      "sha256": "f7580072abbba4c14c512b2182e250cf6aaaabff7cabfd480ea93c45513eb22d",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 李记四味菜馆（书店街店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-024.json",
+      "sha256": "f7580072abbba4c14c512b2182e250cf6aaaabff7cabfd480ea93c45513eb22d",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 宋都禾源·灌汤包子（汉兴路直营店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-025.json",
+      "sha256": "88152f526adefa7acba828b0ffad345c7f333c98897cc740f5d6e7c4ee8cdac6",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 贪烤 营业时间"
+    },
+    {
+      "path": "raw/reach-search-026.json",
+      "sha256": "bad02fe313812335c35344143b84d3de0f77c57e1dcb055b02f810706314216d",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 梁山烤肉（东京总店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-027.json",
+      "sha256": "bebb4db8c3ceacc7bf98fbe33ab90ab0e8bf68bffe3e07712754602440be531b",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 开封市福兴斋清真食品厂（福兴斋品牌） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-028.json",
+      "sha256": "63d475f34dbffd70adab07c58d5b6117caafce4762abd9f4d252c82508559423",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 宜生斋 营业时间"
+    },
+    {
+      "path": "raw/reach-search-029.json",
+      "sha256": "bad02fe313812335c35344143b84d3de0f77c57e1dcb055b02f810706314216d",
+      "collected_at": "2026-11-25T18:31:25+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 庞记桶子鸡（旗舰店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-030.json",
+      "sha256": "ef117a3b03ac1a04774b8a3f9519a3a35aebbb00e20f777670b4ed3fe5b09cea",
+      "collected_at": "2026-11-25T18:31:26+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3597 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 三胜街田庆辉田记米线 营业时间"
+    },
+    {
+      "path": "raw/reach-search-031.json",
+      "sha256": "816b892f4565df371a59d33efc981c57ac44749fcf991464dfcf42ffa75132fa",
+      "collected_at": "2026-11-25T18:31:26+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3596 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 益品虾皇（鼎立总店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-032.json",
+      "sha256": "fa1f52f0ebaca45cc333579eb51486c2cfd7fcc54025643c49bb760fac6d0992",
+      "collected_at": "2026-11-25T18:31:26+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3596 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 楼上楼灌汤包子馆（大梁路店） 营业时间"
+    },
+    {
+      "path": "raw/reach-search-duck.json",
+      "sha256": "f159d5379b86c6bd62f8670f9cfe24272655917f9bb1ff2d417656b8affb4c07",
+      "collected_at": "2026-11-25T18:31:26+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3596 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封 梅利汴京烤鸭 铁北街 晋安路 营业时间"
+    },
+    {
+      "path": "raw/reach-search-fish.json",
+      "sha256": "fa1f52f0ebaca45cc333579eb51486c2cfd7fcc54025643c49bb760fac6d0992",
+      "collected_at": "2026-11-25T18:31:26+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3596 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封餐厅 \"黄焖鱼\" \"炒红薯泥\" 营业时间 推荐菜"
+    },
+    {
+      "path": "raw/reach-search-fried.json",
+      "sha256": "22f6890376fe6403a88936a17b2d6f5c031d68218bacafaa356a562d04b2ab1d",
+      "collected_at": "2026-11-25T18:31:26+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3596 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封餐厅 \"炸八块\" 营业时间 推荐菜"
+    },
+    {
+      "path": "raw/reach-search-three.json",
+      "sha256": "71f2bdd8fcc10aa2dc47a3ff844156f96366b70fc2295d4a6bf64bbf1cc70c08",
+      "collected_at": "2026-11-25T18:31:26+08:00",
+      "source_ids": [],
+      "channel": "agent-reach/web",
+      "backend": null,
+      "ok": false,
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Platform reported a rate limit",
+        "hint": "Wait 3596 seconds before retrying this channel."
+      },
+      "failure_kind": "RATE_LIMITED",
+      "query": "开封餐厅 \"三狠汤\" 营业时间 推荐菜"
+    }
+  ]
+}

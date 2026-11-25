@@ -1,0 +1,698 @@
+{
+  "business_date": "2026-11-26",
+  "before": {
+    "lunch": {
+      "vendors": [
+        "ven_wb_000001",
+        "ven_wb_000002",
+        "ven_wb_000003",
+        "ven_wb_000005",
+        "ven_wb_000006",
+        "ven_wb_000007",
+        "ven_wb_000010",
+        "ven_wb_000011",
+        "ven_wb_000012",
+        "ven_wb_000013",
+        "ven_wb_000014",
+        "ven_wb_000015",
+        "ven_wb_000016",
+        "ven_wb_000021",
+        "ven_wb_000022",
+        "ven_wb_000024",
+        "ven_wb_000029",
+        "ven_wb_000032"
+      ],
+      "dishes": {
+        "灌汤包": [
+          "ven_wb_000001",
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000012",
+          "ven_wb_000013",
+          "ven_wb_000014",
+          "ven_wb_000016",
+          "ven_wb_000021",
+          "ven_wb_000022",
+          "ven_wb_000024",
+          "ven_wb_000032"
+        ],
+        "鲤鱼焙面": [
+          "ven_wb_000001",
+          "ven_wb_000005",
+          "ven_wb_000006",
+          "ven_wb_000007",
+          "ven_wb_000016"
+        ],
+        "桶子鸡": [
+          "ven_wb_000001",
+          "ven_wb_000002",
+          "ven_wb_000003",
+          "ven_wb_000007",
+          "ven_wb_000015",
+          "ven_wb_000016",
+          "ven_wb_000029"
+        ],
+        "汴京果木烤鸭": [
+          "ven_wb_000006"
+        ],
+        "黄焖鱼": [
+          "ven_wb_000002",
+          "ven_wb_000007"
+        ],
+        "锅贴": [
+          "ven_wb_000007",
+          "ven_wb_000010",
+          "ven_wb_000011"
+        ],
+        "炒凉粉": [
+          "ven_wb_000002",
+          "ven_wb_000003",
+          "ven_wb_000006"
+        ],
+        "三狠汤": [
+          "ven_wb_000001",
+          "ven_wb_000005",
+          "ven_wb_000006"
+        ],
+        "炸八块": [
+          "ven_wb_000001",
+          "ven_wb_000006"
+        ],
+        "炒红薯泥": [
+          "ven_wb_000007",
+          "ven_wb_000016"
+        ]
+      }
+    },
+    "dinner": {
+      "vendors": [
+        "ven_wb_000002",
+        "ven_wb_000003",
+        "ven_wb_000006",
+        "ven_wb_000007",
+        "ven_wb_000010",
+        "ven_wb_000015",
+        "ven_wb_000016",
+        "ven_wb_000029"
+      ],
+      "dishes": {
+        "灌汤包": [
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000016"
+        ],
+        "鲤鱼焙面": [
+          "ven_wb_000006",
+          "ven_wb_000007",
+          "ven_wb_000016"
+        ],
+        "桶子鸡": [
+          "ven_wb_000002",
+          "ven_wb_000003",
+          "ven_wb_000007",
+          "ven_wb_000015",
+          "ven_wb_000016",
+          "ven_wb_000029"
+        ],
+        "汴京果木烤鸭": [
+          "ven_wb_000006"
+        ],
+        "黄焖鱼": [
+          "ven_wb_000002",
+          "ven_wb_000007"
+        ],
+        "锅贴": [
+          "ven_wb_000007",
+          "ven_wb_000010"
+        ],
+        "炒凉粉": [
+          "ven_wb_000002",
+          "ven_wb_000003",
+          "ven_wb_000006"
+        ],
+        "三狠汤": [
+          "ven_wb_000006"
+        ],
+        "炸八块": [
+          "ven_wb_000006"
+        ],
+        "炒红薯泥": [
+          "ven_wb_000007",
+          "ven_wb_000016"
+        ]
+      }
+    }
+  },
+  "publication": {
+    "id": "4825858b-1ce8-4c49-b56b-c4937ed689cc",
+    "status": "published",
+    "records": {
+      "catalog_item": 4,
+      "food_supply": 28,
+      "place": 4,
+      "price_rule": 4,
+      "regular_opening_rule": 4,
+      "source": 13,
+      "vendor": 5
+    },
+    "errors": [],
+    "warnings": []
+  },
+  "after": {
+    "lunch": {
+      "vendors": [
+        "ven_d20_001",
+        "ven_d20_002",
+        "ven_d20_003",
+        "ven_d20_004",
+        "ven_wb_000001",
+        "ven_wb_000002",
+        "ven_wb_000003",
+        "ven_wb_000005",
+        "ven_wb_000006",
+        "ven_wb_000007",
+        "ven_wb_000010",
+        "ven_wb_000011",
+        "ven_wb_000012",
+        "ven_wb_000013",
+        "ven_wb_000014",
+        "ven_wb_000015",
+        "ven_wb_000016",
+        "ven_wb_000021",
+        "ven_wb_000022",
+        "ven_wb_000024",
+        "ven_wb_000029",
+        "ven_wb_000032"
+      ],
+      "dishes": {
+        "灌汤包": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_d20_003",
+          "ven_d20_004",
+          "ven_wb_000001",
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000010",
+          "ven_wb_000012",
+          "ven_wb_000013",
+          "ven_wb_000014",
+          "ven_wb_000016",
+          "ven_wb_000021",
+          "ven_wb_000022",
+          "ven_wb_000024",
+          "ven_wb_000032"
+        ],
+        "鲤鱼焙面": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_d20_004",
+          "ven_wb_000001",
+          "ven_wb_000003",
+          "ven_wb_000005",
+          "ven_wb_000006",
+          "ven_wb_000007",
+          "ven_wb_000010",
+          "ven_wb_000016"
+        ],
+        "桶子鸡": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_d20_004",
+          "ven_wb_000001",
+          "ven_wb_000002",
+          "ven_wb_000003",
+          "ven_wb_000007",
+          "ven_wb_000010",
+          "ven_wb_000015",
+          "ven_wb_000016",
+          "ven_wb_000029"
+        ],
+        "汴京果木烤鸭": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_wb_000006"
+        ],
+        "黄焖鱼": [
+          "ven_d20_004",
+          "ven_wb_000002",
+          "ven_wb_000007"
+        ],
+        "锅贴": [
+          "ven_wb_000007",
+          "ven_wb_000010",
+          "ven_wb_000011"
+        ],
+        "炒凉粉": [
+          "ven_d20_002",
+          "ven_d20_004",
+          "ven_wb_000002",
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000010"
+        ],
+        "三狠汤": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_d20_003",
+          "ven_wb_000001",
+          "ven_wb_000005",
+          "ven_wb_000006",
+          "ven_wb_000010"
+        ],
+        "炸八块": [
+          "ven_d20_002",
+          "ven_wb_000001",
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000010"
+        ],
+        "炒红薯泥": [
+          "ven_wb_000003",
+          "ven_wb_000007",
+          "ven_wb_000016"
+        ]
+      }
+    },
+    "dinner": {
+      "vendors": [
+        "ven_d20_001",
+        "ven_d20_002",
+        "ven_d20_003",
+        "ven_d20_004",
+        "ven_wb_000002",
+        "ven_wb_000003",
+        "ven_wb_000006",
+        "ven_wb_000007",
+        "ven_wb_000010",
+        "ven_wb_000015",
+        "ven_wb_000016",
+        "ven_wb_000029"
+      ],
+      "dishes": {
+        "灌汤包": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_d20_003",
+          "ven_d20_004",
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000010",
+          "ven_wb_000016"
+        ],
+        "鲤鱼焙面": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_d20_004",
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000007",
+          "ven_wb_000010",
+          "ven_wb_000016"
+        ],
+        "桶子鸡": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_d20_004",
+          "ven_wb_000002",
+          "ven_wb_000003",
+          "ven_wb_000007",
+          "ven_wb_000010",
+          "ven_wb_000015",
+          "ven_wb_000016",
+          "ven_wb_000029"
+        ],
+        "汴京果木烤鸭": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_wb_000006"
+        ],
+        "黄焖鱼": [
+          "ven_d20_004",
+          "ven_wb_000002",
+          "ven_wb_000007"
+        ],
+        "锅贴": [
+          "ven_wb_000007",
+          "ven_wb_000010"
+        ],
+        "炒凉粉": [
+          "ven_d20_002",
+          "ven_d20_004",
+          "ven_wb_000002",
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000010"
+        ],
+        "三狠汤": [
+          "ven_d20_001",
+          "ven_d20_002",
+          "ven_d20_003",
+          "ven_wb_000006",
+          "ven_wb_000010"
+        ],
+        "炸八块": [
+          "ven_d20_002",
+          "ven_wb_000003",
+          "ven_wb_000006",
+          "ven_wb_000010"
+        ],
+        "炒红薯泥": [
+          "ven_wb_000003",
+          "ven_wb_000007",
+          "ven_wb_000016"
+        ]
+      }
+    }
+  },
+  "replay": {
+    "id": "5d454022-b3fd-4422-b111-8f7a1ec5bb83",
+    "status": "draft",
+    "records": {
+      "catalog_item": 4,
+      "food_supply": 28,
+      "place": 4,
+      "price_rule": 4,
+      "regular_opening_rule": 4,
+      "source": 13,
+      "vendor": 5
+    },
+    "errors": [
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_016",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_001",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_015",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "price_rule",
+        "object_id": "price_d20_002",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_013",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_011",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_004",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_013",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_028",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_027",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_010",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "vendor",
+        "object_id": "ven_d20_002",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "regular_opening_rule",
+        "object_id": "regular_d20_forest_004",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "price_rule",
+        "object_id": "price_d20_001",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_017",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "place",
+        "object_id": "pl_d20_vendor_002",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_005",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_001",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "catalog_item",
+        "object_id": "vendor:ven_d20_001",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "catalog_item",
+        "object_id": "vendor:ven_d20_003",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "catalog_item",
+        "object_id": "vendor:ven_d20_002",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_007",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "regular_opening_rule",
+        "object_id": "regular_d20_iron_001",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_022",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_019",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "vendor",
+        "object_id": "ven_d20_003",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_008",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_023",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_006",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "regular_opening_rule",
+        "object_id": "regular_d20_jin_002",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "catalog_item",
+        "object_id": "vendor:ven_d20_004",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_002",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_003",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "place",
+        "object_id": "pl_d20_vendor_003",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "price_rule",
+        "object_id": "price_d20_004",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_020",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_011",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_025",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "price_rule",
+        "object_id": "price_d20_003",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_012",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_005",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_010",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_007",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_003",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_014",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_024",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_009",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_009",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_004",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "vendor",
+        "object_id": "ven_d20_004",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_006",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_021",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "place",
+        "object_id": "pl_d20_vendor_004",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "place",
+        "object_id": "pl_d20_vendor_001",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_008",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "regular_opening_rule",
+        "object_id": "regular_d20_daxing_003",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_018",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_026",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "food_supply",
+        "object_id": "vf_d20_012",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "source",
+        "object_id": "src_d20_002",
+        "code": "object_already_exists"
+      },
+      {
+        "object_type": "vendor",
+        "object_id": "ven_d20_001",
+        "code": "object_already_exists"
+      }
+    ],
+    "warnings": [],
+    "publish_refused": {
+      "status_code": 409,
+      "detail": "change_set_not_validated"
+    }
+  },
+  "visibility": {
+    "places_cards_dinner_person_prices": 4
+  },
+  "database": "bianliang_d20",
+  "restore_dump": "baseline/archive/checkpoint-20261125/bianliang_demo.dump"
+}
