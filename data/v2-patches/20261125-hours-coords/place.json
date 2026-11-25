@@ -1,0 +1,59 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "place_id": "liushaoqi",
+      "base_revision": 5,
+      "latitude": 34.797422,
+      "longitude": 114.360331,
+      "coordinate_system": "gcj02",
+      "external_poi_id": "B017A007A4",
+      "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。高德 POI：刘少奇逝世处，穆家桥街113号。采用景区主点，历史登记地址保留。",
+      "source_ids": [
+        "src_d19_008",
+        "src_d19_009"
+      ]
+    },
+    {
+      "operation": "update",
+      "place_id": "pl_wb_vendor_000004",
+      "base_revision": 5,
+      "latitude": 34.802931,
+      "longitude": 114.310776,
+      "coordinate_system": "gcj02",
+      "external_poi_id": "B0J2A57XU5",
+      "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。高德 POI：汴梁小宋城-楼中楼(暂停营业)，大梁路西段208号汴梁小宋城。仅补位置，不据此推定营业。",
+      "source_ids": [
+        "src_d19_010",
+        "src_d19_011"
+      ]
+    },
+    {
+      "operation": "update",
+      "place_id": "kf_north_station",
+      "base_revision": 3,
+      "latitude": 34.839203,
+      "longitude": 114.261641,
+      "coordinate_system": "gcj02",
+      "external_poi_id": "B017A0N31O",
+      "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。高德 POI：开封北站，四大街附近。",
+      "source_ids": [
+        "src_d19_012"
+      ]
+    },
+    {
+      "operation": "update",
+      "place_id": "kf_station",
+      "base_revision": 3,
+      "latitude": 34.771811,
+      "longitude": 114.354785,
+      "coordinate_system": "gcj02",
+      "external_poi_id": "B017A00TFZ",
+      "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。高德 POI：开封站，中山路南段。",
+      "source_ids": [
+        "src_d19_013"
+      ]
+    }
+  ]
+}
