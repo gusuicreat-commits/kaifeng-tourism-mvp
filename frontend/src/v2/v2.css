@@ -823,14 +823,6 @@ html:has(.v2-shell) {
   color: #7a816b;
   font-size: 13px;
 }
-.v2-demo-label {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  background: #fff9ebec;
-  font-size: 10px;
-  z-index: 2;
-}
 .v2-pagination {
   display: flex;
   justify-content: center;
