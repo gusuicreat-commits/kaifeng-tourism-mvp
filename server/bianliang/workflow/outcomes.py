@@ -10,6 +10,7 @@ import re
 MEALS = {"breakfast": "早餐", "lunch": "午餐", "dinner": "晚餐"}
 CATEGORIES = {"tickets": "门票", "food": "餐饮", "local_transport": "市内交通", "lodging": "住宿",
               "shopping": "购物", "other": "其他"}
+UNKNOWN_ITEM_NAME = "未找到的目标"
 
 
 def window_text(window):
@@ -178,13 +179,92 @@ def nothing_changed_line(intents):
     return {"kind": "not_applied", "text": "这条消息没有改动任何内容，可以换个说法再试一次。"}
 
 
+def proposal_day_text(value):
+    if not isinstance(value, str):
+        return None
+    try:
+        day = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return f"{day.month}月{day.day}日"
+
+
+def proposal_dates_text(payload):
+    if payload.get("date"):
+        return proposal_day_text(payload["date"])
+    dates = payload.get("dates") or []
+    first_day = proposal_day_text(dates[0]) if dates else None
+    return f"{first_day}等 {len(dates)} 天" if first_day and len(dates) > 1 else first_day
+
+
+def proposal_item_title(payload, name):
+    item_id = payload.get("item_id")
+    title = name(item_id) if item_id else None
+    return title if title and title not in (UNKNOWN_ITEM_NAME, item_id) else None
+
+
+def conflict_adjustment_text(payload, name):
+    match payload.get("adjustment"):
+        case "extend_window":
+            day = proposal_dates_text(payload)
+            start, end = payload.get("start"), payload.get("end")
+            if day and start and end:
+                return f"把 {day} 的游玩时间改为 {window_text(payload)}"
+            if day and start:
+                return f"把 {day} 的出发时间提前到 {start}"
+            if day and end:
+                return f"把 {day} 的结束时间推迟到 {end}"
+            return "调整当日时间"
+        case "move_to_other_day":
+            day = proposal_dates_text(payload)
+            title = proposal_item_title(payload, name) if day else None
+            return f"把「{title}」改到 {day}" if title else "调整目标日期"
+        case "add_day":
+            day = proposal_dates_text(payload)
+            if not day:
+                return "增加一天"
+            night = proposal_day_text(payload.get("needs_overnight"))
+            description = f"增加一天（{day}）"
+            return f"{description}，需要在 {night} 晚上住一晚" if night else description
+        case "downgrade_must":
+            item_id, priority = payload.get("item_id"), payload.get("priority")
+            title = proposal_item_title(payload, name)
+            if title and priority in ("want", "backup", "remove"):
+                original = priority_text("must", item_id)
+                if priority == "remove":
+                    return f"把「{title}」从{original}中移除"
+                return f"把「{title}」从{original}改为{priority_text(priority, item_id)}"
+            return "把必去改为想去，或把必吃改为想吃"
+        case "cancel_free_day":
+            day = proposal_dates_text(payload)
+            if not day:
+                return "取消留空"
+            multiple_days = not payload.get("date") and len(payload.get("dates") or []) > 1
+            days = "这些天" if multiple_days else "这天"
+            return f"取消 {day} 的留空，{days}也安排行程"
+        case "shorten_stay":
+            minutes = payload.get("minutes")
+            if minutes is None:
+                return "缩短停留时间"
+            title = proposal_item_title(payload, name)
+            return f"把「{title}」的停留时间缩短到 {minutes} 分钟" if title else "少停留一会儿"
+        case "shorten_rest":
+            minutes = payload.get("minutes")
+            return f"把每段休息缩短到最多 {minutes} 分钟" if minutes is not None else "缩短休息时间"
+        case "close_default_rest":
+            return "关闭默认休息"
+        case "relax_condition":
+            field = FIELD_TEMPLATES.get(payload.get("field"))
+            if field and payload.get("direction") == "increase_limit":
+                return f"放宽「{field[0]}」的上限"
+            return "调整必须满足的条件"
+        case _:
+            return "调整行程安排"
+
+
 PROPOSAL_TEMPLATES = {
     "coverage_exception": lambda p, n: "本次只安排" + ("吃的" if p["group"] == "play" else "玩的") + "，保留原兴趣",
-    "conflict_adjustment": lambda p, n: {"extend_window": "调整当日时间", "move_to_other_day": "调整目标日期",
-        "add_day": "增加一天", "downgrade_must": "把必去改为想去，或把必吃改为想吃", "shorten_stay": "少停留一会儿",
-        "cancel_free_day": f"取消 {p.get('date')} 留空", "close_default_rest": "关闭默认休息",
-        "shorten_rest": f"将每段休息缩短到最多 {p.get('minutes')} 分钟",
-        "relax_condition": "调整必须满足的条件"}[p["adjustment"]],
+    "conflict_adjustment": conflict_adjustment_text,
     "add_interest": lambda p, n: f"把「{n(p['object'])}」加入{priority_text(p['to']['priority'], p['object'])}",
     "remove_interest": lambda p, n: f"移除「{n(p['object'])}」",
     "change_priority": lambda p, n: f"把「{n(p['object'])}」改为{priority_text(p['to']['priority'], p['object'])}",
@@ -235,7 +315,7 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
     def name(item_id):
         if item_id not in names:
             item = session.get(CatalogItem, item_id)
-            names[item_id] = item.title if item else "未找到的目标"
+            names[item_id] = item.title if item else UNKNOWN_ITEM_NAME
         return names[item_id]
 
     lines = []
