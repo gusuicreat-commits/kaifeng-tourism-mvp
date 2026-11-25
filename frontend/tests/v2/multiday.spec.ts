@@ -329,6 +329,8 @@ test('three-day overrides, custom lodging and condition-page expenses preserve u
   await page.clock.setFixedTime(new Date('2026-10-27T08:00:00+08:00'))
   const travel = await seedPage(page)
   await page.goto('/trip/requirements')
+  // D18: wait for the saved conditions before typing; filling the prefilled form early used to be overwritten
+  await expect(page.getByLabel('结束日期', { exact: true })).toHaveValue('2026-10-28')
   await page.getByLabel('结束日期', { exact: true }).fill('2026-10-29')
   await expect(page.getByTestId('overnight-row')).toHaveCount(2)
   await page.locator('#day_windows summary').click()
@@ -396,3 +398,55 @@ for (const { reason, amount } of [
     }
   })
 }
+
+test('F58 the conditions form waits for saved values and keeps unsaved edits when they change elsewhere', async ({ page }) => {
+  const travel = await seedPage(page)
+  // hold the first requirements read: the form is visibly loading and cannot be typed into
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let first = true
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'GET' && first) { first = false; await held }
+    await route.continue()
+  })
+  try {
+    await page.goto('/trip/requirements')
+    const end = page.getByLabel('结束日期', { exact: true })
+    await expect(page.getByRole('status').filter({ hasText: '正在读取已保存的条件…' })).toBeVisible()
+    await expect(end).toBeDisabled()
+    await expect(page.getByRole('region', { name: '保存与生成方案' }).getByRole('button')).not.toHaveCount(0)
+    for (const button of await page.getByRole('region', { name: '保存与生成方案' }).getByRole('button').all())
+      await expect(button).toBeDisabled()
+    release()
+    await expect(end).toBeEnabled()
+    await expect(end).toHaveValue('2026-10-28')
+    await expect(page.getByText('正在读取已保存的条件…')).toHaveCount(0)
+  } finally {
+    release()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  }
+
+  // an unsaved edit on this page, then the budget is changed elsewhere (another device, the assistant)
+  await page.getByLabel('人数', { exact: true }).fill('3')
+  await expect(page.getByText('有 1 项修改还没保存')).toBeVisible()
+  await travel.refresh()
+  const budget = { amount_minor: 150000, currency: 'CNY', per: 'group', period: 'trip', mode: 'total',
+    categories: ['tickets', 'food', 'local_transport', 'lodging'] }
+  expect((await travel.saveRequirements([fieldChange('budget', { state: 'value', value: budget, strength: 'soft' })])).rejected).toEqual([])
+  // recording an expense makes the page reload the trip and its (newer) conditions
+  const entry = page.getByTestId('expense-entry')
+  await entry.getByRole('button', { name: '记一笔已付费用' }).click()
+  await entry.getByLabel('已付费用类别').selectOption('tickets')
+  await entry.getByLabel('费用按日期还是按项目').selectOption('object')
+  await entry.getByLabel('费用对应项目').selectOption('place:f3_garden')
+  await entry.getByLabel('已付金额', { exact: true }).fill('20')
+  await entry.getByRole('button', { name: '记录已付费用' }).click()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存（别处的更新已载入，你的修改已保留）')
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('3')
+  await page.getByRole('button', { name: '保存出行条件' }).click()
+  await expect(page.locator('.v2-feedback [role=status]')).toContainText('出行条件已保存')
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('已保留')
+  await travel.refresh()
+  expect(travel.state.requirements?.fields.party.value.size).toBe(3)
+  expect(travel.state.requirements?.fields.budget.value.amount_minor).toBe(150000)
+})
