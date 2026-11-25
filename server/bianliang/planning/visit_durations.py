@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from bianliang.planner.meals import serves_meal
 from bianliang.planning.availability import opening_window
-from bianliang.planning.facts import Facts, usable
+from bianliang.planning.facts import Facts, reference_eligible, usable
 from bianliang.planning.meal_rankings import ranked_food
 from bianliang.planning.models import VisitDurationCache
 
@@ -72,6 +72,8 @@ def matches_meal(vendor, item_id, food_id, meal):
 
 def model_context(facts, place, dates):
     parent = facts.get("place", place.get("parent_place_id"))
+    if not reference_eligible(parent):
+        parent = None
     visited, descendants = set(), {place["place_id"]}
     while descendants - visited:
         place_id = min(descendants - visited)

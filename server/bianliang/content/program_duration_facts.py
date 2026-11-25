@@ -33,16 +33,19 @@ def load_show_duration_facts(session: Session) -> ShowDurationFacts:
     return ShowDurationFacts({
         "program": fact_rows(session, select(m.Program.program_id, m.Program.name, m.Program.stage_name,
                                            m.Program.description, m.Program.publish_status, m.Program.is_demo,
-                                           m.Program.business_status), "program_id"),
+                                           m.Program.business_status, m.Program.planning_status), "program_id"),
         "place": fact_rows(session, select(m.Place.place_id, m.Place.name, m.Place.place_type,
-                                         m.Place.publish_status, m.Place.is_demo, m.Place.business_status), "place_id"),
+                                         m.Place.publish_status, m.Place.is_demo, m.Place.business_status,
+                                         m.Place.planning_status), "place_id"),
         "session": fact_rows(session, select(m.ShowSession.session_id, m.ShowSession.program_id,
                                            m.ShowSession.stage_place_id, m.ShowSession.business_date,
                                            m.ShowSession.starts_at, m.ShowSession.ends_at, m.ShowSession.admission_deadline,
                                            m.ShowSession.publish_status, m.ShowSession.is_demo, m.ShowSession.business_status,
-                                           m.ShowSession.effective_from, m.ShowSession.effective_to), "session_id"),
+                                           m.ShowSession.effective_from, m.ShowSession.effective_to,
+                                           m.ShowSession.planning_status), "session_id"),
         "evidence": fact_rows(session, evidence, "evidence_id"),
         "source": fact_rows(session, select(m.Source.source_id, m.Source.publish_status, m.Source.is_demo,
-                                          m.Source.business_status, m.Source.effective_from, m.Source.effective_to)
+                                          m.Source.business_status, m.Source.effective_from, m.Source.effective_to,
+                                          m.Source.planning_status)
                             .where(m.Source.source_id.in_(evidence.with_only_columns(m.FactEvidence.source_id))), "source_id"),
     })

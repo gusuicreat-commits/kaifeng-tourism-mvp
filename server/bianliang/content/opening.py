@@ -81,6 +81,7 @@ def regular_views(rows, day):
 def effective_opening_rules(place_id, day, dated_rows, regular_rows, *, include_demo=False):
     def applies(row):
         return (row["place_id"] == place_id and row.get("publish_status", "published") == "published"
+                and row.get("planning_status", "reference") == "reference"
                 and row.get("business_status") != "superseded" and (include_demo or not row.get("is_demo")))
 
     dated = [row for row in dated_rows if applies(row) and row["business_date"] == day.isoformat()]

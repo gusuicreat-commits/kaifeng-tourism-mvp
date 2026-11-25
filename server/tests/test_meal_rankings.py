@@ -253,13 +253,94 @@ def test_ranked_lunch_avoids_basket_dish_and_vendor_independently():
     assert {row.activity_id for row in result.schedule} == {"basket", "third"}
 
 
-def shown_meals(request, schedule):
+def shown_dining(request, schedule):
     planner_input = request.model_dump(mode="json")
     activities = planner_input["activities"]
     snapshot = {"date": planner_input["day"]["date"], "planner_input": planner_input, "activities": activities,
                 "activity_details": {row["activity_id"]: {"title": row["activity_id"]} for row in activities},
                 "transfers": planner_input["transfers"], "locations": {}}
-    return [row for day in candidate_days(snapshot, schedule) for row in day["activities"] if row["meal_pick"]]
+    return [row for day in candidate_days(snapshot, schedule) for row in day["activities"] if row.get("dining")]
+
+
+def shown_meals(request, schedule):
+    return [row for row in shown_dining(request, schedule) if row["meal_pick"]]
+
+
+def basket_dish(identity, item, vendor, slot, start, **options):
+    return activity(identity, 60, kind="food", item_id=item, satisfies_items=[item], satisfies_meals=[slot],
+                    earliest_start=start, latest_end=start + 60, dining={"vendor_id": vendor, "dish_id": item}, **options)
+
+
+def lunch_and_dinner(activities):
+    return problem(activities, meal_needs=[
+        {"need_id": slot, "meal": slot, "date": str(DAY), "window_start": start, "window_end": start + 60, "stay_min": 60}
+        for slot, start in [("lunch", 660), ("dinner", 960)]])
+
+
+@pytest.mark.parametrize("alternative", [True, False])
+def test_basket_meals_prefer_two_stores_and_explain_both_unavoidable_repeats(alternative):
+    lunch = basket_dish("first", "dumplings", "A", "lunch", 660)
+    dinner = basket_dish("second", "potstickers", "A", "dinner", 960)
+    rows = [lunch, dinner]
+    if alternative:
+        rows.append({**dinner, "activity_id": "other-store", "dining": {**dinner["dining"], "vendor_id": "B"}})
+    else:
+        rows[0] = {**lunch, "kind": "visit", "item_id": "vendor:A", "satisfies_items": ["vendor:A"],
+                   "dining": {"vendor_id": "A", "dish_id": None}}
+    request = lunch_and_dinner(rows)
+    result = solve(request)
+    assert result.status == "feasible"
+    meals = shown_dining(request, result.schedule)
+    assert [row["satisfies_meals"] for row in meals] == [["lunch"], ["dinner"]]
+    assert [row["dining"]["vendor_id"] for row in meals] == ["A", "B" if alternative else "A"]
+    heavy, = [stage for stage in result.stage_report if stage.name == "heavy_meal_repeats"]
+    assert (heavy.status, heavy.value) == ("optimal", 0 if alternative else 2)
+    assert [row.get("meal_note") for row in meals] == ([None, None] if alternative else [
+        "与当天晚饭同一家店（附近可选门店不足）", "与当天午饭同一家店（附近可选门店不足）"])
+
+
+def test_system_supplement_precedes_a_repeated_basket_meal():
+    first = basket_dish("first", "dumplings", "A", "lunch", 660)
+    second = basket_dish("second", "potstickers", "A", "dinner", 960)
+    snack = {**second, "activity_id": "snack", "earliest_start": 800, "latest_end": 860}
+    supplement = {**ranked_lunch("third", 1), "loc_id": "here", "satisfies_meals": ["dinner"],
+                  "earliest_start": 960, "latest_end": 1020, "dining": {"vendor_id": "C", "dish_id": "new"}}
+    request = lunch_and_dinner([first, second, snack, supplement])
+    result = solve(request)
+    stages = [(stage.name, stage.value) for stage in result.stage_report]
+    assert stages[stages.index(("heavy_meal_repeats", 0)):][:3] == [
+        ("heavy_meal_repeats", 0), ("avoid_duplicate_meals", 1), ("light_meal_repeats", 0)]
+    assert [(row["activity_id"], row["satisfies_meals"]) for row in shown_dining(request, result.schedule)] == [
+        ("first", ["lunch"]), ("snack", []), ("third", ["dinner"])]
+
+
+def test_noncovering_basket_snack_after_same_store_dinner():
+    lunch = basket_dish("lunch", "dumplings", "B", "lunch", 660)
+    dinner = {**ranked_lunch("meal", 1), "loc_id": "here", "satisfies_meals": ["dinner"],
+              "earliest_start": 840, "latest_end": 900, "dining": {"vendor_id": "A", "dish_id": "new"}}
+    snack = basket_dish("snack", "dessert", "A", "dinner", 960)
+    request = lunch_and_dinner([lunch, dinner, snack])
+    request.meal_needs[1].window_start, request.meal_needs[1].window_end = 840, 900
+    result = solve(request)
+    meals = shown_dining(request, result.schedule)
+    assert [(row["activity_id"], row["satisfies_meals"]) for row in meals] == [
+        ("lunch", ["lunch"]), ("meal", ["dinner"]), ("snack", [])]
+    assert [(stage.name, stage.value) for stage in result.stage_report if stage.name.endswith("meal_repeats")] == [
+        ("heavy_meal_repeats", 0), ("light_meal_repeats", 1)]
+    assert [row.get("meal_note") for row in meals] == [None, "这家店行程里已去过，这次推荐meal", None]
+
+
+@pytest.mark.parametrize("second_start,heavy", [(720, 2), (840, 0)])
+def test_overlapping_meal_windows_require_two_distinct_covering_activities(second_start, heavy):
+    first = basket_dish("first", "dumplings", "A", "lunch", 660)
+    second = basket_dish("second", "potstickers", "A", "lunch", second_start)
+    request = lunch_and_dinner([{**first, "satisfies_meals": ["lunch", "dinner"]}, second])
+    request.meal_needs[0].window_end = 780
+    request.meal_needs[1].window_start, request.meal_needs[1].window_end = 660, 720
+    result = solve(request)
+    assert next(stage.value for stage in result.stage_report if stage.name == "heavy_meal_repeats") == heavy
+    notes = [row.get("meal_note") for row in shown_dining(request, result.schedule)]
+    assert notes == (["与当天午饭同一家店（附近可选门店不足）", "与当天晚饭同一家店（附近可选门店不足）"] if heavy else [None, None])
 
 
 @pytest.mark.parametrize("same_store_dish,has_alternative,dinner_id,notes", [

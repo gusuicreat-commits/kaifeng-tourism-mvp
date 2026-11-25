@@ -6,7 +6,7 @@ from itertools import combinations
 
 from bianliang.planner.contract import is_in_park_meal_row
 from bianliang.planning.availability import SHANGHAI, available_on, available_prices
-from bianliang.planning.facts import Facts, usable
+from bianliang.planning.facts import Facts, reference_eligible, usable
 from bianliang.requirements.fields import budget_categories
 
 
@@ -97,7 +97,7 @@ def ticket_coverage(facts):
     products = facts.rows.get("ticket_product", {})
     coverage = defaultdict(set)
     for row in facts.rows.get("ticket_coverage", {}).values():
-        if usable(row) and row["ticket_product_id"] in products:
+        if usable(row) and reference_eligible(products.get(row["ticket_product_id"])):
             coverage[row["covered_type"], row["covered_id"]].add(row["ticket_product_id"])
     return coverage
 

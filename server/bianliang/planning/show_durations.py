@@ -5,7 +5,7 @@ from hashlib import sha256
 from statistics import median
 
 from bianliang.planning.availability import session_start, session_window
-from bianliang.planning.facts import Facts, usable
+from bianliang.planning.facts import Facts, reference_eligible, usable
 from bianliang.planning.visit_durations import cached_estimates, duration_batch, estimate
 
 MODEL_PROMPT = (
@@ -41,7 +41,8 @@ class ShowDurations:
         self.model_estimates = model_estimates or {}
         self.rows = defaultdict(list)
         for session in facts.rows.get("session", {}).values():
-            self.rows[session["program_id"]].append(session)
+            if reference_eligible(session):
+                self.rows[session["program_id"]].append(session)
         self.contexts = {}
         self.recorded = {}
         self.by_category = None
@@ -96,6 +97,8 @@ class ShowDurations:
         return None
 
     def for_session(self, program, row, day):
+        if not reference_eligible(program):
+            return None
         if row["ends_at"] is not None:
             if window := session_window(self.facts, row, day):
                 return estimate(window[1] - window[0], "session", "按该场次公布的起止时间计算。")
