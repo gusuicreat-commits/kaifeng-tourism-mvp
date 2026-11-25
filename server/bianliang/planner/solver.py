@@ -3,7 +3,7 @@ from time import monotonic
 
 from ortools.sat.python import cp_model
 
-from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, default_rests
+from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, StageResult, default_rests
 from .meals import covers_meal_window, matches_meal_need
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
@@ -46,6 +46,32 @@ class Model:
         self.days = {day.date: day for day in problem.trip_days}
         self.object_dates = {row.activity_id: row.date or problem.day.date for row in problem.activities}
         self.object_dates.update({row.rest_id: row.date or problem.day.date for row in problem.rests})
+        top_counts = [sum(row.parent_activity_id is None and self.object_dates[row.activity_id] == day
+                          for row in problem.activities) for day in self.days]
+        self.dense = self.current and sum(count * count for count in top_counts) >= POLICY.dense_route_pairs
+
+    def arc_bounds(self, day, top):
+        needs = {need.need_id: need for need in self.problem.meal_needs if need.date == day.date}
+        exclusive = {item.item_id for item in self.problem.interests if item.priority != 'must'}
+        bounds = [(day.window_start, day.window_start, set()), (day.window_end, day.window_end, set())]
+        for row in top:
+            first = max(day.window_start, row.earliest_start) + row.duration_min
+            last = min(day.window_end, row.latest_end) - row.duration_min
+            if row.fixed_end is not None:
+                first, last = row.fixed_end, row.fixed_start
+            if row.last_entry is not None:
+                last = min(last, row.last_entry)
+            keys = {('item', item) for item in row.satisfies_items if item in exclusive}
+            slots = [needs[identity] for identity in row.satisfies_meals if identity in needs]
+            if row.kind == 'meal' and len(slots) == 1:
+                need = slots[0]
+                keys.add(('meal', need.need_id))
+                first = max(first, need.window_start + row.duration_min)
+                last = min(last, need.window_end - row.duration_min)
+            bounds.append((first, last, keys))
+        bounds.extend((rest.window_start + rest.duration_min, rest.window_end - rest.duration_min, set())
+                      for rest in self.problem.rests if self.object_dates[rest.rest_id] == day.date)
+        return bounds
 
     def interval(self, identity, duration, earliest, latest, fixed_start=None, fixed_end=None, variable=False):
         cp = self.cp
@@ -406,6 +432,7 @@ class Model:
             first_wait = cp.new_int_var(0, day.window_end - day.window_start, f"first_wait:{day.date}")
             self.first_waits.append(first_wait)
         occupied, inbound_travel = [], []
+        bounds = self.arc_bounds(day, top) if self.dense else None
         for index in range(2, len(intervals)):
             interval = intervals[index]
             arcs.append((index, index, ~interval.present))
@@ -417,8 +444,12 @@ class Model:
             for target in [1, *range(2, len(intervals))]:
                 if source == target:
                     continue
+                if bounds and (bounds[source][2] & bounds[target][2] or bounds[source][0] > bounds[target][1]):
+                    continue
                 travel = self.arc_travel(source, target, locations, is_rest, location_ids, transfers)
                 if travel is None:
+                    continue
+                if bounds and isinstance(travel, int) and bounds[source][0] + travel > bounds[target][1]:
                     continue
                 arc = cp.new_bool_var(f"arc:{source}:{target}")
                 arcs.append((source, target, arc))
@@ -538,13 +569,18 @@ def solve(problem: PlannerInput) -> PlannerResult:
     model.route()
     reasons, meal_reasons = {}, {}
     if current:
-        solver, status, reasons, meal_reasons, objective = optimize(model, started)
+        solver, status, reasons, meal_reasons, objective, metadata['stage_report'] = optimize(model, started)
     else:
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = problem.budget.max_seconds
         solver.parameters.num_search_workers = problem.budget.workers
+        search_started = monotonic()
         status = solver.solve(model.cp)
         objective = solver.value(sum(model.objective)) if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
+        metadata['stage_report'] = [StageResult(
+            name='legacy_objective', seconds=monotonic() - search_started, budget_seconds=problem.budget.max_seconds,
+            status='optimal' if status == cp_model.OPTIMAL else 'feasible' if status == cp_model.FEASIBLE else 'skipped',
+            value=round(solver.objective_value) if objective is not None else None)]
     elapsed = monotonic() - started
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         schedule = sorted([
