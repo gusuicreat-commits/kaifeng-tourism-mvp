@@ -99,10 +99,18 @@ def test_candidate_sources_are_not_reported_as_evidence(db_session, planning_cat
 def test_candidate_stage_is_not_used_for_an_in_park_session(db_session, planning_catalog):
     db_session.get(m.Place, "park").place_type = "park"
     db_session.get(m.Program, "show1").place_id = "park"
-    selections = [("place:park", "must"), ("program:show1", "want")]
+    selections = [("place:park", "must"), ("program:show1", "must")]
     assert any(row["kind"] == "session" for row in prepared(db_session, selections)["activities"])
     db_session.get(m.Place, "stage1").planning_status = "candidate"
-    assert not any(row["kind"] == "session" for row in prepared(db_session, selections)["activities"])
+    snapshot = prepared(db_session, selections)
+    assert not any(row["kind"] == "session" for row in snapshot["activities"])
+    assert any(gap["reason"] == "session_location_missing" and gap["requirement"] == "blocking"
+               for gap in snapshot["gaps"])
+
+    reference = planning_catalog.show_session("show1", "11:00", "11:30", stage="stage2")
+    snapshot = prepared(db_session, selections)
+    assert [detail["session_id"] for detail in snapshot["activity_details"].values() if "session_id" in detail] == [reference.session_id]
+    assert not any(gap.get("item_id") == "program:show1" for gap in snapshot["gaps"])
 
 
 @pytest.mark.parametrize("load", [lambda session: Facts(load_facts(session)), load_show_duration_facts])

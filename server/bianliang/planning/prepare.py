@@ -243,6 +243,7 @@ class Preparation:
                         if (catalog := self.facts.get("catalog", candidate["item_id"])) and park
                         and catalog["item_type"] == "place" and catalog["place_id"] == park["place_id"]]
         available = 0
+        candidate_stage = False
         for session in sessions:
             duration = self.show_durations.for_session(program, session, self.day)
             window = session_window(self.facts, session, self.day, estimated_minutes=duration["minutes"]) if duration else None
@@ -251,9 +252,12 @@ class Preparation:
                          entry=entry, object_type="session", object_id=session["session_id"], blocking=False)
                 continue
             start, end = window
-            available += 1
             stage = self.facts.get("place", session["stage_place_id"])
-            if (stage is not None and not reference_eligible(stage)) or (not park and not usable(stage)):
+            if stage is not None and not reference_eligible(stage):
+                candidate_stage = True
+                continue
+            available += 1
+            if not park and not usable(stage):
                 self.gap("location", "session_location_missing", entry=entry)
                 continue
             parents = []
@@ -288,7 +292,10 @@ class Preparation:
                     program_id=program["program_id"], parent_place_id=park["place_id"] if park else None,
                     visit_duration=duration)
         if available == 0:
-            self.gap("session_time", "no_usable_session_time", entry=entry)
+            if candidate_stage:
+                self.gap("location", "session_location_missing", entry=entry)
+            else:
+                self.gap("session_time", "no_usable_session_time", entry=entry)
 
     def vendor_options(self, entry, vendor_ids, *, food_id=None):
         valid, diet_rejected, unauthorized = [], [], []
