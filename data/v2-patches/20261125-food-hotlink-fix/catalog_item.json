@@ -1,0 +1,48 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "item_id": "food:food_wb_000006",
+      "summary": "炒香的花生配上麦芽糖，经熬糖、拉酥做成一层层薄片，松酥香甜，平时可当茶点吃。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_paper"
+      ],
+      "media": []
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "item_id": "food:food_wb_000009",
+      "summary": "肉丝、笋丝和木耳丝煮成汤，用胡椒调出辣味，喝起来酸、咸、辣，天冷时可热着喝。",
+      "source_ids": [
+        "src_d12_food_paper"
+      ],
+      "media": []
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "item_id": "food:food_wb_000014",
+      "summary": "煮熟的红薯压细去掉粗纤维，再加糖和香油翻炒，成品细润香甜，可作正餐的甜菜。",
+      "source_ids": [
+        "src_d12_food_paper",
+        "src_d12_food_hong_gov"
+      ],
+      "media": []
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "item_id": "food:food_wb_000018",
+      "summary": "驴肉煮进浓汤里，肉质紧实鲜香，可加一点辣椒油、泡些饼丝，是开封常见的早餐。",
+      "source_ids": [
+        "src_d12_food_gov",
+        "src_d12_food_soup"
+      ],
+      "media": []
+    }
+  ]
+}
