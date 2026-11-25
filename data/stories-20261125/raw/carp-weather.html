@@ -1,0 +1,730 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3c.org/TR/1999/REC-html401-19991224/loose.dtd">
+<HTML xmlns="http://www.w3.org/1999/xhtml">
+<HEAD>
+<META http-equiv=Content-Type content="text/html; charset=utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=7" >
+<TITLE>
+鲤鱼焙面
+-
+河南旅游
+-中国天气网</TITLE>
+<META http-equiv=X-UA-Compatible content=IE=7>
+<META http-equiv=Content-Language content=zh-cn>
+<META content=鲤鱼焙面
+,
+
+,中国天气网 name=keywords>
+<META content=鲤鱼焙面
+，中国天气网name=description>
+<SCRIPT src="/m2/j/public/dividPage.js" type=text/javascript></SCRIPT>
+<SCRIPT src="/m2/j/qinghai/qinghai.js" type=text/javascript></SCRIPT>
+<SCRIPT src="/m2/j/public/ajax_1.4.6.js" type=text/javascript></SCRIPT>
+<SCRIPT src="/m2/j/public/discuss.js" type=text/javascript></SCRIPT>
+<SCRIPT src="/m2/j/public/dividPage.js" type=text/javascript></SCRIPT>
+<SCRIPT type=text/javascript>
+function addfavorite(){
+if (document.all){
+      window.external.addFavorite("http://www.weather.com.cn","中国天气网");
+   }else if (window.sidebar){
+   window.sidebar.addPanel("中国天气网", "http://www.weather.com.cn", "");
+   }
+   
+ }
+
+function jtrim(sstr)
+     {
+      var astr="";
+      var dstr="";
+      var flag=0;
+      for (var i=0;i<sstr.length; i=i+1)
+      {if ((sstr.charAt(i)!=' ')||(flag!=0)) 
+      {dstr+=sstr.charAt(i);
+       flag=1;
+       }
+      }
+     flag=0;
+     for (i=dstr.length-1;i>=0;i=i-1)
+     {if ((dstr.charAt(i)!=' ')||(flag!=0)) 
+     {astr+=dstr.charAt(i);
+      flag=1;
+     }
+     }
+     dstr="";
+     for (i=astr.length-1;i>=0;i=i-1) dstr+=astr.charAt(i);
+     return dstr;
+    }
+
+function checkCommentForm()
+      {
+        var commentText = jtrim(document.CommentForm.commentText.value);
+        var validatecode = jtrim(document.CommentForm.validatecode.value);
+        var i = 0;
+	    if(commentText == "")
+	    {
+	        alert("请输入评论！");
+	        document.CommentForm.commentText.select();
+	    }
+		else{
+		  
+	        if(validatecode == ""){
+	           alert("请填写验证码！");
+	           document.CommentForm.validatecode.select();
+	        }else
+	             CommentForm.submit();
+	          }
+	    }
+    
+	function resetCommentText(){
+         document.CommentForm.commentText.value="";
+         document.CommentForm.commentText.select();
+    }
+	function changeImg(){
+        var url="http://comment.weather.com.cn/comment/validateCodeServlet?t="+(new Date()).valueOf();
+        document.getElementById("image").src=url;
+    }
+
+/*
+window.onload=function(){
+		var a=new DividPage("dividPage",1);
+}*/
+
+</SCRIPT>
+<link  rel="icon" href="http://www.weather.com.cn/m2/i/icon/faviconie9.ico?v=3" type="image/x-icon" />
+<meta name="msapplication-task" content="name=天气资讯;action-uri=http://news.weather.com.cn/index.shtml;icon-uri=http://www.weather.com.cn/favicon.ico" />
+<meta name="msapplication-task" content="name=生活天气;action-uri=http://www.weather.com.cn/life/index.shtml;icon-uri=http://www.weather.com.cn/favicon.ico" />
+<meta name="msapplication-task" content="name=气象科普;action-uri=http://www.weather.com.cn/science/index.shtml;icon-uri=http://www.weather.com.cn/favicon.ico" />
+<meta name="msapplication-task" content="name=灾害预警;action-uri=http://www.weather.com.cn/alarm/index.shtml;icon-uri=http://www.weather.com.cn/favicon.ico" />
+<meta name="msapplication-task" content="name=旅游天气;action-uri=http://www.weather.com.cn/trip/index.shtml;icon-uri=http://www.weather.com.cn/favicon.ico" />
+<script type="text/javascript" src="https://j.i8tq.com/public/IE9sitemode.js"></script>
+<link rel="stylesheet" type="text/css" href="https://c.i8tq.com/public/public.css?id=2012" />
+   <script type="text/javascript" src="https://i.tq121.com.cn/j/jquery.js"></script>
+<link rel="stylesheet" type="text/css" href="https://c.i8tq.com/public/mainBox.css?id=20231220" />
+
+<script src="https://j.i8tq.com/public/main2013.js" type="text/javascript"></script>
+<script type="text/javascript" src="https://j.i8tq.com/public/maintop2013.js"></script>
+<script src="https://j.i8tq.com/public/dltotw.js" type="text/javascript"></script>
+<script type="text/javascript" src="https://wgeo.weather.com.cn/ip/"></script>
+<script type="text/javascript" src="https://j.i8tq.com/public/caoyu-min.js"></script>
+<script type="text/javascript" src="https://j.i8tq.com/public/tooltips.js"></script>
+<style>
+.forecastBox dl dd img {
+    border: 0 none;
+    float: left;
+    margin-right: 2px;
+    margin-top: 10px;
+}
+.forecastBox dl dd {
+    float: left;
+    height: 38px;
+    line-height: 38px;
+    width: 133px;
+}
+.forecastBox dl {
+    background-color: #fff;
+    border: 1px solid #99b0d9;
+    display: inline;
+    float: left;
+    height: 38px;
+    margin: 8px 0 0 9px;
+    overflow: hidden;
+    width: 205px;
+}
+</style>
+
+<link href="/m2/c/henan/henan.css" rel="stylesheet" type="text/css">
+<META content="MSHTML 6.00.6000.16640" name=GENERATOR>
+</HEAD><BODY>
+<div class="topSj">
+  <dl>
+    <dt><script type="text/javascript" src="https://i.tq121.com.cn/j/weather2014/rili.js"></script><span class="leftLink" style=" margin-right:20px;">今天是<script language="javascript">RunGLNL();</script></span></dt>
+    <dd><a href="javascript:setHomepage()">设为首页</a> <a href="javascript:addfavorite()">加入收藏</a> <a onclick=javascript:window.print(); href="javascript:void(0);">打印</a> <a href="http://www.weather.com.cn/"><b>中国天气首页</b></a> <a href="http://www.weather.com.cn/life/">生活</a> <a href="http://www.weather.com.cn/trip/">旅游</a> 
+<a  onclick="StranBodyc();return false;" href="#" id="dl_tw" style="color:#0a4a85;"> 繁體中文</a></dd>
+  </dl>
+
+<a href="http://www.weather.com.cn"  target="_blank"><img class="logo" src="/m2/i/logo03.gif" alt="中国天气LOGO" title="中国天气网" /></a>
+
+<div class="imgdd" style="width:56px; height:51px; float:left;margin-left:37px;"><a href="http://www.weather.com.cn/province/" target="_blank"><img src="/m2/i/shengjizhang_rukou.gif" /></a></div>
+
+  <div class="topSearch" style="margin-left:10px;"><!-- <span> <strong>天气预报</strong> <a href="http://www.weather.com.cn/weather/101010100.shtml"  target="_blank">北京</a>
+
+<a href="http://www.weather.com.cn/weather/101020100.shtml" target="_blank">上海</a>
+<a href="http://www.weather.com.cn/weather/101280101.shtml" target="_blank">广州</a>
+<a href="http://www.weather.com.cn/weather/101230101.shtml" target="_blank">福州</a> 
+<a href="http://www.weather.com.cn/weather/101040100.shtml" target="_blank">重庆</a>  
+<a href="http://www.weather.com.cn/weather/101110101.shtml" target="_blank">西安</a> 
+<a href="http://www.weather.com.cn/weather/101300101.shtml" target="_blank">南宁</a> 
+<a href="http://www.weather.com.cn/weather/101280601.shtml" target="_blank">深圳</a>
+             
+   </span>
+    <div class="formBox">
+            	  
+          <div id="Zip" class="Mainbox" >
+  <div id="ZipContent">
+    <input type="text" class="textinput" id="txtZip" value="输入城市名、全拼、简拼、电话区号、邮编查询"/>
+    <input type="button" class="btn"
+                id="btnZip" value="" />
+  </div>
+  <div id="Zipresult" class="inforesult"> </div>
+  <div id="show">
+    <ul>
+    </ul>
+  </div>
+  <div class="suggest-additions">
+    <div id="selectsionTabs">
+      <span class="tab active" id="tab_hot">热门</a></span> <span class="tab" id="tab_A_G">A-G</a></span> <span class="tab" id="tab_H_L">H-L</a></span> <span class="tab" id="tab_M_T">M-T</a></span> <span class="tab" id="tab_W_Z">W-Z</a></span> <span class="tab" id="tab_SJZ">省级站</a></span> <span class="tab" id="tab_COU">国际</a></span> </div>
+    <div id="selectsionGroups">
+      <ul _type="i" id="hot">
+        <li><span><a href="http://www.weather.com.cn/weather/101010100.shtml">北京</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101020100.shtml">上海</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101290101.shtml">昆明</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101210101.shtml">杭州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101280101.shtml">广州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101231001.shtml">钓鱼岛</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101110101.shtml">西安</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101190101.shtml">南京</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101280601.shtml">深圳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101040100.shtml">重庆</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101250101.shtml">长沙</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101070101.shtml">沈阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101200101.shtml">武汉</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101310101.shtml">海口</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101130101.shtml">乌鲁木齐</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101270101.shtml">成都</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101050101.shtml">哈尔滨</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101310201.shtml">三亚</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101060101.shtml">长春</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101300101.shtml">南宁</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101230101.shtml">福州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101180101.shtml">郑州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101120101.shtml">济南</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101030100.shtml">天津</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101100101.shtml">太原</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101240101.shtml">南昌</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101140101.shtml">拉萨</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101150101.shtml">西宁</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101320101.shtml">香港</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101330101.shtml">澳门</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101340101.shtml">台北</a></span></li>
+      </ul>
+      <ul _type="i" id="A_G">
+        <li><span><a href="http://www.weather.com.cn/weather/101220601.shtml">安庆</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101131401.shtml">阿勒泰</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101110701.shtml">安康</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101130801.shtml">阿克苏</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101060901.shtml">白山</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101080201.shtml">包头</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101301301.shtml">北海</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101010100.shtml">北京</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101301001.shtml">百色</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101290501.shtml">保山</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101100501.shtml">长治</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101060101.shtml">长春</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101191101.shtml">常州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101140501.shtml">昌都</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101010300.shtml">朝阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101250601.shtml">常德</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101270101.shtml">成都</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101040100.shtml">重庆</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101250101.shtml">长沙</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101080601.shtml">赤峰</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101100201.shtml">大同</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101070201.shtml">大连</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101121201.shtml">东营</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101050901.shtml">大庆</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101070601.shtml">丹东</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101290201.shtml">大理</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101160808.shtml">敦煌</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101080701.shtml">鄂尔多斯</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101201001.shtml">恩施</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101230101.shtml">福州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101220801.shtml">阜阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101260101.shtml">贵阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101300501.shtml">桂林</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101280101.shtml">广州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101272101.shtml">广元</a></span></li>
+      </ul>
+      <ul _type="i" id="H_L">
+        <li><span><a href="http://www.weather.com.cn/weather/101080101.shtml">呼和浩特</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101131201.shtml">哈密</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101050601.shtml">黑河</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101081001.shtml">海拉尔</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101050101.shtml">哈尔滨</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101310101.shtml">海口</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101221001.shtml">黄山</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101210101.shtml">杭州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101091001.shtml">邯郸</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101220101.shtml">合肥</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101110311.shtml">黄龙</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101110801.shtml">汉中</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101131301.shtml">和田</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101230509.shtml">晋江</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101070701.shtml">锦州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101240801.shtml">景德镇</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101161401.shtml">嘉峪关</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101240608.shtml">井冈山</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101120701.shtml">济宁</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101240201.shtml">九江</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101050401.shtml">佳木斯</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101120101.shtml">济南</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101130901.shtml">喀什</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101290101.shtml">昆明</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101271802.shtml">康定</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101130201.shtml">克拉玛依</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101130601.shtml">库尔勒</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101130807.shtml">库车</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101160101.shtml">兰州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101180901.shtml">洛阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101291401.shtml">丽江</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101300301.shtml">柳州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101271001.shtml">泸州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101191001.shtml">连云港</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101140101.shtml">拉萨</a></span></li>
+      </ul>
+      <ul _type="i" id="M_T">
+        <li><span><a href="http://www.weather.com.cn/weather/101050301.shtml">牡丹江</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101081010.shtml">满洲里</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101270401.shtml">绵阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101280409.shtml">梅县</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101050703.shtml">漠河</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101190101.shtml">南京</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101270501.shtml">南充</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101300101.shtml">南宁</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101180701.shtml">南阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101190501.shtml">南通</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101240101.shtml">南昌</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101210401.shtml">宁波</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101270201.shtml">攀枝花</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101211001.shtml">衢州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101091101.shtml">秦皇岛</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101160401.shtml">庆阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101130605.shtml">且末</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101050201.shtml">齐齐哈尔</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101120201.shtml">青岛</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101280501.shtml">汕头</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101280601.shtml">深圳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101090101.shtml">石家庄</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101310201.shtml">三亚</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101070101.shtml">沈阳</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101020100.shtml">上海</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101260601.shtml">铜仁</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101131101.shtml">塔城</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101290506.shtml">腾冲</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101210601.shtml">台州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101160901.shtml">天水</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101030100.shtml">天津</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101080501.shtml">通辽</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101120801.shtml">泰安</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101100101.shtml">太原</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101090501.shtml">唐山</a></span></li>
+      </ul>
+      <ul _type="i" id="W_Z">
+        <li><span><a href="http://www.weather.com.cn/weather/101121301.shtml">威海</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101200101.shtml">武汉</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101300601.shtml">梧州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101290601.shtml">文山</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101190201.shtml">无锡</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101120601.shtml">潍坊</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101230905.shtml">武夷山</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101081101.shtml">乌兰浩特</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101210701.shtml">温州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101130101.shtml">乌鲁木齐</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101041300.shtml">万州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101080301.shtml">乌海</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101260901.shtml">兴义</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101271610.shtml">西昌</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101230201.shtml">厦门</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101291301.shtml">香格里拉</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101110101.shtml">西安</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101200201.shtml">襄樊</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101150101.shtml">西宁</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101080901.shtml">锡林浩特</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101190801.shtml">徐州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101210904.shtml">义乌</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101251401.shtml">永州</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101110401.shtml">榆林</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101110300.shtml">延安</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101100801.shtml">运城</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101120501.shtml">烟台</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101170101.shtml">银川</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101200901.shtml">宜昌</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101271101.shtml">宜宾</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101190701.shtml">盐城</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101060301.shtml">延吉</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101150601.shtml">玉树</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101131001.shtml">伊宁</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/weather/101280701.shtml">珠海</a></span></li>
+      </ul>
+      <ul _type="p" id="SJZ">
+        <li><span><a style="font-weight:bold;" href="http://bj.weather.com.cn">北京</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://tj.weather.com.cn">天津</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://sh.weather.com.cn">上海</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://hebei.weather.com.cn">河北</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://henan.weather.com.cn">河南</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://ah.weather.com.cn">安徽</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://zj.weather.com.cn">浙江</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://cq.weather.com.cn">重庆</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://fj.weather.com.cn">福建</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://gs.weather.com.cn">甘肃</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://gd.weather.com.cn">广东</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://gx.weather.com.cn">广西</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://gz.weather.com.cn">贵州</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://yn.weather.com.cn">云南</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://nmg.weather.com.cn">内蒙古</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://jx.weather.com.cn">江西</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://hubei.weather.com.cn">湖北</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://sc.weather.com.cn">四川</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://nx.weather.com.cn">宁夏</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://qh.weather.com.cn">青海</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://sd.weather.com.cn">山东</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://shaanxi.weather.com.cn">陕西</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://shanxi.weather.com.cn">山西</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://xj.weather.com.cn">新疆</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://xz.weather.com.cn">西藏</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/html/province/xianggang.shtml">香港</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/html/province/taiwan.shtml">台湾</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://mo.weather.com.cn">澳门</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://hainan.weather.com.cn">海南</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://hunan.weather.com.cn">湖南</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://js.weather.com.cn">江苏</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://hlj.weather.com.cn">黑龙江</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://jl.weather.com.cn">吉林</a></span></li>
+        <li><span><a style="font-weight:bold;" href="http://ln.weather.com.cn">辽宁</a></span></li>
+        <li><span><a href="http://www.weather.com.cn/textFC/hd.shtml">更多</a></span></li>
+      </ul>
+      <ul _type="f" id="COU">
+        <li><span><a href="http://www.weather.com.cn/weather/404130100.shtml">埃德蒙顿</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/205010100.shtml">阿姆斯特丹</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/218010100.shtml">雅典</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/106010100.shtml">曼谷</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/203010101.shtml">柏林</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/216040100.shtml">布鲁塞尔</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/301010101.shtml">开罗</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/155260100.shtml">喀布尔</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/302010100.shtml">开普敦</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/411010100.shtml">墨西哥城</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/207010100.shtml">哥本哈根</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/327010100.shtml">达喀尔</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/210250100.shtml">科因特林</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/107010100.shtml">河内</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/114010100.shtml">伊斯兰堡</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/111010101.shtml">雅加达</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/105010100.shtml">吉隆坡</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/201010100.shtml">伦敦</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/206010100.shtml">马德里</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/208010100.shtml">莫斯科</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/317010100.shtml">内罗毕</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/113010100.shtml">新德里</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/404010100.shtml">渥太华</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/202010100.shtml">巴黎</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/127010100.shtml">平壤</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/204010100.shtml">罗马</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/102010100.shtml">首尔</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/104010100.shtml">新加坡</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/321190100.shtml">卡萨布兰卡</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/112010100.shtml">德黑兰</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/132010100.shtml">乌兰巴托</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/217010100.shtml">维也纳</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/109010100.shtml">万象</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/401010100.shtml">华盛顿特区</a></span></li>
+              <li><span><a href="http://www.weather.com.cn/weather/108010100.shtml">仰光</a></span></li>
+      </ul>
+    </div>
+    <div id="selectsionNotice">输入城市名、全拼、简拼、电话区号、邮编查询</div>
+  </div>
+</div>
+
+
+    </div>-->
+<div>
+    <div>
+      <!--<script type="text/javascript" src="/m2/j/public/header.js"></script> 
+      <script type="text/javascript" src="/m2/j/public/common.js"></script>
+      <script type="text/javascript" src="/m2/j/public/sethomepage.js"></script>
+      <script type="text/javascript" src="/m2/j/public/tooltip.js"></script>-->
+       <script type="text/javascript" src="/m2/j/public/middle101104.js"></script>
+      </div>
+  </div>
+
+
+  </div>
+  <div class="mainNav">
+  
+  	<dl>
+		<dt></dt>
+		<dd><a href="http://henan.weather.com.cn/"><img src="/m2/i/headpic/henan.jpg" alt="" /></a></dd>	
+	</dl>
+	<div class="navbox">
+    <ul>
+      <li id="1010"><a href="http://www.weather.com.cn/">首页</a></li><li id="3731"><a href="http://henan.weather.com.cn/">河南首页</a></li><li id="3732"><a href="http://www.weather.com.cn/henan/index.shtml">天气预报</a></li><li id="3734"><a href="http://henan.weather.com.cn/skjc/index.shtml">实况监测</a></li><li id="3735"><a href="http://henan.weather.com.cn/hnqh/index.shtml">河南气候</a></li><li id="3733"><a href="http://henan.weather.com.cn/hnly/index.shtml">河南旅游</a></li><li id="3736"><a href="http://henan.weather.com.cn/tqsp/index.shtml">天气视频</a></li><li id="3737"><a href="http://henan.weather.com.cn/nyqx/index.shtml">农业气象</a></li><li id="3739"><a href="http://henan.weather.com.cn/hnfl/index.shtml">河南防雷</a></li><li id="3740"><a href="http://www.weather.com.cn/science/" target="_blank">气象科普</a></li><li id="3742"><a href="http://henan.weather.com.cn/gywm/index.shtml">关于我们</a></li>
+    </ul>
+    <span><a href="http://henan.weather.com.cn/zhengzhou/index.shtml">郑州</a>|<a href="http://henan.weather.com.cn/anyang/index.shtml">安阳</a>|<a href="http://henan.weather.com.cn/puyang/index.shtml">濮阳</a>|<a href="http://henan.weather.com.cn/hebi/index.shtml">鹤壁</a>|<a href="http://henan.weather.com.cn/jiaozuo/index.shtml">焦作</a>|<a href="http://henan.weather.com.cn/jiyuan/index.shtml">济源</a>|<a href="http://henan.weather.com.cn/xinxiang/index.shtml">新乡</a>|<a href="http://henan.weather.com.cn/sanmenxia/index.shtml">三门峡</a>|<a href="http://henan.weather.com.cn/luoyang/index.shtml">洛阳</a>|<a href="http://henan.weather.com.cn/pingdingshan/index.shtml">平顶山</a>|<a href="http://henan.weather.com.cn/xuchang/index.shtml">许昌</a>|<a href="http://henan.weather.com.cn/luohe/index.shtml">漯河</a>|<a href="http://henan.weather.com.cn/kaifeng/index.shtml">开封</a>|<a href="http://henan.weather.com.cn/zhoukou/index.shtml">周口</a>|<a href="http://henan.weather.com.cn/shangqiu/index.shtml">商丘</a>|<a href="http://henan.weather.com.cn/nanyang/index.shtml">南阳</a>|<a href="http://henan.weather.com.cn/xinyang/index.shtml">信阳</a>|<a href="http://henan.weather.com.cn/zhumadian/index.shtml">驻马店</a></span>
+	</div>
+  </div>
+</div>
+
+
+<input id="colorid" type="hidden" value="3733">
+<div class="locationSearch"> <span class="location"> <A href="http://www.weather.com.cn/"><strong>中国天气网</strong></A>&gt;<a href="/henan/index.shtml">河南</a>
+   > <a href="/henan/hnly/index.shtml">河南旅游</a> > <a href="/henan/hnly/tcxc/index.shtml">特产小吃</a>
+  </span>
+<div class="search">
+    <label>城市天气查询：</label>
+    <div class="iframeDiv">
+      <iframe frameborder="0" width="260" height="22" scrolling="no" src="http://www.weather.com.cn/static/custom/search3.htm" marginwidth="0" marginheight="0"></iframe>
+    </div>
+  </div>
+  </div>
+
+<div class="weatherMain">
+  <!-- left -->
+  <div class="weatherLeft">
+
+    <DIV class=weather_conbox>
+      <H1>
+        鲤鱼焙面
+      </H1>
+      <H3><SPAN>【字体：<EM style="FONT-SIZE: 16px"><A onclick=setFonts(this) 
+href="javascript:void(0);" style="FONT-SIZE: 16px" >大</A></EM>&nbsp;<EM style="FONT-SIZE: 14px"><A 
+onclick=setFonts(this) href="javascript:void(0);" style="FONT-SIZE: 14px">中</A></EM>&nbsp;<EM style="FONT-SIZE: 12px"><A onclick=setFonts(this) 
+href="javascript:void(0);" style="FONT-SIZE: 12px">小</A></EM>】 </SPAN>
+        2010-05-07 11:31:45
+        &nbsp;&nbsp;来源： <STRONG>
+        
+<a target="_blank" href="/henan/" title="中国天气网河南站">中国天气网河南站</a>
+
+        </STRONG></H3>
+      <DL id=mainContent>
+          &nbsp; 
+<P align=center><IMG style="BORDER-RIGHT: black 0px solid; BORDER-TOP: black 0px solid; BORDER-LEFT: black 0px solid; BORDER-BOTTOM: black 0px solid" alt=鲤鱼焙面 src="http://i.weather.com.cn/images/henan/hnly/tcxc/2010/05/13/302B030CA8077FF187E499195E045629.jpg"></P>
+<P><SPAN style="FONT-FAMILY: 宋体">&nbsp;<SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">开封溜鱼焙面</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">是开封的传统依然隹肴之一，久负盛名。焙面也称龙须面。据《如梦录》记载：明清时，开封每年农历二月初二，称为</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">龙抬头</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">，</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">筵客</SPAN> <SPAN style="FONT-FAMILY: 宋体">吃龙须面，节礼送面</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">。当时制作</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">龙须面</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">。只是用水煮熟，后改炎焙制的方法。故称为</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">焙面</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">。</SPAN></SPAN></P>
+<P><SPAN style="FONT-FAMILY: 宋体"><SPAN style="FONT-FAMILY: 宋体"></SPAN><SPAN style="FONT-FAMILY: 宋体">鲤鱼焙面是开封传统</SPAN><SPAN>-</SPAN><SPAN style="FONT-FAMILY: 宋体">名菜，由</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">糖醋熘</SPAN><SPAN style="FONT-FAMILY: 宋体">鱼</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">和</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">焙龙须面</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">两道名菜配制而成。传说，清代慈禧太后逃难时停留在开封，开封府名厨贡奉</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">糖醋熘鱼</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">和</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">焙面</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">。慈禧见状后，心血来潮说道，鲤鱼静躺</SPAN> <SPAN style="FONT-FAMILY: 宋体">盘中，大概是睡着了，应该给它盖上被子，免得受凉。随之起筷将</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">焙面</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">覆盖鱼身，</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">鲤鱼焙面</SPAN><SPAN>"</SPAN><SPAN style="FONT-FAMILY: 宋体">从此传为佳肴了。其特点是色泽枣红，软嫩鲜香；焙面细如发</SPAN> <SPAN style="FONT-FAMILY: 宋体">丝，蓬松酥脆。</SPAN><SPAN>&nbsp;</SPAN></SPAN></P>
+<P><SPAN style="FONT-FAMILY: 宋体"><SPAN></SPAN><SPAN style="FONT-FAMILY: 宋体">鲤鱼焙面选料严格，制作精细。它是用开封黑岗口至兰考东头这段黄河出产的鲤鱼</SPAN><SPAN>(</SPAN><SPAN style="FONT-FAMILY: 宋体">重一斤左右</SPAN><SPAN>)</SPAN><SPAN style="FONT-FAMILY: 宋体">。这种鱼肉味纯正，鲜美肥</SPAN><SPAN style="FONT-FAMILY: 宋体">嫩。鲤鱼经过初步加工后，两侧剞成瓦楞花纹，下入热油锅内炸透；再加以白糖、醋、姜汁、葱花。</SPAN></P></SPAN>
+
+      </DL>
+      <DIV id=auther>编辑：
+        中国天气网河南站
+      </DIV>
+      <div class="d_a">
+      </div>
+      <DIV id=cr>转载请注明“来源：中国天气网”。</DIV>
+      <DIV style="CLEAR: both"></DIV>
+      <DIV style="FLOAT: right">【<A href="javascript:addfavorite()">收藏此页</A>】 【<A 
+onclick=javascript:window.print(); href="javascript:void(0);">打印</A>】 </DIV>
+    </DIV>
+    <iframe frameborder="0" width="650" height="450" scrolling="no" src="http://comment.weather.com.cn/turboComment/inc/emberd.jsp?contentID=449321&pageName=%C0%F0%D3%E3%B1%BA%C3%E6&pageUrl=/html/henan/hnly/tcxc/05/449321.shtml&channid=3733" marginwidth="0" marginheight="0"></iframe>
+    <DIV class="weather_conlist">
+      <H2 class="weather_contitle_left">相关新闻</H2>
+      <ul></ul>
+    </DIV>
+</div>
+  
+  <!-- left -->
+  <!-- right -->
+  <div class="weatherRight">
+    <DIV class=weatherad>
+      <!--广告图片1-->
+<div class="rightWeatherImg"><a href="http://www.weather.com.cn/zt/tqzt/2724231.shtml#p=1" target="_blank" rel = "noopener noreferrer">
+<img src="http://i.weather.com.cn/images/cn/index/2017/06/26/26171855F03A0D18DFC328EEEA486BF1B4F61BBA.jpg"></a></div>
+
+      <!--焦点图-->
+
+<div class="RadarSatellit fcd">
+<ul>
+<li class="moverad"><a>高清图集</a></li>
+</ul>
+<div class="RadarSatelliteim" style="display: block;">
+
+ <dl><dt><a href="http://p.weather.com.cn/2026/11/4872417.shtml" target="_blank" rel = "noopener noreferrer"><img src="http://pic.weather.com.cn/images/cn/photo/2026/11/25/93EA3AEF7D34AACA94093B1ECA491177_m.jpg" height="90" width="120" alt="超级月亮归巢落幕 粉霞再起染苍穹"/>
+   </a></dt><dd><a href="http://p.weather.com.cn/2026/11/4872417.shtml" target="_blank" rel = "noopener noreferrer">超级月亮归巢落幕 粉</a></dd></dl>
+  
+  
+ <dl><dt><a href="http://p.weather.com.cn/2026/11/4872392.shtml" target="_blank" rel = "noopener noreferrer"><img src="http://pic.weather.com.cn/images/cn/photo/2026/11/25/6BBC19EA1A7506218E60AC1B9989C0E2_m.jpg" height="90" width="120" alt="北京现橙色朝霞 为冬日清晨增添暖意"/>
+   </a></dt><dd><a href="http://p.weather.com.cn/2026/11/4872392.shtml" target="_blank" rel = "noopener noreferrer">北京现橙色朝霞 为冬</a></dd></dl>
+  
+  
+  <div style="clear:both;"></div><p>
+      <a href="http://p.weather.com.cn/2026/11/4872317.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >抢先看！北京天空现“</a>
+  
+      <a href="http://p.weather.com.cn/2026/11/4871965.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >河南汝州天气晴好 田</a></p>
+  
+  <p>
+      <a href="http://p.weather.com.cn/2026/11/4871607.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >冬日北京连翘提前“苏</a>
+  
+      <a href="http://p.weather.com.cn/2026/11/4870875.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >北京大风吹出“顶配版</a></p>
+  
+  <p>
+      <a href="http://p.weather.com.cn/2026/11/4870617.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >北京大风呼啸 实拍户</a>
+  
+      <a href="http://p.weather.com.cn/2026/11/4870350.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >河北崇礼降雪 滑雪场</a></p>
+  
+  <p>
+      <a href="http://p.weather.com.cn/2026/11/4869375.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >北京小雪节气地面结霜</a>
+  
+      <a href="http://p.weather.com.cn/2026/11/4868821.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >山东威海出现降雪 路</a></p>
+  
+      
+    
+</div>
+
+</div>
+
+    
+      <!--广告图片2-->
+      <!--include virtual="/pubmodel/right_ad_2.htm"-->
+
+      <!--天气新闻和气候趣闻-->      
+     <div class="lifeTravel"> 
+     	<ul class="lifeTravelNav" id="lifeTravelNav">
+          <li class="move"><a>天气新闻</a></li>
+          <li><a>气候趣闻</a></li>
+        </ul> 
+    <div> 
+    	 <dl>
+	   <dt>
+     
+       <span style="height: 90px;overflow: hidden;"><a href="http://www.weather.com.cn/life/2026/11/4870956.shtml" title="小雪节气：北" target="_blank" rel = "noopener noreferrer"><img src="http://i.weather.com.cn/images/cn/life/shrd/2026/11/13/14ECC17C03CB02235563C12D71A9E4A7.jpg" alt="小雪节气：北方雪花渐至 南方开启入冬进程" style="width:88px;height:68px;" alter="小雪节气：北方雪花渐至 南方开启入冬进程"/></a><a href="http://www.weather.com.cn/life/2026/11/4870956.shtml" title="小雪节气：北方雪花渐至 南方开启入冬进程" target="_blank" rel = "noopener noreferrer"  style="color:" >小雪节气：北</a></span>
+     
+       <span style="height: 90px;overflow: hidden;"><a href="http://www.weather.com.cn/life/2026/11/4870955.shtml" title="小雪这样过：" target="_blank" rel = "noopener noreferrer"><img src="http://i.weather.com.cn/images/cn/life/shrd/2025/11/18/602BF174707604395A015608FF740F08.jpg" alt="小雪这样过：冬腊风腌酿新酒 存蓄粮物以御冬" style="width:88px;height:68px;" alter="小雪这样过：冬腊风腌酿新酒 存蓄粮物以御冬"/></a><a href="http://www.weather.com.cn/life/2026/11/4870955.shtml" title="小雪这样过：冬腊风腌酿新酒 存蓄粮物以御冬" target="_blank" rel = "noopener noreferrer"  style="color:" >小雪这样过：</a></span>
+     
+    </dt><dd><ul class="listNews">
+       <li><a href="http://www.weather.com.cn/life/2026/11/4870959.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >小雪节气养生重在避寒润燥</a></li>
+    
+      <li><a href="http://www.weather.com.cn/life/2026/11/4870958.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >防寒不能全靠抖 羽绒服如何穿更保暖</a></li>
+     
+      <li><a href="http://www.weather.com.cn/life/2026/11/4870957.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >供暖季居家安全：暖气使用避坑指南</a></li>
+     
+      <li><a href="http://www.weather.com.cn/life/2026/11/4853149.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >冬季手脚冰凉 快速回暖小妙招</a></li>
+     
+      <li><a href="http://www.weather.com.cn/life/2026/11/4853150.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >干燥烦恼多 加湿器使用指南助你科学润燥</a></li>
+     
+      <li><a href="http://www.weather.com.cn/life/2026/10/4831888.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >冷空气频繁 做好这几步守护呼吸道健康</a></li>
+     
+      <li><a href="http://www.weather.com.cn/life/2026/10/4831886.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >夜晚气温走低 如何获得高质量的睡眠？</a></li>
+     
+      <li><a href="http://www.weather.com.cn/life/2026/11/4853152.shtml" target="_blank" rel = "noopener noreferrer" style="color:" >立冬节气：北方寒意渐重 南方秋意正浓</a></li>
+     
+ </ul></dd>
+      </dl>
+    </div>
+
+    <div style="display:none;"> 
+  
+      <dl class="dquwen">  <dt><a href="http://www.weather.com.cn/climate/2019/10/3250650.shtml" title="中国绿色建筑峰会精彩" target="_blank" rel = "noopener noreferrer"><img src="http://i.weather.com.cn/images/cn/news/2019/10/23/20191023173718AE789778E6A8EC1311730736EF7071D2_m.jpg" alt="中国绿色建筑峰会精彩" width="90" height="70" /></a></dt><dd><a href="http://www.weather.com.cn/climate/2019/10/3250650.shtml" title="中国绿色建筑峰会精彩" target="_blank" rel = "noopener noreferrer" style="color:">中国绿色建筑峰会精彩</a></dd></dl>
+
+      
+      <dl class="dquwen">  <dt><a href="http://www.weather.com.cn/climate/2019/02/3151807.shtml" title="全球绿化面积增加5%" target="_blank" rel = "noopener noreferrer"><img src="http://i.weather.com.cn/images/cn/climate/2019/02/19/20190219100638C3A962B1000ABE22FF57C9054C7C5767_m.jpg" alt="全球绿化面积增加5%" width="90" height="70" /></a></dt><dd><a href="http://www.weather.com.cn/climate/2019/02/3151807.shtml" title="全球绿化面积增加5%" target="_blank" rel = "noopener noreferrer" style="color:">全球绿化面积增加5%</a></dd></dl>
+
+          
+    <ul>
+  
+    <li><a href="http://www.weather.com.cn/climate/2021/06/3473924.shtml" target="_blank" rel = "noopener noreferrer" style="color:">中国能源绿色低碳时代</a>
+    
+    <a href="http://www.weather.com.cn/climate/2021/06/3470371.shtml" target="_blank" rel = "noopener noreferrer" style="color:">《自然》：温带湖泊含</a></li>
+    
+    <li><a href="http://www.weather.com.cn/climate/2021/05/3467538.shtml" target="_blank" rel = "noopener noreferrer" style="color:">多地探索黄河生态治理</a>
+    
+    <a href="http://www.weather.com.cn/climate/2021/05/3465631.shtml" target="_blank" rel = "noopener noreferrer" style="color:">中央生态环境保护督察</a></li>
+    
+    <li><a href="http://www.weather.com.cn/climate/2021/05/3465626.shtml" target="_blank" rel = "noopener noreferrer" style="color:">国家发改委：正抓紧编</a>
+    
+    <a href="http://www.weather.com.cn/climate/2021/05/3464201.shtml" target="_blank" rel = "noopener noreferrer" style="color:">“液态阳光”未来可替</a></li>
+    
+    <li><a href="http://www.weather.com.cn/climate/2021/04/3457894.shtml" target="_blank" rel = "noopener noreferrer" style="color:">科罗拉多河人工湖拉警</a>
+    
+    <a href="http://www.weather.com.cn/climate/2021/04/3456460.shtml" target="_blank" rel = "noopener noreferrer" style="color:">八问核污水事件：日本</a></li>
+    
+    </div>
+
+     </div>
+
+      <!--生活旅游-->
+      <!--include virtual="/pubmodel/right_shly_lm.htm"-->
+
+    <!--专家在线-->
+<!--<div class="life">
+  
+</div> -->
+
+
+
+      <!--气象服务-->
+<div class="services">
+<h1 class="mainBoxh1">气象服务</h1>
+<dl class="s_1">
+<dt><a href="http://www.weather.com.cn/wzfw/kfzx/index.shtml" target="_blank" style="color:red;">气象服务热线</a></dt>
+<dd>拨打400-6000-121进行气象服务咨询、建议、合作与投诉</dd>
+</dl>
+<dl class="s_2">
+<dt><strong>天气预报电话查询</strong></dt>
+<dd>拨打12121或96121进行天气预报查询</dd>
+</dl>
+<dl class="s_3">
+<dt><a href="http://www.weather.com.cn/wzfw/wapb/index.shtml" target="_blank">手机查询</a></dt>
+<dd>随时随地通过手机登陆中国天气WAP版查看各地天气资讯 </dd>
+</dl>
+</div>
+ 
+    </DIV>
+  </DIV>
+</div>
+  <!-- right -->
+  <div class="cleardiv"></div>
+</DIV>
+<!-- content -->
+<!--通用尾-->
+
+
+<div class="bottomFooter">
+<span class="footerNav"> <a href="http://www.weather.com.cn/wzfw/gywm/" target="_blank">关于我们</a>- <a href="http://www.weather.com.cn/wzfw/lxwm/" target="_blank">联系我们</a>- <a href="http://www.weather.com.cn/wzfw/sybz/" target="_blank">帮助</a>- <a href="http://www.weather.com.cn/wzfw/ryzp/" target="_blank">人员招聘</a>- <a href="http://www.weather.com.cn/wzfw/kfzx/" target="_blank">客服中心</a>- <a href="http://www.weather.com.cn/wzfw/bqsm/" target="_blank">版权声明</a>- <a href="http://www.weather.com.cn/wzfw/wzls/" target="_blank">网站律师</a>- <a href="http://www.weather.com.cn/wzfw/wzdt/" target="_blank">网站地图</a>- <a href="http://marketing.weather.com.cn/wzhz/index.shtml" target="_blank">商务合作</a>- <a href="http://ad.weather.com.cn/index.shtml" target="_blank">广告服务</a>- <a href="http://m.weather.com.cn" target="_blank">手机版</a> </span>
+<p>    客服邮箱：<a href="mailto:service@weather.com.cn">service@weather.com.cn</a>　广告服务：010-58991910<br />
+
+  Copyright&copy;中国气象局公共气象服务中心 All Rights Reserved (2008-2026) 版权所有 复制必究<br />
+  制作维护：中国气象局公共气象服务中心、河南省气象局<br />
+  郑重声明：中国天气网<a href="http://www.weather.com.cn/wzfw/bqsm/index.shtml">版权所有</a>，未经书面授权禁止使用</p>
+<span class="copyIcp"> <a href="https://beian.miit.gov.cn" target="_blank" >京ICP证010385-2号</a> <a href="http://www.beian.gov.cn/portal/registerSystemInfo" target="_blank">京公网安备11041400134号</a> 增值电信业务经营许可证B2-20050053 </span>  </div>
+<script type="text/javascript">
+try{
+var cvalue=document.getElementById("colorid").value;
+document.getElementById(cvalue).className="move";
+}catch(e){}
+</script>
+
+
+  
+
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?36dcc28125c1b7e65fa2190352951396";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?080dabacb001ad3dc8b9b9049b36d43b";
+  var s = document.getElementsByTagName("script")[0]; 
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
+<!-- tong0903 top-->
+<script type="text/javascript" src="https://j.i8tq.com/weather2020/search/city.js"></script>
+<script type="text/javascript" src="https://j.i8tq.com/weather2020/search/searchCityListSj.js"></script>
+<!-- tong0903 end-->
+
+<!-- START WRating v1.0 -->
+<script type="text/javascript" src="http://c.wrating.com/a1.js">
+</script>
+<script type="text/javascript">
+var vjAcc="860010-2099490100";
+var wrUrl="http://c.wrating.com/";
+vjTrack("");
+</script>
+<noscript><img src="http://c.wrating.com/a.gif?a=&c=860010-2099490100" width="1" height="1"/></noscript>
+<!-- END WRating v1.0 -->
+
+</BODY>
+</HTML>
