@@ -1,0 +1,17 @@
+[
+  {
+    "route": "agent-reach web search / Exa",
+    "query": "开封 鼓楼夜市 老河大夜市 西司夜市 书店街夜市 11月 12月 冬季 开摊 收摊 营业时间",
+    "error": "TLS UNEXPECTED_EOF_WHILE_READING; 本机状态目录写权限失败，无响应正文"
+  },
+  {
+    "route": "agent-reach web search / Exa",
+    "query": "开封 第一楼寺后街 中兴楼汴京路 邢家锅贴苹果园 晚市 营业时间",
+    "error": "TLS UNEXPECTED_EOF_WHILE_READING; 本机状态目录写权限失败，无响应正文"
+  },
+  {
+    "route": "agent-reach/search Exa MCP",
+    "query": "开封 11月 12月 冬季 夜市 开摊 收摊；开封府夜场日夜分票；开封餐厅午晚市",
+    "error": "curl 35 SSL_ERROR_SYSCALL；HTTP 000，无响应正文"
+  }
+]

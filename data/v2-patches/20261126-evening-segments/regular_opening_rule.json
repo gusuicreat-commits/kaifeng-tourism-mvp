@@ -1,0 +1,561 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_first_2_001",
+      "place_id": "pl_wb_vendor_000001",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:30",
+      "closes_time": "21:00",
+      "source_ids": [
+        "src_d22_001"
+      ],
+      "raw_text": "10:30-14:00, 17:30-21:00",
+      "planning_note": "同门店欣欣旅游另列 10:00–21:00；按携程与高德归档一致的分段，午休不排。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_zhongxing_2_001",
+      "place_id": "pl_wb_vendor_000005",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:00",
+      "closes_time": "21:00",
+      "source_ids": [
+        "src_d22_002"
+      ],
+      "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00",
+      "planning_note": "近期携程及 Trip.com 索引的晚段与归档一致，未取得可落盘网页正文。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_xingjia_apple_2_001",
+      "place_id": "pl_wb_vendor_000011",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:00",
+      "closes_time": "21:00",
+      "source_ids": [
+        "src_d22_003"
+      ],
+      "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00",
+      "planning_note": "携程公开索引午市首端是 10:00；原规则保守保留 10:30，17:00–21:00 晚市一致。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_heyuan_dingli_2_001",
+      "place_id": "pl_wb_vendor_000012",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:00",
+      "closes_time": "21:30",
+      "source_ids": [
+        "src_d22_004"
+      ],
+      "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:00-21:30 2026-02-10至2026-03-04 10:00-14:30,17:00-21:30",
+      "planning_note": "近期门店页仅确认地址，未取得完整晚市时段。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_songyuan_jiying_2_001",
+      "place_id": "pl_wb_vendor_000013",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:00",
+      "closes_time": "21:00",
+      "source_ids": [
+        "src_d22_005"
+      ],
+      "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:00",
+      "planning_note": "近期门店页仅确认地址，未拿其他分店时段替代。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_songyuan_huanghe_2_001",
+      "place_id": "pl_wb_vendor_000021",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:30",
+      "closes_time": "21:00",
+      "source_ids": [
+        "src_d22_006"
+      ],
+      "raw_text": "11:30-14:00, 17:30-21:00",
+      "planning_note": "高德归档周表午市首端 11:00，携程与库内较保守的 11:30 一致；晚段相同。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_songfeng_2_001",
+      "place_id": "pl_wb_vendor_000022",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:00",
+      "closes_time": "21:00",
+      "source_ids": [
+        "src_d22_007"
+      ],
+      "raw_text": "11:00-14:00, 17:00-21:00",
+      "planning_note": "携程与归档晚段一致。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_heyuan_hanxing_2_001",
+      "place_id": "pl_wb_vendor_000024",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:00",
+      "closes_time": "21:30",
+      "source_ids": [
+        "src_d22_008"
+      ],
+      "raw_text": "10:00-14:30, 17:00-21:30",
+      "planning_note": "携程午市列到 14:30，库内及高德周表为 14:00；午市保持，晚段一致。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_tankao_2_001",
+      "place_id": "pl_wb_vendor_000025",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:30",
+      "closes_time": "21:00",
+      "source_ids": [
+        "src_d22_009"
+      ],
+      "raw_text": "11:30-14:30，17:30-21:00",
+      "planning_note": "Trip.com 与归档晚段一致；不补榜单供应。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_loushang_2_001",
+      "place_id": "pl_wb_vendor_000032",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:30",
+      "closes_time": "21:30",
+      "source_ids": [
+        "src_d22_010"
+      ],
+      "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:30-21:30",
+      "planning_note": "库内全量扫描发现只有午段；近期同址门店页未给晚市。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_heyuan_jinxiang_2_001",
+      "place_id": "place_heyuan_jinxiang",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:00",
+      "closes_time": "21:30",
+      "source_ids": [
+        "src_d22_011"
+      ],
+      "raw_text": "10:00-14:30, 17:00-21:30",
+      "planning_note": "D19 已录午段 10:00–14:30。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_xingjia_jinming_2_001",
+      "place_id": "place_xingjia_jinmingguangchang",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:00",
+      "closes_time": "21:30",
+      "source_ids": [
+        "src_d22_012"
+      ],
+      "raw_text": "周一至周日 11:00-14:30 17:00-21:30",
+      "planning_note": "Trip.com 午段较长，晚段一致；保留 D19 已录午段 11:00–14:30。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_kaifengfu_1_001",
+      "place_id": "pl_wb_000003",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "07:30",
+      "closes_time": "17:30",
+      "source_ids": [
+        "src_d22_013"
+      ],
+      "raw_text": "开封本地宝冬季日间 07:30–17:30。去哪儿列日场票截止 17:30；到点不再安排持日场票游览。",
+      "planning_note": "为分票安排采用冬季保守可排窗，不把停售或计划时段写成景区清场。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。",
+      "last_entry_time": "17:30"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_kaifengfu_2_001",
+      "place_id": "pl_wb_000003",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "17:30",
+      "closes_time": "22:00",
+      "source_ids": [
+        "src_d22_014",
+        "src_d22_013"
+      ],
+      "raw_text": "去哪儿：夜场 17:30 开始入园、21:00 停止入园。开封本地宝：沉浸式夜游《南衙千秋月》单列门票、22:00 闭园。",
+      "planning_note": "夜场需另购票或持明确覆盖夜场的联票；节目是否演出以当日公告为准。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。",
+      "last_entry_time": "21:00",
+      "ticket_required": true,
+      "ticket_scope": "开封府夜场（《南衙千秋月》夜游票或明确覆盖夜场的联票）"
+    },
+    {
+      "regular_rule_id": "regular_20261118_pl_wb_000006",
+      "operation": "update",
+      "base_revision": 1,
+      "valid_to": "2026-11-25"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_tieta_1_001",
+      "place_id": "pl_wb_000006",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "08:30",
+      "closes_time": "21:00",
+      "source_ids": [
+        "src_d22_015"
+      ],
+      "raw_text": "去哪儿列 08:30–21:00 连续开放，20:30 停止入园。2025 景区公告另列 08:30–18:00。",
+      "planning_note": "参考当前渠道的连续开放时段，未确认景区另售夜票或塔体夜间开放；不据此安排登塔。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。",
+      "last_entry_time": "20:30"
+    },
+    {
+      "segment": 1,
+      "place_id": "pl_wb_000006",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "08:30:00",
+      "closes_time": "18:00:00",
+      "last_entry_time": null,
+      "closed": false,
+      "closes_next_day": false,
+      "last_entry_next_day": false,
+      "season_start_md": null,
+      "season_end_md": null,
+      "ticket_required": null,
+      "ticket_scope": null,
+      "reentry": "unknown",
+      "reservation": "unknown",
+      "raw_text": "铁塔景区：景区公告每日08:30–18:00，平台08:30–21:00。\n大象新闻转载铁塔景区营业调整公告（https://www.sohu.com/a/888300537_120347736）：2025-04-22起每日08:30–18:00，17:30停售。成人30、儿童/学生15。节日活动另行通知。\n去哪儿铁塔景区页面（https://sight.qunar.com/2375349118）：08:30–21:00，20:30停止入园。\n高德景区资料 铁塔景区（https://www.amap.com/place/B017A008AC）：08:30-21:00 最晚进入20:30\nhttps://restapi.amap.com/v5/place/text：08:30-21:00\n取景区公告 18:00 闭园。公告 17:30 为停售，另一来源 20:30 入园截止晚于所取闭园时刻，末入留空。",
+      "observed_at": "2026-11-18T11:09:45+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": null,
+      "effective_to": null,
+      "planning_note": "按常规营业时间，出发前请再核实。未逐日核实。",
+      "regular_rule_id": "regular_d22_tieta_1_002",
+      "valid_from": "2027-01-01",
+      "source_ids": [
+        "src_b4_20261118_map_pl_wb_000006",
+        "src_b4_20261118_tieta_notice",
+        "src_b4_20261118_tieta_product",
+        "src_bq_20261118_bc740a9f2f64180a"
+      ]
+    },
+    {
+      "regular_rule_id": "regular_20261118_pl_wb_000007",
+      "operation": "update",
+      "base_revision": 1,
+      "valid_to": "2026-11-25"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_d22_hanyuan_1_001",
+      "place_id": "pl_wb_000007",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2026-11-26",
+      "valid_to": "2026-12-31",
+      "opens_time": "08:00",
+      "closes_time": "22:00",
+      "source_ids": [
+        "src_d22_016",
+        "src_d22_017"
+      ],
+      "raw_text": "景区官网 08:00–22:00，去哪儿同并列 21:00 停止入园。既有普通 18:00 闭园及旧介绍 21:00 闭园并存。",
+      "planning_note": "官网通用开放时刻与当前渠道相符；只补园区连续窗口，不推定分票或每个馆区的时间。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。",
+      "last_entry_time": "21:00"
+    },
+    {
+      "segment": 1,
+      "place_id": "pl_wb_000007",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "08:00:00",
+      "closes_time": "18:00:00",
+      "last_entry_time": null,
+      "closed": false,
+      "closes_next_day": false,
+      "last_entry_next_day": false,
+      "season_start_md": null,
+      "season_end_md": null,
+      "ticket_required": null,
+      "ticket_scope": null,
+      "reentry": "unknown",
+      "reservation": "unknown",
+      "raw_text": "中国翰园碑林：常规08:00–18:00，夜游期08:00–22:00。\n翰园碑林官网（https://www.zghybl.cn/）：页脚列08:00–22:00。\n翰园碑林官网景区简介（https://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html）：正文08:00–21:00，页脚08:00–22:00，标价40元。\n开封本地宝10月节目公告索引（https://kf.bendibao.com/）：2026-10-23条目区分常规08:00–18:00、夜游08:00–22:00。\n高德景区资料 中国翰园碑林（https://www.amap.com/place/B017A004B0）：08:00-21:30 最晚进入21:30\nhttps://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html：营业时间：08:00-21:00；正文与同页页脚22:00有差异；仅保留原值。\nhttps://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html：开放时间：8:00-22:00；页脚值与正文21:00并存。\nhttps://restapi.amap.com/v5/place/text：08:00-21:30\n取常规时段。夜游及其他延长时段适用日期待确认。",
+      "observed_at": "2026-11-18T11:09:45+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "effective_from": null,
+      "effective_to": null,
+      "planning_note": "按常规营业时间，出发前请再核实。未逐日核实。",
+      "regular_rule_id": "regular_d22_hanyuan_1_002",
+      "valid_from": "2027-01-01",
+      "source_ids": [
+        "src_b4_20261118_han",
+        "src_b4_20261118_han_main",
+        "src_b4_20261118_han_sep",
+        "src_b4_20261118_map_pl_wb_000007",
+        "src_bq_20261118_024aa163cbbe2d0a",
+        "src_bq_20261118_8e860619f9bef864"
+      ]
+    }
+  ]
+}
