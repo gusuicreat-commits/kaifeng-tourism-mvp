@@ -579,6 +579,28 @@ test('cost card explains why an in-park meal price is unknown', async () => {
   expect(html).toContain('未知 · 园内餐饮价格未收录')
 })
 
+test('two meals at the same restaurant on one day read as lunch and dinner with their dishes', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const meal = (id: string, need: string, dish: string) => ({ activity_id: id, title: '黄家老店（西司店）', kind: 'meal',
+    satisfies_meals: [`meal:2026-11-25:${need}`], meal_pick: { list: '开封特色必吃榜', rank: 1, dish } })
+  const cost = (id: string) => ({ activity_id: id, category: 'food', date: '2026-11-25', unit: 'person', quantity: 4, known: true, amount_minor: 23600 })
+  const html = await renderToString(createSSRApp(component, {
+    activities: [meal('system:meal:2026-11-25:lunch:v16', 'lunch', '灌汤包'), meal('system:meal:2026-11-25:dinner:v16', 'dinner', '桶子鸡'),
+      { activity_id: 'eat:food:x', title: '炒凉粉', kind: 'food', item_id: 'food:x', selected_vendor: { title: '梅利汴京烤鸭' } }],
+    costs: { items: [cost('system:meal:2026-11-25:lunch:v16'), cost('system:meal:2026-11-25:dinner:v16'),
+      { ...cost('eat:food:x'), item_id: 'food:x' }], known_total_minor: 70800, unknown_count: 0, by_category: {} },
+  }))
+  const text = html.replace(/<!--.*?-->/g, '').replace(/<[^>]+>/g, '')
+  expect(text).toContain('餐饮 · 午饭 · 黄家老店（西司店）')
+  expect(text).toContain('餐饮 · 晚饭 · 黄家老店（西司店）')
+  expect(text).toContain('2026-11-25 · 推荐灌汤包 · ')
+  expect(text).toContain('2026-11-25 · 推荐桶子鸡 · ')
+  // a dish from the basket is not a planned meal: no meal label, no "推荐"
+  expect(text).toContain('餐饮 · 炒凉粉')
+  expect(text).toContain('2026-11-25 · 梅利汴京烤鸭 · ')
+  expect(text.match(/推荐/g)).toHaveLength(2)
+})
+
 test('F14 budget pending shows no known prices and preserves recorded zeros', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/BudgetSummary.vue')).default
   for (const { knownCount, unknownCount, label } of [
