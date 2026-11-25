@@ -6,6 +6,7 @@ const scenicFiles = new Map([
   ['龙亭景区', 'longting'],
   ['铁塔景区', 'tieta'],
   ['开封府', 'kaifengfu'],
+  ['开封城墙', 'chengqiang'],
 ])
 
 const foodFiles = new Map([
@@ -25,6 +26,14 @@ const foodFiles = new Map([
   ['鲤鱼焙面', 'liyubeimian'],
   ['黄河鲤鱼焙面', 'liyubeimian'],
   ['四味菜', 'siweicai'],
+  ['三狠汤', 'sanhentang'],
+  ['驴肉汤', 'lvroutang'],
+  ['玉米糁', 'yumisan'],
+  ['炒红薯泥', 'chaohongshuni'],
+  ['招牌爆汁嫩牛肉', 'baozhiniurou'],
+  ['烟熏慢烤猪肋排', 'yanxunzhupai'],
+  ['朱仙镇豆干丝', 'douganshi'],
+  ['宫廷豌豆糕', 'wandougao'],
 ])
 
 export function fallbackCover(type: string, title: string): string | null {
