@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { pressSeal, prefersReducedMotion, sendLetter } from '../effects'
+import { flyKite, kiteOrigin, pressSeal, type KiteOrigin } from '../effects'
 import { computed, ref } from 'vue'
 import TripMap from '../components/TripMap.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -61,17 +61,16 @@ async function load() {
   ready.value = true
 }
 function onConfirm(event: MouseEvent) {
-  const button = event.currentTarget as Element | null
-  void travel.run(() => confirm(button))
+  const origin = kiteOrigin(event.currentTarget as Element | null)
+  void travel.run(() => confirm(origin))
 }
-async function confirm(button?: Element | null) {
+async function confirm(origin?: KiteOrigin | null) {
   if (submitting.value || !confirmable.value) return
   submitting.value = true
   try {
     await travel.confirmCandidate(candidate.value!, key, base.value, progress.value)
-    // The confirm button folds into a letter, then a 已定 seal is pressed before the itinerary appears.
-    void sendLetter(button)
-    await new Promise((resolve) => setTimeout(resolve, prefersReducedMotion() ? 0 : 480))
+    // The confirm button folds into a paper kite that flies into the basket, then a 已定 seal is pressed.
+    await flyKite(origin)
     const lift = await pressSeal('已定')
     await router.push('/trip/itinerary')
     setTimeout(lift, 260)

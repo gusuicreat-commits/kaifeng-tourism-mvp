@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { sendLetter } from '../effects'
+import { flyKite, kiteOrigin, type KiteOrigin } from '../effects'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown } from 'lucide-vue-next'
@@ -351,7 +351,7 @@ async function save() {
 watch(errors, (value) => {
   if (Object.keys(value).some((name) => MORE_FIELDS.includes(name))) moreOpen.value = true
 })
-async function saveAndGenerate(button?: Element | null) {
+async function saveAndGenerate(origin?: KiteOrigin | null) {
   if (dirty.size) {
     await save()
     const blocked = Object.keys(errors.value)[0] || [...dirty][0]
@@ -360,17 +360,17 @@ async function saveAndGenerate(button?: Element | null) {
       return
     }
   }
-  await generate(button)
+  await generate(origin)
 }
 function onGenerate(event: MouseEvent) {
-  const button = event.currentTarget as Element | null
-  void travel.run(() => saveAndGenerate(button))
+  const origin = kiteOrigin(event.currentTarget as Element | null)
+  void travel.run(() => saveAndGenerate(origin))
 }
-async function generate(button?: Element | null) {
+async function generate(origin?: KiteOrigin | null) {
   reasons.value = []
   try {
     const job = await travel.startJob()
-    await sendLetter(button)
+    await flyKite(origin)
     await router.push(`/trip/jobs/${job.job_id}`)
   } catch (error) {
     if (error instanceof ApiError) reasons.value = error.data.reasons || []

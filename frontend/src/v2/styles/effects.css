@@ -1,23 +1,15 @@
 /* Decorative effects (see effects.ts). Everything here is aria-hidden and skipped under reduced motion. */
 .v2-fx { position: fixed; z-index: 400; pointer-events: none; }
 
-/* #1 letter */
-.v2-fx-letter {
-  z-index: 401; overflow: hidden;
-  box-shadow: 0 6px 18px #26352f2e, inset 0 0 0 1px #d9c7a6;
+/* #1 paper kite flying into the basket */
+.v2-fx-kite-ghost { z-index: 401; }
+.v2-fx-kite {
+  z-index: 402; left: 0; top: 0; width: 60px; height: 104px;
+  transform-origin: 30px 34px; filter: drop-shadow(0 6px 8px #3b2a1638);
 }
-.v2-fx-letter-flap {
-  position: absolute; inset: 0 0 auto 0; height: 58%;
-  background: linear-gradient(to bottom right, transparent 49%, #e7d8bb 50%) left / 50% 100% no-repeat,
-    linear-gradient(to bottom left, transparent 49%, #e7d8bb 50%) right / 50% 100% no-repeat;
-  opacity: 0; animation: v2-fx-fade-in .2s .28s forwards;
-}
-.v2-fx-letter-seal {
-  position: absolute; left: 50%; top: 52%; translate: -50% -50%;
-  width: 17px; height: 17px; border-radius: 50%; background: #b23a2e; color: #fbefe0;
-  font: 600 10px/17px 'Songti SC', 'STSong', serif; text-align: center;
-  opacity: 0; animation: v2-fx-fade-in .16s .34s forwards;
-}
+.v2-fx-kite svg { display: block; overflow: visible; }
+.v2-fx-kite-tail { transform-origin: 30px 70px; animation: v2-fx-kite-tail .38s ease-in-out infinite alternate; }
+@keyframes v2-fx-kite-tail { from { transform: rotate(-9deg) skewX(-6deg); } to { transform: rotate(9deg) skewX(6deg); } }
 @keyframes v2-fx-fade-in { to { opacity: 1; } }
 
 /* #2 seal */
@@ -90,7 +82,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v2-fx-letter, .v2-fx-lantern, .v2-fx-petal { display: none; }
+  .v2-fx-kite, .v2-fx-kite-ghost, .v2-fx-lantern, .v2-fx-petal { display: none; }
   .v2-fx-lantern-note { animation: none; }
 }
 
@@ -236,3 +228,23 @@
 .v2-map-marker-in { animation: v2-map-pop .36s calc(var(--i, 0) * 70ms) cubic-bezier(.3,1.5,.5,1) backwards; }
 @keyframes v2-map-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .v2-map-marker-in { animation: none; } }
+
+/* Bamboo basket entry, matching the paper kite */
+.v2-shell .v2-basket-link {
+  border-color: #c99b5a;
+  background: radial-gradient(circle at 50% 38%, #fffaf0 0, #f6ecd8 62%, #efe1c4 100%);
+  box-shadow: 0 2px 6px #6b4a201f, inset 0 0 0 3px #fffaf0;
+}
+.v2-shell .v2-basket-link:hover { background: radial-gradient(circle at 50% 38%, #fffdf6 0, #f8eedb 70%); }
+.v2-basket-art { display: block; overflow: visible; transform-origin: 50% 90%; }
+.v2-shell .v2-basket-badge {
+  top: -6px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+  border: 1.5px solid #fffaf0; border-radius: 5px; background: #b23a2e; color: #fbefe0;
+  font: 600 11px/15px 'Songti SC', 'STSong', serif; box-shadow: 0 1px 3px #6b2a1a40;
+}
+.v2-basket-catch { animation: v2-basket-catch 560ms cubic-bezier(.3,1.5,.5,1); }
+@keyframes v2-basket-catch {
+  0% { transform: none; } 30% { transform: translateY(3px) scale(1.12, .9); }
+  60% { transform: translateY(-2px) rotate(-6deg); } 80% { transform: rotate(4deg); } 100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .v2-basket-catch { animation: none; } }
