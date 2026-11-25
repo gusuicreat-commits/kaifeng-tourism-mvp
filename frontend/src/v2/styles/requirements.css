@@ -449,3 +449,8 @@
     bottom: calc(var(--mobile-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 90px);
   }
 }
+
+/* F58: the form stays disabled until the saved conditions load */
+.v2-req-fields { display: contents; }
+.v2-req-fields[disabled] .v2-req-card { opacity: .55; transition: opacity .2s; }
+.v2-req-loading { margin: 0 0 16px; }
