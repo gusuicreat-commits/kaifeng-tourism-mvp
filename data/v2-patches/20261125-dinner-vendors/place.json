@@ -1,0 +1,85 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "place_id": "pl_d20_vendor_001",
+      "name": "梅利汴京烤鸭（铁北街店）",
+      "place_type": "restaurant",
+      "address": "铁北街103号(开封高中对面)",
+      "longitude": 114.358856,
+      "latitude": 34.774739,
+      "coordinate_system": "gcj02",
+      "external_poi_id": "B017A00K8Q",
+      "observed_at": "2026-11-25T10:31:14.978768Z",
+      "source_ids": [
+        "src_d20_005"
+      ],
+      "planning_note": "高德 POI：梅利汴京烤鸭•开封豫菜地标店(铁北街店)｜铁北街103号(开封高中对面)。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "place_id": "pl_d20_vendor_002",
+      "name": "梅利汴京烤鸭（晋安路店）",
+      "place_type": "restaurant",
+      "address": "晋安路8号",
+      "longitude": 114.327302,
+      "latitude": 34.795901,
+      "coordinate_system": "gcj02",
+      "external_poi_id": "B017A00INK",
+      "observed_at": "2026-11-25T10:31:15.426999Z",
+      "source_ids": [
+        "src_d20_007"
+      ],
+      "planning_note": "高德 POI：梅利汴京烤鸭•开封豫菜地标店(晋安路店)｜晋安路8号。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "place_id": "pl_d20_vendor_003",
+      "name": "大兴街扣碗包子馆",
+      "place_type": "restaurant",
+      "address": "北仁义胡同2号(西门社区卫生服务站旁)",
+      "longitude": 114.337198,
+      "latitude": 34.80142,
+      "coordinate_system": "gcj02",
+      "external_poi_id": "B0FFLBGX8B",
+      "observed_at": "2026-11-25T10:31:17.225270Z",
+      "source_ids": [
+        "src_d20_010"
+      ],
+      "planning_note": "高德 POI：大兴街扣碗包子馆｜北仁义胡同2号(西门社区卫生服务站旁)。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "place_id": "pl_d20_vendor_004",
+      "name": "第一楼·灌汤包（森林半岛店）",
+      "place_type": "restaurant",
+      "address": "三大街与晋安路交叉口东北角",
+      "longitude": 114.267019,
+      "latitude": 34.797475,
+      "coordinate_system": "gcj02",
+      "external_poi_id": "B0IR5UY6CS",
+      "observed_at": "2026-11-25T10:35:46.351900Z",
+      "source_ids": [
+        "src_d20_013"
+      ],
+      "planning_note": "高德 POI：第一楼(森林半岛店)｜三大街与晋安路交叉口东北角。"
+    }
+  ]
+}

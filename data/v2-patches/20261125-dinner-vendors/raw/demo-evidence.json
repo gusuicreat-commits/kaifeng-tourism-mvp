@@ -1,0 +1,2706 @@
+{
+    "ven_wb_000001": {
+        "supply": [
+            {
+                "food": "炸八块",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000064",
+                        "name": "第一楼·中华老字号（寺后街总店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000003",
+                "evidence_note": "公开平台页面/推荐菜列表列有“汴梁炸八块”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "宫廷豌豆糕",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000064",
+                        "name": "第一楼·中华老字号（寺后街总店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000006",
+                "evidence_note": "公开平台页面/推荐菜列表列有“宫廷豌豆糕”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_mvp_team_return",
+                        "name": "队员回填路线核验表",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000001",
+                "evidence_note": "队员针对2026-10-25回填寺后街店有灌汤包；作为分店供应参考，现场售罄情况未知。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "鲤鱼焙面",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000064",
+                        "name": "第一楼·中华老字号（寺后街总店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000002",
+                "evidence_note": "公开平台页面/推荐菜列表列有“鲤鱼焙面”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000064",
+                        "name": "第一楼·中华老字号（寺后街总店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000007",
+                "evidence_note": "公开平台页面/推荐菜列表列有“桶子鸡”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "杏仁茶",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000064",
+                        "name": "第一楼·中华老字号（寺后街总店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000005",
+                "evidence_note": "公开平台页面/推荐菜列表列有“杏仁茶”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "三狠汤",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000064",
+                        "name": "第一楼·中华老字号（寺后街总店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000004",
+                "evidence_note": "公开平台页面/推荐菜列表列有“三狠汤”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A00HWY",
+            "latitude": 34.794059,
+            "longitude": 114.351924,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000001_2026-11-25",
+                "opens_at": "2026-11-25T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:30-21:00 10-01至10-07 周一至周日 10:30-14:00,17:30-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:30-21:00 10:30-14:00 17:30-21:00\n门店原营业文字：10:30-14:00；17:30-21:00\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000001_2026-11-24",
+                "opens_at": "2026-11-24T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:30-21:00 10-01至10-07 周一至周日 10:30-14:00,17:30-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:30-21:00 10:30-14:00 17:30-21:00\n门店原营业文字：10:30-14:00；17:30-21:00\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000001_2026-11-23",
+                "opens_at": "2026-11-23T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:30-21:00 10-01至10-07 周一至周日 10:30-14:00,17:30-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:30-21:00 10:30-14:00 17:30-21:00\n门店原营业文字：10:30-14:00；17:30-21:00\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000001_2026-11-22",
+                "opens_at": "2026-11-22T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:30-21:00 10-01至10-07 周一至周日 10:30-14:00,17:30-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:30-21:00 10:30-14:00 17:30-21:00\n门店原营业文字：10:30-14:00；17:30-21:00\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_c457dae938988cf9",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_674f4da9128402a0.json; SHA256=67357e4f068dd280a34ba028de5804319c7eba0d76ef485ab6016ee9e387f5d2; request_params={\"keywords\": \"第一楼（寺后街总店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000001",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：第一楼·中华老字号（寺后街总店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000001; SHA256=590f208b67b9a42518f4a12226d9155d4e8555fe970b9899bea6edb8d8cdcb75"
+            }
+        ]
+    },
+    "ven_wb_000002": {
+        "supply": [
+            {
+                "food": "黄焖鱼",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000065",
+                        "name": "黄家老店（宋城路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000010",
+                "evidence_note": "公开平台页面/推荐菜列表列有“汴梁黄焖鱼”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "朱仙镇豆干丝",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000065",
+                        "name": "黄家老店（宋城路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000009",
+                "evidence_note": "公开平台页面/推荐菜列表列有“朱仙镇豆干丝”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000065",
+                        "name": "黄家老店（宋城路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000011",
+                "evidence_note": "公开平台页面/推荐菜列表列有“桶子鸡”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "炒凉粉",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000065",
+                        "name": "黄家老店（宋城路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000008",
+                "evidence_note": "公开平台页面/推荐菜列表列有“汴京炒凉粉”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A00L40",
+            "latitude": 34.785167,
+            "longitude": 114.324778,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000002_2026-11-25",
+                "opens_at": "2026-11-25T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-20:00\n高德 11 月 18 日当日字段：10:00-20:00\n门店原营业文字：10:00-21:30",
+                "closes_at": "2026-11-25T20:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000002_2026-11-24",
+                "opens_at": "2026-11-24T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-20:00\n高德 11 月 18 日当日字段：10:00-20:00\n门店原营业文字：10:00-21:30",
+                "closes_at": "2026-11-24T20:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000002_2026-11-23",
+                "opens_at": "2026-11-23T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-20:00\n高德 11 月 18 日当日字段：10:00-20:00\n门店原营业文字：10:00-21:30",
+                "closes_at": "2026-11-23T20:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000002_2026-11-22",
+                "opens_at": "2026-11-22T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-20:00\n高德 11 月 18 日当日字段：10:00-20:00\n门店原营业文字：10:00-21:30",
+                "closes_at": "2026-11-22T20:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_71989117f136820a",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_2f7db681683d1c0e.json; SHA256=58868595cd15e250a5aa687797ed304a8d40ab8528746a61ded7e52433c85237; request_params={\"keywords\": \"黄家老店（宋城路店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000002",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：黄家老店（宋城路店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000002; SHA256=a141b9fb5944c198d5b9659fb3855da93eea0ba3f257089c364b7b1d8e7fe3f3"
+            }
+        ]
+    },
+    "ven_wb_000003": {
+        "supply": [
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000066",
+                        "name": "黄家老店（晋安路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000015",
+                "evidence_note": "公开平台页面/推荐菜列表列有“灌汤包子”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000066",
+                        "name": "黄家老店（晋安路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000013",
+                "evidence_note": "公开平台页面/推荐菜列表列有“桶子鸡”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "炒凉粉",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000066",
+                        "name": "黄家老店（晋安路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000012",
+                "evidence_note": "公开平台页面/推荐菜列表列有“汴梁炒凉粉”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "杏仁茶",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000066",
+                        "name": "黄家老店（晋安路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000014",
+                "evidence_note": "公开平台页面/推荐菜列表列有“汴京杏仁茶”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A0N63H",
+            "latitude": 34.796810,
+            "longitude": 114.317402,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000003_2026-11-25",
+                "opens_at": "2026-11-25T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-21:00\n高德 11 月 18 日当日字段：10:30-21:00\n门店原营业文字：10:30-21:00\n依据既有逐日记录归纳：10:30–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T21:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000003_2026-11-24",
+                "opens_at": "2026-11-24T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-21:00\n高德 11 月 18 日当日字段：10:30-21:00\n门店原营业文字：10:30-21:00\n依据既有逐日记录归纳：10:30–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T21:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000003_2026-11-23",
+                "opens_at": "2026-11-23T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-21:00\n高德 11 月 18 日当日字段：10:30-21:00\n门店原营业文字：10:30-21:00\n依据既有逐日记录归纳：10:30–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T21:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000003_2026-11-22",
+                "opens_at": "2026-11-22T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-21:00\n高德 11 月 18 日当日字段：10:30-21:00\n门店原营业文字：10:30-21:00\n依据既有逐日记录归纳：10:30–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T21:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_bf49ad71b6d25ca1",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_1edd02762144a090.json; SHA256=ddf5710e44beab5fb803a5e081657c609006fcb3ab34026574edcc8f5c2a3948; request_params={\"keywords\": \"黄家老店（晋安路店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000003",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：黄家老店（晋安路店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000003; SHA256=a7953421332a4ba45340676134a5b9b0fa5a3bc887ab5d85d18ae629ed588382"
+            }
+        ]
+    },
+    "ven_wb_000004": {
+        "supply": [
+            {
+                "food": "黄焖鱼",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000067",
+                        "name": "楼中楼酒店（汴梁小宋城店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000019",
+                "evidence_note": "公开平台页面/推荐菜列表列有“开封黄焖鱼”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "炒红薯泥",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000067",
+                        "name": "楼中楼酒店（汴梁小宋城店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000020",
+                "evidence_note": "公开平台页面/推荐菜列表列有“红薯泥”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。 初步核查：原菜单名称为“红薯泥”，与标准名称“炒红薯泥”不完全一致，待人工确认是否为同一道菜。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "鲤鱼焙面",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000067",
+                        "name": "楼中楼酒店（汴梁小宋城店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000016",
+                "evidence_note": "公开平台页面/推荐菜列表列有“鲤鱼焙面”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "杏仁茶",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000067",
+                        "name": "楼中楼酒店（汴梁小宋城店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000018",
+                "evidence_note": "公开平台页面/推荐菜列表列有“开封杏仁茶”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "羊肉炕馍",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000067",
+                        "name": "楼中楼酒店（汴梁小宋城店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000017",
+                "evidence_note": "公开平台页面/推荐菜列表列有“羊肉炕馍”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": null,
+            "latitude": null,
+            "longitude": null,
+            "coordinate_system": "unknown"
+        },
+        "latest_dated": null,
+        "opening_sources": null
+    },
+    "ven_wb_000005": {
+        "supply": [
+            {
+                "food": "炸八件",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000068",
+                        "name": "中兴楼（汴京路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000022",
+                "evidence_note": "公开平台页面/推荐菜列表列有“炸八件”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "鲤鱼焙面",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000068",
+                        "name": "中兴楼（汴京路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000021",
+                "evidence_note": "公开平台页面/推荐菜列表列有“鲤鱼焙面”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "三狠汤",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000068",
+                        "name": "中兴楼（汴京路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000023",
+                "evidence_note": "公开平台页面/推荐菜列表列有“三狠汤”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A000DA",
+            "latitude": 34.793215,
+            "longitude": 114.370321,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000005_2026-11-25",
+                "opens_at": "2026-11-25T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:00-21:00\n门店原营业文字：10:30-14:00；17:00-21:00\n依据既有逐日记录归纳：10:30–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000005_2026-11-24",
+                "opens_at": "2026-11-24T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:00-21:00\n门店原营业文字：10:30-14:00；17:00-21:00\n依据既有逐日记录归纳：10:30–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000005_2026-11-23",
+                "opens_at": "2026-11-23T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:00-21:00\n门店原营业文字：10:30-14:00；17:00-21:00\n依据既有逐日记录归纳：10:30–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000005_2026-11-22",
+                "opens_at": "2026-11-22T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:00-21:00\n门店原营业文字：10:30-14:00；17:00-21:00\n依据既有逐日记录归纳：10:30–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_12a76f0a397b16f9",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_1ec7356dcdec431c.json; SHA256=2fc47cd68918c65efdae874e77b07f7a0b6ea6180c07c7f5f96aebe07b259309; request_params={\"keywords\": \"中兴楼（汴京路店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000005",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：中兴楼（汴京路店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000005; SHA256=1223cc6d349c7f3ba9b99f920967b5d4e73f1d758e353784d02f3a6191ed5a60"
+            }
+        ]
+    },
+    "ven_wb_000006": {
+        "supply": [
+            {
+                "food": "炸八块",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000069",
+                        "name": "梅利汴京烤鸭·开封豫菜地标店（东司门店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000027",
+                "evidence_note": "公开平台页面/推荐菜列表列有“炸八块”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "汴京果木烤鸭",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000069",
+                        "name": "梅利汴京烤鸭·开封豫菜地标店（东司门店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000024",
+                "evidence_note": "公开平台页面/推荐菜列表列有“汴京果木烤鸭”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000069",
+                        "name": "梅利汴京烤鸭·开封豫菜地标店（东司门店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000025",
+                "evidence_note": "公开平台页面/推荐菜列表列有“开封灌汤小笼包”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "鲤鱼焙面",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000069",
+                        "name": "梅利汴京烤鸭·开封豫菜地标店（东司门店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000026",
+                "evidence_note": "公开平台页面/推荐菜列表列有“鲤鱼焙面”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "炒凉粉",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000069",
+                        "name": "梅利汴京烤鸭·开封豫菜地标店（东司门店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000028",
+                "evidence_note": "公开平台页面/推荐菜列表列有“特色炒凉粉”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "杏仁茶",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000069",
+                        "name": "梅利汴京烤鸭·开封豫菜地标店（东司门店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000030",
+                "evidence_note": "公开平台页面/推荐菜列表列有“八宝杏仁茶”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。 菜单列名为“八宝杏仁茶”，先关联到杏仁茶候选类别；具体配方/是否同一菜品需人工确认。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "三狠汤",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000069",
+                        "name": "梅利汴京烤鸭·开封豫菜地标店（东司门店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000029",
+                "evidence_note": "公开平台页面/推荐菜列表列有“开封三狠汤”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFG78ZSX",
+            "latitude": 34.799206,
+            "longitude": 114.362219,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_vendor_000006_2026-10-25",
+                "opens_at": "2026-10-25T10:00:00",
+                "raw_text": null,
+                "closes_at": "2026-10-25T21:00:00",
+                "business_date": "2026-10-25"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_c20_ctrip_meili",
+                "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107493.html",
+                "name": "携程梅利汴京烤鸭东司门店详情",
+                "locator": "Codex 补采 2026-11-20（outputs/汴梁游记_清单逐项补采_20261120）"
+            }
+        ]
+    },
+    "ven_wb_000007": {
+        "supply": [
+            {
+                "food": "黄焖鱼",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000070",
+                        "name": "稻香居锅贴（宋都御街店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000035",
+                "evidence_note": "公开平台页面/推荐菜列表列有“开封黄焖鱼”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "炒红薯泥",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000070",
+                        "name": "稻香居锅贴（宋都御街店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000032",
+                "evidence_note": "公开平台页面/推荐菜列表列有“炒红薯泥”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "鲤鱼焙面",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000070",
+                        "name": "稻香居锅贴（宋都御街店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000034",
+                "evidence_note": "公开平台页面/推荐菜列表列有“糖醋鲤鱼焙面”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000070",
+                        "name": "稻香居锅贴（宋都御街店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000033",
+                "evidence_note": "公开平台页面/推荐菜列表列有“开封桶子鸡”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "锅贴",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000070",
+                        "name": "稻香居锅贴（宋都御街店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000031",
+                "evidence_note": "公开平台页面/推荐菜列表列有“锅贴”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A00K1Y",
+            "latitude": 34.800888,
+            "longitude": 114.352005,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000007_2026-11-25",
+                "opens_at": "2026-11-25T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-20:00\n高德 11 月 18 日当日字段：10:00-20:00\n门店原营业文字：10:00-20:00\n依据既有逐日记录归纳：10:00–20:00（21 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T20:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000007_2026-11-24",
+                "opens_at": "2026-11-24T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-20:00\n高德 11 月 18 日当日字段：10:00-20:00\n门店原营业文字：10:00-20:00\n依据既有逐日记录归纳：10:00–20:00（21 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T20:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000007_2026-11-23",
+                "opens_at": "2026-11-23T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-20:00\n高德 11 月 18 日当日字段：10:00-20:00\n门店原营业文字：10:00-20:00\n依据既有逐日记录归纳：10:00–20:00（21 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T20:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000007_2026-11-22",
+                "opens_at": "2026-11-22T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-20:00\n高德 11 月 18 日当日字段：10:00-20:00\n门店原营业文字：10:00-20:00\n依据既有逐日记录归纳：10:00–20:00（21 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T20:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_bef893ba04412db6",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_39ae028ea519a2c7.json; SHA256=a71ab10d790acddf9c5c071dec6948c38dc3b6d5267c4e6b483e0ff5d4719efe; request_params={\"keywords\": \"稻香居锅贴（宋都御街店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000007",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：稻香居锅贴（宋都御街店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000007; SHA256=a3fb2da571df47e2768aa94a9a8059992c75b400311a3d4de499bee6d3c10567"
+            }
+        ]
+    },
+    "ven_wb_000008": {
+        "supply": [
+            {
+                "food": "花生糕",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000071",
+                        "name": "兴盛德花生老店（中山路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000037",
+                "evidence_note": "公开平台页面/推荐菜列表列有“兴盛德传统花生糕”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "麻辣花生",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000071",
+                        "name": "兴盛德花生老店（中山路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000036",
+                "evidence_note": "公开平台页面/推荐菜列表列有“麻辣花生”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000071",
+                        "name": "兴盛德花生老店（中山路店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000038",
+                "evidence_note": "公开平台页面/推荐菜列表列有“桶子鸡”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0H64SHYG8",
+            "latitude": 34.798182,
+            "longitude": 114.351750,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000008_2026-11-25",
+                "opens_at": "2026-11-25T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-21:00\n高德 11 月 18 日当日字段：08:00-21:00\n门店原营业文字：08:00-21:00\n依据既有逐日记录归纳：08:00–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T21:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000008_2026-11-24",
+                "opens_at": "2026-11-24T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-21:00\n高德 11 月 18 日当日字段：08:00-21:00\n门店原营业文字：08:00-21:00\n依据既有逐日记录归纳：08:00–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T21:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000008_2026-11-23",
+                "opens_at": "2026-11-23T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-21:00\n高德 11 月 18 日当日字段：08:00-21:00\n门店原营业文字：08:00-21:00\n依据既有逐日记录归纳：08:00–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T21:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000008_2026-11-22",
+                "opens_at": "2026-11-22T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-21:00\n高德 11 月 18 日当日字段：08:00-21:00\n门店原营业文字：08:00-21:00\n依据既有逐日记录归纳：08:00–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T21:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_af81300142fbf630",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_847d95ec3f2a06f3.json; SHA256=3c6536868952e0fe5d835b21336c7dea28947d6475cd0b8b74a988d1f33d181d; request_params={\"keywords\": \"兴盛德花生老店（中山路店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000008",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：兴盛德花生老店（中山路店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000008; SHA256=3c7654db1773f115319d39fb100b539b3f84c23b6b616bafe20c47a7223cac27"
+            }
+        ]
+    },
+    "ven_wb_000009": {
+        "supply": [
+            {
+                "food": "胡辣汤",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000072",
+                        "name": "李小记羊肉胡辣汤（清真店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000039",
+                "evidence_note": "公开平台页面/推荐菜列表列有“清真胡辣汤”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "羊肉胡辣汤",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000072",
+                        "name": "李小记羊肉胡辣汤（清真店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000040",
+                "evidence_note": "公开平台页面/推荐菜列表列有“传统羊肉胡辣汤”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "玉米糁",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000072",
+                        "name": "李小记羊肉胡辣汤（清真店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000041",
+                "evidence_note": "公开平台页面/推荐菜列表列有“玉米糁”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            },
+            {
+                "food": "鸡蛋布袋",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000072",
+                        "name": "李小记羊肉胡辣汤（清真店）—携程美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000042",
+                "evidence_note": "公开平台页面/推荐菜列表列有“鸡蛋布袋”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。 页面还列有近似名称“鸡蛋袋”；此关系只作为候选，具体名称与配方待核实。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A0NJMD",
+            "latitude": 34.807061,
+            "longitude": 114.380358,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000009_2026-11-25",
+                "opens_at": "2026-11-25T06:00:00",
+                "raw_text": "高德周营业原文：周一至周日 06:00-10:00\n高德 11 月 18 日当日字段：06:00-10:00\n门店原营业文字：06:00-10:00\n依据既有逐日记录归纳：06:00–10:00（21 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T10:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000009_2026-11-24",
+                "opens_at": "2026-11-24T06:00:00",
+                "raw_text": "高德周营业原文：周一至周日 06:00-10:00\n高德 11 月 18 日当日字段：06:00-10:00\n门店原营业文字：06:00-10:00\n依据既有逐日记录归纳：06:00–10:00（21 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T10:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000009_2026-11-23",
+                "opens_at": "2026-11-23T06:00:00",
+                "raw_text": "高德周营业原文：周一至周日 06:00-10:00\n高德 11 月 18 日当日字段：06:00-10:00\n门店原营业文字：06:00-10:00\n依据既有逐日记录归纳：06:00–10:00（21 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T10:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000009_2026-11-22",
+                "opens_at": "2026-11-22T06:00:00",
+                "raw_text": "高德周营业原文：周一至周日 06:00-10:00\n高德 11 月 18 日当日字段：06:00-10:00\n门店原营业文字：06:00-10:00\n依据既有逐日记录归纳：06:00–10:00（21 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T10:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_a32c2dbad384bf6a",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_3fbff65d47e4f936.json; SHA256=6135b85dc6b96cab57557c332c2fb20861b2dbf19d672f8e62b764eaae55abe3; request_params={\"keywords\": \"李小记羊肉胡辣汤（清真店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000009",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：李小记羊肉胡辣汤（清真店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000009; SHA256=235b4d1caf41c001dfccae7d66aa19d351aad37072c725cd758435e3f5532dfa"
+            }
+        ]
+    },
+    "ven_wb_000010": {
+        "supply": [
+            {
+                "food": "羊肉炕馍",
+                "sources": [
+                    {
+                        "id": "src_d3_xing_dishes",
+                        "name": "邢家锅贴老店（大梁门总店）｜Trip.com 菜色",
+                        "type": "platform_listing"
+                    }
+                ],
+                "supply_id": "supp_d3_000010_food_wb_000007",
+                "evidence_note": "邢家锅贴老店·非遗·开封菜(大梁门总店)。熱門餐點图文条目：羊肉炕饃。",
+                "planning_note": "分店平台菜式有图文条目，实际供应以店内为准。"
+            },
+            {
+                "food": "锅贴",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000075",
+                        "name": "邢家锅贴老店（大梁门总店）—高德地图地点页",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000043",
+                "evidence_note": "高德地点页确认店名为“邢家锅贴老店（大梁门总店）”；该关联仍只是候选，需以当前菜单确认。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFG9U3L7",
+            "latitude": 34.801001,
+            "longitude": 114.335170,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000010_2026-11-25",
+                "opens_at": "2026-11-25T11:00:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-22:30\n高德 11 月 18 日当日字段：11:00-22:30\n依据既有逐日记录归纳：11:00–22:30（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T22:30:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000010_2026-11-24",
+                "opens_at": "2026-11-24T11:00:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-22:30\n高德 11 月 18 日当日字段：11:00-22:30\n依据既有逐日记录归纳：11:00–22:30（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T22:30:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000010_2026-11-23",
+                "opens_at": "2026-11-23T11:00:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-22:30\n高德 11 月 18 日当日字段：11:00-22:30\n依据既有逐日记录归纳：11:00–22:30（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T22:30:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000010_2026-11-22",
+                "opens_at": "2026-11-22T11:00:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-22:30\n高德 11 月 18 日当日字段：11:00-22:30\n依据既有逐日记录归纳：11:00–22:30（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T22:30:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_e1e9332f793ce30a",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_d098b297314010ce.json; SHA256=d55a72485e3bf01d18b14308daafe9e4d7094f92a649dd7c72cd744e638694d3; request_params={\"keywords\": \"邢家锅贴老店（大梁门总店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000010",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：邢家锅贴老店（大梁门总店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000010; SHA256=49fa628592e0406474eadba69da3888fc5ea84f3cfbde776ecd0c623877b943b"
+            }
+        ]
+    },
+    "ven_wb_000011": {
+        "supply": [
+            {
+                "food": "锅贴",
+                "sources": [
+                    {
+                        "id": "src_d3_name_000011",
+                        "name": "邢家锅贴老店(苹果园店)",
+                        "type": "map"
+                    }
+                ],
+                "supply_id": "supp_d3_000011_food_wb_000008",
+                "evidence_note": "邢家锅贴老店(苹果园店)｜东环北路40号",
+                "planning_note": "依据店名，未见菜单。实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A0NNWI",
+            "latitude": 34.807511,
+            "longitude": 114.374048,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000011_2026-11-25",
+                "opens_at": "2026-11-25T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:00-21:00\n依据既有逐日记录归纳：10:30–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000011_2026-11-24",
+                "opens_at": "2026-11-24T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:00-21:00\n依据既有逐日记录归纳：10:30–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000011_2026-11-23",
+                "opens_at": "2026-11-23T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:00-21:00\n依据既有逐日记录归纳：10:30–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000011_2026-11-22",
+                "opens_at": "2026-11-22T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:30-14:00 17:00-21:00\n依据既有逐日记录归纳：10:30–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_7db7dbf5559bd5f0",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_146e03b11f9895d0.json; SHA256=13b3cc958340e3012cf13e8b08358ff57685303d0e72e348c0715dd9d8e8717d; request_params={\"keywords\": \"邢家锅贴老店（苹果园店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000011",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：邢家锅贴老店（苹果园店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000011; SHA256=dd81b40266dde1280feaa98ee6ca676a58363df919125ab2a058be61a81ea079"
+            }
+        ]
+    },
+    "ven_wb_000012": {
+        "supply": [
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_d3_name_000012",
+                        "name": "宋都禾源灌汤包子(鼎立店)",
+                        "type": "map"
+                    }
+                ],
+                "supply_id": "supp_d3_000012_food_wb_000001",
+                "evidence_note": "宋都禾源灌汤包子(鼎立店)｜黄河路北段鼎立·国际城",
+                "planning_note": "依据店名，未见菜单。实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFK26VO8",
+            "latitude": 34.818010,
+            "longitude": 114.322401,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000012_2026-11-25",
+                "opens_at": "2026-11-25T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:00-21:30 2026-02-10至2026-03-04 10:00-14:30,17:00-21:30\n高德 11 月 18 日当日字段：10:00-14:30 17:00-21:30 10:00-14:30 17:00-21:30\n依据既有逐日记录归纳：10:00–14:30、17:00–21:30（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:30:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000012_2026-11-24",
+                "opens_at": "2026-11-24T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:00-21:30 2026-02-10至2026-03-04 10:00-14:30,17:00-21:30\n高德 11 月 18 日当日字段：10:00-14:30 17:00-21:30 10:00-14:30 17:00-21:30\n依据既有逐日记录归纳：10:00–14:30、17:00–21:30（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:30:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000012_2026-11-23",
+                "opens_at": "2026-11-23T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:00-21:30 2026-02-10至2026-03-04 10:00-14:30,17:00-21:30\n高德 11 月 18 日当日字段：10:00-14:30 17:00-21:30 10:00-14:30 17:00-21:30\n依据既有逐日记录归纳：10:00–14:30、17:00–21:30（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:30:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000012_2026-11-22",
+                "opens_at": "2026-11-22T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:00-21:30 2026-02-10至2026-03-04 10:00-14:30,17:00-21:30\n高德 11 月 18 日当日字段：10:00-14:30 17:00-21:30 10:00-14:30 17:00-21:30\n依据既有逐日记录归纳：10:00–14:30、17:00–21:30（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:30:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_a26a0694adc3d096",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_6aebf213f67124de.json; SHA256=0497d66e56b677f5aaaea413d2008e6fc3ffb67f92ab1801539da1ae70529731; request_params={\"keywords\": \"宋都禾源灌汤包子（鼎立店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000012",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：宋都禾源灌汤包子（鼎立店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000012; SHA256=1e30c295cb66b2c494581e84382e4eab6d1c6935d0913a998381092d5be81c59"
+            }
+        ]
+    },
+    "ven_wb_000013": {
+        "supply": [
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_d3_name_000013",
+                        "name": "宋园灌汤小笼包子(集英街店)",
+                        "type": "map"
+                    }
+                ],
+                "supply_id": "supp_d3_000013_food_wb_000001",
+                "evidence_note": "宋园灌汤小笼包子(集英街店)｜汉兴路与集英街交叉口路西",
+                "planning_note": "依据店名，未见菜单。实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFIIMUD7",
+            "latitude": 34.792195,
+            "longitude": 114.290257,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000013_2026-11-25",
+                "opens_at": "2026-11-25T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:00-14:00 17:00-21:00\n依据既有逐日记录归纳：10:00–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000013_2026-11-24",
+                "opens_at": "2026-11-24T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:00-14:00 17:00-21:00\n依据既有逐日记录归纳：10:00–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000013_2026-11-23",
+                "opens_at": "2026-11-23T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:00-14:00 17:00-21:00\n依据既有逐日记录归纳：10:00–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000013_2026-11-22",
+                "opens_at": "2026-11-22T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:00\n高德 11 月 18 日当日字段：10:00-14:00 17:00-21:00\n依据既有逐日记录归纳：10:00–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_a48c661f34097d06",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_a5fd8f42a32a9de1.json; SHA256=e228ef2b7df60bc75ab83109311975c1d5101b7f834b00ce2e0841d5f06962a8; request_params={\"keywords\": \"宋园灌汤小笼包子（集英街店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000013",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：宋园灌汤小笼包子（集英街店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000013; SHA256=27f617fee103f1dd0a63e7f5f7dcc61e307c9cb0d97ac078a83d01f851470076"
+            }
+        ]
+    },
+    "ven_wb_000014": {
+        "supply": [
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_d3_name_000014",
+                        "name": "闫记灌汤包",
+                        "type": "map"
+                    }
+                ],
+                "supply_id": "supp_d3_000014_food_wb_000001",
+                "evidence_note": "闫记灌汤包｜金耀路186-187号",
+                "planning_note": "依据店名，未见菜单。实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0IBFS1EZM",
+            "latitude": 34.812002,
+            "longitude": 114.333943,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000014_2026-11-25",
+                "opens_at": "2026-11-25T09:30:00",
+                "raw_text": "高德周营业原文：周一至周日 09:30-14:30\n高德 11 月 18 日当日字段：09:30-14:30\n依据既有逐日记录归纳：09:30–14:30（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T14:30:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000014_2026-11-24",
+                "opens_at": "2026-11-24T09:30:00",
+                "raw_text": "高德周营业原文：周一至周日 09:30-14:30\n高德 11 月 18 日当日字段：09:30-14:30\n依据既有逐日记录归纳：09:30–14:30（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T14:30:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000014_2026-11-23",
+                "opens_at": "2026-11-23T09:30:00",
+                "raw_text": "高德周营业原文：周一至周日 09:30-14:30\n高德 11 月 18 日当日字段：09:30-14:30\n依据既有逐日记录归纳：09:30–14:30（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T14:30:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000014_2026-11-22",
+                "opens_at": "2026-11-22T09:30:00",
+                "raw_text": "高德周营业原文：周一至周日 09:30-14:30\n高德 11 月 18 日当日字段：09:30-14:30\n依据既有逐日记录归纳：09:30–14:30（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T14:30:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_b6138eaf806dd7d5",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_4ab128aa11a37087.json; SHA256=375f70e0c75895402cf36e04e13adb7023e4f1a8a13cdc23eec593d3deea12dd; request_params={\"keywords\": \"闫记灌汤包\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000014",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：闫记灌汤包",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000014; SHA256=d7644f0a1eab986f991f83884d3547ceeaaadffd50ee12a04170c6fb540a5e0e"
+            }
+        ]
+    },
+    "ven_wb_000015": {
+        "supply": [
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000080",
+                        "name": "马豫兴桶子鸡（金玉斋牛肉万宝店）—高德地图地点页",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000044",
+                "evidence_note": "高德地点页店名包含“马豫兴桶子鸡”；该关联仍只是候选，需确认当前商品供应。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFF5UIZH",
+            "latitude": 34.801860,
+            "longitude": 114.324365,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000015_20261114",
+                "opens_at": "2026-11-14T09:00:00",
+                "raw_text": null,
+                "closes_at": "2026-11-14T20:30:00",
+                "business_date": "2026-11-14"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000015_20261113",
+                "opens_at": "2026-11-13T09:00:00",
+                "raw_text": null,
+                "closes_at": "2026-11-13T20:30:00",
+                "business_date": "2026-11-13"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000015_20261112",
+                "opens_at": "2026-11-12T09:00:00",
+                "raw_text": null,
+                "closes_at": "2026-11-12T20:30:00",
+                "business_date": "2026-11-12"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000015_20261111",
+                "opens_at": "2026-11-11T09:00:00",
+                "raw_text": null,
+                "closes_at": "2026-11-11T20:30:00",
+                "business_date": "2026-11-11"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_c20_amap_myx",
+                "url": "https://www.amap.com/place/B0FFF5UIZH",
+                "name": "高德马豫兴桶子鸡万宝店（B0FFF5UIZH）",
+                "locator": "Codex 补采 2026-11-20（outputs/汴梁游记_清单逐项补采_20261120）"
+            }
+        ]
+    },
+    "ven_wb_000016": {
+        "supply": [
+            {
+                "food": "炒红薯泥",
+                "sources": [
+                    {
+                        "id": "src_d3_huang_dishes",
+                        "name": "黄家老店（西司店）｜Trip.com 菜式",
+                        "type": "platform_listing"
+                    }
+                ],
+                "supply_id": "supp_d3_000016_food_wb_000014",
+                "evidence_note": "黃家老店(西司店)｜西司門街16號。人氣菜式圖文條目：炒紅薯泥、鯉魚焙面。",
+                "planning_note": "分店平台菜式有图文条目，实际供应以店内为准。"
+            },
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_d3_huang_review",
+                        "name": "黄家老店（西司店）｜携程点评",
+                        "type": "travel_review"
+                    }
+                ],
+                "supply_id": "supp_d3_000016_food_wb_000001",
+                "evidence_note": "黄家老店(西司店)。食客说在黄家老店吃了灌汤包，点了猪肉馅和三鲜馅；另一位食客评价桶子鸡的份量及口味。",
+                "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。"
+            },
+            {
+                "food": "鲤鱼焙面",
+                "sources": [
+                    {
+                        "id": "src_d3_huang_dishes",
+                        "name": "黄家老店（西司店）｜Trip.com 菜式",
+                        "type": "platform_listing"
+                    }
+                ],
+                "supply_id": "supp_d3_000016_food_wb_000002",
+                "evidence_note": "黃家老店(西司店)｜西司門街16號。人氣菜式圖文條目：炒紅薯泥、鯉魚焙面。",
+                "planning_note": "分店平台菜式有图文条目，实际供应以店内为准。"
+            },
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_d3_huang_review",
+                        "name": "黄家老店（西司店）｜携程点评",
+                        "type": "travel_review"
+                    }
+                ],
+                "supply_id": "supp_d3_000016_food_wb_000003",
+                "evidence_note": "黄家老店(西司店)。食客说在黄家老店吃了灌汤包，点了猪肉馅和三鲜馅；另一位食客评价桶子鸡的份量及口味。",
+                "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A0N66M",
+            "latitude": 34.795670,
+            "longitude": 114.341041,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000016_2026-11-25",
+                "opens_at": "2026-11-25T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-21:00 02-10至03-04 周一至周日 10:00-21:30；10-01至10-07 周一至周日 10:00-21:30\n高德 11 月 18 日当日字段：10:30-21:00 10:00-21:30 10:00-21:30\n门店原营业文字：10:30-21:00\n依据既有逐日记录归纳：10:30–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T21:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000016_2026-11-24",
+                "opens_at": "2026-11-24T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-21:00 02-10至03-04 周一至周日 10:00-21:30；10-01至10-07 周一至周日 10:00-21:30\n高德 11 月 18 日当日字段：10:30-21:00 10:00-21:30 10:00-21:30\n门店原营业文字：10:30-21:00\n依据既有逐日记录归纳：10:30–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T21:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000016_2026-11-23",
+                "opens_at": "2026-11-23T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-21:00 02-10至03-04 周一至周日 10:00-21:30；10-01至10-07 周一至周日 10:00-21:30\n高德 11 月 18 日当日字段：10:30-21:00 10:00-21:30 10:00-21:30\n门店原营业文字：10:30-21:00\n依据既有逐日记录归纳：10:30–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T21:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000016_2026-11-22",
+                "opens_at": "2026-11-22T10:30:00",
+                "raw_text": "高德周营业原文：周一至周日 10:30-21:00 02-10至03-04 周一至周日 10:00-21:30；10-01至10-07 周一至周日 10:00-21:30\n高德 11 月 18 日当日字段：10:30-21:00 10:00-21:30 10:00-21:30\n门店原营业文字：10:30-21:00\n依据既有逐日记录归纳：10:30–21:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T21:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_8ddaebb29ab043de",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_a512f35ed2e69b2d.json; SHA256=ecaf4c2fdf7f5769f69d79fa5f5fe2d615411e329ed172ccdfd62d9c0cdb303f; request_params={\"keywords\": \"黄家老店（西司店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000016",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：黄家老店（西司店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000016; SHA256=6a92d5155bd14954015b072642ee1606e8da40e56f21f854f2fc99df0aef28c0"
+            }
+        ]
+    },
+    "ven_wb_000017": {
+        "supply": [
+            {
+                "food": "胡辣汤",
+                "sources": [
+                    {
+                        "id": "src_d3_name_000017",
+                        "name": "张记逍遥胡辣汤(大坑沿街店)",
+                        "type": "map"
+                    }
+                ],
+                "supply_id": "supp_d3_000017_food_wb_000015",
+                "evidence_note": "张记逍遥胡辣汤(大坑沿街店)｜大坑沿街80号",
+                "planning_note": "依据店名，未见菜单。实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A0NLAB",
+            "latitude": 34.796087,
+            "longitude": 114.347368,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000017_2026-11-25",
+                "opens_at": "2026-11-25T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-12:00\n高德 11 月 18 日当日字段：06:30-12:00\n门店原营业文字：06:30-12:00\n依据既有逐日记录归纳：06:30–12:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T12:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000017_2026-11-24",
+                "opens_at": "2026-11-24T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-12:00\n高德 11 月 18 日当日字段：06:30-12:00\n门店原营业文字：06:30-12:00\n依据既有逐日记录归纳：06:30–12:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T12:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000017_2026-11-23",
+                "opens_at": "2026-11-23T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-12:00\n高德 11 月 18 日当日字段：06:30-12:00\n门店原营业文字：06:30-12:00\n依据既有逐日记录归纳：06:30–12:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T12:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000017_2026-11-22",
+                "opens_at": "2026-11-22T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-12:00\n高德 11 月 18 日当日字段：06:30-12:00\n门店原营业文字：06:30-12:00\n依据既有逐日记录归纳：06:30–12:00（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T12:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_adb25220e0fa91e0",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_b7a7eddc09480106.json; SHA256=a5d18fd100ecff0543b2bfff8f2d8a522ccfcd857a84fc87eb7e7e4a617f9fc1; request_params={\"keywords\": \"张记逍遥胡辣汤（大坑沿街店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000017",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：张记逍遥胡辣汤（大坑沿街店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000017; SHA256=278ba38ed04cf93933a631f125da0507a28da985e7cf5c2f875b5f81d7971662"
+            }
+        ]
+    },
+    "ven_wb_000018": {
+        "supply": [
+            {
+                "food": "驴肉汤",
+                "sources": [
+                    {
+                        "id": "src_d3_huasan_review",
+                        "name": "化三驴肉汤馆（总店）｜携程点评",
+                        "type": "travel_review"
+                    }
+                ],
+                "supply_id": "supp_d3_000018_food_wb_000018",
+                "evidence_note": "化三驴肉汤馆(总店)｜金耀路首座时代（园林小区大门对面）。点评：点的驴肉汤和火烧都很美味。",
+                "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0GD1ANGWS",
+            "latitude": 34.812072,
+            "longitude": 114.316841,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000018_2026-11-25",
+                "opens_at": "2026-11-25T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-15:30\n高德 11 月 18 日当日字段：06:30-15:30\n门店原营业文字：06:30-15:30\n依据既有逐日记录归纳：06:30–15:30（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T15:30:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000018_2026-11-24",
+                "opens_at": "2026-11-24T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-15:30\n高德 11 月 18 日当日字段：06:30-15:30\n门店原营业文字：06:30-15:30\n依据既有逐日记录归纳：06:30–15:30（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T15:30:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000018_2026-11-23",
+                "opens_at": "2026-11-23T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-15:30\n高德 11 月 18 日当日字段：06:30-15:30\n门店原营业文字：06:30-15:30\n依据既有逐日记录归纳：06:30–15:30（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T15:30:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000018_2026-11-22",
+                "opens_at": "2026-11-22T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-15:30\n高德 11 月 18 日当日字段：06:30-15:30\n门店原营业文字：06:30-15:30\n依据既有逐日记录归纳：06:30–15:30（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T15:30:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_5a5c97b7448bb7e2",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_ea59d06fc816827e.json; SHA256=8097cfc7b28e2df9c4f30d002193b7078415fae49020511a2ea171a0deb98bac; request_params={\"keywords\": \"化三驴肉汤馆（总店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000018",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：化三驴肉汤馆（总店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000018; SHA256=fb84bf2bc2f740df46e45878c81ef1fb151d9f6c671633f61f5c9555281e139d"
+            }
+        ]
+    },
+    "ven_wb_000019": {
+        "supply": [
+            {
+                "food": "羊双肠",
+                "sources": [
+                    {
+                        "id": "src_d3_ximen_review",
+                        "name": "西门郑羊双肠（大梁路店）｜携程点评",
+                        "type": "travel_review"
+                    }
+                ],
+                "supply_id": "supp_d3_000019_food_wb_000016",
+                "evidence_note": "西门郑羊双肠(大梁路店)｜大梁路1号。食客评价羊双肠汤的汤头，提到配锅盔泡食。",
+                "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFF00M1Y",
+            "latitude": 34.800643,
+            "longitude": 114.332962,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000019_2026-11-25",
+                "opens_at": "2026-11-25T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:00-14:00\n高德 11 月 18 日当日字段：06:00-14:00\n门店原营业文字：06:30-14:00",
+                "closes_at": "2026-11-25T14:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000019_2026-11-24",
+                "opens_at": "2026-11-24T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:00-14:00\n高德 11 月 18 日当日字段：06:00-14:00\n门店原营业文字：06:30-14:00",
+                "closes_at": "2026-11-24T14:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000019_2026-11-23",
+                "opens_at": "2026-11-23T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:00-14:00\n高德 11 月 18 日当日字段：06:00-14:00\n门店原营业文字：06:30-14:00",
+                "closes_at": "2026-11-23T14:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000019_2026-11-22",
+                "opens_at": "2026-11-22T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:00-14:00\n高德 11 月 18 日当日字段：06:00-14:00\n门店原营业文字：06:30-14:00",
+                "closes_at": "2026-11-22T14:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_37e8b95b6de50d0f",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_f464a58a7ca4eebe.json; SHA256=9062708d71be259d35e7330453c778b13fc1c8884f124d35dbbc88c546b72285; request_params={\"keywords\": \"西门郑羊双肠（大梁路店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000019",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：西门郑羊双肠（大梁路店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000019; SHA256=c5e87e7b2008d9273f62298cb20731fec25a6a0cb60d8844961b25d71c7f6bba"
+            }
+        ]
+    },
+    "ven_wb_000020": {
+        "supply": [
+            {
+                "food": "五香豆沫",
+                "sources": [
+                    {
+                        "id": "src_b3_20261118_food",
+                        "name": "李记五香豆沫门店页和食客点单记录",
+                        "type": "travel_platform"
+                    },
+                    {
+                        "id": "src_b3_20261118_food_gov",
+                        "name": "清明文化节公共服务信息合集",
+                        "type": "government"
+                    },
+                    {
+                        "id": "src_b3_20261118_standard",
+                        "name": "DB4102/T 055—2024 传统食品制作技艺 五香豆沫",
+                        "type": "government"
+                    }
+                ],
+                "supply_id": "supp_b3_liji_wuxiangdoumo",
+                "evidence_note": "携程门店页有豆沫且有食客明确记录曾点单。国家标准平台以餐馆全称列起草单位。当前菜单、售价、过敏原和供应日期待核。",
+                "planning_note": null
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFFPFWQH",
+            "latitude": 34.794724,
+            "longitude": 114.338246,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000020_2026-11-25",
+                "opens_at": "2026-11-25T05:30:00",
+                "raw_text": "高德周营业原文：周一至周日 05:30-11:00\n高德 11 月 18 日当日字段：05:30-11:00\n门店原营业文字：05:30开门（关门时间未显示）\n依据既有逐日记录归纳：05:30–11:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T11:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000020_2026-11-24",
+                "opens_at": "2026-11-24T05:30:00",
+                "raw_text": "高德周营业原文：周一至周日 05:30-11:00\n高德 11 月 18 日当日字段：05:30-11:00\n门店原营业文字：05:30开门（关门时间未显示）\n依据既有逐日记录归纳：05:30–11:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T11:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000020_2026-11-23",
+                "opens_at": "2026-11-23T05:30:00",
+                "raw_text": "高德周营业原文：周一至周日 05:30-11:00\n高德 11 月 18 日当日字段：05:30-11:00\n门店原营业文字：05:30开门（关门时间未显示）\n依据既有逐日记录归纳：05:30–11:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T11:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000020_2026-11-22",
+                "opens_at": "2026-11-22T05:30:00",
+                "raw_text": "高德周营业原文：周一至周日 05:30-11:00\n高德 11 月 18 日当日字段：05:30-11:00\n门店原营业文字：05:30开门（关门时间未显示）\n依据既有逐日记录归纳：05:30–11:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T11:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_c66256f64fcec9a2",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_a3b2681cafa6d80f.json; SHA256=903fded26619ffc624a92a4c4e5d6c9240b9f028646be41c6fd11287ff906486; request_params={\"keywords\": \"李记五香豆沫\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000020",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：李记五香豆沫",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000020; SHA256=d5a50cb0d2a76cad5a54a259754875b65aaa1e70c318b3661dba0edfba2b52b9"
+            }
+        ]
+    },
+    "ven_wb_000021": {
+        "supply": [
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_d3_name_000021",
+                        "name": "宋园灌汤小笼包(黄河路店)",
+                        "type": "map"
+                    }
+                ],
+                "supply_id": "supp_d3_000021_food_wb_000001",
+                "evidence_note": "宋园灌汤小笼包(黄河路店)｜黄河大街北段81号阳光新天地小区1号楼临街房",
+                "planning_note": "依据店名，未见菜单。实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFJZMWQW",
+            "latitude": 34.807145,
+            "longitude": 114.322881,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000021_2026-11-25",
+                "opens_at": "2026-11-25T11:30:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-14:00,17:30-21:00\n高德 11 月 18 日当日字段：11:00-14:00 17:30-21:00\n门店原营业文字：11:30-14:00；17:30-21:00\n依据既有逐日记录归纳：11:00–14:00、17:30–21:00（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000021_2026-11-24",
+                "opens_at": "2026-11-24T11:30:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-14:00,17:30-21:00\n高德 11 月 18 日当日字段：11:00-14:00 17:30-21:00\n门店原营业文字：11:30-14:00；17:30-21:00\n依据既有逐日记录归纳：11:00–14:00、17:30–21:00（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000021_2026-11-23",
+                "opens_at": "2026-11-23T11:30:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-14:00,17:30-21:00\n高德 11 月 18 日当日字段：11:00-14:00 17:30-21:00\n门店原营业文字：11:30-14:00；17:30-21:00\n依据既有逐日记录归纳：11:00–14:00、17:30–21:00（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000021_2026-11-22",
+                "opens_at": "2026-11-22T11:30:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-14:00,17:30-21:00\n高德 11 月 18 日当日字段：11:00-14:00 17:30-21:00\n门店原营业文字：11:30-14:00；17:30-21:00\n依据既有逐日记录归纳：11:00–14:00、17:30–21:00（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_b721979e9b6d4073",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_e787197975f62ee6.json; SHA256=8fd7a14852f9e599ea415fadd82d843afb91c6843a97c70767f88ff6877a9971; request_params={\"keywords\": \"宋园灌汤小笼包（黄河路店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000021",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：宋园灌汤小笼包（黄河路店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000021; SHA256=a38f028577042c4e33172b6eed6584f70d83cfa0a9ebbee1c86c1e624a63416c"
+            }
+        ]
+    },
+    "ven_wb_000022": {
+        "supply": [
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_d3_song_review",
+                        "name": "宋风雅宴（双龙巷店）｜携程点评",
+                        "type": "travel_review"
+                    }
+                ],
+                "supply_id": "supp_d3_000022_food_wb_000001",
+                "evidence_note": "食客在双龙巷历史文化街区街口的宋风雅宴吃正餐：我们所点的双人套餐里面已经有汴京烤鸭和灌汤包这样的开封特色美食。",
+                "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0JKPHTQWF",
+            "latitude": 34.801763,
+            "longitude": 114.362246,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000022_2026-11-25",
+                "opens_at": "2026-11-25T11:00:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-14:00,17:00-21:00\n高德 11 月 18 日当日字段：11:00-14:00 17:00-21:00\n门店原营业文字：11:00-14:00；17:00-21:00\n依据既有逐日记录归纳：11:00–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000022_2026-11-24",
+                "opens_at": "2026-11-24T11:00:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-14:00,17:00-21:00\n高德 11 月 18 日当日字段：11:00-14:00 17:00-21:00\n门店原营业文字：11:00-14:00；17:00-21:00\n依据既有逐日记录归纳：11:00–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000022_2026-11-23",
+                "opens_at": "2026-11-23T11:00:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-14:00,17:00-21:00\n高德 11 月 18 日当日字段：11:00-14:00 17:00-21:00\n门店原营业文字：11:00-14:00；17:00-21:00\n依据既有逐日记录归纳：11:00–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000022_2026-11-22",
+                "opens_at": "2026-11-22T11:00:00",
+                "raw_text": "高德周营业原文：周一至周日 11:00-14:00,17:00-21:00\n高德 11 月 18 日当日字段：11:00-14:00 17:00-21:00\n门店原营业文字：11:00-14:00；17:00-21:00\n依据既有逐日记录归纳：11:00–14:00、17:00–21:00（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_67dcbe4c6127bc75",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_02ba840a2161a884.json; SHA256=06c21b4145751c8a450fd3424d1fb11dc0419ac1ecde5dff973abcf85a6b124e; request_params={\"keywords\": \"宋风雅宴·宋文化餐厅（双龙巷店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000022",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：宋风雅宴·宋文化餐厅（双龙巷店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000022; SHA256=841b11516bfbed0a7785702e4c81f2f3abe38e3c0460ff7fe7d91c9d6f778b80"
+            }
+        ]
+    },
+    "ven_wb_000023": {
+        "supply": [
+            {
+                "food": "四味菜",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000085",
+                        "name": "李记四味菜馆（书店街店）—携程餐厅详情页",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000048",
+                "evidence_note": "携程餐厅详情页将该店特色菜列为“四味烩菜”；本表标准菜名为“四味菜”，先建立待复核候选关联，需确认是否按同一菜品标准化。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B017A0N74G",
+            "latitude": 34.799040,
+            "longitude": 114.356232,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000023_2026-11-25",
+                "opens_at": "2026-11-25T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-13:30\n高德 11 月 18 日当日字段：06:30-13:30\n门店原营业文字：06:30-13:30",
+                "closes_at": "2026-11-25T13:30:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000023_2026-11-24",
+                "opens_at": "2026-11-24T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-13:30\n高德 11 月 18 日当日字段：06:30-13:30\n门店原营业文字：06:30-13:30",
+                "closes_at": "2026-11-24T13:30:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000023_2026-11-23",
+                "opens_at": "2026-11-23T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-13:30\n高德 11 月 18 日当日字段：06:30-13:30\n门店原营业文字：06:30-13:30",
+                "closes_at": "2026-11-23T13:30:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000023_2026-11-22",
+                "opens_at": "2026-11-22T06:30:00",
+                "raw_text": "高德周营业原文：周一至周日 06:30-13:30\n高德 11 月 18 日当日字段：06:30-13:30\n门店原营业文字：06:30-13:30",
+                "closes_at": "2026-11-22T13:30:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_f6e81c1e99d6aced",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_8615ec1475a14799.json; SHA256=a56bf7791b66ff1af9dc4b3de26bb7c9a9ebf7681e2d638f259af6d79c351c97; request_params={\"keywords\": \"李记四味菜馆（书店街店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000023",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：李记四味菜馆（书店街店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000023; SHA256=5dd7d275de4aa2e940c5ebdb8837027562c3c09beec367f0cad9b852fdfe4328"
+            }
+        ]
+    },
+    "ven_wb_000024": {
+        "supply": [
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_d3_name_000024",
+                        "name": "宋都禾源灌汤包子(汉兴路店)",
+                        "type": "map"
+                    }
+                ],
+                "supply_id": "supp_d3_000024_food_wb_000001",
+                "evidence_note": "宋都禾源灌汤包子(汉兴路店)｜汉兴路与黄河大街交叉口东北角",
+                "planning_note": "依据店名，未见菜单。实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0G107FUYJ",
+            "latitude": 34.791893,
+            "longitude": 114.321853,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000024_2026-11-25",
+                "opens_at": "2026-11-25T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:30\n高德 11 月 18 日当日字段：10:00-14:00 17:00-21:30\n门店原营业文字：10:00-14:30；17:00-21:30\n依据既有逐日记录归纳：10:00–14:00、17:00–21:30（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000024_2026-11-24",
+                "opens_at": "2026-11-24T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:30\n高德 11 月 18 日当日字段：10:00-14:00 17:00-21:30\n门店原营业文字：10:00-14:30；17:00-21:30\n依据既有逐日记录归纳：10:00–14:00、17:00–21:30（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000024_2026-11-23",
+                "opens_at": "2026-11-23T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:30\n高德 11 月 18 日当日字段：10:00-14:00 17:00-21:30\n门店原营业文字：10:00-14:30；17:00-21:30\n依据既有逐日记录归纳：10:00–14:00、17:00–21:30（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000024_2026-11-22",
+                "opens_at": "2026-11-22T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:30\n高德 11 月 18 日当日字段：10:00-14:00 17:00-21:30\n门店原营业文字：10:00-14:30；17:00-21:30\n依据既有逐日记录归纳：10:00–14:00、17:00–21:30（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_859d09d74dddb81c",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_c9701001aafafe9d.json; SHA256=73319778f7731989ff9ecd0a909b2740bd9aa0e9c35625852909ba966afdae35; request_params={\"keywords\": \"宋都禾源·灌汤包子（汉兴路直营店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000024",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：宋都禾源·灌汤包子（汉兴路直营店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000024; SHA256=2fc11866aff9fd9b2a6ed6af4a7155e9d4f51da4a2e8b7e7c2dd50474bb234c6"
+            }
+        ]
+    },
+    "ven_wb_000025": {
+        "supply": [
+            {
+                "food": "烟熏慢烤猪肋排",
+                "sources": [
+                    {
+                        "id": "src_d3_tankao_dishes",
+                        "name": "贪烤｜Trip.com 菜式",
+                        "type": "platform_listing"
+                    },
+                    {
+                        "id": "src_d3_tankao_review",
+                        "name": "贪烤｜Trip.com 点评",
+                        "type": "travel_review"
+                    }
+                ],
+                "supply_id": "supp_d3_000025_food_d3_smoked_pork_ribs",
+                "evidence_note": "FIRE TANKAO / 贪烤｜夷山大街佳和世家1号楼14号铺1层。2026-08-17 的点评（页面译文）说晚饭点了烤肉拼盘，吃到了带烟熏风味的猪肋排。\nFIRE TANKAO / 贪烤｜夷山大街佳和世家1号楼14号铺1层。人気料理图文条目：德克薩斯煙熏慢烤豬肋排。",
+                "planning_note": "分店食客有点单或食用记录，实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0KUHMDM8H",
+            "latitude": 34.790358,
+            "longitude": 114.311551,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000025_2026-11-25",
+                "opens_at": "2026-11-25T11:30:00",
+                "raw_text": "高德周营业原文：周一至周日 11:30-14:30,17:30-21:00\n高德 11 月 18 日当日字段：11:30-14:30 17:30-21:00\n门店原营业文字：11:30-14:30；17:30-21:00\n依据既有逐日记录归纳：11:30–14:30、17:30–21:00（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:30:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000025_2026-11-24",
+                "opens_at": "2026-11-24T11:30:00",
+                "raw_text": "高德周营业原文：周一至周日 11:30-14:30,17:30-21:00\n高德 11 月 18 日当日字段：11:30-14:30 17:30-21:00\n门店原营业文字：11:30-14:30；17:30-21:00\n依据既有逐日记录归纳：11:30–14:30、17:30–21:00（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:30:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000025_2026-11-23",
+                "opens_at": "2026-11-23T11:30:00",
+                "raw_text": "高德周营业原文：周一至周日 11:30-14:30,17:30-21:00\n高德 11 月 18 日当日字段：11:30-14:30 17:30-21:00\n门店原营业文字：11:30-14:30；17:30-21:00\n依据既有逐日记录归纳：11:30–14:30、17:30–21:00（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:30:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000025_2026-11-22",
+                "opens_at": "2026-11-22T11:30:00",
+                "raw_text": "高德周营业原文：周一至周日 11:30-14:30,17:30-21:00\n高德 11 月 18 日当日字段：11:30-14:30 17:30-21:00\n门店原营业文字：11:30-14:30；17:30-21:00\n依据既有逐日记录归纳：11:30–14:30、17:30–21:00（30 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:30:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_5a23bacdb14e4c31",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_0c0f3650b3fe53d8.json; SHA256=6c7d4bcada68ba7418899bcd6a52f057980c47adf02ae9a9c89af117583a4d33; request_params={\"keywords\": \"贪烤\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000025",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：贪烤",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000025; SHA256=ce060b0e34af8303090091356d750a0d77dd0d2280d59ff928aead448eb5008f"
+            }
+        ]
+    },
+    "ven_wb_000026": {
+        "supply": [
+            {
+                "food": "招牌爆汁嫩牛肉",
+                "sources": [
+                    {
+                        "id": "src_d3_liangshan_dishes",
+                        "name": "梁山烤肉（东京总店）｜Trip.com 菜色",
+                        "type": "platform_listing"
+                    }
+                ],
+                "supply_id": "supp_d3_000026_food_d3_grilled_beef",
+                "evidence_note": "梁山烤肉(東京總店)｜萬勝路8號（大梁路與黃河大街交叉口西北角西郊鄉政府西隔壁）。熱門餐點图文条目：招牌爆汁嫩牛肉。",
+                "planning_note": "分店平台菜式有图文条目，实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFILE35H",
+            "latitude": 34.802382,
+            "longitude": 114.320494,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000026_2026-11-25",
+                "opens_at": "2026-11-25T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-24:00\n高德 11 月 18 日当日字段：10:00-24:00\n门店原营业文字：10:00-24:00\n依据既有逐日记录归纳：10:00–23:59（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T23:59:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000026_2026-11-24",
+                "opens_at": "2026-11-24T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-24:00\n高德 11 月 18 日当日字段：10:00-24:00\n门店原营业文字：10:00-24:00\n依据既有逐日记录归纳：10:00–23:59（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T23:59:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000026_2026-11-23",
+                "opens_at": "2026-11-23T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-24:00\n高德 11 月 18 日当日字段：10:00-24:00\n门店原营业文字：10:00-24:00\n依据既有逐日记录归纳：10:00–23:59（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T23:59:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000026_2026-11-22",
+                "opens_at": "2026-11-22T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-24:00\n高德 11 月 18 日当日字段：10:00-24:00\n门店原营业文字：10:00-24:00\n依据既有逐日记录归纳：10:00–23:59（16 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T23:59:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_bb7e2e573257d732",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_fcccea2ec3a91f48.json; SHA256=019956868c100ab2baf785d954034679ca62f664d390063ecb008b73d3180d7f; request_params={\"keywords\": \"梁山烤肉（东京总店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000026",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：梁山烤肉（东京总店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000026; SHA256=24f53eb74205bcff7319ed30be4ac9af7df064e429c0761d4536b4d9fbac4eda"
+            }
+        ]
+    },
+    "ven_wb_000027": {
+        "supply": null,
+        "coordinates": {
+            "poi_id": null,
+            "latitude": null,
+            "longitude": null,
+            "coordinate_system": "unknown"
+        },
+        "latest_dated": null,
+        "opening_sources": null
+    },
+    "ven_wb_000028": {
+        "supply": [
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000063",
+                        "name": "宜生斋—老字号数字博物馆",
+                        "type": "official"
+                    }
+                ],
+                "supply_id": "vf_wb_000047",
+                "evidence_note": "商务部老字号数字博物馆页面明确列出宜生斋主营产品为桶子鸡、烧鸡；这支持候选供应关系，但不证明该店当前库存或当日供应。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFJGRMJR",
+            "latitude": 34.793082,
+            "longitude": 114.363923,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000028_20261114",
+                "opens_at": "2026-11-14T07:30:00",
+                "raw_text": null,
+                "closes_at": "2026-11-14T20:00:00",
+                "business_date": "2026-11-14"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000028_20261113",
+                "opens_at": "2026-11-13T07:30:00",
+                "raw_text": null,
+                "closes_at": "2026-11-13T20:00:00",
+                "business_date": "2026-11-13"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000028_20261112",
+                "opens_at": "2026-11-12T07:30:00",
+                "raw_text": null,
+                "closes_at": "2026-11-12T20:00:00",
+                "business_date": "2026-11-12"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000028_20261111",
+                "opens_at": "2026-11-11T07:30:00",
+                "raw_text": null,
+                "closes_at": "2026-11-11T20:00:00",
+                "business_date": "2026-11-11"
+            }
+        ],
+        "opening_sources": null
+    },
+    "ven_wb_000029": {
+        "supply": [
+            {
+                "food": "桶子鸡",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000081",
+                        "name": "开封市2025高德状元榜·美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000045",
+                "evidence_note": "公开平台页面/推荐菜列表列有“桶子鸡”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。 高德榜单将该门店与桶子鸡关联；精确地址和当前供应待核实。 初步核查：该证据来自2025年历史榜单，不能证明当前营业或实时供应，待更新来源复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFGZKNA5",
+            "latitude": 34.804717,
+            "longitude": 114.322644,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000029_2026-11-25",
+                "opens_at": "2026-11-25T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-22:00\n高德 11 月 18 日当日字段：08:00-22:00\n依据既有逐日记录归纳：08:00–22:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T22:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000029_2026-11-24",
+                "opens_at": "2026-11-24T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-22:00\n高德 11 月 18 日当日字段：08:00-22:00\n依据既有逐日记录归纳：08:00–22:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T22:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000029_2026-11-23",
+                "opens_at": "2026-11-23T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-22:00\n高德 11 月 18 日当日字段：08:00-22:00\n依据既有逐日记录归纳：08:00–22:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T22:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000029_2026-11-22",
+                "opens_at": "2026-11-22T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-22:00\n高德 11 月 18 日当日字段：08:00-22:00\n依据既有逐日记录归纳：08:00–22:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T22:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_0129fa23b02afff2",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_516c6f0167574d81.json; SHA256=454805f1f279388ae1b4431a77724d73da43bc1f16fea372fe112dcce517ad52; request_params={\"keywords\": \"庞记桶子鸡（旗舰店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000029",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：庞记桶子鸡（旗舰店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000029; SHA256=e90703607be999e5503f355859c1e8d04f633c2b987a05427b6a554aa401444c"
+            }
+        ]
+    },
+    "ven_wb_000030": {
+        "supply": [
+            {
+                "food": "开封传统米线",
+                "sources": [
+                    {
+                        "id": "src_teamworkbook_vendor_foods",
+                        "name": "团队数据工作簿v1.1（成员交接）·vendor_foods",
+                        "type": "other"
+                    },
+                    {
+                        "id": "src_wb_src_000081",
+                        "name": "开封市2025高德状元榜·美食",
+                        "type": "other"
+                    }
+                ],
+                "supply_id": "vf_wb_000046",
+                "evidence_note": "公开平台页面/推荐菜列表列有“传统老式开封米线”；该证据仅支持候选关联，不等于商家当前实时供应，正式推荐前需以商家当前菜单或直接确认复核。 高德榜单描述该店米线搭配豆皮、海带、鹌鹑蛋、咖喱粉和麻油；配方需商家确认。 初步核查：该证据来自2025年历史榜单，不能证明当前营业或实时供应，待更新来源复核。",
+                "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0FFG02SUH",
+            "latitude": 34.800376,
+            "longitude": 114.356027,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000030_2026-11-25",
+                "opens_at": "2026-11-25T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-21:00\n高德 11 月 18 日当日字段：08:00-21:00\n依据既有逐日记录归纳：08:00–21:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-25T21:00:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000030_2026-11-24",
+                "opens_at": "2026-11-24T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-21:00\n高德 11 月 18 日当日字段：08:00-21:00\n依据既有逐日记录归纳：08:00–21:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-24T21:00:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000030_2026-11-23",
+                "opens_at": "2026-11-23T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-21:00\n高德 11 月 18 日当日字段：08:00-21:00\n依据既有逐日记录归纳：08:00–21:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-23T21:00:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000030_2026-11-22",
+                "opens_at": "2026-11-22T08:00:00",
+                "raw_text": "高德周营业原文：周一至周日 08:00-21:00\n高德 11 月 18 日当日字段：08:00-21:00\n依据既有逐日记录归纳：08:00–21:00（20 条，记录 ID 见证据）",
+                "closes_at": "2026-11-22T21:00:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_18eabae8cd95fdba",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_605c793269004abf.json; SHA256=53d34df31bb4da6c19711df094036442fa8238d861cfadf08459d409c4dab950; request_params={\"keywords\": \"三胜街田庆辉田记米线\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000030",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：三胜街田庆辉田记米线",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000030; SHA256=d856ab6ac3155776ba2d7ef378208f2cecac276c5f69e7a16ff3c4dac4c53d86"
+            }
+        ]
+    },
+    "ven_wb_000031": {
+        "supply": null,
+        "coordinates": {
+            "poi_id": "B0MG252LAJ",
+            "latitude": 34.814730,
+            "longitude": 114.322512,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000031_20261114",
+                "opens_at": "2026-11-14T12:00:00",
+                "raw_text": null,
+                "closes_at": "2026-11-14T23:00:00",
+                "business_date": "2026-11-14"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000031_20261113",
+                "opens_at": "2026-11-13T12:00:00",
+                "raw_text": null,
+                "closes_at": "2026-11-13T23:00:00",
+                "business_date": "2026-11-13"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000031_20261112",
+                "opens_at": "2026-11-12T12:00:00",
+                "raw_text": null,
+                "closes_at": "2026-11-12T23:00:00",
+                "business_date": "2026-11-12"
+            },
+            {
+                "rule_id": "open_amap_pl_wb_vendor_000031_20261111",
+                "opens_at": "2026-11-11T12:00:00",
+                "raw_text": null,
+                "closes_at": "2026-11-11T23:00:00",
+                "business_date": "2026-11-11"
+            }
+        ],
+        "opening_sources": null
+    },
+    "ven_wb_000032": {
+        "supply": [
+            {
+                "food": "灌汤包",
+                "sources": [
+                    {
+                        "id": "src_d3_name_000032",
+                        "name": "楼上楼灌汤包子馆(大梁路店)",
+                        "type": "map"
+                    }
+                ],
+                "supply_id": "supp_d3_000032_food_wb_000001",
+                "evidence_note": "楼上楼灌汤包子馆(大梁路店)｜航天大酒店对面大梁路与武夷路交叉口东南角",
+                "planning_note": "依据店名，未见菜单。实际供应以店内为准。"
+            }
+        ],
+        "coordinates": {
+            "poi_id": "B0GRGOROMS",
+            "latitude": 34.801561,
+            "longitude": 114.318807,
+            "coordinate_system": "gcj02"
+        },
+        "latest_dated": [
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000032_2026-11-25",
+                "opens_at": "2026-11-25T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:30-21:30\n高德 11 月 18 日当日字段：10:00-14:30 17:30-21:30\n依据既有逐日记录归纳：10:00–14:30、17:30–21:30（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-25T14:30:00",
+                "business_date": "2026-11-25"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000032_2026-11-24",
+                "opens_at": "2026-11-24T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:30-21:30\n高德 11 月 18 日当日字段：10:00-14:30 17:30-21:30\n依据既有逐日记录归纳：10:00–14:30、17:30–21:30（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-24T14:30:00",
+                "business_date": "2026-11-24"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000032_2026-11-23",
+                "opens_at": "2026-11-23T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:30-21:30\n高德 11 月 18 日当日字段：10:00-14:30 17:30-21:30\n依据既有逐日记录归纳：10:00–14:30、17:30–21:30（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-23T14:30:00",
+                "business_date": "2026-11-23"
+            },
+            {
+                "rule_id": "open_d2_pl_wb_vendor_000032_2026-11-22",
+                "opens_at": "2026-11-22T10:00:00",
+                "raw_text": "高德周营业原文：周一至周日 10:00-14:30,17:30-21:30\n高德 11 月 18 日当日字段：10:00-14:30 17:30-21:30\n依据既有逐日记录归纳：10:00–14:30、17:30–21:30（40 条，记录 ID 见证据）\n门店分段营业。本包每日仅写一个时段，优先用覆盖 11:30–13:30 最多的一段。",
+                "closes_at": "2026-11-22T14:30:00",
+                "business_date": "2026-11-22"
+            }
+        ],
+        "opening_sources": [
+            {
+                "id": "src_bq_20261118_e24ecffbb46eba0a",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "https://restapi.amap.com/v5/place/text",
+                "locator": "raw/amap_f5e949e7d3156d2d.json; SHA256=0131fccbe7900e2f00af1ed53ee48b20039bded30a8a8018b8f520c305ca535c; request_params={\"keywords\": \"楼上楼灌汤包子馆（大梁路店）\", \"region\": \"410200\", \"city_limit\": \"true\", \"page_size\": \"10\", \"page_num\": \"1\", \"show_fields\": \"business,photos,indoor,navi\"}"
+            },
+            {
+                "id": "src_d2_hours_ven_wb_000032",
+                "url": "https://restapi.amap.com/v5/place/text",
+                "name": "营业时段比对：楼上楼灌汤包子馆（大梁路店）",
+                "locator": "evidence/vendor_hours.json#src_d2_hours_ven_wb_000032; SHA256=6abd2da91a2579d890d3baa7b7380bd9f62a60a7198ab64eb831fda605cc1352"
+            }
+        ]
+    }
+}
