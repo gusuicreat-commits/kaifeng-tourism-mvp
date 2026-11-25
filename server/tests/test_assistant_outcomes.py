@@ -229,6 +229,56 @@ def test_unavailable_premise_does_not_offer_acceptance(status):
     assert "这几项都还没改" in text and "点击接受" not in text
 
 
+@pytest.mark.parametrize("adjustment, payload, expected", [
+    ("extend_window", {"date": "2026-11-25", "start": "08:30"}, "把 11月25日 的出发时间提前到 08:30"),
+    ("extend_window", {"date": "2026-11-25", "end": "22:30"}, "把 11月25日 的结束时间推迟到 22:30"),
+    ("extend_window", {"date": "2026-11-25", "start": "08:30", "end": "22:30"}, "把 11月25日 的游玩时间改为 08:30–22:30"),
+    ("move_to_other_day", {"date": "2026-11-28", "item_id": "program:prg_wb_000009"}, "把「测试演出」改到 11月28日"),
+    ("add_day", {"date": "2026-11-22", "needs_overnight": "2026-11-21"}, "增加一天（11月22日），需要在 11月21日 晚上住一晚"),
+    ("add_day", {"date": "2026-11-22"}, "增加一天（11月22日）"),
+    ("downgrade_must", {"item_id": "place:pl_wb_000003", "priority": "backup"}, "把「开封府」从必去改为候补"),
+    ("cancel_free_day", {"date": "2026-11-21"}, "取消 11月21日 的留空，这天也安排行程"),
+    ("shorten_stay", {"item_id": "place:pl_wb_000003", "minutes": 45}, "把「开封府」的停留时间缩短到 45 分钟"),
+    ("shorten_rest", {"minutes": 30}, "把每段休息缩短到最多 30 分钟"),
+    ("close_default_rest", {}, "关闭默认休息"),
+    ("relax_condition", {"field": "budget", "direction": "increase_limit"}, "放宽「预算」的上限"),
+    ("extend_window", {"dates": ["2026-11-05"], "end": "22:00"}, "把 11月5日 的结束时间推迟到 22:00"),
+    ("extend_window", {"dates": ["2026-11-21", "2026-11-22"], "start": "08:30"}, "把 11月21日等 2 天 的出发时间提前到 08:30"),
+    ("extend_window", {"date": "2026-11-25"}, "调整当日时间"),
+    ("extend_window", {"start": "08:30"}, "调整当日时间"),
+    ("extend_window", {"date": "2026-11-31", "start": "08:30"}, "调整当日时间"),
+    ("move_to_other_day", {"date": "2026-11-28", "item_id": "program:missing"}, "调整目标日期"),
+    ("add_day", {"needs_overnight": "2026-11-21"}, "增加一天"),
+    ("downgrade_must", {"item_id": "food:fixture", "priority": "want"}, "把「灌汤包」从必吃改为想吃"),
+    ("downgrade_must", {"item_id": "place:pl_wb_000003", "priority": "remove"}, "把「开封府」从必去中移除"),
+    ("downgrade_must", {"item_id": "place:pl_wb_000003"}, "把必去改为想去，或把必吃改为想吃"),
+    ("cancel_free_day", {"dates": ["2026-11-21", "2026-11-22"]}, "取消 11月21日等 2 天 的留空，这些天也安排行程"),
+    ("cancel_free_day", {}, "取消留空"),
+    ("shorten_stay", {"item_id": "place:pl_wb_000003"}, "缩短停留时间"),
+    ("shorten_stay", {"item_id": "place:missing", "minutes": 45}, "少停留一会儿"),
+    ("shorten_rest", {}, "缩短休息时间"),
+    ("relax_condition", {"field": "unknown", "direction": "increase_limit"}, "调整必须满足的条件"),
+    ("relax_condition", {"field": "budget"}, "调整必须满足的条件"),
+])
+def test_conflict_adjustment_proposal_text(adjustment, payload, expected):
+    proposal = {"kind": "conflict_adjustment", "payload": {"adjustment": adjustment, **payload}, "premise_status": "not_needed"}
+    titles = {"program:prg_wb_000009": "测试演出", "place:pl_wb_000003": "开封府", "food:fixture": "灌汤包"}
+    assert proposal_text(proposal, titles.get) == f"提议：{expected}——需要你点击接受"
+
+
+def test_conflict_adjustment_lines_resolve_catalog_program_titles(db_session, planning_catalog):
+    db_session.get(CatalogItem, "program:show1").title = "测试演出"
+    proposals = [
+        {"kind": "conflict_adjustment", "premise_status": "not_needed",
+         "payload": {"adjustment": "move_to_other_day", "item_id": item_id, "date": "2026-11-28"}}
+        for item_id in ("program:show1", "program:missing")
+    ]
+    assert outcome_lines(db_session, {"questions": []}, [], proposals, [], []) == [
+        {"kind": "proposal", "text": "提议：把「测试演出」改到 11月28日——需要你点击接受"},
+        {"kind": "proposal", "text": "提议：调整目标日期——需要你点击接受"},
+    ]
+
+
 def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
