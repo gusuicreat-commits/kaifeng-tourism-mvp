@@ -20,13 +20,36 @@ const categoryTotals = computed(() => Object.entries(props.costs?.by_category ||
     ? knownItems.value.some((item) => item.category === category)
     : total.known_count > 0,
 })))
+const MEALS: Record<string, string> = { breakfast: '早饭', lunch: '午饭', dinner: '晚饭' }
+function activityOf(item: Costs['items'][number]) {
+  return props.activities.find((row) => (item.activity_id && row.activity_id === item.activity_id) ||
+    (item.item_id && row.item_id === item.item_id))
+}
+// "午饭" for a planned meal, so two meals at the same restaurant on one day read as two different meals.
+function mealOf(row?: Activity) {
+  if (!row || row.kind !== 'meal') return ''
+  const need = (row.satisfies_meals as string[] | undefined)?.[0] || ''
+  const label = MEALS[need.split(':')[2]] || MEALS[row.activity_id.split(':')[3]] || ''
+  return label && label !== row.title ? label : ''
+}
 function title(item: Costs['items'][number]) {
   if (item.night) return props.days?.find((day) => day.date === item.night)?.end?.label ||
     travel.state.trip?.overnights?.find((row) => row.night_date === item.night)?.place.label || '住宿'
   if (item.transfer) return '两站之间的交通'
-  return props.activities.find((row) => (item.activity_id && row.activity_id === item.activity_id) ||
-    (item.item_id && row.item_id === item.item_id))?.title ||
-    travel.state.snapshot?.entries.find((row) => row.item_id === item.item_id)?.title || '对应项目待确认'
+  const row = activityOf(item)
+  const meal = mealOf(row)
+  return (meal ? `${meal} · ` : '') + (row?.title ||
+    travel.state.snapshot?.entries.find((entry) => entry.item_id === item.item_id)?.title || '对应项目待确认')
+}
+function dish(item: Costs['items'][number]) {
+  const row = activityOf(item)
+  return row?.kind === 'meal' ? row.meal_pick?.dish || '' : ''
+}
+// a dish from the basket: say which shop it is eaten at
+function shop(item: Costs['items'][number]) {
+  const row = activityOf(item)
+  const name = (row?.selected_vendor as { title?: string } | null)?.title || ''
+  return row && row.kind !== 'meal' && name && name !== row.title ? name : ''
 }
 </script>
 <template>
@@ -46,7 +69,7 @@ function title(item: Costs['items'][number]) {
       <li v-for="(item, index) in items" :key="index" :data-cost-category="item.category">
         <div class="v2-heading"><strong>{{ CATEGORY_LABELS[item.category] || '其他' }} · {{ title(item) }}</strong>
           <span>{{ item.known ? formatMoney(item.amount_minor) : `未知 · ${priceReason(item.reason, item.ticket_first_date?.slice(5))}` }}</span></div>
-        <small>{{ item.date }} · {{ unitLabel(item.unit) }}<template v-if="item.quantity != null"> · 数量 {{ item.quantity }}</template></small>
+        <small>{{ item.date }}<template v-if="dish(item)"> · 推荐{{ dish(item) }}</template><template v-else-if="shop(item)"> · {{ shop(item) }}</template> · {{ unitLabel(item.unit) }}<template v-if="item.quantity != null"> · 数量 {{ item.quantity }}</template></small>
         <p v-if="item.covered_by_expense_id" class="v2-notice">你已支付，预计待付费用里已扣除</p>
         <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason, item.ticket_first_date?.slice(5)) }}</p>
       </li>
