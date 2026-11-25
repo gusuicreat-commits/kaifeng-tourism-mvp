@@ -86,30 +86,115 @@ export async function flyKite(from: Element | KiteOrigin | null | undefined) {
  * A vermilion seal reading 已定 is pressed onto the page (Design Spells #2). Resolves once the seal has landed;
  * call the returned function after navigating to lift the overlay.
  */
-export async function pressSeal(text = '已定'): Promise<() => void> {
+export async function pressSeal(text = '已定', caption = ''): Promise<() => void> {
   if (prefersReducedMotion() || typeof Element.prototype.animate !== 'function') return () => {}
   const overlay = layer('v2-fx-seal-layer')
-  const seal = document.createElement('div')
-  seal.className = 'v2-fx-seal'
-  for (const char of text) {
-    const span = document.createElement('span')
-    span.textContent = char
-    seal.append(span)
-  }
-  overlay.append(seal)
+  overlay.innerHTML = `
+    <div class="v2-fx-seal-paper">
+      <p class="v2-fx-seal-head">汴梁游记 · 行程</p>
+      ${caption ? `<p class="v2-fx-seal-caption"></p>` : ''}
+      <div class="v2-fx-seal-spot">
+        <span class="v2-fx-seal-shadow"></span>
+        ${sealImprint(text)}
+        ${[...Array(7)].map((_, i) => `<i class="v2-fx-seal-ink" style="--s:${3 + (i % 3)}px"></i>`).join('')}
+        <span class="v2-fx-seal-stamp">${STAMP_SVG}</span>
+      </div>
+    </div>`
+  const caption_ = overlay.querySelector<HTMLElement>('.v2-fx-seal-caption')
+  if (caption_) caption_.textContent = caption
+  const paper = overlay.querySelector<HTMLElement>('.v2-fx-seal-paper')!
+  const stamp = overlay.querySelector<HTMLElement>('.v2-fx-seal-stamp')!
+  const shadow = overlay.querySelector<HTMLElement>('.v2-fx-seal-shadow')!
+  const imprint = overlay.querySelector<HTMLElement>('.v2-fx-seal')!
+  const inks = [...overlay.querySelectorAll<HTMLElement>('.v2-fx-seal-ink')]
+
   overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'forwards' })
-  await finished(seal.animate([
-    { transform: 'scale(2.3) rotate(-16deg)', opacity: 0, filter: 'blur(3px)' },
-    { transform: 'scale(.9) rotate(-5deg)', opacity: 1, filter: 'blur(0)', offset: 0.72 },
-    { transform: 'scale(1) rotate(-6deg)', opacity: 1, filter: 'blur(0)' },
-  ], { duration: 560, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'forwards' }))
+  paper.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 320, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' })
+  // the seal falls, picking up speed; its shadow gathers under it
+  const fall = 420
+  shadow.animate([{ opacity: 0, transform: 'scale(1.7)', filter: 'blur(10px)' },
+    { opacity: .42, transform: 'scale(1)', filter: 'blur(3px)' }], { duration: fall, delay: 240, easing: 'ease-in', fill: 'forwards' })
+  await finished(stamp.animate([
+    { transform: 'translateY(-300px) rotate(-9deg)', opacity: 0 },
+    { opacity: 1, offset: .3 },
+    { transform: 'translateY(0) rotate(-6deg)', opacity: 1 },
+  ], { duration: fall, delay: 240, easing: 'cubic-bezier(.55,0,.9,.4)', fill: 'forwards' }))
+  // contact: the seal squashes, the paper gives a little, ink flecks out from the edge
+  imprint.style.opacity = '1'
+  paper.animate([{ transform: 'none' }, { transform: 'translateY(2px) scale(.996)' }, { transform: 'none' }],
+    { duration: 220, easing: 'ease-out' })
+  inks.forEach((ink, i) => {
+    const angle = i * 51 + 18, reach = 70 + (i % 3) * 9
+    ink.animate([{ transform: `rotate(${angle}deg) translateX(46px) scale(0)`, opacity: 0 },
+      { transform: `rotate(${angle}deg) translateX(${reach}px) scale(1)`, opacity: .85 }],
+    { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' })
+  })
+  await finished(stamp.animate([
+    { transform: 'rotate(-6deg)' }, { transform: 'rotate(-6deg) translateY(4px) scale(1.03, .95)', offset: .45 }, { transform: 'rotate(-6deg)' },
+  ], { duration: 200, easing: 'ease-out' }))
+  await wait(90)
+  // lift away: the fresh imprint is revealed as the seal leaves
+  shadow.animate([{ opacity: .42 }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 360, fill: 'forwards' })
+  imprint.animate([{ filter: 'saturate(1.5) brightness(.92)' }, { filter: 'none' }], { duration: 700, easing: 'ease-out' })
+  await finished(stamp.animate([
+    { transform: 'rotate(-6deg)', opacity: 1 },
+    { transform: 'translateY(-36px) rotate(-2deg)', opacity: 1, offset: .35 },
+    { transform: 'translate(40px, -320px) rotate(14deg)', opacity: 0 },
+  ], { duration: 480, easing: 'cubic-bezier(.3,.1,.5,1)', fill: 'forwards' }))
   overlay.classList.add('v2-fx-seal-landed')
-  await wait(420)
+  await wait(440)
   return () => {
     void finished(overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, fill: 'forwards' }))
       .then(() => overlay.remove())
   }
 }
+
+/** The vermilion imprint: double border, characters read top to bottom, a little ink wear. */
+function sealImprint(text: string) {
+  const chars = [...text].slice(0, 2)
+  const glyphs = chars.map((char, index) =>
+    `<text x="56" y="${chars.length > 1 ? 58 + index * 52 : 84}" text-anchor="middle">${char}</text>`).join('')
+  return `<svg class="v2-fx-seal" viewBox="0 0 112 132" aria-hidden="true">
+    <defs><filter id="v2-fx-seal-worn" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".32" numOctaves="2" seed="5" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -16 11.4" result="m"/>
+      <feComposite in="SourceGraphic" in2="m" operator="in" result="c"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="1" seed="9" result="w"/>
+      <feDisplacementMap in="c" in2="w" scale="2.2"/>
+    </filter></defs>
+    <g filter="url(#v2-fx-seal-worn)" fill="#b23a2e">
+      <rect x="3" y="3" width="106" height="126" rx="5" fill="none" stroke="#b23a2e" stroke-width="5"/>
+      <rect x="11" y="11" width="90" height="110" rx="2" fill="none" stroke="#b23a2e" stroke-width="1.6"/>
+      <g font-family="STKaiti, Kaiti SC, Songti SC, serif" font-weight="700" font-size="48">${glyphs}</g>
+    </g>
+  </svg>`
+}
+
+/** A tianhuang-stone seal seen from the side: round knob with a red cord and tassel, inked face below. */
+const STAMP_SVG = `<svg viewBox="0 0 120 190" aria-hidden="true">
+  <defs>
+    <linearGradient id="v2-fx-stone" x1="0" x2="1">
+      <stop offset="0" stop-color="#f0d9a4"/><stop offset=".35" stop-color="#d9b36c"/>
+      <stop offset=".75" stop-color="#b98a45"/><stop offset="1" stop-color="#8c6430"/>
+    </linearGradient>
+    <radialGradient id="v2-fx-knob" cx=".35" cy=".3" r=".8">
+      <stop offset="0" stop-color="#f6e3b5"/><stop offset=".6" stop-color="#c99a52"/><stop offset="1" stop-color="#8c6430"/>
+    </radialGradient>
+  </defs>
+  <path d="M60 14 C44 14 36 26 36 38 C36 46 41 50 46 52 L74 52 C79 50 84 46 84 38 C84 26 76 14 60 14Z" fill="url(#v2-fx-knob)"/>
+  <ellipse cx="60" cy="33" rx="5" ry="4" fill="#6e4b22" opacity=".55"/>
+  <path d="M64 33 C82 30 92 44 88 62 C86 72 84 80 86 88" fill="none" stroke="#b23a2e" stroke-width="2.4" stroke-linecap="round"/>
+  <g stroke="#b23a2e" stroke-width="1.3" stroke-linecap="round"><path d="M86 88 L83 112"/><path d="M86 88 L86 114"/><path d="M86 88 L89 112"/></g>
+  <rect x="82.5" y="85" width="7" height="6" rx="2" fill="#8f2a21"/>
+  <rect x="44" y="50" width="32" height="10" rx="2" fill="#b98a45"/>
+  <rect x="14" y="58" width="92" height="116" rx="5" fill="url(#v2-fx-stone)"/>
+  <rect x="14" y="58" width="92" height="7" rx="3" fill="#fbe9bd" opacity=".55"/>
+  <path d="M30 70 C40 96 26 120 38 150 M72 64 C66 92 80 112 70 168" fill="none" stroke="#fff4d6" stroke-width="1.2" opacity=".35"/>
+  <path d="M14 63 Q14 58 19 58 L26 58 L26 174 L19 174 Q14 174 14 169Z" fill="#fff6dc" opacity=".22"/>
+  <rect x="14" y="168" width="92" height="10" rx="3" fill="#a8322a"/>
+  <rect x="14" y="168" width="92" height="3" fill="#7d2018" opacity=".5"/>
+</svg>`
 
 /** Sky lanterns drift up when the last stop of the trip is done (Design Spells #3). */
 export function releaseLanterns(message = '这趟汴梁之行，圆满了') {

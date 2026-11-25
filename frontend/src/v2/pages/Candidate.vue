@@ -60,6 +60,15 @@ async function load() {
   lodgingRevision.value = job.input.lodging_revision
   ready.value = true
 }
+// "11月26日 — 11月27日 · 共 9 处": the dates and number of places on the sheet the 已定 seal is pressed on.
+function sealCaption() {
+  const dates = days.value.map((day) => day.date).filter(Boolean).sort()
+  const short = (date: string) => { const [, month, day] = date.split('-').map(Number); return `${month}月${day}日` }
+  const stops = activities.value.filter((row) => row.item_id && !row.parent_activity_id).length
+  if (!dates.length) return ''
+  const span = dates.length > 1 ? `${short(dates[0])} — ${short(dates[dates.length - 1])}` : short(dates[0])
+  return stops ? `${span} · 共 ${stops} 处` : span
+}
 function onConfirm(event: MouseEvent) {
   const origin = kiteOrigin(event.currentTarget as Element | null)
   void travel.run(() => confirm(origin))
@@ -71,7 +80,7 @@ async function confirm(origin?: KiteOrigin | null) {
     await travel.confirmCandidate(candidate.value!, key, base.value, progress.value)
     // The confirm button folds into a paper kite that flies into the basket, then a 已定 seal is pressed.
     await flyKite(origin)
-    const lift = await pressSeal('已定')
+    const lift = await pressSeal('已定', sealCaption())
     await router.push('/trip/itinerary')
     setTimeout(lift, 260)
   } finally {
