@@ -20,8 +20,21 @@ const speech = useSpeechInput(travel.transcribe, (text) => {
   channel.value = 'voice'
   void nextTick(() => input.value?.focus())
 })
-const { recording, processing, elapsed, error: speechError, unavailable } = speech
+const { recording, processing, elapsed, level, error: speechError, unavailable } = speech
 const disabled = computed(() => travel.state.busy || recording.value || processing.value)
+// 小汴梁 reacts to what the visitor is doing: leans in while they type, cups an ear while they speak, ponders
+// while the reply is on its way.
+const typing = ref(false)
+let typingTimer: ReturnType<typeof setTimeout> | undefined
+function noteTyping() {
+  typing.value = true
+  clearTimeout(typingTimer)
+  typingTimer = setTimeout(() => { typing.value = false }, 1200)
+}
+const mood = computed(() =>
+  recording.value || processing.value ? 'listening'
+    : travel.state.assistantSending ? 'thinking'
+      : typing.value ? 'typing' : 'idle')
 const response = computed(() => travel.state.assistantResponse)
 const proposals = computed(
   () =>
@@ -98,7 +111,9 @@ onMounted(async () => {
     @keydown.esc="emit('close')"
   >
     <header class="v2-chat-header">
-      <span class="xiaobianliang-seal" aria-hidden="true">汴</span>
+      <span class="v2-chat-avatar" :data-mood="mood" aria-hidden="true">
+        <img src="/images/assistant/xiaobianliang-character.png" alt="" />
+      </span>
       <div>
         <h2>小汴梁</h2>
         <small>开封智能旅游助手</small>
@@ -118,7 +133,9 @@ onMounted(async () => {
     </nav>
     <div ref="transcript" class="v2-chat-transcript" tabindex="0" aria-label="对话记录">
       <div v-if="!travel.state.messages.length" class="v2-chat-welcome">
-        <img src="/images/assistant/xiaobianliang-character.png" alt="小汴梁" />
+        <span class="v2-chat-figure" :data-mood="mood">
+          <img src="/images/assistant/xiaobianliang-character.png" alt="小汴梁" />
+        </span>
         <p>想了解哪处风物，或补充这次旅行的想法？</p>
       </div>
       <article
@@ -258,11 +275,14 @@ onMounted(async () => {
         maxlength="12000"
         rows="3"
         placeholder="说说你的问题或旅行想法…"
+        @input="noteTyping"
       />
       <div class="v2-chat-composer-actions">
         <button
           type="button"
-          class="button"
+          class="button v2-mic-button"
+          :class="{ 'v2-mic-live': recording }"
+          :style="recording ? { '--level': level.toFixed(3) } : undefined"
           :disabled="!!unavailable || travel.state.busy || processing"
           :aria-label="recording ? '停止录音' : '开始录音'"
           :aria-describedby="unavailable ? 'v2-mic-hint' : undefined"

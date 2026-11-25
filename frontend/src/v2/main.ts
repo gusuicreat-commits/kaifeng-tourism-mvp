@@ -6,6 +6,7 @@ import './styles/journey.css'
 import './styles/details.css'
 import './v2.css'
 import './styles/requirements.css'
+import './styles/effects.css'
 
 const catalog = () => import('./pages/Catalog.vue')
 const router = createRouter({

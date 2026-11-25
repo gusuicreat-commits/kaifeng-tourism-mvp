@@ -112,8 +112,15 @@ test('S15 推荐住宿可改选，确认后保留未预订状态', async ({ page
   await expect(stay).toContainText('已选 · 未预订')
   await expect(stay).toContainText('参考价 ¥180 / 晚（飞猪展示价，以预订页为准）')
   await noOverflow(page)
+  const almanac = page.locator('.v2-almanac')
+  const dayOf = async (index: number) => String(Number((await page.getByRole('tab').nth(index).innerText()).slice(-2)))
+  await expect(almanac).toHaveAttribute('aria-hidden', 'true')
+  await expect(almanac.locator('.v2-almanac-sheet strong')).toHaveText(await dayOf(0))
   await page.getByRole('tab').nth(1).click()
   await expect(page.getByTestId('day-start')).toContainText('备选客栈')
+  await expect(almanac.locator('.v2-almanac-sheet')).toHaveCount(1)
+  await expect(almanac.locator('.v2-almanac-sheet strong')).toHaveText(await dayOf(1))
+  await expect(almanac.locator('.v2-almanac-caption')).toHaveText(/^第2天 · 周[一二三四五六日]$/)
 })
 
 test('two days estimate four interests and regenerate an adjusted stay without horizontal overflow', async ({ page }) => {

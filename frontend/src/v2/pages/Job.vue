@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WaitingCards from '../components/WaitingCards.vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { travel } from '../store'
@@ -123,6 +124,7 @@ void poll()
           {{ job.cancel_requested ? '正在取消' : '取消' }}
         </button>
       </section>
+      <WaitingCards v-if="active" />
       <section v-if="invalid && job.can_preview_adjustment" class="v2-panel">
         <h2>已付费用已更新</h2>
         <p>你可以查看扣除已付款后的费用。请重新安排行程后再确认调整。</p>

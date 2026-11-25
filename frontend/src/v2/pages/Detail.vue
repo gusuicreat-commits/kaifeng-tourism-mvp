@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight, MapPin, Utensils, Store } from 'lucide-vue-next'
 import AddBasketButton from '../components/AddBasketButton.vue'
+import { basketItems } from '../basketFeedback'
 import Cover from '../components/Cover.vue'
 import DetailMap from '../components/DetailMap.vue'
 import ParkPrograms from '../components/ParkPrograms.vue'
@@ -24,6 +25,10 @@ const date = ref(
 const openingDate = computed(() => detail.value?.opening?.date || date.value)
 const refreshingPrograms = computed(() => busy.value && detail.value?.item_type === 'place')
 const priority = ref<Priority>('want')
+// Once the item is in the basket, the picker mirrors its saved level (e.g. after a long-press 必去).
+watch(() => detail.value && basketItems.value.get(detail.value.item_id)?.priority, (saved) => {
+  if (saved) priority.value = saved
+}, { immediate: true })
 const sectionLimit = 6
 const showAllFood = ref(false)
 const foodEntries = computed(() => {

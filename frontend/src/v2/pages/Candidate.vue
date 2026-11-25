@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { pressSeal, prefersReducedMotion, sendLetter } from '../effects'
 import { computed, ref } from 'vue'
 import TripMap from '../components/TripMap.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -59,12 +60,21 @@ async function load() {
   lodgingRevision.value = job.input.lodging_revision
   ready.value = true
 }
-async function confirm() {
+function onConfirm(event: MouseEvent) {
+  const button = event.currentTarget as Element | null
+  void travel.run(() => confirm(button))
+}
+async function confirm(button?: Element | null) {
   if (submitting.value || !confirmable.value) return
   submitting.value = true
   try {
     await travel.confirmCandidate(candidate.value!, key, base.value, progress.value)
+    // The confirm button folds into a letter, then a 已定 seal is pressed before the itinerary appears.
+    void sendLetter(button)
+    await new Promise((resolve) => setTimeout(resolve, prefersReducedMotion() ? 0 : 480))
+    const lift = await pressSeal('已定')
     await router.push('/trip/itinerary')
+    setTimeout(lift, 260)
   } finally {
     submitting.value = false
   }
@@ -114,7 +124,7 @@ void load().catch((error) => {
             v-if="confirmable"
             class="button primary"
             :disabled="travel.state.busy || submitting"
-            @click="travel.run(confirm)"
+            @click="onConfirm"
           >
             {{ submitting ? '正在确认' : '确认这个方案' }}
           </button>

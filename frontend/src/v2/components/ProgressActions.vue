@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { releaseLanterns } from '../effects'
 import { travel } from '../store'
 import type { Activity } from '../types'
 const props = defineProps<{ activity: Activity; enabled: boolean }>()
@@ -16,8 +17,19 @@ const allowed: Record<string, string[]> = {
   arrived: ['started', 'completed', 'skipped'],
   in_progress: ['completed', 'skipped'],
 }
+// Lanterns go up only on the step that finishes the trip: every tracked stop is done or skipped, at least one done.
+function tripDone() {
+  const tracked = (travel.state.itinerary?.days || []).flatMap((day) => day.activities || [])
+    .filter((activity) => activity.progress)
+  return tracked.length > 0 && tracked.some((activity) => activity.progress!.state === 'completed')
+    && tracked.every((activity) => ['completed', 'skipped'].includes(activity.progress!.state))
+}
 function record(kind: string) {
-  void travel.run(() => travel.recordProgress(props.activity.activity_id, kind))
+  const before = tripDone()
+  void travel.run(async () => {
+    await travel.recordProgress(props.activity.activity_id, kind)
+    if (!before && tripDone()) releaseLanterns()
+  })
 }
 async function correct() {
   await travel.recordProgress(props.activity.activity_id, 'correction', {

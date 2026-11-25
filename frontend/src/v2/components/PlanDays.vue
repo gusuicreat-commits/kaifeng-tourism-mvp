@@ -14,6 +14,17 @@ watch(() => props.days, (days) => {
   if (!days.some((day) => day.date === activeDate.value)) activeDate.value = days[0]?.date || ''
 })
 const selected = computed(() => props.days.find((day) => day.date === activeDate.value) || props.days[0])
+// Tear-off almanac sheet (Design Spells #14): moving to a later day tears the current sheet away.
+const tear = ref<'forward' | 'back'>('forward')
+watch(activeDate, (next, previous) => { tear.value = next >= previous ? 'forward' : 'back' })
+const sheet = computed(() => {
+  const date = selected.value?.date
+  if (!date) return null
+  const [, month, day] = date.split('-').map(Number)
+  const weekday = '日一二三四五六'[new Date(`${date}T00:00:00`).getDay()]
+  const index = props.days.findIndex((row) => row.date === date)
+  return { date, month: `${month}月`, day, caption: `第${index + 1}天 · 周${weekday}` }
+})
 const dayWeather = computed(() => props.weather?.find((row) => row.date === selected.value?.date))
 const dayWeatherNote = computed(() => props.weatherNotes?.find((row) => row.date === selected.value?.date))
 const forecastRangeNote = computed(() => ['out_of_range', 'date_out_of_range'].includes(dayWeatherNote.value?.reason || ''))
@@ -47,6 +58,15 @@ function moveTab(event: KeyboardEvent, index: number) {
       </button>
     </div>
     <section v-if="selected" :id="`day-panel-${selected.date}`" role="tabpanel" :aria-labelledby="`day-tab-${selected.date}`">
+      <div v-if="days.length > 1 && sheet" class="v2-almanac" aria-hidden="true">
+        <Transition :name="`v2-almanac-${tear}`">
+          <div :key="sheet.date" class="v2-almanac-sheet">
+            <span class="v2-almanac-month">{{ sheet.month }}</span>
+            <strong>{{ sheet.day }}</strong>
+            <span class="v2-almanac-caption">{{ sheet.caption }}</span>
+          </div>
+        </Transition>
+      </div>
       <div class="v2-weather v2-notice" data-testid="day-weather">
         <strong>{{ selected.date }} 天气</strong>
         <p v-if="!forecastRangeNote">{{ weatherText(dayWeather) }}</p>

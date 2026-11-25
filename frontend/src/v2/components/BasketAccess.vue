@@ -11,6 +11,7 @@ interface Flight {
   item: BasketItem
   media?: Media
   path: string
+  must?: boolean
 }
 
 const route = useRoute()
@@ -29,7 +30,7 @@ function land(id: number) {
   const flight = flights.value.find((entry) => entry.id === id)
   flights.value = flights.value.filter((entry) => entry.id !== id)
   if (flight && basketItems.value.has(flight.item.item_id)) {
-    pulse.value = { id: pulse.value.id + 1, kind: 'landed' }
+    pulse.value = { id: pulse.value.id + 1, kind: flight.must ? 'landed-must' : 'landed' }
     badgePulse.value++
   }
 }
@@ -57,7 +58,7 @@ watch(basketFeedback, (feedback) => {
   const bendX = (startX + endX) / 2 - Math.min(90, window.innerWidth * 0.16)
   const bendY = Math.max(0, endY - 64)
   flights.value.push({
-    id: ++flightId, item, media: feedback.media,
+    id: ++flightId, item, media: feedback.media, must: feedback.must,
     path: `path('M ${startX} ${startY} Q ${bendX} ${bendY} ${endX} ${endY}')`,
   })
 }, { flush: 'sync' })
@@ -73,7 +74,8 @@ onBeforeUnmount(() => clearTimeout(dismiss))
     <span :key="badgePulse" class="v2-basket-badge" :class="{ 'v2-basket-highlight': badgePulse > 0 }"
       aria-hidden="true">{{ count }}</span>
   </RouterLink>
-  <div v-for="flight in flights" :key="flight.id" class="v2-basket-flight" aria-hidden="true"
+  <div v-for="flight in flights" :key="flight.id" class="v2-basket-flight" :class="{ 'v2-basket-flight-must': flight.must }"
+    aria-hidden="true"
     :style="{ offsetPath: flight.path }" @animationend.self="land(flight.id)" @animationcancel.self="land(flight.id)">
     <Cover :media="flight.media" :title="flight.item.title" :type="flight.item.item_type" eager />
   </div>
