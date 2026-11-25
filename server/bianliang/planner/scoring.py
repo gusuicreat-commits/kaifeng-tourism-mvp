@@ -5,7 +5,9 @@ from ortools.sat.python import cp_model
 
 from .contract import StageResult
 from .meals import daily_vendor_groups, heavy_meal_terms, light_meal_terms
-from .policy import PACE_LIMIT, POLICY, ranked_key
+from .day_patterns import PatternLimit
+from .pattern_scoring import pattern_solution
+from .policy import PACE_LIMIT, POLICY, pace_exclusion, rank_displacement, ranked_key
 
 SOLUTIONS = (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
@@ -154,6 +156,8 @@ class Stages:
         self.limit = PACE_LIMIT[model.problem.pace]
         self.wanted = sorted((row for row in model.problem.interests if row.priority == 'want'),
                              key=lambda row: ranked_key(row, model.problem.play_eat_focus))
+        self.ranked_wants = [row for row in self.wanted if row.rank is not None]
+        self.unranked_wants = [row for row in self.wanted if row.rank is None]
         self.supplements = [model.intervals[row.activity_id].present for row in model.problem.activities
                             if row.kind == 'meal' and row.origin == 'system']
         self.ties = [('session_delays', sum(model.session_delays)), ('known_cost', model.cost),
@@ -164,6 +168,13 @@ class Stages:
         self.vendor_groups = daily_vendor_groups(model)
         self.report = {name: StageResult(name=name) for name in self.stage_names()}
         self.stage_deadline = self.deadline
+        self.safety_deadline = self.deadline - self.cleanup_seconds
+        rate = POLICY.deterministic_work_per_second if model.dense else POLICY.sparse_work_per_second
+        self.work_left = min(20, model.problem.budget.max_seconds) * rate
+        self.stage_work = self.work_left
+        self.wall_stopped = False
+        self.search_bound = None
+        self.active_stage = next(iter(self.report))
         self.first = None
         self.neighborhood = self.seed_neighborhood() if model.dense else []
 
@@ -177,7 +188,7 @@ class Stages:
         if not names or (self.limit is not None and self.wanted):
             names.append('pace_cost')
         names.extend(f'rank:{row.item_id}' for row in self.wanted if row.rank is not None or self.limit is not None)
-        if any(row.rank is None for row in self.wanted):
+        if self.unranked_wants:
             names.append('unranked_count')
         if model.rest_hits:
             names.append('afternoon_rest')
@@ -209,21 +220,32 @@ class Stages:
 
     def begin(self, name):
         now = monotonic()
+        if self.wall_stopped:
+            self.stage_deadline = now
+            return now
+        self.active_stage = name
         if self.model.dense:
             remaining = len(self.report) - list(self.report).index(name)
             weight = 2 if self.best is None else 1
             share = weight / (weight + remaining - 1)
-            self.stage_deadline = now + max(0, self.deadline - now - self.cleanup_seconds) * share
+            self.stage_work = self.work_left * share
+            self.stage_deadline = self.safety_deadline
         self.report[name].budget_seconds = max(0, self.stage_deadline - now)
         return now
 
-    def record(self, name, started, status, value, retained=False):
+    def record(self, name, started, status, value, retained=False, bound=None):
         self.report[name] = StageResult(name=name, status=status, seconds=monotonic() - started, value=value,
+                                       best_bound=value if status == 'optimal' else bound,
+                                       wall_limit_reached=self.report[name].wall_limit_reached,
                                        budget_seconds=self.report[name].budget_seconds, retained_incumbent=retained)
 
-    def search(self, model, deadline, *, quick=False, conflict_core=False, first_solution=False):
+    def mark_wall_limit(self):
+        self.wall_stopped = True
+        self.report[self.active_stage].wall_limit_reached = True
+
+    def search(self, model, deadline, *, quick=False, conflict_core=False, first_solution=False, work=None):
         solver = cp_model.CpSolver()
-        solver.parameters.num_search_workers = 1 if conflict_core else self.model.problem.budget.workers
+        solver.parameters.num_search_workers = 1
         solver.parameters.stop_after_first_solution = first_solution
         if quick:
             solver.parameters.cp_model_probing_level = 0
@@ -231,8 +253,15 @@ class Stages:
             solver.parameters.linearization_level = 0
         if conflict_core:
             solver.parameters.cp_model_presolve = False
-        solver.parameters.max_time_in_seconds = max(0, deadline - monotonic())
-        return solver, solver.solve(model)
+        solver.parameters.max_time_in_seconds = max(0, min(deadline, self.safety_deadline) - monotonic())
+        solver.parameters.max_deterministic_time = min(self.work_left, self.stage_work if work is None else work)
+        status = solver.solve(model)
+        spent = (solver.parameters.max_deterministic_time if status in (cp_model.UNKNOWN, cp_model.MODEL_INVALID)
+                 else solver.response_proto.deterministic_time)
+        self.work_left = max(0., self.work_left - spent)
+        if status in (cp_model.FEASIBLE, cp_model.UNKNOWN) and monotonic() >= self.safety_deadline:
+            self.mark_wall_limit()
+        return solver, status
 
     def full_hint(self, solver, extra):
         self.cp.clear_hints()
@@ -255,6 +284,7 @@ class Stages:
                 hints.values.append(1)
 
     def run(self, objective, *, extra=(), assumptions=None, hint=None, conflict_core=False):
+        self.search_bound = None
         self.cp.clear_assumptions()
         for index in [*(self.base + self.fixed if assumptions is None else assumptions), *extra]:
             self.cp.add_assumption(self.cp.get_bool_var_from_proto_index(index) if isinstance(index, int) else index)
@@ -273,7 +303,10 @@ class Stages:
             self.cp.minimize(objective)
         deadline = self.deadline if assumptions is not None or conflict_core else self.stage_deadline
         if not self.model.dense or assumptions is not None or conflict_core:
-            return self.search(self.cp, deadline, conflict_core=conflict_core)
+            solver, status = self.search(self.cp, deadline, conflict_core=conflict_core)
+            if status in SOLUTIONS:
+                self.search_bound = round(solver.best_objective_bound)
+            return solver, status
         now = monotonic()
         seed = None
         if self.neighborhood and now < deadline:
@@ -281,11 +314,13 @@ class Stages:
             for literal in self.neighborhood:
                 if hint is None or not hint.boolean_value(literal):
                     local.add(literal == 0)
-            candidate, status = self.search(local, now + POLICY.seed_time_share * (deadline - now), quick=True)
+            candidate, status = self.search(local, deadline, quick=True, work=self.stage_work * POLICY.seed_time_share)
             if status in SOLUTIONS:
                 seed = candidate
                 self.full_hint(seed, extra)
-        solver, status = self.search(self.cp, deadline, quick=True)
+        solver, status = self.search(self.cp, deadline, quick=True, work=self.stage_work * (1 - POLICY.seed_time_share))
+        if status in SOLUTIONS:
+            self.search_bound = round(solver.best_objective_bound)
         if seed is not None and (status == cp_model.UNKNOWN or
                 (status == cp_model.FEASIBLE and seed.value(objective) < solver.value(objective))):
             return seed, cp_model.FEASIBLE
@@ -315,13 +350,14 @@ class Stages:
         delta = included.value(self.cost) - excluded.value(self.cost)
         if self.limit is None:
             return True, included, None
+        exclusion = pace_exclusion(self.limit, delta)
         if status != cp_model.OPTIMAL or not self.pace_proven:
-            if not present and self.pace_proven and delta <= 100 * self.limit:
+            if not present and self.pace_proven and exclusion is None:
                 return True, included, None
-            if present and status == cp_model.OPTIMAL and delta <= 100 * self.limit:
+            if present and status == cp_model.OPTIMAL and exclusion is None:
                 return True, included, None
             return None, baseline, None
-        if delta <= 100 * self.limit:
+        if exclusion is None:
             return True, included, None
         hits = self.model.preference_by_item.get(interest.item_id, [])
         if hits:
@@ -332,7 +368,7 @@ class Stages:
                 return True, preferred, sum(hits)
             if status != cp_model.INFEASIBLE:
                 return None, baseline, None
-        self.reasons[interest.item_id] = {"reason": "pace_cost_exceeded", "delta_minutes": (delta + 499) // 500 * 5}
+        self.reasons[interest.item_id] = exclusion
         return False, excluded, None
 
     def blocked_by_stop_cap(self, selected, prior, higher, without_stop_cap):
@@ -385,7 +421,7 @@ class Stages:
                         _, status = self.run(0, assumptions=prefix, extra=[selected])
                         if status == cp_model.INFEASIBLE:
                             if included:
-                                reason.update(reason="displaced_by_higher_rank", related_items=[identity])
+                                reason.update(rank_displacement(identity))
                             break
                         if status != cp_model.OPTIMAL:
                             break
@@ -439,9 +475,9 @@ class Stages:
             rescue_deadline = self.deadline - self.cleanup_seconds
             if self.model.dense and status == cp_model.UNKNOWN and monotonic() < rescue_deadline:
                 self.report[name].budget_seconds = rescue_deadline - started
-                solver, status = self.search(self.cp, rescue_deadline, first_solution=True)
+                solver, status = self.search(self.cp, rescue_deadline, first_solution=True, work=self.work_left)
             self.first = solver
-        retained = (status == cp_model.FEASIBLE and self.model.dense and incumbent_valid and self.best is not None
+        retained = (status == cp_model.FEASIBLE and (self.model.dense or self.wall_stopped) and incumbent_valid and self.best is not None
                     and self.best.value(target) < solver.value(target))
         if retained:
             solver = self.best
@@ -451,18 +487,17 @@ class Stages:
                 status = cp_model.OPTIMAL
         value = self.best.value(objective) if status in SOLUTIONS else None
         label = 'optimal' if status == cp_model.OPTIMAL else 'feasible' if value is not None else 'skipped'
-        self.record(name, started, label, value, retained)
+        certified = self.search_bound if not maximize or self.search_bound is None else -self.search_bound
+        if bound is not None:
+            certified = bound if certified is None else (min if maximize else max)(bound, certified)
+        self.record(name, started, label, value, retained, certified)
         return status
 
     def wants(self):
-        unranked = []
-        for interest in self.wanted:
-            if interest.rank is None:
-                unranked.append(interest)
-                continue
+        for interest in self.ranked_wants:
             if not self.choose_ranked(interest):
                 return False
-        return self.choose_unranked(unranked)
+        return self.choose_unranked(self.unranked_wants)
 
     def choose_ranked(self, interest):
         name = f'rank:{interest.item_id}'
@@ -521,15 +556,31 @@ class Stages:
         self.fix(count == self.best.value(count), "unranked_count")
         return True
 
-    def minimize_repeats(self, name, terms):
-        count = sum(terms)
+    def minimize_repeats(self, name, count):
         if isinstance(count, int):
-            self.report[name] = StageResult(name=name, status='optimal', value=count)
+            self.report[name] = StageResult(name=name, status='optimal', value=count, best_bound=count)
             return True
         if self.advance(name, count, bound=0, incumbent_valid=False) not in SOLUTIONS:
             return False
         self.fix(count == self.best.value(count), name)
         return True
+
+    def meal_objectives(self):
+        heavy = {}
+        if 'heavy_meal_repeats' in self.report:
+            heavy = heavy_meal_terms(self.model, self.vendor_groups, conjunction)
+            yield 'heavy_meal_repeats', sum(heavy.values())
+        if self.supplements:
+            yield 'avoid_duplicate_meals', sum(self.supplements)
+        if 'light_meal_repeats' in self.report:
+            yield 'light_meal_repeats', sum(light_meal_terms(self.model, heavy, conjunction))
+
+    def route_objective(self):
+        ranks = sum((row.meal_pick.rank - 1) * self.model.intervals[row.activity_id].present
+                    for row in self.model.problem.activities if row.meal_pick)
+        park_meals = sum(self.model.intervals[row.activity_id].present for row in self.model.problem.activities
+                         if row.is_in_park_meal())
+        return self.cost + POLICY.meal_rank_step_min * 100 * ranks + POLICY.in_park_meal_penalty_min * 100 * park_meals
 
     def finish(self):
         if self.model.rest_hits:
@@ -542,27 +593,10 @@ class Stages:
             if self.advance('interest_day_coverage', covered, maximize=True, bound=len(self.model.covered_days)) not in SOLUTIONS:
                 return False
             self.fix(covered == self.best.value(covered), "interest_day_coverage")
-        heavy = {}
-        if 'heavy_meal_repeats' in self.report:
-            heavy = heavy_meal_terms(self.model, self.vendor_groups, conjunction)
-            if not self.minimize_repeats('heavy_meal_repeats', heavy.values()):
+        for name, count in self.meal_objectives():
+            if not self.minimize_repeats(name, count):
                 return False
-        if self.supplements:
-            count = sum(self.supplements)
-            if self.advance('avoid_duplicate_meals', count, bound=0) not in SOLUTIONS:
-                return False
-            self.fix(count == self.best.value(count), "avoid_duplicate_meals")
-        if 'light_meal_repeats' in self.report:
-            light = light_meal_terms(self.model, heavy, conjunction)
-            if not self.minimize_repeats('light_meal_repeats', light):
-                return False
-        route_cost = self.cost + POLICY.meal_rank_step_min * 100 * sum(
-            (row.meal_pick.rank - 1) * self.model.intervals[row.activity_id].present
-            for row in self.model.problem.activities if row.meal_pick)
-        route_cost += POLICY.in_park_meal_penalty_min * 100 * sum(
-            self.model.intervals[row.activity_id].present for row in self.model.problem.activities
-            if row.is_in_park_meal())
-        self.final_cost = route_cost
+        self.final_cost = route_cost = self.route_objective()
         if self.advance('route_cost', route_cost, bound=0) not in SOLUTIONS:
             return False
         previous = route_cost
@@ -576,10 +610,16 @@ class Stages:
 
 def optimize(model, started):
     stages = Stages(model, started)
+    try:
+        certified = pattern_solution(stages)
+    except PatternLimit:
+        certified = None
+    if certified is not None:
+        return certified
     status = stages.preferences_and_meals()
     meal_reasons = {}
     if stages.best is not None and status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
-        complete = stages.wants() and stages.finish()
+        complete = not stages.wall_stopped and stages.wants() and stages.finish()
         complete = complete and all(row.status == 'optimal' for row in stages.report.values())
         status = cp_model.OPTIMAL if complete else cp_model.FEASIBLE
         stages.deferred = [row for row in stages.deferred if not stages.best.boolean_value(row[1])]
@@ -590,7 +630,9 @@ def optimize(model, started):
                     stages.reasons.setdefault(item, {"reason": "no_feasible_time"})
     if status == cp_model.UNKNOWN and stages.best is not None:
         status = cp_model.FEASIBLE
-    if status == cp_model.OPTIMAL or (status == cp_model.FEASIBLE and not model.dense):
+    if status in (cp_model.FEASIBLE, cp_model.UNKNOWN) and (stages.wall_stopped or monotonic() >= stages.safety_deadline):
+        stages.mark_wall_limit()
+    if not stages.wall_stopped and (status == cp_model.OPTIMAL or (status == cp_model.FEASIBLE and not model.dense)):
         meal_reasons = stages.diagnose_meals()
     objective = stages.best.value(getattr(stages, "final_cost", stages.cost)) / 100 if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
     return stages.best or stages.first, status, stages.reasons, meal_reasons, objective, list(stages.report.values())

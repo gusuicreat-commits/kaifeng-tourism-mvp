@@ -8,6 +8,7 @@ from .meals import covers_meal_window, matches_meal_need
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
+from .policy import coverage_groups, selection_bounds
 from .scoring import known_cost, optimize
 
 
@@ -131,10 +132,11 @@ class Model:
         for interest in self.problem.interests:
             options = [self.intervals[a.activity_id].present for a in self.problem.activities
                        if interest.item_id in a.satisfies_items]
-            if interest.priority == "must":
+            minimum, maximum = selection_bounds(interest)
+            if minimum:
                 cp.add(sum(options) == 1).only_enforce_if(self.assumption("must", interest.item_id))
             else:
-                cp.add(sum(options) <= (0 if interest.priority == "backup" else 1))
+                cp.add(sum(options) <= maximum)
             if interest.priority == "want":
                 if self.current:
                     selected = self.selected[interest.item_id] = cp.new_bool_var(f"want:{interest.item_id}")
@@ -155,15 +157,9 @@ class Model:
         interests = {row.item_id: row for row in self.problem.interests if row.priority != "backup"}
         eligible = [activity for activity in self.problem.activities if activity.origin == "basket"
                     and interests.keys() & set(activity.satisfies_items)]
-        if self.problem.coverage_required():
-            exempt = {row.group for row in self.problem.coverage_exceptions}
-            for group in sorted(set(self.problem.participating_groups) - exempt):
-                present = [self.intervals[row.activity_id].present for row in eligible if any(
-                    interests[item].group == group for item in row.satisfies_items if item in interests)]
-                self.cp.add(sum(present) >= 1).only_enforce_if(self.assumption("coverage", group))
-            if exempt:
-                self.cp.add(sum(self.intervals[row.activity_id].present for row in eligible) >= 1).only_enforce_if(
-                    self.assumption("coverage", "any"))
+        for group, items in coverage_groups(self.problem):
+            present = [self.intervals[row.activity_id].present for row in eligible if items.intersection(row.satisfies_items)]
+            self.cp.add(sum(present) >= 1).only_enforce_if(self.assumption('coverage', group))
         for day in self.problem.free_days:
             free = self.assumption("free_day", str(day))
             present = [self.intervals[row.activity_id].present for row in eligible if self.object_dates[row.activity_id] == day]

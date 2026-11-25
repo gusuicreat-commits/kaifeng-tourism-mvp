@@ -47,7 +47,8 @@ def test_planner_imports_are_isolated_from_application_database_and_api():
                 modules = [node.module or ""]
             else:
                 continue
-            assert all(module.split(".")[0] in allowed for module in modules), (path, node.lineno, modules)
+            permitted = allowed | ({"numpy"} if path.name == "day_patterns.py" else set())
+            assert all(module.split(".")[0] in permitted for module in modules), (path, node.lineno, modules)
             assert not any(module.startswith(("sqlalchemy", "fastapi", "bianliang", "psycopg")) for module in modules)
 
 
