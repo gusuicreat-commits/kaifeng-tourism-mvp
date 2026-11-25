@@ -1,0 +1,3 @@
+AssertionFailureError: Failed to goto https://www.kfdyl.com: TimeoutError: page.goto: Timeout 15000ms exceeded.
+Call log:
+  - navigating to "https://www.kfdyl.com/", waiting until "networkidle"
