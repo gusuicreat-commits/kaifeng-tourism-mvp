@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-cmn-Hans">
+<head>
+<meta charset="utf-8">
+<title>新闻&活动 - 清明上河园</title>
+<meta name="description" content="">
+<meta name="viewport"
+content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no"/>
+<!-- 引入样式 -->
+<link rel="stylesheet" href="js/vendor/nutui/nutui.min.css">
+<link rel="stylesheet" href="css/normalize.css">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/all.css">
+<link rel="stylesheet" href="js/vendor/swiper/swiper.min.css">
+<script src="js/vendor/icon_svg.js"></script>
+<script>
+checkPlatform()
+function checkPlatform() {
+// 获取用户代理字符串
+let userAgent = navigator.userAgent;
+let mobileUrl = 'https://2023.qmsyun.com/wechat/';   //手机端首页完整url，按实际地址修改
+let pcUrl = 'https://2023.qmsyun.com/';    //PC端首页完整url，按实际地址修改
+
+// 检测是否为移动设备
+let isMobile = (/Mobi|Android|iPhone/i.test(userAgent));
+
+//跳转pc版首页
+if (isMobile && window.location.href.indexOf(mobileUrl) === -1) {
+window.location.href = mobileUrl;
+}
+
+//跳转手机版首页
+if (!isMobile && window.location.href.indexOf(pcUrl) === -1) {
+window.location.href = pcUrl;
+}
+}
+</script>
+</head>
+
+<body>
+<div id="app" class="main" style="display: none;" :style="{display: 'block'}">
+<div class="menu-box">
+<div class="menu-header">
+<div class="flex">
+<div @click="showNav" class="icon">
+<svg class="iconpark-icon"><use href="#hamburger-button"></use></svg>
+</div>
+<a href="./" class="logo flex1"><img src="img/logo.png" alt=""></a>
+<div @click="showLang" class="icon">
+<svg class="iconpark-icon"><use href="#international"></use></svg>
+</div>
+</div>
+</div>
+
+<!--导航-->
+<nut-popup class="menu-pop" position="left" v-model="show1" :style="{ width, height }">
+<div class="close" @click="showNav">
+<svg class="iconpark-icon"><use href="#close-small"></use></svg>
+退出导航
+</div>
+<div class="menu">
+<a href="./">首页 <span class="iconfont icon-arrow-right"></span></a>
+<a href="q.php">清明上河园 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="q.php">瑰伟建筑</a>
+<a href="q_perform.php">精彩演出</a>
+<a href="q_food.php">美食住宿</a>
+</div>
+<a href="m.php">大宋东京梦华 <span class="iconfont icon-arrow-right"></span></a>
+<a href="o_program.php">游客服务 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="service_routes.php">旅游线路</a>
+<a href="service_strategy.php">旅游攻略</a>
+<a href="map/demo/">地图导览</a>
+<a href="o_program.php">节目单</a>
+</div>
+<a href="o_news.php">活动&新闻 <span class="iconfont icon-arrow-right"></span></a>
+<a href="o_party.php">党建 <span class="iconfont icon-arrow-right"></span></a>
+<div>
+<a href="o_news.php?cid=35">党建工作</a>
+<a href="o_news.php?cid=36">群团工作</a>
+<a href="o_news.php?cid=37">文明创建</a>
+</div>
+</div>
+</nut-popup>
+</div>
+<!--新闻&活动-->
+<div class="page">
+<div class="news-detail">
+<div class="date font-gotham-light">开封清明上河园景区&nbsp;&nbsp;发布时间: 2026-05-15&nbsp;&nbsp;浏览次数: 761</div>
+<div class="title">杨洋、方逸伦、蒋易入画清明上河园！全新巡游开启全新大宋江湖！</div>
+<div class="detail">
+<p>万众瞩目，江湖同频。当荧幕北宋江湖落进实景画卷，这一刻，次元彻底打破。5月14日，清明上河园内江湖集结，全员赴约！杨洋、方逸伦、蒋易，武侠大剧《雨霖铃》三位主演空降园中。此番江湖相逢，园中江湖序章缓缓启幕，这场“武霖”少侠的江湖风云，即将开启！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323765789126.jpg" title="1780323765789126.jpg" alt="640-(1).jpg"/></p><p><br/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323778806592.jpg" title="1780323778806592.jpg" alt="640-(2).jpg"/></p><p>武「霖」过「昭」，侠起开封！清明上河园×《雨霖铃》，双番江湖破壁联动！杨洋、方逸伦、蒋易，泛舟汴河之上，3800 米汴河沿岸，游客岸边驻足，同游江湖盛景，这道风景够不够动人？！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323798938634.jpg" title="1780323798938634.jpg" alt="640-(3).jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323809591175.jpg" title="1780323809591175.jpg" alt="640-(4).jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323813388610.jpg" title="1780323813388610.jpg" alt="640-(5).jpg"/></p><p>动人之外，还有暖心。当日园区特别设置爱心补给，为江湖之旅添一份暖意。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323829500652.jpg" style="" title="1780323829500652.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323829304003.jpg" title="1780323829304003.jpg" width="396"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323829713482.jpg" style="" title="1780323829713482.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323829647825.jpg" title="1780323829647825.jpg" width="396"/></p><p>而这份专属浪漫还在继续！「展昭江湖言录」、「被展昭逮捕了」打卡点全程在线，陪你一直玩到剧集收官，氛围大片，就差你了！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323850824951.jpg" title="1780323850824951.jpg" alt="640-(10).jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323853103210.jpg" title="1780323853103210.jpg" alt="640-(11).jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323857466400.jpg" title="1780323857466400.jpg" alt="640-(12).jpg" width="396"/></p><p><br/></p><p>《雨霖铃》主创见面会，在大宋校场与侠客们共叙江湖情义。#杨洋来河南也得抱捆带蒜薹走火上热搜，这很河南，也很江湖！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323869621815.jpg" title="1780323869621815.jpg" alt="640-(13).jpg"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323873836335.jpg" title="1780323873836335.jpg" alt="640-(14).jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323876241879.jpg" title="1780323876241879.jpg" alt="640-(15).jpg" width="396"/></p><p><br/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323883926956.jpg" title="1780323883926956.jpg" alt="640-(16).jpg"/></p><p>清明上河园全面开启体验经济3.0时代！园中同步解锁《雨霖铃》线下副本。「你是画中人」一场 “入画” 邀约，即将启幕，江湖招募令先行开启！欢迎各位少侠，前往迎宾门广场「大宋招募令」处，免费换装，get展昭同款大侠角色！更有皇帝、将军、丐帮帮主等十几种江湖身份，等你来选！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323905344943.jpg" style="" title="1780323905344943.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323905251759.jpg" title="1780323905251759.jpg" width="396"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323905470006.jpg" style="" title="1780323905470006.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323905568702.jpg" title="1780323905568702.jpg" width="396"/></p><p><br/></p><p>《九品官途》</p><p>领取专属通关文牒，与包拯、展昭实景相遇互动，沉浸式解锁大宋官场历练，一路青云直上，步步高升。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323926587486.jpg" title="1780323926587486.jpg" alt="640-(21).jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323929195893.jpg" title="1780323929195893.jpg" alt="640-(22).jpg" width="396"/></p><p><br/></p><p>《清明上河图》</p><p>专属剧情+即兴故事+隐藏副本千名NPC全员，穿梭街巷，一秒变身汴京街头鲜活灵动的大宋人，与画中角色实时剧情互动，一秒入画。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323946389184.jpg" title="1780323946389184.jpg" alt="640-(23).jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323950380363.jpg" title="1780323950380363.jpg" alt="640-(24).jpg" width="396"/></p><p><br/></p><p>《大宋传奇》</p><p>与三苏、李清照、柳永过招风雅，同张择端、孟元老共绘东京繁华。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323961955888.jpg" title="1780323961955888.jpg" alt="640-(25).jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323968869702.jpg" title="1780323968869702.jpg" alt="640-(26).jpg" width="396"/></p><p><br/></p><p>《大宋百戏》</p><p>闯进北宋市井街头，三仙归洞、趣味敲钉……宋代爆款娱乐，建议闲游慢赏，先看后玩。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323980369697.jpg" title="1780323980369697.jpg" alt="640-(27).jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323984410337.jpg" title="1780323984410337.jpg" alt="640-(28).jpg" width="396"/></p><p><br/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780323991418447.jpg" title="1780323991418447.jpg" alt="640-(29).jpg"/></p><p>1. 身在汴梁，便为宋人；踏入此间，即是江湖。清明上河园内，此刻起化作北宋江湖武侠实景场！</p><p>人人皆是画中人，人人皆为江湖客。「雨霖铃•展昭侠客行」主题巡游全新上线！素净劲装、头戴斗笠，大宋江湖，实景再启，一场属于侠客的沉浸盛典，正等你入局。</p><p>2. 《雨霖铃》落笔北宋，写尽江湖行侠故事，园内全新实景大秀好戏登场！《决战汴梁城·五鼠闹东京》，演绎汴梁侠义、江湖纷争！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324044814864.jpg" title="1780324044814864.jpg" alt="640-(30).jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324048175489.jpg" title="1780324048175489.jpg" alt="640-(31).jpg" width="396"/></p><p><br/></p><p>《宋廷队舞》再现宋代宫廷乐舞史诗，《凤舞九天》上演高空威亚凤凰大秀。</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324060645699.jpg" title="1780324060645699.jpg" alt="640-(32).jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324064432542.jpg" title="1780324064432542.jpg" alt="640-(33).jpg" width="396"/></p><p><br/></p><p>3. 除了全新演艺，园内大宋百戏、千场演出，一步一景皆能邂逅江湖百态！经典王牌《包公迎宾》《包公巡视汴河漕运》《王员外招婿》《岳飞枪挑小梁王》《大宋·东京保卫战》《岳飞·郾城大捷》……</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324093749765.jpg" style="" title="1780324093749765.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324093900564.jpg" title="1780324093900564.jpg" width="396"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324093190639.jpg" style="" title="1780324093190639.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324093310069.jpg" title="1780324093310069.jpg" width="396"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324093171727.jpg" style="" title="1780324093171727.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324093562970.jpg" title="1780324093562970.jpg" width="396"/></p><p><br/></p><p>视觉狂欢《凤舞九天飞天秀》《铁花庆归航》《打铁花之盛世大宋》《宋廷梦乐》《菊美人》《药发傀儡·盛世焰歌》……</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324129430334.jpg" style="" title="1780324129430334.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324129755324.jpg" title="1780324129755324.jpg" width="396"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324129410599.jpg" style="" title="1780324129410599.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324129481762.jpg" title="1780324129481762.jpg" width="396"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324129698511.jpg" style="" title="1780324129698511.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324129911864.jpg" title="1780324129911864.jpg" width="396"/></p><p><br/></p><p>主题巡游《清明上河园主题大巡游》《簪花郎巡游》《国风大巡游》《鱼灯大巡游》......</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324154968467.jpg" style="" title="1780324154968467.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324154292588.jpg" title="1780324154292588.jpg" width="396"/></p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324154424041.jpg" style="" title="1780324154424041.jpg" width="396"/>&nbsp;&nbsp;<img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324154815918.jpg" title="1780324154815918.jpg" width="396"/></p><p><br/></p><p>入画卷、入江湖、入故事。从荧幕到现实，从追剧到入局。在这里藏着北宋风骨，藏着展昭的侠义热血，更藏着千年前的汴梁烟火！江湖序章，蓄力待启。一园双韵，入局等你做江湖主角！</p><p><img src="https://console.qmsyun.com/admin/..https://console.qmsyun.com/admin/../uploadfile/image/20260601/1780324170975826.jpg" title="1780324170975826.jpg" alt="640-(50).jpg"/></p><p><br/></p></div>
+</div>
+
+</div>
+
+<!--扫码订票-->
+<div class="buy-info">
+<div class="t1">微信扫码订票</div>
+<div class="t2">长按二维码保存至手机</div>
+<div class="qrcode"><img src="img/qrcode.jpg" alt=""></div>
+<div class="t3">服务电话</div>
+<div class="tel">0371-25663819</div>
+<div class="time">
+<svg class="iconpark-icon">
+<use href="#time"></use>
+</svg>
+<span>周一至周日 AM9:00-PM22:00</span>
+</div>
+</div>
+
+<!--footer-->
+<div class="ft">
+<div class="link">
+<a @click="showCodePic('wx')"><span class="iconfont icon-weixin"></span></a>
+<a @click="showCodePic('dy')"><span class="iconfont icon-douyin"></span></a>
+</div>
+<div class="copyright">
+COPYRIGHT 2009-2023 ALL RIGHTS RESERVED.
+<br>
+备案许可证号 <a href="" class="icp">豫ICP备11006380号-1</a>
+</div>
+</div>
+
+<nut-popup v-model="showCode">
+<img class="code-pic" src="img/code.png" alt="" v-if="codeType==='wx'">
+<img class="code-pic" src="img/code.png" alt="" v-if="codeType==='dy'">
+</nut-popup></div>
+
+<script src="http://g.tbcdn.cn/mtb/lib-flexible/0.3.4/??flexible_css.js,flexible.js"></script>
+
+<!-- 引入Vue -->
+<script src="js/vendor/vue.min.js"></script>
+
+<!-- 引入组件库 -->
+<script src="js/vendor/nutui/nutui.min.js"></script>
+<script src="js/vendor/swiper/swiper.min.js"></script>
+
+<script src="js/main.js"></script>
+<script>
+var app = new Vue({
+el: '#app',
+data: {
+show1: false,
+show2: false,
+showCode: false,
+codeType: 'wx',
+width: '100%',
+height: '100%',
+},
+methods: {
+showNav() {
+this.show1 = !this.show1
+},
+showLang() {
+this.show2 = !this.show2
+},
+showCodePic(type) {
+this.showCode = true
+this.codeType = type
+},
+}
+})
+</script>
+
+</body>
+
+</html>

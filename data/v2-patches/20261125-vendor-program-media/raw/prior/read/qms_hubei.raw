@@ -1,0 +1,3 @@
+AssertionFailureError: Failed to goto https://www.cnhubei.com: Error: page.goto: net::ERR_BLOCKED_BY_CLIENT at https://www.cnhubei.com/content/2026-03/30/content_19896623.html
+Call log:
+  - navigating to "https://www.cnhubei.com/content/2026-03/30/content_19896623.html", waiting until "networkidle"
