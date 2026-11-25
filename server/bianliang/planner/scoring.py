@@ -4,7 +4,7 @@ from time import monotonic
 from ortools.sat.python import cp_model
 
 from .contract import StageResult
-from .meals import meal_repeat_terms
+from .meals import daily_vendor_groups, heavy_meal_terms, light_meal_terms
 from .policy import PACE_LIMIT, POLICY, ranked_key
 
 SOLUTIONS = (cp_model.OPTIMAL, cp_model.FEASIBLE)
@@ -161,11 +161,11 @@ class Stages:
         if model.problem.cost_rules and model.problem.cost_rules.remaining_minor is not None:
             self.ties.pop(1)
         self.ties = [(name, objective) for name, objective in self.ties if not isinstance(objective, int)]
+        self.vendor_groups = daily_vendor_groups(model)
         self.report = {name: StageResult(name=name) for name in self.stage_names()}
         self.stage_deadline = self.deadline
         self.first = None
         self.neighborhood = self.seed_neighborhood() if model.dense else []
-        self.repeats = meal_repeat_terms(model, conjunction) if model.dense else None
 
     def stage_names(self):
         model = self.model
@@ -183,10 +183,13 @@ class Stages:
             names.append('afternoon_rest')
         if model.covered_days:
             names.append('interest_day_coverage')
+        ranked_meals = any(row.meal_pick for row in model.problem.activities)
+        if self.vendor_groups or ranked_meals:
+            names.append('heavy_meal_repeats')
         if self.supplements:
             names.append('avoid_duplicate_meals')
-        if any(row.meal_pick for row in model.problem.activities):
-            names.extend(['heavy_meal_repeats', 'light_meal_repeats'])
+        if ranked_meals:
+            names.append('light_meal_repeats')
         names.extend(['route_cost', *(name for name, _ in self.ties)])
         return names
 
@@ -518,6 +521,16 @@ class Stages:
         self.fix(count == self.best.value(count), "unranked_count")
         return True
 
+    def minimize_repeats(self, name, terms):
+        count = sum(terms)
+        if isinstance(count, int):
+            self.report[name] = StageResult(name=name, status='optimal', value=count)
+            return True
+        if self.advance(name, count, bound=0, incumbent_valid=False) not in SOLUTIONS:
+            return False
+        self.fix(count == self.best.value(count), name)
+        return True
+
     def finish(self):
         if self.model.rest_hits:
             rest = sum(self.model.rest_hits)
@@ -529,20 +542,20 @@ class Stages:
             if self.advance('interest_day_coverage', covered, maximize=True, bound=len(self.model.covered_days)) not in SOLUTIONS:
                 return False
             self.fix(covered == self.best.value(covered), "interest_day_coverage")
+        heavy = {}
+        if 'heavy_meal_repeats' in self.report:
+            heavy = heavy_meal_terms(self.model, self.vendor_groups, conjunction)
+            if not self.minimize_repeats('heavy_meal_repeats', heavy.values()):
+                return False
         if self.supplements:
             count = sum(self.supplements)
             if self.advance('avoid_duplicate_meals', count, bound=0) not in SOLUTIONS:
                 return False
             self.fix(count == self.best.value(count), "avoid_duplicate_meals")
-        heavy, light = self.repeats if self.repeats is not None else meal_repeat_terms(self.model, conjunction)
-        for terms, name in ((heavy, "heavy_meal_repeats"), (light, "light_meal_repeats")):
-            if terms:
-                repeats = sum(terms)
-                if self.advance(name, repeats, bound=0) not in SOLUTIONS:
-                    return False
-                self.fix(repeats == self.best.value(repeats), name)
-            elif name in self.report:
-                self.report[name] = StageResult(name=name, status='optimal', value=0)
+        if 'light_meal_repeats' in self.report:
+            light = light_meal_terms(self.model, heavy, conjunction)
+            if not self.minimize_repeats('light_meal_repeats', light):
+                return False
         route_cost = self.cost + POLICY.meal_rank_step_min * 100 * sum(
             (row.meal_pick.rank - 1) * self.model.intervals[row.activity_id].present
             for row in self.model.problem.activities if row.meal_pick)
