@@ -729,7 +729,7 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
     )
     expect(html).toContain(`src="${source}"`)
     expect(html).not.toContain('v2-cover-placeholder')
-    expect(html).toContain('仅校内演示')
+    expect(html).not.toContain('仅校内演示')
   }
   const card = await renderToString(createSSRApp(component, {
     title: '清明上河园', type: 'place',
@@ -742,7 +742,7 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
     media: { path: 'https://media.example.test/only.jpg', kind: 'image', usage_scope: '不公开，仅供校内演示' },
   }))
   expect(photoOnly).toContain('src="https://media.example.test/only.jpg"')
-  expect(photoOnly).toContain('仅校内演示')
+  expect(photoOnly).not.toContain('仅校内演示')
   for (const [type, label] of [
     ['place', '景区'],
     ['program', '节目'],

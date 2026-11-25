@@ -37,8 +37,5 @@ watch([mediaSrc, localSrc], () => { failed.value = [] })
       <component :is="placeholderIcon" :size="48" aria-hidden="true" />
       <span>{{ TYPE_LABELS[type] || '旅游资料' }}图片待补</span>
     </div>
-    <span v-if="imageSrc && imageSrc === mediaSrc && media?.usage_scope?.includes('不公开')" class="pill v2-demo-label"
-      >仅校内演示</span
-    >
   </div>
 </template>
