@@ -48,20 +48,17 @@ def park_duration(row, children, *, meals_only=False):
     return estimate(minutes, "park_projects", f"园区停留共 {minutes} 分钟：{' + '.join(parts)}。")
 
 
-def _remember_dining(seen, keys, day, meal=None):
+def _remember_dining(seen, keys, day):
     for key in keys:
-        if key not in seen or seen[key][0] is None:
-            seen[key] = (day, meal)
+        if seen.get(key) is None:
+            seen[key] = day
 
 
 def _meal_note(seen, keys, dish):
     for key in keys:
         if key not in seen:
             continue
-        previous_day, previous_meal = seen[key]
-        if key[0] == "same_day_vendor":
-            label = MEAL_LABELS.get(previous_meal, "另一顿饭")
-            return f"与当天{label}同一家店（附近可选门店不足）"
+        previous_day = seen[key]
         if key[0] == "pair":
             day = date.fromisoformat(previous_day) if previous_day else None
             when = f"在{day.month}月{day.day}日" if day else ""
@@ -74,6 +71,25 @@ def _meal_note(seen, keys, dish):
 
 def _scheduled_date(snapshot, activity, scheduled):
     return (activity or {}).get("date") or str(scheduled.date or snapshot["date"])
+
+
+def _daily_meal_notes(rows, needs, seen, day):
+    dining = [row for row in rows if row.get("dining")]
+    for index, row in enumerate(dining):
+        ranked = row.get("meal_pick")
+        if ranked:
+            keys = dining_repeat_keys(DiningIdentity.model_validate(row["dining"]))
+            row["meal_note"] = _meal_note(seen, keys, ranked["dish"])
+            _remember_dining(seen, keys, day)
+        slots = row["satisfies_meals"]
+        if not slots:
+            continue
+        peers = dining[:index] if ranked else (other for other in dining if other is not row)
+        other_slot = next((slot for other in peers if other["dining"]["vendor_id"] == row["dining"]["vendor_id"]
+                           for slot in other["satisfies_meals"] if any(own != slot for own in slots)), None)
+        if other_slot is not None:
+            label = MEAL_LABELS[needs[other_slot]["meal"]]
+            row["meal_note"] = f"与当天{label}同一家店（附近可选门店不足）"
 
 
 def candidate_days(snapshot, schedule):
@@ -113,15 +129,12 @@ def candidate_days(snapshot, schedule):
                    "place": snapshot["locations"].get(activity["loc_id"]), "visit_duration": detail.get("visit_duration"),
                    "selected_vendor": detail.get("selected_vendor"), "entry_only": activity["entry_only"]}
             row["satisfies_meals"] = [identity for identity in activity["satisfies_meals"] if identity in needs
+                                     and needs[identity]["date"] == target_date
                                      and scheduled.start >= needs[identity]["window_start"]
                                      and scheduled.end <= needs[identity]["window_end"]
                                      and scheduled.end - scheduled.start >= needs[identity]["stay_min"]]
-            if activity.get("meal_pick") and activity.get("dining"):
-                keys = dining_repeat_keys(DiningIdentity.model_validate(activity["dining"]), system_day=target_date)
-                row["meal_note"] = _meal_note(seen, keys, activity["meal_pick"]["dish"])
-                meal = next((needs[identity]["meal"] for identity in row["satisfies_meals"]), None)
-                _remember_dining(seen, keys, target_date, meal)
             rows.append(row)
+        _daily_meal_notes(rows, needs, seen, day["date"])
         for row in rows:
             detail = snapshot["activity_details"].get(row["activity_id"], {})
             duration = row.get("visit_duration")

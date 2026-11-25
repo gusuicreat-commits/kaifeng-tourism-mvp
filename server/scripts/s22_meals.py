@@ -95,21 +95,29 @@ class FrozenWeather:
 
 def meal_rows(snapshot, schedule):
     needs = {row["need_id"]: row["meal"] for row in snapshot["meal_needs"]}
+    facts = snapshot["available_facts"]
     actual = [row for day in candidate_days(snapshot, schedule) for row in day["activities"] if row.get("dining")]
     occupied = snapshot["planner_input"].get("occupied_dining", [])
     for row in actual:
-        if not row.get("meal_pick"):
+        if not row["satisfies_meals"]:
             continue
         selected = row["dining"]
-        others = [(other["dining"], bool(other.get("meal_pick")) and row["date"] == other["date"])
-                  for other in actual if other is not row] + [(other, False) for other in occupied]
-        heavy = any(selected["vendor_id"] == other["vendor_id"] and
-                    (same_day or selected["dish_id"] == other.get("dish_id")) for other, same_day in others)
-        light = any(selected["vendor_id"] == other["vendor_id"] or selected["dish_id"] == other.get("dish_id")
-                    for other, _ in others)
-        yield {"date": row["date"], "meal": needs[row["satisfies_meals"][0]], "vendor": row["title"],
-               "vendor_id": selected["vendor_id"], "dish": row["meal_pick"]["dish"],
-               "tier": "heavy" if heavy else "light" if light else "none", "note": row.get("meal_note")}
+        peers = [other for other in actual if other is not row]
+        heavy = any(other["date"] == row["date"] and other["dining"]["vendor_id"] == selected["vendor_id"]
+                    and any(left != right for left in row["satisfies_meals"] for right in other["satisfies_meals"])
+                    for other in peers)
+        others = [other["dining"] for other in peers] + occupied
+        vendor_id, dish_id = selected["vendor_id"], selected.get("dish_id")
+        light = False
+        if row.get("meal_pick"):
+            heavy |= any(other["vendor_id"] == vendor_id and dish_id and other.get("dish_id") == dish_id for other in others)
+            light = any(other["vendor_id"] == vendor_id or dish_id and other.get("dish_id") == dish_id for other in others)
+        vendor = facts["vendor"].get(vendor_id, {})
+        for slot in row["satisfies_meals"]:
+            yield {"date": row["date"], "meal": needs[slot], "activity_id": row["activity_id"], "source": row["origin"],
+                   "vendor": facts["place"].get(vendor.get("place_id"), {}).get("name"), "vendor_id": vendor_id,
+                   "dish": facts["food"].get(dish_id, {}).get("name"), "tier": "heavy" if heavy else "light" if light else "none",
+                   "note": row.get("meal_note")}
 
 
 def replay(version, cache):
@@ -144,7 +152,7 @@ def replay(version, cache):
 
 
 def zero_heavy_witness(planner_input, published_days):
-    from bianliang.planner.meals import meal_repeat_terms
+    from bianliang.planner.meals import daily_vendor_groups, heavy_meal_terms, light_meal_terms
     from bianliang.planner.scoring import conjunction
 
     published = [row for day in published_days for row in day["activities"]]
@@ -156,14 +164,15 @@ def zero_heavy_witness(planner_input, published_days):
     model = Model(problem)
     model.activities()
     model.route()
-    heavy, light = meal_repeat_terms(model, conjunction)
+    heavy = heavy_meal_terms(model, daily_vendor_groups(model), conjunction)
+    light = light_meal_terms(model, heavy, conjunction)
     for identity in retained:
         model.cp.add(model.intervals[identity].present == 1)
     for identity in target_meals:
         model.cp.add(model.meal_hits[identity] == 1)
     ranked = [model.intervals[row.activity_id].present for row in problem.activities if row.meal_pick]
     model.cp.add(sum(ranked) == len(target_meals))
-    model.cp.add(sum(heavy) == 0)
+    model.cp.add(sum(heavy.values()) == 0)
     solver, status = Stages(model, started).run(sum(light))
     schedule = []
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
