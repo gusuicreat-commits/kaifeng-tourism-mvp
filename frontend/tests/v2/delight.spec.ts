@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivalOn } from '../../src/v2/festival'
+import { readFileSync } from 'node:fs'
 
 const basketWrite = '**/api/v2/trips/*/basket/items/*'
 const toast = (page: Page) => page.locator('.v2-basket-feedback[aria-live="polite"]')
@@ -74,6 +75,20 @@ test('waiting page leafs through published catalog cards', async ({ page }) => {
   await cards.getByRole('button', { name: '下一张' }).click()
   await expect(cards.locator('h3')).not.toHaveText(first)
   await expect(cards.locator('article p')).not.toBeEmpty()
+})
+
+test('the brand mark is the 汴 seal drawn as outlines, in the header and the tab icon', async ({ page }) => {
+  await page.goto('/')
+  const seal = page.locator('.brand .v2-brand-seal')
+  await expect(seal).toBeVisible()
+  // outlines, not text: the mark must look the same without Songti installed
+  await expect(seal.locator('text')).toHaveCount(0)
+  await expect(seal.locator('path')).toHaveCount(1)
+  const box = (await seal.boundingBox())!
+  expect(box.width).toBeGreaterThanOrEqual(34)
+  const favicon = readFileSync(new URL('../../public/favicon.svg', import.meta.url), 'utf8')
+  expect(favicon).not.toContain('<text')
+  expect(favicon).toContain('#b23a2e')
 })
 
 test('festival marks cover fixed and lunar holidays only', () => {
