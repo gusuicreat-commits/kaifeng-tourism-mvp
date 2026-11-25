@@ -1014,3 +1014,15 @@ test('assistant hides absent answer bodies and falls back only when outcomes are
     travel.state.assistantResponse = assistantResponse
   }
 })
+
+test('S26 a closed regular segment does not read as a whole-day closure', async () => {
+  const { closedLabel } = await server.ssrLoadModule('/src/v2/utils.ts')
+  const lunch = { basis: 'regular', closed: true }
+  const dinner = { basis: 'regular', closed: false }
+  expect(closedLabel(lunch, [lunch, dinner], '停业')).toBe('这一时段停业，当天其他时段照常')
+  expect(closedLabel(lunch, [lunch], '闭馆 / 停业')).toBe('闭馆 / 停业')
+  const other = { basis: 'regular', closed: true }
+  expect(closedLabel(lunch, [lunch, other], '停业')).toBe('停业')
+  const dated = { basis: 'dated', closed: true }
+  expect(closedLabel(dated, [dated, dinner], '停业')).toBe('停业')
+})

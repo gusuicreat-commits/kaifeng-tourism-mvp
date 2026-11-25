@@ -29,6 +29,7 @@ ENUMS = {
     "item_type": Literal["place", "program", "food", "vendor"],
     "covered_type": Literal["place", "program", "session"],
     "validity_days": Annotated[int, Field(strict=True, ge=1)],
+    "segment": Annotated[int, Field(strict=True, ge=1, le=2147483647)],
     "meal_periods": list[Literal["breakfast", "lunch", "dinner", "late_night"]],
 }
 

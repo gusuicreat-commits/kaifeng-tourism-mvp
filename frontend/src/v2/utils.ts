@@ -57,6 +57,16 @@ export function dateTime(value: string | null | undefined): string {
       }).format(new Date(value))
     : '待补'
 }
+// S26：常规营业可分几段（如午市、晚市）。某段停业而当天还有别的段时，只说这一段停业，不说整天停业。
+export function closedLabel(
+  rule: { closed?: boolean; basis?: string },
+  items: { closed?: boolean }[] | null | undefined,
+  whole: string,
+): string {
+  const others = (items || []).filter((item) => item !== rule && !item.closed)
+  return rule.basis === 'regular' && others.length ? '这一时段停业，当天其他时段照常' : whole
+}
+
 export function timeOf(value: string | null | undefined): string {
   return value
     ? new Intl.DateTimeFormat('en-GB', {

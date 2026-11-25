@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "review-bundle/v2 · regular_opening_rule",
+  "type": "object",
+  "required": ["format", "records"],
+  "properties": {
+    "format": {"const": "review-bundle/v2"},
+    "records": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/change"}}
+  },
+  "$defs": {
+    "fields": {
+      "type": "object",
+      "properties": {
+        "regular_rule_id": {"type": "string"},
+        "place_id": {"type": "string"},
+        "segment": {"type": "integer", "minimum": 1, "maximum": 2147483647, "default": 1,
+          "description": "同一营业日，同段来源取交集；各段独立，起止相接允许，时段重叠由维护服务校验。"},
+        "weekdays": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "integer", "minimum": 1, "maximum": 7}},
+        "valid_from": {"type": "string", "format": "date"},
+        "valid_to": {"type": ["string", "null"], "format": "date"},
+        "season_start_md": {"type": ["string", "null"]},
+        "season_end_md": {"type": ["string", "null"]},
+        "opens_time": {"type": ["string", "null"]},
+        "closes_time": {"type": ["string", "null"]},
+        "last_entry_time": {"type": ["string", "null"]},
+        "closes_next_day": {"type": "boolean"},
+        "last_entry_next_day": {"type": "boolean"},
+        "closed": {"type": "boolean", "default": false, "description": "关闭本段。逐日停业规则可关闭整天。"},
+        "source_ids": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "createFields": {
+      "$ref": "#/$defs/fields",
+      "required": ["regular_rule_id", "place_id", "valid_from", "planning_status", "validation_status", "rights_status", "business_status"]
+    },
+    "change": {
+      "type": "object",
+      "properties": {
+        "operation": {"enum": ["create", "update", "withdraw"], "default": "create"},
+        "base_revision": {"type": ["integer", "null"], "minimum": 1},
+        "object_id": {"type": "string"},
+        "payload": {"$ref": "#/$defs/fields"}
+      },
+      "if": {"required": ["operation"], "properties": {"operation": {"enum": ["update", "withdraw"]}}},
+      "then": {
+        "required": ["base_revision"], "properties": {"base_revision": {"type": "integer"}},
+        "if": {"required": ["payload"]},
+        "then": {"anyOf": [{"required": ["object_id"]}, {"properties": {"payload": {"required": ["regular_rule_id"]}}}]},
+        "else": {"$ref": "#/$defs/fields", "required": ["regular_rule_id"]}
+      },
+      "else": {
+        "properties": {"base_revision": {"type": "null"}},
+        "if": {"required": ["payload"]},
+        "then": {"properties": {"payload": {"$ref": "#/$defs/createFields"}}},
+        "else": {"$ref": "#/$defs/createFields"}
+      }
+    }
+  }
+}

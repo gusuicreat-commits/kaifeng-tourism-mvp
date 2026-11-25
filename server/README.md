@@ -288,7 +288,9 @@ cd server
 
 支持 `place/program/show_session/opening_rule/regular_opening_rule/food/vendor/food_supply/price_rule/ticket_product/ticket_coverage/place_entrance/catalog_item/source/fact_evidence`。记录字段与表列对应；create/update 都是完整记录的语义，必填字段须提供，允许后补的字段留 null 或默认值，update 不采用局部 PATCH 语义。`revision/publish_status/created_at/updated_at` 由发布服务管理，不靠输入推进版本。每条事实可用附加字段 `source_ids:[source_id]`，也可引用已有或同批新增的 `fact_evidence`；来源必须存在或同批新建。source 本身不嵌套引用来源，fact_evidence 自带 source_id，目录项可沿用目标的来源。发布自动建立缺少的来源关联和目录项，不将 unverified 改成 verified。
 
-`regular_opening_rule` 从 `valid_from` 起适用，`valid_to` 为空时长期有效。`weekdays` 按周一到周日使用 1–7，省略时适用全周。可用 `MM-DD` 表示每年重复的季节区间，时刻采用北京时间。休息日提供 `closed: true`。跨午夜用 `closes_next_day` 和 `last_entry_next_day` 表示。已发布的逐日规则优先，重叠的常规时段取交集。目录返回 `basis` 与所用规则 ID，规划候选冻结规则与来源的版本。
+`regular_opening_rule` 从 `valid_from` 起适用，`valid_to` 为空时长期有效。`weekdays` 按周一到周日使用 1–7，省略时适用全周。可用 `MM-DD` 表示每年重复的季节区间，时刻采用北京时间。跨午夜用 `closes_next_day` 和 `last_entry_next_day` 表示，整段归属开门日。已发布的逐日规则优先，覆盖当天全部常规时段。
+
+午市和晚市各用一条记录，显式填写不同的正整数 `segment`，例如午市为 1，晚市为 2。省略段号时默认为 1，旧数据和旧快照沿用原义。同一营业日、同一段的来源取保守交集；任一来源标记 `closed: true` 会关闭本段。不同段分别提供可用窗口，校验与发布会拒绝实际重叠的窗口，允许一段关门时另一段开门。整天临时停业可使用逐日停业规则。目录按开门时间返回每段的 `segment`、时刻和来源规则 ID，关闭或时刻待核实的段列在末尾。规划和确认分别核对所用段的完整时窗与来源。[常规营业规则维护包结构](../docs/contracts/review-bundle-v2-regular-opening.schema.json)
 
 每条记录可加 `operation:create|update|withdraw`（默认 create）与 `base_revision`；也可用 `{operation, object_id, base_revision, payload:{...}}`。update/withdraw 必须提供对象当前 base_revision，否则不能发布；发生冲突返回 `409 revision_conflict` 与 objects，整批回滚。withdraw 的 payload 通常为 `{}`，地点合并可含 `superseded_by`；它只停用，不删除。ticket_coverage 的 object_id 是三项主键的紧凑 JSON 数组字符串，例如 `["ticket","program","show"]`；普通记录可自动由主键计算。fact_evidence 的 object_id 是 evidence_id 的十进制字符串。
 
