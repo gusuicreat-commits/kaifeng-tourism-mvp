@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Cover from './Cover.vue'
+import { kiteSvg } from '../kite'
 import { basketFeedback, basketItems, pendingBasketItem } from '../basketFeedback'
 import type { BasketItem, Media } from '../types'
 
@@ -23,13 +24,14 @@ const count = computed(() => [...basketItems.value.keys()].filter((id) =>
   id !== pendingBasketItem.value && !flights.value.some((flight) => flight.item.item_id === id),
 ).length)
 let flightId = 0
+const KITE = kiteSvg(false)
 let dismiss: ReturnType<typeof setTimeout> | undefined
 
 function land(id: number) {
   const flight = flights.value.find((entry) => entry.id === id)
   flights.value = flights.value.filter((entry) => entry.id !== id)
   if (flight && basketItems.value.has(flight.item.item_id)) {
-    pulse.value = { id: pulse.value.id + 1, kind: flight.must ? 'landed-must' : 'landed' }
+    pulse.value = { id: pulse.value.id + 1, kind: flight.must ? 'landed-must' : 'catch' }
     badgePulse.value++
   }
 }
@@ -92,7 +94,13 @@ onBeforeUnmount(() => {
   <div v-for="flight in flights" :key="flight.id" class="v2-basket-flight" :class="{ 'v2-basket-flight-must': flight.must }"
     aria-hidden="true"
     :style="{ offsetPath: flight.path }" @animationend.self="land(flight.id)" @animationcancel.self="land(flight.id)">
-    <Cover :media="flight.media" :title="flight.item.title" :type="flight.item.item_type" eager />
+    <!-- The item rides into the basket on a paper kite, its cover showing through a diamond window. -->
+    <div class="v2-basket-kite">
+      <span class="v2-basket-kite-art" v-html="KITE" />
+      <span class="v2-basket-kite-window">
+        <Cover :media="flight.media" :title="flight.item.title" :type="flight.item.item_type" eager />
+      </span>
+    </div>
   </div>
   <div class="v2-basket-feedback" aria-live="polite" aria-atomic="true">
     <p v-if="basketFeedback" :key="announcement"
