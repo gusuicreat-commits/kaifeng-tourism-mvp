@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { festivalOn } from '../../src/v2/festival'
 import { readFileSync } from 'node:fs'
+import type { KaifengStory } from '../../src/v2/stories'
 
+const KAIFENG_STORIES: KaifengStory[] = JSON.parse(readFileSync(new URL('../../src/v2/data/kaifengStories.json', import.meta.url), 'utf8'))
 const basketWrite = '**/api/v2/trips/*/basket/items/*'
 const toast = (page: Page) => page.locator('.v2-basket-feedback[aria-live="polite"]')
 const badge = (page: Page) => page.locator('.v2-basket-badge')
@@ -63,18 +65,51 @@ test('releasing early cancels the hold and the click adds as usual', async ({ pa
   await expect(toast(page)).toHaveText('已加入素材篮 · 想吃')
 })
 
-test('waiting page leafs through published catalog cards', async ({ page }) => {
+test('stories follow the collection rules: kinds, length, sources, legends marked', () => {
+  const kinds = ['典故', '传说', '人物', '美食来历', '风物']
+  expect(KAIFENG_STORIES.length).toBeGreaterThanOrEqual(20)
+  expect(new Set(KAIFENG_STORIES.map((row) => row.id)).size).toBe(KAIFENG_STORIES.length)
+  for (const kind of kinds) expect(KAIFENG_STORIES.filter((row) => row.kind === kind).length, kind).toBeGreaterThanOrEqual(3)
+  for (const row of KAIFENG_STORIES) {
+    expect(kinds, row.id).toContain(row.kind)
+    expect([...row.title].length, row.id).toBeLessThanOrEqual(10)
+    expect([...row.body].length, row.id).toBeGreaterThanOrEqual(60)
+    expect([...row.body].length, row.id).toBeLessThanOrEqual(130)
+    expect(row.sources.length, row.id).toBeGreaterThan(0)
+    for (const source of row.sources) expect(source.url, row.id).toMatch(/^https?:\/\//)
+    if (row.legend) expect(row.body, row.id).toMatch(/相传|民间|传说|戏|《/)
+    if (row.place_item_id) expect(row.place_item_id, row.id).toMatch(/^place:/)
+  }
+})
+
+test('waiting page tells Kaifeng stories with sources, legends marked and a way to the place', async ({ page }) => {
   await page.route('**/api/v2/planning-jobs/*', (route) => route.fulfill({ json: {
     job_id: 'job-wait', trip_id: 'trip-wait', is_current_input: true, status: 'solving', cancel_requested: false, business_result: null, result_ref: null,
     progress: null, error: null, created_at: '2026-11-25T10:00:00+08:00', updated_at: '2026-11-25T10:00:01+08:00',
   } }))
   await page.goto('/trip/jobs/job-wait')
-  const cards = page.getByRole('region', { name: '等待时翻翻开封' })
-  await expect(cards.getByRole('heading', { name: '趁这会儿，翻翻开封' })).toBeVisible()
-  const first = await cards.locator('h3').innerText()
-  await cards.getByRole('button', { name: '下一张' }).click()
-  await expect(cards.locator('h3')).not.toHaveText(first)
-  await expect(cards.locator('article p')).not.toBeEmpty()
+  const card = page.getByRole('region', { name: '等待时听个开封小故事' })
+  await expect(card.getByRole('heading', { name: '趁这会儿，听个开封小故事' })).toBeVisible()
+  await expect(card.locator('.v2-story-count')).toHaveText(`1 / ${KAIFENG_STORIES.length}`)
+  const byTitle = new Map(KAIFENG_STORIES.map((row) => [row.title, row]))
+  const seen = new Set<string>()
+  for (let i = 0; i < KAIFENG_STORIES.length; i++) {
+    await expect(card.locator('.v2-story-count')).toHaveText(`${i + 1} / ${KAIFENG_STORIES.length}`)
+    const title = await card.locator('article h3').innerText()
+    const story = byTitle.get(title)
+    expect(story, title).toBeTruthy()
+    seen.add(story!.id)
+    const leaf = card.locator('article')
+    await expect(leaf.locator('.v2-story-body')).toHaveText(story!.body)
+    await expect(leaf.locator('.v2-story-legend')).toHaveCount(story!.legend ? 1 : 0)
+    await expect(leaf.locator('.v2-story-source a')).toHaveCount(story!.sources.length)
+    // a story tied to a place must lead to that published place
+    if (story!.place_item_id) await expect(leaf.locator('.v2-story-visit')).toHaveAttribute('href', `/item/${story!.place_item_id}`)
+    await card.getByRole('button', { name: '下一个故事' }).click()
+    await expect(card.locator('article h3')).not.toHaveText(title)
+  }
+  expect(seen.size).toBe(KAIFENG_STORIES.length)
+  await expect(card.locator('.v2-story-count')).toHaveText(`1 / ${KAIFENG_STORIES.length}`)
 })
 
 test('the brand mark is the 汴 seal drawn as outlines, in the header and the tab icon', async ({ page }) => {
