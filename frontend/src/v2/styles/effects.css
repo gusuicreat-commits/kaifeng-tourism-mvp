@@ -202,18 +202,105 @@
   box-shadow: 0 0 0 2px var(--paper, #f6f1e7);
 }
 
-/* #12 leaf through Kaifeng while planning */
-.v2-waiting-cards { overflow: hidden; }
-.v2-waiting-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.v2-waiting-head h2 { margin: 0 0 12px; font-size: 18px; }
-.v2-waiting-card { display: grid; grid-template-columns: minmax(0, 220px) 1fr; gap: 18px; align-items: start; }
-.v2-waiting-card .v2-cover { aspect-ratio: 4 / 3; border-radius: 4px 14px 4px 14px; overflow: hidden; }
-.v2-waiting-card .v2-cover img { width: 100%; height: 100%; object-fit: cover; }
-.v2-waiting-card small { color: var(--gold); }
-.v2-waiting-card h3 { margin: 4px 0 8px; font-family: 'Songti SC', 'STSong', serif; font-size: 20px; }
-.v2-waiting-card p { margin: 0; color: var(--ink-soft); line-height: 1.75; }
-.v2-waiting-nav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-@media (max-width: 768px) { .v2-waiting-card { grid-template-columns: 1fr; } }
+/* #12 a Kaifeng story while planning: an album leaf (册页) mounted on silk */
+.v2-story { overflow: hidden; }
+.v2-story-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.v2-story-head h2 { margin: 0; font-size: 18px; }
+.v2-story-count { color: var(--gold, #b18a58); font: 13px/1 'Songti SC', 'STSong', serif; letter-spacing: .08em; }
+.v2-story-mount {
+  position: relative; padding: 8px; border-radius: 6px;
+  background: linear-gradient(135deg, #e8dcc3, #dccaa6); box-shadow: inset 0 0 0 1px #cdb68c, 0 2px 10px #6b4a2014;
+}
+.v2-story-timer {
+  position: absolute; left: 8px; right: 8px; top: 3px; height: 2px; z-index: 2; border-radius: 2px;
+  background: #b23a2e; transform-origin: left; animation: v2-story-timer linear forwards;
+}
+@keyframes v2-story-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.v2-story-leaf {
+  --tint: #2f6b5a;
+  position: relative; overflow: hidden; border-radius: 3px;
+  background:
+    radial-gradient(120% 80% at 20% 0%, #fffdf6 0%, transparent 60%),
+    repeating-linear-gradient(0deg, #00000003 0 2px, transparent 2px 5px),
+    #fbf5e8;
+  box-shadow: inset 0 0 0 1px #e6d7ba, inset 0 0 0 5px #fbf5e8, inset 0 0 0 6px #e9dcc2;
+}
+.v2-story-leaf[data-kind='传说'] { --tint: #6f5a8f; }
+.v2-story-leaf[data-kind='人物'] { --tint: #4e7488; }
+.v2-story-leaf[data-kind='美食来历'] { --tint: #a86f2c; }
+.v2-story-leaf[data-kind='风物'] { --tint: #9a5a3a; }
+.v2-story-art { position: relative; height: 150px; overflow: hidden; }
+.v2-story-art img {
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+/* auspicious-cloud band when the story has no picture */
+.v2-story-art.is-pattern {
+  height: 74px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'%3E%3Cg fill='none' stroke='%23b8894c' stroke-width='1.8' stroke-linecap='round' opacity='.85'%3E%3Cpath d='M8 40c0-7 7-10 12-7 2-8 13-9 16-1 6-3 12 2 10 8M24 40a5 5 0 1 1 7-5'/%3E%3Cpath d='M66 22c0-7 7-10 12-7 2-8 13-9 16-1 6-3 12 2 10 8M82 22a5 5 0 1 1 7-5'/%3E%3Cpath d='M70 48h40M4 52h44'/%3E%3C/g%3E%3C/svg%3E") 0 6px / 120px 60px repeat-x,
+    linear-gradient(to bottom, #efe0c2, #f7efdf 70%, transparent);
+}
+.v2-story-seal {
+  position: absolute; left: 16px; top: 118px; z-index: 1;
+  writing-mode: vertical-rl; padding: 6px 3px; min-height: 34px;
+  border: 1.5px solid #fbefe0; outline: 1px solid #b23a2e; border-radius: 2px;
+  background: #b23a2e; color: #fbefe0; font: 600 13px/1.1 'Songti SC', 'STSong', serif; letter-spacing: .12em;
+  box-shadow: 0 2px 6px #6b2a1a33;
+}
+.v2-story-art.is-pattern + .v2-story-seal { top: 42px; }
+.v2-story-text { padding: 10px 20px 18px; }
+.v2-story-art-title { display: none; }
+.v2-story-tags { display: flex; gap: 6px; min-height: 22px; margin: 0 0 6px 34px; }
+.v2-story-kind {
+  padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent); border-radius: 999px;
+  color: var(--tint); font-size: 11px; letter-spacing: .1em; background: color-mix(in srgb, var(--tint) 7%, #fffdf6);
+}
+.v2-story-legend {
+  padding: 1px 6px; border: 1px dashed #b23a2e99; border-radius: 3px; color: #b23a2e;
+  font: 11px/1.6 'Kaiti SC', 'STKaiti', serif; letter-spacing: .1em; transform: rotate(-3deg);
+}
+.v2-story-text h3 { margin: 2px 0 8px; color: var(--ink); font: 600 21px/1.35 'Songti SC', 'STSong', serif; letter-spacing: .04em; }
+.v2-story-body { margin: 0; color: #3d3428; font-size: 15px; line-height: 1.95; text-align: justify; }
+.v2-story-body.has-dropcap::first-letter {
+  float: left; margin: 5px 6px 0 0; color: #b23a2e; font: 600 2.15em/1 'Songti SC', 'STSong', serif;
+}
+.v2-story-foot {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px;
+  margin-top: 12px; padding-top: 10px; border-top: 1px dashed #dccbaa;
+}
+.v2-story-source { color: #8b7b6b; font-size: 11px; line-height: 1.7; }
+.v2-story-source a { color: inherit; text-decoration: underline; text-decoration-color: #c9b48f; text-underline-offset: 2px; }
+.v2-story-visit { color: #54766a; font-size: 13px; white-space: nowrap; }
+.v2-story-nav { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+@media (min-width: 769px) {
+  /* desktop: picture on the left, text on the right, like a facing-page album */
+  .v2-story-leaf { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); min-height: 300px; }
+  .v2-story-art, .v2-story-art.is-pattern { height: auto; min-height: 100%; }
+  .v2-story-art img {
+    position: absolute; inset: 0;
+    -webkit-mask-image: linear-gradient(to right, #000 70%, transparent);
+    mask-image: linear-gradient(to right, #000 70%, transparent);
+  }
+  /* no picture: an album title slip (题签) — the story title set vertically, one band of clouds below */
+  .v2-story-art.is-pattern {
+    display: grid; place-items: center;
+    background-position: center bottom 10px, 0 0; background-size: 120px 60px, auto; background-repeat: repeat-x, no-repeat;
+    background-color: #f1e5cc;
+  }
+  .v2-story-art-title {
+    display: block; writing-mode: vertical-rl; max-height: 230px; margin-bottom: 40px;
+    padding: 16px 10px; border: 1px solid #c9a978; outline: 4px solid #f7eedb; outline-offset: -6px;
+    background: #fbf5e8; color: #5b4630; font: 600 26px/1.3 'Songti SC', 'STSong', serif; letter-spacing: .22em;
+    box-shadow: 0 3px 12px #6b4a2018;
+  }
+  .v2-story-seal, .v2-story-art.is-pattern + .v2-story-seal { left: calc(42% + 18px); top: 22px; }
+  .v2-story-text { padding: 22px 28px 22px 70px; }
+  .v2-story-tags { margin-left: 0; }
+  .v2-story-text h3 { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) { .v2-story-timer { display: none; } }
 .v2-leaf-next-enter-active, .v2-leaf-next-leave-active, .v2-leaf-prev-enter-active, .v2-leaf-prev-leave-active {
   transition: opacity .28s ease, transform .28s ease;
 }
