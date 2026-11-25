@@ -1364,26 +1364,20 @@ button.v2-map-marker { cursor: pointer; box-shadow: 0 1px 5px #0006; }
   }
 }
 @media (max-width: 768px) {
-  .v2-shell { --v2-launcher-height: 44px; }
+  /* Full-length figure (not a cropped head) so the assistant reads as a character on phones too. */
+  .v2-shell { --v2-launcher-height: 76px; }
   .v2-shell .xiaobianliang-launcher {
-    width: 44px;
-    right: 0;
-    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-right: 0;
-    border-radius: 14px 0 0 14px;
-    background: var(--paper);
+    width: 60px;
+    right: 6px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
   .v2-shell .xiaobianliang-launcher img {
     height: 100%;
-    object-fit: cover;
-    object-position: center top;
-    transform: scale(2.45);
-    transform-origin: center top;
+    filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--ink) 22%, transparent))
+      drop-shadow(0 0 1px color-mix(in srgb, var(--paper) 90%, transparent));
   }
   .v2-shell .xiaobianliang-launcher span { display: none; }
-  .v2-detail-hero > .v2-panel .v2-inline { padding-inline-end: 12px; }
+  .v2-detail-hero > .v2-panel .v2-inline { padding-inline-end: 62px; }
   .v2-rail-arrows { display: none; }
   .v2-catalog-rail > article { flex-basis: min(79%, 280px); }
   .v2-shell .home-banner {
