@@ -1,0 +1,980 @@
+{
+  "files": [
+    {
+      "path": "raw/reader-first.txt",
+      "sha256": "35652b8b54662c9c7d1fb9e50004b2b0d67f83ba445fe0ef0d9226aa87870095",
+      "bytes": 17202,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "first",
+      "url": "https://ph.trip.com/restaurant/china/kaifeng/detail/di-yi-lou-soup-dumplings-10561034/",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:01.166Z"
+    },
+    {
+      "path": "raw/reader-first-conflict.txt",
+      "sha256": "10b055e224d0baf4c3b3f0c912504d89007c28759308eda94d2afc94ad4906ac",
+      "bytes": 913,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "first-conflict",
+      "url": "https://m.cncn.com/meishi/kaifeng/store/1665",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:09:47.644Z"
+    },
+    {
+      "path": "raw/reader-zhongxing.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "zhongxing",
+      "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926492.html",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:09:44.918Z"
+    },
+    {
+      "path": "raw/reader-apple.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "apple",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2015569/107416.html",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:10:10.144Z"
+    },
+    {
+      "path": "raw/reader-dingli.txt",
+      "sha256": "482ef5ad81980726ea8ff877bcaa6b68da46ee385893d6b6998a316b80085782",
+      "bytes": 3770,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "partial",
+      "failure_reason": "页面含登录或验证码区块，门店身份可读，未取得营业时段",
+      "slug": "dingli",
+      "url": "https://www.amap.com/place/B0FFK26VO8",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:11.967Z"
+    },
+    {
+      "path": "raw/reader-jiying.txt",
+      "sha256": "979f8e6002c3d119e686e64658684c3eadf32a2abe4ed608b8bc8437d678ea1f",
+      "bytes": 1172,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "jiying",
+      "url": "https://www.amap.com/place/B0FFIIMUD7",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:10.155Z"
+    },
+    {
+      "path": "raw/reader-huanghe.txt",
+      "sha256": "d67cdd3d59782f75b2535f84f267c133a80b03f5960939ca5ab2bde8ee125002",
+      "bytes": 10417,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "huanghe",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/129872873.html",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:20.553Z"
+    },
+    {
+      "path": "raw/reader-yayan.txt",
+      "sha256": "c82ad942f7e32797b6d2e5cc88bdc2d2fca4510974bb66588ec566dc2e22ef82",
+      "bytes": 182069,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "yayan",
+      "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/144559420.html",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:32.876Z"
+    },
+    {
+      "path": "raw/reader-hanxing.txt",
+      "sha256": "50fd2240e1b609806764895d088e9e283ac5705d0b01a4d932c833f2537b9913",
+      "bytes": 10484,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "hanxing",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/16005332.html",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:20.951Z"
+    },
+    {
+      "path": "raw/reader-tankao.txt",
+      "sha256": "f83199de0a65188a77dc1d08d971eea77fad346ccff42001f34f9c5ab47af7b9",
+      "bytes": 13487,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "tankao",
+      "url": "https://tw.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:42.997Z"
+    },
+    {
+      "path": "raw/reader-lou.txt",
+      "sha256": "15546cb37912a2d833eed5eef7573a0de7625f4033c2d8cecaa1f9eb0c25330a",
+      "bytes": 4160,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "partial",
+      "failure_reason": "页面含登录或验证码区块，门店身份可读，未取得营业时段",
+      "slug": "lou",
+      "url": "https://www.amap.com/place/B0GRGOROMS",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:45.546Z"
+    },
+    {
+      "path": "raw/reader-gulou-guide.txt",
+      "sha256": "f69b6d82f6dea5343aaa3a971ccc3c3aeb1b6f43b91e9d279300912bbf057322",
+      "bytes": 5166,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "gulou-guide",
+      "url": "https://www.daoyouzaixian.com/scenic/henan/kaifeng/gulou-yeshi/",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:37.111Z"
+    },
+    {
+      "path": "raw/reader-gulou-gov.txt",
+      "sha256": "429ed349e590d185641445c6926f37cfb5102357f5e62db89105a20500253030",
+      "bytes": 952,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "gulou-gov",
+      "url": "https://www.gulou.gov.cn/kfsglqwz/c00173/pc/content/content_1889528282980225024.html",
+      "http_status": 422,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:10:53.083Z"
+    },
+    {
+      "path": "raw/reader-xisi.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "xisi",
+      "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926443.html",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:10:46.147Z"
+    },
+    {
+      "path": "raw/reader-shudian.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "shudian",
+      "url": "https://kjdf.cn/a/kaifeng-sdj/",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:10:46.140Z"
+    },
+    {
+      "path": "raw/reader-kaifengfu.txt",
+      "sha256": "aa760b5e0186f98ab0007428802b5e95f493a82d7f23c351e27989854311e6d2",
+      "bytes": 5590,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "kaifengfu",
+      "url": "https://sight.qunar.com/10017",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:05.717Z"
+    },
+    {
+      "path": "raw/reader-kaifengfu-ticket.txt",
+      "sha256": "7681660a3d4b07f86e600e45808d30386ab932556783fd3e5910ecd0bf9aea0a",
+      "bytes": 24214,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "kaifengfu-ticket",
+      "url": "https://kf.bendibao.com/tour/2026813/24546.shtm",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:05.870Z"
+    },
+    {
+      "path": "raw/reader-kaifengfu-night.txt",
+      "sha256": "1aed475594efa43444d718424d0445ab14b03b2b7676729b65910fa8020dcd27",
+      "bytes": 183164,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "kaifengfu-night",
+      "url": "https://kf.bendibao.com/tour/2026430/24091_3.shtm",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:09.193Z"
+    },
+    {
+      "path": "raw/reader-tieta.txt",
+      "sha256": "0cb9e6b8ace1868e017d612afa845c20f1aee2ed25bc9fba490cb046b45fe94f",
+      "bytes": 4442,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "tieta",
+      "url": "https://sight.qunar.com/3123",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:23.503Z"
+    },
+    {
+      "path": "raw/reader-hanyuan.txt",
+      "sha256": "825c50022b701181143682af0531de9f06b237214283e21d718713bbb1c5add9",
+      "bytes": 4771,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "hanyuan",
+      "url": "https://sight.qunar.com/1477",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:23.947Z"
+    },
+    {
+      "path": "raw/reader-tianbo.txt",
+      "sha256": "835bbe5cd2e70bf56975b3a655d5a700e06edac65300e18ea74b54dd8917980a",
+      "bytes": 5410,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "tianbo",
+      "url": "https://sight.qunar.com/10501",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:22.181Z"
+    },
+    {
+      "path": "raw/reader-tianbo-pause.txt",
+      "sha256": "3d98730a9f5d58b5e3d2c34fb576c4c8c147f3aac74348e455f19aae1623f4a5",
+      "bytes": 122753,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "tianbo-pause",
+      "url": "https://www.sohu.com/a/978920679_120347736",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:32.899Z"
+    },
+    {
+      "path": "raw/reader-longting.txt",
+      "sha256": "3815c1d54d7adb92601996a9db0af30c6a7f929149fb41b4f1a27a13b34df34b",
+      "bytes": 650554,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "longting",
+      "url": "https://you.ctrip.com/sight/kaifeng165/9448.html",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:28.458Z"
+    },
+    {
+      "path": "raw/reader-qingming-qunar.txt",
+      "sha256": "99515e4dfca9abd237532f9e0dd931c36a0b92ebb4bad9fdb08c5ef8916e010a",
+      "bytes": 7360,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "qingming-qunar",
+      "url": "https://sight.qunar.com/1666",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:27.782Z"
+    },
+    {
+      "path": "raw/reader-qingming-summer.txt",
+      "sha256": "2e4f1be27c55e64bca6364ddb6942b61167075014e60edbeb6435b021a3a1fc6",
+      "bytes": 7072,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "qingming-summer",
+      "url": "https://www.cnhubei.com/content/2026-07/05/content_20068988.html",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:36.334Z"
+    },
+    {
+      "path": "raw/reader-wansui.txt",
+      "sha256": "0b48ffdf77bde2825b0cbb559e2b51103dbc88a28201fc39a52fc007bbcfda1d",
+      "bytes": 7908,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "wansui",
+      "url": "https://sight.qunar.com/195975",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:11:39.948Z"
+    },
+    {
+      "path": "raw/reader-hanyuan-official.txt",
+      "sha256": "f3a97ad9f49719f4275ec0692c57f26363e23bc847abab2727799e1f05ae5e47",
+      "bytes": 78,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "hanyuan-official",
+      "url": "https://www.zghybl.cn/",
+      "http_status": 0,
+      "exit": 28,
+      "observed_at": "2026-11-25T15:11:43.152Z"
+    },
+    {
+      "path": "raw/reader-longting-qunar.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "longting-qunar",
+      "url": "https://sight.qunar.com/79109322",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:11:43.462Z"
+    },
+    {
+      "path": "raw/reader-tieta-ctrip.txt",
+      "sha256": "e5923fe791a7916acd347cb9fd6d33f2f049afa01c9f096e0b8109e40421f3e9",
+      "bytes": 78,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "tieta-ctrip",
+      "url": "https://gs.ctrip.com/html5/you/sight/kaifeng165/5615358.html",
+      "http_status": 0,
+      "exit": 28,
+      "observed_at": "2026-11-25T15:11:55.535Z"
+    },
+    {
+      "path": "raw/reader-tianbo-winter.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "tianbo-winter",
+      "url": "https://touch.go.qunar.com/poi/711815",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:11:57.489Z"
+    },
+    {
+      "path": "raw/reader-kaifengfu-product.txt",
+      "sha256": "e5923fe791a7916acd347cb9fd6d33f2f049afa01c9f096e0b8109e40421f3e9",
+      "bytes": 78,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "kaifengfu-product",
+      "url": "https://touch.piao.qunar.com/touch/detail.htm?cat=pIndex%3D3&id=10017",
+      "http_status": 0,
+      "exit": 28,
+      "observed_at": "2026-11-25T15:12:09.548Z"
+    },
+    {
+      "path": "raw/reader-shudian-nov.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "shudian-nov",
+      "url": "https://m.topnews.cn/news/1451D3EC44B14A73",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:12:10.409Z"
+    },
+    {
+      "path": "raw/reader-heda-gov.txt",
+      "sha256": "adafc91847d0b330756fe15c43f7570f4ce99650bb14bc451f31bc5de651eecc",
+      "bytes": 23941,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "heda-gov",
+      "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:12:22.052Z"
+    },
+    {
+      "path": "raw/reader-xisi-report.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "xisi-report",
+      "url": "https://www.sohu.com/a/1078170835_122733636",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:12:28.276Z"
+    },
+    {
+      "path": "raw/reader-zhongxing-trip.txt",
+      "sha256": "ef04b17281853791f244453a015fac74d5450a04b3279ce9311bfb0506c93b5a",
+      "bytes": 78,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "zhongxing-trip",
+      "url": "https://jp.trip.com/restaurant/china/kaifeng/detail/restaurant-10561080/",
+      "http_status": 0,
+      "exit": 28,
+      "observed_at": "2026-11-25T15:13:11.668Z"
+    },
+    {
+      "path": "raw/reader-apple-amap.txt",
+      "sha256": "f9ae02fb8852c898236eef5f31f69f27f0118ddb14331a54ab870f0282f29df7",
+      "bytes": 2252,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "partial",
+      "failure_reason": "页面含登录或验证码区块，门店身份可读，未取得营业时段",
+      "slug": "apple-amap",
+      "url": "https://www.amap.com/place/B017A0NNWI",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:13:22.795Z"
+    },
+    {
+      "path": "raw/reader-xisi-trip.txt",
+      "sha256": "b7e5f2a99f1ba030901aa410c215a6bbbeef184620b5932cf9e0e692ddb3779e",
+      "bytes": 83,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "xisi-trip",
+      "url": "https://www.trip.com/travel-guide/attraction/kaifeng/xisi-square-night-market-10561031/",
+      "http_status": 0,
+      "exit": 35,
+      "observed_at": "2026-11-25T15:13:24.089Z"
+    },
+    {
+      "path": "raw/reader-hanyuan-service.txt",
+      "sha256": "ef04b17281853791f244453a015fac74d5450a04b3279ce9311bfb0506c93b5a",
+      "bytes": 78,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "hanyuan-service",
+      "url": "https://www.zghybl.cn/explain-service.html",
+      "http_status": 0,
+      "exit": 28,
+      "observed_at": "2026-11-25T15:13:36.143Z"
+    },
+    {
+      "path": "raw/reader-longting-mobile.txt",
+      "sha256": "ef04b17281853791f244453a015fac74d5450a04b3279ce9311bfb0506c93b5a",
+      "bytes": 78,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "failed",
+      "slug": "longting-mobile",
+      "url": "https://gs.ctrip.com/html5/you/sight/kaifeng165/9448.html",
+      "http_status": 0,
+      "exit": 28,
+      "observed_at": "2026-11-25T15:13:48.195Z"
+    },
+    {
+      "path": "raw/reader-first-ctrip.txt",
+      "sha256": "ff93b146cb0209fa1ab1dbc40f77aef6a9ba0b1bb41f2e090a93a2660f664e18",
+      "bytes": 15365,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "slug": "first-ctrip",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/4926446.html.html",
+      "http_status": 200,
+      "exit": 0,
+      "observed_at": "2026-11-25T15:13:56.481Z"
+    },
+    {
+      "path": "raw/reader-qingming.txt",
+      "sha256": "ac468c7e32e1e9bdaa79f5268a55ef05616032e76e9b12c53833e3959c343b38",
+      "bytes": 5704,
+      "route": "agent-reach/web Jina Reader",
+      "outcome": "captured",
+      "http_status": 200,
+      "url": "https://www.ctsb.com.cn/SceneryShow?ID=14"
+    },
+    {
+      "path": "raw/search-route-failures.json",
+      "sha256": "741eadcecac355275eee81265a7c40f689d7eb7daac7ad81f9be29a951c39ac7",
+      "bytes": 782,
+      "url": "https://mcp.exa.ai/mcp",
+      "outcome": "failed"
+    },
+    {
+      "path": "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+      "sha256": "ceaf479f054a55342bc14bd6806bb236a15fafdf52dc8a93dc4a902720811980",
+      "bytes": 49004,
+      "route": "D20 复用 D2 归档",
+      "outcome": "reused",
+      "url": "https://restapi.amap.com/v5/place/text"
+    },
+    {
+      "path": "../20261125-dinner-vendors/raw/reach-search-004.json",
+      "sha256": "d22bfa75de02f67980bf6f2162c581951a1d26403ee877b55c5724866cad97bc",
+      "bytes": 3738,
+      "route": "D20 Exa 检索归档",
+      "outcome": "reused"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-heyuan_ctrip.txt",
+      "sha256": "e0226072304aec9a16db45fafa67f36dc4602db02d002e495b9ea7f6ec9ccb7a",
+      "bytes": 8888,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/22737479.html",
+      "observed_at": "2026-11-25T18:31:54+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-xingjia_16fan.txt",
+      "sha256": "2621d51f83c05cfcae0952cdd52f9a9c7a29a3ab088a00133875d749202e5a28",
+      "bytes": 3194,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://guide.16fan.com/inode/342032.html",
+      "observed_at": "2026-11-25T18:31:47+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-xingjia_trip.txt",
+      "sha256": "053ddc2b900d9fe8ee7813ca7eca7030af3f78f85b8d9c09e5ec5af276a5cef3",
+      "bytes": 16006,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://us.trip.com/restaurant/china/kaifeng/detail/xing-jia-potstickers-kaifeng-cuisine-151870249/",
+      "observed_at": "2026-11-25T18:31:52+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_bq_20261118_2ac5b267431e1978.txt",
+      "sha256": "cf94b4dc10b274d545985e1d7a58d0bf67c8013ac47f93a214bcc703902a8dbe",
+      "bytes": 4322,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "http://www.kaifengfu.cn/contact/goupiao.asp",
+      "observed_at": "2026-11-25T18:33:18+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_b4_20261118_tieta_notice.txt",
+      "sha256": "77183c8012008f288a58cf821458741003886a2d1e2810af8d11b893e4792795",
+      "bytes": 2658,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://www.sohu.com/a/888300537_120347736",
+      "observed_at": "2026-11-25T18:33:48+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_b4_20261118_han_main.txt",
+      "sha256": "c92b3bf6b96cb664779d52dde88a1118b701584f5b781b6824a7401825fffd70",
+      "bytes": 16643,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://www.zghybl.cn/",
+      "observed_at": "2026-11-25T18:34:20+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_bq_20261118_8e860619f9bef864.txt",
+      "sha256": "284340254c6e5a181f2a0a31a0723f08991398af17f4aa274a52ae89c2095b4f",
+      "bytes": 15829,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html",
+      "observed_at": "2026-11-25T18:33:18+08:00"
+    },
+    {
+      "path": "raw/baseline-inventory.json",
+      "sha256": "57db8f84272b4991ec4a6959e8e916cf0e97ce2836c531a183df39f3ee717799",
+      "bytes": 90148,
+      "route": "before-S26 副本迁移后只读快照",
+      "outcome": "captured"
+    },
+    {
+      "path": "raw/acceptance.json",
+      "sha256": "1767e70aa7eb557a7d5f61a48c3d9f9574b9a293da4f85149a15fcdc934e2d24",
+      "bytes": 212313,
+      "route": "D22 副本生产函数与维护流程验收",
+      "outcome": "captured"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_d8_gulou_zjol.txt",
+      "sha256": "5fd9e86997321cb5a7af69617b17cfd6eed5eb52b0a45ae123f8c2804f7c56db",
+      "bytes": 14488,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://zjnews.zjol.com.cn/zjnews/202408/t20240824_30482976.shtml?v=1.0",
+      "observed_at": "2026-11-25T18:32:55+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_d8_heda_gov.txt",
+      "sha256": "adafc91847d0b330756fe15c43f7570f4ce99650bb14bc451f31bc5de651eecc",
+      "bytes": 23941,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1909548820819951616.html",
+      "observed_at": "2026-11-25T18:32:58+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_d8_heda_sina.txt",
+      "sha256": "ea7447f4a2318dff87fa905adc05736b5fd3fe378be7c193b5a4948192ac22ce",
+      "bytes": 6663,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://www.sina.cn/gc/article/niwtauq0036826.html",
+      "observed_at": "2026-11-25T18:32:45+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_b4_20261118_shudian_stalls.txt",
+      "sha256": "c390865a02c2ad2e9c2b208f67c4507ddf5cc77cb716ae3e6f185d31543fbe47",
+      "bytes": 195,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://tw.trip.com/moments/detail/kaifeng-165-152814600/",
+      "observed_at": "2026-11-25T18:33:53+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-night_winter.txt",
+      "sha256": "f011c177a2b690512f6eef4cc492db93a328187c3c7864297de6fba78d54bd86",
+      "bytes": 3939,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-winter-travel-guide",
+      "observed_at": "2026-11-25T18:35:08+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-tianbo_season.txt",
+      "sha256": "761fa1f3005517f7bc48beeb3f726f65013a1211a59e43a92f4d44e8f2162f8a",
+      "bytes": 25653,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://www.toutiao.com/article/7497739545685918245/",
+      "observed_at": "2026-11-25T18:35:04+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-tianbo_num.txt",
+      "sha256": "c246af7927e59033c5ca51a81de16d5a3a9385ae82f700f40fd2551caff33eef",
+      "bytes": 5646,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "https://sight.qunar.com/1466493325",
+      "observed_at": "2026-11-25T18:35:18+08:00"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-src_bq_20261118_5412e6696f3a525a.txt",
+      "sha256": "f5ff3160063fd82631c88ed05dd731bbe4405f30e7a07f1f67caf9bd81a29f77",
+      "bytes": 2656,
+      "route": "D19 归档",
+      "outcome": "reused",
+      "url": "http://www.kfltjq.com/sys-nd/16.html",
+      "observed_at": "2026-11-25T18:33:11+08:00"
+    },
+    {
+      "path": "../20261125-dinner-vendors/raw/amap-lou.json",
+      "sha256": "0657530f5fb376771359b653932dd5e6e2cdda22e60b09beed5aa02d8d473bbb",
+      "bytes": 657,
+      "route": "D20 高德代理归档",
+      "outcome": "reused"
+    }
+  ],
+  "sources": {
+    "src_d22_001": {
+      "path": "raw/reader-first-ctrip.txt",
+      "excerpt": "10:30-14:00, 17:30-21:00"
+    },
+    "src_d22_002": {
+      "path": "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+      "excerpt": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00",
+      "archive_vendor_id": "ven_wb_000005",
+      "archive_source_id": "src_d2_hours_ven_wb_000005"
+    },
+    "src_d22_003": {
+      "path": "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+      "excerpt": "高德周营业原文：周一至周日 10:30-14:00,17:00-21:00",
+      "archive_vendor_id": "ven_wb_000011",
+      "archive_source_id": "src_d2_hours_ven_wb_000011"
+    },
+    "src_d22_004": {
+      "path": "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+      "excerpt": "高德周营业原文：周一至周日 10:00-14:30,17:00-21:30 2026-02-10至2026-03-04 10:00-14:30,17:00-21:30",
+      "archive_vendor_id": "ven_wb_000012",
+      "archive_source_id": "src_d2_hours_ven_wb_000012"
+    },
+    "src_d22_005": {
+      "path": "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+      "excerpt": "高德周营业原文：周一至周日 10:00-14:00,17:00-21:00",
+      "archive_vendor_id": "ven_wb_000013",
+      "archive_source_id": "src_d2_hours_ven_wb_000013"
+    },
+    "src_d22_006": {
+      "path": "raw/reader-huanghe.txt",
+      "excerpt": "11:30-14:00, 17:30-21:00"
+    },
+    "src_d22_007": {
+      "path": "raw/reader-yayan.txt",
+      "excerpt": "11:00-14:00, 17:00-21:00"
+    },
+    "src_d22_008": {
+      "path": "raw/reader-hanxing.txt",
+      "excerpt": "10:00-14:30, 17:00-21:30"
+    },
+    "src_d22_009": {
+      "path": "raw/reader-tankao.txt",
+      "excerpt": "11:30-14:30，17:30-21:00"
+    },
+    "src_d22_010": {
+      "path": "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+      "excerpt": "高德周营业原文：周一至周日 10:00-14:30,17:30-21:30",
+      "archive_vendor_id": "ven_wb_000032",
+      "archive_source_id": "src_d2_hours_ven_wb_000032"
+    },
+    "src_d22_011": {
+      "path": "../20261125-hours-coords/raw/web-heyuan_ctrip.txt",
+      "excerpt": "10:00-14:30, 17:00-21:30"
+    },
+    "src_d22_012": {
+      "path": "../20261125-hours-coords/raw/web-xingjia_16fan.txt",
+      "excerpt": "周一至周日 11:00-14:30 17:00-21:30"
+    },
+    "src_d22_013": {
+      "path": "raw/reader-kaifengfu-ticket.txt",
+      "excerpt": "开放时间：7:30―19:00(春、夏、秋)，7:30―17:30(冬)"
+    },
+    "src_d22_014": {
+      "path": "raw/reader-kaifengfu.txt",
+      "excerpt": "补充说明：日场票截止17:30，夜场开始入园时间17:30"
+    },
+    "src_d22_015": {
+      "path": "raw/reader-tieta.txt",
+      "excerpt": "08:30-21:00（20:30停止入园）"
+    },
+    "src_d22_016": {
+      "path": "../20261125-hours-coords/raw/web-src_b4_20261118_han_main.txt",
+      "excerpt": "开放时间：8:00-22:00"
+    },
+    "src_d22_017": {
+      "path": "raw/reader-hanyuan.txt",
+      "excerpt": "08:00-22:00（21:00停止入园）"
+    }
+  },
+  "rules": {
+    "regular_d22_first_2_001": {
+      "paths": [
+        "raw/reader-first-ctrip.txt",
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/reader-first-conflict.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_001"
+      ],
+      "reason": "同门店欣欣旅游另列 10:00–21:00；按携程与高德归档一致的分段，午休不排。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_zhongxing_2_001": {
+      "paths": [
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_002"
+      ],
+      "reason": "近期携程及 Trip.com 索引的晚段与归档一致，未取得可落盘网页正文。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_xingjia_apple_2_001": {
+      "paths": [
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "../20261125-dinner-vendors/raw/reach-search-004.json",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_003"
+      ],
+      "reason": "携程公开索引午市首端是 10:00；原规则保守保留 10:30，17:00–21:00 晚市一致。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_heyuan_dingli_2_001": {
+      "paths": [
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/reader-dingli.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_004"
+      ],
+      "reason": "近期门店页仅确认地址，未取得完整晚市时段。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_songyuan_jiying_2_001": {
+      "paths": [
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/reader-jiying.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_005"
+      ],
+      "reason": "近期门店页仅确认地址，未拿其他分店时段替代。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_songyuan_huanghe_2_001": {
+      "paths": [
+        "raw/reader-huanghe.txt",
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_006"
+      ],
+      "reason": "高德归档周表午市首端 11:00，携程与库内较保守的 11:30 一致；晚段相同。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_songfeng_2_001": {
+      "paths": [
+        "raw/reader-yayan.txt",
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_007"
+      ],
+      "reason": "携程与归档晚段一致。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_heyuan_hanxing_2_001": {
+      "paths": [
+        "raw/reader-hanxing.txt",
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_008"
+      ],
+      "reason": "携程午市列到 14:30，库内及高德周表为 14:00；午市保持，晚段一致。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_tankao_2_001": {
+      "paths": [
+        "raw/reader-tankao.txt",
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_009"
+      ],
+      "reason": "Trip.com 与归档晚段一致；不补榜单供应。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_loushang_2_001": {
+      "paths": [
+        "../20261125-dinner-vendors/raw/archive-d2-vendor-hours.json",
+        "raw/reader-lou.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_010"
+      ],
+      "reason": "库内全量扫描发现只有午段；近期同址门店页未给晚市。依据为较早的平台记录。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_heyuan_jinxiang_2_001": {
+      "paths": [
+        "../20261125-hours-coords/raw/web-heyuan_ctrip.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_011"
+      ],
+      "reason": "D19 已录午段 10:00–14:30。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_xingjia_jinming_2_001": {
+      "paths": [
+        "../20261125-hours-coords/raw/web-xingjia_16fan.txt",
+        "../20261125-hours-coords/raw/web-xingjia_trip.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_012"
+      ],
+      "reason": "Trip.com 午段较长，晚段一致；保留 D19 已录午段 11:00–14:30。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_kaifengfu_1_001": {
+      "paths": [
+        "raw/reader-kaifengfu-ticket.txt",
+        "../20261125-hours-coords/raw/web-src_bq_20261118_2ac5b267431e1978.txt",
+        "raw/reader-kaifengfu.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_013"
+      ],
+      "reason": "为分票安排采用冬季保守可排窗，不把停售或计划时段写成景区清场。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_kaifengfu_2_001": {
+      "paths": [
+        "raw/reader-kaifengfu.txt",
+        "raw/reader-kaifengfu-ticket.txt",
+        "raw/reader-kaifengfu-night.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_014",
+        "src_d22_013"
+      ],
+      "reason": "夜场需另购票或持明确覆盖夜场的联票；节目是否演出以当日公告为准。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_20261118_pl_wb_000006": {
+      "paths": [
+        "../20261125-hours-coords/raw/web-src_b4_20261118_tieta_notice.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [],
+      "reason": "只截断旧规则有效期，历史窗口不变，2027-01-01 由原口径续接。"
+    },
+    "regular_d22_tieta_1_001": {
+      "paths": [
+        "raw/reader-tieta.txt",
+        "../20261125-hours-coords/raw/web-src_b4_20261118_tieta_notice.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_015"
+      ],
+      "reason": "参考当前渠道的连续开放时段，未确认景区另售夜票或塔体夜间开放；不据此安排登塔。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_tieta_1_002": {
+      "paths": [
+        "../20261125-hours-coords/raw/web-src_b4_20261118_tieta_notice.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_b4_20261118_map_pl_wb_000006",
+        "src_b4_20261118_tieta_notice",
+        "src_b4_20261118_tieta_product",
+        "src_bq_20261118_bc740a9f2f64180a"
+      ],
+      "reason": "期满回到副本原有参考规则；不是确认 2027 年营业。"
+    },
+    "regular_20261118_pl_wb_000007": {
+      "paths": [
+        "../20261125-hours-coords/raw/web-src_bq_20261118_8e860619f9bef864.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [],
+      "reason": "只截断旧规则有效期，历史窗口不变，2027-01-01 由原口径续接。"
+    },
+    "regular_d22_hanyuan_1_001": {
+      "paths": [
+        "../20261125-hours-coords/raw/web-src_b4_20261118_han_main.txt",
+        "raw/reader-hanyuan.txt",
+        "../20261125-hours-coords/raw/web-src_bq_20261118_8e860619f9bef864.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_d22_016",
+        "src_d22_017"
+      ],
+      "reason": "官网通用开放时刻与当前渠道相符；只补园区连续窗口，不推定分票或每个馆区的时间。仅作 2026-11-26 至 2026-12-31 营业参考，出发前请再核实。"
+    },
+    "regular_d22_hanyuan_1_002": {
+      "paths": [
+        "../20261125-hours-coords/raw/web-src_bq_20261118_8e860619f9bef864.txt",
+        "raw/baseline-inventory.json"
+      ],
+      "source_ids": [
+        "src_b4_20261118_han",
+        "src_b4_20261118_han_main",
+        "src_b4_20261118_han_sep",
+        "src_b4_20261118_map_pl_wb_000007",
+        "src_bq_20261118_024aa163cbbe2d0a",
+        "src_bq_20261118_8e860619f9bef864"
+      ],
+      "reason": "期满回到副本原有参考规则；不是确认 2027 年营业。"
+    }
+  }
+}

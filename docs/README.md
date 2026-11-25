@@ -9,6 +9,7 @@
 | [重写任务表](rewrite/PLAN.md) | 阶段任务、已实现范围和验收记录 |
 | [后端框架草案 v1.5](rewrite/后端框架草案_v1.5.txt)、[PRD](PRD.md) | 新版业务规则、产品范围与验收要求 |
 | [项目 AGENTS](../AGENTS.md)、[数据要求](DATA_REQUIREMENTS.md) | 开发约束与证据核验要求 |
+| [行程规划规则总纲](PLANNING_RULES.md) | 行程怎么排、冲突时先保谁的唯一总纲；改规划逻辑先改它并经用户同意 |
 
 ## 历史记录
 
