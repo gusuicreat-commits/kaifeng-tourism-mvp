@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { ApiError, createClient, errorMessage } from '../../src/v2/client'
@@ -270,6 +271,8 @@ test('cover fallback resolves illustration names within their own category', () 
     food: {
       宫廷杏仁茶: 'xingrentea', 开封花生糕: 'huashenggao', 炒凉粉: 'chaoliangfen', 开封小笼包: 'xiaolongbao',
       套四宝: 'taosibao', 桶子鸡: 'tongziji', 羊肉炕馍: 'yangroukangmo', 鲤鱼焙面: 'liyubeimian', 四味菜: 'siweicai',
+      三狠汤: 'sanhentang', 驴肉汤: 'lvroutang', 玉米糁: 'yumisan', 炒红薯泥: 'chaohongshuni',
+      招牌爆汁嫩牛肉: 'baozhiniurou', 烟熏慢烤猪肋排: 'yanxunzhupai', 朱仙镇豆干丝: 'douganshi', 宫廷豌豆糕: 'wandougao',
     },
   }
   for (const [type, files] of Object.entries(expected)) {
@@ -282,6 +285,9 @@ test('cover fallback resolves illustration names within their own category', () 
   expect(fallbackCover('program', '开封府')).toBeNull()
   expect(fallbackCover('place', '龙亭展厅')).toBeNull()
   expect(fallbackCover('food', 'constructor')).toBeNull()
+  for (const file of Object.values(expected.food)) {
+    expect(existsSync(new URL(`../../public/images/foods/${file}.jpg`, import.meta.url))).toBe(true)
+  }
 })
 
 test('rail selection ranks renderable covers before local illustrations and preserves order within each tier', () => {
