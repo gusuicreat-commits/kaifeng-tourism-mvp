@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>手机模拟</title>
+<style>
+  :root {
+    --bg: #ece6da; --panel: #fbf8f2; --ink: #2f2a22; --muted: #7b7163; --line: #d9cfbf;
+    --accent: #8a5a2b; --accent-ink: #fff; --frame: #1d1b19; --bad: #b3261e; --ok: #2e6b3c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1c1a17; --panel: #262320; --ink: #ece6da; --muted: #a99f90; --line: #3a352f;
+      --accent: #d29a5b; --accent-ink: #1c1a17; --frame: #050505; --bad: #f2867e; --ok: #8fd19e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font: 14px/1.5 -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 15px; margin: 0 6px 0 0; font-weight: 600; }
+  label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  select, input[type="text"], button {
+    font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 5px 9px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .spacer { flex: 1; }
+  main { flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start; gap: 40px; padding: 24px 16px 40px; }
+  .rig { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .bar { display: flex; gap: 6px; align-items: center; width: 100%; }
+  .bar input { flex: 1; min-width: 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .links button { padding: 3px 9px; font-size: 13px; }
+  .stage { position: relative; }
+  .phone {
+    position: absolute; left: 0; top: 0; transform-origin: 0 0;
+    background: var(--frame); border-radius: 54px; padding: 14px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.28), inset 0 0 0 2px #3b3833;
+  }
+  .phone.android { border-radius: 36px; padding: 10px; }
+  .screen { position: relative; overflow: hidden; border-radius: 42px; background: #fff; display: flex; flex-direction: column; }
+  .android .screen { border-radius: 28px; }
+  .status { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 30px; font: 600 15px -apple-system, sans-serif; color: #111; background: #f6f1e8; position: relative; }
+  .island { position: absolute; left: 50%; top: 11px; transform: translateX(-50%); width: 120px; height: 34px; background: #000; border-radius: 20px; }
+  .android .island { width: 12px; height: 12px; top: 8px; border-radius: 50%; }
+  .chrome-top, .chrome-bottom { flex: none; display: flex; align-items: center; justify-content: center; background: #f2efe9; color: #555; font-size: 13px; }
+  .chrome-top { border-bottom: 1px solid #ddd; }
+  .chrome-bottom { border-top: 1px solid #ddd; flex-direction: column; justify-content: flex-start; padding-top: 8px; gap: 6px; }
+  .pill { background: #e4e0d8; border-radius: 10px; padding: 6px 14px; max-width: 86%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  iframe { flex: none; border: 0; display: block; background: #fff; }
+  .home { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: rgba(0,0,0,.75); pointer-events: none; }
+  .meta { color: var(--muted); font-size: 12px; }
+  .log { width: 100%; max-height: 150px; overflow: auto; font: 12px/1.45 ui-monospace, Menlo, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .log:empty::before { content: "暂无报错"; color: var(--ok); }
+  .log div { color: var(--bad); white-space: pre-wrap; word-break: break-all; }
+  .log div.warn { color: var(--muted); }
+  @media (max-width: 700px) { main { padding: 16px; } header { padding: 10px 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>汴梁游记 · 手机模拟</h1>
+  <label>机型 <select id="device"></select></label>
+  <label>缩放 <select id="zoom">
+    <option value="fit">适应窗口</option><option value="1">100%</option><option value="0.85">85%</option><option value="0.7">70%</option>
+  </select></label>
+  <button id="browserBars" type="button" title="模拟手机浏览器的地址栏和工具栏，页面可视高度会变小">浏览器栏</button>
+  <button id="landscape" type="button">横屏</button>
+  <button id="dual" type="button" title="并排两台，可以一台看页面一台看小汴梁">双机</button>
+  <span class="spacer"></span>
+  <span class="meta">版面按真机宽度排；触摸手势、麦克风权限、刘海安全区以真机为准</span>
+</header>
+<main id="main"></main>
+
+<template id="rigTpl">
+  <section class="rig">
+    <div class="bar">
+      <button data-act="back" type="button" title="后退">←</button>
+      <button data-act="reload" type="button" title="刷新">⟳</button>
+      <input data-role="addr" type="text" spellcheck="false" aria-label="页面路径">
+      <button data-act="go" type="button">打开</button>
+      <button data-act="tab" type="button" title="在新标签页打开">↗</button>
+    </div>
+    <div class="links"></div>
+    <div class="stage">
+      <div class="phone">
+        <div class="screen">
+          <div class="status"><span data-role="clock">9:41</span><span class="island"></span><span>5G ▮▮▮ 🔋</span></div>
+          <div class="chrome-top" data-role="ctop"><span class="pill" data-role="cpill">127.0.0.1</span></div>
+          <iframe data-role="frame" allow="microphone; geolocation; clipboard-write" title="手机预览"></iframe>
+          <div class="chrome-bottom" data-role="cbottom"><span class="pill" data-role="cpill2">127.0.0.1</span></div>
+          <span class="home"></span>
+        </div>
+      </div>
+    </div>
+    <div class="meta" data-role="size"></div>
+    <div class="log" data-role="log" aria-live="polite"></div>
+  </section>
+</template>
+
+<script>
+// Viewport sizes are CSS px; browser bar heights approximate iOS Safari / Android Chrome.
+const DEVICES = {
+  iphone15: { name: 'iPhone 15 / 16', w: 393, h: 852, status: 54, top: 0, bottom: 83, kind: 'ios' },
+  iphoneSE: { name: 'iPhone SE', w: 375, h: 667, status: 20, top: 50, bottom: 44, kind: 'ios-home' },
+  iphoneMax: { name: 'iPhone 16 Pro Max', w: 440, h: 956, status: 62, top: 0, bottom: 83, kind: 'ios' },
+  pixel: { name: 'Android（Pixel 8）', w: 412, h: 915, status: 28, top: 56, bottom: 48, kind: 'android' },
+  small: { name: '窄屏 Android（360 宽）', w: 360, h: 780, status: 28, top: 56, bottom: 48, kind: 'android' },
+}
+const LINKS = [['发现', '/'], ['素材篮', '/basket'], ['出行条件', '/trip/requirements'], ['行程', '/trip/itinerary'], ['小汴梁', '/assistant'], ['我的', '/me']]
+const store = {
+  get(key, fallback) { try { return JSON.parse(localStorage.getItem('phone-sim:' + key)) ?? fallback } catch { return fallback } },
+  set(key, value) { try { localStorage.setItem('phone-sim:' + key, JSON.stringify(value)) } catch {} },
+}
+const state = {
+  device: store.get('device', 'iphone15'), zoom: store.get('zoom', 'fit'),
+  bars: store.get('bars', true), landscape: store.get('landscape', false), dual: store.get('dual', false),
+  paths: store.get('paths', ['/', '/basket']),
+}
+const $ = (id) => document.getElementById(id)
+const deviceSelect = $('device')
+for (const [key, d] of Object.entries(DEVICES)) deviceSelect.add(new Option(`${d.name} · ${d.w}×${d.h}`, key))
+deviceSelect.value = DEVICES[state.device] ? state.device : 'iphone15'
+$('zoom').value = state.zoom
+
+function syncButtons() {
+  $('browserBars').classList.toggle('on', state.bars)
+  $('landscape').classList.toggle('on', state.landscape)
+  $('dual').classList.toggle('on', state.dual)
+}
+
+const rigs = []
+function buildRigs() {
+  $('main').replaceChildren()
+  rigs.length = 0
+  const count = state.dual ? 2 : 1
+  for (let i = 0; i < count; i++) {
+    const node = $('rigTpl').content.firstElementChild.cloneNode(true)
+    const q = (role) => node.querySelector(`[data-role="${role}"]`)
+    const rig = { node, index: i, frame: q('frame'), addr: q('addr'), log: q('log'), size: q('size'),
+      ctop: q('ctop'), cbottom: q('cbottom'), pills: [q('cpill'), q('cpill2')], clock: q('clock'),
+      stage: node.querySelector('.stage'), phone: node.querySelector('.phone'), screen: node.querySelector('.screen'),
+      status: node.querySelector('.status') }
+    for (const [label, path] of LINKS) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label
+      b.onclick = () => navigate(rig, path); node.querySelector('.links').append(b)
+    }
+    node.querySelector('[data-act="back"]').onclick = () => { try { rig.frame.contentWindow.history.back() } catch {} }
+    node.querySelector('[data-act="reload"]').onclick = () => { try { rig.frame.contentWindow.location.reload() } catch { rig.frame.src = rig.frame.src } }
+    node.querySelector('[data-act="go"]').onclick = () => navigate(rig, rig.addr.value)
+    node.querySelector('[data-act="tab"]').onclick = () => window.open(currentPath(rig), '_blank', 'noopener')
+    rig.addr.onkeydown = (e) => { if (e.key === 'Enter') navigate(rig, rig.addr.value) }
+    rig.frame.addEventListener('load', () => hook(rig))
+    rig.frame.src = state.paths[i] || '/'
+    $('main').append(node)
+    rigs.push(rig)
+  }
+  layout()
+  tick()
+}
+
+function currentPath(rig) {
+  try { const l = rig.frame.contentWindow.location; return l.pathname + l.search + l.hash } catch { return rig.addr.value || '/' }
+}
+function navigate(rig, path) {
+  path = (path || '/').trim()
+  if (!path.startsWith('/')) path = '/' + path
+  rig.frame.src = path
+}
+
+function log(rig, text, level = 'error') {
+  const line = document.createElement('div')
+  if (level === 'warn') line.className = 'warn'
+  line.textContent = `${new Date().toLocaleTimeString('zh-CN', { hour12: false })} ${text}`
+  rig.log.append(line)
+  while (rig.log.childElementCount > 60) rig.log.firstElementChild.remove()
+  rig.log.scrollTop = rig.log.scrollHeight
+}
+
+// Same origin, so we can watch route changes and surface the page's own errors and failed API calls.
+function hook(rig) {
+  let win
+  try { win = rig.frame.contentWindow; void win.location.href } catch { return }
+  if (win.__phoneSimHooked) return
+  win.__phoneSimHooked = true
+  const show = (v) => v instanceof Error ? (v.stack || v.message) : typeof v === 'string' ? v : (() => { try { return JSON.stringify(v) } catch { return String(v) } })()
+  const original = win.console.error.bind(win.console)
+  win.console.error = (...args) => { log(rig, args.map(show).join(' ')); original(...args) }
+  win.addEventListener('error', (e) => log(rig, e.message + (e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : '')))
+  win.addEventListener('unhandledrejection', (e) => log(rig, '未处理的 Promise 拒绝：' + show(e.reason)))
+  const fetch0 = win.fetch.bind(win)
+  win.fetch = async (...args) => {
+    const url = String(args[0]?.url || args[0])
+    try {
+      const res = await fetch0(...args)
+      if (res.status >= 500 || (res.status >= 400 && url.includes('/api/'))) log(rig, `${res.status} ${url.replace(win.location.origin, '')}`, res.status >= 500 ? 'error' : 'warn')
+      return res
+    } catch (err) { log(rig, `请求失败 ${url.replace(win.location.origin, '')}：${err.message}`); throw err }
+  }
+  const sync = () => {
+    const path = currentPath(rig)
+    if (document.activeElement !== rig.addr) rig.addr.value = path
+    for (const pill of rig.pills) pill.textContent = '127.0.0.1' + path
+    state.paths[rig.index] = path; store.set('paths', state.paths)
+  }
+  for (const method of ['pushState', 'replaceState']) {
+    const fn = win.history[method].bind(win.history)
+    win.history[method] = (...a) => { const r = fn(...a); setTimeout(sync); return r }
+  }
+  win.addEventListener('popstate', sync); win.addEventListener('hashchange', sync)
+  sync()
+}
+
+function layout() {
+  const d = DEVICES[state.device] || DEVICES.iphone15
+  const landscape = state.landscape
+  const screenW = landscape ? d.h : d.w, screenH = landscape ? d.w : d.h
+  const status = landscape ? 0 : d.status
+  const top = state.bars ? (landscape ? 44 : d.top) : 0
+  const bottom = state.bars ? (landscape ? 0 : d.bottom) : (d.kind === 'ios' && !landscape ? 0 : 0)
+  const viewW = screenW, viewH = screenH - status - top - bottom
+  const pad = d.kind === 'android' ? 10 : 14
+  const outerW = screenW + pad * 2, outerH = screenH + pad * 2
+  let scale = state.zoom === 'fit' ? null : Number(state.zoom)
+  if (scale === null) {
+    const main = $('main'), rigCount = rigs.length
+    const availH = main.clientHeight - 24 - 40 - 110 - 70   // controls above, size + log below
+    const availW = (main.clientWidth - 32 - (rigCount - 1) * 40) / rigCount
+    scale = Math.min(1, availH / outerH, availW / outerW)
+    scale = Math.max(0.35, Math.floor(scale * 100) / 100)
+  }
+  for (const rig of rigs) {
+    rig.phone.className = 'phone' + (d.kind === 'android' ? ' android' : '')
+    rig.phone.style.padding = pad + 'px'
+    rig.phone.style.transform = `scale(${scale})`
+    rig.stage.style.width = outerW * scale + 'px'
+    rig.stage.style.height = outerH * scale + 'px'
+    rig.node.style.width = Math.max(outerW * scale, 330) + 'px'
+    rig.screen.style.width = screenW + 'px'; rig.screen.style.height = screenH + 'px'
+    rig.status.style.height = status + 'px'; rig.status.style.display = status ? 'flex' : 'none'
+    rig.status.querySelector('.island').style.display = d.kind === 'ios-home' ? 'none' : ''
+    // iOS 15+ Safari keeps the address bar at the bottom; SE-era and Android keep it on top.
+    const topBar = state.bars && (d.kind !== 'ios' || landscape)
+    rig.ctop.style.height = top + 'px'; rig.ctop.style.display = topBar && top ? 'flex' : 'none'
+    rig.cbottom.style.height = bottom + 'px'; rig.cbottom.style.display = state.bars && bottom ? 'flex' : 'none'
+    rig.pills[1].style.display = d.kind === 'ios' ? '' : 'none'
+    rig.frame.style.width = viewW + 'px'; rig.frame.style.height = viewH + 'px'
+    rig.node.querySelector('.home').style.display = d.kind === 'ios' ? '' : 'none'
+    rig.size.textContent = `页面可视区 ${viewW}×${viewH}（CSS 像素）· 缩放 ${Math.round(scale * 100)}%`
+  }
+}
+
+function tick() {
+  const t = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+  for (const rig of rigs) rig.clock.textContent = t
+}
+
+deviceSelect.onchange = () => { state.device = deviceSelect.value; store.set('device', state.device); layout() }
+$('zoom').onchange = () => { state.zoom = $('zoom').value; store.set('zoom', state.zoom); layout() }
+$('browserBars').onclick = () => { state.bars = !state.bars; store.set('bars', state.bars); syncButtons(); layout() }
+$('landscape').onclick = () => { state.landscape = !state.landscape; store.set('landscape', state.landscape); syncButtons(); layout() }
+$('dual').onclick = () => { state.dual = !state.dual; store.set('dual', state.dual); syncButtons(); buildRigs() }
+addEventListener('resize', () => { if (state.zoom === 'fit') layout() })
+syncButtons(); buildRigs(); tick(); setInterval(tick, 20000)
+</script>
+</body>
+</html>
