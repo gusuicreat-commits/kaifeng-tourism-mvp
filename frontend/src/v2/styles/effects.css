@@ -251,6 +251,7 @@
 }
 .v2-story-art.is-pattern + .v2-story-seal { top: 42px; }
 .v2-story-text { padding: 10px 20px 18px; }
+.v2-story-art-title { display: none; }
 .v2-story-tags { display: flex; gap: 6px; min-height: 22px; margin: 0 0 6px 34px; }
 .v2-story-kind {
   padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent); border-radius: 999px;
@@ -262,7 +263,7 @@
 }
 .v2-story-text h3 { margin: 2px 0 8px; color: var(--ink); font: 600 21px/1.35 'Songti SC', 'STSong', serif; letter-spacing: .04em; }
 .v2-story-body { margin: 0; color: #3d3428; font-size: 15px; line-height: 1.95; text-align: justify; }
-.v2-story-body::first-letter {
+.v2-story-body.has-dropcap::first-letter {
   float: left; margin: 5px 6px 0 0; color: #b23a2e; font: 600 2.15em/1 'Songti SC', 'STSong', serif;
 }
 .v2-story-foot {
@@ -282,7 +283,18 @@
     -webkit-mask-image: linear-gradient(to right, #000 70%, transparent);
     mask-image: linear-gradient(to right, #000 70%, transparent);
   }
-  .v2-story-art.is-pattern { background-size: 120px 60px, auto; background-repeat: repeat, no-repeat; }
+  /* no picture: an album title slip (题签) — the story title set vertically, one band of clouds below */
+  .v2-story-art.is-pattern {
+    display: grid; place-items: center;
+    background-position: center bottom 10px, 0 0; background-size: 120px 60px, auto; background-repeat: repeat-x, no-repeat;
+    background-color: #f1e5cc;
+  }
+  .v2-story-art-title {
+    display: block; writing-mode: vertical-rl; max-height: 230px; margin-bottom: 40px;
+    padding: 16px 10px; border: 1px solid #c9a978; outline: 4px solid #f7eedb; outline-offset: -6px;
+    background: #fbf5e8; color: #5b4630; font: 600 26px/1.3 'Songti SC', 'STSong', serif; letter-spacing: .22em;
+    box-shadow: 0 3px 12px #6b4a2018;
+  }
   .v2-story-seal, .v2-story-art.is-pattern + .v2-story-seal { left: calc(42% + 18px); top: 22px; }
   .v2-story-text { padding: 22px 28px 22px 70px; }
   .v2-story-tags { margin-left: 0; }

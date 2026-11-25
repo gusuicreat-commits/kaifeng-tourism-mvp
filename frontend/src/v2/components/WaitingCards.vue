@@ -83,6 +83,7 @@ onBeforeUnmount(() => clearTimeout(resumeTimer))
         <article :key="story.id" class="v2-story-leaf" :data-kind="story.kind" aria-live="polite">
           <div class="v2-story-art" :class="{ 'is-pattern': !art }" aria-hidden="true">
             <img v-if="art" :src="art" alt="" referrerpolicy="no-referrer" />
+            <span v-else class="v2-story-art-title">{{ story.title }}</span>
           </div>
           <div class="v2-story-seal" :title="`朝代：${story.era}`">{{ story.era }}</div>
           <div class="v2-story-text">
@@ -91,7 +92,7 @@ onBeforeUnmount(() => clearTimeout(resumeTimer))
               <span v-if="story.legend" class="v2-story-legend">相传</span>
             </p>
             <h3>{{ story.title }}</h3>
-            <p class="v2-story-body">{{ story.body }}</p>
+            <p class="v2-story-body" :class="{ 'has-dropcap': !/^[《「“‘（(]/.test(story.body) }">{{ story.body }}</p>
             <footer class="v2-story-foot">
               <small class="v2-story-source">出处：<template v-for="(source, i) in story.sources" :key="source.url"
                 ><template v-if="i">、</template><a :href="source.url" target="_blank" rel="noopener noreferrer"
