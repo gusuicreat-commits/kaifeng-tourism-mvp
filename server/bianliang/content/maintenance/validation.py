@@ -1,4 +1,4 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date, datetime, time
 import re
 from zoneinfo import ZoneInfo
@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from pydantic import ValidationError
 from sqlalchemy import select
 
+from bianliang.content.maintenance.opening_segments import segment_overlap
 from bianliang.content.maintenance.records import (
     MODELS, canonical, effective_payload, identity, record_diff, record_schema, snapshot,
 )
@@ -164,7 +165,11 @@ class Validation:
         deadline = payload.get("admission_deadline") if kind == "show_session" else payload.get("last_entry_at")
         if deadline:
             limit = start if kind == "show_session" else end
-            if day and datetime.fromisoformat(deadline).astimezone(SHANGHAI).date().isoformat() != day:
+            deadline_day = datetime.fromisoformat(deadline).astimezone(SHANGHAI).date()
+            overnight_entry = (kind == "opening_rule" and day and start and end
+                               and (deadline_day - date.fromisoformat(day)).days == 1
+                               and deadline_day == datetime.fromisoformat(end).astimezone(SHANGHAI).date())
+            if day and deadline_day.isoformat() != day and not overnight_entry:
                 errors.append(issue("local_date_mismatch", "admission_deadline" if kind == "show_session" else "last_entry_at"))
             if limit and datetime.fromisoformat(deadline) > datetime.fromisoformat(limit):
                 errors.append(issue("admission_after_activity"))
@@ -238,6 +243,26 @@ class Validation:
                       and datetime.fromisoformat(row["starts_at"]) == datetime.fromisoformat(payload["starts_at"])]
         return [issue("possible_duplicate_session", session_ids=sorted(duplicates))] if duplicates else []
 
+    def validate_segments(self):
+        affected = defaultdict(set)
+        for change in self.changes:
+            if change.object_type == REGULAR_KIND:
+                for row in (self.current[REGULAR_KIND].get(change.object_id), self.parsed.get(change.change_id)):
+                    if row:
+                        affected[row["place_id"]].add(change.change_id)
+        for place_id, changes in affected.items():
+            rows = [row for row in self.effective[REGULAR_KIND].values() if row["place_id"] == place_id
+                    and row["publish_status"] == "published" and row["business_status"] != "superseded"]
+            if len({row["segment"] for row in rows}) < 2:
+                continue
+            conflict = segment_overlap(rows)
+            if not conflict and any(row["is_demo"] for row in rows):
+                conflict = segment_overlap([row for row in rows if not row["is_demo"]])
+            if conflict:
+                for change_id in changes:
+                    self.results[change_id]["errors"].append(issue("overlapping_opening_segments", "segment",
+                                                                 place_id=place_id, **conflict))
+
     def run(self):
         counts = Counter((change.object_type, change.object_id) for change in self.changes)
         for change in self.changes:
@@ -266,6 +291,8 @@ class Validation:
                     if any(key(row) == key(payload) and str(row["evidence_id"]) != change.object_id
                            for row in self.effective["fact_evidence"].values()):
                         result["errors"].append(issue("duplicate_evidence"))
+        if not any(result["errors"] for result in self.results.values()):
+            self.validate_segments()
         for change in self.changes:
             change.validation = self.results[change.change_id]
         self.change_set.status = "draft" if any(result["errors"] for result in self.results.values()) else "validated"

@@ -40,10 +40,10 @@ def opening_window(facts, rule, day):
     if not all(has_sources(facts, opening_kind(rule), identity, day) for identity in rule["rule_ids"]):
         return None
     opens = dated_minute(rule["opens_at"], day)
-    bound = datetime.combine(day + timedelta(days=1), time(0), SHANGHAI)
+    tomorrow = day + timedelta(days=1)
     close_at, last_at = rule["closes_at"], rule["last_entry_at"]
-    closes = 1440 if rule["basis"] == "regular" and close_at and close_at >= bound else dated_minute(close_at, day, closing=True)
-    last = 1440 if rule["basis"] == "regular" and last_at and last_at >= bound else dated_minute(last_at, day)
+    closes = 1440 if close_at and close_at.date() == tomorrow else dated_minute(close_at, day)
+    last = 1440 if last_at and close_at and last_at.date() == tomorrow and last_at <= close_at else dated_minute(last_at, day)
     if opens is None or closes is None or opens >= closes or (rule["last_entry_at"] is not None and last is None):
         return None
     return opens, closes, last

@@ -23,7 +23,7 @@ def opening_reason(snapshot, options, day, start, last, title, period):
     facts = Facts(snapshot["available_facts"])
     target = date.fromisoformat(day)
     rules = facts.opening(next(iter(places)), target)
-    windows = [opening_window(facts, rule, target) for rule in rules]
+    windows = [opening_window(facts, rule, target) for rule in rules if not rule["closed"]]
     if not windows or any(window is None for window in windows):
         return None
     if any(opens <= last and start < closes for opens, closes, _ in windows):

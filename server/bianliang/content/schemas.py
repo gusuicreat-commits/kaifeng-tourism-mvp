@@ -186,6 +186,7 @@ class SessionsView(BaseModel):
 class OpeningRuleView(FactView):
     rule_id: str
     basis: Literal["dated", "regular"]
+    segment: int | None = None
     closed: bool
     rule_ids: list[str]
     place_id: str

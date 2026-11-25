@@ -221,12 +221,14 @@ class OpeningRule(FactColumns, Base):
 class RegularOpeningRule(FactColumns, Base):
     __tablename__ = "regular_opening_rules"
     __table_args__ = (
+        CheckConstraint("segment >= 1", name="ck_regular_segment_positive"),
         CheckConstraint("cardinality(weekdays) > 0 AND weekdays <@ ARRAY[1,2,3,4,5,6,7]", name="ck_regular_weekdays"),
         CheckConstraint("valid_to IS NULL OR valid_to >= valid_from", name="ck_regular_valid_dates"),
         CheckConstraint("(season_start_md IS NULL) = (season_end_md IS NULL)", name="ck_regular_season_pair"),
     )
 
     regular_rule_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    segment: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     place_id: Mapped[str] = mapped_column(ForeignKey("places.place_id"), index=True)
     weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=[1, 2, 3, 4, 5, 6, 7], server_default="{1,2,3,4,5,6,7}")
     opens_time: Mapped[time | None] = mapped_column(Time)

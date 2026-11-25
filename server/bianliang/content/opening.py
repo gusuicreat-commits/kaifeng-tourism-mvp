@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -69,6 +70,14 @@ def _regular_view(rows, day):
             "planning_note": REGULAR_NOTE + ("多条规则重叠，按保守时段处理。" if len(rows) > 1 else "")}
 
 
+def regular_views(rows, day):
+    segments = defaultdict(list)
+    for row in sorted(rows, key=lambda row: row["regular_rule_id"]):
+        segments[row.get("segment", 1)].append(row)
+    views = [{**_regular_view(group, day), "segment": segment} for segment, group in segments.items()]
+    return sorted(views, key=lambda view: (view["opens_at"] is None, view["opens_at"], view["segment"]))
+
+
 def effective_opening_rules(place_id, day, dated_rows, regular_rows, *, include_demo=False):
     def applies(row):
         return (row["place_id"] == place_id and row.get("publish_status", "published") == "published"
@@ -81,9 +90,7 @@ def effective_opening_rules(place_id, day, dated_rows, regular_rows, *, include_
                  **{field: local_datetime(row.get(field)) for field in ("opens_at", "closes_at", "last_entry_at")}}
                 for row in sorted(closed or dated, key=lambda row: (not row.get("opens_at"),
                                                                   local_datetime(row.get("opens_at")), row["rule_id"]))]
-    regular = sorted((row for row in regular_rows if applies(row) and regular_matches(row, day)),
-                     key=lambda row: row["regular_rule_id"])
-    return [_regular_view(regular, day)] if regular else []
+    return regular_views((row for row in regular_rows if applies(row) and regular_matches(row, day)), day)
 
 
 def opening_identity(rule):

@@ -111,7 +111,8 @@ class Preparation:
         return result
 
     def opening_gap_reason(self, place_id, missing):
-        return "place_closed" if any(rule["closed"] for rule in self.facts.opening(place_id, self.day)) else missing
+        rules = self.facts.opening(place_id, self.day)
+        return "place_closed" if rules and all(rule["closed"] for rule in rules) else missing
 
     def duration(self, entry):
         return user_estimate(value(self.document, "visit_durations", {}).get(entry["item_id"]))
