@@ -108,8 +108,12 @@ test('home rails and detail sections retain directory and dated program navigati
     const actionBox = (await action.boundingBox())!
     const launcherBox = (await launcher.boundingBox())!
     const navBox = (await page.getByRole('navigation', { name: '主导航' }).boundingBox())!
-    expect(launcherBox.width).toBe(44)
-    expect(launcherBox.x + launcherBox.width).toBe(page.viewportSize()!.width)
+    expect(launcherBox.width).toBe(60)
+    expect(launcherBox.height).toBe(76)
+    expect(page.viewportSize()!.width - (launcherBox.x + launcherBox.width)).toBe(6)
+    const figure = await launcher.locator('img').evaluate((img: HTMLImageElement) =>
+      ({ fit: getComputedStyle(img).objectFit, transform: getComputedStyle(img).transform }))
+    expect(figure).toEqual({ fit: 'contain', transform: 'none' })
     expect(launcherBox.y + launcherBox.height).toBeLessThanOrEqual(navBox.y)
     expect(
       actionBox.x + actionBox.width <= launcherBox.x ||
