@@ -147,6 +147,48 @@ test('assistant status slips are tinted by kind and bare replies drop the bubble
   await expect(bare.getByRole('link', { name: '去素材篮看看 →' })).toHaveClass(/v2-chat-pill/)
 })
 
+test('both paper kites start at their button and end on the basket, not short of it', async ({ page }) => {
+  const centre = (r: { x: number; y: number; width: number; height: number }) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
+  await page.goto('/item/food:f8_served')
+  const add = page.getByRole('button', { name: '加入素材篮', exact: true })
+  await add.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - window.innerHeight / 2))
+  const from = centre((await add.boundingBox())!)
+  await add.click()
+  const flight = page.locator('.v2-basket-flight')
+  await expect(flight).toHaveCount(1)
+  // freeze the add-to-basket flight at its start and at the moment it reaches the path end (88% of 900ms)
+  const at = (ms: number) => flight.evaluate((el, ms) => {
+    for (const animation of el.getAnimations({ subtree: true })) { animation.pause(); animation.currentTime = ms }
+    const r = el.querySelector('.v2-basket-kite-window')!.getBoundingClientRect()
+    const b = document.querySelector('.v2-basket-icon')!.getBoundingClientRect()
+    return { kite: { x: r.x + r.width / 2, y: r.y + r.height / 2 }, basket: { x: b.x + b.width / 2, y: b.y + b.height / 2 } }
+  }, ms)
+  const start = await at(0)
+  expect(Math.hypot(start.kite.x - from.x, start.kite.y - from.y)).toBeLessThan(16)
+  const end = await at(800)
+  expect(Math.hypot(end.kite.x - end.basket.x, end.kite.y - end.basket.y)).toBeLessThan(10)
+
+  // the generate / confirm kite (flyKite) ends just above the basket and drops in
+  const trail = await page.evaluate(async () => {
+    const { flyKite } = await import('/src/v2/effects.ts')
+    const rows: { x: number; y: number }[] = []
+    let on = true
+    const tick = () => {
+      const el = document.querySelector('.v2-fx-kite')
+      if (el) { const r = el.getBoundingClientRect(); rows.push({ x: r.x + r.width / 2, y: r.y + r.height / 2 }) }
+      if (on) requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+    await flyKite(document.querySelector('.v2-detail-actions button, main button'))
+    on = false
+    const b = document.querySelector('.v2-basket-icon')!.getBoundingClientRect()
+    return { last: rows.at(-1), basket: { x: b.x + b.width / 2, y: b.y + b.height / 2 }, frames: rows.length }
+  })
+  expect(trail.frames).toBeGreaterThan(5)
+  expect(Math.abs(trail.last!.x - trail.basket.x)).toBeLessThan(14)
+  expect(Math.abs(trail.last!.y - trail.basket.y)).toBeLessThan(24)
+})
+
 test('the paper kite flies from the button into the basket, and is skipped under reduced motion', async ({ page }) => {
   await page.goto('/item/food:f8_served')
   const add = page.getByRole('button', { name: '加入素材篮', exact: true })
