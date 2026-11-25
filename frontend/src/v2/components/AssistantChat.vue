@@ -264,7 +264,7 @@ onMounted(async () => {
           <h3><History :size="16" aria-hidden="true" />{{ staleProposals.length > 1 ? `这 ${staleProposals.length} 条建议已过时` : '这条建议已过时' }}</h3>
           <ul class="v2-chat-stale-list">
             <li v-for="proposal in staleProposals" :key="proposal.proposal_id">
-              {{ proposalDescription(proposal, response).replace(/——需要你点击接受$/, '') }}
+              {{ proposalDescription(proposal, response).replace(/^提议：/, '').replace(/——需要你点击接受$/, '') }}
             </li>
           </ul>
           <p class="v2-chat-stale-why">之后素材篮或出行条件有了变化，方案也已重新核对，这些建议不再适用，不用再接受。</p>

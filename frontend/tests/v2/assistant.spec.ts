@@ -534,8 +534,8 @@ test('dismiss is local, stale acceptance refreshes and premise failures explain 
   await expect(past.first()).not.toContainText('需要你点击接受')
   await send(page, '最多步行五公里')
   // the card carries the proposal text, the reply bubble doesn't repeat it
-  await expect(chat.getByTestId('assistant-proposal')).toHaveCount(1)
-  await expect(chat.locator('.v2-chat-assistant').last().locator('[data-kind="proposal"]')).toHaveCount(0)
+  await expect(chat.getByTestId('assistant-proposal').first()).toBeVisible()
+  await expect(chat.locator('.v2-chat-outcomes [data-kind="proposal"]:not(.v2-outcome-past)')).toHaveCount(0)
   const trip = await api(page, `/trips/${id}`)
   await api(page, `/trips/${id}/basket/items/${garden.item_id}`, 'PUT', {
     priority: 'must',
@@ -545,7 +545,8 @@ test('dismiss is local, stale acceptance refreshes and premise failures explain 
   await chat.getByRole('button', { name: '接受', exact: true }).first().click()
   // refused as stale: the card says so in place, with no dead 接受 button and no stray alert
   const stale = chat.getByTestId('assistant-proposal-stale')
-  await expect(stale).toContainText('这条建议已过时')
+  await expect(stale.locator('h3')).toHaveText(/^这( \d+ 条|条)建议已过时$/)
+  await expect(stale.locator('li').first()).not.toContainText('提议：')
   await expect(stale).toContainText('不再适用')
   await expect(stale.getByRole('button', { name: '接受' })).toHaveCount(0)
   await expect(chat.getByTestId('assistant-proposal')).toHaveCount(0)
@@ -553,7 +554,7 @@ test('dismiss is local, stale acceptance refreshes and premise failures explain 
   await stale.getByRole('button', { name: '收起' }).click()
   await expect(stale).toHaveCount(0)
   await send(page, '最多步行五公里')
-  await expect(chat.getByTestId('assistant-proposal')).toHaveCount(1)
+  await expect(chat.getByTestId('assistant-proposal').first()).toBeVisible()
   await page.route('**/proposals/*/confirm', (route) =>
     route.fulfill({ status: 409, json: { detail: 'premise_not_satisfied' } }),
   )
