@@ -397,7 +397,7 @@ class Preparation:
             if report_routes is not None:
                 report_routes(done, total)
 
-    def build(self, *, report_routes=None):
+    def build(self, *, report_routes=None, basket_dishes=frozenset(), occupied_dishes=frozenset()):
         assigned = value(self.document, "day_assignments", {})
         for entry in sorted(self.entries, key=lambda entry: entry["item_id"] in self.projects):
             item = self.facts.get("catalog", entry["item_id"])
@@ -426,7 +426,8 @@ class Preparation:
             elif item["item_type"] in ("food", "vendor"):
                 self.eat(entry, item)
         self.set_park_project_durations()
-        add_meal_candidates(self, value=value, diet_issues=diet_issues)
+        add_meal_candidates(self, value=value, diet_issues=diet_issues,
+                            basket_dishes=basket_dishes, occupied_dishes=occupied_dishes)
         usable_items = {item for activity in self.activities for item in activity.satisfies_items}
         for item in usable_items:
             self.outcomes.pop(item, None)

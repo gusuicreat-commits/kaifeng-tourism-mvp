@@ -89,6 +89,10 @@ class DiningIdentity(ContractModel):
     dish_id: str | None = None
 
 
+class OccupiedDining(DiningIdentity):
+    date: CalendarDate | None = None
+
+
 class MealPick(ContractModel):
     list: str
     rank: int = Field(ge=1)
@@ -228,7 +232,7 @@ class PlannerInput(ContractModel):
     activities: list[Activity]
     transfers: list[Transfer]
     meal_needs: list[MealNeed] = Field(default_factory=list)
-    occupied_dining: list[DiningIdentity] = Field(default_factory=list)
+    occupied_dining: list[OccupiedDining] = Field(default_factory=list)
     rests: list[Rest] = Field(default_factory=list)
     pace: Literal["more", "balanced", "relaxed"] = "balanced"
     play_eat_focus: Literal["play", "eat", "balanced"] = "balanced"

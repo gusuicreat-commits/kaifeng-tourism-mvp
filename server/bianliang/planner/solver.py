@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .scoring import known_cost, optimize, repeated_meals
+from .scoring import known_cost, optimize
 
 
 @dataclass
@@ -332,7 +332,6 @@ class Model:
             self.day_route(day)
         if self.current:
             self.covered_days = self.interest_days()
-            self.repeated_meals = list(repeated_meals(self))
             for activity in self.problem.activities:
                 present = self.intervals[activity.activity_id].present
                 if "session_window_hit" in activity.policy_penalties:

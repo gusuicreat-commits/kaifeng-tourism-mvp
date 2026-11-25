@@ -3,7 +3,7 @@ from time import monotonic
 
 from ortools.sat.python import cp_model
 
-from .meals import repeated_meals as meal_repeat_terms
+from .meals import meal_repeat_terms
 from .policy import PACE_LIMIT, POLICY, ranked_key
 
 
@@ -129,10 +129,6 @@ def known_cost(model):
     for uses in used_tickets.values():
         terms.extend(first_ticket_charges(model, uses))
     return sum(terms)
-
-
-def repeated_meals(model):
-    return meal_repeat_terms(model, conjunction)
 
 
 class Stages:
@@ -381,11 +377,13 @@ class Stages:
             if self.advance(count) != cp_model.OPTIMAL:
                 return False
             self.fix(count == self.best.value(count), "avoid_duplicate_meals")
-        if self.model.repeated_meals:
-            repeats = sum(self.model.repeated_meals)
-            if self.advance(repeats) != cp_model.OPTIMAL:
-                return False
-            self.fix(repeats == self.best.value(repeats), "distinct_meals")
+        heavy, light = meal_repeat_terms(self.model, conjunction)
+        for terms, name in ((heavy, "heavy_meal_repeats"), (light, "light_meal_repeats")):
+            if terms:
+                repeats = sum(terms)
+                if self.advance(repeats) != cp_model.OPTIMAL:
+                    return False
+                self.fix(repeats == self.best.value(repeats), name)
         route_cost = self.cost + POLICY.meal_rank_step_min * 100 * sum(
             (row.meal_pick.rank - 1) * self.model.intervals[row.activity_id].present
             for row in self.model.problem.activities if row.meal_pick)
