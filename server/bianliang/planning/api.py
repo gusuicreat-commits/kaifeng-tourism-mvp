@@ -38,6 +38,7 @@ def get_candidate(candidate_id: UUID, owner: OwnerRef, session: DatabaseSession)
     if candidate.status in {"draft", "confirmable"} and can_preview_adjustment(job, snapshot, trip):
         content.update(live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at))
     return {**content, "is_current_input": current,
+            "stage_report": (job.result_ref or {}).get("stage_report", []) if job else [],
             "coverage_exception_offers": offers,
             "coverage_exception_offer": offers[0] if len(offers) == 1 else None,
             "interest_snapshot_id": snapshot.interest_snapshot_id,

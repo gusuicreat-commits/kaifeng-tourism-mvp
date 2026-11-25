@@ -6,7 +6,7 @@ POLICY_VERSION = "s19-v2"
 STAGED_POLICY_VERSIONS = (POLICY_VERSION, "s19-v1")
 PREVIOUS_POLICY_VERSION = "s18-v2"
 LEGACY_POLICY_VERSION = "s18-v1"
-ENGINE_VERSION = "cpsat-s19-1"
+ENGINE_VERSION = "cpsat-s23-1"
 PACE_LIMIT = {"more": None, "balanced": 60, "relaxed": 20}
 
 
@@ -15,6 +15,9 @@ class PlanningPolicy:
     policy_version: str = POLICY_VERSION
     max_seconds: float = 19.0
     workers: int = 1
+    dense_route_pairs: int = 4096
+    seed_time_share: float = 0.55
+    solve_cleanup_seconds: float = 0.12
     max_adjustments_per_kind: int = 3
     max_trials: int = 6
     entry_overhead_min: int = 20

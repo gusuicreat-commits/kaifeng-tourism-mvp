@@ -228,6 +228,9 @@ def test_new_candidate_supersedes_old_and_api_rechecks_current_inputs(planning_s
     path = f"/api/v2/candidates/{current.candidate_id}"
     response = client.get(path, headers=OWNER)
     assert response.status_code == 200 and response.json()["is_current_input"] and response.json()["confirmable"]
+    report = response.json()["stage_report"]
+    assert report == outcome(planning_sessions, current.job_id)["result_ref"]["stage_report"]
+    assert any(stage["name"] == "route_cost" and stage["status"] == "optimal" for stage in report)
     assert not client.get(f"/api/v2/candidates/{old.candidate_id}", headers=OWNER).json()["confirmable"]
     with planning_sessions.begin() as session:
         trip = session.get(Trip, first.trip_id)

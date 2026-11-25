@@ -3,8 +3,11 @@ from time import monotonic
 
 from ortools.sat.python import cp_model
 
+from .contract import StageResult
 from .meals import meal_repeat_terms
 from .policy import PACE_LIMIT, POLICY, ranked_key
+
+SOLUTIONS = (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
 
 def conjunction(cp, conditions, name):
@@ -136,6 +139,7 @@ class Stages:
         self.model = model
         self.cp = model.cp
         self.deadline = started + min(model.problem.budget.max_seconds, 20)
+        self.cleanup_seconds = min(POLICY.solve_cleanup_seconds, model.problem.budget.max_seconds / 100)
         self.base = list(model.assumptions)
         self.fixed = []
         self.ranked = []
@@ -148,13 +152,113 @@ class Stages:
         self.cost = (50 * (2 * sum(model.travel_minutes) + sum(model.idle_minutes) + sum(model.first_waits))
                      + 2 * sum(model.walking_cost))
         self.limit = PACE_LIMIT[model.problem.pace]
+        self.wanted = sorted((row for row in model.problem.interests if row.priority == 'want'),
+                             key=lambda row: ranked_key(row, model.problem.play_eat_focus))
+        self.supplements = [model.intervals[row.activity_id].present for row in model.problem.activities
+                            if row.kind == 'meal' and row.origin == 'system']
+        self.ties = [('session_delays', sum(model.session_delays)), ('known_cost', model.cost),
+                     ('park_meal_arrivals', sum(model.park_meal_arrivals))]
+        if model.problem.cost_rules and model.problem.cost_rules.remaining_minor is not None:
+            self.ties.pop(1)
+        self.ties = [(name, objective) for name, objective in self.ties if not isinstance(objective, int)]
+        self.report = {name: StageResult(name=name) for name in self.stage_names()}
+        self.stage_deadline = self.deadline
+        self.first = None
+        self.neighborhood = self.seed_neighborhood() if model.dense else []
+        self.repeats = meal_repeat_terms(model, conjunction) if model.dense else None
+
+    def stage_names(self):
+        model = self.model
+        names = []
+        if model.timing_hits:
+            names.append('stated_preferences')
+        if model.meal_hits:
+            names.append('meal_count')
+        if not names or (self.limit is not None and self.wanted):
+            names.append('pace_cost')
+        names.extend(f'rank:{row.item_id}' for row in self.wanted if row.rank is not None or self.limit is not None)
+        if any(row.rank is None for row in self.wanted):
+            names.append('unranked_count')
+        if model.rest_hits:
+            names.append('afternoon_rest')
+        if model.covered_days:
+            names.append('interest_day_coverage')
+        if self.supplements:
+            names.append('avoid_duplicate_meals')
+        if any(row.meal_pick for row in model.problem.activities):
+            names.extend(['heavy_meal_repeats', 'light_meal_repeats'])
+        names.extend(['route_cost', *(name for name, _ in self.ties)])
+        return names
+
+    def seed_neighborhood(self):
+        groups = defaultdict(list)
+        for row in self.model.problem.activities:
+            if row.optional and row.kind in ('food', 'meal') and not row.parent_activity_id:
+                key = (self.model.object_dates[row.activity_id], row.kind, tuple(row.satisfies_items), tuple(row.satisfies_meals))
+                groups[key].append(row)
+        omitted = []
+        for (day, kind, _, _), rows in groups.items():
+            offset = (day - self.model.problem.day.date).days % len(rows)
+            ordered = rows[offset:] + rows[:offset]
+            kept = 3 if kind == 'meal' else 1
+            omitted.extend(self.model.intervals[row.activity_id].present for row in ordered[kept:])
+        return omitted
+
+    def begin(self, name):
+        now = monotonic()
+        if self.model.dense:
+            remaining = len(self.report) - list(self.report).index(name)
+            weight = 2 if self.best is None else 1
+            share = weight / (weight + remaining - 1)
+            self.stage_deadline = now + max(0, self.deadline - now - self.cleanup_seconds) * share
+        self.report[name].budget_seconds = max(0, self.stage_deadline - now)
+        return now
+
+    def record(self, name, started, status, value, retained=False):
+        self.report[name] = StageResult(name=name, status=status, seconds=monotonic() - started, value=value,
+                                       budget_seconds=self.report[name].budget_seconds, retained_incumbent=retained)
+
+    def search(self, model, deadline, *, quick=False, conflict_core=False, first_solution=False):
+        solver = cp_model.CpSolver()
+        solver.parameters.num_search_workers = 1 if conflict_core else self.model.problem.budget.workers
+        solver.parameters.stop_after_first_solution = first_solution
+        if quick:
+            solver.parameters.cp_model_probing_level = 0
+            solver.parameters.symmetry_level = 0
+            solver.parameters.linearization_level = 0
+        if conflict_core:
+            solver.parameters.cp_model_presolve = False
+        solver.parameters.max_time_in_seconds = max(0, deadline - monotonic())
+        return solver, solver.solve(model)
+
+    def full_hint(self, solver, extra):
+        self.cp.clear_hints()
+        values = list(solver.response_proto.solution)
+        for index in self.base + self.fixed:
+            if index < len(values):
+                values[index] = 1
+        for literal in extra:
+            index = literal.index
+            if 0 <= index < len(values):
+                values[index] = 1
+            elif index < 0 and ~index < len(values):
+                values[~index] = 0
+        hints = self.cp.proto.solution_hint
+        hints.vars.extend(range(len(values)))
+        hints.values.extend(values)
+        for index in self.fixed:
+            if index >= len(values):
+                hints.vars.append(index)
+                hints.values.append(1)
 
     def run(self, objective, *, extra=(), assumptions=None, hint=None, conflict_core=False):
         self.cp.clear_assumptions()
         for index in [*(self.base + self.fixed if assumptions is None else assumptions), *extra]:
             self.cp.add_assumption(self.cp.get_bool_var_from_proto_index(index) if isinstance(index, int) else index)
         self.cp.clear_hints()
-        if hint is not None:
+        if hint is not None and self.model.dense and assumptions is None:
+            self.full_hint(hint, extra)
+        elif hint is not None:
             for interval in self.model.intervals.values():
                 self.cp.add_hint(interval.present, hint.value(interval.present))
                 if hint.boolean_value(interval.present):
@@ -164,12 +268,25 @@ class Stages:
             self.cp.clear_objective()
         else:
             self.cp.minimize(objective)
-        solver = cp_model.CpSolver()
-        solver.parameters.max_time_in_seconds = max(0, self.deadline - monotonic())
-        solver.parameters.num_search_workers = 1 if conflict_core else self.model.problem.budget.workers
-        if conflict_core:
-            solver.parameters.cp_model_presolve = False
-        return solver, solver.solve(self.cp)
+        deadline = self.deadline if assumptions is not None or conflict_core else self.stage_deadline
+        if not self.model.dense or assumptions is not None or conflict_core:
+            return self.search(self.cp, deadline, conflict_core=conflict_core)
+        now = monotonic()
+        seed = None
+        if self.neighborhood and now < deadline:
+            local = self.cp.clone()
+            for literal in self.neighborhood:
+                if hint is None or not hint.boolean_value(literal):
+                    local.add(literal == 0)
+            candidate, status = self.search(local, now + POLICY.seed_time_share * (deadline - now), quick=True)
+            if status in SOLUTIONS:
+                seed = candidate
+                self.full_hint(seed, extra)
+        solver, status = self.search(self.cp, deadline, quick=True)
+        if seed is not None and (status == cp_model.UNKNOWN or
+                (status == cp_model.FEASIBLE and seed.value(objective) < solver.value(objective))):
+            return seed, cp_model.FEASIBLE
+        return solver, status
 
     def fix(self, constraint, name):
         guard = self.cp.new_bool_var(name)
@@ -184,22 +301,31 @@ class Stages:
             return True, baseline, None
         opposite, status = self.run(self.cost if self.limit is not None else 0,
                                     extra=[~selected if present else selected], hint=baseline)
+        self.comparison_optimal = status == cp_model.OPTIMAL
         if status == cp_model.INFEASIBLE:
             if not present:
                 self.deferred.append((interest.item_id, selected, self.fixed.copy(), self.ranked.copy()))
             return present, baseline, None
-        if status != cp_model.OPTIMAL:
+        if status not in SOLUTIONS:
             return None, baseline, None
         included, excluded = (baseline, opposite) if present else (opposite, baseline)
         delta = included.value(self.cost) - excluded.value(self.cost)
-        if self.limit is None or delta <= 100 * self.limit:
+        if self.limit is None:
+            return True, included, None
+        if status != cp_model.OPTIMAL or not self.pace_proven:
+            if not present and self.pace_proven and delta <= 100 * self.limit:
+                return True, included, None
+            if present and status == cp_model.OPTIMAL and delta <= 100 * self.limit:
+                return True, included, None
+            return None, baseline, None
+        if delta <= 100 * self.limit:
             return True, included, None
         hits = self.model.preference_by_item.get(interest.item_id, [])
         if hits:
             hit = self.cp.new_bool_var(f"pace_exemption:{interest.item_id}")
             self.cp.add(sum(hits) >= 1).only_enforce_if(hit)
             preferred, status = self.run(0, extra=[hit], hint=included)
-            if status == cp_model.OPTIMAL:
+            if status in SOLUTIONS:
                 return True, preferred, sum(hits)
             if status != cp_model.INFEASIBLE:
                 return None, baseline, None
@@ -278,43 +404,56 @@ class Stages:
         return reasons
 
     def preferences_and_meals(self):
-        preferred = sum(self.model.timing_hits)
-        has_preferences = bool(self.model.timing_hits)
-        has_meals = bool(self.model.meal_hits)
-        first, status = self.run(-preferred if has_preferences else -self.meals if has_meals else self.cost)
-        if status != cp_model.OPTIMAL:
-            if status == cp_model.INFEASIBLE and monotonic() < self.deadline:
-                diagnosis, diagnosis_status = self.run(0, conflict_core=True)
-                if diagnosis_status == cp_model.INFEASIBLE:
-                    first = diagnosis
-            if status == cp_model.FEASIBLE:
-                self.best = first
-            self.first = first
-            return status
-        self.best = first
-        if has_preferences:
-            self.preference_guards.append(self.fix(preferred == self.best.value(preferred), "stated_preferences"))
-        if has_meals:
-            if has_preferences:
-                status = self.advance(-self.meals)
-                if status != cp_model.OPTIMAL:
-                    return status if status == cp_model.FEASIBLE else cp_model.UNKNOWN
-            self.meal_guard = self.fix(self.meals == self.best.value(self.meals), "meal_count")
-        if (has_preferences or has_meals) and self.limit is not None and self.model.selected:
-            return self.advance(self.cost)
+        status = cp_model.OPTIMAL
+        if self.model.timing_hits:
+            preferred = sum(self.model.timing_hits)
+            status = self.advance('stated_preferences', preferred, maximize=True, bound=len(self.model.timing_hits))
+            if self.best is not None:
+                self.preference_guards.append(self.fix(preferred == self.best.value(preferred), 'stated_preferences'))
+        if self.model.meal_hits and status in SOLUTIONS:
+            possible = {need.need_id for need in self.model.problem.meal_needs for row in self.model.problem.activities
+                        if need.need_id in row.satisfies_meals and need.date == self.model.object_dates[row.activity_id]}
+            status = self.advance('meal_count', self.meals, maximize=True, bound=len(possible))
+            if status in SOLUTIONS:
+                self.meal_guard = self.fix(self.meals == self.best.value(self.meals), 'meal_count')
+        self.pace_proven = False
+        if 'pace_cost' in self.report and status in SOLUTIONS:
+            status = self.advance('pace_cost', self.cost)
+            self.pace_proven = status == cp_model.OPTIMAL
+        if self.best is None and status == cp_model.INFEASIBLE and monotonic() < self.deadline:
+            diagnosis, diagnosis_status = self.run(0, conflict_core=True)
+            if diagnosis_status == cp_model.INFEASIBLE:
+                self.first = diagnosis
         return status
 
-    def advance(self, objective):
-        solver, status = self.run(objective, hint=self.best)
-        if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+    def advance(self, name, objective, *, maximize=False, bound=None, incumbent_valid=True):
+        started = self.begin(name)
+        if self.first is not None and self.stage_deadline <= started:
+            return cp_model.UNKNOWN
+        target = -objective if maximize else objective
+        solver, status = self.run(target, hint=self.best)
+        if self.first is None:
+            rescue_deadline = self.deadline - self.cleanup_seconds
+            if self.model.dense and status == cp_model.UNKNOWN and monotonic() < rescue_deadline:
+                self.report[name].budget_seconds = rescue_deadline - started
+                solver, status = self.search(self.cp, rescue_deadline, first_solution=True)
+            self.first = solver
+        retained = (status == cp_model.FEASIBLE and self.model.dense and incumbent_valid and self.best is not None
+                    and self.best.value(target) < solver.value(target))
+        if retained:
+            solver = self.best
+        if status in SOLUTIONS:
             self.best = solver
+            if bound is not None and solver.value(objective) == bound:
+                status = cp_model.OPTIMAL
+        value = self.best.value(objective) if status in SOLUTIONS else None
+        label = 'optimal' if status == cp_model.OPTIMAL else 'feasible' if value is not None else 'skipped'
+        self.record(name, started, label, value, retained)
         return status
 
     def wants(self):
-        wanted = sorted((row for row in self.model.problem.interests if row.priority == "want"),
-                        key=lambda row: ranked_key(row, self.model.problem.play_eat_focus))
         unranked = []
-        for interest in wanted:
+        for interest in self.wanted:
             if interest.rank is None:
                 unranked.append(interest)
                 continue
@@ -323,16 +462,30 @@ class Stages:
         return self.choose_unranked(unranked)
 
     def choose_ranked(self, interest):
+        name = f'rank:{interest.item_id}'
+        started = self.begin(name)
+        if self.stage_deadline <= started:
+            return False
         selected = self.model.selected[interest.item_id]
         chosen, baseline, hit = self.compare(interest, self.best)
-        if chosen is None:
-            return False
+        proven = chosen is not None
+        if not proven:
+            chosen = baseline.boolean_value(selected)
+        if baseline is not self.best:
+            self.pace_proven = self.comparison_optimal
         self.best = baseline
         guard = self.fix(selected == int(chosen), f"rank:{interest.item_id}")
         self.ranked.append((interest.item_id, guard, chosen))
         if hit is not None:
             self.cp.add(hit >= 1).only_enforce_if(self.cp.get_bool_var_from_proto_index(guard))
-            return self.advance(self.cost) == cp_model.OPTIMAL
+            solver, status = self.run(self.cost, hint=self.best)
+            self.pace_proven = status == cp_model.OPTIMAL
+            if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+                self.best = solver
+            proven &= self.pace_proven
+        elif not proven:
+            self.pace_proven = False
+        self.record(name, started, 'optimal' if proven else 'feasible', int(chosen), not proven)
         return True
 
     def choose_unranked(self, interests):
@@ -342,9 +495,15 @@ class Stages:
         if self.limit is not None:
             eligibility = []
             for interest in interests:
-                chosen, _, hit = self.compare(interest, self.best)
-                if chosen is None:
+                name = f'rank:{interest.item_id}'
+                started = self.begin(name)
+                if self.stage_deadline <= started:
                     return False
+                chosen, _, hit = self.compare(interest, self.best)
+                proven = chosen is not None
+                if chosen is None:
+                    chosen = self.best.boolean_value(self.model.selected[interest.item_id])
+                self.record(name, started, 'optimal' if proven else 'feasible', int(chosen), not proven)
                 eligibility.append((interest, chosen, hit))
             for interest, chosen, hit in eligibility:
                 if not chosen:
@@ -354,7 +513,7 @@ class Stages:
         if self.limit is None or self.meal_guard is not None:
             self.deferred.extend((row.item_id, self.model.selected[row.item_id], self.fixed.copy(), self.ranked.copy())
                                  for row in interests if row.item_id not in self.reasons)
-        if self.advance(-count) != cp_model.OPTIMAL:
+        if self.advance('unranked_count', count, maximize=True, bound=len(interests), incumbent_valid=False) not in SOLUTIONS:
             return False
         self.fix(count == self.best.value(count), "unranked_count")
         return True
@@ -362,28 +521,28 @@ class Stages:
     def finish(self):
         if self.model.rest_hits:
             rest = sum(self.model.rest_hits)
-            if self.advance(-rest) != cp_model.OPTIMAL:
+            if self.advance('afternoon_rest', rest, maximize=True) not in SOLUTIONS:
                 return False
             self.fix(rest == self.best.value(rest), "afternoon_rest")
         if self.model.covered_days:
             covered = sum(self.model.covered_days)
-            if self.advance(-covered) != cp_model.OPTIMAL:
+            if self.advance('interest_day_coverage', covered, maximize=True, bound=len(self.model.covered_days)) not in SOLUTIONS:
                 return False
             self.fix(covered == self.best.value(covered), "interest_day_coverage")
-        supplements = [self.model.intervals[row.activity_id].present for row in self.model.problem.activities
-                       if row.kind == "meal" and row.origin == "system"]
-        if supplements:
-            count = sum(supplements)
-            if self.advance(count) != cp_model.OPTIMAL:
+        if self.supplements:
+            count = sum(self.supplements)
+            if self.advance('avoid_duplicate_meals', count, bound=0) not in SOLUTIONS:
                 return False
             self.fix(count == self.best.value(count), "avoid_duplicate_meals")
-        heavy, light = meal_repeat_terms(self.model, conjunction)
+        heavy, light = self.repeats if self.repeats is not None else meal_repeat_terms(self.model, conjunction)
         for terms, name in ((heavy, "heavy_meal_repeats"), (light, "light_meal_repeats")):
             if terms:
                 repeats = sum(terms)
-                if self.advance(repeats) != cp_model.OPTIMAL:
+                if self.advance(name, repeats, bound=0) not in SOLUTIONS:
                     return False
                 self.fix(repeats == self.best.value(repeats), name)
+            elif name in self.report:
+                self.report[name] = StageResult(name=name, status='optimal', value=0)
         route_cost = self.cost + POLICY.meal_rank_step_min * 100 * sum(
             (row.meal_pick.rank - 1) * self.model.intervals[row.activity_id].present
             for row in self.model.problem.activities if row.meal_pick)
@@ -391,18 +550,12 @@ class Stages:
             self.model.intervals[row.activity_id].present for row in self.model.problem.activities
             if row.is_in_park_meal())
         self.final_cost = route_cost
-        if self.advance(route_cost) != cp_model.OPTIMAL:
+        if self.advance('route_cost', route_cost, bound=0) not in SOLUTIONS:
             return False
-        tie_breaks = [sum(self.model.session_delays), self.model.cost]
-        if self.model.problem.cost_rules and self.model.problem.cost_rules.remaining_minor is not None:
-            tie_breaks.pop()
-        tie_breaks.append(sum(self.model.park_meal_arrivals))
         previous = route_cost
-        for objective in tie_breaks:
-            if isinstance(objective, int):
-                continue
+        for name, objective in self.ties:
             self.fix(previous == self.best.value(previous), "route_tie")
-            if self.advance(objective) != cp_model.OPTIMAL:
+            if self.advance(name, objective, bound=0) not in SOLUTIONS:
                 return False
             previous = objective
         return True
@@ -412,18 +565,19 @@ def optimize(model, started):
     stages = Stages(model, started)
     status = stages.preferences_and_meals()
     meal_reasons = {}
-    if status == cp_model.OPTIMAL:
+    if stages.best is not None and status in (cp_model.FEASIBLE, cp_model.OPTIMAL):
         complete = stages.wants() and stages.finish()
+        complete = complete and all(row.status == 'optimal' for row in stages.report.values())
         status = cp_model.OPTIMAL if complete else cp_model.FEASIBLE
         stages.deferred = [row for row in stages.deferred if not stages.best.boolean_value(row[1])]
-        stages.diagnose()
         if complete:
+            stages.diagnose()
             for item, selected in model.selected.items():
                 if not stages.best.boolean_value(selected):
                     stages.reasons.setdefault(item, {"reason": "no_feasible_time"})
     if status == cp_model.UNKNOWN and stages.best is not None:
         status = cp_model.FEASIBLE
-    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+    if status == cp_model.OPTIMAL or (status == cp_model.FEASIBLE and not model.dense):
         meal_reasons = stages.diagnose_meals()
     objective = stages.best.value(getattr(stages, "final_cost", stages.cost)) / 100 if status in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None
-    return stages.best or stages.first, status, stages.reasons, meal_reasons, objective
+    return stages.best or stages.first, status, stages.reasons, meal_reasons, objective, list(stages.report.values())

@@ -336,6 +336,15 @@ class NotSelected(ContractModel):
     reason: str
 
 
+class StageResult(ContractModel):
+    name: str
+    status: Literal['optimal', 'feasible', 'skipped'] = 'skipped'
+    seconds: Annotated[float, Field(ge=0)] = 0
+    budget_seconds: Annotated[float, Field(ge=0)] = 0
+    value: int | None = None
+    retained_incumbent: bool = False
+
+
 class PlannerResult(ContractModel):
     contract_version: Literal["1"] = "1"
     input_snapshot_id: str
@@ -344,6 +353,7 @@ class PlannerResult(ContractModel):
     status: Literal["feasible", "proven_conflict", "not_found_yet", "unsupported", "invalid_input"]
     stop_reason: str
     solve_seconds: Annotated[float, Field(ge=0)]
+    stage_report: list[StageResult] = Field(default_factory=list)
     objective: float | None = None
     schedule: list[ScheduledActivity] | None = None
     conflict: Conflict | None = None

@@ -324,7 +324,7 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
     ctx.advance("reviewing")
     references.update({"engine_version": result.engine_version, "policy_version": result.policy_version,
                        "contract_version": result.contract_version, "stop_reason": result.stop_reason,
-                       "solve_seconds": result.solve_seconds})
+                       "solve_seconds": result.solve_seconds, "stage_report": [row.model_dump() for row in result.stage_report]})
     if result.status == "not_found_yet":
         references["interest_outcomes"] = [
             {"item_id": entry["item_id"], **snapshot["outcomes"].get(entry["item_id"],
