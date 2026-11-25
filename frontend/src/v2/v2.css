@@ -667,6 +667,17 @@ html:has(.v2-shell) {
 .v2-inline > label {
   margin: 0;
 }
+/* A row that mixes a captioned field with buttons lines the buttons up with the field box, not the caption,
+   and gives both the same height. */
+.v2-inline:has(> label > :is(input:not([type=checkbox]):not([type=radio]), select)) {
+  align-items: flex-end;
+}
+.v2-inline > label > :is(input:not([type=checkbox]):not([type=radio]), select),
+.v2-inline:has(> label > :is(input:not([type=checkbox]):not([type=radio]), select)) > :is(.button, button) {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+}
 .v2-grow {
   flex: 1;
 }
@@ -703,6 +714,15 @@ html:has(.v2-shell) {
 }
 .v2-danger {
   color: #a15643;
+}
+.v2-shell .button.v2-danger {
+  border-color: #dcb8aa;
+  background: transparent;
+  color: #a15643;
+}
+.v2-shell .button.v2-danger:hover:not(:disabled) {
+  border-color: #a15643;
+  background: #faeee7;
 }
 .v2-catalog-grid {
   display: grid;
