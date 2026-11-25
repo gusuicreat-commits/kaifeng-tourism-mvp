@@ -82,3 +82,31 @@ test('festival marks cover fixed and lunar holidays only', () => {
   expect(festivalOn(new Date(2027, 1, 6))?.mark).toBe('春')
   expect(festivalOn(new Date(2026, 10, 25))).toBeNull()
 })
+
+test('assistant status slips are tinted by kind and bare replies drop the bubble', async ({ page }) => {
+  await page.goto('/assistant')
+  await page.getByLabel('给小汴梁的消息').waitFor()
+  await page.evaluate(async () => {
+    const { travel } = await import('/src/v2/store.ts')
+    travel.state.messages = [
+      { id: 'u1', role: 'user', text: '加入万岁山' },
+      { id: 'a1', role: 'assistant', text: '', visible_answer: '', outcome_lines: [
+        { kind: 'saved', text: '已把「万岁山武侠城」加入想去', action: 'view_basket' },
+        { kind: 'proposal', text: '提议：移除「铁塔景区」' },
+        { kind: 'not_applied', text: '预算口径不明确' }] },
+      { id: 'a2', role: 'assistant', text: '', visible_answer: '万岁山以武侠演出为主。', outcome_lines: [] },
+    ]
+  })
+  const bare = page.locator('.v2-chat-assistant').first()
+  await expect(bare).toHaveClass(/v2-chat-bare/)
+  await expect(page.locator('.v2-chat-assistant').last()).not.toHaveClass(/v2-chat-bare/)
+  const look = (kind: string) => bare.locator(`[data-kind="${kind}"]`).evaluate((element) => {
+    const style = getComputedStyle(element)
+    return { edge: style.borderLeftColor, icon: !!element.querySelector('svg.v2-outcome-icon[aria-hidden="true"]') }
+  })
+  const [saved, proposal, rejected] = await Promise.all(['saved', 'proposal', 'not_applied'].map(look))
+  expect(new Set([saved.edge, proposal.edge, rejected.edge]).size).toBe(3)
+  expect([saved.icon, proposal.icon, rejected.icon]).toEqual([true, true, true])
+  expect(await bare.evaluate((element) => getComputedStyle(element).borderTopWidth)).toBe('0px')
+  await expect(bare.getByRole('link', { name: '去素材篮看看 →' })).toHaveClass(/v2-chat-pill/)
+})

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { Mic, Send, Square, X } from 'lucide-vue-next'
+import {
+  CircleArrowRight, CircleCheck, CircleSlash, Info, MessageCircleQuestion, Mic, RefreshCw, Send, Square, Stamp, X,
+} from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import QuestionCard from './QuestionCard.vue'
 import { JOB_LABELS, OUTCOME_STYLES, messageBody, previewId, proposalDescription } from '../assistant'
@@ -8,7 +10,7 @@ import { errorMessage } from '../client'
 import { fieldLabel } from '../utils'
 import { useSpeechInput } from '../speech'
 import { travel } from '../store'
-import type { AssistantInput } from '../types'
+import type { AssistantInput, OutcomeKind } from '../types'
 const props = defineProps<{ fullPage?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const router = useRouter()
@@ -22,6 +24,10 @@ const speech = useSpeechInput(travel.transcribe, (text) => {
 })
 const { recording, processing, elapsed, level, error: speechError, unavailable } = speech
 const disabled = computed(() => travel.state.busy || recording.value || processing.value)
+const OUTCOME_ICONS: Record<OutcomeKind, typeof Info> = {
+  saved: CircleCheck, replanning: RefreshCw, proposal: Stamp, question: MessageCircleQuestion,
+  next_step: CircleArrowRight, not_applied: CircleSlash, confirmation_required: Info,
+}
 // 小汴梁 reacts to what the visitor is doing: leans in while they type, cups an ear while they speak, ponders
 // while the reply is on its way.
 const typing = ref(false)
@@ -141,7 +147,8 @@ onMounted(async () => {
       <article
         v-for="message in travel.state.messages"
         :key="message.id"
-        :class="['v2-chat-message', `v2-chat-${message.role}`]"
+        :class="['v2-chat-message', `v2-chat-${message.role}`,
+          { 'v2-chat-bare': message.role === 'assistant' && !messageBody(message) && message.outcome_lines?.length }]"
         :aria-label="message.role === 'user' ? '我的消息' : '小汴梁回复'"
       >
         <p v-if="messageBody(message)" class="v2-chat-text" data-testid="assistant-text">
@@ -154,6 +161,7 @@ onMounted(async () => {
             :class="OUTCOME_STYLES[line.kind]?.className"
             :data-kind="line.kind"
           >
+            <component :is="OUTCOME_ICONS[line.kind] || Info" class="v2-outcome-icon" :size="16" aria-hidden="true" />
             <small>{{ OUTCOME_STYLES[line.kind]?.label }}</small
             ><span>{{ line.text }}</span>
             <div v-if="line.action && line.action !== 'view_basket'" class="v2-next-step-action">
@@ -164,8 +172,8 @@ onMounted(async () => {
             </div>
           </li>
         </ul>
-        <p v-if="message.outcome_lines?.some((line) => line.action === 'view_basket')">
-          <RouterLink class="text-link" to="/basket" @click="!fullPage && emit('close')"
+        <p v-if="message.outcome_lines?.some((line) => line.action === 'view_basket')" class="v2-chat-followup">
+          <RouterLink class="v2-chat-pill" to="/basket" @click="!fullPage && emit('close')"
             >去素材篮看看 →</RouterLink
           >
         </p>
@@ -189,9 +197,9 @@ onMounted(async () => {
           class="v2-chat-card"
           data-testid="assistant-proposal"
         >
-          <h3>待你确认</h3>
+          <h3><Stamp :size="16" aria-hidden="true" />待你确认</h3>
           <p>{{ proposalDescription(proposal, response) }}</p>
-          <div class="v2-inline">
+          <div class="v2-inline v2-chat-card-actions">
             <button
               class="button primary"
               :disabled="disabled"
