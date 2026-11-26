@@ -188,7 +188,7 @@ test('spoken add and remove refresh the basket and link directly to it', async (
   await expect(page).toHaveURL(/\/basket$/)
   await expect(chat).toHaveCount(0)
   await expect(page.getByRole('link', { name: '旅行素材篮（1 项）' })).toBeVisible()
-  await expect(page.getByLabel('清明上河园档位')).toHaveValue('want')
+  await expect(page.getByLabel('清明上河园优先级')).toHaveValue('want')
 
   await open(page)
   await send(page, '把清明上河园从素材篮移除')
@@ -198,7 +198,7 @@ test('spoken add and remove refresh the basket and link directly to it', async (
   await reply.getByRole('link', { name: '去素材篮看看 →' }).click()
   await expect(chat).toHaveCount(0)
   await expect(page.getByRole('link', { name: '旅行素材篮（0 项）' })).toBeVisible()
-  await expect(page.getByLabel('清明上河园档位')).toHaveCount(0)
+  await expect(page.getByLabel('清明上河园优先级')).toHaveCount(0)
 })
 
 test('ambiguous budget asks for scope and saves the typed question answer', async ({ page }) => {
