@@ -60,9 +60,12 @@ export function weatherText(weather?: Weather | null) {
   const data = weather.data
   const temperature = (value: string | number | null | undefined) =>
     value !== null && value !== undefined && String(value).trim() !== '' && Number.isFinite(Number(value))
-      ? `${value}°C` : '未知'
+      ? String(value) : null
   const text = [...new Set([data.text_day, data.text_night].filter(Boolean))].join(' / ')
-  return `最低 ${temperature(data.temp_min)} / 最高 ${temperature(data.temp_max)} · ${text || '暂无天气描述'}`
+  const low = temperature(data.temp_min), high = temperature(data.temp_max)
+  const range = low !== null && high !== null ? `${low}–${high}°C` :
+    `最低 ${low === null ? '未知' : low + '°C'} / 最高 ${high === null ? '未知' : high + '°C'}`
+  return `${range} · ${text || '暂无天气描述'}`
 }
 export function weatherAssumptions(assumptions: Json[] = []): WeatherAssumption[] {
   return assumptions.filter((row): row is WeatherAssumption =>

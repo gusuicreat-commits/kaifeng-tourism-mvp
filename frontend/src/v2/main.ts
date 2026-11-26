@@ -5,6 +5,7 @@ import './styles/style.css'
 import './styles/journey.css'
 import './styles/details.css'
 import './v2.css'
+import './styles/itinerary.css'
 import './styles/requirements.css'
 import './styles/effects.css'
 

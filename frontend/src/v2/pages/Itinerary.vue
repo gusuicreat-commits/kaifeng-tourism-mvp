@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { releaseLanterns } from '../effects'
 import { computed, ref, watch } from 'vue'
-import { ArrowRight, SlidersHorizontal } from 'lucide-vue-next'
+import { ArrowRight, MapPin, Route, Settings2, SlidersHorizontal } from 'lucide-vue-next'
 import PlanDays from '../components/PlanDays.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
 import NoItinerary from '../components/NoItinerary.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import ProgressActions from '../components/ProgressActions.vue'
-import TripMap from '../components/TripMap.vue'
+import { localDate } from '../utils'
 import { travel } from '../store'
 import { planDays, weatherAssumptions } from '../tripDetails'
 defineEmits<{ 'open-assistant': [] }>()
@@ -17,7 +17,15 @@ const itinerary = computed(() => travel.state.itinerary)
 const days = computed(() => itinerary.value ? planDays(itinerary.value) : [])
 const weatherNotes = computed(() => weatherAssumptions(itinerary.value?.assumptions))
 const severeWeather = computed(() => weatherNotes.value.filter((row) => row.code === 'weather_severe' && row.warning))
-const timeline = ref<InstanceType<typeof PlanDays>>()
+const managementOpen = ref(false)
+const monthLabel = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', timeZone: 'UTC' })
+const tripMonths = computed(() => {
+  const dates = days.value.map((day) => day.date).filter(Boolean)
+  if (!dates.length) return ''
+  const first = monthLabel.format(new Date(dates[0]))
+  const last = monthLabel.format(new Date(dates[dates.length - 1]))
+  return first === last ? first : `${first} – ${last}`
+})
 const activities = computed(() => days.value.flatMap((day) => day.activities))
 const current = computed(
   () => itinerary.value?.itinerary_version_id === travel.state.trip?.current_itinerary_version_id,
@@ -46,73 +54,60 @@ void load().catch((error) => {
 })
 </script>
 <template>
-  <div class="page v2-page v2-narrow">
-    <div class="v2-heading" :class="{ 'v2-itinerary-heading': itinerary }">
-      <div>
-        <small>此行的脚步，逐一留存</small>
-        <h1>我的行程</h1>
-      </div>
-      <RouterLink class="v2-round-action" to="/trip/requirements" aria-label="出行条件" title="出行条件">
-        <SlidersHorizontal :size="20" aria-hidden="true" />
-      </RouterLink>
-    </div>
+  <div class="page v2-page v2-narrow v2-itinerary-page">
     <template v-if="itinerary">
+      <header class="v2-itinerary-header">
+        <div class="v2-itinerary-title">
+          <h1>我的行程</h1>
+          <span class="v2-itinerary-status" :class="{ 'is-active': current && itinerary.lifecycle === 'in_progress' }">
+            {{ current ? lifecycleLabels[itinerary.lifecycle] : '历史版本（仅查看）' }}
+          </span>
+          <button type="button" class="v2-itinerary-manage" :aria-expanded="managementOpen"
+            aria-controls="itinerary-management" @click="managementOpen = !managementOpen">
+            <Settings2 :size="15" aria-hidden="true" /> 行程管理
+          </button>
+        </div>
+        <div class="v2-itinerary-meta">
+          <p><span><MapPin :size="14" aria-hidden="true" />开封</span><span v-if="tripMonths">{{ tripMonths }}</span><span>{{ days.length }}天</span></p>
+          <button v-if="current && itinerary.lifecycle === 'confirmed'" type="button"
+            class="v2-itinerary-start" :disabled="travel.state.busy" @click="changeLifecycle('start')">
+            出发 <ArrowRight :size="15" aria-hidden="true" />
+          </button>
+          <button v-if="current && itinerary.lifecycle !== 'finished' && itinerary.affected.length" type="button"
+            class="v2-itinerary-replan" aria-label="可以让小汴梁重新安排今天后面的行程" @click="$emit('open-assistant')">
+            <Route :size="14" aria-hidden="true" /> 调整后续行程
+          </button>
+        </div>
+      </header>
+      <section v-show="managementOpen" id="itinerary-management" class="v2-itinerary-management" aria-label="行程版本与操作">
+        <div>
+          <h2>版本 {{ itinerary.version_no }}</h2>
+          <small>{{ current ? '当前正式版本' : '历史版本（仅查看）' }}</small>
+        </div>
+        <label>版本历史
+          <select v-model="version" aria-label="版本历史" :disabled="travel.state.busy">
+            <option value="">当前版本</option>
+            <option v-for="item in itinerary.versions" :key="item.version_no" :value="String(item.version_no)">
+              版本 {{ item.version_no }}
+            </option>
+          </select>
+        </label>
+        <div class="v2-itinerary-management-links">
+          <RouterLink class="text-link" to="/trip/requirements">出行条件</RouterLink>
+          <button v-if="current && itinerary.lifecycle === 'in_progress'" type="button"
+            class="text-link" :disabled="travel.state.busy" @click="changeLifecycle('finish')">结束旅行</button>
+        </div>
+      </section>
+      <RouterLink v-if="current && adjustment" class="v2-itinerary-adjustment" :to="`/trip/jobs/${adjustment.job_id}`">
+        查看调整方案 <ArrowRight :size="15" aria-hidden="true" />
+      </RouterLink>
       <section v-if="severeWeather.length" aria-label="恶劣天气提醒" class="v2-error" data-testid="severe-weather">
         <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
         <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
       </section>
-      <section class="v2-itinerary-summary" aria-label="行程版本与操作">
-        <div class="v2-itinerary-version">
-          <div>
-            <h2>版本 {{ itinerary.version_no }}</h2>
-            <span class="pill">{{ lifecycleLabels[itinerary.lifecycle] }}</span>
-          </div>
-          <p>{{ itinerary.date }} · {{ current ? '当前正式版本' : '历史版本（仅查看）' }}</p>
-        </div>
-        <button
-          v-if="current && itinerary.lifecycle === 'confirmed'"
-          type="button"
-          class="button primary"
-          :disabled="travel.state.busy"
-          @click="changeLifecycle('start')"
-        >
-          出发
-        </button>
-        <button
-          v-if="current && itinerary.lifecycle === 'in_progress'"
-          type="button"
-          class="button"
-          :disabled="travel.state.busy"
-          @click="changeLifecycle('finish')"
-        >
-          结束旅行
-        </button>
-        <div class="v2-itinerary-version-actions">
-          <label>
-            版本历史
-            <select v-model="version" aria-label="版本历史">
-              <option value="">当前版本</option>
-              <option v-for="item in itinerary.versions" :key="item.version_no" :value="String(item.version_no)">
-                版本 {{ item.version_no }}
-              </option>
-            </select>
-          </label>
-          <RouterLink v-if="current && adjustment" class="button" :to="`/trip/jobs/${adjustment.job_id}`">
-            查看调整方案
-          </RouterLink>
-        </div>
-      </section>
-      <button
-        v-if="current && itinerary.lifecycle !== 'finished' && itinerary.affected.length"
-        type="button"
-        class="button v2-itinerary-replan"
-        @click="$emit('open-assistant')"
-      >
-        可以让小汴梁重新安排今天后面的行程
-      </button>
-      <TripMap class="v2-itinerary-map" :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
       <PlanDays
-        ref="timeline"
+        itinerary-view
+        :initial-date="current && itinerary.lifecycle === 'in_progress' ? localDate() : undefined"
         :days="days"
         :weather="itinerary.weather"
         :weather-notes="weatherNotes"
@@ -121,16 +116,22 @@ void load().catch((error) => {
         :affected="itinerary.affected"
         :adjust-durations="!!current && itinerary.lifecycle !== 'finished'"
         :add-suggestions="!!current && itinerary.lifecycle !== 'finished'"
-        ><template #default="{ activity }"
-          ><ProgressActions
-            :activity="activity"
-            :enabled="!!current && itinerary!.lifecycle === 'in_progress'" /></template
-      ></PlanDays>
+      >
+        <template #default="{ activity }">
+          <ProgressActions :activity="activity" :enabled="!!current && itinerary!.lifecycle === 'in_progress'" />
+        </template>
+      </PlanDays>
       <PlanDetails :plan="itinerary" :activities="activities" :historical="!current">
         <ExpenseEntry v-if="current" />
       </PlanDetails>
     </template>
     <template v-else-if="ready">
+      <div class="v2-heading">
+        <h1>我的行程</h1>
+        <RouterLink class="v2-round-action" to="/trip/requirements" aria-label="出行条件" title="出行条件">
+          <SlidersHorizontal :size="20" aria-hidden="true" />
+        </RouterLink>
+      </div>
       <button type="button" class="v2-trip-assistant" @click="$emit('open-assistant')">
         <img src="/images/assistant/xiaobianliang-character.png" alt="" />
         <span><small>小汴梁</small><strong>让小汴梁安排行程</strong></span>
@@ -140,39 +141,3 @@ void load().catch((error) => {
     </template>
   </div>
 </template>
-
-<style scoped>
-.v2-itinerary-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding-block: 12px;
-  border-block: 1px solid var(--line);
-}
-.v2-itinerary-version { flex: 1; min-width: 0; }
-.v2-itinerary-version > div,
-.v2-itinerary-version-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-}
-.v2-itinerary-version h2 { margin: 0; font-size: 20px; }
-.v2-itinerary-version p { margin: 4px 0 0; color: var(--ink-soft); font-size: 13px; }
-.v2-itinerary-version-actions label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-.v2-itinerary-version-actions select { width: auto; }
-.v2-itinerary-summary .button { min-height: 44px; }
-.v2-itinerary-replan { margin-top: 12px; }
-@media (max-width: 768px) {
-  .v2-itinerary-heading { margin-bottom: 16px; }
-  .v2-itinerary-summary { padding-block: 10px; }
-  .v2-itinerary-version-actions { flex-basis: 100%; }
-  .v2-itinerary-map { margin-block: 12px; padding: 12px 16px; }
-}
-</style>

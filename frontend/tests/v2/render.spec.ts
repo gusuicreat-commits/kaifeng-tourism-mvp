@@ -670,9 +670,9 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
     data: { temp_min: 8, temp_max: 19, text_day: '多云' } }] }))
   expect(html).toContain('第1天 · 2026-10-27')
   expect(html).toContain('第2天 · 2026-10-28')
-  expect(html).toContain('最低 8°C / 最高 19°C · 多云')
-  expect(html).toContain('起点 · 我的出发点')
-  expect(html).toContain('终点 · 已订酒店')
+  expect(html).toContain('8–19°C · 多云')
+  expect(html).toMatch(/data-testid="day-start"[^>]*><small>起点<\/small><strong>我的出发点<\/strong>/)
+  expect(html).toMatch(/data-testid="day-end"[^>]*><small>终点<\/small><strong>已订酒店<\/strong>/)
   expect(html.match(/data-testid="transfer-row"/g)).toHaveLength(2)
   const details = (await server.ssrLoadModule('/src/v2/components/PlanDetails.vue')).default
   const costRouter = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }] })

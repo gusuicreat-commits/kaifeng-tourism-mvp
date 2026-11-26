@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ChevronDown } from 'lucide-vue-next'
 import { RouterLink } from 'vue-router'
 import { CATEGORY_LABELS, formatMoney, priceReason, unitLabel } from '../tripDetails'
 import type { Activity, Costs, PlanDay } from '../types'
@@ -65,15 +66,18 @@ function shop(item: Costs['items'][number]) {
         <dd v-else>未知 · {{ total.unknown_count }} 项</dd>
       </div>
     </dl>
-    <ul class="v2-cost-items">
-      <li v-for="(item, index) in items" :key="index" :data-cost-category="item.category">
-        <div class="v2-heading"><strong>{{ CATEGORY_LABELS[item.category] || '其他' }} · {{ title(item) }}</strong>
-          <span>{{ item.known ? formatMoney(item.amount_minor) : `未知 · ${priceReason(item.reason, item.ticket_first_date?.slice(5))}` }}</span></div>
-        <small>{{ item.date }}<template v-if="dish(item)"> · 推荐{{ dish(item) }}</template><template v-else-if="shop(item)"> · {{ shop(item) }}</template> · {{ unitLabel(item.unit) }}<template v-if="item.quantity != null"> · 数量 {{ item.quantity }}</template></small>
-        <p v-if="item.covered_by_expense_id" class="v2-notice">你已支付，预计待付费用里已扣除</p>
-        <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason, item.ticket_first_date?.slice(5)) }}</p>
-      </li>
-    </ul>
+    <details v-if="items.length" class="v2-cost-breakdown">
+      <summary>费用明细 <span>{{ items.length }} 项</span><ChevronDown :size="16" aria-hidden="true" /></summary>
+      <ul class="v2-cost-items">
+        <li v-for="(item, index) in items" :key="index" :data-cost-category="item.category">
+          <div class="v2-heading"><strong>{{ CATEGORY_LABELS[item.category] || '其他' }} · {{ title(item) }}</strong>
+            <span>{{ item.known ? formatMoney(item.amount_minor) : `未知 · ${priceReason(item.reason, item.ticket_first_date?.slice(5))}` }}</span></div>
+          <small>{{ item.date }}<template v-if="dish(item)"> · 推荐{{ dish(item) }}</template><template v-else-if="shop(item)"> · {{ shop(item) }}</template> · {{ unitLabel(item.unit) }}<template v-if="item.quantity != null"> · 数量 {{ item.quantity }}</template></small>
+          <p v-if="item.covered_by_expense_id" class="v2-notice">你已支付，预计待付费用里已扣除</p>
+          <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason, item.ticket_first_date?.slice(5)) }}</p>
+        </li>
+      </ul>
+    </details>
     <p v-if="costs?.expense_offset_note" class="v2-muted">{{ costs.expense_offset_note }}</p>
     <p v-if="hasKnownPrices" class="v2-muted">每项都已按数量算出总价，最终以实际消费为准。</p>
     <RouterLink

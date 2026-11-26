@@ -262,6 +262,7 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
     button.click()
   })
   await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await page.getByRole('button', { name: '行程管理' }).click()
   await expect(page.getByRole('heading', { name: '版本 1', exact: true })).toBeVisible()
   const tripId = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
   expect((await api(page, `/trips/${tripId}/itinerary`)).versions).toHaveLength(1)

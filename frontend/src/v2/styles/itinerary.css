@@ -1,0 +1,292 @@
+/* Daily itinerary, shared by the confirmed trip and its preview. */
+.v2-itinerary-page { max-width: 800px; }
+.v2-itinerary-header { margin: 0 0 14px; }
+.v2-itinerary-title,
+.v2-itinerary-meta,
+.v2-itinerary-meta p,
+.v2-itinerary-status,
+.v2-itinerary-management-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.v2-itinerary-title { gap: 6px 12px; }
+.v2-itinerary-title h1 {
+  margin: 0;
+  font: 600 clamp(28px, 4vw, 36px)/1.3 'Songti SC', STSong, serif;
+  letter-spacing: .035em;
+}
+.v2-itinerary-status {
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: #ebe8df;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.v2-itinerary-status.is-active { color: var(--green); background: #e4eade; }
+.v2-itinerary-status::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.v2-itinerary-manage,
+.v2-itinerary-replan,
+.v2-itinerary-start,
+.v2-itinerary-adjustment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--green);
+}
+.v2-itinerary-manage { margin-inline-start: auto; color: var(--ink-soft); }
+.v2-itinerary-manage[aria-expanded='true'],
+.v2-itinerary-manage:hover,
+.v2-itinerary-replan:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.v2-itinerary-meta { justify-content: space-between; column-gap: 12px; }
+.v2-itinerary-meta p {
+  gap: 0 8px;
+  min-height: 34px;
+  margin: 0;
+  margin-inline-end: auto;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.v2-itinerary-meta p span { display: inline-flex; align-items: center; gap: 4px; }
+.v2-itinerary-meta p span + span::before { content: '·'; margin-right: 4px; color: #a09b8f; }
+.v2-itinerary-start { font-weight: 650; }
+.v2-itinerary-adjustment { margin-bottom: 8px; }
+.v2-itinerary-management {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 16px;
+  padding: 12px 16px 4px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+.v2-itinerary-management h2 { margin: 0; font-size: 18px; }
+.v2-itinerary-management small, .v2-itinerary-management label { color: var(--ink-soft); font-size: 13px; }
+.v2-itinerary-management label { display: flex; align-items: center; gap: 8px; margin: 0; }
+.v2-itinerary-management select { width: auto; min-height: 44px; }
+.v2-itinerary-management-links { grid-column: 1/-1; justify-content: space-between; }
+.v2-itinerary-management-links > * { display: inline-flex; align-items: center; min-height: 44px; }
+
+.v2-plan-days { min-width: 0; max-width: 100%; }
+.v2-date-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 76px), 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #eae7dd;
+}
+.v2-date-tabs button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 5px 2px;
+  border-radius: 9px;
+  color: var(--ink-soft);
+}
+.v2-date-tabs strong { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.35; }
+.v2-date-tabs time { font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.v2-date-tabs button:hover { background: #f5f2e9; }
+.v2-date-tabs button[aria-selected='true'] {
+  color: #edf2e9;
+  background: #365848;
+  box-shadow: 0 2px 5px #253c2d1a;
+}
+.v2-date-tabs button[aria-selected='true'] strong { color: #fffdf8; }
+.v2-date-tabs:has(> :only-child) {
+  display: block;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.v2-date-tabs button:only-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 2px;
+  background: transparent;
+  color: var(--ink-soft);
+  box-shadow: none;
+}
+.v2-date-tabs button:only-child strong { color: var(--ink); }
+
+.v2-day-map {
+  margin: 0;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.v2-day-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.v2-day-weather { display: flex; align-items: baseline; gap: 6px; min-width: 0; color: var(--ink-soft); }
+.v2-day-weather > svg { align-self: flex-start; flex: none; margin-top: 2px; color: #83694c; }
+.v2-day-weather p { margin: 0; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.v2-day-map-toggle,
+.v2-map-location,
+.v2-map-key summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 550;
+}
+.v2-day-map-toggle { flex: none; white-space: nowrap; }
+.v2-day-map-toggle small { font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+.v2-day-map-toggle[aria-expanded='true'] > svg:last-child,
+.v2-plan-days details[open] > summary > svg:last-child,
+.v2-cost-breakdown[open] > summary > svg { transform: rotate(180deg); }
+.v2-day-map .v2-map-canvas { height: min(260px, 40vh); border-radius: 12px; margin: 4px 0; }
+.v2-day-map-tools { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.v2-day-map-tools .v2-map-location { flex: none; margin-inline-start: auto; }
+.v2-day-map > div > :is(p, small) { font-size: 12px; line-height: 1.65; }
+.v2-day-map > div > p { margin-block: 6px; }
+.v2-day-map .v2-map-legend { margin-block: 2px 8px; }
+.v2-plan-days summary,
+.v2-cost-breakdown summary { list-style: none; cursor: pointer; }
+.v2-plan-days summary::-webkit-details-marker,
+.v2-cost-breakdown summary::-webkit-details-marker { display: none; }
+
+.v2-timeline {
+  --track: 54px;
+  --inset: 15px;
+  list-style: none;
+  margin: 18px 0 12px;
+  padding: 0;
+}
+.v2-timeline > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--track) minmax(0, 1fr);
+  gap: var(--inset);
+  min-width: 0;
+}
+.v2-timeline > li::before {
+  content: '';
+  position: absolute;
+  left: var(--track);
+  inset-block: 0;
+  border-left: 1px solid #cdd2c4;
+}
+.v2-timeline > li:first-child::before { top: 14px; }
+.v2-timeline > li:last-child::before { bottom: auto; height: 14px; }
+.v2-timeline > li:only-child::before { display: none; }
+.v2-timeline-time,
+.v2-timeline-endpoint > small {
+  position: relative;
+  padding-right: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.v2-timeline-time::after,
+.v2-timeline-endpoint > small::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  right: -4px;
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 1.5px solid #8d9b8a;
+  border-radius: 50%;
+  background: var(--paper);
+}
+.v2-station.is-next .v2-timeline-time::after { border-color: var(--green); background: var(--green); box-shadow: 0 0 0 3px #dce4d7; }
+.v2-timeline-time { display: flex; align-items: flex-start; flex-direction: column; padding-top: 4px; }
+.v2-timeline-time strong { color: var(--ink); font: 650 16px/1.4 Inter, system-ui, sans-serif; }
+.v2-timeline-time small { color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+.v2-next-stop { color: var(--green); font-size: 11px; font-weight: 650; line-height: 1.6; }
+.v2-timeline-endpoint { align-items: baseline; color: var(--ink-soft); }
+.v2-timeline-endpoint > small { font-size: 12px; line-height: 28px; }
+.v2-timeline-endpoint > strong { font-size: 14px; font-weight: 550; line-height: 1.65; overflow-wrap: anywhere; }
+.v2-timeline-transfer > div {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  color: #606b61;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.v2-timeline-transfer .text-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 12px;
+  color: var(--green);
+}
+.v2-station { scroll-margin-block: 80px; }
+.v2-station .v2-activity { padding: 3px 0 12px; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.v2-station + .v2-timeline-transfer > div { border-top: 1px solid var(--line-soft); }
+.v2-stop-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.v2-stop-heading h3 { margin: 0; color: var(--ink); font: 600 20px/1.45 'Songti SC', STSong, serif; overflow-wrap: anywhere; }
+.v2-stop-source { color: #706b59; font-size: 11px; white-space: nowrap; }
+.v2-activity .v2-stop-venue,
+.v2-activity .v2-stop-note,
+.v2-activity .v2-visit-duration { margin: 4px 0; color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+.v2-stop-venue { display: flex; align-items: baseline; gap: 4px; }
+.v2-stop-venue > svg { align-self: flex-start; flex: none; margin-top: 4px; }
+.v2-stop-duration > summary { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; font-size: 13px; color: var(--ink-soft); }
+.v2-plan-days .v2-stop-duration[open] > .v2-visit-duration { margin: 0 0 8px; padding-inline-start: 9px; border-inline-start: 2px solid var(--line); }
+.v2-progress,
+.v2-stop-alert {
+  display: inline-block;
+  margin: 3px 8px 3px 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.v2-progress { color: var(--ink-soft); }
+.v2-stop-alert { color: #894e32; }
+.v2-stop-alert::before { content: ''; display: inline-block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; margin: 0 5px 2px 0; }
+.v2-progress-actions .v2-inline { gap: 2px 4px; margin: 4px 0 0; }
+.v2-progress-actions .v2-inline > .button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--ink-soft);
+  background: transparent;
+  font-size: 13px;
+}
+.v2-progress-actions .v2-inline > .button:first-child { color: var(--green); font-weight: 650; background: #e5eadf; }
+.v2-progress-actions .v2-inline > .button:hover { background: #dce4d7; }
+.v2-station .v2-nested-sessions { margin-top: 8px; }
+.v2-day-suggestions,
+.v2-cost-breakdown { border-block-start: 1px solid var(--line); }
+.v2-day-suggestions { margin-block: 14px 24px; }
+.v2-day-suggestions > summary,
+.v2-cost-breakdown > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.v2-day-suggestions > summary span,
+.v2-cost-breakdown > summary span { margin-inline-start: auto; font-size: 12px; font-weight: 400; color: var(--ink-soft); }
+.v2-itinerary-page .v2-panel:not(.v2-activity) { border-radius: 12px; box-shadow: none; }
+.v2-itinerary-page .v2-panel h2 { margin-top: 0; }
+.v2-itinerary-page .v2-transfer-note { font-size: 12px; line-height: 1.65; color: var(--ink-soft); }
+
+@media (min-width: 761px) {
+  .v2-itinerary-header { margin-bottom: 20px; }
+  .v2-timeline { --track: 66px; --inset: 22px; }
+}

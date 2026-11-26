@@ -276,34 +276,6 @@
   }
 }
 
-/* #14 tear-off almanac for multi-day plans */
-.v2-almanac { position: relative; width: 92px; height: 104px; margin: 4px 0 14px; perspective: 600px; }
-.v2-almanac::before { /* the pad underneath */
-  content: ''; position: absolute; inset: 6px -3px -4px 3px; border-radius: 4px;
-  background: #efe6d4; box-shadow: 0 2px 0 #e2d5bd, 0 4px 0 #d8c9ad;
-}
-.v2-almanac-sheet {
-  position: absolute; inset: 0; display: grid; grid-template-rows: 24px 1fr 22px; text-align: center;
-  border-radius: 3px 3px 4px 4px; background: #fffaf0; border: 1px solid #e2d3b8; overflow: hidden;
-  box-shadow: 0 3px 8px #6b4a2014; transform-origin: 8% 0;
-}
-.v2-almanac-month { background: #b23a2e; color: #fbefe0; font: 600 12px/24px 'Songti SC', 'STSong', serif; letter-spacing: .2em; }
-.v2-almanac-sheet strong { align-self: center; color: var(--ink); font: 700 38px/1 'Songti SC', 'STSong', serif; }
-.v2-almanac-caption { color: var(--ink-soft); font-size: 11px; line-height: 20px; border-top: 1px dashed #e2d3b8; }
-.v2-almanac-forward-leave-active { z-index: 2; animation: v2-almanac-tear .62s cubic-bezier(.5,0,.75,.3) forwards; }
-.v2-almanac-back-enter-active { z-index: 2; animation: v2-almanac-drop .38s cubic-bezier(.2,.8,.3,1) both; }
-.v2-almanac-forward-enter-active, .v2-almanac-back-leave-active { z-index: 1; }
-@keyframes v2-almanac-tear {
-  0% { transform: none; opacity: 1; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
-  18% { transform: rotate(-4deg); clip-path: polygon(0 0, 100% 3%, 100% 100%, 0 100%); }
-  100% { transform: translate(34px, 70px) rotate(24deg) rotateX(28deg); opacity: 0; }
-}
-@keyframes v2-almanac-drop { from { transform: translateY(-18px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .v2-almanac-forward-leave-active, .v2-almanac-back-enter-active { animation: none; }
-  .v2-almanac-forward-leave-active { display: none; }
-}
-
 /* #13 map markers pop in sequence when a day or plan changes */
 .v2-map-marker-in { animation: v2-map-pop .36s calc(var(--i, 0) * 70ms) cubic-bezier(.3,1.5,.5,1) backwards; }
 @keyframes v2-map-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }

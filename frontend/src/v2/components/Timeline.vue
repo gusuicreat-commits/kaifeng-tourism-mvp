@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ChevronDown, MapPin } from 'lucide-vue-next'
 import VisitDuration from './VisitDuration.vue'
 import NavigationLink from './NavigationLink.vue'
 import { hasMapCoordinates } from '../endpoint'
@@ -12,6 +13,8 @@ const props = defineProps<{
   end?: Endpoint | null
   affected?: AffectedActivity[]
   adjustDurations?: boolean
+  compact?: boolean
+  nextStopId?: string
 }>()
 const rows = computed(() =>
   props.activities.filter((row) => !row.parent_activity_id).sort((a, b) => a.start - b.start),
@@ -87,8 +90,8 @@ function affectedLabel(mark: AffectedActivity) {
 }
 </script>
 <template>
-  <ol class="v2-timeline">
-    <li v-if="start" class="v2-timeline-endpoint" data-testid="day-start">起点 · {{ start.label }}</li>
+  <ol class="v2-timeline" aria-label="当日行程">
+    <li v-if="start" class="v2-timeline-endpoint" data-testid="day-start"><small>起点</small><strong>{{ start.label }}</strong></li>
     <template v-for="row in rows" :key="row.activity_id">
       <li
         v-for="(transfer, index) in transferRows.filter((transfer) => transfer.to === row.activity_id)"
@@ -96,46 +99,48 @@ function affectedLabel(mark: AffectedActivity) {
         class="v2-timeline-item v2-timeline-transfer"
         data-testid="transfer-row"
       >
-        <span>{{ transfer.label }}
+        <div><span>{{ transfer.label }}</span>
           <NavigationLink :place="row.place" :name="row.place?.label || row.title" :mode="transfer.mode" />
-        </span>
+        </div>
       </li>
-      <li :id="`activity-${row.activity_id}`" tabindex="-1" class="v2-timeline-item" :data-activity-kind="row.kind">
+      <li :id="`activity-${row.activity_id}`" tabindex="-1" class="v2-timeline-item v2-station" :class="{ 'is-next': row.activity_id === nextStopId }" :data-activity-kind="row.kind">
         <div class="v2-timeline-time">
-          <strong>{{ minuteToClock(row.start) }}</strong
-          ><small>{{ minuteToClock(row.end) }}</small>
+          <strong>{{ minuteToClock(row.start) }}</strong>
+          <small>{{ minuteToClock(row.end) }}</small>
+          <span v-if="row.activity_id === nextStopId" class="v2-next-stop">下一站</span>
         </div>
         <article class="v2-panel v2-activity">
-          <div class="v2-heading">
-            <h3>
-              {{ row.title
-              }}<span v-if="row.kind === 'park_visit'" class="v2-muted"> · 景区游览段</span>
-            </h3>
-            <span v-if="!row.meal_pick" class="pill">{{ row.origin === 'basket' ? '素材' : '系统补充' }}</span>
+          <div class="v2-stop-heading">
+            <h3>{{ row.title }}</h3>
+            <span v-if="!row.meal_pick" class="v2-stop-source">{{ row.origin === 'basket' ? '我选的' : '系统补充' }}</span>
           </div>
-          <p v-if="row.meal_pick" class="v2-muted">
+          <p v-if="row.selected_vendor && (row.selected_vendor.name || row.selected_vendor.title) !== row.title" class="v2-stop-venue">
+            <MapPin :size="13" aria-hidden="true" /><span><span class="v2-sr-only">选中门店：</span>{{ row.selected_vendor.name || row.selected_vendor.title || '门店名称待确认' }}</span>
+          </p>
+          <p v-if="row.meal_pick" class="v2-stop-note">
             系统安排 · {{ row.meal_pick.list }}第 {{ row.meal_pick.rank }} 名 · {{ row.meal_pick.dish }}<template v-if="row.meal_note"> · {{ row.meal_note }}</template>
           </p>
-          <p v-else-if="row.meal_note" class="v2-muted">{{ row.meal_note }}</p>
-          <VisitDuration v-if="row.visit_duration" :estimate="row.visit_duration" :item-id="row.item_id"
-            :scheduled="row.end - row.start" :adjust="adjustDurations" :kind="row.kind" :date="row.date"
-            :suggest-projects="row.suggest_park_projects" />
-          <p v-if="row.selected_vendor">
-            选中门店：{{
-              row.selected_vendor.name || row.selected_vendor.title || '门店名称待确认'
-            }}
-          </p>
-          <small v-if="row.entry_only">这段入园时间只用于看节目</small
-          ><span v-if="row.progress" class="v2-progress" data-testid="progress-state">{{
+          <p v-else-if="row.meal_note" class="v2-stop-note">{{ row.meal_note }}</p>
+          <component :is="compact && row.kind !== 'session' ? 'details' : 'div'"
+            v-if="row.visit_duration" class="v2-stop-duration">
+            <summary v-if="compact && row.kind !== 'session'">
+              {{ row.kind === 'park_visit' ? '景区游览' : '计划停留' }} {{ row.end - row.start }} 分钟
+              <ChevronDown :size="13" aria-hidden="true" />
+            </summary>
+            <VisitDuration :estimate="row.visit_duration" :item-id="row.item_id"
+              :scheduled="row.end - row.start" :adjust="adjustDurations" :kind="row.kind" :date="row.date"
+              :suggest-projects="row.suggest_park_projects" />
+          </component>
+          <small v-else-if="row.kind === 'park_visit'" class="v2-stop-note">景区游览段</small>
+          <small v-if="row.entry_only">这段入园时间只用于看节目</small>
+          <span v-if="row.progress" class="v2-progress" data-testid="progress-state">{{
             PROGRESS_LABELS[row.progress.state] || '进度待更新'
           }}</span>
-          <p
+          <span
             v-for="mark in affected?.filter((mark) => mark.activity_id === row.activity_id) || []"
             :key="mark.reason"
-            class="v2-error"
-          >
-            {{ affectedLabel(mark) }}
-          </p>
+            class="v2-stop-alert"
+          >{{ affectedLabel(mark) }}</span>
           <slot :activity="row" />
           <ol v-if="children(row.activity_id).length" class="v2-nested-sessions">
             <li
@@ -146,6 +151,7 @@ function affectedLabel(mark: AffectedActivity) {
               :data-activity-kind="child.kind"
             >
               <div class="v2-inline">
+                <span v-if="child.activity_id === nextStopId" class="v2-next-stop">下一站</span>
                 <strong>{{ minuteToClock(child.start) }} — {{ minuteToClock(child.end) }}</strong
                 ><span class="pill">{{ child.origin === 'basket' ? '素材' : '系统补充' }}</span>
               </div>
@@ -164,7 +170,7 @@ function affectedLabel(mark: AffectedActivity) {
                 v-for="mark in affected?.filter((mark) => mark.activity_id === child.activity_id) ||
                 []"
                 :key="mark.reason"
-                class="v2-error"
+                class="v2-stop-alert"
               >
                 {{ affectedLabel(mark) }}
               </p>
@@ -176,11 +182,11 @@ function affectedLabel(mark: AffectedActivity) {
     </template>
     <li v-for="(transfer, index) in transferRows.filter((row) => row.to === '__end__')" :key="`end-${index}`"
       class="v2-timeline-item v2-timeline-transfer" data-testid="transfer-row">
-      <span>{{ transfer.label }}
+      <div><span>{{ transfer.label }}</span>
         <NavigationLink v-if="end" :place="end" :name="end.label" :mode="transfer.mode" />
-      </span>
+      </div>
     </li>
-    <li v-if="end" class="v2-timeline-endpoint" data-testid="day-end">终点 · {{ end.label }}</li>
+    <li v-if="end" class="v2-timeline-endpoint" data-testid="day-end"><small>终点</small><strong>{{ end.label }}</strong></li>
   </ol>
   <p v-if="transferNote" class="v2-transfer-note">{{ transferNote }}</p>
 </template>

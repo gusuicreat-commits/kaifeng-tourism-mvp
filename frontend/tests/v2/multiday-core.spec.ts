@@ -29,7 +29,7 @@ test('cost units and unknown-price reasons use Chinese without conflating per-pe
 test('weather displays missing temperatures and every unavailable state without inventing clear weather', () => {
   expect(weatherText({ date: '2026-10-27', status: 'ok', data: {
     temp_min: 0, temp_max: '19', text_day: '多云', text_night: '晴',
-  } })).toBe('最低 0°C / 最高 19°C · 多云 / 晴')
+  } })).toBe('0–19°C · 多云 / 晴')
   expect(weatherText({ date: '', status: 'ok', data: { temp_min: null, temp_max: '' } })).toContain('最低 未知 / 最高 未知')
   for (const reason of ['date_out_of_range', 'out_of_range'])
     expect(weatherText({ date: '', status: 'out_of_range', reason })).toBe('该日期超出天气预报范围')

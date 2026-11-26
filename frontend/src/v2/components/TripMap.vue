@@ -6,6 +6,7 @@ export function defaultMapExpanded(viewportWidth: number) {
 
 <script setup lang="ts">
 import { computed, defineComponent, h, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
+import { ChevronDown, LocateFixed, Map as MapIcon } from 'lucide-vue-next'
 import { gcjPosition, locateAmap, type AmapSdk } from '../amap'
 import { prefersReducedMotion } from '../effects'
 import { useMap } from '../mapView'
@@ -223,15 +224,19 @@ onBeforeUnmount(() => { active = false; cancelAnimationFrame(drawFrame) })
 </script>
 
 <template>
-  <section class="v2-panel v2-trip-map" aria-label="行程地图">
-    <div class="v2-inline v2-map-actions" :class="{ 'v2-map-actions-collapsed': !expanded }">
-      <h2>行程地图</h2>
-      <span v-if="!expanded" class="v2-muted">{{ day?.activities.length ?? 0 }} 站</span>
-      <button v-if="expanded" type="button" class="button" :disabled="locating || !!error" @click="locate">
-        {{ locating ? '正在定位…' : '定位我的位置' }}
+  <section class="v2-trip-map" :class="collapsible ? 'v2-day-map' : 'v2-panel'" aria-label="行程地图">
+    <div v-if="collapsible" class="v2-day-toolbar">
+      <slot name="summary" />
+      <button type="button" class="v2-day-map-toggle" :aria-label="expanded ? '收起地图' : '展开地图'"
+        :aria-expanded="expanded" :aria-controls="bodyId" @click="toggleMap">
+        <MapIcon :size="16" aria-hidden="true" /> 地图 <small>{{ day?.activities.length ?? 0 }} 站</small>
+        <ChevronDown :size="14" aria-hidden="true" />
       </button>
-      <button v-if="collapsible" type="button" class="button" :aria-expanded="expanded" :aria-controls="bodyId" @click="toggleMap">
-        {{ expanded ? '收起地图' : '展开地图' }}
+    </div>
+    <div v-else class="v2-inline v2-map-actions">
+      <h2>行程地图</h2>
+      <button type="button" class="button" :disabled="locating || !!error" @click="locate">
+        {{ locating ? '正在定位…' : '定位我的位置' }}
       </button>
     </div>
     <div v-show="expanded" :id="bodyId">
@@ -261,16 +266,22 @@ onBeforeUnmount(() => { active = false; cancelAnimationFrame(drawFrame) })
               @click="emit('station', date, selectedStop.stop.activityId)">查看时间轴</button>
           </template>
         </div>
-        <template v-if="map">
-          <ul class="v2-map-legend" aria-label="地图图例">
-            <li v-for="(label, state) in STATION_LABELS" :key="state">
-              <span class="v2-map-marker" :class="`is-${state}`" aria-hidden="true" />{{ label }}
-            </li>
-            <li><span class="v2-map-marker is-boundary" aria-hidden="true" />起点 / 终点 / 住宿</li>
-            <li><span class="v2-map-marker is-user" aria-hidden="true" />我的位置</li>
-          </ul>
-          <p class="v2-muted">连线为示意，实际路线以导航为准</p>
-        </template>
+        <div :class="{ 'v2-day-map-tools': collapsible }">
+          <component :is="collapsible ? 'details' : 'div'" v-if="map" class="v2-map-key">
+            <summary v-if="collapsible">地图图例 <ChevronDown :size="14" aria-hidden="true" /></summary>
+            <ul class="v2-map-legend" aria-label="地图图例">
+              <li v-for="(label, state) in STATION_LABELS" :key="state">
+                <span class="v2-map-marker" :class="`is-${state}`" aria-hidden="true" />{{ label }}
+              </li>
+              <li><span class="v2-map-marker is-boundary" aria-hidden="true" />起点 / 终点 / 住宿</li>
+              <li><span class="v2-map-marker is-user" aria-hidden="true" />我的位置</li>
+            </ul>
+          </component>
+          <button v-if="collapsible" type="button" class="v2-map-location" :disabled="locating || !!error" @click="locate">
+            <LocateFixed :size="15" aria-hidden="true" /> {{ locating ? '正在定位…' : '定位我的位置' }}
+          </button>
+        </div>
+        <p v-if="map" class="v2-muted v2-map-caption">连线为示意，实际路线以导航为准</p>
         <p v-if="missing.length" class="v2-muted">未显示在地图上：{{ missing.map((stop) => `${stop.name}（缺坐标）`).join('、') }}</p>
         <p v-if="failedConversion.length" class="v2-muted">坐标转换失败：{{ failedConversion.map((stop) => stop.name).join('、') }}</p>
         <p v-if="locationStatus" role="status">{{ locationStatus }}</p>

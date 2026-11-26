@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { flyKite, kiteOrigin, pressSeal, type KiteOrigin } from '../effects'
 import { computed, onServerPrefetch, onUnmounted, ref } from 'vue'
-import TripMap from '../components/TripMap.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { SlidersHorizontal } from 'lucide-vue-next'
 import PlanDays from '../components/PlanDays.vue'
@@ -56,7 +55,6 @@ const reviewSummary = computed(() => {
   const total = issues.length > 3 ? `等 ${issues.length} 项` : ''
   return `这个方案有问题，暂时不能确认。${reasons.join('、')}${total}`
 })
-const timeline = ref<InstanceType<typeof PlanDays>>()
 async function load() {
   await travel.ensureTrip()
   if (!isCurrentView()) return
@@ -134,8 +132,7 @@ onServerPrefetch(() => previewLoad)
       <PlanDiff v-if="candidate.diff && Object.keys(candidate.diff).length" :diff="candidate.diff" />
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
-      <TripMap class="v2-candidate-map" :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
-      <PlanDays ref="timeline" :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
+      <PlanDays :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
         :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
       <PlanDetails :plan="candidate" :activities="activities">
@@ -197,7 +194,6 @@ onServerPrefetch(() => previewLoad)
 }
 @media (max-width: 768px) {
   .v2-candidate-heading { margin-bottom: 16px; }
-  .v2-candidate-map { margin-block: 12px; padding: 12px 16px; }
   .v2-candidate-confirm > .button { justify-self: stretch; }
 
   /* Leave the final action clear of the floating assistant at the bottom of the page. */
