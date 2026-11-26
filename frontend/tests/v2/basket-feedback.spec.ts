@@ -59,7 +59,7 @@ async function verifyAdd(page: Page, button: Locator, label: string, title: stri
   await expect(toast(page)).toBeEmpty({ timeout: 3500 })
   await added.click()
   await expect(page).toHaveURL(/\/basket$/)
-  await expect(page.getByLabel(`${title}档位`)).toHaveValue(priority)
+  await expect(page.getByLabel(`${title}优先级`)).toHaveValue(priority)
 }
 
 test('scenic detail flies a cover, lands and highlights the badge', async ({ page }, info) => {
