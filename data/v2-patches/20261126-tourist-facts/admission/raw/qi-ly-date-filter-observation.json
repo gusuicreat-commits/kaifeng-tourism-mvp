@@ -1,0 +1,73 @@
+{
+  "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=229849",
+  "publisher": "同程旅行",
+  "provenance": "browser_rendered_visible_text_selected_fields",
+  "observed_from": "2026-11-26T23:56:27+08:00",
+  "observed_until": "2026-11-26T23:58:16+08:00",
+  "interaction": "公开景点详情 > 更多日期 > 依次按原界面的日期选择器点击 > 读成人票项目，未登录或提交订单。",
+  "product": "官方供应成人票／3日票(不限次数)（首轮查到产品组）",
+  "observations": [
+    {
+      "selected_date": "2026-11-28",
+      "observed_at": "2026-11-26T23:56:27+08:00",
+      "visible_row": [
+        "成人票",
+        "可订11月28日",
+        "官方",
+        "¥60",
+        "¥49.9起"
+      ]
+    },
+    {
+      "selected_date": "2026-11-29",
+      "observed_at_minute": "2026-11-26T23:57+08:00",
+      "visible_row": [
+        "成人票",
+        "可订11月29日",
+        "官方",
+        "¥60",
+        "¥49.9起"
+      ]
+    },
+    {
+      "selected_date": "2026-12-05",
+      "observed_at_minute": "2026-11-26T23:57+08:00",
+      "visible_row": [
+        "成人票",
+        "可订12月5日",
+        "官方",
+        "¥60",
+        "¥49.9起"
+      ]
+    },
+    {
+      "selected_date": "2026-12-06",
+      "observed_at_minute": "2026-11-26T23:57+08:00",
+      "visible_row": [
+        "成人票",
+        "可订12月6日",
+        "官方",
+        "¥60",
+        "¥49.9起"
+      ]
+    },
+    {
+      "selected_date": "2026-12-25",
+      "observed_at_minute": "2026-11-26T23:57+08:00",
+      "visible_row": [
+        "成人票",
+        "可订12月25日",
+        "官方",
+        "¥60",
+        "¥49.9起"
+      ]
+    },
+    {
+      "selected_date": "2026-12-31",
+      "observed_at": "2026-11-26T23:58:16+08:00",
+      "visible_row": [
+        "该日期下暂无可订产品"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "object_id": "tkt_c20_djmh",
+      "base_revision": 2,
+      "payload": {
+        "effective_to": "2026-11-30T00:00:00+08:00",
+        "description": "《大宋·东京梦华》演出与赠清明上河园入园权益的票款。普通游园无需购买演出票。票款只用于相应演出和所示权益，先核对所选日期与座区。",
+        "planning_note": "既有演出票的可采购参考窗口保留至 2026 年 11 月 29 日。之后无可用的同一 B 区票款证据，本处理不表示演出取消或已购票失效。",
+        "source_ids": [
+          "src_tour_20261126_djmh_ticket_listing"
+        ]
+      }
+    }
+  ]
+}

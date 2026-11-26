@@ -210,6 +210,7 @@ class OpeningView(BaseModel):
 
 
 class PlaceDetail(PlaceFields, CatalogFields):
+    dated_ticket_notes: list[str]
     media: list[Media]
     entrances: list[EntranceView]
     highlights: list[HighlightView]
@@ -219,6 +220,7 @@ class PlaceDetail(PlaceFields, CatalogFields):
 
 
 class ProgramDetail(FactView, CatalogFields):
+    dated_ticket_notes: list[str]
     media: list[Media]
     program_id: str
     place_id: str | None

@@ -91,6 +91,7 @@ def available_supply(facts, row, day):
 
 
 def available_prices(facts, object_type, object_id, day):
-    return [row for row in facts.find("price_rule", object_type=object_type, object_id=object_id)
+    identities = facts.price_rules_by_target.get((object_type, object_id), ())
+    return [row for row in (facts.get("price_rule", key) for key in identities)
             if available_on(row, day) and row.get("amount_minor") is not None and row.get("currency") and row.get("unit")
             and has_sources(facts, "price_rule", row["price_rule_id"], day)]

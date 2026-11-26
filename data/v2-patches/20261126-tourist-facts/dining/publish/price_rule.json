@@ -1,0 +1,735 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000001",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000001",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000001",
+        "audience": "general",
+        "amount_minor": 6500,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 65 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000001"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000002",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000002",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000002",
+        "audience": "general",
+        "amount_minor": 5000,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 50 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000002"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000003",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000003",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000003",
+        "audience": "general",
+        "amount_minor": 5000,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 50 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000003"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000005",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000005",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000005",
+        "audience": "general",
+        "amount_minor": 8500,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 85 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000005"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000006",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000006",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000006",
+        "audience": "general",
+        "amount_minor": 5600,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "携程 2026-11-26 同分店人均 56 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。携程东司门同电话末8位及高德 GCJ-02 坐标相距约1.45米，门牌/分店名保留双写；续用携程源56元，高德57是另一平台估计。",
+        "source_ids": [
+          "src_20261126_dining_ctrip_east",
+          "src_20261126_dining_amap_ven_wb_000006"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000007",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000007",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000007",
+        "audience": "general",
+        "amount_minor": 3900,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 39 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000007"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000009",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000009",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000009",
+        "audience": "general",
+        "amount_minor": 1200,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 12 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。店名、POI 与 11/18 一致；高德劳动路苹东社区和携程苹果园两路交叉口的描述颗粒不同，不覆盖现有地址，不另择同名。两平台人均 12/7 不是商家售价冲突。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000009"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000010",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000010",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000010",
+        "audience": "general",
+        "amount_minor": 5900,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 59 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000010"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000011",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000011",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000011",
+        "audience": "general",
+        "amount_minor": 5500,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 55 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000011"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000012",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000012",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000012",
+        "audience": "general",
+        "amount_minor": 5100,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 51 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000012"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000013",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000013",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000013",
+        "audience": "general",
+        "amount_minor": 4500,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 45 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000013"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000014",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000014",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000014",
+        "audience": "general",
+        "amount_minor": 2900,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 29 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000014"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000015",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000015",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000015",
+        "audience": "general",
+        "amount_minor": 3300,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 33 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同一门牌、POI、常规时段和人均。品牌熟食销售不保证有桌位，不把可购买熟食等同供应一顿堂食。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000015"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000016",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000016",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000016",
+        "audience": "general",
+        "amount_minor": 5900,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 59 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同一西司店 POI、16号。高德称省府西街，数据库/携程称西司门街；保留别称不改入口。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000016"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000017",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000017",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000017",
+        "audience": "general",
+        "amount_minor": 1200,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 12 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000017"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000018",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000018",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000018",
+        "audience": "general",
+        "amount_minor": 3500,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 35 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同一金耀路首座时代驴肉汤总店 POI，高德西北门旁；不确认旧门牌59、不覆盖现地址。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000018"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000019",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000019",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000019",
+        "audience": "general",
+        "amount_minor": 2100,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 21 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同一大梁路1号。高德现周表06:00开，现库保守06:30，不擅自放宽可排窗。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000019"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000020",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000020",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000020",
+        "audience": "general",
+        "amount_minor": 1100,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 11 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同一张老五羊肉鲜汤北门东250米，与库内一致；另页丁角街2号门牌不覆盖。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000020"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000021",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000021",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000021",
+        "audience": "general",
+        "amount_minor": 5800,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 58 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。高德11:00–14:00／17:30–21:00；不提前现有11:30开门，续晚市场时沿用较保守18:00–21:00。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000021"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000022",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000022",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000022",
+        "audience": "general",
+        "amount_minor": 14100,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 141 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000022"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000023",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000023",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000023",
+        "audience": "general",
+        "amount_minor": 1600,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 16 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。店名、高德品类与北书店街59号一致，四味菜口径按菜品原名，不把其他同名李记混入。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000023"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000024",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000024",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000024",
+        "audience": "general",
+        "amount_minor": 5700,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 57 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000024"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000025",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000025",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000025",
+        "audience": "general",
+        "amount_minor": 7300,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 73 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000025"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000026",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000026",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000026",
+        "audience": "general",
+        "amount_minor": 6500,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 65 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-11-26T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。高德与携程同名及大梁路/黄河大街交叉口西北角，独立平台均为65元人均。携程地址万胜路8号、回忆性点评万胜路1号仍不覆盖现门牌。历史特定团购158元3人不是整店人均价格。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000026",
+          "src_20261126_dining_ctrip_liang"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000029",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000029",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000029",
+        "audience": "general",
+        "amount_minor": 5500,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 55 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。黄河大街8号一层2号为庞记桶子鸡旗舰店，不能与南羊宜生斋总店合并。同址高德55是店均消费，熟食销售不等于有堂食。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000029"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000030",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000030",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000030",
+        "audience": "general",
+        "amount_minor": 1500,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 15 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000030"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000031",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000031",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000031",
+        "audience": "general",
+        "amount_minor": 7200,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 72 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-11-26T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。黄河大街鼎立国际城C区2号门东南90米现店。高德同名、同C区及原目录坐标一致；同词检索另列相距约6公里的三大街分店，不采用该店；旧门店级 POI B0FFHXMMZP 返回空，不宣称证实改号手续。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000031"
+        ]
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "price_20261126_dining_ven_wb_000032",
+      "payload": {
+        "price_rule_id": "price_20261126_dining_ven_wb_000032",
+        "object_type": "vendor",
+        "object_id": "ven_wb_000032",
+        "audience": "general",
+        "amount_minor": 3000,
+        "currency": "CNY",
+        "unit": "person",
+        "raw_text": "高德地图 2026-11-26 同分店人均 30 元，仅为估算，非单品或结算报价。",
+        "effective_from": "2026-12-04T00:00:00+08:00",
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown",
+        "planning_note": "2026-11-26 同分店平台人均消费参考，未标商家有效期。建议 2027-01-24 复核，该日期不是商家报价到期。只用于估算，不是菜价、套餐价或实际付款。同分店高德本轮复采与旧参考金额一致。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000032"
+        ]
+      }
+    }
+  ]
+}

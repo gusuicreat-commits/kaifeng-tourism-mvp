@@ -45,6 +45,7 @@ export function supplyBasis(records: readonly SupplyClues[]) {
 export function foodPriceText(value?: string | null) {
   const text = value?.trim()
   if (!text || /^(?:unknown|未知|待补|暂无资料)$/i.test(text)) return ''
+  if (/^(?:价格参考[：:]|人均约|参考人均|熟食(?:特产)?零售消费人均约)/.test(text)) return text
 
   const amap = /^高德人均参考\s*(\d+(?:\.\d+)?)\s*元(?:（非菜品单价，不能直接用作固定预算）)?$/.exec(text)
   if (amap) return `人均约 ¥${Number(amap[1])}（高德参考）`

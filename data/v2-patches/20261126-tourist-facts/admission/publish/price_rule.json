@@ -1,0 +1,112 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_tf26_qifeng_adult_20261127",
+      "object_type": "place",
+      "object_id": "qifeng",
+      "audience": "adult",
+      "amount_minor": 4990,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "去哪儿成人单次入园票49.90元（携程供票），适用身高超过1.4米的游客，园内体验另计。",
+      "source_ids": [
+        "src_tf26_qifeng_adult_terms",
+        "src_tf26_qifeng_adult_list"
+      ],
+      "observed_at": "2026-11-26T23:45:39+08:00",
+      "effective_from": "2026-11-27T00:00:00+08:00",
+      "effective_to": "2026-11-27T23:59:59+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_tf26_songcity_regular_free",
+      "object_type": "place",
+      "object_id": "pl_wb_000016",
+      "audience": "general",
+      "amount_minor": 0,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "普通民俗餐饮街区常态免费进入。餐饮、购物、演出等独立项目另付费。",
+      "source_ids": [
+        "src_tf26_songcity_public_admission",
+        "src_tf26_songcity_free_feature"
+      ],
+      "observed_at": "2026-11-26T23:43:38+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_tf26_longting_day_regular_202612",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_scenicrec_20261126_longting_late_2026",
+      "audience": "adult",
+      "amount_minor": 4500,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "龙亭景区普通日场成人常规全票 45 元/人。用于 2026 年 12 月普通游览预算参考，不是逐日报价或库存；节会或临时调价按景区公示。夜游演出、联票和园内单独项目另计。",
+      "source_ids": [
+        "src_tf26_longting_official_regular_admission",
+        "src_tf26_longting_chrysanthemum_extension"
+      ],
+      "observed_at": "2026-11-27T00:01:26+08:00",
+      "effective_from": "2026-12-01T00:00:00+08:00",
+      "effective_to": "2026-12-31T23:59:59+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_tf27_kaifengfu_day_adult",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_tf27_kaifengfu_day",
+      "audience": "adult",
+      "amount_minor": 6500,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "开封府普通日间票：官网成人65元/人。仅普通日间入园参考，不覆盖夜场。",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "source_ids": [
+        "src_tf27_kffu_official",
+        "src_tf27_kffu_qunar_open"
+      ],
+      "effective_from": "2027-01-01T00:00:00+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_tf27_kaifengfu_night_adult",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_tf27_kaifengfu_night",
+      "audience": "adult",
+      "amount_minor": 9000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "开封府独立夜游票：官网90元/人。仅对应夜游入园估算，不保证特定节目于当日开演。",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "source_ids": [
+        "src_tf27_kffu_official",
+        "src_tf27_kffu_qunar_open"
+      ],
+      "effective_from": "2027-01-01T00:00:00+08:00"
+    }
+  ]
+}

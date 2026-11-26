@@ -1,0 +1,480 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000001",
+      "payload": {
+        "price_band_text": "人均约 ¥65（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000001",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000001",
+          "src_20261126_dining_ctrip_first"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000002",
+      "payload": {
+        "price_band_text": "人均约 ¥50（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000002",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000002",
+          "src_20261126_dining_ctrip_huang_songcheng"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000003",
+      "payload": {
+        "price_band_text": "人均约 ¥50（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000003",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000003"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000004",
+      "payload": {
+        "price_band_text": null,
+        "vendor_id": "ven_wb_000004",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000004",
+          "src_20261126_dining_ctrip_lou"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000005",
+      "payload": {
+        "price_band_text": "人均约 ¥85（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000005",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000005",
+          "src_20261126_dining_ctrip_zhongxing"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "object_id": "ven_wb_000006",
+      "payload": {
+        "business_hours_text": "10:30–21:00（高德与携程同一店点，取两平台更保守窗口）",
+        "price_band_text": "人均约 ¥56（携程参考，2026-11-26查；高德 ¥57）",
+        "vendor_id": "ven_wb_000006",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000006",
+          "src_20261126_dining_ctrip_east"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000007",
+      "payload": {
+        "price_band_text": "人均约 ¥39（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000007",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000007"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 6,
+      "object_id": "ven_wb_000008",
+      "payload": {
+        "price_band_text": "熟食特产零售消费人均约 ¥29（携程用户反馈，2026-11-26查，非正餐）",
+        "vendor_id": "ven_wb_000008",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000008",
+          "src_20261126_dining_ctrip_xing"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。此处只作熟食及特产零售，不设堂食餐次。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000009",
+      "payload": {
+        "price_band_text": "人均约 ¥12（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000009",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000009",
+          "src_20261126_dining_ctrip_lixiao"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000010",
+      "payload": {
+        "price_band_text": "人均约 ¥59（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000010",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000010",
+          "src_20261126_dining_ctrip_xing_daliang"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000011",
+      "payload": {
+        "price_band_text": "人均约 ¥55（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000011",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000011"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000012",
+      "payload": {
+        "price_band_text": "人均约 ¥51（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000012",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000012"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000013",
+      "payload": {
+        "price_band_text": "人均约 ¥45（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000013",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000013"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000014",
+      "payload": {
+        "price_band_text": "人均约 ¥29（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000014",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000014"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "object_id": "ven_wb_000015",
+      "payload": {
+        "business_hours_text": "09:00–20:30（高德同址常规周表，堂食条件未核）",
+        "price_band_text": "人均约 ¥33（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000015",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000015"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000016",
+      "payload": {
+        "price_band_text": "人均约 ¥59（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000016",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000016"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000017",
+      "payload": {
+        "price_band_text": "人均约 ¥12（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000017",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000017"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000018",
+      "payload": {
+        "price_band_text": "人均约 ¥35（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000018",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000018"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000019",
+      "payload": {
+        "price_band_text": "人均约 ¥21（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000019",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000019"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000020",
+      "payload": {
+        "price_band_text": "人均约 ¥11（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000020",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000020"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000021",
+      "payload": {
+        "price_band_text": "人均约 ¥58（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000021",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000021"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000022",
+      "payload": {
+        "price_band_text": "人均约 ¥141（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000022",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000022"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000023",
+      "payload": {
+        "price_band_text": "人均约 ¥16（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000023",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000023"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000024",
+      "payload": {
+        "price_band_text": "人均约 ¥57（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000024",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000024"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000025",
+      "payload": {
+        "price_band_text": "人均约 ¥73（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000025",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000025"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000026",
+      "payload": {
+        "price_band_text": "人均约 ¥65（高德及携程消费参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000026",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000026",
+          "src_20261126_dining_ctrip_liang"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "object_id": "ven_wb_000028",
+      "payload": {
+        "price_band_text": "熟食零售消费人均约 ¥26（高德参考，2026-11-26查，非正餐）",
+        "business_hours_text": "07:30–20:00（高德同址总店常规到店时段，非堂食供应）",
+        "meal_periods": [],
+        "planning_note": "商务部名录的南羊小区总店和高德为同一店址，高德到访时段仅适合熟食购买。实际供货、堂食座位和餐次未核；不纳入自动补饭。",
+        "vendor_id": "ven_wb_000028",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000028",
+          "src_20261126_dining_yisheng_mofcom"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000029",
+      "payload": {
+        "price_band_text": "人均约 ¥55（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000029",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000029"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。旗舰店为特色小吃点，所售熟食与营业均不保证当天库存；本轮不改餐次。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "ven_wb_000030",
+      "payload": {
+        "price_band_text": "人均约 ¥15（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000030",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000030"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "object_id": "ven_wb_000031",
+      "payload": {
+        "business_hours_text": "12:00–23:00（高德同址常规周表，例外日与最后接单待核）",
+        "external_poi_id": "B0MG252LAJ",
+        "planning_note": "鼎立国际城C区2号门附近同名现店与既有地点坐标一致。原门店侧 POI 查不到，不宣称官方改号；不得与三大街同品牌门店混用。",
+        "price_band_text": "人均约 ¥72（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000031",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000031",
+          "src_20261126_dining_amap_ranking_2025",
+          "src_20261126_dining_amap_dingli_keyword"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 6,
+      "object_id": "ven_wb_000032",
+      "payload": {
+        "price_band_text": "人均约 ¥30（高德参考，2026-11-26查）",
+        "vendor_id": "ven_wb_000032",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000032"
+        ],
+        "effective_to": null,
+        "planning_note": "2026-11-26 高德同分店点位及常规周表已复查，原门店级截止只属 11/19–11/25 演示周，未见商家公布结束日期。仅续接门店身份，不表示具体到访日营业、即时供应、堂食能力或饮食安全，仍分别检查营业和供应。"
+      }
+    }
+  ]
+}

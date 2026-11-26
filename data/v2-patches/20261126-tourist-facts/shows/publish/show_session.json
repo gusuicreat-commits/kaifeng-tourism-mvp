@@ -1,0 +1,53 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "object_id": "show_c20_djmh_20261127_1940",
+      "base_revision": 1,
+      "payload": {
+        "observed_at": "2026-11-26T23:48:39+08:00",
+        "source_ids": [
+          "src_tour_20261126_djmh_quote_1127"
+        ],
+        "planning_note": "11 月 26 日复查去哪儿当日成人票报价，仅列 19:40–20:50。票款时段为渠道参考，未获景区当日开演确认，以当日官方公示为准。"
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "show_c20_djmh_20261128_1940",
+      "base_revision": 1,
+      "payload": {
+        "observed_at": "2026-11-26T23:48:45+08:00",
+        "source_ids": [
+          "src_tour_20261126_djmh_quote_1128"
+        ],
+        "planning_note": "11 月 26 日复查去哪儿当日成人票报价，仅列 19:40–20:50。票款时段为渠道参考，未获景区当日开演确认，以当日官方公示为准。"
+      }
+    },
+    {
+      "operation": "withdraw",
+      "object_id": "show_c20_djmh_20261129_1940",
+      "base_revision": 1,
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "object_id": "show_c20_djmh_20261130_1940",
+      "base_revision": 1,
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "object_id": "show_c20_djmh_20261201_1940",
+      "base_revision": 1,
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "object_id": "show_c20_djmh_20261202_1940",
+      "base_revision": 1,
+      "payload": {}
+    }
+  ]
+}

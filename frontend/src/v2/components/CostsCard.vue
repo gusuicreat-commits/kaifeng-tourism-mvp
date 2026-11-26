@@ -96,7 +96,12 @@ const unlistedCount = computed(() => unknownCount.value - categoryTotals.value.r
         <li v-for="(item, index) in items" :key="index" :data-cost-category="item.category">
           <div class="v2-heading"><strong>{{ CATEGORY_LABELS[item.category] || '其他' }} · {{ title(item) || (item.transfer ? '两站之间的交通' : item.night ? '当晚住宿' : '项目名称待确认') }}</strong>
             <span>{{ item.known ? formatMoney(item.amount_minor) : priceReason(item.reason) }}</span></div>
-          <small>{{ item.date }}<template v-if="dish(item)"> · 推荐{{ dish(item) }}</template><template v-else-if="shop(item)"> · {{ shop(item) }}</template><template v-if="costQuantity(item)"> · {{ costQuantity(item) }}</template></small>
+          <small>
+            {{ item.date }}<template v-if="dish(item)"> · 推荐{{ dish(item) }}</template><template v-else-if="shop(item)"> · {{ shop(item) }}</template><template v-if="costQuantity(item)"> · {{ costQuantity(item) }}</template>
+            <template v-if="!item.known && item.category === 'tickets' && item.item_id?.startsWith('place:')">
+              · <RouterLink :to="{ path: `/item/${item.item_id}`, query: { date: item.date }, hash: '#v2-ticket-reference' }">查看门票参考</RouterLink>
+            </template>
+          </small>
           <p v-if="item.covered_by_expense_id" class="v2-notice">你已支付，预计待付费用里已扣除</p>
           <p v-else-if="item.price_basis === 'display_reference'" class="v2-muted">飞猪展示价，以预订页为准</p>
           <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason, item.ticket_first_date?.slice(5)) }}</p>

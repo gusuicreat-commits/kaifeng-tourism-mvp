@@ -1,4 +1,6 @@
+from collections import defaultdict
 from datetime import date, datetime, time
+from functools import cached_property
 from decimal import Decimal
 from uuid import UUID
 
@@ -58,6 +60,13 @@ class Facts:
     def find(self, kind, **filters):
         return [self.get(kind, identity) for identity, row in self.rows.get(kind, {}).items()
                 if all(row.get(field) == value for field, value in filters.items())]
+
+    @cached_property
+    def price_rules_by_target(self):
+        targets = defaultdict(list)
+        for identity, row in self.rows.get("price_rule", {}).items():
+            targets[row.get("object_type"), row.get("object_id")].append(identity)
+        return targets
 
     def reference(self, kind, identity):
         row = self.get(kind, identity)

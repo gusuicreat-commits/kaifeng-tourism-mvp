@@ -1,0 +1,25 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "place_id": "qifeng",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "首道入园需购票。成人票和优待票的售价与使用条件，以所选出游日期的购票页为准。",
+      "source_ids": [
+        "src_tf26_qifeng_adult_terms",
+        "src_tf26_qifeng_adult_list"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000016",
+      "operation": "update",
+      "base_revision": 8,
+      "price_band_text": "普通街区免费进入。餐饮、购物及《千回大宋》等独立项目另付费。",
+      "source_ids": [
+        "src_tf26_songcity_public_admission",
+        "src_tf26_songcity_free_feature"
+      ]
+    }
+  ]
+}

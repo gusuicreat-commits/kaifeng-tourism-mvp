@@ -1,0 +1,168 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "object_id": "price_c20_djmh_b",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": "2026-11-29T23:59:59+08:00",
+        "observed_at": "2026-11-26T23:48:52+08:00",
+        "raw_text": "《大宋·东京梦华》B区成人渠道票参考249元/人。2026年11月27日至29日所查票款支持，非普通入园票，也不保证可订库存。",
+        "planning_note": "原演示周报价保留历史，本轮仅支持该规则到 2026-11-29（含）。11 月 30 日及以后采到其他座区的报价，未核定为可预算的日期价格。",
+        "source_ids": [
+          "src_tour_20261126_djmh_quote_1127",
+          "src_tour_20261126_djmh_quote_1128",
+          "src_tour_20261126_djmh_quote_1129_price"
+        ]
+      }
+    },
+    {
+      "planning_status": "display_only",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "is_demo": false,
+      "business_status": "unknown",
+      "price_rule_id": "price_d24_djmh_zones_20261127",
+      "object_type": "program",
+      "object_id": "prg_wb_000009",
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "amount_minor": null,
+      "raw_text": "去哪儿成人票（携程供票）有B区249元、A区284.4元起、贵宾区461.5元、御座853.2元起。",
+      "source_ids": [
+        "src_d24_djmh_zones_20261127"
+      ],
+      "effective_from": "2026-11-27T00:00:00+08:00",
+      "effective_to": "2026-11-27T23:59:59+08:00",
+      "observed_at": "2026-11-26T23:48:39+08:00"
+    },
+    {
+      "planning_status": "display_only",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "is_demo": false,
+      "business_status": "unknown",
+      "price_rule_id": "price_d24_djmh_zones_20261128",
+      "object_type": "program",
+      "object_id": "prg_wb_000009",
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "amount_minor": null,
+      "raw_text": "去哪儿成人票（携程供票）有B区249元、A区284.4元起、贵宾区461.5元、御座853.2元起。",
+      "source_ids": [
+        "src_d24_djmh_zones_20261128"
+      ],
+      "effective_from": "2026-11-28T00:00:00+08:00",
+      "effective_to": "2026-11-28T23:59:59+08:00",
+      "observed_at": "2026-11-26T23:48:45+08:00"
+    },
+    {
+      "planning_status": "display_only",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "is_demo": false,
+      "business_status": "unknown",
+      "price_rule_id": "price_d24_djmh_zones_20261129",
+      "object_type": "program",
+      "object_id": "prg_wb_000009",
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "amount_minor": null,
+      "raw_text": "去哪儿成人票（携程供票）有B区249元、A区284.4元起、贵宾区461.5元、御座853.2元起。票页列出的时段重叠，开演时间待景区确认。",
+      "source_ids": [
+        "src_d24_djmh_zones_20261129"
+      ],
+      "effective_from": "2026-11-29T00:00:00+08:00",
+      "effective_to": "2026-11-29T23:59:59+08:00",
+      "observed_at": "2026-11-26T23:48:52+08:00"
+    },
+    {
+      "planning_status": "display_only",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "is_demo": false,
+      "business_status": "unknown",
+      "price_rule_id": "price_d24_djmh_zones_20261130",
+      "object_type": "program",
+      "object_id": "prg_wb_000009",
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "amount_minor": null,
+      "raw_text": "去哪儿成人票（携程供票）有A区284.4元、贵宾区461.5元、御座883.7元。票页列出的时段重叠，开演时间待景区确认。",
+      "source_ids": [
+        "src_d24_djmh_zones_20261130"
+      ],
+      "effective_from": "2026-11-30T00:00:00+08:00",
+      "effective_to": "2026-11-30T23:59:59+08:00",
+      "observed_at": "2026-11-26T23:47:37+08:00"
+    },
+    {
+      "planning_status": "display_only",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "is_demo": false,
+      "business_status": "unknown",
+      "price_rule_id": "price_d24_djmh_zones_20261201",
+      "object_type": "program",
+      "object_id": "prg_wb_000009",
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "amount_minor": null,
+      "raw_text": "去哪儿成人票（携程供票）有A区284.4元、贵宾区461.5元。",
+      "source_ids": [
+        "src_d24_djmh_zones_20261201"
+      ],
+      "effective_from": "2026-12-01T00:00:00+08:00",
+      "effective_to": "2026-12-01T23:59:59+08:00",
+      "observed_at": "2026-11-26T23:47:38+08:00"
+    },
+    {
+      "planning_status": "display_only",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "is_demo": false,
+      "business_status": "unknown",
+      "price_rule_id": "price_d24_djmh_zones_20261202",
+      "object_type": "program",
+      "object_id": "prg_wb_000009",
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "amount_minor": null,
+      "raw_text": "去哪儿成人票（携程供票）有A区284.4元、贵宾区461.5元。",
+      "source_ids": [
+        "src_d24_djmh_zones_20261202"
+      ],
+      "effective_from": "2026-12-02T00:00:00+08:00",
+      "effective_to": "2026-12-02T23:59:59+08:00",
+      "observed_at": "2026-11-26T23:47:40+08:00"
+    },
+    {
+      "planning_status": "display_only",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "is_demo": false,
+      "business_status": "unknown",
+      "price_rule_id": "price_d24_djmh_zones_20261203",
+      "object_type": "program",
+      "object_id": "prg_wb_000009",
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "amount_minor": null,
+      "raw_text": "去哪儿成人票（携程供票）有A区284.4元、贵宾区461.5元。",
+      "source_ids": [
+        "src_d24_djmh_zones_20261203"
+      ],
+      "effective_from": "2026-12-03T00:00:00+08:00",
+      "effective_to": "2026-12-03T23:59:59+08:00",
+      "observed_at": "2026-11-26T23:47:41+08:00"
+    }
+  ]
+}

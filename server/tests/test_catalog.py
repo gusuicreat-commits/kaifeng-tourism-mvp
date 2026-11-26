@@ -115,6 +115,33 @@ def test_sessions_are_date_exact_sorted_and_serialized_in_shanghai(client, impor
     assert get_json(client, "/api/v2/catalog/program:pr2", date="2026-11-17")["sessions"]["items"] == []
 
 
+def test_dated_ticket_quote_is_visible_only_on_its_day_and_never_prices_a_show(client, db_session, imported_data):
+    from bianliang.planning.costs import price
+    from bianliang.planning.facts import Facts, load_facts
+
+    day = date(2026, 11, 19)
+    hours = {"effective_from": datetime.fromisoformat("2026-11-18T16:00:00+00:00"),
+             "effective_to": datetime.fromisoformat("2026-11-19T15:59:59+00:00")}
+    rule = m.PriceRule(**(COMMON | hours | {"planning_status": "display_only"}), price_rule_id="seat-quote",
+                       object_type="program", object_id="pr2", audience="adult", unit="person",
+                       amount_minor=24900, raw_text="渠道成人票249元")
+    source = m.Source(**COMMON, source_id="seat-source", name="当日票款", source_type="public_web")
+    db_session.add_all([rule, source])
+    db_session.flush()
+    db_session.add(m.FactEvidence(object_type="price_rule", object_id=rule.price_rule_id, source_id=source.source_id))
+    db_session.flush()
+
+    path = "/api/v2/catalog/program:pr2"
+    detail = get_json(client, path, date=str(day))
+    assert detail["dated_ticket_notes"] == ["渠道成人票249元"]
+    assert detail["sessions"]["items"] == []
+    assert not price(Facts(load_facts(db_session)), "program", "pr2", day, {"size": 1})["known"]
+    assert get_json(client, path, date="2026-11-20")["dated_ticket_notes"] == []
+    source.publish_status = "withdrawn"
+    db_session.flush()
+    assert get_json(client, path, date=str(day))["dated_ticket_notes"] == []
+
+
 def test_nearest_known_dates_are_unique_by_distance_and_capped_at_three(client, db_session, imported_data):
     for day in (22, 30):
         db_session.add(m.ShowSession(session_id=f"s_{day}", program_id="pr1", business_date=date(2026, 11, day),

@@ -1,0 +1,37 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "object_id": "tkt_d8_qms_day",
+      "base_revision": 1,
+      "payload": {
+        "name": "清明上河园实名三日游览票",
+        "effective_to": null,
+        "validity_days": 3,
+        "description": "首日核销后连续三个自然日可反复入园，含一般游览；《大宋·东京梦华》独立售票。",
+        "planning_note": "官网10月6日起恢复三日不限次；已核票款的首日入园最晚20:30，节假日按专项公告。",
+        "observed_at": "2026-11-26T23:56:30+08:00",
+        "source_ids": [
+          "src_d24_qingming_shop",
+          "src_d24_qingming_entry_terms",
+          "src_d24_qingming_october_notice2"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "tkt_f16_wss_pass",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "description": "实名电子票自首次核销起三个自然日内，可不限次进入万岁山武侠城、中国翰园碑林、铁塔景区、开封城墙景区。指定演出的预约要求以官方说明为准。",
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "planning_note": "官网长期购票说明。纸票每园一次，当前通票为实名电子票，首核起三个自然日四园不限次，节假日按专项公示。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1472 @@
+{
+  "scope": "Legacy archived evidence, paths relative to package root",
+  "sha256_scope": "Uncompressed bytes; file_sha256 is the stored archive",
+  "records": [
+    {
+      "path": "admission/raw/song-gov-search-excerpt.json",
+      "url": "https://wgl.kaifeng.gov.cn/kfswhgdhlyj/swgljgzdt/pc/content/content_1805439217983344640.html",
+      "collected_at": "2026-11-26T23:43+08:00",
+      "sha256": "0c5cb57db16b1ca4eb4e211e46ae57e99f8534367a58826803ae516a9d1bb0cb",
+      "file_sha256": "0c5cb57db16b1ca4eb4e211e46ae57e99f8534367a58826803ae516a9d1bb0cb",
+      "evidence": "admission/evidence.json#song_gov_indexed"
+    },
+    {
+      "path": "admission/raw/song-qunar.html.gz",
+      "url": "https://sight.qunar.com/4070928070",
+      "collected_at": "2026-11-26T23:43:38+08:00",
+      "sha256": "e06f4f7e6eb668810534ed72b719780ebe9cf2bd091c0598596251086985b485",
+      "file_sha256": "f74a8da70b37a138d14ea549f9a062be1d2053db28a6eb9837d38d5136807960",
+      "evidence": "admission/evidence.json#song_qunar"
+    },
+    {
+      "path": "admission/raw/song-bdb.html.gz",
+      "url": "https://kf.bendibao.com/tour/2024116/17261.shtm",
+      "collected_at": "2026-11-26T23:48:18+08:00",
+      "sha256": "f7c7bb3b18b763769a211927e520e3cf7bff2c40dd1cced0c094c66278045f53",
+      "file_sha256": "38a024988ab1587479249b09d6241e998130d5e488aac9c2599b8e50b643a76c",
+      "evidence": "admission/evidence.json#song_bendibao"
+    },
+    {
+      "path": "admission/raw/qi-qunar.html.gz",
+      "url": "https://touch.piao.qunar.com/touch/detail.htm?id=462191",
+      "collected_at": "2026-11-26T23:44:16+08:00",
+      "sha256": "9ad12e02db2a5aabb56234dbf33a640de11acd69545ee1e9b2586476459fceb1",
+      "file_sha256": "07279c1368f350ed0d081551aeac6dc04c426a968d983b5421d85f5a33669ad7",
+      "evidence": "admission/evidence.json#qifeng_qunar_listing"
+    },
+    {
+      "path": "admission/raw/qi-qunar-adult.json",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2411953907&orderId=&page=sight_detail",
+      "collected_at": "2026-11-26T23:45:39+08:00",
+      "sha256": "1848655f89da80f55a9adab4963be4d7ead49d65c357c0da951ebdabf7e9ad57",
+      "file_sha256": "1848655f89da80f55a9adab4963be4d7ead49d65c357c0da951ebdabf7e9ad57",
+      "evidence": "admission/evidence.json#qifeng_qunar_adult"
+    },
+    {
+      "path": "admission/raw/qi-qunar-discount.json",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=327783632&orderId=&page=sight_detail",
+      "collected_at": "2026-11-26T23:45:39+08:00",
+      "sha256": "f03247a46b0c433be37d82fa81de0b312001301a308f8830510e909407cda230",
+      "file_sha256": "f03247a46b0c433be37d82fa81de0b312001301a308f8830510e909407cda230",
+      "evidence": "admission/evidence.json#qifeng_qunar_discount"
+    },
+    {
+      "path": "admission/raw/qi-ly.html.gz",
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=229849",
+      "collected_at": "2026-11-26T23:44:16+08:00",
+      "sha256": "c28eefeb051356fea8b3b14480105300efd91f955fb29ea147c902eeb9e980d7",
+      "file_sha256": "0203ab5168438fa2a9d863a7ec99f7cfade9612cec625f9be09310081ad1b69b",
+      "evidence": "admission/evidence.json#qifeng_ly_listing"
+    },
+    {
+      "path": "admission/raw/qi-ly-terms.txt",
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=229849",
+      "collected_at": "2026-11-26T23:48:17+08:00",
+      "sha256": "67271014d1a106c4a0993542a902496d39a7f513474e070aad9b8dcb28eae720",
+      "file_sha256": "67271014d1a106c4a0993542a902496d39a7f513474e070aad9b8dcb28eae720",
+      "evidence": "admission/evidence.json#qifeng_ly_terms"
+    },
+    {
+      "path": "admission/raw/ai-ctrip.html.gz",
+      "url": "https://gs.ctrip.com/html5/you/sight/kaifeng165/5712510.html",
+      "collected_at": "2026-11-26T23:48:17+08:00",
+      "sha256": "e84bba1427716718adc1a4fb0fec5034ef143f4297b7c9516ecad46a30a91f10",
+      "file_sha256": "83ed6254b416d03a4414111f101123c4cfe19a72c994a5886337b9a63a56c58c",
+      "evidence": "admission/evidence.json#aisijia_ctrip"
+    },
+    {
+      "path": "admission/raw/ai-dahe-article.html.gz",
+      "url": "https://www.dahepiao.com/lvyounews1/20251220540163.html",
+      "collected_at": "2026-11-26T23:44:16+08:00",
+      "sha256": "1000647ba245b2e3ba52211b0bef0904486217fa02684dd8d3530fd4c8627fd4",
+      "file_sha256": "c0134a793973fa2d97bb7f07ce408db42f4e24c1c041519653c23956db279b5d",
+      "evidence": "admission/evidence.json#aisijia_dahe"
+    },
+    {
+      "path": "admission/raw/yue-gov.html.gz",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/pc/content/content_1878635548747055104.html",
+      "collected_at": "2026-11-26T23:50:09+08:00",
+      "sha256": "fc5556fe3c0c1a6a4442be13714433b354e7fa1f8396c6d7602ff611b0cf1e04",
+      "file_sha256": "b2f2eff1ab642bcc7d5aa2dafbdff5e7e16aa9695569181f6c0c76ebbc9bf478",
+      "evidence": "admission/evidence.json#yuefeimiao_gov"
+    },
+    {
+      "path": "admission/raw/yue-hnta.html.gz",
+      "url": "http://www.hnta.cn/Scenic/Scenic_60",
+      "collected_at": "2026-11-26T23:43:38+08:00",
+      "sha256": "52da15cc483d58b4e09a75d4c94348c7c51e8eb4d6cd1137a6a9f259b08a923d",
+      "file_sha256": "201fb3396b355c340c7bf6199fb52addea985d7cf7e54395ff0d6035ca299469",
+      "evidence": "admission/evidence.json#yuefeimiao_hnta"
+    },
+    {
+      "path": "admission/raw/yan-qunar.html.gz",
+      "url": "https://touch.piao.qunar.com/touch/detail.htm?id=1162412509",
+      "collected_at": "2026-11-26T23:44:16+08:00",
+      "sha256": "0bdef429a470bc7c38711a60af4dfe07edc4cf219e469c7116c38bee1dd01048",
+      "file_sha256": "b807103a7da470b12e3cde95fa02afe3a2c6843d2fd058f287b076ac2937fdd4",
+      "evidence": "admission/evidence.json#yanqing_qunar"
+    },
+    {
+      "path": "admission/raw/yan-ly.html.gz",
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=30584",
+      "collected_at": "2026-11-26T23:44:16+08:00",
+      "sha256": "9f4e2d948ff790730120d155caebeb0b8567dbee5f674af5617f4d3f945e7cb4",
+      "file_sha256": "a9344a2407f1992f06137cda91ccab5e3c48278954338531cc0bffb0979e7d42",
+      "evidence": "admission/evidence.json#yanqing_ly"
+    },
+    {
+      "path": "admission/raw/yudian-paper.html.gz",
+      "url": "https://www.thepaper.cn/newsDetail_forward_12422997",
+      "collected_at": "2026-11-26T23:44:16+08:00",
+      "sha256": "4c7d1f3c2f0c700b03c5b1aefd4f1f34e06abc34adff781707e818398982de44",
+      "file_sha256": "967410b73f9f2b7460f2ec08c3d106a9e5161a6afe3ab4e7f184362f417a040c",
+      "evidence": "admission/evidence.json#yudian_2021_event"
+    },
+    {
+      "path": "admission/raw/yunuo-chinadaily.html.gz",
+      "url": "https://cn.chinadaily.com.cn/a/202208/22/WS63030b3ba3101c3ee7ae4e08.html",
+      "collected_at": "2026-11-26T23:50:09+08:00",
+      "sha256": "40845f7e61d6e47b98fb7cb2ca60cc62f9ad77363dce00b7fb53eb845585802c",
+      "file_sha256": "e9b26e72467bcb0699916b02c4ae43a58706deeaa351432b4272ff925e5dfb04",
+      "evidence": "admission/evidence.json#yunuo_2022_event"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/aisijia.html.gz",
+      "url": "https://kf.bendibao.com/tour/202629/23703.shtm",
+      "collected_at": "2026-11-26T22:53:08+08:00",
+      "sha256": "02698595c92b249144d1f0eb8054e72a00c572819cc0a776fcad7696b96f06cc",
+      "file_sha256": "2f158163e7cb0386547666a12270f1c43f138c0ee53c7af22f15fa6bcb98feae",
+      "evidence": "admission/evidence.json#src_d11_ai_ticket"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/qifeng.html.gz",
+      "url": "https://m.kf.bendibao.com/tour/24624.shtm",
+      "collected_at": "2026-11-26T22:53:09+08:00",
+      "sha256": "aab26c68453769823e899462aaf3008fa420be373aeda3755bb6cda317075d20",
+      "file_sha256": "db897436998dad610dad537e0b6a44c7771867dc2d5f89d63b4f66bc59773fab",
+      "evidence": "admission/evidence.json#src_d23_qifeng"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/qifeng_sale.html.gz",
+      "url": "https://1189935mqlwh.sjdzp.cn/Miniwx/Index/buy.html?goods_id=12054844",
+      "collected_at": "2026-11-26T22:53:09+08:00",
+      "sha256": "ccd06125c2c965eb4c3c066d00f73dee202ba1dbdfc801851c8ccf398b3fa6cf",
+      "file_sha256": "cb0cfe2126401f96d3b23c2aea3ccc83cca5b05f047f2c39bb7b1eb70868c976",
+      "evidence": "admission/evidence.json#src_d23_qifeng_sale"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/yuefei.html.gz",
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-3-days-2-nights-travel-itinerary",
+      "collected_at": "2026-11-26T22:53:09+08:00",
+      "sha256": "a0ff7dd97ae6a7635b1be655a2b214424434f47cff6856e007c13eee0689ccfe",
+      "file_sha256": "7b84e2f81b05c16a13458954b36023eaeca7875cc6814fc38539295f9884740b",
+      "evidence": "admission/evidence.json#src_d11_yue_guide"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/yanqing.html.gz",
+      "url": "https://m.sohu.com/a/966092076_121106991",
+      "collected_at": "2026-11-26T22:53:09+08:00",
+      "sha256": "1d6ac348db670fcb805a30ac9284402cbb3d85f330e47bb5d5d3f76355e28591",
+      "file_sha256": "e476915bd6e8bbc545f311395a4a127f6c02819fb14b5e243c130376e64c8999",
+      "evidence": "admission/evidence.json#src_d23_yanqing"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/songshow.html.gz",
+      "url": "https://m.kf.bendibao.com/tour/10413.shtm",
+      "collected_at": "2026-11-26T22:53:10+08:00",
+      "sha256": "4edc559cd62a31cbcc2cfa15310852426b81914f527311807c0d62e4a4dd86e7",
+      "file_sha256": "318bc39a70f9a8ee2036ddc4622b6655a2b67f08efff7153c9fcaa0ec4ca167c",
+      "evidence": "admission/evidence.json#src_d23_songshow"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/yudian.html.gz",
+      "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+      "collected_at": "2026-11-26T22:53:10+08:00",
+      "sha256": "a1d33ef4b92254ba1440593a476944e136975be2a9118ccdaa017dc2dfd1e5d8",
+      "file_sha256": "4eb38ee72ed73bf06f38f758c5dc221386fee94a78dd999b9fb469aa7f5af426",
+      "evidence": "admission/evidence.json#src_d11_yu_moa"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/yunuo.html.gz",
+      "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "collected_at": "2026-11-26T22:53:10+08:00",
+      "sha256": "fd324d4a793ba89f14fc531c6acc7c2ba05c383dfd2183f9f9af579fed35db58",
+      "file_sha256": "781dfcedbc0921ead67b7de60077fccdb2db34ebc7fa0300dbefc6d7e007d7a6",
+      "evidence": "admission/evidence.json#src_d11_nuo_gov"
+    },
+    {
+      "path": "../20261126-ticket-prices/raw/sale-observations.json",
+      "url": "https://m.ly.com/scenery_2/#/pages/detail/detail?sid=678876",
+      "collected_at": "2026-11-26T22:25:46+08:00",
+      "sha256": "9ff7ba5eb72f7669df6235c8439c77b600857f7f353a6508ac70f5d4d8d76448",
+      "file_sha256": "9ff7ba5eb72f7669df6235c8439c77b600857f7f353a6508ac70f5d4d8d76448",
+      "evidence": "admission/evidence.json#src_d23_aisijia_sales"
+    },
+    {
+      "path": "admission/raw/qi-ly-date-filter-observation.json",
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=229849",
+      "collected_at": "2026-11-26T23:56:27+08:00",
+      "sha256": "cae047e4e449e41c1abcd7a11c12e41fe5bffbbf4c1fa1b07494ee892594cd22",
+      "file_sha256": "cae047e4e449e41c1abcd7a11c12e41fe5bffbbf4c1fa1b07494ee892594cd22",
+      "evidence": "admission/evidence.json#qifeng_ly_selected_dates"
+    },
+    {
+      "path": "admission/raw/longting-official-guide.html.gz",
+      "url": "http://www.kfltjq.com/sys-nd/16.html",
+      "collected_at": "2026-11-27T00:01:26+08:00",
+      "sha256": "3d89ad09fd04840f76135e72dbe339d3f3c81432c9a88431797a592e6b8078b6",
+      "file_sha256": "d992393cde7fe5efbb9560865aad59bd4c1a85f1246febb3fd9b64dbe80bb45c",
+      "evidence": "admission/longting-evidence.json#official_guide"
+    },
+    {
+      "path": "admission/raw/longting-chrysanthemum-extension.html.gz",
+      "url": "https://m.weibo.cn/2/detail/5366590402986636",
+      "collected_at": "2026-11-27T00:03:07+08:00",
+      "sha256": "4b697b98b34d7d9cd4912b4af9fc65b02ad83d63b4c5a4865bcb75980aeeccce",
+      "file_sha256": "43897ac62b2444f0efb012d361a229ccc28c90abcbe538322bc4cceaf0074686",
+      "evidence": "admission/longting-evidence.json#festival_extension"
+    },
+    {
+      "path": "admission/raw/longting-qunar-adult-20261127.json",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=3960171034&orderId=&page=sight_detail",
+      "collected_at": "2026-11-27T00:00:56+08:00",
+      "sha256": "4dfa9821def36b8430a422bfb68d3e274a6f00c77b0649f25da6f8009ad5170b",
+      "file_sha256": "4dfa9821def36b8430a422bfb68d3e274a6f00c77b0649f25da6f8009ad5170b",
+      "evidence": "admission/longting-evidence.json#qunar_sku"
+    },
+    {
+      "path": "admission/raw/longting-ly-listing.html.gz",
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=1648",
+      "collected_at": "2026-11-27T00:04:13+08:00",
+      "sha256": "b3f8b171d14ce362ceecee4e88f602ae07b25066556bde5de7c03040ac93749c",
+      "file_sha256": "2f0c039c10f2e6757551f7247ab8cba6f881fe7d57dba5b1925c32070983f2c5",
+      "evidence": "admission/longting-evidence.json#ly_listing"
+    },
+    {
+      "path": "admission/raw/longting-ly-date-filter-observation.json",
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=1648",
+      "collected_at": "2026-11-27T00:04:43+08:00",
+      "sha256": "33e335d53a2cc81b34ad27d8051ce9e04399d4baf53640dd286675699ac09869",
+      "file_sha256": "33e335d53a2cc81b34ad27d8051ce9e04399d4baf53640dd286675699ac09869",
+      "evidence": "admission/longting-evidence.json#ly_date_filter"
+    },
+    {
+      "path": "admission/raw/longting-ctrip-opening.html.gz",
+      "url": "https://you.ctrip.com/sight/kaifeng165/9448.html",
+      "collected_at": "2026-11-27T00:02:41+08:00",
+      "sha256": "2c8b7e80d3318f9fc1af729e1cfbc92842c909a48753b54dfdf7eeced8420e94",
+      "file_sha256": "074e75ee509a136de7e292104d104917d1405708611aa6d484f62d8975b7d160",
+      "evidence": "admission/longting-evidence.json#ctrip_today_open"
+    },
+    {
+      "path": "admission/raw/winter-kffu-official.html.gz",
+      "url": "http://www.kaifengfu.cn/contact/goupiao.asp",
+      "collected_at": "2026-11-27T00:07:01+08:00",
+      "sha256": "c4fa268d84c836245a314bade6938f0504f7af504abcfd14c51ace3692deea3f",
+      "file_sha256": "43cbaf437b55f18ee3405e0af07a6efea38deb8d361fc61a8535ab94e0bb9769",
+      "evidence": "admission/opening-rollover-evidence.json#src_tf27_kffu_official"
+    },
+    {
+      "path": "admission/raw/winter-kffu-qunar.html.gz",
+      "url": "https://sight.qunar.com/10017",
+      "collected_at": "2026-11-27T00:07:01+08:00",
+      "sha256": "8057d0987b53843326debf9d853218a1063c8fff2ce87202940545e7ed4f158f",
+      "file_sha256": "d7d4c1e347a30fa028d9b81b187399b049fcb155ae894f1f73331055874d4665",
+      "evidence": "admission/opening-rollover-evidence.json#src_tf27_kffu_qunar_open"
+    },
+    {
+      "path": "admission/raw/winter-lankao-gov.html.gz",
+      "url": "https://www.lankao.gov.cn/kfslkxwz/c00977/pc/content/content_1976907636375195648.html",
+      "collected_at": "2026-11-27T00:07:01+08:00",
+      "sha256": "112fcea15c39a23fba120e901804ccd5c93a0501e8f07c70c488d622a9186aac",
+      "file_sha256": "e1d0db9e8473b91b05940dacf868493dbc95c3a13f002e1f6997297c2557fc92",
+      "evidence": "admission/opening-rollover-evidence.json#src_tf27_lankao_seasons"
+    },
+    {
+      "path": "admission/raw/winter-yuefei-ctrip.html.gz",
+      "url": "https://gs.ctrip.com/html5/you/sight/kaifeng165/70218.html",
+      "collected_at": "2026-11-27T00:07:01+08:00",
+      "sha256": "ef4fce373107a228e624e10060a47c848077598d90e6938c57bbd9b950004a2c",
+      "file_sha256": "ac7f64427866e309974e4cf39448f11ce15c5bf82a93790df5d5832c05f268b0",
+      "evidence": "admission/opening-rollover-evidence.json#src_tf27_yuefei_ctrip_open"
+    },
+    {
+      "path": "admission/raw/winter-yuefei-qunar.html.gz",
+      "url": "https://sight.qunar.com/8243",
+      "collected_at": "2026-11-27T00:09:06+08:00",
+      "sha256": "d38d9d93744e48eb5a66f9ce75188c18f0c13d003c67e221995fed72bdb2af72",
+      "file_sha256": "2ebffd4b29d51e220b352413be7778fe5a654a9dce9acffc90ab5030121ef9bd",
+      "evidence": "admission/opening-rollover-evidence.json#src_tf27_yuefei_qunar_open"
+    },
+    {
+      "path": "admission/raw/winter-qifeng-bdb.html.gz",
+      "url": "https://kf.bendibao.com/jingdian/zhuxianzhenqifengguyuan/",
+      "collected_at": "2026-11-27T00:07:01+08:00",
+      "sha256": "c383b61db702db58263253bc077c21465cf4640ad2b655be5ae15cb316bb2b81",
+      "file_sha256": "48333abcdad3d2a1a063057539d3b9bdd00c2f4d89ec6f39996a56ef362b9e4b",
+      "evidence": "admission/opening-rollover-evidence.json#src_tf27_qifeng_open"
+    },
+    {
+      "path": "admission/raw/winter-qifeng-winter.html.gz",
+      "url": "https://kf.bendibao.com/tour/20231128/16482.shtm",
+      "collected_at": "2026-11-27T00:09:06+08:00",
+      "sha256": "742f7b2f587e2a45ff564dfb502b566ec088a71f3806aa7a8f25341044206f77",
+      "file_sha256": "7a28265ce15ca11623d114fda65d0b499dcd17bddfca8b6da5e93f3e1b09c417",
+      "evidence": "admission/opening-rollover-evidence.json#src_tf27_qifeng_close"
+    },
+    {
+      "path": "admission/raw/winter-tieta-qunar.html.gz",
+      "url": "https://sight.qunar.com/3123",
+      "collected_at": "2026-11-27T00:07:01+08:00",
+      "sha256": "527551d590a3b8acaa501df3eab1cbc4268be8fdeb696b8de4c98029c42575a4",
+      "file_sha256": "f84e2d22800080b121f833d82bcf612e886d56af738c93a7d5c89e3561fa51ec",
+      "evidence": "admission/opening-rollover-evidence.json#ref_tieta_qunar"
+    },
+    {
+      "path": "admission/raw/winter-hanyuan-official.html.gz",
+      "url": "https://www.zghybl.cn/",
+      "collected_at": "2026-11-27T00:07:01+08:00",
+      "sha256": "524d96a898f7c6bc6e35b806daf7a38a652beff3aa208333e63c6ea0c1b6295a",
+      "file_sha256": "f7e7f5f5b43a963fdf955ebbbc9692b7ccdda41bc425097b00e6e3ec35f0f53c",
+      "evidence": "admission/opening-rollover-evidence.json#ref_hanyuan_home"
+    },
+    {
+      "path": "admission/raw/winter-hanyuan-intro.html.gz",
+      "url": "https://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html",
+      "collected_at": "2026-11-27T00:07:01+08:00",
+      "sha256": "caa7fe0fdb1dc087160a4561f43de39a2eb7470b34a9afac72e3ca162ac7a989",
+      "file_sha256": "0cb08c572840035446cfd7a3ee795b373bae9df21d65fbd2ae7e550284d04f76",
+      "evidence": "admission/opening-rollover-evidence.json#ref_hanyuan_body"
+    },
+    {
+      "path": "countryside/raw/text-rural-yunuo.json.gz",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "collected_at": "2026-11-27T00:10:22+08:00",
+      "sha256": "960c3d079b83117ba5347efa06cac7d785c2e8ac3d315ed1c4daca272a06c043",
+      "file_sha256": "de7ece3f2698e948353d6bd67719a778ea3790bf26df217f5feef50a6bc803ec",
+      "evidence": "countryside/evidence.json#0"
+    },
+    {
+      "path": "countryside/raw/text-rural-hexiyuan.json.gz",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "collected_at": "2026-11-27T00:10:24+08:00",
+      "sha256": "174c132f32a75186cc7d1fc2b8110a456280faed4762575047a4b42fdca26968",
+      "file_sha256": "3620e6674e3dd5aad7befca3cd73dbc21762dd5d158f9d0431d3d1c653598f66",
+      "evidence": "countryside/evidence.json#1"
+    },
+    {
+      "path": "countryside/raw/text-rural-farm.json.gz",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "collected_at": "2026-11-27T00:10:26+08:00",
+      "sha256": "253c4649fd98bd5385791d80f1a8de88742815239d0f1103cab1db8ef3835cc4",
+      "file_sha256": "ccb42b1fdee45b220423af2fd4e3ba8f5be569b22eb2d7e2c6004c22259f5ef6",
+      "evidence": "countryside/evidence.json#2"
+    },
+    {
+      "path": "countryside/raw/text-rural-yunuo-center.json.gz",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "collected_at": "2026-11-27T00:10:28+08:00",
+      "sha256": "a46b26e0ff42dc0d7cb121b70ecc9f35eb852c27553bc4c0f47c6958e65ba72b",
+      "file_sha256": "e6f91b6015a4ee7dfc335be6c6dbe0c70318e90b5ebd6ecb42f79b61599ca9a7",
+      "evidence": "countryside/evidence.json#3"
+    },
+    {
+      "path": "countryside/raw/near-rural-attractions.json.gz",
+      "url": "https://restapi.amap.com/v5/place/around",
+      "collected_at": "2026-11-27T00:10:30+08:00",
+      "sha256": "31d13a330dfb333e5de88ccbeab2675a172a9a1d8632c4e7fdaedf858d4126af",
+      "file_sha256": "46d0abb63479bcb59932dc4701df69be96d2dbaa7ce70f0e1030351c9781da61",
+      "evidence": "countryside/evidence.json#4"
+    },
+    {
+      "path": "countryside/raw/near-rural-name.json.gz",
+      "url": "https://restapi.amap.com/v5/place/around",
+      "collected_at": "2026-11-27T00:10:32+08:00",
+      "sha256": "b76a6899489fff20bce9b63e9cfd1c75c0fe887eec97b458e94f14d139fe2caa",
+      "file_sha256": "8bdd906fa89e151dc37f0a7bd2d8e5fb55ae79dbc407c8c381421a96293fd483",
+      "evidence": "countryside/evidence.json#5"
+    },
+    {
+      "path": "countryside/raw/detail-rural-yudian.json.gz",
+      "url": "https://restapi.amap.com/v5/place/detail",
+      "collected_at": "2026-11-27T00:10:35+08:00",
+      "sha256": "3d96fe2c50dd9474a28fd3d718e9533a1677076a1a49540cdeac656fc2c0a612",
+      "file_sha256": "323234dce3325d011c3183781852b262b192d8a152dc5e415a483a915b463a66",
+      "evidence": "countryside/evidence.json#6"
+    },
+    {
+      "path": "countryside/raw/text-rural-yudian.json.gz",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "collected_at": "2026-11-27T00:10:37+08:00",
+      "sha256": "6115e82b202bff47022d30bb1be99171475b54a50f07aac339681e7dbac5ef13",
+      "file_sha256": "141d2b84c366d41f2b1002ce7850beda0b724e83c1c80ba45ef645044e0ffe42",
+      "evidence": "countryside/evidence.json#7"
+    },
+    {
+      "path": "countryside/raw/shunhe-a-list.html.gz",
+      "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1876895005729964032.html",
+      "collected_at": "2026-11-27T00:11:12+08:00",
+      "sha256": "6c18985b82b040c4332af0e8da9202dacb4aba0ded59cbd46a40314bb0b85f84",
+      "file_sha256": "086801e56d17d21ef4539e8681708defb9e0e9147371391ddd983dc87aee0c76",
+      "evidence": "countryside/evidence.json#10"
+    },
+    {
+      "path": "countryside/raw/rural-hexiyuan-visit.html.gz",
+      "url": "https://hn.cnr.cn/hnpdgb/hngexb/20220708/t20220708_525904154.html",
+      "collected_at": "2026-11-27T00:11:15+08:00",
+      "sha256": "24eb0bdf59550250cde7c42384515364d9330a8f87cd4db2830d4f2b2c979638",
+      "file_sha256": "4ec67343415bc5b7cb38eb132e95d27ae47f5d342d9939574f40e82eaaeb9735",
+      "evidence": "countryside/evidence.json#11"
+    },
+    {
+      "path": "countryside/raw/rural-hexiyuan-tx-list.pdf.gz",
+      "url": "https://www.txzf.gov.cn/doc/ucap/1735586219994349568/document/20260320/1sZBrRMq.pdf",
+      "collected_at": "2026-11-27T00:11:16+08:00",
+      "sha256": "00efdec6310db86e23a461b8aa7dab964b13fa01dad0aa4ab3610e8b504eb55c",
+      "file_sha256": "510f9e30109e62890f09d6aee62d974d6025355043ca13cb221ad17f92c6d822",
+      "evidence": "countryside/evidence.json#12"
+    },
+    {
+      "path": "dining/raw/ctrip-meili-east.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107493.html",
+      "collected_at": "2026-11-26",
+      "sha256": "6e1cc89c5c03534dbf46de141e192dea5abc62e3c6acdac64eff2e547a26bad7",
+      "file_sha256": "6e1cc89c5c03534dbf46de141e192dea5abc62e3c6acdac64eff2e547a26bad7",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_east"
+    },
+    {
+      "path": "dining/raw/ctrip-louzhonglou.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2033356/7578897.html",
+      "collected_at": "2026-11-26",
+      "sha256": "3a97fc14ac8b1ea970841d5979342a8cc02d77c04f7466d4f49de67d3a6ff3e8",
+      "file_sha256": "3a97fc14ac8b1ea970841d5979342a8cc02d77c04f7466d4f49de67d3a6ff3e8",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_lou"
+    },
+    {
+      "path": "dining/raw/ctrip-liangshan.html.gz",
+      "url": "https://you.ctrip.com/food/165/18873657.html",
+      "collected_at": "2026-11-26",
+      "sha256": "9d351d727589aad70388f7bc58bfef3f2ab8942c29111fe93bf600f8218d3640",
+      "file_sha256": "00056b61c51da2107e3bfa47e6c4715fdfacc55a34e0b09d70473b1fccadbc33",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_liang"
+    },
+    {
+      "path": "dining/raw/ctrip-xingshengde.html.gz",
+      "url": "https://you.ctrip.com/food/165/7577515.html",
+      "collected_at": "2026-11-26",
+      "sha256": "f7209f20222c0d88f0dbaf534c61a9725cc4581cc176aa3c622c4ca3ef5f9b9a",
+      "file_sha256": "9a4e146281966cf39c99e7dbe80c8628e137818a5a0a1ee36072ac960e654d1b",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_xing"
+    },
+    {
+      "path": "../20261125-hours-coords/raw/web-yisheng_official.txt",
+      "url": "https://lzhbwg.mofcom.gov.cn/edi_ecms_web_front/thb/detail/475d775db53642e89cc65e9772b5a015",
+      "collected_at": "2026-11-25",
+      "sha256": "eef32e725ea90c205349a35d428eb919ae116bd7d9ce58c283083a7ce48e0445",
+      "file_sha256": "eef32e725ea90c205349a35d428eb919ae116bd7d9ce58c283083a7ce48e0445",
+      "evidence": "dining/evidence.json#src_20261126_dining_yisheng_mofcom"
+    },
+    {
+      "path": "dining/raw/fuxing-government.html.gz",
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/c00889/pc/content/content_2001117008548458496.html",
+      "collected_at": "2026-11-26",
+      "sha256": "03dab6fd686cf7f27343518d28db08caab60f73459b80c0ebad1939aa113e480",
+      "file_sha256": "ee2cf944fb3e33fdc56e629de575305fdb980c6867f443656614e1277aadb596",
+      "evidence": "dining/evidence.json#src_20261126_dining_fuxing_inspection"
+    },
+    {
+      "path": "dining/raw/amap-kaifeng-ranking.html",
+      "url": "https://www.amap.com/ranking/kaifeng/food/410202",
+      "collected_at": "2026-11-26",
+      "sha256": "6591c2321c67b8e48ac5401c229c9626c719ebaf4f732a3c3bebfaccaa43a1f3",
+      "file_sha256": "6591c2321c67b8e48ac5401c229c9626c719ebaf4f732a3c3bebfaccaa43a1f3",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ranking_2025"
+    },
+    {
+      "path": "dining/raw/qms-dining.html",
+      "url": "https://www.qmsyun.com/Mobile_page/q_food.htm",
+      "collected_at": "2026-11-26",
+      "sha256": "bed93f65ddf297fda329a308587429ecb1a303f3b2166d1a2b2107c3c11e07f8",
+      "file_sha256": "bed93f65ddf297fda329a308587429ecb1a303f3b2166d1a2b2107c3c11e07f8",
+      "evidence": "dining/evidence.json#src_20261126_dining_qms_food"
+    },
+    {
+      "path": "dining/raw/qms-visit-guide.html",
+      "url": "https://www.qmsyun.com/Mobile_page/q_secret.htm",
+      "collected_at": "2026-11-26",
+      "sha256": "aebf8e7f4f043416f47697f1e77d77dac5a6fcee5327812e0cf8d3e13a9bb908",
+      "file_sha256": "aebf8e7f4f043416f47697f1e77d77dac5a6fcee5327812e0cf8d3e13a9bb908",
+      "evidence": "dining/evidence.json#src_20261126_dining_qms_guide"
+    },
+    {
+      "path": "dining/raw/qms-sunyang.html",
+      "url": "https://www.qmsyun.com/Mobile_page/q_food_sunyangzhengdian.htm",
+      "collected_at": "2026-11-26",
+      "sha256": "aa822cb0ffa8f212c5302da85277bf4b26d6e741042cf3052caafd7dc9ed2961",
+      "file_sha256": "aa822cb0ffa8f212c5302da85277bf4b26d6e741042cf3052caafd7dc9ed2961",
+      "evidence": "dining/evidence.json#src_20261126_dining_qms_sunyang"
+    },
+    {
+      "path": "dining/raw/qms-songbanquet.html",
+      "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4096",
+      "collected_at": "2026-11-26",
+      "sha256": "69742570aeb251b8794a1f9c7ffccec6e5015e70f1f8d6815f8b44a446aa4d79",
+      "file_sha256": "69742570aeb251b8794a1f9c7ffccec6e5015e70f1f8d6815f8b44a446aa4d79",
+      "evidence": "dining/evidence.json#src_20261126_dining_qms_songbanquet"
+    },
+    {
+      "path": "dining/raw/ctrip-sunyang.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/148/107172.html",
+      "collected_at": "2026-11-26",
+      "sha256": "169ac0f9d1077eb3b1b451514ef98b825d921b3f891bd81f7ad53e07f580172d",
+      "file_sha256": "169ac0f9d1077eb3b1b451514ef98b825d921b3f891bd81f7ad53e07f580172d",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_sunyang"
+    },
+    {
+      "path": "dining/raw/ctrip-sanwan.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/18874115.html",
+      "collected_at": "2026-11-26",
+      "sha256": "fb6e101beb1697a325a6239d562cd4ac1df6672add6a244b0cff5f4f24766dba",
+      "file_sha256": "fb6e101beb1697a325a6239d562cd4ac1df6672add6a244b0cff5f4f24766dba",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_sanwan"
+    },
+    {
+      "path": "dining/raw/ctrip-dongjing-foodcourt.html.gz",
+      "url": "https://you.ctrip.com/food/165/16003707.html",
+      "collected_at": "2026-11-26",
+      "sha256": "1f51a00e2526092c5375263f9a57d68cca3f544f904f5db40578191de68910cf",
+      "file_sha256": "121f74ef9d231e456a25c34ed7b6ce954fe5b6b8e79b2fdb7e5f0d68cf685130",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_dongjing"
+    },
+    {
+      "path": "dining/raw/wss-noodles.html",
+      "url": "https://www.zmdtvw.cn/showinfo-108-338165-0.html",
+      "collected_at": "2026-11-26",
+      "sha256": "bcdd483ab8b5f58544fb2d4d720c253f28511d74047668c79e783f019373eb15",
+      "file_sha256": "bcdd483ab8b5f58544fb2d4d720c253f28511d74047668c79e783f019373eb15",
+      "evidence": "dining/evidence.json#src_20261126_dining_wss_huimian_news"
+    },
+    {
+      "path": "dining/raw/wss-economic-weekly.html",
+      "url": "https://paper.people.com.cn/zgjjzk/pc/content/202510/15/content_30118396.html",
+      "collected_at": "2026-11-26",
+      "sha256": "716cdda34d711c0e254ad793393cd88eba6eb1b974a6bad39ecf100dcbdd4204",
+      "file_sha256": "716cdda34d711c0e254ad793393cd88eba6eb1b974a6bad39ecf100dcbdd4204",
+      "evidence": "dining/evidence.json#src_20261126_dining_wss_lunch_news"
+    },
+    {
+      "path": "dining/raw/ctrip-lixiao.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/11196542.html",
+      "collected_at": "2026-11-26",
+      "sha256": "20c132f4a20e9b46c2ec6490e8e41ac2ea262945e631e45ea7ff19926c67a34d",
+      "file_sha256": "20c132f4a20e9b46c2ec6490e8e41ac2ea262945e631e45ea7ff19926c67a34d",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_lixiao"
+    },
+    {
+      "path": "dining/raw/ctrip-huang-songcheng.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107473.html",
+      "collected_at": "2026-11-26",
+      "sha256": "b39211c6362e0c0dd71988e0414fa1c4ea7a4de4c07d097920c2cd0773fa517b",
+      "file_sha256": "b39211c6362e0c0dd71988e0414fa1c4ea7a4de4c07d097920c2cd0773fa517b",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_huang_songcheng"
+    },
+    {
+      "path": "dining/raw/ctrip-first-temple.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/4926446.html",
+      "collected_at": "2026-11-26",
+      "sha256": "c1dfc6440fb7f8d5d9c1071ef7c44584f5753997c810a82ea1290ec4b73de29a",
+      "file_sha256": "c1dfc6440fb7f8d5d9c1071ef7c44584f5753997c810a82ea1290ec4b73de29a",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_first"
+    },
+    {
+      "path": "dining/raw/ctrip-xing-daliang.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/15155988.html",
+      "collected_at": "2026-11-26",
+      "sha256": "5906409f3c44756cabd51f8b602f35be77c360775eb06e4ac568c137bfab5265",
+      "file_sha256": "5906409f3c44756cabd51f8b602f35be77c360775eb06e4ac568c137bfab5265",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_xing_daliang"
+    },
+    {
+      "path": "dining/raw/ctrip-zhongxing.html",
+      "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2015569/4926492.html",
+      "collected_at": "2026-11-26",
+      "sha256": "b3f269e5625deaca21aeccd438be7e8f8768698ff35f66fd67319c0e39331af7",
+      "file_sha256": "b3f269e5625deaca21aeccd438be7e8f8768698ff35f66fd67319c0e39331af7",
+      "evidence": "dining/evidence.json#src_20261126_dining_ctrip_zhongxing"
+    },
+    {
+      "path": "dining/raw/amap-ven_d20_001-B017A00K8Q.json",
+      "url": "https://www.amap.com/place/B017A00K8Q",
+      "collected_at": "2026-11-26",
+      "sha256": "0a0b7736e9fe8621b8ea855ba3fff2a6fe1ae0707be23b0b859b878771b3497b",
+      "file_sha256": "0a0b7736e9fe8621b8ea855ba3fff2a6fe1ae0707be23b0b859b878771b3497b",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_d20_001"
+    },
+    {
+      "path": "dining/raw/amap-ven_d20_002-B017A00INK.json",
+      "url": "https://www.amap.com/place/B017A00INK",
+      "collected_at": "2026-11-26",
+      "sha256": "303d2cd2470548d2cacc2e4f6b1f451f8fd3c0b8c97a094900769ab79c897bef",
+      "file_sha256": "303d2cd2470548d2cacc2e4f6b1f451f8fd3c0b8c97a094900769ab79c897bef",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_d20_002"
+    },
+    {
+      "path": "dining/raw/amap-ven_d20_003-B0FFLBGX8B.json",
+      "url": "https://www.amap.com/place/B0FFLBGX8B",
+      "collected_at": "2026-11-26",
+      "sha256": "4775f74a32174bfe2f2a93fbee0be537ec4a2a0fa582b2fcdff8e0b87577076f",
+      "file_sha256": "4775f74a32174bfe2f2a93fbee0be537ec4a2a0fa582b2fcdff8e0b87577076f",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_d20_003"
+    },
+    {
+      "path": "dining/raw/amap-ven_d20_004-B0IR5UY6CS.json",
+      "url": "https://www.amap.com/place/B0IR5UY6CS",
+      "collected_at": "2026-11-26",
+      "sha256": "bf4d4836d706f1f784ffdd6f284e6998e85838177775c0d7e2a0712fc1b74a6c",
+      "file_sha256": "bf4d4836d706f1f784ffdd6f284e6998e85838177775c0d7e2a0712fc1b74a6c",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_d20_004"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000001-B017A00HWY.json",
+      "url": "https://www.amap.com/place/B017A00HWY",
+      "collected_at": "2026-11-26",
+      "sha256": "0bf77da4c206f8ac24982f1de8fdc72dd63e8f55323845653db690c395c25a4d",
+      "file_sha256": "0bf77da4c206f8ac24982f1de8fdc72dd63e8f55323845653db690c395c25a4d",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000001"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000002-B017A00L40.json",
+      "url": "https://www.amap.com/place/B017A00L40",
+      "collected_at": "2026-11-26",
+      "sha256": "e0fc1bbe76517fe563eb1843223cec6d3613ec6e777b654089e425fa7e5dfb79",
+      "file_sha256": "e0fc1bbe76517fe563eb1843223cec6d3613ec6e777b654089e425fa7e5dfb79",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000002"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000003-B017A0N63H.json",
+      "url": "https://www.amap.com/place/B017A0N63H",
+      "collected_at": "2026-11-26",
+      "sha256": "9f55cd58db86c004a3b1737cff098c73dc315326c9d4b61a7c988bd319167ab4",
+      "file_sha256": "9f55cd58db86c004a3b1737cff098c73dc315326c9d4b61a7c988bd319167ab4",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000003"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000004-B0J2A57XU5.json",
+      "url": "https://www.amap.com/place/B0J2A57XU5",
+      "collected_at": "2026-11-26",
+      "sha256": "9d0cdca2952434b10009698daa3511205518876b43920496de4fa3ead642f514",
+      "file_sha256": "9d0cdca2952434b10009698daa3511205518876b43920496de4fa3ead642f514",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000004"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000005-B017A000DA.json",
+      "url": "https://www.amap.com/place/B017A000DA",
+      "collected_at": "2026-11-26",
+      "sha256": "c918dda471d0a416db33838b1ad814b94c8bde2501febedfaf05e757496663a3",
+      "file_sha256": "c918dda471d0a416db33838b1ad814b94c8bde2501febedfaf05e757496663a3",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000005"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000006-B0FFG78ZSX.json",
+      "url": "https://www.amap.com/place/B0FFG78ZSX",
+      "collected_at": "2026-11-26",
+      "sha256": "9ec1721433f9679cc999c6b9abb0077880434ef69d907cac2a7b6e5f36856b3c",
+      "file_sha256": "9ec1721433f9679cc999c6b9abb0077880434ef69d907cac2a7b6e5f36856b3c",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000006"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000007-B017A00K1Y.json",
+      "url": "https://www.amap.com/place/B017A00K1Y",
+      "collected_at": "2026-11-26",
+      "sha256": "a333ee4ffeccbfc79788b7efa8ae6db0a2fb4d7d764afe18ee8a20b2b84a83d0",
+      "file_sha256": "a333ee4ffeccbfc79788b7efa8ae6db0a2fb4d7d764afe18ee8a20b2b84a83d0",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000007"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000008-B0H64SHYG8.json",
+      "url": "https://www.amap.com/place/B0H64SHYG8",
+      "collected_at": "2026-11-26",
+      "sha256": "ea741ce21c3a676bef51680e73e139a2aa6cfed7c9ea82e8332999028044f7c9",
+      "file_sha256": "ea741ce21c3a676bef51680e73e139a2aa6cfed7c9ea82e8332999028044f7c9",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000008"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000009-B017A0NJMD.json",
+      "url": "https://www.amap.com/place/B017A0NJMD",
+      "collected_at": "2026-11-26",
+      "sha256": "2812ccdf576321d6583f2f941d392acac74c575fcdff423d40c4673b570db5bf",
+      "file_sha256": "2812ccdf576321d6583f2f941d392acac74c575fcdff423d40c4673b570db5bf",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000009"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000010-B0FFG9U3L7.json",
+      "url": "https://www.amap.com/place/B0FFG9U3L7",
+      "collected_at": "2026-11-26",
+      "sha256": "5f956182843b8bd46b5580bbd3184cf4e0c6e311550f98d42eddbbb9b8d766b0",
+      "file_sha256": "5f956182843b8bd46b5580bbd3184cf4e0c6e311550f98d42eddbbb9b8d766b0",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000010"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000011-B017A0NNWI.json",
+      "url": "https://www.amap.com/place/B017A0NNWI",
+      "collected_at": "2026-11-26",
+      "sha256": "544911062746e86a513fcd87e3ceee9ce16320c591e74553dd391a2efb8a82e8",
+      "file_sha256": "544911062746e86a513fcd87e3ceee9ce16320c591e74553dd391a2efb8a82e8",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000011"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000012-B0FFK26VO8.json",
+      "url": "https://www.amap.com/place/B0FFK26VO8",
+      "collected_at": "2026-11-26",
+      "sha256": "a45d31f80f78524dd88ae7c0a4349d2766e842d5fab15beefa5f07abf0dd4570",
+      "file_sha256": "a45d31f80f78524dd88ae7c0a4349d2766e842d5fab15beefa5f07abf0dd4570",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000012"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000013-B0FFIIMUD7.json",
+      "url": "https://www.amap.com/place/B0FFIIMUD7",
+      "collected_at": "2026-11-26",
+      "sha256": "68ae51518620261fb1d82ed8f875970c9824050a048dcbd2a7bb7bc405440e12",
+      "file_sha256": "68ae51518620261fb1d82ed8f875970c9824050a048dcbd2a7bb7bc405440e12",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000013"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000014-B0IBFS1EZM.json",
+      "url": "https://www.amap.com/place/B0IBFS1EZM",
+      "collected_at": "2026-11-26",
+      "sha256": "eee72196f5a877524f37610cc19eea19ff3ebf193d5f416815c8aa3bc45aa036",
+      "file_sha256": "eee72196f5a877524f37610cc19eea19ff3ebf193d5f416815c8aa3bc45aa036",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000014"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000015-B0FFF5UIZH.json",
+      "url": "https://www.amap.com/place/B0FFF5UIZH",
+      "collected_at": "2026-11-26",
+      "sha256": "bb33b6b21061701916726eb82e4bb2c600aa081ceb2d0e1b269a463e6f92c6e4",
+      "file_sha256": "bb33b6b21061701916726eb82e4bb2c600aa081ceb2d0e1b269a463e6f92c6e4",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000015"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000016-B017A0N66M.json",
+      "url": "https://www.amap.com/place/B017A0N66M",
+      "collected_at": "2026-11-26",
+      "sha256": "07a025c852ac1b259e375573bc3fb120e966a5e33799374b3caa1456070a7183",
+      "file_sha256": "07a025c852ac1b259e375573bc3fb120e966a5e33799374b3caa1456070a7183",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000016"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000017-B017A0NLAB.json",
+      "url": "https://www.amap.com/place/B017A0NLAB",
+      "collected_at": "2026-11-26",
+      "sha256": "6b7458820be08a1a5f6e06ac2abfb09056a0182a372912239f1d8dd6c08e7846",
+      "file_sha256": "6b7458820be08a1a5f6e06ac2abfb09056a0182a372912239f1d8dd6c08e7846",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000017"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000018-B0GD1ANGWS.json",
+      "url": "https://www.amap.com/place/B0GD1ANGWS",
+      "collected_at": "2026-11-26",
+      "sha256": "31f82ff6538aa8be3cfb962f9627dd781c3426fb5252eb77ab60fde7380279d9",
+      "file_sha256": "31f82ff6538aa8be3cfb962f9627dd781c3426fb5252eb77ab60fde7380279d9",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000018"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000019-B0FFF00M1Y.json",
+      "url": "https://www.amap.com/place/B0FFF00M1Y",
+      "collected_at": "2026-11-26",
+      "sha256": "322afef56a8e85a6259573eeb5e2496c66e4b668b1655c537a0e7de478cdb5b0",
+      "file_sha256": "322afef56a8e85a6259573eeb5e2496c66e4b668b1655c537a0e7de478cdb5b0",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000019"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000020-B0FFFPFWQH.json",
+      "url": "https://www.amap.com/place/B0FFFPFWQH",
+      "collected_at": "2026-11-26",
+      "sha256": "6d65dc122ad1574fe8ed4d36e32b5850a09b809f23fa3f9580fc0825070b13d8",
+      "file_sha256": "6d65dc122ad1574fe8ed4d36e32b5850a09b809f23fa3f9580fc0825070b13d8",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000020"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000021-B0FFJZMWQW.json",
+      "url": "https://www.amap.com/place/B0FFJZMWQW",
+      "collected_at": "2026-11-26",
+      "sha256": "f471c254b793cd66d7dd13f7997b58114181a8737062c26286c0d72e88199958",
+      "file_sha256": "f471c254b793cd66d7dd13f7997b58114181a8737062c26286c0d72e88199958",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000021"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000022-B0JKPHTQWF.json",
+      "url": "https://www.amap.com/place/B0JKPHTQWF",
+      "collected_at": "2026-11-26",
+      "sha256": "97ecf7bfe12348b1711e2034bf5aa1a4f627de1191ee246444812c34a2ce4140",
+      "file_sha256": "97ecf7bfe12348b1711e2034bf5aa1a4f627de1191ee246444812c34a2ce4140",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000022"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000023-B017A0N74G.json",
+      "url": "https://www.amap.com/place/B017A0N74G",
+      "collected_at": "2026-11-26",
+      "sha256": "8e696265cb676a777699c6cd08e39c6c82cddb7a3578bc5eea7514cf320e2987",
+      "file_sha256": "8e696265cb676a777699c6cd08e39c6c82cddb7a3578bc5eea7514cf320e2987",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000023"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000024-B0G107FUYJ.json",
+      "url": "https://www.amap.com/place/B0G107FUYJ",
+      "collected_at": "2026-11-26",
+      "sha256": "24d8d7bd408eec03dab953f221ff96d25c22dce2315bc099bb37b2f25592feec",
+      "file_sha256": "24d8d7bd408eec03dab953f221ff96d25c22dce2315bc099bb37b2f25592feec",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000024"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000025-B0KUHMDM8H.json",
+      "url": "https://www.amap.com/place/B0KUHMDM8H",
+      "collected_at": "2026-11-26",
+      "sha256": "0b1b8fe7761fae07bc19ab665384dbfbb1eeace85d18a4389bdd61f47beb4f20",
+      "file_sha256": "0b1b8fe7761fae07bc19ab665384dbfbb1eeace85d18a4389bdd61f47beb4f20",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000025"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000026-B0FFILE35H.json",
+      "url": "https://www.amap.com/place/B0FFILE35H",
+      "collected_at": "2026-11-26",
+      "sha256": "7ec223853e699579d07ec48ffc1744e219321579a3f97366965892cd4d02e0f3",
+      "file_sha256": "7ec223853e699579d07ec48ffc1744e219321579a3f97366965892cd4d02e0f3",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000026"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000028-B0FFJGRMJR.json",
+      "url": "https://www.amap.com/place/B0FFJGRMJR",
+      "collected_at": "2026-11-26",
+      "sha256": "923ad70285de4989bbac5e3827c9c264de4e6e17ea57dd072d63fbfe65b22d01",
+      "file_sha256": "923ad70285de4989bbac5e3827c9c264de4e6e17ea57dd072d63fbfe65b22d01",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000028"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000029-B0FFGZKNA5.json",
+      "url": "https://www.amap.com/place/B0FFGZKNA5",
+      "collected_at": "2026-11-26",
+      "sha256": "3cea200c67dbc515c2e6bf3b424ed9b8b2bbd72d5732970713c02fdaa2832922",
+      "file_sha256": "3cea200c67dbc515c2e6bf3b424ed9b8b2bbd72d5732970713c02fdaa2832922",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000029"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000030-B0FFG02SUH.json",
+      "url": "https://www.amap.com/place/B0FFG02SUH",
+      "collected_at": "2026-11-26",
+      "sha256": "2e76c5ec92bab6e6e654c44829bfef7269836592303d4106b652d0a5df0a341e",
+      "file_sha256": "2e76c5ec92bab6e6e654c44829bfef7269836592303d4106b652d0a5df0a341e",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000030"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000031-B0MG252LAJ.json",
+      "url": "https://www.amap.com/place/B0MG252LAJ",
+      "collected_at": "2026-11-26",
+      "sha256": "c53e7e88a150318d8a9b4aca310a588e73ec7f3411a9609027b4a5611725d324",
+      "file_sha256": "c53e7e88a150318d8a9b4aca310a588e73ec7f3411a9609027b4a5611725d324",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000031"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000032-B0GRGOROMS.json",
+      "url": "https://www.amap.com/place/B0GRGOROMS",
+      "collected_at": "2026-11-26",
+      "sha256": "097649c102878ea683618c771317497c68e932590d70a6960ba32ce41f401996",
+      "file_sha256": "097649c102878ea683618c771317497c68e932590d70a6960ba32ce41f401996",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_ven_wb_000032"
+    },
+    {
+      "path": "dining/raw/amap-ven_wb_000031_old-B0FFHXMMZP.json",
+      "url": "https://www.amap.com/place/B0FFHXMMZP",
+      "collected_at": "2026-11-26",
+      "sha256": "635fcd13e56d4e913b5332039337b597b621755541e6211cff1265e76d8e2709",
+      "file_sha256": "635fcd13e56d4e913b5332039337b597b621755541e6211cff1265e76d8e2709",
+      "evidence": "dining/evidence.json#src_20261126_dining_dingli_poi_legacy_empty"
+    },
+    {
+      "path": "dining/raw/amap-search-dingli.json",
+      "url": "https://www.amap.com/place/B0MG252LAJ",
+      "collected_at": "2026-11-26",
+      "sha256": "de09bf62b018bc964f9a38483eba9325616679f6934b9767216fa6b7e9f011f5",
+      "file_sha256": "de09bf62b018bc964f9a38483eba9325616679f6934b9767216fa6b7e9f011f5",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_dingli_keyword"
+    },
+    {
+      "path": "dining/raw/amap-search-qingyuan.json",
+      "url": "https://www.amap.com/place/B017A0N6JN",
+      "collected_at": "2026-11-26",
+      "sha256": "38d4e2d8470ad704368faf5cd2bf61ab4c3ae0a10388320a3e624b00d7813843",
+      "file_sha256": "38d4e2d8470ad704368faf5cd2bf61ab4c3ae0a10388320a3e624b00d7813843",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_qingyuan"
+    },
+    {
+      "path": "dining/raw/amap-search-qingyuan-sanwan.json",
+      "url": "https://www.amap.com/place/B0FFIBONP0",
+      "collected_at": "2026-11-26",
+      "sha256": "acf5249a58e806a5b7e8b05d0d725cc5de1a5c3167e455f910e94488310e915a",
+      "file_sha256": "acf5249a58e806a5b7e8b05d0d725cc5de1a5c3167e455f910e94488310e915a",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_qingyuan_sanwan"
+    },
+    {
+      "path": "dining/raw/amap-search-wansui-dasong.json",
+      "url": "https://www.amap.com/place/B0K60DV2F5",
+      "collected_at": "2026-11-26",
+      "sha256": "e269638d8cb6e72320a5edf11e9f54371152ef570788246bd797fcb3996f2e62",
+      "file_sha256": "e269638d8cb6e72320a5edf11e9f54371152ef570788246bd797fcb3996f2e62",
+      "evidence": "dining/evidence.json#src_20261126_dining_amap_wansui_dasong"
+    },
+    {
+      "path": "dining/raw/ctrip-liji-doumo.html.gz",
+      "url": "https://you.ctrip.com/food/165/16004338.html",
+      "collected_at": "2026-11-27",
+      "sha256": "4dcb36b6cb25761024186e893f2e0404514c29d327729e86f44306e9803d9f34",
+      "file_sha256": "3e742922ad923417ec721634b598837bf62ff6025362889e52d1e4daf6c3f5c1",
+      "evidence": "dining/evidence.json#src_20261127_dining_ctrip_liji_doumo_historical"
+    },
+    {
+      "path": "recurring/raw/qingming_service.html.gz",
+      "url": "https://www.qingmings.com/service.php",
+      "collected_at": "2026-11-26T23:55:33+08:00",
+      "sha256": "1f7059a848935c8b08ccc465f689536cabae3bba66a502262093f32d12feadfc",
+      "file_sha256": "635062db11a7b54d4062ec1a90ec9c7e424a25d154571fba92e3a32da2cbd315",
+      "evidence": "recurring/sources-audit.json#qingming_service"
+    },
+    {
+      "path": "recurring/raw/qingming_shop.html.gz",
+      "url": "https://2023.qmsyun.com/shop.php",
+      "collected_at": "2026-11-26T23:55:27+08:00",
+      "sha256": "a201f96ad5ba9fea53325217385fc07a6d842564beefc5f6a5451037056c3d6e",
+      "file_sha256": "95765099cc411deca2c550832c063fa6c14a8e8224abe460effd3a6a7438992c",
+      "evidence": "recurring/sources-audit.json#qingming_shop"
+    },
+    {
+      "path": "recurring/raw/qingming_day_products.html.gz",
+      "url": "https://touch.piao.qunar.com/touch/detail.htm?id=1666",
+      "collected_at": "2026-11-26T23:55:28+08:00",
+      "sha256": "898e9854d38fb4b526cfed415ed15c098c15c28edd673e0fbc4db011cd43225c",
+      "file_sha256": "2f3abf7692a605f4f9c3f35f6ecd571845ee6af87870bee516fed880d754f43c",
+      "evidence": "recurring/sources-audit.json#qingming_day_products"
+    },
+    {
+      "path": "recurring/raw/qingming_official_news.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_news.php",
+      "collected_at": "2026-11-26T23:55:27+08:00",
+      "sha256": "dce402f4ccdb76d8303c1224f3afe21cec081e88cfefc5a8c34a3f92497c348c",
+      "file_sha256": "465a7922361e2e9c5123fde359da3452b06da0dcb7f6d7ce054753baddb7e731",
+      "evidence": "recurring/sources-audit.json#qingming_official_news"
+    },
+    {
+      "path": "recurring/raw/qingming_old_night.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=3257",
+      "collected_at": "2026-11-26T23:55:27+08:00",
+      "sha256": "b7ac2438b76990bae3ce732fa51109000f353622a8e620951538594ef04cfd4a",
+      "file_sha256": "f6c87fc2111b280e075ea437117baeae288c1a4fbbc86226dd102385c12c8b96",
+      "evidence": "recurring/sources-audit.json#qingming_old_night"
+    },
+    {
+      "path": "recurring/raw/wansui_pass.json.gz",
+      "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+      "collected_at": "2026-11-26T23:55:27+08:00",
+      "sha256": "67a4d3266348bb8b6f220a433b73ed9eeee8f1d24ab6ccaf490ff9a4acc202ac",
+      "file_sha256": "e832aae0fd9ff8ef8530557adc5e91c48dc1b1783b1c0f7737eb50c995c4d278",
+      "evidence": "recurring/sources-audit.json#wansui_pass"
+    },
+    {
+      "path": "recurring/raw/city_wall.html.gz",
+      "url": "http://kfcqjq.com/www/wan/detail/id/14.html",
+      "collected_at": "2026-11-26T23:55:28+08:00",
+      "sha256": "d72857810b5235546618519baa2021b8d87d7d5a4d4d770f6abbc826be532da5",
+      "file_sha256": "af0dd1ae78f8a3e923fa032e9199db320ddc3057f3d0788f52ef3834ef7a375c",
+      "evidence": "recurring/sources-audit.json#city_wall"
+    },
+    {
+      "path": "recurring/raw/city_wall_second.html.gz",
+      "url": "https://kf.bendibao.com/tour/2026813/24537.shtm",
+      "collected_at": "2026-11-26T23:55:29+08:00",
+      "sha256": "a30e25c88c632d1221a151fee108427621ba7eba9b593bed9699e0b95e830c99",
+      "file_sha256": "467d959f3eba71aa913bf0b3798e72bccc7eec26f05407ec70be3c9bc19d6042",
+      "evidence": "recurring/sources-audit.json#city_wall_second"
+    },
+    {
+      "path": "recurring/raw/temples_prices.html.gz",
+      "url": "https://kf.bendibao.com/tour/2021223/2146.shtm",
+      "collected_at": "2026-11-26T23:55:30+08:00",
+      "sha256": "5dcaa958eb74a08287f9cbac8095f99894d6f4050d4d2c8d526c3a8f39be8532",
+      "file_sha256": "a81f03acf4d7ac0438d2c959b157f7416d71cfb0b541f359761241b02ebe1169",
+      "evidence": "recurring/sources-audit.json#temples_prices"
+    },
+    {
+      "path": "recurring/raw/temples_crosscheck.html.gz",
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-food-tour-wansuishan-silver-ticket-guide",
+      "collected_at": "2026-11-26T23:55:29+08:00",
+      "sha256": "ce69f8056fd457df9e771351d5cb934d3616e18269ee72f9edf26fb49b86360c",
+      "file_sha256": "f0ee955029273dcee4933e8a3a1a474651077eda7f59631525d54a0aa00349ca",
+      "evidence": "recurring/sources-audit.json#temples_crosscheck"
+    },
+    {
+      "path": "recurring/raw/guild_hall.html.gz",
+      "url": "https://kf.bendibao.com/tour/2023823/14558.shtm",
+      "collected_at": "2026-11-26T23:55:30+08:00",
+      "sha256": "ae4d90458f1e5257096f77e4936e508013b9719b2656735a9885ac154cd3caa9",
+      "file_sha256": "ce0c8cb1c63241e1cba2f47ab68db58e5f5fe3f02a19e07115d5db9aaf5548a0",
+      "evidence": "recurring/sources-audit.json#guild_hall"
+    },
+    {
+      "path": "recurring/raw/gulou_xisi.html.gz",
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-three-days-no-detour-travel-guide",
+      "collected_at": "2026-11-26T23:55:30+08:00",
+      "sha256": "c97a021b4cb9b3992a615939f3e57e3091a73539e30c30e13f157e2d1ffffc66",
+      "file_sha256": "c830b4a073e32626b5c3574165765e4e97996e620c4874dd06f5e4c36826c1cd",
+      "evidence": "recurring/sources-audit.json#gulou_xisi"
+    },
+    {
+      "path": "recurring/raw/old_henu.html.gz",
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-nanny-level-travel-guide",
+      "collected_at": "2026-11-26T23:55:30+08:00",
+      "sha256": "8886f216841890d6ded54b67c7c3236d9e206abb3a3548ea2035d7311fcb8560",
+      "file_sha256": "50e3c5f2217aaa05fc887b2477a7cbb6cadccb2e92e1f2b6c5593305b70140c7",
+      "evidence": "recurring/sources-audit.json#old_henu"
+    },
+    {
+      "path": "recurring/raw/shudian.html.gz",
+      "url": "https://kjdf.cn/a/kaifeng-sdj/",
+      "collected_at": "2026-11-26T23:55:30+08:00",
+      "sha256": "e1b3d8c5aae016f77846c8105b20535576e35568aa625641d696994ad692424d",
+      "file_sha256": "b4810efa3c47e1b63a340b6ed5b6eec26eadbcd7bcc538f9362b7702df083fdd",
+      "evidence": "recurring/sources-audit.json#shudian"
+    },
+    {
+      "path": "recurring/raw/huangsong.html.gz",
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-kids-intangible-heritage-travel-guide",
+      "collected_at": "2026-11-26T23:55:30+08:00",
+      "sha256": "9e96d47403ad468f9ae876ed3c4ce197f20a5401af0089149d5dd467fa0d82c6",
+      "file_sha256": "fa09dad39e34d970b88e13df43f1391d6dd4e63d5be6204fbfaa3a667d78db51",
+      "evidence": "recurring/sources-audit.json#huangsong"
+    },
+    {
+      "path": "recurring/raw/yunuo_gov.html.gz",
+      "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "collected_at": "2026-11-26T23:55:31+08:00",
+      "sha256": "fd324d4a793ba89f14fc531c6acc7c2ba05c383dfd2183f9f9af579fed35db58",
+      "file_sha256": "781dfcedbc0921ead67b7de60077fccdb2db34ebc7fa0300dbefc6d7e007d7a6",
+      "evidence": "recurring/sources-audit.json#yunuo_gov"
+    },
+    {
+      "path": "recurring/raw/qingming_entry_terms.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2085865884&orderId=&page=sight_detail",
+      "collected_at": "2026-11-26T23:56:30+08:00",
+      "sha256": "863c45d1cfd8cf694e21c5c9689b17606a9c165e39ec78e35a5d34e4e7b2b596",
+      "file_sha256": "3cdcdd3bce5c67d90b286ec245ff86b5501edae7a568967a46d0b522ec9d949e",
+      "evidence": "recurring/sources-audit.json#qingming_entry_terms"
+    },
+    {
+      "path": "recurring/raw/qingming_october_notice.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4230",
+      "collected_at": "2026-11-26T23:56:30+08:00",
+      "sha256": "c5a3f2ff734c17a3e0925628539cb98c93d403b4e15cf056e0d36203ebc02300",
+      "file_sha256": "c4eed3a64d65674608467738c81ee38532e10512d53a5e9239cbf527f37b8517",
+      "evidence": "recurring/sources-audit.json#qingming_october_notice"
+    },
+    {
+      "path": "recurring/raw/qingming_october_notice2.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4224",
+      "collected_at": "2026-11-26T23:56:30+08:00",
+      "sha256": "d1695b462ce982371ddba6ea7af68a3d5541ee306d1897179c65c299c3869cf8",
+      "file_sha256": "3276a5dcdf2be429927335a35e4c4dd55ffa15888c9ef7da84e2b565537bb52e",
+      "evidence": "recurring/sources-audit.json#qingming_october_notice2"
+    },
+    {
+      "path": "recurring/raw/qingming_official_service_alt.html.gz",
+      "url": "https://2023.qmsyun.com/service.php",
+      "collected_at": "2026-11-26T23:56:30+08:00",
+      "sha256": "8f4e58a93125d21da5b276377546e246129779049cf6a70af0ab7154824d93ac",
+      "file_sha256": "86b04db2666e78cac321c73aed5d3c1c241ca01ee388b47e4fbddf909652d9c2",
+      "evidence": "recurring/sources-audit.json#qingming_official_service_alt"
+    },
+    {
+      "path": "recurring/raw/qingming_child_student_terms.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=508303595&orderId=&page=sight_detail",
+      "collected_at": "2026-11-27T00:03:35+08:00",
+      "sha256": "916058e824da5493fb26f6c724d9ce89caa46407852becaf700a2ec58a55296a",
+      "file_sha256": "d23d1a669839e64b8100e5a129ba9c5afb0b450615bee0beeed7efc31a206349",
+      "evidence": "recurring/sources-audit.json#qingming_child_student_terms"
+    },
+    {
+      "path": "recurring/raw/qingming_senior_terms.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=1664510037&orderId=&page=sight_detail",
+      "collected_at": "2026-11-27T00:03:35+08:00",
+      "sha256": "f560e560f17e80b3e132ac045060ba1ea83e8695689ad7c80b1e62c49d5e0908",
+      "file_sha256": "d8301becfd1be1af32164b9e1e92d94b35a2c8060f569a5b3769544bc4d52fc4",
+      "evidence": "recurring/sources-audit.json#qingming_senior_terms"
+    },
+    {
+      "path": "shows/raw/qm.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php",
+      "collected_at": "2026-11-26T23:44:26+08:00",
+      "sha256": "75786472830635d222fcb93fb6d8e0ab67e6bb80d03e44706c9fad5a606b70bc",
+      "file_sha256": "48a581625f534c26599cef0b8fd7931d898b552269e232225c3e9988c5f71426",
+      "evidence": "shows/evidence.json#qms_schedule"
+    },
+    {
+      "path": "shows/raw/qm.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php?date=2026-11-27",
+      "collected_at": "2026-11-26T23:45:32+08:00",
+      "sha256": "75786472830635d222fcb93fb6d8e0ab67e6bb80d03e44706c9fad5a606b70bc",
+      "file_sha256": "48a581625f534c26599cef0b8fd7931d898b552269e232225c3e9988c5f71426",
+      "evidence": "shows/evidence.json#qms_p27"
+    },
+    {
+      "path": "shows/raw/qm.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php?date=2026-11-28",
+      "collected_at": "2026-11-26T23:45:34+08:00",
+      "sha256": "75786472830635d222fcb93fb6d8e0ab67e6bb80d03e44706c9fad5a606b70bc",
+      "file_sha256": "48a581625f534c26599cef0b8fd7931d898b552269e232225c3e9988c5f71426",
+      "evidence": "shows/evidence.json#qms_p28"
+    },
+    {
+      "path": "shows/raw/qm.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php?date=2026-11-29",
+      "collected_at": "2026-11-26T23:45:35+08:00",
+      "sha256": "75786472830635d222fcb93fb6d8e0ab67e6bb80d03e44706c9fad5a606b70bc",
+      "file_sha256": "48a581625f534c26599cef0b8fd7931d898b552269e232225c3e9988c5f71426",
+      "evidence": "shows/evidence.json#qms_p29"
+    },
+    {
+      "path": "shows/raw/qms_wechat.html.gz",
+      "url": "https://2023.qmsyun.com/wechat/o_program.php",
+      "collected_at": "2026-11-26T23:45:36+08:00",
+      "sha256": "d1f00f26146c55e9d42f37484c0a0c4eebd77e1c785d951268885f1a375865c7",
+      "file_sha256": "c8c1f57710cc434bf7ce058e13cc3fe92d2ae4e8cf38a959a38e1322549e4f02",
+      "evidence": "shows/evidence.json#qms_wechat"
+    },
+    {
+      "path": "shows/raw/qm_news.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_news.php",
+      "collected_at": "2026-11-26T23:45:07+08:00",
+      "sha256": "dce402f4ccdb76d8303c1224f3afe21cec081e88cfefc5a8c34a3f92497c348c",
+      "file_sha256": "465a7922361e2e9c5123fde359da3452b06da0dcb7f6d7ce054753baddb7e731",
+      "evidence": "shows/evidence.json#qms_news"
+    },
+    {
+      "path": "shows/raw/djmh_info.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_performinfo.php?softid=1422",
+      "collected_at": "2026-11-26T23:45:08+08:00",
+      "sha256": "b837aa582ed5d2de6763cd7790dc8c5a536c951e5a8e7e3471af8736e9f9bccc",
+      "file_sha256": "4255949b8d06cccf1015dcc3365fd1457eb771325293f8aac55ccd8ff9623a20",
+      "evidence": "shows/evidence.json#qms_djmh_stage"
+    },
+    {
+      "path": "shows/raw/qiandao.html.gz",
+      "url": "https://www.qingmings.com/m.php",
+      "collected_at": "2026-11-26T23:45:08+08:00",
+      "sha256": "fe202458afec4e88ca4f67c82f800005ff4da72cbd6644323bea3aca4186c5d9",
+      "file_sha256": "8a0eccc2a544d8a7716e7ddfdbd901b16d6a40a42bd227d9152135a87fcecd12",
+      "evidence": "shows/evidence.json#qms_djmh_duration"
+    },
+    {
+      "path": "shows/raw/qunar.html.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+      "collected_at": "2026-11-26T23:45:08+08:00",
+      "sha256": "1e71f3a724dd675e12b08284bcb16d07816e885c7cbd2aae8c8589a6de52bab9",
+      "file_sha256": "47a533cf949946980703b54d1df551cf03be578506aedd1d2751d3f6160756c6",
+      "evidence": "shows/evidence.json#qunar_djmh_calendar"
+    },
+    {
+      "path": "shows/raw/ws_program.raw.gz",
+      "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssHomeProgram&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+      "collected_at": "2026-11-26T23:46:03+08:00",
+      "sha256": "f9e3f9f185381563ffa8db5ab7a49b08d1d19ade91803a2a780a2342e393e00d",
+      "file_sha256": "36ce4b124fc29240b1793c17b0b55815a16437d9f9663fbb7be8bba8514808b6",
+      "evidence": "shows/evidence.json#wss_program"
+    },
+    {
+      "path": "shows/raw/ws_news.raw.gz",
+      "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssJhDynamics&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+      "collected_at": "2026-11-26T23:46:05+08:00",
+      "sha256": "4e606f5e7f202929c984be76dbb8b539335305409b85148ff13878599db5791c",
+      "file_sha256": "99a2e1a863996d9f10ff51f12e0915cb142368527fd93f8b4f4caac99c04a219",
+      "evidence": "shows/evidence.json#wss_news"
+    },
+    {
+      "path": "shows/raw/ws_active.raw.gz",
+      "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssJhActiveNewsList&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+      "collected_at": "2026-11-26T23:46:04+08:00",
+      "sha256": "a4d86187aebc9e0c0a75edfc627ad30f7dbadc2f6c62350df7fdc3fafb17a9aa",
+      "file_sha256": "a1aac7b94a9404eda37308936c116c59ffb52501ba7bd90d06df9274bc3f558a",
+      "evidence": "shows/evidence.json#wss_active"
+    },
+    {
+      "path": "shows/raw/ws_guide.raw.gz",
+      "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssJhScenicAreaGuide&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+      "collected_at": "2026-11-26T23:47:18+08:00",
+      "sha256": "a89860d6476bd46193c01e4ff8325da478540f9d6a6f93743b7bf1bcdfb48267",
+      "file_sha256": "20dad39dd07facc21a17600fa20d22505661783ecdef54f4af583ad1c083492a",
+      "evidence": "shows/evidence.json#wss_guide"
+    },
+    {
+      "path": "shows/raw/wsbb.html.gz",
+      "url": "https://m.kf.bendibao.com/tour/17881.shtm?src=amap",
+      "collected_at": "2026-11-26T23:44:27+08:00",
+      "sha256": "73834c0e07f587d55d9587aa4a0cbec75226cbb43cf75e02ccf9e233ab75bf1c",
+      "file_sha256": "30402841b93a7e79e667cd644b8df333652bee0f31862866313d6c60ffa38f1a",
+      "evidence": "shows/evidence.json#wss_applet_guide"
+    },
+    {
+      "path": "shows/raw/ws_timetable.raw.gz",
+      "url": "https://m.kf.bendibao.com/tour/24076.shtm",
+      "collected_at": "2026-11-26T23:46:06+08:00",
+      "sha256": "c439938379849405ea71d4c6106afe7f175e96bc95531862ad94ea8a9a8dd2f0",
+      "file_sha256": "b05052545c09ac9cc9993e10be7edaaea0c3f33075dff7bb7886003b3c0a8f35",
+      "evidence": "shows/evidence.json#wss_old_timetable"
+    },
+    {
+      "path": "shows/raw/ws_wxguide.html.gz",
+      "url": "https://mp.weixin.qq.com/s/lon6qfBJFci7VqM9C14eMg",
+      "collected_at": "2026-11-26T23:48:16+08:00",
+      "sha256": "27122e97277dfb60697dfda01089a4b919a892ecdafb7aa01ef2cb470ae10a0e",
+      "file_sha256": "c9cbfa362d038caa8a69cb2903921dfc8b9a046deac6d20a61a4bf301d9e4302",
+      "evidence": "shows/evidence.json#ws_wxguide"
+    },
+    {
+      "path": "shows/raw/ws_wxguide2.html.gz",
+      "url": "https://mp.weixin.qq.com/s/NKYlWJCZuKC6DIdd-JaVcw",
+      "collected_at": "2026-11-26T23:48:17+08:00",
+      "sha256": "34afadbe5015f0e4092afa9be4523f49383d2f5ae072ef0cae60f0ea75fd33f2",
+      "file_sha256": "1debeec59326ebe1dd514bc2462545a20452110bc74829a18d9eaf4dcd7e86fc",
+      "evidence": "shows/evidence.json#ws_wxguide2"
+    },
+    {
+      "path": "shows/raw/ws_music.html.gz",
+      "url": "https://www.ctdsb.net/c1476_202611/2912040.html",
+      "collected_at": "2026-11-26T23:45:07+08:00",
+      "sha256": "8ec37b5662e7f5318a9286ca758439b6cc5cc3580a28d7004d18a392e00655da",
+      "file_sha256": "957386336d897ad1548bf1fe8127cbbf6b869c57c201f9173577f8e75a222cff",
+      "evidence": "shows/evidence.json#wss_dec05_event"
+    },
+    {
+      "path": "shows/raw/kf.html.gz",
+      "url": "http://www.kaifengfu.cn/zhinan/",
+      "collected_at": "2026-11-26T23:44:27+08:00",
+      "sha256": "d0ebb5bbd93add343fa4301d8f8e5d262309486ed2c0ad786bcbb6aff2d55c0a",
+      "file_sha256": "15007deb78e0fbc6e97bb82e71e92cd12abe0b40edf4c171575198dec03eb322",
+      "evidence": "shows/evidence.json#kf_guide"
+    },
+    {
+      "path": "shows/raw/kf_front.html.gz",
+      "url": "http://www.kaifengfu.cn/",
+      "collected_at": "2026-11-26T23:47:18+08:00",
+      "sha256": "67e98e359ff68f2bbafec78c3821ff3de180a8045678073beca8683a9258be60",
+      "file_sha256": "29d1e6504e61bf040d895fe809525a69ed6e54079fdce84b2f15580731c247f6",
+      "evidence": "shows/evidence.json#kf_home"
+    },
+    {
+      "path": "shows/raw/kf_show_notice.html.gz",
+      "url": "http://www.kaifengfu.cn/news/view.asp?id=486",
+      "collected_at": "2026-11-26T23:48:18+08:00",
+      "sha256": "3333d948f53587e2eb9228d4c8f765e0303e61308425bf555ec35399163a98fa",
+      "file_sha256": "7852f08beb751c5d70dee8233357a64d0a11f224a91726044e99dd3dcfeb1206",
+      "evidence": "shows/evidence.json#kf_old_news"
+    },
+    {
+      "path": "shows/raw/kf_night.html.gz",
+      "url": "https://touch.piao.qunar.com/touch/detail.htm?id=2504999724",
+      "collected_at": "2026-11-26T23:48:18+08:00",
+      "sha256": "ab0f042337563dd9014b9393d592528b2e5b7a0cf63e57dd50ce09ed3c8ab75f",
+      "file_sha256": "11616e3c81c939dd4c209a471e5510d1e27e412e99d6aeaa35a7802b92cf4a6e",
+      "evidence": "shows/evidence.json#kf_night_ticket"
+    },
+    {
+      "path": "shows/raw/hybl.html.gz",
+      "url": "https://www.zghybl.cn/news/hanyuanhuodong.html?year=2026",
+      "collected_at": "2026-11-26T23:47:18+08:00",
+      "sha256": "847f47d3bee80c37b3e129c0e23c241db09328362e10d3d03f06ebc52a8608ff",
+      "file_sha256": "71e5b9626970599f425c6591132521efcb8508ceaa12a6e0e5eff08a94114eae",
+      "evidence": "shows/evidence.json#hybl_news"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-27-p1.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=1&pageSize=5",
+      "collected_at": "2026-11-26T23:48:32+08:00",
+      "sha256": "cd8f9ba1cf14ea1bdfd092f77939060708055007e1e41ff01fc696fe61778925",
+      "file_sha256": "e09e217faac6bb8cc22adc6844b2670988f5809d4cdb59f2e75b42917c36ce80",
+      "evidence": "shows/evidence.json#qunar_2026-11-27_p1"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-27-p2.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=2&pageSize=5",
+      "collected_at": "2026-11-26T23:48:34+08:00",
+      "sha256": "03bce02cadd37159e8972bea2a667cd3337547b44b8877f03d049d2bdeedff63",
+      "file_sha256": "574a8c5d98db0746959d95e03a7295ff07cba7f3974c92042379af8c5a6f70b2",
+      "evidence": "shows/evidence.json#qunar_2026-11-27_p2"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-27-p3.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=3&pageSize=5",
+      "collected_at": "2026-11-26T23:48:36+08:00",
+      "sha256": "05be7ccd2284a1d0eab56f47891626289839fa1367b5752e335eb40667adeac1",
+      "file_sha256": "72c37766548e620b04051715cb3b082430ccea7be6ee757d741a84f23e4eed79",
+      "evidence": "shows/evidence.json#qunar_2026-11-27_p3"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-27-p4.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=4&pageSize=5",
+      "collected_at": "2026-11-26T23:48:37+08:00",
+      "sha256": "a747cf146dba591c73f0c50b05496e13077c72a17fc71f16dec7660427aca4e0",
+      "file_sha256": "1ecc42f9e363cffcd79f0082abf56f85b3b499c8bdb0cc1b9fca144be6e6744b",
+      "evidence": "shows/evidence.json#qunar_2026-11-27_p4"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-27-p5.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=5&pageSize=5",
+      "collected_at": "2026-11-26T23:48:39+08:00",
+      "sha256": "df8ce8103fd8ee79d8048d9091ad4e3f7192584475b9ec4edc7043dda4337263",
+      "file_sha256": "ab23ba5b7dd3d2e25be81f41aada8c1b9931d65f1d66a046d3d39dcfbd253ddd",
+      "evidence": "shows/evidence.json#qunar_2026-11-27_p5"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-28-p1.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=1&pageSize=5",
+      "collected_at": "2026-11-26T23:48:40+08:00",
+      "sha256": "5cdc495e1481bbde73fdf464e32c893dd0ff6668a41b26826dc71c5d61a02349",
+      "file_sha256": "f93cf212e3fff0ddb0ba44f6b486f6ac51dd42b1a94312662c2b3531d806552d",
+      "evidence": "shows/evidence.json#qunar_2026-11-28_p1"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-28-p2.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=2&pageSize=5",
+      "collected_at": "2026-11-26T23:48:41+08:00",
+      "sha256": "31c4dcc0c0e893b183735ea05f51844c7a9dd1932139db8885fffb7fe370276e",
+      "file_sha256": "64fbded3b8931db49ac2e9cfce404801d95ac648faec6dfc1ab903397f4e65ae",
+      "evidence": "shows/evidence.json#qunar_2026-11-28_p2"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-28-p3.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=3&pageSize=5",
+      "collected_at": "2026-11-26T23:48:42+08:00",
+      "sha256": "10aab46fc0ea4627448c7983cde93fcf569d7ef90d8e7531f62c879a777f1871",
+      "file_sha256": "90587dcc16a90a0abd8926d3d8f72f66b7acf4cd7bcccff358b32e26fecba2cb",
+      "evidence": "shows/evidence.json#qunar_2026-11-28_p3"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-28-p4.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=4&pageSize=5",
+      "collected_at": "2026-11-26T23:48:44+08:00",
+      "sha256": "751dfffa22924205d3a1e88059049aa631fbfa100b6ad1f16501eee15522926f",
+      "file_sha256": "98e827b11eb8ff8c8f6f76422b1b303282da81230c0500290a7e3e01757044b3",
+      "evidence": "shows/evidence.json#qunar_2026-11-28_p4"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-28-p5.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=5&pageSize=5",
+      "collected_at": "2026-11-26T23:48:45+08:00",
+      "sha256": "0c0045e51b887342fde47de536dae678c1ce721f59da0952413a485f7c15657e",
+      "file_sha256": "e80d3767ff75b9a3dae60ee592287d14ed7573331665ade89d80c62e39bcf0b5",
+      "evidence": "shows/evidence.json#qunar_2026-11-28_p5"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-29-p1.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=1&pageSize=5",
+      "collected_at": "2026-11-26T23:48:46+08:00",
+      "sha256": "36e201dde4b3b0d780f636157b5eb0769462a3795c0c98117ab59f929063f08b",
+      "file_sha256": "e5cd0e4a7292175a905395fbcb76c16649a63a962708025ba541a70783f6e1ef",
+      "evidence": "shows/evidence.json#qunar_2026-11-29_p1"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-29-p2.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=2&pageSize=5",
+      "collected_at": "2026-11-26T23:48:48+08:00",
+      "sha256": "d0442fa735de27d2dd84280a06724ca99dc793ccb224c139032705fc3240cf5c",
+      "file_sha256": "809bc381a256f247f0bdeb3cfcb09534d28c7d188915e26f1203e28fd8059fda",
+      "evidence": "shows/evidence.json#qunar_2026-11-29_p2"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-29-p3.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=3&pageSize=5",
+      "collected_at": "2026-11-26T23:48:49+08:00",
+      "sha256": "ad7e91aea2586286916d56c2d1e1e73504814f25f9f246ea0c321397120441da",
+      "file_sha256": "069852b11151a6439cdaf18dbe52a542eff002e048af303b60f4e19fa09a4008",
+      "evidence": "shows/evidence.json#qunar_2026-11-29_p3"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-29-p4.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=4&pageSize=5",
+      "collected_at": "2026-11-26T23:48:50+08:00",
+      "sha256": "fad50b1a1f308ef6a8eed1385a6ff91ff6645acc9554c87c74a4828b669d988f",
+      "file_sha256": "cc809f4d3111ddc03c76ceff9646eebf07b55e56ab50d0a037129adc6f746b82",
+      "evidence": "shows/evidence.json#qunar_2026-11-29_p4"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-29-p5.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=5&pageSize=5",
+      "collected_at": "2026-11-26T23:48:52+08:00",
+      "sha256": "c3b96b8462b6f07c4e9a587c2ef7004a779b459973378b6c9c7b3f8defaacc09",
+      "file_sha256": "763ef3521e4a9233c86394c6fc5ede06cbcf0ed3416169358bacb63b1625b2c8",
+      "evidence": "shows/evidence.json#qunar_2026-11-29_p5"
+    },
+    {
+      "path": "shows/raw/ticket-2026-11-30.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-30%22%7D&useDate=2026-11-30&specDisplay=%7B%7D&page=1&pageSize=20",
+      "collected_at": "2026-11-26T23:47:37+08:00",
+      "sha256": "d87a9779c3235a15853a22ac3d793f9a503f839496793371bef69c675f868556",
+      "file_sha256": "69aa3ab62b88fae462b59b1bf7dd7504cf55bf1abe4ed843d0f047963e61bdf9",
+      "evidence": "shows/evidence.json#qunar_2026-11-30_p1"
+    },
+    {
+      "path": "shows/raw/ticket-2026-12-01.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-12-01%22%7D&useDate=2026-12-01&specDisplay=%7B%7D&page=1&pageSize=20",
+      "collected_at": "2026-11-26T23:47:38+08:00",
+      "sha256": "9bb1145bde7ab39ac4e0c3b3315692649462fefc59d82c71482fe0d34fad0256",
+      "file_sha256": "347e007482d0c99fc468351bc1989ab70fb1b2fcf54440d15a0351f02277b42a",
+      "evidence": "shows/evidence.json#qunar_2026-12-01_p1"
+    },
+    {
+      "path": "shows/raw/ticket-2026-12-02.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-12-02%22%7D&useDate=2026-12-02&specDisplay=%7B%7D&page=1&pageSize=20",
+      "collected_at": "2026-11-26T23:47:40+08:00",
+      "sha256": "7dcabacd4d7821e06801b2ca0f6b5cc736a26b7c06081e6293d5b9de8ca4cc6d",
+      "file_sha256": "3581e96c6e6bdf1114398a372a95b8b51401ac557c2424a5d1bf2e6b101ea423",
+      "evidence": "shows/evidence.json#qunar_2026-12-02_p1"
+    },
+    {
+      "path": "shows/raw/ticket-2026-12-03.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-12-03%22%7D&useDate=2026-12-03&specDisplay=%7B%7D&page=1&pageSize=20",
+      "collected_at": "2026-11-26T23:47:41+08:00",
+      "sha256": "69530eef9d18f4d1742b107902171ff8d9c608d00f3f3abe23c30a681ad1a502",
+      "file_sha256": "c9fcdf4129cbf9647e4705af82b36196a8c6adbbfe471e0406a782cacae9828c",
+      "evidence": "shows/evidence.json#qunar_2026-12-03_p1"
+    },
+    {
+      "path": "shows/raw/official-schedule-rollover.html.gz",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php",
+      "collected_at": "2026-11-27T00:00:18+08:00",
+      "sha256": "2a5cbf939b222851d90037cc7e71e357ff78ef7554c5118e8e13ef439932a93d",
+      "file_sha256": "4ffda21397e83865ba57169d28093642daa3e245e4a54549c77949680a8f72e9",
+      "evidence": "shows/evidence.json#qms_schedule_1127_rollover"
+    },
+    {
+      "path": "shows/raw/ticket-official-20261113.html.gz",
+      "url": "https://2023.qmsyun.com/news_info.php?softid=4245",
+      "collected_at": "2026-11-26T23:55:45+08:00",
+      "sha256": "35ae60909c7d770f2d4c88afd8a6be49729d06f0b6a89849606baf574fb8c7ee",
+      "file_sha256": "5eb1e3b87ee7961f6501454b85abaf78098249e20f3d20b23daba30ad9c0cb35",
+      "evidence": "shows/ticket_observations.json#official_notice"
+    },
+    {
+      "path": "shows/raw/ticket-old-reference-http404.html.gz",
+      "url": "https://kf.bendibao.com/tour/202693/24695.shtm",
+      "collected_at": "2026-11-26T23:55:45+08:00",
+      "sha256": "9fcd606e3c3afd29bd8888b058932f77f4775553eee1618722e0c7a6601cb407",
+      "file_sha256": "3fb1adac313538918a740cbca6c6608314ac6ee46a3f68d13c8d2404eafc46d6",
+      "evidence": "shows/ticket_observations.json#older_rack_price_article"
+    },
+    {
+      "path": "shows/raw/benefit-secondary.html.gz",
+      "url": "https://hn.ifeng.com/c/8wJIj8iQiss",
+      "collected_at": "2026-11-27T00:00:19+08:00",
+      "sha256": "0c890dc32b6432d8b6d2443a81a47988ba07b7d9aba9961d0dec5bf31f5a94bb",
+      "file_sha256": "60c4a6034a3036c8461c6c6aee9488c8b0fc76c117f1ad584c5468b5b785217e",
+      "evidence": "shows/ticket_observations.json#longer_term_ticket_benefit_reference"
+    }
+  ],
+  "archive_problems": [],
+  "unindexed_files": []
+}

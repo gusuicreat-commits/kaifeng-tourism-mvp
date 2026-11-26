@@ -1,0 +1,557 @@
+{
+  "as_of_date": "2026-11-26",
+  "currency": "CNY",
+  "timezone": "Asia/Shanghai",
+  "sources": [
+    {
+      "key": "tianbo",
+      "source_id": "src_d23_tianbo",
+      "existing_source": false,
+      "url": "https://kf.bendibao.com/tour/20251212/22896.shtm",
+      "title": "天波杨府门票及优惠政策",
+      "publisher": "开封本地宝",
+      "excerpt": "门市价40元/人",
+      "archive_path": "raw/tianbo.html.gz",
+      "sha256": "bbed0030001a7d703a4d738c02be934828fd47a7f92b641f889fc19ca5542feb",
+      "compressed_sha256": "7ea4d780ca3c2ddda404d79c4cfb5e9408426bfd0887364326456a59a4b2beed",
+      "archived_at": "2026-11-26T22:53:08+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "tianbo_sale",
+      "source_id": "src_d23_tianbo_sale",
+      "existing_source": false,
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=45577",
+      "title": "天波杨府单园票与三园日场联票",
+      "publisher": "同程旅行",
+      "excerpt": "开封天波杨府",
+      "archive_path": "raw/tianbo_sale.html.gz",
+      "sha256": "9995d589a5e04a3b00e09a7a55ae1a2f979161588d84dbf547981fc81e6da228",
+      "compressed_sha256": "74e06c558e291f6725fe234274bf89355fc1df3a3bfea6b534e88f14778f75f1",
+      "archived_at": "2026-11-26T22:53:08+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "hanyuan",
+      "source_id": "src_b4_20261118_han",
+      "existing_source": true,
+      "url": "https://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html",
+      "title": "中国翰园碑林景区简介",
+      "publisher": "中国翰园碑林",
+      "excerpt": "门票价格：40元/人（全价票）",
+      "archive_path": "raw/hanyuan.html.gz",
+      "sha256": "caa7fe0fdb1dc087160a4561f43de39a2eb7470b34a9afac72e3ca162ac7a989",
+      "compressed_sha256": "0cb08c572840035446cfd7a3ee795b373bae9df21d65fbd2ae7e550284d04f76",
+      "archived_at": "2026-11-26T22:53:08+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "hanyuan_policy",
+      "source_id": "src_d23_hanyuan_policy",
+      "existing_source": false,
+      "url": "https://m.kf.bendibao.com/tour/25058.shtm",
+      "title": "中国翰园碑林门票政策",
+      "publisher": "开封本地宝",
+      "excerpt": "全价票40元/人",
+      "archive_path": "raw/hanyuan_policy.html.gz",
+      "sha256": "e4f864f28117b21d5d3a8d2d16bfd58c99c2ff4337df006b47e2d73273458ace",
+      "compressed_sha256": "c05c5ddd1c3a84e746ec607809784fd7ee03315d2979dadf9da85b5c41b96706",
+      "archived_at": "2026-11-26T22:53:08+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "wansui_pass",
+      "source_id": "src_f16_wss_official_20261120",
+      "existing_source": true,
+      "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+      "title": "万岁山武侠城门票价格及赠送权益",
+      "publisher": "万岁山武侠城",
+      "excerpt": "全价门票：100元/人",
+      "archive_path": "raw/wansui_pass.json.gz",
+      "sha256": "67a4d3266348bb8b6f220a433b73ed9eeee8f1d24ab6ccaf490ff9a4acc202ac",
+      "compressed_sha256": "e832aae0fd9ff8ef8530557adc5e91c48dc1b1783b1c0f7737eb50c995c4d278",
+      "archived_at": "2026-11-26T22:53:08+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "aisijia",
+      "source_id": "src_d11_ai_ticket",
+      "existing_source": true,
+      "url": "https://kf.bendibao.com/tour/202629/23703.shtm",
+      "title": "爱思嘉农业嘉年华门票政策",
+      "publisher": "开封本地宝",
+      "excerpt": "18周岁-不满60周岁的成年人",
+      "archive_path": "raw/aisijia.html.gz",
+      "sha256": "02698595c92b249144d1f0eb8054e72a00c572819cc0a776fcad7696b96f06cc",
+      "compressed_sha256": "2f158163e7cb0386547666a12270f1c43f138c0ee53c7af22f15fa6bcb98feae",
+      "archived_at": "2026-11-26T22:53:08+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "tieta",
+      "source_id": "src_d23_tieta",
+      "existing_source": false,
+      "url": "https://kf.bendibao.com/tour/2026819/24580.shtm",
+      "title": "铁塔景区门票价格",
+      "publisher": "开封本地宝",
+      "excerpt": "30元",
+      "archive_path": "raw/tieta.html.gz",
+      "sha256": "b3399f773e35c9fccd88b55fb736b3aaad8f79bea59fdbd6ed8f35fff4e1fc96",
+      "compressed_sha256": "af3bf03ca97524fa1aa47554aa9e386859f2852d12b9c30fa9c3ebe33e9ebdac",
+      "archived_at": "2026-11-26T22:53:08+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "tieta_ticket",
+      "source_id": "src_d23_tieta_ticket",
+      "existing_source": false,
+      "url": "https://touch.piao.qunar.com/touch/detail.htm?id=2375349118",
+      "title": "铁塔景区独立门票",
+      "publisher": "去哪儿门票",
+      "excerpt": "铁塔景区3日门票成人票",
+      "archive_path": "raw/tieta_ticket.html.gz",
+      "sha256": "5487dc12709893fcc71db59d9140efdbe90b1081c654e5086fcb99472bfb6c96",
+      "compressed_sha256": "6c20442879dd8f01b56e18593a40f194fa5829b50c47ec76ceeb47b397ff9833",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "baogong",
+      "source_id": "src_b4_20261118_bao_price",
+      "existing_source": true,
+      "url": "https://kf.bendibao.com/tour/2026128/23566.shtm",
+      "title": "开封包公祠开放与票价",
+      "publisher": "开封本地宝",
+      "excerpt": "成人票30元/人",
+      "archive_path": "raw/baogong.html.gz",
+      "sha256": "5470409c2167b3796800def5e6d84313ab4313e588d468a6c2e8e74b867ef82e",
+      "compressed_sha256": "fcb7d9eb9c19ca023220c61714dd4ae6aba50b6277af713629abb9d8180c367d",
+      "archived_at": "2026-11-26T22:57:57+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "baogong_sale",
+      "source_id": "src_d23_baogong_sale",
+      "existing_source": false,
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=2548",
+      "title": "开封包公祠成人票",
+      "publisher": "同程旅行",
+      "excerpt": "包公祠成人票",
+      "archive_path": "raw/baogong_sale.html.gz",
+      "sha256": "cf453c73bbff545860e19ea3862c5c79561a939f9c87a24c3d6e611d2e13d100",
+      "compressed_sha256": "f5cc1b0ff34bc5e406a5101f1b4b87de48373d2eef6a1dddbf3a357af7e72fe9",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "longting",
+      "source_id": "src_hist_lt_guide",
+      "existing_source": true,
+      "url": "https://www.kfltjq.com/sys-nd/16.html",
+      "title": "开封龙亭景区门票价格",
+      "publisher": "开封龙亭景区",
+      "excerpt": "全票：45元",
+      "archive_path": "../20261125-hours-coords/raw/web-src_bq_20261118_5412e6696f3a525a.txt",
+      "sha256": "f5ff3160063fd82631c88ed05dd731bbe4405f30e7a07f1f67caf9bd81a29f77",
+      "provenance": "existing_project_archive",
+      "archived_at": "2026-11-25T18:33:11+08:00",
+      "archive_source_url": "http://www.kfltjq.com/sys-nd/16.html"
+    },
+    {
+      "key": "longting_ticket",
+      "source_id": "src_d23_longting_ticket",
+      "existing_source": false,
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=3960171034&orderId=&page=sight_detail",
+      "title": "龙亭景区成人日场票须知",
+      "publisher": "去哪儿门票",
+      "excerpt": "龙亭景区日场门票成人票",
+      "archive_path": "raw/longting_ticket.json.gz",
+      "sha256": "f5adacf7b04b840bb4137ac3f7c5b9cc60cca8d20c43a36089ff552b4db9ecc5",
+      "compressed_sha256": "06c5253c3aec945864e679046295035818037450fe8c214cdb364c5893a77494",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "kaifengfu",
+      "source_id": "src_d22_013",
+      "existing_source": true,
+      "url": "https://kf.bendibao.com/tour/2026813/24546.shtm",
+      "title": "开封府日间与夜游门票",
+      "publisher": "开封本地宝",
+      "excerpt": "南衙千秋月",
+      "archive_path": "raw/kaifengfu.html.gz",
+      "sha256": "b4b3d532095e8db723cadc5a15931438aff62f79c65f205f87201752110d6be8",
+      "compressed_sha256": "4b102fceb744e546270adb9cb35736b1d3ab763525170167f420a17794438591",
+      "archived_at": "2026-11-26T22:57:57+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "kaifengfu_sale",
+      "source_id": "src_d23_kaifengfu_sale",
+      "existing_source": false,
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=18178",
+      "title": "开封府官方成人票",
+      "publisher": "同程旅行",
+      "excerpt": "开封府",
+      "archive_path": "raw/kaifengfu_sale.html.gz",
+      "sha256": "d7edd6b04f6e42d194249cbae99e4e319e982de58a506e387ca56254d24e567a",
+      "compressed_sha256": "919de656f07224bace9a26e71a2a6c7789f1cdd394bd433b64e400e61c90a5e2",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "bundle",
+      "source_id": "src_d23_bundle",
+      "existing_source": false,
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2815460636&orderId=&page=sight_detail",
+      "title": "翰园、天波杨府、龙亭日场联票须知",
+      "publisher": "去哪儿门票",
+      "excerpt": "中国翰园碑林门票+天波杨府门票+龙亭景区日场门票成人票",
+      "archive_path": "raw/bundle.json.gz",
+      "sha256": "724458bb12226325faf6e4633138305cda00582d9808e502e4acf6b1ba8a297d",
+      "compressed_sha256": "680fbc4ec035418b7da4b5253e8a08ac1ad7f84ed20be3a9c44bbb13b24c4dd4",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "qifeng",
+      "source_id": "src_d23_qifeng",
+      "existing_source": false,
+      "url": "https://m.kf.bendibao.com/tour/24624.shtm",
+      "title": "朱仙镇启封故园门票价格",
+      "publisher": "开封本地宝",
+      "excerpt": "50元/人",
+      "archive_path": "raw/qifeng.html.gz",
+      "sha256": "aab26c68453769823e899462aaf3008fa420be373aeda3755bb6cda317075d20",
+      "compressed_sha256": "db897436998dad610dad537e0b6a44c7771867dc2d5f89d63b4f66bc59773fab",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "qifeng_sale",
+      "source_id": "src_d23_qifeng_sale",
+      "existing_source": false,
+      "url": "https://1189935mqlwh.sjdzp.cn/Miniwx/Index/buy.html?goods_id=12054844",
+      "title": "朱仙镇启封故园特惠成人票",
+      "publisher": "启封故园购票页",
+      "excerpt": "49.9",
+      "archive_path": "raw/qifeng_sale.html.gz",
+      "sha256": "ccd06125c2c965eb4c3c066d00f73dee202ba1dbdfc801851c8ccf398b3fa6cf",
+      "compressed_sha256": "cb0cfe2126401f96d3b23c2aea3ccc83cca5b05f047f2c39bb7b1eb70868c976",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "yuefei",
+      "source_id": "src_d11_yue_guide",
+      "existing_source": true,
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-3-days-2-nights-travel-itinerary",
+      "title": "朱仙镇岳飞庙门票攻略",
+      "publisher": "去哪儿攻略",
+      "excerpt": "朱仙镇岳飞庙：08:00-17:00，门票30元",
+      "archive_path": "raw/yuefei.html.gz",
+      "sha256": "a0ff7dd97ae6a7635b1be655a2b214424434f47cff6856e007c13eee0689ccfe",
+      "compressed_sha256": "7b84e2f81b05c16a13458954b36023eaeca7875cc6814fc38539295f9884740b",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "yanqing",
+      "source_id": "src_d23_yanqing",
+      "existing_source": false,
+      "url": "https://m.sohu.com/a/966092076_121106991",
+      "title": "河南冬游政策中的延庆观常规票价",
+      "publisher": "河南省文化和旅游厅供稿",
+      "excerpt": "延庆观景区原价30元",
+      "archive_path": "raw/yanqing.html.gz",
+      "sha256": "1d6ac348db670fcb805a30ac9284402cbb3d85f330e47bb5d5d3f76355e28591",
+      "compressed_sha256": "e476915bd6e8bbc545f311395a4a127f6c02819fb14b5e243c130376e64c8999",
+      "archived_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "lankao",
+      "source_id": "src_d11_lan_list",
+      "existing_source": true,
+      "url": "https://www.lankao.gov.cn/kfslkxwz/c00977/pc/content/content_1976907636375195648.html",
+      "title": "兰考县A级景区介绍",
+      "publisher": "兰考县人民政府",
+      "excerpt": "梦里张庄景区免费开放",
+      "archive_path": "raw/lankao.html.gz",
+      "sha256": "112fcea15c39a23fba120e901804ccd5c93a0501e8f07c70c488d622a9186aac",
+      "compressed_sha256": "e1d0db9e8473b91b05940dacf868493dbc95c3a13f002e1f6997297c2557fc92",
+      "archived_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "kaifeng_free",
+      "source_id": "src_b4_20261118_state_free",
+      "existing_source": true,
+      "url": "https://m.sohu.com/a/455812935_120207617/",
+      "title": "开封市公办景区免费开放公告",
+      "publisher": "开封市文化广电和旅游局公告转载",
+      "excerpt": "已免费向公众开放",
+      "archive_path": "raw/kaifeng_free.html.gz",
+      "sha256": "4623849a3b7776833fc37bca99319397a6c6c6b7a26ecad66de6d42427f031a3",
+      "compressed_sha256": "65257e0555956c1a5cafaf0c2293e1d53dbbff050507b4ea4171cc60c4643516",
+      "archived_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "liu",
+      "source_id": "src_d11_liu_bdb",
+      "existing_source": true,
+      "url": "https://kf.bendibao.com/tour/2021923/5299.shtm",
+      "title": "刘少奇在开封陈列馆免费门票与参观手续",
+      "publisher": "开封本地宝",
+      "excerpt": "游览须知",
+      "archive_path": "raw/liu.html.gz",
+      "sha256": "a103dee5a4989485dec606249b6f443891240f0807a4ebfb79a33865c20e2aaf",
+      "compressed_sha256": "83508427287d5852d9ce58bd4e2be9f277024fa996fd0b8cb2e2ec2210f96684",
+      "archived_at": "2026-11-26T22:57:57+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "songcity",
+      "source_id": "src_d23_songcity",
+      "existing_source": false,
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-popular-attractions-ticket-reservation-guide-2",
+      "title": "汴梁小宋城街区门票攻略",
+      "publisher": "去哪儿攻略",
+      "excerpt": "汴梁小宋城门票价格",
+      "archive_path": "raw/songcity.html.gz",
+      "sha256": "8db4edaa2d674da057d6961b8f603875b8feeedf3507009523301afa24bd1a0c",
+      "compressed_sha256": "348969dfb35e73591ef67dccd707f0e7e8f8b47e24e804e0100175c74665088b",
+      "archived_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "songshow",
+      "source_id": "src_d23_songshow",
+      "existing_source": false,
+      "url": "https://m.kf.bendibao.com/tour/10413.shtm",
+      "title": "汴梁小宋城餐饮及千回大宋演出",
+      "publisher": "开封本地宝",
+      "excerpt": "《千回大宋》",
+      "archive_path": "raw/songshow.html.gz",
+      "sha256": "4edc559cd62a31cbcc2cfa15310852426b81914f527311807c0d62e4a4dd86e7",
+      "compressed_sha256": "318bc39a70f9a8ee2036ddc4622b6655a2b67f08efff7153c9fcaa0ec4ca167c",
+      "archived_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "yudian",
+      "source_id": "src_d11_yu_moa",
+      "existing_source": true,
+      "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+      "title": "余店民俗文化村旅游线路",
+      "publisher": "农业农村部",
+      "excerpt": "余店民俗文化村",
+      "archive_path": "raw/yudian.html.gz",
+      "sha256": "a1d33ef4b92254ba1440593a476944e136975be2a9118ccdaa017dc2dfd1e5d8",
+      "compressed_sha256": "4eb38ee72ed73bf06f38f758c5dc221386fee94a78dd999b9fb469aa7f5af426",
+      "archived_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "yunuo",
+      "source_id": "src_d11_nuo_gov",
+      "existing_source": true,
+      "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "title": "通许县雨诺旅游景区基本情况",
+      "publisher": "通许县人民政府",
+      "excerpt": "雨诺旅游景区",
+      "archive_path": "raw/yunuo.html.gz",
+      "sha256": "fd324d4a793ba89f14fc531c6acc7c2ba05c383dfd2183f9f9af579fed35db58",
+      "compressed_sha256": "781dfcedbc0921ead67b7de60077fccdb2db34ebc7fa0300dbefc6d7e007d7a6",
+      "archived_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "http_response"
+    },
+    {
+      "key": "aisijia_sales",
+      "source_id": "src_d23_aisijia_sales",
+      "existing_source": false,
+      "url": "https://m.ly.com/scenery_2/#/pages/detail/detail?sid=678876",
+      "title": "爱思嘉汴地牧歌票务查询",
+      "publisher": "同程旅行",
+      "excerpt": "无资源可展示售卖",
+      "archive_path": "raw/sale-observations.json",
+      "sha256": "9ff7ba5eb72f7669df6235c8439c77b600857f7f353a6508ac70f5d4d8d76448",
+      "archived_at": "2026-11-26T22:25:46+08:00",
+      "provenance": "observed_response_fields"
+    }
+  ],
+  "reused_published_rules": {
+    "pl_wb_000001": [
+      {
+        "price_rule_id": "price_c20_djmh_b",
+        "amount_minor": 24900,
+        "raw_text": "《大宋·东京梦华》平日 B 区 249 元/人（A 区 299、贵宾区 499、御座 999）",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_bdb_djmh",
+        "url": "https://kf.bendibao.com/tour/202693/24695.shtm"
+      },
+      {
+        "price_rule_id": "price_c20_qms_adult",
+        "amount_minor": 12000,
+        "raw_text": "清园白天门票：全价 120 元/人（18 岁以上）；半价 60 元/人（6–18 岁未成年人、全日制本科及以下学生、60 岁以上老人）",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_qms_service",
+        "url": "https://www.qingmings.com/service.php"
+      }
+    ],
+    "pl_wb_000005": [
+      {
+        "price_rule_id": "price_c20_dxgs_adult",
+        "amount_minor": 4000,
+        "raw_text": "大相国寺标准成人票 40 元/人（另有 37.5 元渠道价，未采用）",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_bdb_ticket2146",
+        "url": "https://kf.bendibao.com/tour/2021223/2146.shtm"
+      }
+    ],
+    "pl_wb_000010": [
+      {
+        "price_rule_id": "price_c20_wall_adult",
+        "amount_minor": 4000,
+        "raw_text": "开封城墙官网：全价票 40 元/人，半价票 20 元/人（6–18 岁未成年人、全日制本科及以下学生、60 岁以上老人）",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_wall_ticket",
+        "url": "http://kfcqjq.com/www/wan/detail/id/14.html"
+      },
+      {
+        "price_rule_id": "price_f16_wss_pass_adult",
+        "amount_minor": 10000,
+        "raw_text": "全价门票：100元/人",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_f16_wss_official_20261120",
+        "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA"
+      }
+    ],
+    "pl_wb_000011": [
+      {
+        "price_rule_id": "price_c20_sshg_adult",
+        "amount_minor": 2500,
+        "raw_text": "山陕甘会馆标准成人票 25 元/人（另有 23 元渠道价，未采用）",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_bdb_ticket2146",
+        "url": "https://kf.bendibao.com/tour/2021223/2146.shtm"
+      }
+    ],
+    "huangsongdaguan": [
+      {
+        "price_rule_id": "price_c20_hsdg_free",
+        "amount_minor": 0,
+        "raw_text": "皇宋大观文化园公共区域免费入园；手工、研学、特展另计",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_qunar_hsdg",
+        "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-kids-intangible-heritage-travel-guide"
+      }
+    ],
+    "place_shudianjie_night_market": [
+      {
+        "price_rule_id": "price_c20_free_place_shudianjie_night_market",
+        "amount_minor": 0,
+        "raw_text": "书店街夜市为公共街区，免费进入；餐饮另计",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_kjdf_sdj",
+        "url": "https://kjdf.cn/a/kaifeng-sdj/"
+      }
+    ],
+    "pl_wb_000013": [
+      {
+        "price_rule_id": "price_c20_free_pl_wb_000013",
+        "amount_minor": 0,
+        "raw_text": "鼓楼夜市为公共街区，免费进入；餐饮另计",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_qunar_3days",
+        "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-three-days-no-detour-travel-guide"
+      }
+    ],
+    "pl_wb_000014": [
+      {
+        "price_rule_id": "price_c20_free_pl_wb_000014",
+        "amount_minor": 0,
+        "raw_text": "老河大夜市为公共街区，免费进入；餐饮另计",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_qunar_nanny",
+        "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-nanny-level-travel-guide"
+      }
+    ],
+    "pl_wb_000015": [
+      {
+        "price_rule_id": "price_c20_free_pl_wb_000015",
+        "amount_minor": 0,
+        "raw_text": "西司夜市为公共街区，免费进入；餐饮另计",
+        "effective_to": "2026-12-03 00:00:00+08",
+        "revision": 1,
+        "source_id": "src_c20_qunar_3days",
+        "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-three-days-no-detour-travel-guide"
+      }
+    ]
+  },
+  "sale_observations": {
+    "path": "raw/sale-observations.json",
+    "sha256": "9ff7ba5eb72f7669df6235c8439c77b600857f7f353a6508ac70f5d4d8d76448"
+  },
+  "reference_only": {
+    "aisijia": "常规成人 60 元，出游日没有可核实的报价。",
+    "qifeng": "常规约 50 元与不同核销条件、票面标价并存。",
+    "yuefeimiao": "普通游客攻略约 30 元，缺乏独立成人售票条款。",
+    "pl_wb_000012": "30 元为此前政策所列原价。",
+    "pl_wb_000016": "仅普通街区的免费攻略，独立演出另售。",
+    "three_gardens": "60 元日场联票的页面与供应商有效期表述有差异。"
+  },
+  "unknown_admission": [
+    "yudian",
+    "yunuo"
+  ],
+  "supplemental_evidence": [
+    {
+      "place_id": "pl_wb_000006",
+      "field": "price_band_text",
+      "source_id": null,
+      "title": "铁塔景区成人大门票的费用包含条款",
+      "url": "https://m.cncn.com/piao/12211",
+      "excerpt": "不含园内登塔、电瓶车、游船等费用",
+      "path": "raw/tieta_cncn.html.gz",
+      "sha256": "91cc864825a3a371de9ee4f7d672c2fab8017eae95013c3722e20a67bf044539",
+      "compressed_sha256": "480bffccdca8679c6d099702b136cb5cdca606bf731366f62232c51f308076dd",
+      "acquired_at": "2026-11-26T23:12:45+08:00"
+    },
+    {
+      "place_id": "pl_wb_000006",
+      "field": "price_band_text",
+      "source_id": "src_b4_20261118_tieta_notice",
+      "title": "大象新闻转载铁塔景区公告",
+      "url": "https://www.sohu.com/a/888300537_120347736",
+      "excerpt": "成人票：30元/人",
+      "path": "raw/tieta_notice.html.gz",
+      "sha256": "296e754abaef4af06e6d7f6b2646a7b1e9d45d9a0ae4a095674cb2d801066a49",
+      "compressed_sha256": "c17a973099bf12ffca642769a1c9d7ebf60b1b127859ed993bf6081c6780d414",
+      "acquired_at": "2026-11-26T23:12:25+08:00"
+    },
+    {
+      "path": "raw/aisijia-live-response.json",
+      "sha256": "c18d31e7f1bef0dfc17c4d26e36901fd90a2b6442a7e832426f557dccaebd4e2",
+      "url": "https://m.ly.com/scenery_2/#/pages/detail/detail?sid=678876",
+      "acquired_at": "2026-11-26T22:25:46+08:00",
+      "provenance": "response_archive; exact request URL not recorded"
+    }
+  ],
+  "d25_archive_integrity": {
+    "references": 30,
+    "checked": 30,
+    "problems": []
+  }
+}

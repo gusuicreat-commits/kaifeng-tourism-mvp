@@ -1,0 +1,19 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 5,
+      "object_id": "pl_wb_vendor_000031",
+      "payload": {
+        "place_id": "pl_wb_vendor_000031",
+        "address": "开封市龙亭区鼎立国际城C区2号门东南90米",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000031",
+          "src_20261126_dining_amap_dingli_keyword"
+        ]
+      }
+    }
+  ]
+}

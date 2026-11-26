@@ -1,9 +1,10 @@
 from collections import defaultdict
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import exists, func, or_, select, tuple_
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
@@ -353,12 +354,37 @@ def vendor_foods(session: Session, vendor_id: str) -> list[dict[str, Any]]:
              **fact_ref(supply, sources)}} for supply, food in rows]
 
 
+def dated_ticket_notes(day: date):
+    start = datetime.combine(day, time.min, SHANGHAI)
+    tomorrow = start + timedelta(days=1)
+    rule, evidence, source = m.PriceRule, m.FactEvidence, m.Source
+    has_source = exists(select(source.source_id).join(evidence, evidence.source_id == source.source_id).where(
+        evidence.object_type == "price_rule", evidence.object_id == rule.price_rule_id,
+        evidence.publish_status == "published", source.publish_status == "published",
+        source.planning_status == "reference", source.is_demo.is_(False),
+        source.business_status.not_in(("closed", "superseded", "cancelled")),
+        or_(source.effective_from.is_(None), source.effective_from < tomorrow),
+        or_(source.effective_to.is_(None), source.effective_to >= start),
+    ))
+    # Only individually dated offers belong beside the selected date. Regular tariffs use price_band_text.
+    return select(func.array_agg(aggregate_order_by(rule.raw_text, rule.price_rule_id))).where(
+        rule.object_type == m.CatalogItem.item_type, rule.object_type.in_(("place", "program")),
+        rule.object_id == func.coalesce(m.CatalogItem.place_id, m.CatalogItem.program_id),
+        rule.publish_status == "published",
+        rule.planning_status.in_(("reference", "display_only")), rule.is_demo.is_(False),
+        rule.business_status.not_in(("closed", "superseded", "cancelled")),
+        rule.effective_from >= start, rule.effective_from < tomorrow,
+        rule.effective_to >= start, rule.effective_to < tomorrow, rule.raw_text.is_not(None), has_source,
+    ).correlate(m.CatalogItem).scalar_subquery()
+
+
 def get_catalog_item(session: Session, item_id: str, business_date: date, *,
                      include_program_sessions: bool = False) -> dict[str, Any] | None:
-    item = session.scalar(select(m.CatalogItem).where(m.CatalogItem.item_id == item_id,
-                                                   m.CatalogItem.publish_status == "published"))
-    if item is None:
+    row = session.execute(select(m.CatalogItem, dated_ticket_notes(business_date)).where(
+        m.CatalogItem.item_id == item_id, m.CatalogItem.publish_status == "published")).one_or_none()
+    if row is None:
         return None
+    item, ticket_notes = row
     fact = session.get(TARGETS[item.item_type], getattr(item, f"{item.item_type}_id"))
     if fact is None or fact.publish_status != "published":
         return None
@@ -377,4 +403,6 @@ def get_catalog_item(session: Session, item_id: str, business_date: date, *,
         else:
             detail.update(place=place_ref(place, sources), foods=vendor_foods(session, fact.vendor_id),
                           opening=opening_for_date(session, place, business_date) if place else None)
+    if item.item_type in ("program", "place"):
+        detail["dated_ticket_notes"] = list(dict.fromkeys(note for note in ticket_notes or [] if note.strip()))
     return {**catalog_fields(item), **detail, "media": item.media}

@@ -1,0 +1,865 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_dingli_keyword",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_dingli_keyword",
+        "name": "高德地图 · 餐饮资料 益品虾皇",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0MG252LAJ",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-search-dingli.json sha256=de09bf62b018bc964f9a38483eba9325616679f6934b9767216fa6b7e9f011f5",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ranking_2025",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ranking_2025",
+        "name": "高德地图 · 餐饮资料 益品虾皇(鼎立总店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/ranking/kaifeng/food/410202",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-kaifeng-ranking.html sha256=6591c2321c67b8e48ac5401c229c9626c719ebaf4f732a3c3bebfaccaa43a1f3",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000001",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000001",
+        "name": "高德地图 · 餐饮资料 第一楼·中华老字号(寺后街总店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A00HWY",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000001-B017A00HWY.json sha256=0bf77da4c206f8ac24982f1de8fdc72dd63e8f55323845653db690c395c25a4d",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000002",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000002",
+        "name": "高德地图 · 餐饮资料 黄家老店(宋城路店)非遗灌汤包",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A00L40",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000002-B017A00L40.json sha256=e0fc1bbe76517fe563eb1843223cec6d3613ec6e777b654089e425fa7e5dfb79",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000003",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000003",
+        "name": "高德地图 · 餐饮资料 黄家老店(晋安路店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A0N63H",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000003-B017A0N63H.json sha256=9f55cd58db86c004a3b1737cff098c73dc315326c9d4b61a7c988bd319167ab4",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000004",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000004",
+        "name": "高德地图 · 餐饮资料 汴梁小宋城-楼中楼(暂停营业)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0J2A57XU5",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000004-B0J2A57XU5.json sha256=9d0cdca2952434b10009698daa3511205518876b43920496de4fa3ead642f514",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000005",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000005",
+        "name": "高德地图 · 餐饮资料 中兴楼(汴京路店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A000DA",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000005-B017A000DA.json sha256=c918dda471d0a416db33838b1ad814b94c8bde2501febedfaf05e757496663a3",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000006",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000006",
+        "name": "高德地图 · 餐饮资料 梅利汴京烤鸭•开封豫菜地标店(东大街店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFG78ZSX",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000006-B0FFG78ZSX.json sha256=9ec1721433f9679cc999c6b9abb0077880434ef69d907cac2a7b6e5f36856b3c",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000007",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000007",
+        "name": "高德地图 · 餐饮资料 稻香居(宋都御街店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A00K1Y",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000007-B017A00K1Y.json sha256=a333ee4ffeccbfc79788b7efa8ae6db0a2fb4d7d764afe18ee8a20b2b84a83d0",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000008",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000008",
+        "name": "高德地图 · 餐饮资料 兴盛德(中山路老店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0H64SHYG8",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000008-B0H64SHYG8.json sha256=ea741ce21c3a676bef51680e73e139a2aa6cfed7c9ea82e8332999028044f7c9",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000009",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000009",
+        "name": "高德地图 · 餐饮资料 李小记羊肉胡辣汤(清真店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A0NJMD",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000009-B017A0NJMD.json sha256=2812ccdf576321d6583f2f941d392acac74c575fcdff423d40c4673b570db5bf",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000010",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000010",
+        "name": "高德地图 · 餐饮资料 邢家锅贴老店(大梁门总店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFG9U3L7",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000010-B0FFG9U3L7.json sha256=5f956182843b8bd46b5580bbd3184cf4e0c6e311550f98d42eddbbb9b8d766b0",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000011",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000011",
+        "name": "高德地图 · 餐饮资料 邢家锅贴老店(苹果园店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A0NNWI",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000011-B017A0NNWI.json sha256=544911062746e86a513fcd87e3ceee9ce16320c591e74553dd391a2efb8a82e8",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000012",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000012",
+        "name": "高德地图 · 餐饮资料 宋都禾源灌汤包子(鼎立店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFK26VO8",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000012-B0FFK26VO8.json sha256=a45d31f80f78524dd88ae7c0a4349d2766e842d5fab15beefa5f07abf0dd4570",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000013",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000013",
+        "name": "高德地图 · 餐饮资料 宋园灌汤小笼包子(集英街店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFIIMUD7",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000013-B0FFIIMUD7.json sha256=68ae51518620261fb1d82ed8f875970c9824050a048dcbd2a7bb7bc405440e12",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000014",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000014",
+        "name": "高德地图 · 餐饮资料 闫记灌汤包",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0IBFS1EZM",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000014-B0IBFS1EZM.json sha256=eee72196f5a877524f37610cc19eea19ff3ebf193d5f416815c8aa3bc45aa036",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000015",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000015",
+        "name": "高德地图 · 餐饮资料 马豫兴桶子鸡金玉斋牛肉万宝店",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFF5UIZH",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000015-B0FFF5UIZH.json sha256=bb33b6b21061701916726eb82e4bb2c600aa081ceb2d0e1b269a463e6f92c6e4",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000016",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000016",
+        "name": "高德地图 · 餐饮资料 黄家老店(西司店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A0N66M",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000016-B017A0N66M.json sha256=07a025c852ac1b259e375573bc3fb120e966a5e33799374b3caa1456070a7183",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000017",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000017",
+        "name": "高德地图 · 餐饮资料 张记逍遥胡辣汤(大坑沿街店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A0NLAB",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000017-B017A0NLAB.json sha256=6b7458820be08a1a5f6e06ac2abfb09056a0182a372912239f1d8dd6c08e7846",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000018",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000018",
+        "name": "高德地图 · 餐饮资料 开封化三驴肉汤总店",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0GD1ANGWS",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000018-B0GD1ANGWS.json sha256=31f82ff6538aa8be3cfb962f9627dd781c3426fb5252eb77ab60fde7380279d9",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000019",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000019",
+        "name": "高德地图 · 餐饮资料 西门郑羊双肠(大梁路店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFF00M1Y",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000019-B0FFF00M1Y.json sha256=322afef56a8e85a6259573eeb5e2496c66e4b668b1655c537a0e7de478cdb5b0",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000020",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000020",
+        "name": "高德地图 · 餐饮资料 李记五香豆沫",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFFPFWQH",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000020-B0FFFPFWQH.json sha256=6d65dc122ad1574fe8ed4d36e32b5850a09b809f23fa3f9580fc0825070b13d8",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000021",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000021",
+        "name": "高德地图 · 餐饮资料 宋园灌汤小笼包(黄河路店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFJZMWQW",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000021-B0FFJZMWQW.json sha256=f471c254b793cd66d7dd13f7997b58114181a8737062c26286c0d72e88199958",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000022",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000022",
+        "name": "高德地图 · 餐饮资料 宋风雅宴·宋文化餐厅(双龙巷店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0JKPHTQWF",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000022-B0JKPHTQWF.json sha256=97ecf7bfe12348b1711e2034bf5aa1a4f627de1191ee246444812c34a2ce4140",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000023",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000023",
+        "name": "高德地图 · 餐饮资料 李记四味菜馆(书店街店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B017A0N74G",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000023-B017A0N74G.json sha256=8e696265cb676a777699c6cd08e39c6c82cddb7a3578bc5eea7514cf320e2987",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000024",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000024",
+        "name": "高德地图 · 餐饮资料 宋都禾源灌汤包子(汉兴路店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0G107FUYJ",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000024-B0G107FUYJ.json sha256=24d8d7bd408eec03dab953f221ff96d25c22dce2315bc099bb37b2f25592feec",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000025",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000025",
+        "name": "高德地图 · 餐饮资料 Fire Tankao贪烤",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0KUHMDM8H",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000025-B0KUHMDM8H.json sha256=0b1b8fe7761fae07bc19ab665384dbfbb1eeace85d18a4389bdd61f47beb4f20",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000026",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000026",
+        "name": "高德地图 · 餐饮资料 梁山烤肉(东京总店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFILE35H",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000026-B0FFILE35H.json sha256=7ec223853e699579d07ec48ffc1744e219321579a3f97366965892cd4d02e0f3",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000028",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000028",
+        "name": "高德地图 · 餐饮资料 庞记宜生斋(总店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFJGRMJR",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000028-B0FFJGRMJR.json sha256=923ad70285de4989bbac5e3827c9c264de4e6e17ea57dd072d63fbfe65b22d01",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000029",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000029",
+        "name": "高德地图 · 餐饮资料 庞记桶子鸡(旗舰店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFGZKNA5",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000029-B0FFGZKNA5.json sha256=3cea200c67dbc515c2e6bf3b424ed9b8b2bbd72d5732970713c02fdaa2832922",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000030",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000030",
+        "name": "高德地图 · 餐饮资料 三胜街田庆辉田记米线",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0FFG02SUH",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000030-B0FFG02SUH.json sha256=2e76c5ec92bab6e6e654c44829bfef7269836592303d4106b652d0a5df0a341e",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000031",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000031",
+        "name": "高德地图 · 餐饮资料 益品虾皇",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0MG252LAJ",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000031-B0MG252LAJ.json sha256=c53e7e88a150318d8a9b4aca310a588e73ec7f3411a9609027b4a5611725d324",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_amap_ven_wb_000032",
+      "payload": {
+        "source_id": "src_20261126_dining_amap_ven_wb_000032",
+        "name": "高德地图 · 餐饮资料 楼上楼灌汤包子馆(大梁路店)",
+        "source_type": "platform_listing",
+        "url": "https://www.amap.com/place/B0GRGOROMS",
+        "publisher": "高德地图",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/amap-ven_wb_000032-B0GRGOROMS.json sha256=097649c102878ea683618c771317497c68e932590d70a6960ba32ce41f401996",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_east",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_east",
+        "name": "携程 · 餐饮资料 人均¥ 56 河南菜",
+        "source_type": "platform_listing",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107493.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-meili-east.html sha256=6e1cc89c5c03534dbf46de141e192dea5abc62e3c6acdac64eff2e547a26bad7",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_first",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_first",
+        "name": "携程 · 餐饮资料 人均¥ 64 河南菜",
+        "source_type": "platform_listing",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/4926446.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-first-temple.html sha256=c1dfc6440fb7f8d5d9c1071ef7c44584f5753997c810a82ea1290ec4b73de29a",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_huang_songcheng",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_huang_songcheng",
+        "name": "携程 · 餐饮资料 人均¥ 53 河南菜",
+        "source_type": "platform_listing",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107473.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-huang-songcheng.html sha256=b39211c6362e0c0dd71988e0414fa1c4ea7a4de4c07d097920c2cd0773fa517b",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_liang",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_liang",
+        "name": "携程 · 餐饮资料 人 均： ¥ 65 (来自用户反馈)",
+        "source_type": "platform_listing",
+        "url": "https://you.ctrip.com/food/165/18873657.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-liangshan.html.gz sha256=00056b61c51da2107e3bfa47e6c4715fdfacc55a34e0b09d70473b1fccadbc33 body_sha256=9d351d727589aad70388f7bc58bfef3f2ab8942c29111fe93bf600f8218d3640",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_lixiao",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_lixiao",
+        "name": "携程 · 餐饮资料 人均¥ 7 快餐简餐",
+        "source_type": "platform_listing",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/11196542.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-lixiao.html sha256=20c132f4a20e9b46c2ec6490e8e41ac2ea262945e631e45ea7ff19926c67a34d",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_lou",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_lou",
+        "name": "携程 · 餐饮资料 人均¥ 61 河南菜",
+        "source_type": "platform_listing",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2033356/7578897.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-louzhonglou.html sha256=3a97fc14ac8b1ea970841d5979342a8cc02d77c04f7466d4f49de67d3a6ff3e8",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_xing",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_xing",
+        "name": "携程 · 餐饮资料 人 均： ¥ 29 (来自用户反馈)",
+        "source_type": "platform_listing",
+        "url": "https://you.ctrip.com/food/165/7577515.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-xingshengde.html.gz sha256=9a4e146281966cf39c99e7dbe80c8628e137818a5a0a1ee36072ac960e654d1b body_sha256=f7209f20222c0d88f0dbaf534c61a9725cc4581cc176aa3c622c4ca3ef5f9b9a",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_xing_daliang",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_xing_daliang",
+        "name": "携程 · 餐饮资料 人均¥ 56 河南菜",
+        "source_type": "platform_listing",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/15155988.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-xing-daliang.html sha256=5906409f3c44756cabd51f8b602f35be77c360775eb06e4ac568c137bfab5265",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_ctrip_zhongxing",
+      "payload": {
+        "source_id": "src_20261126_dining_ctrip_zhongxing",
+        "name": "携程 · 餐饮资料 人均¥ 78 快餐简餐",
+        "source_type": "platform_listing",
+        "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2015569/4926492.html",
+        "publisher": "携程",
+        "collected_at": "2026-11-26T23:46:00+08:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-zhongxing.html sha256=b3f269e5625deaca21aeccd438be7e8f8768698ff35f66fd67319c0e39331af7",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "src_20261126_dining_yisheng_mofcom",
+      "payload": {
+        "source_id": "src_20261126_dining_yisheng_mofcom",
+        "name": "商务部中华老字号数字博物馆 · 餐饮资料 “宜生斋”主营产品为桶子鸡、烧鸡。",
+        "source_type": "public_web",
+        "url": "https://lzhbwg.mofcom.gov.cn/edi_ecms_web_front/thb/detail/475d775db53642e89cc65e9772b5a015",
+        "publisher": "商务部中华老字号数字博物馆",
+        "collected_at": "2026-11-25T12:00:00+08:00",
+        "observed_at": "2026-11-25T12:00:00+08:00",
+        "locator": "data/v2-patches/20261125-hours-coords/raw/web-yisheng_official.txt sha256=eef32e725ea90c205349a35d428eb919ae116bd7d9ce58c283083a7ce48e0445",
+        "planning_note": "与本轮主页 evidence.json 中对应来源同一存档。平台采集值为参考，不代表实地核验。",
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    }
+  ]
+}

@@ -48,6 +48,15 @@ const foodEntries = computed(() => {
 })
 let initialized = false
 const eat = computed(() => ['food', 'vendor'].includes(detail.value?.item_type))
+const vendorPrice = computed(() => detail.value?.item_type === 'vendor'
+  ? foodPriceText(detail.value.price_band_text)
+  : '')
+const ticketReference = computed(() => {
+  if (detail.value?.item_type !== 'place') return ''
+  const value = detail.value.price_band_text
+  const text = typeof value === 'string' ? value.trim() : ''
+  return /^(?:unknown|未知|待补|暂无资料)$/i.test(text) ? '' : text
+})
 const cover = computed(() => detail.value?.media?.find((media: Json) => media.kind === 'image'))
 let generation = 0
 async function load() {
@@ -64,9 +73,9 @@ async function load() {
     if (id !== generation) return
     detail.value = data
     busy.value = false
-    if (!keepPlace && route.hash === '#v2-program-heading') {
+    if (!keepPlace && ['#v2-program-heading', '#v2-ticket-reference'].includes(route.hash)) {
       await nextTick()
-      if (id === generation) document.getElementById('v2-program-heading')?.scrollIntoView({ block: 'start' })
+      if (id === generation) document.getElementById(route.hash.slice(1))?.scrollIntoView({ block: 'start' })
     }
   } catch (e) {
     if (id === generation) error.value = (e as Error).message
@@ -129,6 +138,11 @@ void initialize().catch((e) => {
             :to="{ path: `/item/${detail.park.item_id}`, query: { date }, hash: '#v2-program-heading' }"
           >所属景区：{{ detail.park.title }} <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
           <p>{{ detail.description || detail.summary || '还没有收录介绍' }}</p>
+          <p v-if="vendorPrice" class="v2-food-fact">{{ vendorPrice }}</p>
+          <dl v-if="ticketReference || detail.dated_ticket_notes?.length" id="v2-ticket-reference" class="v2-ticket-reference">
+            <dt>{{ detail.dated_ticket_notes?.length ? '当日票价参考' : '门票参考' }}</dt>
+            <dd v-for="note in detail.dated_ticket_notes?.length ? detail.dated_ticket_notes : [ticketReference]" :key="note">{{ note }}</dd>
+          </dl>
           <label>查看日期<input v-model="date" type="date" aria-label="查看日期" /></label>
           <div class="v2-inline">
             <label class="v2-grow"
@@ -313,3 +327,9 @@ void initialize().catch((e) => {
     </template>
   </div>
 </template>
+
+<style scoped>
+.v2-ticket-reference { color: var(--ink-soft); font-size: 14px; scroll-margin-top: 84px; }
+.v2-ticket-reference dt { color: var(--ink); font-weight: 600; }
+.v2-ticket-reference dd { margin-inline-start: 0; white-space: pre-line; }
+</style>

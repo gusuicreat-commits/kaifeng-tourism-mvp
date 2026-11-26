@@ -1,0 +1,35 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "supply_id": "supp_d25_liji_wuxiangdoumo",
+      "food_id": "food_wb_000017",
+      "vendor_id": "ven_wb_000020",
+      "evidence_note": "丁角街 2 号李记五香豆沫的携程同店页面列豆沫，食客明确记录点了豆沫。2026-11-27 复查同店页面显示 05:30–11:00，与库内既有早餐窗一致。",
+      "planning_note": "既有早餐时段内的供应参考，不是当日存货确认。历史评论中的单品价格不计入本期预算。",
+      "source_ids": ["src_d25_006", "src_d25_007"],
+      "observed_at": "2026-11-27T02:54:41+08:00",
+      "effective_from": "2026-11-27T00:00:00+08:00",
+      "effective_to": "2026-12-27T23:59:59+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "supply_id": "supp_d25_zhongxing_hongshuni",
+      "food_id": "food_hongshuni",
+      "vendor_id": "ven_wb_000005",
+      "evidence_note": "去哪儿汴京路店用餐帖描述所吃炒红薯泥，原发 2025-10-15，页面 2026-10-13 更新。2026-11-27 复查携程同分店仍列炒红薯泥，店址汴京路 43 号，午晚窗 10:30–14:00、17:00–21:00 与既有规则一致。",
+      "planning_note": "分店供应参考，不是当天有货确认。预算用既有分店人均，不用评论、推荐菜标价或兄弟门店价格替代。",
+      "source_ids": ["src_d25_008", "src_d25_009"],
+      "observed_at": "2026-11-27T02:54:41+08:00",
+      "effective_from": "2026-11-27T00:00:00+08:00",
+      "effective_to": "2026-12-27T23:59:59+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    }
+  ]
+}

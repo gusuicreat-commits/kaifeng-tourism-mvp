@@ -1,0 +1,225 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_tianbo",
+      "object_type": "place",
+      "object_id": "pl_wb_000009",
+      "audience": "adult",
+      "amount_minor": 4000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "成人单园常规门市价 40 元/人。",
+      "source_ids": [
+        "src_d23_tianbo",
+        "src_d23_tianbo_sale"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_hanyuan",
+      "object_type": "place",
+      "object_id": "pl_wb_000007",
+      "audience": "adult",
+      "amount_minor": 4000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "成人单园全价票 40 元/人。",
+      "source_ids": [
+        "src_b4_20261118_han",
+        "src_d23_hanyuan_policy"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_tieta",
+      "object_type": "place",
+      "object_id": "pl_wb_000006",
+      "audience": "adult",
+      "amount_minor": 3000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "成人普通入园全价 30 元/人次，园内独立体验另计。",
+      "source_ids": [
+        "src_d23_tieta",
+        "src_d23_tieta_ticket"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_baogong",
+      "object_type": "place",
+      "object_id": "pl_wb_000008",
+      "audience": "adult",
+      "amount_minor": 3000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "成人全价票 30 元/人。",
+      "source_ids": [
+        "src_b4_20261118_bao_price",
+        "src_d23_baogong_sale"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_kaifengfu_day",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_d22_kaifengfu_1_001",
+      "audience": "adult",
+      "amount_minor": 6500,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "冬季日间成人票 65 元/人次。",
+      "source_ids": [
+        "src_d22_013",
+        "src_d23_kaifengfu_sale"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00",
+      "effective_to": "2026-12-31T23:59:59+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_kaifengfu_night",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_d22_kaifengfu_2_001",
+      "audience": "adult",
+      "amount_minor": 9000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "《南衙千秋月》夜游成人票 90 元/人。",
+      "source_ids": [
+        "src_d22_013"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00",
+      "effective_to": "2026-12-31T23:59:59+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_longting_day",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_scenicrec_20261126_longting_late_2026",
+      "audience": "adult",
+      "amount_minor": 4500,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "11 月 27、28 日普通日场成人票 45 元/人。",
+      "source_ids": [
+        "src_hist_lt_guide",
+        "src_d23_longting_ticket"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-27T00:00:00+08:00",
+      "effective_to": "2026-11-28T23:59:59+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_liu",
+      "object_type": "place",
+      "object_id": "liushaoqi",
+      "audience": "general",
+      "amount_minor": 0,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "刘少奇在开封陈列馆免费向公众开放。",
+      "source_ids": [
+        "src_b4_20261118_state_free",
+        "src_d11_liu_bdb"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "price_rule_id": "price_d23_yuwang",
+      "object_type": "place",
+      "object_id": "yuwangtai",
+      "audience": "general",
+      "amount_minor": 0,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "禹王台公园免费向公众开放。",
+      "source_ids": [
+        "src_b4_20261118_state_free"
+      ],
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "effective_from": "2026-11-26T00:00:00+08:00"
+    },
+    {
+      "price_rule_id": "price_d11_jiaoyulu",
+      "operation": "update",
+      "base_revision": 1,
+      "audience": "general",
+      "unit": "person",
+      "source_ids": [
+        "src_d11_lan_list"
+      ]
+    },
+    {
+      "price_rule_id": "price_d11_lankaowenhua",
+      "operation": "update",
+      "base_revision": 1,
+      "audience": "general",
+      "unit": "person",
+      "source_ids": [
+        "src_d11_lan_list"
+      ]
+    },
+    {
+      "price_rule_id": "price_d11_zhangzhuang",
+      "operation": "update",
+      "base_revision": 1,
+      "audience": "general",
+      "unit": "person",
+      "source_ids": [
+        "src_d11_lan_list"
+      ]
+    }
+  ]
+}

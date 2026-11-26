@@ -1,0 +1,79 @@
+{
+  "local_publication": {
+    "id": "1919f7e2-c4fc-4109-bb40-ecbdce6a4f4d",
+    "status": "published",
+    "counts": {
+      "source": 15,
+      "place": 28,
+      "price_rule": 12
+    },
+    "errors": [],
+    "warnings": []
+  },
+  "published_place_details_checked": 28,
+  "calculation_scope": "每处逐一查询所有适用入园时段，1 人、未持票、未填人群构成，普通全价估算。仅当各时段都有估价才计入可估地点。",
+  "by_date": {
+    "2026-11-26": {
+      "total": 28,
+      "before": 12,
+      "after": 20,
+      "without_estimate": [
+        "aisijia",
+        "pl_wb_000004",
+        "pl_wb_000012",
+        "pl_wb_000016",
+        "qifeng",
+        "yudian",
+        "yuefeimiao",
+        "yunuo"
+      ]
+    },
+    "2026-11-27": {
+      "total": 28,
+      "before": 12,
+      "after": 21,
+      "without_estimate": [
+        "aisijia",
+        "pl_wb_000012",
+        "pl_wb_000016",
+        "qifeng",
+        "yudian",
+        "yuefeimiao",
+        "yunuo"
+      ]
+    },
+    "2026-11-28": {
+      "total": 28,
+      "before": 12,
+      "after": 21,
+      "without_estimate": [
+        "aisijia",
+        "pl_wb_000012",
+        "pl_wb_000016",
+        "qifeng",
+        "yudian",
+        "yuefeimiao",
+        "yunuo"
+      ]
+    }
+  },
+  "day_and_evening_examples": {
+    "date": "2026-11-27",
+    "kaifengfu_day_cny": 65,
+    "kaifengfu_night_cny": 90,
+    "longting_day_cny": 45,
+    "method": "本机公开资料、单园一人、准备规划输入、求解和复核，转场使用测试替身。"
+  },
+  "valid_wansui_pass": {
+    "three_parks_one_pass_minor": 10000,
+    "held_pass_entrance_minor": 0
+  },
+  "confirmed_itinerary_versions_preserved": true,
+  "frontend_checks": {
+    "entry": "phone.html",
+    "frame_css_width": 393,
+    "place_details_visited": 5,
+    "cost_reference_link_preserved_date": true,
+    "reference_heading_visible_after_navigation": true
+  }
+}

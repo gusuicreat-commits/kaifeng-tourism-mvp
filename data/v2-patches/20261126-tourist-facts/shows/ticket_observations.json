@@ -1,0 +1,487 @@
+{
+  "schema": "kaifeng-show-ticket-observations/1",
+  "purpose": "所选出游日的去哪儿成人票款与座区观察。节目详情按日期展示；这些分区报价不用于定日排程和自动预算。",
+  "official_notice": {
+    "url": "https://2023.qmsyun.com/news_info.php?softid=4245",
+    "method": "GET",
+    "http_status": 200,
+    "collected_at": "2026-11-26T23:55:45+08:00",
+    "http_response_date": "2026-11-26T23:55:45+08:00",
+    "body_sha256": "35ae60909c7d770f2d4c88afd8a6be49729d06f0b6a89849606baf574fb8c7ee",
+    "gzip_sha256": "5eb1e3b87ee7961f6501454b85abaf78098249e20f3d20b23daba30ad9c0cb35",
+    "raw_path": "raw/ticket-official-20261113.html.gz",
+    "published_date": "2026-11-13",
+    "confirmed_only_for_dates": [
+      "2026-11-13",
+      "2026-11-14"
+    ],
+    "what_it_supports": "公告明确当期两场均享三日无限次游园，可线上选座。但该文不能替代目标日排期，不包含目标日按座区售卖金额。"
+  },
+  "older_rack_price_article": {
+    "url": "https://kf.bendibao.com/tour/202693/24695.shtm",
+    "method": "GET",
+    "http_status": 404,
+    "collected_at": "2026-11-26T23:55:45+08:00",
+    "http_response_date": "2026-11-26T23:55:45+08:00",
+    "body_sha256": "9fcd606e3c3afd29bd8888b058932f77f4775553eee1618722e0c7a6601cb407",
+    "gzip_sha256": "3fb1adac313538918a740cbca6c6608314ac6ee46a3f68d13c8d2404eafc46d6",
+    "raw_path": "raw/ticket-old-reference-http404.html.gz",
+    "search_index_reported_date": "2026-09-03",
+    "rack_price_by_seat_cny": {
+      "B区": 249,
+      "A区": 299,
+      "贵宾区": 499,
+      "御座": 999
+    },
+    "note": "搜索索引显示为平日门市价，直接读取为 HTTP 404。旧面价不可当目标日在线价或十二月报价。也未核到各票款完整资格、手续费和结算价格。"
+  },
+  "ticket_bundle_evidence": "现行去哪儿选日期和座位页的具体成人票标题明确写明赠清园日场门票三日不限次。仅该票款成立，不外推不同来源或全部座区/套票。不引用它确认哪天开演。",
+  "price_recommendation": "11/27、28、29 只有 19:40–20:50 票款实见 B 区249元。11/30 后本次没有发现这个 B 区规格；新的A区、贵宾报价只作署名参考。没有查看或提交订单。",
+  "dates": [
+    {
+      "business_date": "2026-11-27",
+      "place_id": "pl_wb_000001",
+      "program_id": "prg_wb_000009",
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "channel": "去哪儿",
+      "suppliers": [
+        "携程-国内"
+      ],
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "collected_at": "2026-11-26T23:48:39+08:00",
+      "request_evidence_keys": [
+        "qunar_2026-11-27_p1",
+        "qunar_2026-11-27_p2",
+        "qunar_2026-11-27_p3",
+        "qunar_2026-11-27_p4",
+        "qunar_2026-11-27_p5"
+      ],
+      "adult_ticket_product_title": "清明上河园《大宋东京梦华》演出票（赠清明上河园日场门票，三日不限次使用）成人票",
+      "conflicting_overlapping_windows": false,
+      "offers_not_sessions": [
+        {
+          "offer_start_at": "2026-11-27T19:40:00+08:00",
+          "offer_end_at": "2026-11-27T20:50:00+08:00",
+          "section": "A区",
+          "quote_rows": 9,
+          "bookable_priced_rows": 9,
+          "observed_prices_minor": [
+            28440,
+            29430
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-27T19:40:00+08:00",
+          "offer_end_at": "2026-11-27T20:50:00+08:00",
+          "section": "B区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            24900
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-27T19:40:00+08:00",
+          "offer_end_at": "2026-11-27T20:50:00+08:00",
+          "section": "御座",
+          "quote_rows": 3,
+          "bookable_priced_rows": 3,
+          "observed_prices_minor": [
+            85320,
+            93390
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-27T19:40:00+08:00",
+          "offer_end_at": "2026-11-27T20:50:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 8,
+          "bookable_priced_rows": 8,
+          "observed_prices_minor": [
+            46150
+          ]
+        }
+      ]
+    },
+    {
+      "business_date": "2026-11-28",
+      "place_id": "pl_wb_000001",
+      "program_id": "prg_wb_000009",
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "channel": "去哪儿",
+      "suppliers": [
+        "携程-国内"
+      ],
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "collected_at": "2026-11-26T23:48:45+08:00",
+      "request_evidence_keys": [
+        "qunar_2026-11-28_p1",
+        "qunar_2026-11-28_p2",
+        "qunar_2026-11-28_p3",
+        "qunar_2026-11-28_p4",
+        "qunar_2026-11-28_p5"
+      ],
+      "adult_ticket_product_title": "清明上河园《大宋东京梦华》演出票（赠清明上河园日场门票，三日不限次使用）成人票",
+      "conflicting_overlapping_windows": false,
+      "offers_not_sessions": [
+        {
+          "offer_start_at": "2026-11-28T19:40:00+08:00",
+          "offer_end_at": "2026-11-28T20:50:00+08:00",
+          "section": "A区",
+          "quote_rows": 10,
+          "bookable_priced_rows": 10,
+          "observed_prices_minor": [
+            28440,
+            29430
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-28T19:40:00+08:00",
+          "offer_end_at": "2026-11-28T20:50:00+08:00",
+          "section": "B区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            24900
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-28T19:40:00+08:00",
+          "offer_end_at": "2026-11-28T20:50:00+08:00",
+          "section": "御座",
+          "quote_rows": 5,
+          "bookable_priced_rows": 5,
+          "observed_prices_minor": [
+            85320,
+            85420,
+            88470,
+            93390
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-28T19:40:00+08:00",
+          "offer_end_at": "2026-11-28T20:50:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 9,
+          "bookable_priced_rows": 9,
+          "observed_prices_minor": [
+            46150
+          ]
+        }
+      ]
+    },
+    {
+      "business_date": "2026-11-29",
+      "place_id": "pl_wb_000001",
+      "program_id": "prg_wb_000009",
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "channel": "去哪儿",
+      "suppliers": [
+        "携程-国内"
+      ],
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "collected_at": "2026-11-26T23:48:52+08:00",
+      "request_evidence_keys": [
+        "qunar_2026-11-29_p1",
+        "qunar_2026-11-29_p2",
+        "qunar_2026-11-29_p3",
+        "qunar_2026-11-29_p4",
+        "qunar_2026-11-29_p5"
+      ],
+      "adult_ticket_product_title": "清明上河园《大宋东京梦华》演出票（赠清明上河园日场门票，三日不限次使用）成人票",
+      "conflicting_overlapping_windows": true,
+      "offers_not_sessions": [
+        {
+          "offer_start_at": "2026-11-29T19:40:00+08:00",
+          "offer_end_at": "2026-11-29T20:50:00+08:00",
+          "section": "A区",
+          "quote_rows": 8,
+          "bookable_priced_rows": 8,
+          "observed_prices_minor": [
+            28440,
+            29430
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-29T19:40:00+08:00",
+          "offer_end_at": "2026-11-29T20:50:00+08:00",
+          "section": "B区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            24900
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-29T19:40:00+08:00",
+          "offer_end_at": "2026-11-29T20:50:00+08:00",
+          "section": "御座",
+          "quote_rows": 4,
+          "bookable_priced_rows": 4,
+          "observed_prices_minor": [
+            85320,
+            88470,
+            93390
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-29T19:40:00+08:00",
+          "offer_end_at": "2026-11-29T20:50:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 7,
+          "bookable_priced_rows": 7,
+          "observed_prices_minor": [
+            46150
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-29T20:00:00+08:00",
+          "offer_end_at": "2026-11-29T21:10:00+08:00",
+          "section": "A区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            28440
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-29T20:00:00+08:00",
+          "offer_end_at": "2026-11-29T21:10:00+08:00",
+          "section": "御座",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            88370
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-29T20:00:00+08:00",
+          "offer_end_at": "2026-11-29T21:10:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            46150
+          ]
+        }
+      ]
+    },
+    {
+      "business_date": "2026-11-30",
+      "place_id": "pl_wb_000001",
+      "program_id": "prg_wb_000009",
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "channel": "去哪儿",
+      "suppliers": [
+        "携程-国内"
+      ],
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "collected_at": "2026-11-26T23:47:37+08:00",
+      "request_evidence_keys": [
+        "qunar_2026-11-30_p1"
+      ],
+      "adult_ticket_product_title": "清明上河园《大宋东京梦华》演出票（赠清明上河园日场门票，三日不限次使用）成人票",
+      "conflicting_overlapping_windows": true,
+      "offers_not_sessions": [
+        {
+          "offer_start_at": "2026-11-30T19:20:00+08:00",
+          "offer_end_at": "2026-11-30T20:30:00+08:00",
+          "section": "A区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            28440
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-30T19:20:00+08:00",
+          "offer_end_at": "2026-11-30T20:30:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            46150
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-30T20:00:00+08:00",
+          "offer_end_at": "2026-11-30T21:10:00+08:00",
+          "section": "A区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            28440
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-30T20:00:00+08:00",
+          "offer_end_at": "2026-11-30T21:10:00+08:00",
+          "section": "御座",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            88370
+          ]
+        },
+        {
+          "offer_start_at": "2026-11-30T20:00:00+08:00",
+          "offer_end_at": "2026-11-30T21:10:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            46150
+          ]
+        }
+      ]
+    },
+    {
+      "business_date": "2026-12-01",
+      "place_id": "pl_wb_000001",
+      "program_id": "prg_wb_000009",
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "channel": "去哪儿",
+      "suppliers": [
+        "携程-国内"
+      ],
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "collected_at": "2026-11-26T23:47:38+08:00",
+      "request_evidence_keys": [
+        "qunar_2026-12-01_p1"
+      ],
+      "adult_ticket_product_title": "清明上河园《大宋东京梦华》演出票（赠清明上河园日场门票，三日不限次使用）成人票",
+      "conflicting_overlapping_windows": false,
+      "offers_not_sessions": [
+        {
+          "offer_start_at": "2026-12-01T19:20:00+08:00",
+          "offer_end_at": "2026-12-01T20:30:00+08:00",
+          "section": "A区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            28440
+          ]
+        },
+        {
+          "offer_start_at": "2026-12-01T19:20:00+08:00",
+          "offer_end_at": "2026-12-01T20:30:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            46150
+          ]
+        }
+      ]
+    },
+    {
+      "business_date": "2026-12-02",
+      "place_id": "pl_wb_000001",
+      "program_id": "prg_wb_000009",
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "channel": "去哪儿",
+      "suppliers": [
+        "携程-国内"
+      ],
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "collected_at": "2026-11-26T23:47:40+08:00",
+      "request_evidence_keys": [
+        "qunar_2026-12-02_p1"
+      ],
+      "adult_ticket_product_title": "清明上河园《大宋东京梦华》演出票（赠清明上河园日场门票，三日不限次使用）成人票",
+      "conflicting_overlapping_windows": false,
+      "offers_not_sessions": [
+        {
+          "offer_start_at": "2026-12-02T19:20:00+08:00",
+          "offer_end_at": "2026-12-02T20:30:00+08:00",
+          "section": "A区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            28440
+          ]
+        },
+        {
+          "offer_start_at": "2026-12-02T19:20:00+08:00",
+          "offer_end_at": "2026-12-02T20:30:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            46150
+          ]
+        }
+      ]
+    },
+    {
+      "business_date": "2026-12-03",
+      "place_id": "pl_wb_000001",
+      "program_id": "prg_wb_000009",
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "channel": "去哪儿",
+      "suppliers": [
+        "携程-国内"
+      ],
+      "audience": "adult",
+      "currency": "CNY",
+      "unit": "person",
+      "collected_at": "2026-11-26T23:47:41+08:00",
+      "request_evidence_keys": [
+        "qunar_2026-12-03_p1"
+      ],
+      "adult_ticket_product_title": "清明上河园《大宋东京梦华》演出票（赠清明上河园日场门票，三日不限次使用）成人票",
+      "conflicting_overlapping_windows": false,
+      "offers_not_sessions": [
+        {
+          "offer_start_at": "2026-12-03T19:20:00+08:00",
+          "offer_end_at": "2026-12-03T20:30:00+08:00",
+          "section": "A区",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            28440
+          ]
+        },
+        {
+          "offer_start_at": "2026-12-03T19:20:00+08:00",
+          "offer_end_at": "2026-12-03T20:30:00+08:00",
+          "section": "贵宾",
+          "quote_rows": 1,
+          "bookable_priced_rows": 1,
+          "observed_prices_minor": [
+            46150
+          ]
+        }
+      ]
+    }
+  ],
+  "longer_term_ticket_benefit_reference": {
+    "request": {
+      "method": "GET",
+      "url": "https://hn.ifeng.com/c/8wJIj8iQiss"
+    },
+    "description": "凤凰网转发的秋季景区福利汇总，文末来源注明河南省文化和旅游厅，表中将演出票赠清园三日票列为长期。",
+    "http_status": 200,
+    "collected_at": "2026-11-27T00:00:19+08:00",
+    "http_response_date": "2026-11-27T00:00:18+08:00",
+    "content_type": "text/html; charset=utf-8",
+    "body_size_bytes": 220406,
+    "body_sha256": "0c890dc32b6432d8b6d2443a81a47988ba07b7d9aba9961d0dec5bf31f5a94bb",
+    "gzip_sha256": "60c4a6034a3036c8461c6c6aee9488c8b0fc76c117f1ad584c5468b5b785217e",
+    "raw_path": "raw/benefit-secondary.html.gz",
+    "source_type": "媒体转载，原文刊标来源河南省文化和旅游厅",
+    "conditions": "三日内免费不限次入园。此材料支持通用参考，具体票款权益以购票说明为准，不含指定日期演出起止、各座区票价和余票。"
+  }
+}

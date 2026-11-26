@@ -1,0 +1,391 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "object_id": "price_c20_qms_adult",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:56:30+08:00",
+        "raw_text": "正常成人120元，实名游览门票，单购演出票另计。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_qingming_shop",
+          "src_d24_qingming_entry_terms",
+          "src_d24_qingming_october_notice2"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_d8_qms_day_adult",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:56:30+08:00",
+        "raw_text": "正常成人120元，实名游览门票，单购演出票另计。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_qingming_shop",
+          "src_d24_qingming_entry_terms",
+          "src_d24_qingming_october_notice2"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_qms_child",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-27T00:03:35+08:00",
+        "raw_text": "符合证件、年龄和身高条件的儿童票60元；免票儿童另按景区规定。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_qingming_child_student_terms"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_d8_qms_day_child",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-27T00:03:35+08:00",
+        "raw_text": "符合证件、年龄和身高条件的儿童票60元；免票儿童另按景区规定。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_qingming_child_student_terms"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_qms_student",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-27T00:03:35+08:00",
+        "raw_text": "全日制本科及以下学生优惠档60元；渠道年龄、证件要求与超龄线下换购见原文。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_qingming_child_student_terms"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_d8_qms_day_student",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-27T00:03:35+08:00",
+        "raw_text": "全日制本科及以下学生优惠档60元；渠道年龄、证件要求与超龄线下换购见原文。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_qingming_child_student_terms"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_qms_senior",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-27T00:03:35+08:00",
+        "raw_text": "60至69周岁优惠档60元；70周岁及以上按规定到窗口换取入园凭证。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_qingming_senior_terms"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_d8_qms_day_senior",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-27T00:03:35+08:00",
+        "raw_text": "60至69周岁优惠档60元；70周岁及以上按规定到窗口换取入园凭证。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_qingming_senior_terms"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_wss_adult",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "raw_text": "成人参考100元。实名电子票含四园；各类优惠需凭证件。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_f16_wss_pass_adult",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "raw_text": "成人参考100元。实名电子票含四园；各类优惠需凭证件。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_wss_student",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "raw_text": "符合官网学历、学籍和证件要求的在校学生半价50元。实名电子票含四园；各类优惠需凭证件。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_f16_wss_pass_student",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "raw_text": "符合官网学历、学籍和证件要求的在校学生半价50元。实名电子票含四园；各类优惠需凭证件。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_wss_child",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "raw_text": "身高超过1.2米且6周岁含至18周岁不含的儿童半价50元，其他减免见原文。实名电子票含四园；各类优惠需凭证件。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_f16_wss_pass_child",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "raw_text": "身高超过1.2米且6周岁含至18周岁不含的儿童半价50元，其他减免见原文。实名电子票含四园；各类优惠需凭证件。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_wss_senior",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "raw_text": "60至未满65周岁半价50元，65周岁及以上凭证按免票政策办理。实名电子票含四园；各类优惠需凭证件。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_f16_wss_pass_senior",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:27+08:00",
+        "raw_text": "60至未满65周岁半价50元，65周岁及以上凭证按免票政策办理。实名电子票含四园；各类优惠需凭证件。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_wansui_pass"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_wall_adult",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:28+08:00",
+        "raw_text": "成人单票40元。适用于开封城墙景区普通参观。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_city_wall"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_wall_student",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:28+08:00",
+        "raw_text": "中国境内全日制本科及以下学生凭证20元。适用于开封城墙景区普通参观。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_city_wall"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_wall_child",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:28+08:00",
+        "raw_text": "超过6周岁、未满18周岁的未成年人凭证20元；6周岁及以下或身高1.2米及以下的儿童由监护人陪同可免票。适用于开封城墙景区普通参观。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_city_wall"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_wall_senior",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:28+08:00",
+        "raw_text": "官网列持证长者票档20元，按现场核验证件。适用于开封城墙景区普通参观。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_city_wall"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_sshg_adult",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:30+08:00",
+        "raw_text": "山陕甘会馆普通成人票25元。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_temples_prices",
+          "src_d24_temples_crosscheck"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_dxgs_adult",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:30+08:00",
+        "raw_text": "大相国寺普通成人票40元。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_temples_prices",
+          "src_d24_temples_crosscheck"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_hsdg_free",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:30+08:00",
+        "raw_text": "皇宋大观文化园普通入园免费，手工体验另计。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_huangsong"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_free_pl_wb_000013",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:30+08:00",
+        "raw_text": "逛鼓楼夜市免费，餐饮购物另计。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_gulou_xisi",
+          "src_d24_old_henu"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_free_pl_wb_000014",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:30+08:00",
+        "raw_text": "逛老河大夜市免费，餐饮购物另计。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_gulou_xisi",
+          "src_d24_old_henu"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_free_pl_wb_000015",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:30+08:00",
+        "raw_text": "逛西司夜市免费，餐饮购物另计。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_gulou_xisi"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "price_c20_free_place_shudianjie_night_market",
+      "base_revision": 1,
+      "payload": {
+        "effective_to": null,
+        "observed_at": "2026-11-26T23:55:30+08:00",
+        "raw_text": "逛书店街公共街区免费，购物和收费项目另计。",
+        "planning_note": "常规参考，采集日期见来源。实际费用按当日票种及本人适用资格结算。",
+        "source_ids": [
+          "src_d24_shudian"
+        ]
+      }
+    }
+  ]
+}

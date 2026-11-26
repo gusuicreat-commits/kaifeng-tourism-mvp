@@ -1,0 +1,18 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "object_id": "prg_wb_000009",
+      "base_revision": 3,
+      "payload": {
+        "notes": "演出地点为景龙湖水面。开演时间以所选日期的景区公示为准。演出票与普通清园入园票不是同一票种。",
+        "planning_note": "开演时间以景区当天公示为准。观看演出需另购演出票。含清园入园权益的票款可按购票说明使用，具体日期、次数、座区和价格请在选票时核对。",
+        "source_ids": [
+          "src_tour_20261126_qms_program_live",
+          "src_tour_20261126_djmh_ticket_listing"
+        ]
+      }
+    }
+  ]
+}

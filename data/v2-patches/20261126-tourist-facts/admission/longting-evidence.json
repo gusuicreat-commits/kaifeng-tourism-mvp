@@ -1,0 +1,137 @@
+{
+  "schema": "tourist-admission-evidence/1",
+  "timezone": "Asia/Shanghai",
+  "collected_date": "2026-11-27",
+  "place_id": "pl_wb_000004",
+  "covered_target": "regular_scenicrec_20261126_longting_late_2026",
+  "date_decisions": [
+    {
+      "travel_dates": "2026-11-27/2026-11-28",
+      "decision": "保留原日期报价45元，复见同一商品范围一致。",
+      "sources": [
+        "qunar_sku"
+      ]
+    },
+    {
+      "travel_dates": "2026-11-29/2026-11-30",
+      "decision": "继续未知。赏菊延期，官网写节会票价另以实际为准；未核到这两日日场单园普通成人报价。",
+      "sources": [
+        "official_guide",
+        "festival_extension",
+        "qunar_sku",
+        "ly_date_filter"
+      ]
+    },
+    {
+      "travel_dates": "2026-12-01/2026-12-31",
+      "decision": "仅按官网普通门市全票45元作为日场普通成人预算参考，不是逐日库存或售价。复查12/4、5、6、12、26没有同程独立成人票，年票、联票和夜游不替代。节会或临时价格调整以景区当天公示为准。",
+      "sources": [
+        "official_guide",
+        "festival_extension",
+        "ly_date_filter",
+        "ctrip_today_open"
+      ]
+    }
+  ],
+  "sources": {
+    "official_guide": {
+      "title": "开封龙亭景区游园指南",
+      "url": "http://www.kfltjq.com/sys-nd/16.html",
+      "publisher": "开封市龙亭景区",
+      "raw_path": "raw/longting-official-guide.html.gz",
+      "location": "正文“开封龙亭景区门票价格”以及游园指南发布日期",
+      "observed_at": "2026-11-27T00:01:26+08:00",
+      "provenance": "http_response",
+      "sha256": "3d89ad09fd04840f76135e72dbe339d3f3c81432c9a88431797a592e6b8078b6",
+      "file_sha256": "d992393cde7fe5efbb9560865aad59bd4c1a85f1246febb3fd9b64dbe80bb45c",
+      "excerpts": [
+        "全票：45元",
+        "节会期间根据实际票价为准"
+      ],
+      "published_at": "2022-08-04T18:16:00+08:00",
+      "notes": "当前可读取的景区长期公开门市价，不是逐日渠道出票；HTTPS自签证书验证失败，馆方已发布、前次项目快照回指的原链接是HTTP。"
+    },
+    "festival_extension": {
+      "title": "龙亭景区赏菊花期延至11月30日",
+      "url": "https://m.weibo.cn/2/detail/5366590402986636",
+      "publisher": "河南省文化和旅游厅官方微博",
+      "raw_path": "raw/longting-chrysanthemum-extension.html.gz",
+      "location": "正文；metadata article:published_time 与文章作者标签",
+      "observed_at": "2026-11-27T00:03:07+08:00",
+      "provenance": "http_response",
+      "sha256": "4b697b98b34d7d9cd4912b4af9fc65b02ad83d63b4c5a4865bcb75980aeeccce",
+      "file_sha256": "43897ac62b2444f0efb012d361a229ccc28c90abcbe538322bc4cceaf0074686",
+      "excerpts": [
+        "主会场龙亭景区赏菊花期延至11月30日"
+      ],
+      "published_at": "2026-11-18T13:05:21+08:00",
+      "notes": "原件直接可访问；只公布花期延期，没有公布11/29、30成人日场价，也没有给出新的夜游票价或营业时刻。"
+    },
+    "qunar_sku": {
+      "title": "龙亭景区日场门票成人票-标准价",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=3960171034&orderId=&page=sight_detail",
+      "publisher": "去哪儿门票",
+      "raw_path": "raw/longting-qunar-adult-20261127.json",
+      "location": "data.ticketName / data.qunarPrice / data.bookinfos.bookDescription.contents",
+      "observed_at": "2026-11-27T00:00:56+08:00",
+      "provenance": "http_response",
+      "sha256": "4dfa9821def36b8430a422bfb68d3e274a6f00c77b0649f25da6f8009ad5170b",
+      "file_sha256": "4dfa9821def36b8430a422bfb68d3e274a6f00c77b0649f25da6f8009ad5170b",
+      "excerpts": [
+        "45",
+        "11月27日至11月28日",
+        "随买随用"
+      ],
+      "notes": "11/27重看价和商品窗口不变，三天不限次是已买票使用条款，不是除11/27、28外可按45元购买该商品。"
+    },
+    "ly_listing": {
+      "title": "龙亭景区同程详情页（官方成人票）",
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=1648",
+      "publisher": "同程旅行 / 页内供应商标为官方",
+      "raw_path": "raw/longting-ly-listing.html.gz",
+      "location": "window.__NUXT__ > state.detail.ticketList",
+      "observed_at": "2026-11-27T00:04:13+08:00",
+      "provenance": "http_response",
+      "sha256": "b3f8b171d14ce362ceecee4e88f602ae07b25066556bde5de7c03040ac93749c",
+      "file_sha256": "2f0c039c10f2e6757551f7247ab8cba6f881fe7d57dba5b1925c32070983f2c5",
+      "excerpts": [
+        "随买随用",
+        "官方"
+      ],
+      "notes": "SSR原响应不当作单园票价来源，未定日期的浏览器展示及选日复查另存。"
+    },
+    "ly_date_filter": {
+      "title": "龙亭同程日期过滤复查",
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=1648",
+      "publisher": "同程旅行",
+      "observed_at": "2026-11-27T00:04:43+08:00",
+      "provenance": "browser_rendered_visible_text_selected_fields",
+      "raw_path": "raw/longting-ly-date-filter-observation.json",
+      "location": "更多日期—日期过滤后的产品列表",
+      "sha256": "33e335d53a2cc81b34ad27d8051ce9e04399d4baf53640dd286675699ac09869",
+      "file_sha256": "33e335d53a2cc81b34ad27d8051ce9e04399d4baf53640dd286675699ac09869",
+      "excerpts": [
+        "开封旅游年票(单人票)｜79元起",
+        "开封龙亭+天波杨府+园内游船环湖(单人票)｜60元起",
+        "¥45起"
+      ]
+    },
+    "ctrip_today_open": {
+      "title": "携程龙亭景区开放提示",
+      "url": "https://you.ctrip.com/sight/kaifeng165/9448.html",
+      "publisher": "携程攻略",
+      "raw_path": "raw/longting-ctrip-opening.html.gz",
+      "location": "页面“开放时间”及初始状态 parkRuleInfo",
+      "observed_at": "2026-11-27T00:02:41+08:00",
+      "provenance": "http_response",
+      "sha256": "2c8b7e80d3318f9fc1af729e1cfbc92842c909a48753b54dfdf7eeced8420e94",
+      "file_sha256": "074e75ee509a136de7e292104d104917d1405708611aa6d484f62d8975b7d160",
+      "excerpts": [
+        "今天08:00-22:00开放",
+        "8月31日-12月31日",
+        "21:30停止入园"
+      ],
+      "notes": "和 11/26 所存 8/31–12/31 08:00–19:00 不同，且未单独标明延展夜游具体售票时段；不改营业规则，不拿它给夜游估价。"
+    }
+  }
+}
