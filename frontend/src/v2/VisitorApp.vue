@@ -74,7 +74,7 @@ function reconnect() {
         </div>
       </div>
     </header>
-    <BasketAccess />
+    <BasketAccess v-if="route.path !== '/assistant' && !assistantOpen" />
     <div class="v2-feedback" aria-live="polite">
       <p v-if="travel.state.notice && !pendingBasketItem" class="v2-notice" role="status">{{ travel.state.notice }}</p>
       <p v-if="travel.state.error && !pendingBasketItem" class="v2-error" role="alert">

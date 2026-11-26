@@ -855,7 +855,9 @@ test('assistant portrait is decorative and the floating entry keeps its accessib
   expect(map).not.toContain('>问小汴梁</a>')
   const assistant = await render('Assistant', '/assistant')
   expect(assistant).toContain('aria-label="小汴梁对话"')
-  expect(assistant).toMatch(/<span class="v2-chat-avatar" data-mood="idle" aria-hidden="true"><img src="\/images\/assistant\/xiaobianliang-character.png" alt=""><\/span>/)
+  expect(assistant).toContain('xiaobianliang-idle.webp')
+  expect(assistant).toMatch(/<img[^>]+alt=""/)
+  expect(assistant).toContain('aria-label="旅行操作"')
 })
 
 test('maintenance route renders the password prompt in a separate shell', async () => {

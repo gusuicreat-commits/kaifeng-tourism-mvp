@@ -14,6 +14,7 @@ interface Flight {
   must?: boolean
 }
 
+const emit = defineEmits<{ navigate: [] }>()
 const route = useRoute()
 const target = ref<HTMLElement | null>(null)
 const flights = ref<Flight[]>([])
@@ -69,12 +70,13 @@ function catchKite() { pulse.value = { id: pulse.value.id + 1, kind: 'catch' } }
 onMounted(() => window.addEventListener('v2-basket-catch', catchKite))
 onBeforeUnmount(() => {
   clearTimeout(dismiss)
+  if (dismiss) basketFeedback.value = null
   window.removeEventListener('v2-basket-catch', catchKite)
 })
 </script>
 
 <template>
-  <RouterLink to="/basket" class="v2-basket-link" :aria-label="`旅行素材篮（${count} 项）`">
+  <RouterLink to="/basket" class="v2-basket-link" @click="emit('navigate')" :aria-label="`旅行素材篮（${count} 项）`">
     <span ref="target" class="v2-basket-icon" aria-hidden="true">
       <!-- A woven bamboo basket with a red ribbon, drawn to match the paper kite. -->
       <svg :key="pulse.id" viewBox="0 0 28 28" width="26" height="26" class="v2-basket-art"
@@ -88,7 +90,7 @@ onBeforeUnmount(() => {
         <rect x="3.6" y="11.6" width="20.8" height="2.6" rx="1.3" fill="#c48a45" stroke="#7a4f27" stroke-width="1" />
       </svg>
     </span>
-    <span :key="badgePulse" class="v2-basket-badge" :class="{ 'v2-basket-highlight': badgePulse > 0 }"
+    <span :key="badgePulse" class="v2-basket-badge" :class="{ 'v2-basket-highlight': badgePulse > 0, 'v2-basket-empty': !count }"
       aria-hidden="true">{{ count }}</span>
   </RouterLink>
   <div v-for="flight in flights" :key="flight.id" class="v2-basket-flight" :class="{ 'v2-basket-flight-must': flight.must }"
