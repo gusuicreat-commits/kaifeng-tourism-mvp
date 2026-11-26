@@ -23,5 +23,5 @@ const href = computed(() => {
 </script>
 
 <template>
-  <a v-if="href" class="text-link" :href="href" target="_blank" rel="noopener noreferrer">{{ label || '导航' }}</a>
+  <a v-if="href" class="text-link" :href="href" target="_blank" rel="noopener noreferrer">{{ label || '导航' }}<slot /></a>
 </template>

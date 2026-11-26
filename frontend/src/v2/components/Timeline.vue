@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronDown, MapPin } from 'lucide-vue-next'
+import { ArrowUpRight, ChevronDown, MapPin } from 'lucide-vue-next'
 import VisitDuration from './VisitDuration.vue'
 import NavigationLink from './NavigationLink.vue'
 import { hasMapCoordinates } from '../endpoint'
@@ -31,6 +31,7 @@ const modeLabels: Record<string, string> = {
 type TransferRow = {
   to?: string | null
   label: string
+  distance?: string
   mode?: string | null
   source?: NonNullable<Transfer['estimate']>['source_ref']
 }
@@ -53,12 +54,13 @@ const transferRows = computed(() =>
     const distance = source?.modes?.[estimate.mode]?.distance_m
     const distanceLabel =
       typeof distance === 'number' && Number.isFinite(distance) && distance >= 0
-        ? ` · ${(distance / 1000).toFixed(1)} 公里`
-        : ''
+        ? `${(distance / 1000).toFixed(1)} 公里`
+        : undefined
     return [
       {
         to: toBoundary ? '__end__' : transfer.to_activity_id,
-        label: `${modeLabels[estimate.mode] || '交通方式未知'} · 约 ${estimate.minutes} 分钟${waitLabel}${distanceLabel}`,
+        label: `${modeLabels[estimate.mode] || '交通方式未知'} · 约 ${estimate.minutes} 分钟${waitLabel}`,
+        distance: distanceLabel,
         source,
         mode: estimate.mode,
       },
@@ -99,9 +101,10 @@ function affectedLabel(mark: AffectedActivity) {
         class="v2-timeline-item v2-timeline-transfer"
         data-testid="transfer-row"
       >
-        <div><span>{{ transfer.label }}</span>
-          <NavigationLink :place="row.place" :name="row.place?.label || row.title" :mode="transfer.mode" />
-        </div>
+        <span class="v2-leg-description">{{ transfer.label }}<span v-if="transfer.distance" class="v2-leg-distance"> · {{ transfer.distance }}</span></span>
+        <NavigationLink :place="row.place" :name="row.place?.label || row.title" :mode="transfer.mode">
+          <ArrowUpRight :size="12" aria-hidden="true" />
+        </NavigationLink>
       </li>
       <li :id="`activity-${row.activity_id}`" tabindex="-1" class="v2-timeline-item v2-station" :class="{ 'is-next': row.activity_id === nextStopId }" :data-activity-kind="row.kind">
         <div class="v2-timeline-time">
@@ -182,9 +185,10 @@ function affectedLabel(mark: AffectedActivity) {
     </template>
     <li v-for="(transfer, index) in transferRows.filter((row) => row.to === '__end__')" :key="`end-${index}`"
       class="v2-timeline-item v2-timeline-transfer" data-testid="transfer-row">
-      <div><span>{{ transfer.label }}</span>
-        <NavigationLink v-if="end" :place="end" :name="end.label" :mode="transfer.mode" />
-      </div>
+      <span class="v2-leg-description">{{ transfer.label }}<span v-if="transfer.distance" class="v2-leg-distance"> · {{ transfer.distance }}</span></span>
+      <NavigationLink v-if="end" :place="end" :name="end.label" :mode="transfer.mode">
+        <ArrowUpRight :size="12" aria-hidden="true" />
+      </NavigationLink>
     </li>
     <li v-if="end" class="v2-timeline-endpoint" data-testid="day-end"><small>终点</small><strong>{{ end.label }}</strong></li>
   </ol>

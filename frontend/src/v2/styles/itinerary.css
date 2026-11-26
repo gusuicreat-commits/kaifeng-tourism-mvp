@@ -210,30 +210,32 @@
 .v2-timeline-endpoint { align-items: baseline; color: var(--ink-soft); }
 .v2-timeline-endpoint > small { font-size: 12px; line-height: 28px; }
 .v2-timeline-endpoint > strong { font-size: 14px; font-weight: 550; line-height: 1.65; overflow-wrap: anywhere; }
-.v2-timeline-transfer > div {
+.v2-timeline-transfer { align-items: center; min-height: 44px; }
+.v2-leg-description {
   grid-column: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 40px;
+  grid-row: 1;
+  padding-block: 8px;
   color: #606b61;
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.65;
+  text-wrap: pretty;
 }
+.v2-leg-distance { white-space: nowrap; }
 .v2-timeline-transfer .text-link {
-  flex: none;
+  grid-column: 1;
+  grid-row: 1;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-self: start;
+  gap: 2px;
   min-height: 44px;
   min-width: 44px;
-  font-size: 12px;
   color: var(--green);
+  font-size: 12px;
 }
 .v2-station { scroll-margin-block: 80px; }
 .v2-station .v2-activity { padding: 3px 0 12px; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
-.v2-station + .v2-timeline-transfer > div { border-top: 1px solid var(--line-soft); }
+.v2-station + .v2-timeline-transfer { background: linear-gradient(var(--line-soft), var(--line-soft)) calc(var(--track) + var(--inset)) top / 100% 1px no-repeat; }
 .v2-stop-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
 .v2-stop-heading h3 { margin: 0; color: var(--ink); font: 600 20px/1.45 'Songti SC', STSong, serif; overflow-wrap: anywhere; }
 .v2-stop-source { color: #706b59; font-size: 11px; white-space: nowrap; }

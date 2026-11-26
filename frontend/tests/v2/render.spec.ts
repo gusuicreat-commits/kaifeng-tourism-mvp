@@ -139,7 +139,7 @@ test('timeline inserts travel modes and selected distances between their activit
     const leg = transferLeg(mode)
     leg.estimate.source_ref.modes.alternative = { minutes: 80, distance_m: 99999, cost: 9999 }
     const html = await renderTimeline([leg])
-    expect(html).toContain(`${label} · 约 14 分钟 · 4.3 公里`)
+    expect(html.replace(/<[^>]+>/g, '')).toContain(`${label} · 约 14 分钟 · 4.3 公里`)
     const position = html.indexOf('data-testid="transfer-row"')
     expect(position).toBeGreaterThan(html.indexOf('清明上河园'))
     expect(position).toBeLessThan(html.indexOf('开封府'))
@@ -157,7 +157,7 @@ test('timeline omits absent distances and preserves an explicit zero distance', 
     expect(html).toContain('打车 · 约 14 分钟')
     expect(html).not.toContain('公里')
   }
-  expect(await renderTimeline([transferLeg('walk', 0)])).toContain('步行 · 约 14 分钟 · 0.0 公里')
+  expect((await renderTimeline([transferLeg('walk', 0)])).replace(/<[^>]+>/g, '')).toContain('步行 · 约 14 分钟 · 0.0 公里')
 })
 
 test('timeline shows the original traffic note once and adds the day start query basis only when present', async () => {
@@ -241,12 +241,12 @@ test('candidate and itinerary pages pass their respective transfer lists to the 
       const html = await render(name, route)
       expect(html).toContain(trafficNote)
       if (name === 'Itinerary') {
-        expect(html).toContain('打车 · 约 14 分钟 · 4.3 公里')
+        expect(html.replace(/<[^>]+>/g, '')).toContain('打车 · 约 14 分钟 · 4.3 公里')
         expect(html).toContain('预计晚到约 25 分钟')
         expect(html).toContain('计划时间已过')
         expect(html).toContain('可以让小汴梁重新安排今天后面的行程')
       } else {
-        expect(html).toContain('打车 · 约 19 分钟（含等车 5 分钟） · 4.3 公里')
+        expect(html.replace(/<[^>]+>/g, '')).toContain('打车 · 约 19 分钟（含等车 5 分钟） · 4.3 公里')
       }
     }
   } finally {
