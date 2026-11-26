@@ -1,0 +1,62 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "price_rule_id": "price_d25_qifeng_adult",
+      "object_type": "place",
+      "object_id": "qifeng",
+      "audience": "adult",
+      "amount_minor": 5000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "开封本地宝 2026-08-25 刊载成人票 50 元/人。",
+      "planning_note": "采用 2026-08-25 开封本地宝普通成人常规价 50 元，2026-11-27 复查。同期购票页 49.90 元为特惠展示价，未取得覆盖本期的逐日报价，不取代 50 元常规参考。11 月 27 日仍用已有指定日 49.90 元参考；本条只用于 11 月 28 日至 12 月 27 日估算，非景区承诺。",
+      "source_ids": ["src_d25_001", "src_d25_002"],
+      "observed_at": "2026-11-27T02:54:41+08:00",
+      "effective_from": "2026-11-28T00:00:00+08:00",
+      "effective_to": "2026-12-27T23:59:59+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "price_rule_id": "price_d25_yuefeimiao_adult",
+      "object_type": "place",
+      "object_id": "yuefeimiao",
+      "audience": "adult",
+      "amount_minor": 3000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "去哪儿 2026-11-05 攻略列朱仙镇岳飞庙门票 30 元。",
+      "planning_note": "2026-11-05 去哪儿攻略所列普通门票参考，2026-11-27 复查。祥符区政府页面核对的是朱仙镇岳飞庙，不公布价格。11 月 27 日至 12 月 27 日仅用于预算参考，未核实逐日价格或优惠。",
+      "source_ids": ["src_d25_003", "src_d25_004"],
+      "observed_at": "2026-11-27T02:54:41+08:00",
+      "effective_from": "2026-11-27T00:00:00+08:00",
+      "effective_to": "2026-12-27T23:59:59+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "price_rule_id": "price_d25_yanqing_adult",
+      "object_type": "place",
+      "object_id": "pl_wb_000012",
+      "audience": "adult",
+      "amount_minor": 3000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "2025-12-17 河南文旅冬游供稿列延庆观景区原价 30 元。",
+      "planning_note": "依据 2025-12-17 河南文旅供稿所列原价 30 元，2026-11-27 查阅原文。旧活动价、团体价不适用；未取得本期景区普通成人定日报价。11 月 27 日至 12 月 27 日仅用作旧全价参考，临时调价以景区为准。",
+      "source_ids": ["src_d25_005"],
+      "observed_at": "2026-11-27T02:54:41+08:00",
+      "effective_from": "2026-11-27T00:00:00+08:00",
+      "effective_to": "2026-12-27T23:59:59+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    }
+  ]
+}

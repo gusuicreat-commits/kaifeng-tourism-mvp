@@ -153,7 +153,9 @@
       "excerpt": "全票：45元",
       "archive_path": "../20261125-hours-coords/raw/web-src_bq_20261118_5412e6696f3a525a.txt",
       "sha256": "f5ff3160063fd82631c88ed05dd731bbe4405f30e7a07f1f67caf9bd81a29f77",
-      "provenance": "existing_project_archive"
+      "provenance": "existing_project_archive",
+      "archived_at": "2026-11-25T18:33:11+08:00",
+      "archive_source_url": "http://www.kfltjq.com/sys-nd/16.html"
     },
     {
       "key": "longting_ticket",
@@ -538,6 +540,18 @@
       "sha256": "296e754abaef4af06e6d7f6b2646a7b1e9d45d9a0ae4a095674cb2d801066a49",
       "compressed_sha256": "c17a973099bf12ffca642769a1c9d7ebf60b1b127859ed993bf6081c6780d414",
       "acquired_at": "2026-11-26T23:12:25+08:00"
+    },
+    {
+      "path": "raw/aisijia-live-response.json",
+      "sha256": "c18d31e7f1bef0dfc17c4d26e36901fd90a2b6442a7e832426f557dccaebd4e2",
+      "url": "https://m.ly.com/scenery_2/#/pages/detail/detail?sid=678876",
+      "acquired_at": "2026-11-26T22:25:46+08:00",
+      "provenance": "response_archive; exact request URL not recorded"
     }
-  ]
+  ],
+  "d25_archive_integrity": {
+    "references": 30,
+    "checked": 30,
+    "problems": []
+  }
 }
