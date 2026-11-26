@@ -7,12 +7,14 @@ export function useSpeechInput(
   fill: (text: string) => void,
 ) {
   const recording = ref(false),
+    requesting = ref(false),
     processing = ref(false),
     elapsed = ref(0),
     level = ref(0),
     error = ref('')
   const unavailable = ref(
-    typeof MediaRecorder === 'undefined' ||
+    typeof window === 'undefined' ||
+      typeof MediaRecorder === 'undefined' ||
       !navigator.mediaDevices?.getUserMedia ||
       !window.AudioContext
       ? '浏览器不支持录音，请输入文字'
@@ -29,6 +31,7 @@ export function useSpeechInput(
   function startMeter(media: MediaStream) {
     try {
       meter = new AudioContext()
+      if (meter.state === 'suspended') void meter.resume().catch(() => {})
       const analyser = meter.createAnalyser()
       analyser.fftSize = 512
       meter.createMediaStreamSource(media).connect(analyser)
@@ -47,7 +50,8 @@ export function useSpeechInput(
     }
   }
   function stopMeter() {
-    cancelAnimationFrame(frame)
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
     void meter?.close().catch(() => {})
     meter = null
     level.value = 0
@@ -61,18 +65,36 @@ export function useSpeechInput(
     recording.value = false
   }
   function stop() {
-    if (recorder?.state === 'recording') recorder.stop()
-    cleanup()
+    if (recorder?.state !== 'recording') return
+    // Lock before releasing the stream. MediaRecorder's stop event may run on a later task.
+    processing.value = true
+    try {
+      recorder.stop()
+      cleanup()
+    } catch {
+      cancel()
+      error.value = '录音未能完成，请再试一次或输入文字'
+    }
   }
   function cancel() {
     generation++
-    stop()
+    const audio = recorder
+    recorder = null
+    try {
+      if (audio?.state === 'recording') audio.stop()
+    } catch {
+      // Releasing the microphone is still required if the recorder has already stopped itself.
+    }
+    cleanup()
+    requesting.value = false
     processing.value = false
+    elapsed.value = 0
+    error.value = ''
   }
   async function start() {
-    if (unavailable.value || processing.value || recording.value) return
+    if (unavailable.value || requesting.value || processing.value || recording.value) return
     const current = ++generation
-    processing.value = true
+    requesting.value = true
     error.value = ''
     let audioContext: AudioContext | null = null
     try {
@@ -86,16 +108,18 @@ export function useSpeechInput(
       const chunks: Blob[] = []
       const audio = recorder
       audio.ondataavailable = (event) => {
-        if (event.data.size) chunks.push(event.data)
+        if (current === generation && event.data.size) chunks.push(event.data)
       }
       audio.onerror = () => {
+        if (current !== generation) return
         cancel()
-        error.value = '录音未能完成，请输入文字'
+        error.value = '录音未能完成，请再试一次或输入文字'
       }
       audio.onstop = async () => {
-        cleanup()
         if (current !== generation) return
+        recorder = null
         processing.value = true
+        cleanup()
         try {
           audioContext = new AudioContext()
           const decoded = await audioContext.decodeAudioData(
@@ -108,7 +132,11 @@ export function useSpeechInput(
           const result = await transcribe(
             new Blob([encodeWav(channels, decoded.sampleRate)], { type: 'audio/wav' }),
           )
-          if (current === generation) fill(result.text)
+          if (current === generation) {
+            const text = result.text.trim()
+            if (text) fill(text)
+            else error.value = '没识别到文字，请再试一次或输入文字'
+          }
         } catch (cause) {
           if (current === generation)
             error.value =
@@ -124,24 +152,25 @@ export function useSpeechInput(
       startMeter(media)
       elapsed.value = 0
       recording.value = true
-      processing.value = false
+      requesting.value = false
       const startedAt = Date.now()
       ticker = setInterval(() => {
-        elapsed.value = Math.min(60, Math.floor((Date.now() - startedAt) / 1000))
+        elapsed.value = Math.min(MAX_RECORDING_SECONDS, Math.floor((Date.now() - startedAt) / 1000))
       }, 250)
       timer = setTimeout(stop, MAX_RECORDING_SECONDS * 1000)
     } catch (cause) {
-      cleanup()
       if (current !== generation) return
+      recorder = null
+      cleanup()
       if (
         cause instanceof DOMException &&
         ['NotAllowedError', 'SecurityError'].includes(cause.name)
       ) {
         unavailable.value = '麦克风权限未开启，请输入文字'
       } else error.value = '麦克风暂不可用，请输入文字'
-      processing.value = false
+      requesting.value = false
     }
   }
   onBeforeUnmount(cancel)
-  return { recording, processing, elapsed, level, error, unavailable, start, stop, cancel }
+  return { recording, requesting, processing, elapsed, level, error, unavailable, start, stop, cancel }
 }

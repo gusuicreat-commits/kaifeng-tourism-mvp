@@ -480,7 +480,7 @@ test('agreement with a confirmable candidate only links to the F1 preview', asyn
 test('mobile full screen chat keeps composer visible with no horizontal scroll up to 768px', async ({
   page,
 }) => {
-  for (const width of [390, 761, 768]) {
+  for (const width of [320, 390, 761, 768]) {
     await page.setViewportSize({ width, height: 844 })
     await ready(page)
     await open(page)
@@ -488,6 +488,11 @@ test('mobile full screen chat keeps composer visible with no horizontal scroll u
     await expect(page.locator('.xiaobianliang-launcher')).toBeHidden()
     await expect(page.locator('.site-header')).toBeHidden()
     await expect(page.getByLabel('给小汴梁的消息')).toBeInViewport()
+    const topbar = page.locator('.v2-chat-header')
+    const back = (await topbar.getByRole('button', { name: '返回页面' }).boundingBox())!
+    const basket = (await topbar.getByRole('link', { name: /^旅行素材篮/ }).boundingBox())!
+    expect(basket.height).toBe(back.height)
+    expect(Math.abs((basket.y + basket.height / 2) - (back.y + back.height / 2))).toBeLessThan(1)
     const metrics = await page.locator('.v2-chat').evaluate((chat) => {
       const bounds = chat.getBoundingClientRect()
       return {

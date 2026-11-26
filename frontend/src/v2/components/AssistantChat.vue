@@ -1,47 +1,40 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  CircleArrowRight, CircleCheck, CircleSlash, History, Info, MessageCircleQuestion, Mic, RefreshCw, Send, Square, Stamp, X,
+  CalendarDays, ChevronLeft, CircleArrowRight, CircleCheck, CircleSlash, Compass, History, Info,
+  MessageCircleQuestion, RefreshCw, SlidersHorizontal, Stamp, X,
 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+import BasketAccess from './BasketAccess.vue'
+import ChatCharacter from './ChatCharacter.vue'
+import ChatComposer from './ChatComposer.vue'
 import QuestionCard from './QuestionCard.vue'
 import { JOB_LABELS, OUTCOME_STYLES, messageBody, previewId, proposalDescription } from '../assistant'
 import { ApiError, errorMessage } from '../client'
 import { fieldLabel } from '../utils'
-import { useSpeechInput } from '../speech'
 import { travel } from '../store'
 import type { AssistantInput, ChatMessage, OutcomeKind, OutcomeLine, Proposal } from '../types'
 const props = defineProps<{ fullPage?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 const router = useRouter()
-const transcript = ref<HTMLElement | null>(null),
-  input = ref<HTMLTextAreaElement | null>(null)
-const channel = ref<'text' | 'voice'>('text')
-const speech = useSpeechInput(travel.transcribe, (text) => {
-  travel.state.assistantDraft = text
-  channel.value = 'voice'
-  void nextTick(() => input.value?.focus())
-})
-const { recording, processing, elapsed, level, error: speechError, unavailable } = speech
-const disabled = computed(() => travel.state.busy || recording.value || processing.value)
+const transcript = ref<HTMLElement | null>(null)
+const composer = ref<InstanceType<typeof ChatComposer> | null>(null)
+const composerMood = ref<'idle' | 'typing' | 'listening' | 'processing'>('idle')
+const composerLocked = ref(false)
+const disabled = computed(() => travel.state.busy || composerLocked.value)
+const viewportHeight = ref<number>()
+function syncViewport() {
+  viewportHeight.value = window.visualViewport?.height
+}
 const OUTCOME_ICONS: Record<OutcomeKind, typeof Info> = {
   saved: CircleCheck, replanning: RefreshCw, proposal: Stamp, question: MessageCircleQuestion,
   next_step: CircleArrowRight, not_applied: CircleSlash, confirmation_required: Info,
 }
-// 小汴梁 reacts to what the visitor is doing: leans in while they type, cups an ear while they speak, ponders
-// while the reply is on its way.
-const typing = ref(false)
-let typingTimer: ReturnType<typeof setTimeout> | undefined
-function noteTyping() {
-  typing.value = true
-  clearTimeout(typingTimer)
-  typingTimer = setTimeout(() => { typing.value = false }, 1200)
-}
-const mood = computed(() =>
-  recording.value || processing.value ? 'listening'
-    : travel.state.assistantSending ? 'thinking'
-      : typing.value ? 'typing' : 'idle')
+const mood = computed(() => travel.state.assistantSending || composerMood.value === 'processing'
+  ? 'thinking' : composerMood.value)
 const response = computed(() => travel.state.assistantResponse)
+const welcome = computed(() => !travel.state.messages.length && !travel.state.questions.length
+  && !response.value && !travel.state.assistantSending && !travel.state.assistantError && !travel.state.error)
 const proposals = computed(
   () =>
     response.value?.proposals.filter(
@@ -100,24 +93,13 @@ watch(
   },
   { flush: 'post' },
 )
-watch(
-  () => travel.state.owner,
-  () => {
-    speech.cancel()
-    channel.value = 'text'
-  },
-)
-async function send(retry?: AssistantInput) {
+async function send(input: AssistantInput) {
   if (disabled.value) return
-  await travel.sendAssistant(
-    retry || {
-      text: travel.state.assistantDraft,
-      channel: channel.value,
-      page_context: { ...travel.state.pageContext },
-    },
-  )
-  channel.value = 'text'
-  input.value?.focus()
+  await travel.sendAssistant(input)
+  composer.value?.focus()
+}
+function closePanel() {
+  if (!props.fullPage) emit('close')
 }
 function accept(id: string) {
   void travel.run(async () => {
@@ -141,6 +123,8 @@ function generate() {
   })
 }
 onMounted(async () => {
+  syncViewport()
+  window.visualViewport?.addEventListener('resize', syncViewport)
   try {
     await travel.ensureTrip()
     await travel.loadConversation()
@@ -149,43 +133,35 @@ onMounted(async () => {
     travel.state.assistantError = (error as Error).message
   }
   await scroll(travel.state.questions.at(-1)?.question_id)
-  input.value?.focus()
+  composer.value?.focus()
 })
+onBeforeUnmount(() => window.visualViewport?.removeEventListener('resize', syncViewport))
 </script>
 <template>
   <section
     class="v2-chat"
     :class="{ 'v2-chat-full': props.fullPage }"
+    :style="viewportHeight ? { '--chat-visible-height': viewportHeight + 'px' } : undefined"
     aria-label="小汴梁对话"
     @keydown.esc="emit('close')"
   >
     <header class="v2-chat-header">
-      <span class="v2-chat-avatar" :data-mood="mood" aria-hidden="true">
-        <img src="/images/assistant/xiaobianliang-character.png" alt="" />
-      </span>
-      <div>
-        <h2>小汴梁</h2>
-        <small>开封智能旅游助手</small>
-      </div>
-      <button
-        class="v2-chat-close"
-        :aria-label="fullPage ? '返回页面' : '关闭对话'"
-        @click="emit('close')"
-      >
-        <X :size="21" />
+      <button class="v2-chat-close" type="button" :aria-label="fullPage ? '返回页面' : '关闭对话'" @click="emit('close')">
+        <ChevronLeft v-if="fullPage" :size="21" /><X v-else :size="19" />
       </button>
+      <div class="v2-chat-identity">
+        <ChatCharacter v-if="!welcome" :mood="mood" compact />
+        <div>
+          <h2>小汴梁</h2>
+          <small>开封旅行助手</small>
+        </div>
+      </div>
+      <BasketAccess @navigate="closePanel" />
     </header>
-    <nav class="v2-chat-shortcuts" aria-label="旅行操作">
-      <RouterLink to="/basket" @click="!fullPage && emit('close')">素材篮</RouterLink>
-      <RouterLink to="/trip/requirements" @click="!fullPage && emit('close')">出行条件</RouterLink>
-      <RouterLink to="/trip/itinerary" @click="!fullPage && emit('close')">行程</RouterLink>
-    </nav>
     <div ref="transcript" class="v2-chat-transcript" tabindex="0" aria-label="对话记录">
-      <div v-if="!travel.state.messages.length" class="v2-chat-welcome">
-        <span class="v2-chat-figure" :data-mood="mood">
-          <img src="/images/assistant/xiaobianliang-character.png" alt="小汴梁" />
-        </span>
-        <p>想了解哪处风物，或补充这次旅行的想法？</p>
+      <div v-if="welcome" class="v2-chat-welcome">
+        <div class="v2-chat-stage"><ChatCharacter :mood="mood" /></div>
+        <h3>{{ mood === 'listening' ? '我在听，你慢慢说。' : '今天想怎么逛开封？' }}</h3>
       </div>
       <template v-for="message in travel.state.messages" :key="message.id">
       <article
@@ -325,47 +301,13 @@ onMounted(async () => {
         </button>
       </div>
     </div>
-    <form class="v2-chat-composer" @submit.prevent="send()">
-      <p v-if="speechError" class="v2-error" role="alert">{{ speechError }}</p>
-      <p v-if="unavailable" id="v2-mic-hint" class="v2-muted">{{ unavailable }}</p>
-      <p v-if="recording || processing" role="status" class="v2-muted">
-        {{ recording ? `录音中 ${elapsed} / 60 秒，再点停止` : '正在处理语音…' }}
-      </p>
-      <label class="v2-sr-only" for="v2-chat-input">给小汴梁的消息</label>
-      <textarea
-        id="v2-chat-input"
-        ref="input"
-        v-model="travel.state.assistantDraft"
-        :disabled="disabled"
-        maxlength="12000"
-        rows="3"
-        placeholder="说说你的问题或旅行想法…"
-        @input="noteTyping"
-      />
-      <div class="v2-chat-composer-actions">
-        <button
-          type="button"
-          class="button v2-mic-button"
-          :class="{ 'v2-mic-live': recording }"
-          :style="recording ? { '--level': level.toFixed(3) } : undefined"
-          :disabled="!!unavailable || travel.state.busy || processing"
-          :aria-label="recording ? '停止录音' : '开始录音'"
-          :aria-describedby="unavailable ? 'v2-mic-hint' : undefined"
-          @click="recording ? speech.stop() : speech.start()"
-        >
-          <Square v-if="recording" :size="18" /><Mic v-else :size="18" />{{
-            recording ? '停止' : '语音'
-          }}
-        </button>
-        <small>语音转文字后，确认再发送</small>
-        <button
-          class="button primary"
-          type="submit"
-          :disabled="disabled || !travel.state.assistantDraft.trim()"
-        >
-          <Send :size="17" />发送
-        </button>
-      </div>
-    </form>
+    <div class="v2-chat-dock">
+      <nav class="v2-chat-shortcuts" aria-label="旅行操作">
+        <RouterLink to="/catalog?type=place" @click="closePanel"><Compass :size="15" />逛景点</RouterLink>
+        <RouterLink to="/trip/requirements" @click="closePanel"><SlidersHorizontal :size="15" />出行条件</RouterLink>
+        <RouterLink to="/trip/itinerary" @click="closePanel"><CalendarDays :size="15" />看行程</RouterLink>
+      </nav>
+      <ChatComposer ref="composer" @activity="composerMood = $event" @locked="composerLocked = $event" @send="send" />
+    </div>
   </section>
 </template>
