@@ -3,7 +3,6 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = defineProps<{
   mood: 'idle' | 'typing' | 'listening' | 'thinking'
-  compact?: boolean
 }>()
 const poses = ['idle', 'wave', 'listening', 'thinking'] as const
 const waving = ref(false)
@@ -54,7 +53,7 @@ onMounted(() => {
   motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
   motionPreference.addEventListener('change', syncMotionPreference)
   reducedMotion.value = motionPreference.matches
-  resetGreeting(props.compact ? 7200 : 1100)
+  resetGreeting(1100)
 })
 onBeforeUnmount(() => {
   clearTimeout(greetingTimer)
@@ -66,7 +65,6 @@ onBeforeUnmount(() => {
 <template>
   <span
     class="chat-character"
-    :class="{ 'chat-character--compact': compact }"
     :data-mood="mood"
     :data-pose="pose"
     aria-hidden="true"
@@ -146,24 +144,6 @@ onBeforeUnmount(() => {
 
 .chat-character[data-pose="wave"] .chat-character__motion {
   animation: chat-character-greet 1.2s ease-in-out both;
-}
-
-.chat-character--compact {
-  width: 42px;
-  height: 50px;
-  overflow: hidden;
-  border-radius: 14px;
-}
-
-.chat-character--compact .chat-character__stage {
-  inset: 1px auto auto -38%;
-  width: 176%;
-  aspect-ratio: 256 / 416;
-  transform-origin: 50% 23%;
-}
-
-.chat-character--compact .chat-character__motion {
-  transform-origin: 50% 22%;
 }
 
 @keyframes chat-character-breathe {
