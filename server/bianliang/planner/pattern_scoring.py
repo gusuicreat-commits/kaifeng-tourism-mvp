@@ -63,7 +63,7 @@ def possible_items(masks):
     return union
 
 
-def pattern_solution(stages):
+def pattern_solution(stages, *, money_items=None):
     problem = stages.model.problem
     if (not stages.model.dense or problem.pace == 'relaxed' or problem.rests or problem.free_days
             or problem.required_options or problem.reduce_walking_dates or problem.walking_hard
@@ -73,7 +73,7 @@ def pattern_solution(stages):
     started = monotonic()
     deadline = stages.deadline - stages.cleanup_seconds
     bits = {row.item_id: 1 << index for index, row in enumerate(problem.interests)}
-    days = [prepare_day(problem, day, bits) for day in problem.trip_days]
+    days = [prepare_day(problem, day, bits, (stages.model.mode_choices or {}).get(day.date)) for day in problem.trip_days]
     if not all(days):
         return None
     slots = sum(len(day.windows) for day in days)
@@ -82,15 +82,18 @@ def pattern_solution(stages):
     times = {}
     prepared = monotonic()
     times['meal_count'] = prepared - started
-    costs = permitted_masks(problem, bits, join_days([day_table(day, deadline) for day in days]))
-    if not costs:
-        return None
-    if 'pace_cost' in stages.report:
-        scores['pace_cost'] = min(costs.values())
-        times['pace_cost'] = monotonic() - prepared
+    if money_items is None:
+        costs = permitted_masks(problem, bits, join_days([day_table(day, deadline) for day in days]))
+        if not costs:
+            return None
+        if 'pace_cost' in stages.report:
+            scores['pace_cost'] = min(costs.values())
+            times['pace_cost'] = monotonic() - prepared
+        else:
+            times['meal_count'] = monotonic() - started
+        masks = eligible_masks(stages, bits, costs, scores, reasons, times)
     else:
-        times['meal_count'] = monotonic() - started
-    masks = eligible_masks(stages, bits, costs, scores, reasons, times)
+        masks = [sum(bits[item] for item in money_items)]
     if not masks:
         return None
     permitted = possible_items(masks)
@@ -99,12 +102,14 @@ def pattern_solution(stages):
     if spare < 0:
         return None
     route_started = monotonic()
-    final = join_days([day_table(day, deadline, required=permitted, meal_items=meal_items, spare=spare) for day in days])
+    final = join_days([day_table(day, deadline, required=permitted, meal_items=meal_items, spare=spare,
+                                 money_first=money_items is not None) for day in days])
     options = [(final[mask], mask) for mask in masks if mask in final]
     if not options:
         return None
-    (route, price, path), selected = min(options)
-    for interest in stages.wanted:
+    (first, second, path), selected = min(options)
+    route, price = (first, second) if money_items is None else (second, first)
+    for interest in stages.wanted if money_items is None else ():
         bit = bits[interest.item_id]
         if selected & bit or interest.item_id in reasons:
             continue
@@ -121,14 +126,34 @@ def pattern_solution(stages):
         bounds['interest_day_coverage'] = sum(stages.model.covered_days), len(stages.model.covered_days)
     scores.update({name: bound for name, (_, bound) in bounds.items()})
     times['route_cost'] = monotonic() - route_started
-    if stages.report.keys() - scores.keys():
+    names = stages.report.keys() if money_items is None else ("known_cost", "route_cost")
+    if any(name not in scores for name in names):
         return None
     verification = monotonic()
     witness = stages.cp.clone()
     for objective, bound in bounds.values():
         witness.add(objective == bound)
     witness.name = 'day_pattern_witness'
-    starts = dict(path)
+    starts = {step[0]: step[1] for step in path}
+    if money_items is not None:
+        # Every quoted leg in the DP witness must use the same mode in the CP model.
+        by_id = {row.activity_id: row for row in problem.activities}
+        chosen = {}
+        for day in problem.trip_days:
+            origin, return_mode = day.start.loc_id, 0
+            for identity, _, incoming, back in path:
+                row = by_id[identity]
+                if (row.date or problem.day.date) != day.date:
+                    continue
+                edge = day.date, (origin, row.loc_id)
+                if chosen.setdefault(edge, incoming) != incoming:
+                    return None
+                origin, return_mode = row.loc_id, back
+            edge = day.date, (origin, day.end.loc_id)
+            if chosen.setdefault(edge, return_mode) != return_mode:
+                return None
+        for edge, variable in stages.model.mode_indices.items():
+            witness.add(variable == chosen.get(edge, 0))
     for identity, interval in stages.model.intervals.items():
         witness.add(interval.present == int(identity in starts))
         if identity in starts:
@@ -139,8 +164,8 @@ def pattern_solution(stages):
     solver, status = stages.search(witness, deadline, quick=True)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return None
-    last = next(reversed(stages.report))
+    last = list(names)[-1]
     times[last] = times.get(last, 0) + monotonic() - verification
     report = [StageResult(name=name, status='optimal', value=scores[name], best_bound=scores[name],
-                          seconds=times.get(name, 0), budget_seconds=max(0, deadline - started)) for name in stages.report]
+                          seconds=times.get(name, 0), budget_seconds=max(0, deadline - started)) for name in names]
     return solver, cp_model.OPTIMAL, reasons, {}, route / 100, report

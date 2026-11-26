@@ -97,7 +97,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       if (error.data.kind === 'version_conflict') state.error = '版本已变化，请重新预览'
     },
   })
-  async function refresh() {
+  async function refresh({ includeCandidate = true } = {}) {
     if (!tripId) return
     const [trip, requirements] = await Promise.all([
       request<Trip>(`/trips/${tripId}`),
@@ -119,8 +119,11 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     state.itinerary = trip.current_itinerary_version_id
       ? await request<Itinerary>(`/trips/${tripId}/itinerary`)
       : null
-    if (state.candidate)
-      state.candidate = await request<Candidate>(`/candidates/${state.candidate.candidate_id}`)
+    const candidate = state.candidate
+    if (includeCandidate && candidate) {
+      const updated = await request<Candidate>(`/candidates/${candidate.candidate_id}`)
+      if (state.candidate === candidate) state.candidate = updated
+    }
   }
   async function ensureTrip() {
     if (state.trip) return
@@ -261,8 +264,11 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     const result = await request<{ job: Job }>(`/planning-jobs/${id}/cancel`, 'POST')
     state.job = result.job
   }
-  async function loadCandidate(id: string) {
-    state.candidate = await request<Candidate>(`/candidates/${id}`)
+  async function loadCandidate(id: string, isCurrent = () => true) {
+    const candidate = await request<Candidate>(`/candidates/${encodeURIComponent(id)}`)
+    if (!isCurrent()) return
+    state.candidate = candidate
+    return candidate
   }
   function latestSuccessfulCandidateId() {
     const job = state.job

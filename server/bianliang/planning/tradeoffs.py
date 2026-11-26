@@ -1,0 +1,99 @@
+"""Price/time alternatives derived exclusively from the same frozen trip facts."""
+import logging
+from time import monotonic
+
+from bianliang.planner.contract import CostRules
+from bianliang.planner.money import money_solution
+from bianliang.planner.policy import POLICY, POLICY_VERSION
+from bianliang.planning.costs import candidate_costs, planner_costs, transfer_cost
+from bianliang.planning.prepare import walking_distance
+from bianliang.planning.presentation import candidate_days
+from bianliang.planning.review import review
+from bianliang.planning.tradeoff_summary import compare_plans
+from bianliang.planning.transfers import TAXI_WAIT_MIN, leg_key, with_transfer_overrides
+from bianliang.planning.weather_rules import RAIN_TAXI_MIN_M, classify_weather
+from bianliang.requirements.defaults import effective_value
+from bianliang.requirements.fields import budget_categories
+
+
+def quoted_modes(snapshot, problem, hard_budget):
+    party = snapshot["document"]["party"]["value"]
+    allowed = effective_value(snapshot["document"], "transport_modes")
+    rainy = {row["date"] for row in snapshot.get("weather", []) if classify_weather(row).rainy}
+    included = not hard_budget or "local_transport" in budget_categories(
+        (snapshot["document"]["budget"].get("value") or {}).get("categories"))
+    choices = {}
+    for leg in problem.transfers:
+        day = leg.date or problem.day.date
+        original = leg.model_dump(mode="json")
+        base_cost = transfer_cost(original, party)["amount_minor"]
+        options = [{**original, "full_price_minor": base_cost or 0}]
+        source = leg.source_ref
+        for mode, quote in (source.get("modes") or {}).items():
+            if mode == leg.mode or mode not in allowed or not quote.get("source_ref") or type(quote.get("minutes")) != int or quote["minutes"] < 0:
+                continue
+            ref = {k: v for k, v in source.items() if k not in ("cost", "distance_m", "walking_m", "taxi_wait_min")}
+            ref["snapshot_id"] = quote["source_ref"]
+            if mode == "taxi":
+                ref["taxi_wait_min"] = TAXI_WAIT_MIN
+            meters = walking_distance(mode, ref)
+            if (problem.walking_hard or day in problem.reduce_walking_dates) and meters is None:
+                continue
+            if str(day) in rainy and mode == "walk" and "taxi" in allowed and "taxi" in source["modes"] and (
+                    meters is None or meters >= RAIN_TAXI_MIN_M):
+                continue
+            candidate = {**original, "mode": mode, "minutes": quote["minutes"] + ref.get("taxi_wait_min", 0),
+                         "source_ref": ref, "walking_m": meters}
+            amount = transfer_cost(candidate, party)["amount_minor"]
+            if amount is None or base_cost is None or amount >= base_cost:
+                continue
+            options.append({**candidate, "full_price_minor": amount, "known_cost_minor": amount if included else 0})
+        if hard_budget or len(options) > 1:
+            choices.setdefault(day, {})[leg.from_loc, leg.to_loc] = options
+    return choices
+
+
+def optional_savings(snapshot, problem, primary):
+    # Runs entirely on the frozen input. Job cancellation and lease checks stay with the caller.
+    try:
+        return find_savings(snapshot, problem, primary)
+    except Exception:
+        logging.getLogger(__name__).exception("Price comparison failed; keeping reviewed primary candidate")
+        return None
+
+
+def find_savings(snapshot, problem, primary):
+    deadline = monotonic() + min(problem.budget.max_seconds, POLICY.max_seconds) - primary.solve_seconds
+    remaining = deadline - monotonic()
+    if problem.policy_version != POLICY_VERSION or remaining <= 0.1:
+        return None
+    days = candidate_days(snapshot, primary.schedule)
+    costs = candidate_costs(snapshot, days)
+    if costs["known_total_minor"] < 2000:
+        return None
+    hard = problem.cost_rules is not None and problem.cost_rules.remaining_minor is not None
+    full_rules = None
+    if hard:
+        document = snapshot["document"]
+        full_snapshot = {**snapshot, "document": {**document, "budget": {**document["budget"], "strength": "soft"}},
+                         "transfers": [dict(row) for row in snapshot["transfers"]]}
+        full_rules = CostRules.model_validate(planner_costs(full_snapshot))
+    choices = quoted_modes(snapshot, problem, hard)
+    found = money_solution(problem, primary, choices, full_rules, budget_seconds=max(0.001, deadline - monotonic()))
+    if not found:
+        return None
+    alternative, selected = found
+    overrides = [{k: v for k, v in choices[day][pair][index].items() if k != "full_price_minor"}
+                 for (day, pair), index in selected.items()]
+    alternate_snapshot = with_transfer_overrides(snapshot, overrides)
+    money_days = candidate_days(alternate_snapshot, alternative.schedule)
+    used = {leg_key(leg["estimate"]) for day in money_days for leg in day["transfers"] if leg["estimate"]}
+    overrides = [leg for leg in overrides if leg_key(leg) in used]
+    alternate_snapshot = with_transfer_overrides(snapshot, overrides)
+    checked = review(alternate_snapshot, alternative.schedule)
+    if not checked["confirmable"]:
+        return None
+    summary = compare_plans(snapshot, days, costs, money_days, candidate_costs(alternate_snapshot, money_days))
+    if not summary:
+        return None
+    return alternative, overrides, checked, summary

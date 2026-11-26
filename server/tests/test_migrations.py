@@ -1,6 +1,10 @@
+from subprocess import CalledProcessError
+from uuid import uuid4
+
 import pytest
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from bianliang.config import Settings
 from bianliang.content import models as content_models  # noqa: F401
@@ -17,11 +21,12 @@ from bianliang.workspace import models as workspace_models  # noqa: F401
 from bianliang.workspace import lodging_models  # noqa: F401
 from bianliang.workspace import coverage_models  # noqa: F401
 from tests.conftest import run_command
+from tests.planning_helpers import PlanningCatalog, enqueue
 
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0021_regular_segments (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0022_candidate_variants (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -30,6 +35,8 @@ def test_migration_round_trip_from_empty_database(database_factory):
             progress = next(column for column in inspect(engine).get_columns("planning_jobs") if column["name"] == "progress")
             assert str(progress["type"]) == "JSONB" and progress["nullable"]
             run_command(["-m", "alembic", "check"], url)
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "variant" not in {column["name"] for column in inspect(engine).get_columns("candidate_plans")}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "segment" not in {column["name"] for column in inspect(engine).get_columns("regular_opening_rules")}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
@@ -42,7 +49,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0021_regular_segments"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0022_candidate_variants"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1
@@ -50,6 +57,51 @@ def test_migration_round_trip_from_empty_database(database_factory):
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('requirement_revisions_immutable', 'expense_records_immutable')")) == 2
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('planning_input_snapshots_immutable', 'job_events_immutable')")) == 2
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('candidate_plans_immutable', 'conflict_reports_immutable')")) == 2
+        finally:
+            engine.dispose()
+
+
+def test_candidate_variants_preserve_legacy_rows_and_block_lossy_downgrade(database_factory):
+    with database_factory() as url:
+        run_command(["-m", "alembic", "upgrade", "0021_regular_segments"], url)
+        engine = create_engine(url)
+        try:
+            legacy_id = uuid4()
+            legacy_insert = """INSERT INTO candidate_plans
+                (candidate_id, trip_id, job_id, input_snapshot_id, status, day, interest_outcomes,
+                 coverage, meals, costs, assumptions, review, engine_version, policy_version,
+                 contract_version, stop_reason, solve_seconds{columns})
+                VALUES (:id, :trip, :job, :snapshot, 'confirmable', jsonb_build_object('legacy', true), '[]',
+                        '{{}}', '[]', '{{}}', '[]', jsonb_build_object('confirmable', true), 'old', 'old', '1', 'optimal', 0{values})"""
+            with Session(engine) as session, session.begin():
+                PlanningCatalog(session).seed()
+                job = enqueue(session, [("place:park", "must")])
+                refs = {"trip": job.trip_id, "job": job.job_id, "snapshot": job.input_snapshot_id}
+                session.execute(text(legacy_insert.format(columns="", values="")), {**refs, "id": legacy_id})
+            run_command(["-m", "alembic", "upgrade", "head"], url)
+            with engine.connect() as conn:
+                row = conn.execute(text("SELECT variant, day, tradeoff_options, transfer_overrides FROM candidate_plans WHERE candidate_id=:id"),
+                                   {"id": legacy_id}).one()
+                assert tuple(row) == ("default", {"legacy": True}, [], [])
+            index = next(index for index in inspect(engine).get_indexes("candidate_plans")
+                         if index["name"] == "ix_candidate_plans_job_id")
+            assert not index["unique"] and index["column_names"] == ["job_id"]
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            with engine.connect() as conn:
+                assert conn.scalar(text("SELECT day FROM candidate_plans WHERE candidate_id=:id"), {"id": legacy_id}) == {"legacy": True}
+            run_command(["-m", "alembic", "upgrade", "head"], url)
+            with engine.begin() as conn:
+                insert_variant = text(legacy_insert.format(columns=", variant", values=", :variant"))
+                conn.execute(insert_variant, {**refs, "id": uuid4(), "variant": "money"})
+                for variant in ("default", "money"):
+                    with pytest.raises(IntegrityError, match="uq_candidate_job_variant"), conn.begin_nested():
+                        conn.execute(insert_variant, {**refs, "id": uuid4(), "variant": variant})
+            with pytest.raises(CalledProcessError) as downgrade:
+                run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "a planning job has multiple candidates" in downgrade.value.stderr
+            with engine.connect() as conn:
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0022_candidate_variants"
+                assert conn.scalars(text("SELECT variant FROM candidate_plans ORDER BY variant")).all() == ["default", "money"]
         finally:
             engine.dispose()
 

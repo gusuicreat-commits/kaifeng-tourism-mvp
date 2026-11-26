@@ -156,6 +156,7 @@ export interface Gap extends Json {
 export interface Job {
   job_id: string
   trip_id: string
+  kind?: string
   status: string
   business_result: string | null
   is_current_input: boolean
@@ -340,6 +341,12 @@ export interface WeatherAssumption {
   warning?: string
   reason?: string
 }
+export interface CandidateTradeoffOption {
+  candidate_id: string
+  kind: string
+  summary: string
+  action_label: string
+}
 export interface Candidate extends Json {
   candidate_id: string
   job_id: string
@@ -356,6 +363,7 @@ export interface Candidate extends Json {
   interest_outcomes: Json[]
   costs: Json
   diff?: Partial<PlanDiff>
+  tradeoff_options?: CandidateTradeoffOption[]
 }
 export interface PlanMeal {
   need_id: string

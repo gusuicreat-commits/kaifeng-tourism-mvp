@@ -49,7 +49,7 @@ def source_offer(session, trip, group, source_job_id):
     source = session.get(PlanningInputSnapshot, job.input_snapshot_id)
     if source.interest_snapshot_id != trip.current_interest_snapshot_id:
         raise JobError(409, "interest_snapshot_changed")
-    candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+    candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id, CandidatePlan.variant == "default"))
     coverage = (candidate.coverage if candidate else (job.result_ref or {}).get("coverage", {})).get(group, {})
     reported = coverage.get("participating") is True and coverage.get("covered_items") == []
     checks = candidate.review if candidate else (job.result_ref or {}).get("review", {})

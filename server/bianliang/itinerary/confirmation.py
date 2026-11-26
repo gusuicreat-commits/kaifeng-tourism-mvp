@@ -112,7 +112,10 @@ def precheck(session, trip_id, owner, body):
                     for day in candidate.days or [candidate.day] for row in day["activities"]]
         from bianliang.planning.replan import check_preserved, review_schedule
 
-        checked = review(snapshot.fact_snapshot, review_schedule(snapshot.fact_snapshot, schedule))
+        from bianliang.planning.transfers import with_transfer_overrides
+
+        frozen = with_transfer_overrides(snapshot.fact_snapshot, candidate.transfer_overrides)
+        checked = review(frozen, review_schedule(frozen, schedule))
         issues = check_preserved(snapshot.fact_snapshot, candidate.days or [candidate.day])
         if issues:
             checked = {"confirmable": False, "issues": [*checked["issues"], *issues]}
