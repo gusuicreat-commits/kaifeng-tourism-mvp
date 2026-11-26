@@ -185,11 +185,9 @@ html:has(.v2-shell) {
   position: absolute;
   left: -36px;
   top: 1px;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  border: 1px solid #e1ddcf;
-  background: #f1eddf url('/images/assistant/xiaobianliang-character.png') 50% 3% / 59px auto no-repeat;
+  width: 30px;
+  height: 30px;
+  background: url('/images/assistant/xiaobianliang-avatar.webp') center / contain no-repeat;
 }
 .v2-chat-user {
   margin-left: auto;
