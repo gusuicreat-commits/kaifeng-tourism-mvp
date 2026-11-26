@@ -53,15 +53,15 @@ def test_reports_observed_time_difference_in_both_directions():
     default = _day()
     money = _day(start_gap=20, visit=85, rest=60, meal=45, back=35)
     assert compare_plans(_snapshot(DATE), [default], _cost(15000), [money], _cost(3100)) == (
-        "另有一个安排：已知费用少约 119 元，路上和等候合计多约 30 分钟。",
-        "另有一个安排：路上和等候合计少约 30 分钟，已知费用多约 119 元。",
+        "另有一个安排：已知费用少约 119 元，路上和等候合计多约 20 分钟。",
+        "另有一个安排：路上和等候合计少约 20 分钟，已知费用多约 119 元。",
     )
 
 
 @pytest.mark.parametrize(("saving", "extra", "offered"), [
-    (1999, 10, False), (2000, 9, False), (2000, 10, True), (2000, -10, False), (-2000, 10, False),
+    (1999, 10, False), (2000, 9, True), (2000, 3, True), (2000, 10, True), (2000, -10, True), (-2000, 10, False),
 ])
-def test_both_thresholds_are_inclusive_and_directional(saving, extra, offered):
+def test_only_the_saving_threshold_decides_whether_to_offer(saving, extra, offered):
     result = compare_plans(_snapshot(DATE), [_day(back=30)], _cost(8000),
                            [_day(back=30 + extra)], _cost(8000 - saving))
     assert (result is not None) is offered
@@ -71,7 +71,7 @@ def test_compares_all_days_in_the_frozen_scope():
     default = [_day(), _day(date=NEXT_DATE)]
     money = [_day(back=21), _day(date=NEXT_DATE, start_gap=15)]
     result = compare_plans(_snapshot(DATE, NEXT_DATE), default, _cost(15000), money, _cost(3100))
-    assert result and "合计多约 11 分钟" in result[0]
+    assert result and "合计多约 6 分钟" in result[0]
     assert compare_plans(_snapshot(DATE, NEXT_DATE), default, _cost(15000), money[:1], _cost(3100)) is None
 
 
@@ -196,3 +196,33 @@ def test_unknown_transport_and_lodging_on_another_date_are_not_equivalent(catego
     money = [_day(back=45), _day(date=NEXT_DATE), _day(date=LAST_DATE)]
     assert compare_plans(_snapshot(DATE, NEXT_DATE, LAST_DATE), default, _cost(15000, expense(DATE)),
                          money, _cost(3100, expense(NEXT_DATE))) is None
+
+
+def test_departure_gap_before_the_first_stop_is_not_waiting():
+    # Leaving 60 minutes later with the same 10-minute ride is not extra time on the road.
+    result = compare_plans(_snapshot(DATE), [_day()], _cost(15000), [_day(start_gap=70)], _cost(3100))
+    assert result[0] == "另有一个安排：已知费用少约 119 元，路上和等候时间差不多。"
+
+
+def test_a_small_time_difference_is_still_offered_and_stated_plainly():
+    result = compare_plans(_snapshot(DATE), [_day()], _cost(15000), [_day(back=12)], _cost(5000))
+    assert result == ("另有一个安排：已知费用少约 100 元，路上和等候时间差不多。",
+                      "另有一个安排：路上和等候时间差不多，已知费用多约 100 元。")
+    faster = compare_plans(_snapshot(DATE), [_day()], _cost(15000), [_day(back=5)], _cost(5000))
+    assert faster[0] == "另有一个安排：已知费用少约 100 元，路上和等候合计少约 10 分钟。"
+
+
+def test_extra_walking_is_named_when_known():
+    default, money = _day(), _day(back=20)
+    money["transfers"][-1]["estimate"].update(mode="walk", walking_m=1240)
+    result = compare_plans(_snapshot(DATE), [default], _cost(15000), [money], _cost(3100))
+    assert result == ("另有一个安排：已知费用少约 119 元，路上和等候合计多约 5 分钟，多走约 1200 米。",
+                      "另有一个安排：路上和等候合计少约 5 分钟，少走约 1200 米，已知费用多约 119 元。")
+
+
+def test_a_different_shop_is_named_when_time_and_walking_do_not_explain_the_saving():
+    money = _day()
+    money["activities"][-1]["activity_id"] = "lunch-elsewhere"
+    money["transfers"][-2]["to_activity_id"] = money["transfers"][-1]["from_activity_id"] = "lunch-elsewhere"
+    result = compare_plans(_snapshot(DATE), [_day()], _cost(15000), [money], _cost(3100))
+    assert result[0] == "另有一个安排：已知费用少约 119 元，路上和等候时间差不多，部分饭店换成了别家。"

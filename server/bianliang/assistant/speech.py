@@ -20,9 +20,9 @@ class SpeechClient:
 
     async def transcribe(self, content, key, base):
         protect_http_logs(key)
-        payload = {"model": "qwen-audio-3.0-asr-flash", "input": {"messages": [{"role": "user", "content": [{
+        payload = {"model": "qwen-audio-3.1-asr-flash", "input": {"messages": [{"role": "user", "content": [{
             "type": "input_audio", "input_audio": {"data": "data:audio/wav;base64," + base64.b64encode(content).decode("ascii")}}]}]},
-            "parameters": {"format": "wav", "sample_rate": "16000"}}
+            "parameters": {"format": "wav", "sample_rate": "16000", "keep_dialect": True}}
         try:
             async with httpx.AsyncClient(timeout=40, transport=self.transport, follow_redirects=False) as client:
                 response = await client.post(base + "/services/aigc/multimodal-generation/generation", json=payload,
