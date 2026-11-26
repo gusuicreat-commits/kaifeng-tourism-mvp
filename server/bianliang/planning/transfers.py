@@ -10,6 +10,22 @@ from bianliang.providers.coordinates import distance_m, gcj02_point
 TAXI_WAIT_MIN = 5
 
 
+def leg_key(row):
+    return row.get("date"), row["from_loc"], row["to_loc"]
+
+
+def with_transfer_overrides(snapshot, overrides):
+    if not overrides:
+        return snapshot
+    chosen = {leg_key(row): row for row in overrides}
+
+    def apply(transfers):
+        return [chosen.get(leg_key(row), row) for row in transfers]
+
+    return {**snapshot, "transfers": apply(snapshot["transfers"]), "planner_input": {
+        **snapshot["planner_input"], "transfers": apply(snapshot["planner_input"]["transfers"])}}
+
+
 @dataclass(frozen=True)
 class Estimate:
     minutes: int

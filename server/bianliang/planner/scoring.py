@@ -64,14 +64,14 @@ def first_ticket_charges(model, uses):
                     yield option.known_minor * charged
 
 
-def known_cost(model):
+def known_cost(model, rules=None):
     """Model first-use validity, continued coverage and the cost of separate tickets.
 
     Prefer more coverage when switching options cannot raise the total cost.
     Hard-budget category exclusions and prepaid offsets intentionally reduce the
     solver charge (possibly to zero). The plan still shows the ticket estimate.
     """
-    rules = model.problem.cost_rules
+    rules = rules or model.problem.cost_rules
     if rules is None:
         return sum((row.cost.amount_minor or 0) * model.intervals[row.activity_id].present
                    for row in model.problem.activities)

@@ -22,8 +22,11 @@ class Interval:
 
 
 class Model:
-    def __init__(self, problem: PlannerInput):
+    def __init__(self, problem: PlannerInput, *, mode_choices=None):
         self.problem = problem
+        self.mode_choices = mode_choices
+        self.mode_indices = {}
+        self.full_transfer_cost = []
         self.cp = cp_model.CpModel()
         self.intervals: dict[str, Interval] = {}
         self.assumptions: dict[int, tuple[str, str]] = {}
@@ -417,8 +420,32 @@ class Model:
                      if (t.date or self.problem.day.date) == day.date}
         scoped_transfers = [t for t in self.problem.transfers if (t.date or self.problem.day.date) == day.date]
         walking = {(t.from_loc, t.to_loc): t.walking_m or 0 for t in scoped_transfers}
-        walking_known = all(t.walking_m is not None for t in scoped_transfers)
         prices = {(t.from_loc, t.to_loc): t.known_cost_minor for t in scoped_transfers}
+        full_prices = dict(prices)
+        day_choices = (self.mode_choices or {}).get(day.date, {})
+        walk_bound = max(walking.values(), default=0)
+        price_bound = max(prices.values(), default=0)
+        full_bound = 0
+        for pair, options in day_choices.items():
+            # A route quote supplies its time, walking distance and fare together.
+            index = cp.new_int_var(0, len(options) - 1, f"mode:{day.date}:{pair}")
+            self.mode_indices[day.date, pair] = index
+            for table, field in ((transfers, "minutes"), (walking, "walking_m"), (prices, "known_cost_minor"),
+                                 (full_prices, "full_price_minor")):
+                values = [option[field] or 0 for option in options]
+                if field == "walking_m":
+                    walk_bound = max(walk_bound, *values)
+                if field == "known_cost_minor":
+                    price_bound = max(price_bound, *values)
+                if field == "full_price_minor":
+                    full_bound = max(full_bound, *values)
+                if min(values) == max(values):
+                    table[pair] = values[0]
+                else:
+                    selected = cp.new_int_var(min(values), max(values), field)
+                    cp.add_element(index, values, selected)
+                    table[pair] = selected
+        walking_known = all(t.walking_m is not None for t in scoped_transfers)
         hard_walking = self.current and self.problem.walking_hard and self.problem.walking_limit_m is not None
         prefer_walking = walking_known and day.date in self.problem.reduce_walking_dates
         distances = []
@@ -464,10 +491,13 @@ class Model:
                     inbound_travel.append(cost)
                 if hard_walking or prefer_walking:
                     distance = self.arc_travel(source, target, locations, is_rest, location_ids, walking)
-                    distances.append(self.arc_value(arc, distance, max(walking.values(), default=0)))
-                if self.current and any(prices.values()):
+                    distances.append(self.arc_value(arc, distance, walk_bound))
+                if self.current and price_bound:
                     price = self.arc_travel(source, target, locations, is_rest, location_ids, prices)
-                    self.transfer_cost.append(self.arc_value(arc, price, max(prices.values())))
+                    self.transfer_cost.append(self.arc_value(arc, price, price_bound))
+                if full_bound and self.problem.cost_rules and self.problem.cost_rules.remaining_minor is not None:
+                    full_price = self.arc_travel(source, target, locations, is_rest, location_ids, full_prices)
+                    self.full_transfer_cost.append(self.arc_value(arc, full_price, full_bound))
         cp.add_circuit(arcs)
         idle = cp.new_int_var(0, day.window_end - day.window_start, f"idle:{day.date}")
         cp.add(idle == last_end - day.window_start - sum(occupied) - sum(inbound_travel))
@@ -517,7 +547,9 @@ class Model:
             source_loc = location_ids[locations[source]]
             return 0 if source_loc == target_loc else transfers.get((source_loc, target_loc))
         values = [0 if loc == target_loc else transfers.get((loc, target_loc), 100_000) for loc in location_ids]
-        travel = self.cp.new_int_var(min(values), max(values), f"rest_transfer:{source}:{target}")
+        low = min(v if isinstance(v, int) else v.proto.domain[0] for v in values)
+        high = max(v if isinstance(v, int) else v.proto.domain[-1] for v in values)
+        travel = self.cp.new_int_var(low, high, f"rest_transfer:{source}:{target}")
         self.cp.add_element(locations[source], values, travel)
         return travel
 
@@ -549,6 +581,25 @@ class Model:
         )
 
 
+def build_model(problem, *, mode_choices=None):
+    if problem.policy_version in STAGED_POLICY_VERSIONS and problem.pace == "relaxed" and problem.default_rest:
+        rests = [rest for day in problem.trip_days if not any((row.date or problem.day.date) == day.date for row in problem.rests)
+                 for rest in default_rests(day)]
+        problem = problem.model_copy(update={"rests": [*problem.rests, *rests]})
+    model = Model(problem, mode_choices=mode_choices)
+    model.activities()
+    model.route()
+    return model
+
+
+def read_schedule(model, solver):
+    return sorted([
+        ScheduledActivity(activity_id=identity, date=model.object_dates[identity],
+                          start=solver.value(interval.start), end=solver.value(interval.end))
+        for identity, interval in model.intervals.items() if solver.boolean_value(interval.present)
+    ], key=lambda row: (row.date, row.start, -row.end, row.activity_id))
+
+
 def solve(problem: PlannerInput) -> PlannerResult:
     started = monotonic()
     current = problem.policy_version in STAGED_POLICY_VERSIONS
@@ -556,13 +607,7 @@ def solve(problem: PlannerInput) -> PlannerResult:
                     policy_version=problem.policy_version)
     if not current and problem.policy_version not in (PREVIOUS_POLICY_VERSION, LEGACY_POLICY_VERSION):
         return PlannerResult(**metadata, status="unsupported", stop_reason="policy_version", solve_seconds=0)
-    if current and problem.pace == "relaxed" and problem.default_rest:
-        rests = [rest for day in problem.trip_days if not any((row.date or problem.day.date) == day.date for row in problem.rests)
-                 for rest in default_rests(day)]
-        problem = problem.model_copy(update={"rests": [*problem.rests, *rests]})
-    model = Model(problem)
-    model.activities()
-    model.route()
+    model = build_model(problem)
     reasons, meal_reasons = {}, {}
     if current:
         solver, status, reasons, meal_reasons, objective, metadata['stage_report'] = optimize(model, started)
@@ -579,11 +624,7 @@ def solve(problem: PlannerInput) -> PlannerResult:
             value=round(solver.objective_value) if objective is not None else None)]
     elapsed = monotonic() - started
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        schedule = sorted([
-            ScheduledActivity(activity_id=identity, date=model.object_dates[identity],
-                              start=solver.value(interval.start), end=solver.value(interval.end))
-            for identity, interval in model.intervals.items() if solver.boolean_value(interval.present)
-        ], key=lambda row: (row.date, row.start, -row.end, row.activity_id))
+        schedule = read_schedule(model, solver)
         return PlannerResult(
             **metadata, status="feasible", stop_reason="optimal" if status == cp_model.OPTIMAL else "time_limit_feasible",
             solve_seconds=elapsed, objective=objective, schedule=schedule, interest_reasons=reasons,

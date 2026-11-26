@@ -36,9 +36,10 @@ class DayRoutes:
     origin: int
     destination: int
     windows: list[tuple[int, int]]
+    modes: list[tuple[np.ndarray, np.ndarray]]
 
 
-def prepare_day(problem, day, bits):
+def prepare_day(problem, day, bits, mode_choices=None):
     rows = [row for row in problem.activities if (row.date or problem.day.date) == day.date]
     transfers = [row for row in problem.transfers if (row.date or problem.day.date) == day.date]
     locations = sorted({day.start.loc_id, day.end.loc_id, *(row.loc_id for row in rows)})
@@ -99,8 +100,20 @@ def prepare_day(problem, day, bits):
         early, late = (needs[key] for key in ordered)
         if early.window_end > late.window_start or early.window_end - early.window_start >= 2 * early.stay_min:
             return None
+    modes = [(minutes, prices)]
+    for pair, options in (mode_choices or {}).items():
+        if pair[0] not in indices or pair[1] not in indices:
+            continue
+        edge = indices[pair[0]], indices[pair[1]]
+        for index, option in enumerate(options[1:], 1):
+            if option["known_cost_minor"] > 10**7:
+                return None
+            if len(modes) == index:
+                modes.append((np.full_like(minutes, 100_000), np.zeros_like(prices)))
+            modes[index][0][edge] = min(option["minutes"], 1441)
+            modes[index][1][edge] = option["known_cost_minor"]
     return DayRoutes(stops, minutes, prices, day.window_start, day.window_end, indices[day.start.loc_id],
-                     indices[day.end.loc_id], windows)
+                     indices[day.end.loc_id], windows, modes)
 
 
 def nondominated(keys, ends, costs):
@@ -114,10 +127,11 @@ def nondominated(keys, ends, costs):
     return order[np.r_[True, best[1:] < best[:-1]]]
 
 
-def extend_labels(day, labels, stop, index, *, first_stop, final, money_base, vendor_base):
+def extend_labels(day, labels, stop, index, *, first_stop, final, route_weight, price_weight, vendor_base, mode_index):
     # Additive form of scoring.py Stages.cost, with the return leg added in record_completions.
-    mask, covered, used_system, previous, end, reduced, vendor, _, _ = labels.T
-    travel = day.minutes[previous, stop.location]
+    mask, covered, used_system, previous, end, reduced, vendor = labels.T[:7]
+    minutes, prices = day.modes[mode_index]
+    travel = minutes[previous, stop.location]
     arrival = end + travel
     start = np.maximum(arrival, stop.first)
     valid = ((mask & stop.item) == 0) & (start <= stop.last)
@@ -141,33 +155,35 @@ def extend_labels(day, labels, stop, index, *, first_stop, final, money_base, ve
         vendors = np.full(len(parents), stop.vendor)
     ends = finish[parents]
     waiting = start[parents] - arrival[parents] if first_stop else 0
-    costs = reduced[parents] + (travel[parents] - stop.duration + waiting) * money_base
+    costs = reduced[parents] + (travel[parents] - stop.duration + waiting) * route_weight
     if final:
-        costs += day.prices[previous[parents], stop.location] + stop.price
+        costs += (prices[previous[parents], stop.location] + stop.price) * price_weight
     keys = ((masks * 4 + slots) * 4 + systems) * vendor_base + vendors
     keep = nondominated(keys, ends, costs)
     return np.column_stack((masks[keep], slots[keep], systems[keep], np.full(len(keep), stop.location),
-                            ends[keep], costs[keep], vendors[keep], parents[keep], np.full(len(keep), index)))
+                            ends[keep], costs[keep], vendors[keep], parents[keep], np.full(len(keep), index),
+                            np.full(len(keep), mode_index)))
 
 
-def record_completions(results, day, labels, depth, all_slots, money_base, final):
+def record_completions(results, day, labels, depth, all_slots, route_weight, price_weight, final, mode_index):
     masks, slots, _, locations, ends, costs = labels.T[:6]
-    back = day.minutes[locations, day.destination]
+    minutes, prices = day.modes[mode_index]
+    back = minutes[locations, day.destination]
     complete = np.flatnonzero((slots == all_slots) & (ends + back <= day.closing))
     if not len(complete):
         return
-    totals = costs[complete] + (ends[complete] - day.opening + 2 * back[complete]) * money_base
+    totals = costs[complete] + (ends[complete] - day.opening + 2 * back[complete]) * route_weight
     if final:
-        totals += day.prices[locations[complete], day.destination]
+        totals += prices[locations[complete], day.destination] * price_weight
     order = np.lexsort((totals, masks[complete]))
     for offset in order[np.r_[True, np.diff(masks[complete][order]) != 0]]:
         position = int(complete[offset])
         key, total = int(masks[position]), int(totals[offset])
         if key not in results or total < results[key][0]:
-            results[key] = total, depth, position
+            results[key] = total, depth, position, mode_index
 
 
-def day_table(day, deadline, *, required=None, meal_items=0, spare=None):
+def day_table(day, deadline, *, required=None, meal_items=0, spare=None, money_first=False):
     final = required is not None
     stops = [row for row in day.rows if not final or (not row.system and row.item & required)]
     all_slots = sum(slot for slot, _ in day.windows)
@@ -178,8 +194,11 @@ def day_table(day, deadline, *, required=None, meal_items=0, spare=None):
         int(day.prices.max()) + max((row.price for row in stops), default=0)) if final else 1
     if money_base > 10**9:
         raise PatternLimit
+    # 2 × (travel + idle) bounds the daily route score in its unscaled units.
+    route_weight = 1 if money_first else money_base
+    price_weight = 2 * (day.closing - day.opening) + 1 if money_first else 1
     layers = []
-    labels = np.array([[0, 0, 0, day.origin, day.opening, 0, 0, -1, -1]], dtype=np.int64)
+    labels = np.array([[0, 0, 0, day.origin, day.opening, 0, 0, -1, -1, 0]], dtype=np.int64)
     results = {}
     for depth in range(1, item_bits + len(day.windows) + 1):
         next_groups = []
@@ -189,9 +208,16 @@ def day_table(day, deadline, *, required=None, meal_items=0, spare=None):
                 raise PatternLimit
             if final and spare == 0 and not stop.slot and stop.item & meal_items:
                 continue
-            group = extend_labels(day, labels, stop, index, first_stop=depth == 1, final=final,
-                                  money_base=money_base, vendor_base=vendor_base)
-            if group is not None:
+            groups = [group for mode_index in range(len(day.modes)) if (group := extend_labels(
+                day, labels, stop, index, first_stop=depth == 1, final=final, route_weight=route_weight,
+                price_weight=price_weight, vendor_base=vendor_base, mode_index=mode_index)) is not None]
+            if groups:
+                group = groups[0]
+                if len(groups) > 1:
+                    group = np.concatenate(groups)
+                    masks, slots, systems, _, ends, costs, vendors = group.T[:7]
+                    keys = ((masks * 4 + slots) * 4 + systems) * vendor_base + vendors
+                    group = group[nondominated(keys, ends, costs)]
                 next_groups.append(group)
                 next_size += len(group)
         if not next_groups:
@@ -199,18 +225,26 @@ def day_table(day, deadline, *, required=None, meal_items=0, spare=None):
         labels = np.concatenate(next_groups)
         if final:
             layers.append(labels)
-        record_completions(results, day, labels, depth, all_slots, money_base, final)
+        for mode_index in range(len(day.modes)):
+            record_completions(results, day, labels, depth, all_slots, route_weight, price_weight, final, mode_index)
     table = {}
-    for key, (total, depth, position) in results.items():
+    for key, (total, depth, position, back_mode) in results.items():
         path = []
         if final:
             for layer in reversed(layers[:depth]):
                 label = layer[position]
                 stop = stops[label[8]]
-                path.append((stop.activity, int(label[4]) - stop.duration))
+                step = (stop.activity, int(label[4]) - stop.duration)
+                if money_first:
+                    step += (int(label[9]), back_mode if not path else 0)
+                path.append(step)
                 position = label[7]
-        route, price = divmod(total, money_base)
-        table[key] = (route * 50, price, tuple(reversed(path)))
+        if money_first:
+            price, route = divmod(total, price_weight)
+            table[key] = (price, route * 50, tuple(reversed(path)))
+        else:
+            route, price = divmod(total, route_weight)
+            table[key] = (route * 50, price, tuple(reversed(path)))
     return table
 
 

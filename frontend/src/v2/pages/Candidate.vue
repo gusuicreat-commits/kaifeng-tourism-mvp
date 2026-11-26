@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { flyKite, kiteOrigin, pressSeal, type KiteOrigin } from '../effects'
-import { computed, ref } from 'vue'
+import { computed, onServerPrefetch, onUnmounted, ref } from 'vue'
 import TripMap from '../components/TripMap.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { SlidersHorizontal } from 'lucide-vue-next'
@@ -14,26 +14,33 @@ import { fieldLabel } from '../utils'
 import type { Job } from '../types'
 const route = useRoute(),
   router = useRouter(),
-  id = String(route.params.id)
+  id = String(route.params.id),
+  path = route.path
+// VisitorApp keys the view by route path, so a different candidate has its own receipt key and inputs.
 const key = crypto.randomUUID(),
-  base = ref<string | null>(null),
-  progress = ref(0),
-  lodgingRevision = ref<number>(),
-  ready = ref(false),
+  loaded = ref(false),
+  confirmation = ref<{ base: string | null; progress: number; lodgingRevision?: number; trial: boolean }>(),
   submitting = ref(false)
+let mounted = true
+onUnmounted(() => { mounted = false })
+const isCurrentView = () => mounted && route.path === path
+const ready = computed(() => !!confirmation.value)
+const lodgingRevision = computed(() => confirmation.value?.lodgingRevision)
 const candidate = computed(() =>
-  travel.state.candidate?.candidate_id === id ? travel.state.candidate : null,
+  loaded.value && travel.state.candidate?.candidate_id === id ? travel.state.candidate : null,
 )
 const reviewIssues = computed(() => candidate.value?.review?.issues || [])
 const reviewBlocked = computed(() => candidate.value?.status === 'draft' || reviewIssues.value.length > 0)
 const confirmable = computed(
   () =>
     ready.value &&
+    !confirmation.value?.trial &&
     candidate.value?.status === 'confirmable' &&
     candidate.value.is_current_input &&
     candidate.value.confirmable &&
     !reviewBlocked.value,
 )
+const tradeoffOptions = computed(() => confirmable.value ? candidate.value?.tradeoff_options ?? [] : [])
 const days = computed(() => candidate.value ? planDays(candidate.value) : [])
 const weatherNotes = computed(() => weatherAssumptions(candidate.value?.assumptions))
 const severeWeather = computed(() => weatherNotes.value.filter((row) => row.code === 'weather_severe' && row.warning))
@@ -52,13 +59,20 @@ const reviewSummary = computed(() => {
 const timeline = ref<InstanceType<typeof PlanDays>>()
 async function load() {
   await travel.ensureTrip()
-  await travel.refresh()
-  await travel.loadCandidate(id)
-  const job = await travel.request<Job>(`/planning-jobs/${candidate.value!.job_id}`)
-  base.value = job.input.base_itinerary_version_id
-  progress.value = job.input.progress_version
-  lodgingRevision.value = job.input.lodging_revision
-  ready.value = true
+  if (!isCurrentView()) return
+  await travel.refresh({ includeCandidate: false })
+  if (!isCurrentView()) return
+  const selected = await travel.loadCandidate(id, isCurrentView)
+  if (!selected) return
+  loaded.value = true
+  const job = await travel.request<Job>(`/planning-jobs/${selected.job_id}`)
+  if (!isCurrentView()) return
+  confirmation.value = {
+    base: job.input.base_itinerary_version_id,
+    progress: job.input.progress_version,
+    lodgingRevision: job.input.lodging_revision,
+    trial: job.kind === 'trial',
+  }
 }
 // "11月26日 — 11月27日 · 共 9 处": the dates and number of places on the sheet the 已定 seal is pressed on.
 function sealCaption() {
@@ -74,22 +88,27 @@ function onConfirm(event: MouseEvent) {
   void travel.run(() => confirm(origin))
 }
 async function confirm(origin?: KiteOrigin | null) {
-  if (submitting.value || !confirmable.value) return
+  const selected = candidate.value, input = confirmation.value
+  if (submitting.value || !confirmable.value || !selected || !input || !isCurrentView()) return
   submitting.value = true
   try {
-    await travel.confirmCandidate(candidate.value!, key, base.value, progress.value)
+    await travel.confirmCandidate(selected, key, input.base, input.progress)
+    if (!isCurrentView()) return
     // The confirm button folds into a paper kite that flies into the basket, then a 已定 seal is pressed.
     await flyKite(origin)
+    if (!isCurrentView()) return
     const lift = await pressSeal('已定', sealCaption())
+    if (!isCurrentView()) { lift(); return }
     await router.push('/trip/itinerary')
     setTimeout(lift, 260)
   } finally {
     submitting.value = false
   }
 }
-void load().catch((error) => {
-  travel.state.error = error.message
+const previewLoad = load().catch((error) => {
+  if (isCurrentView()) travel.state.error = error.message
 })
+onServerPrefetch(() => previewLoad)
 </script>
 <template>
   <div class="page v2-page v2-narrow">
@@ -128,6 +147,13 @@ void load().catch((error) => {
           <p v-if="confirmable && travel.state.trip?.needs_interest_confirmation" class="v2-notice">
             素材有变化。确认这个方案不会包含新加的项。想加入这些项，请先确认兴趣并重新生成。
           </p>
+          <p v-for="option in tradeoffOptions" :key="option.candidate_id" class="v2-notice">
+            {{ option.summary }}
+            <RouterLink v-if="!submitting" class="text-link"
+              :to="`/trip/candidates/${encodeURIComponent(option.candidate_id)}`">
+              {{ option.action_label }}
+            </RouterLink>
+          </p>
           <button
             v-if="confirmable"
             class="button primary"
@@ -146,7 +172,7 @@ void load().catch((error) => {
               <RouterLink to="/trip/requirements" class="text-link">修改出行条件</RouterLink>
             </p>
           </template>
-          <p v-else-if="!confirmable && candidate.status !== 'confirmed'">
+          <p v-else-if="ready && !confirmable && candidate.status !== 'confirmed'">
             这个方案暂时不能确认，你可以重新安排。
           </p>
         </section>

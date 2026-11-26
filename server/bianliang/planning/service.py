@@ -116,19 +116,23 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     return ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
 
 
-def call_engine(ctx, engine, problem):
+def with_heartbeat(ctx, function, *args):
     # Keep the independent engine's callable contract free of worker/database callbacks.
     with ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(engine, problem)
+        future = executor.submit(function, *args)
         while True:
             try:
-                return PlannerResult.model_validate(future.result(timeout=ctx.heartbeat_interval))
+                return future.result(timeout=ctx.heartbeat_interval)
             except TimeoutError:
                 if future.done():
                     raise
                 if ctx.should_stop():
                     raise JobInterrupted()
                 ctx.heartbeat()
+
+
+def call_engine(ctx, engine, problem):
+    return PlannerResult.model_validate(with_heartbeat(ctx, engine, problem))
 
 
 def interest_outcomes(snapshot, result):
@@ -190,7 +194,7 @@ def omission_text(snapshot, entry, detail):
     return None
 
 
-def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
+def build_candidate(session, ctx, snapshot, result, candidate_id, checked):
     outcomes = interest_outcomes(snapshot, result)
     selected = {row["item_id"] for row in outcomes if row["status"] == "scheduled"}
     coverage = {group: {"participating": group in snapshot["participating_groups"],
@@ -256,14 +260,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         difference["soft_tradeoffs"] = [*timing_notices, *[
             {"item_id": row["item_id"], "reason": row["reason"], "text": row.get("reason_text") or f"{titles[row['item_id']]}未排入本次方案，保留在素材篮。"}
             for row in outcomes if row["status"] == "not_selected_soft"]]
-    if ctx.job.kind != "trial":
-        from bianliang.jobs.models import PlanningJob
-
-        trial_jobs = select(PlanningJob.job_id).where(PlanningJob.kind == "trial")
-        session.execute(update(CandidatePlan).where(CandidatePlan.trip_id == ctx.job.trip_id,
-                                                   CandidatePlan.job_id.not_in(trial_jobs),
-                                                   CandidatePlan.status.in_(["draft", "confirmable"])).values(status="superseded"))
-    session.add(CandidatePlan(
+    return CandidatePlan(
         candidate_id=candidate_id, trip_id=ctx.job.trip_id, job_id=ctx.job.job_id,
         input_snapshot_id=ctx.input_snapshot.input_snapshot_id, status="confirmable" if checked["confirmable"] and ctx.job.kind != "trial" else "draft",
         day=days[0], days=days, weather=weather, interest_outcomes=outcomes, coverage=coverage, meals=meals,
@@ -271,10 +268,36 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked):
         review=checked, diff=difference,
         engine_version=result.engine_version, policy_version=result.policy_version, contract_version=result.contract_version,
         stop_reason=result.stop_reason, solve_seconds=result.solve_seconds,
-    ))
-    if not checked["confirmable"]:
+    )
+
+
+def save_candidate(session, ctx, snapshot, result, candidate_id, checked, savings=None):
+    primary = build_candidate(session, ctx, snapshot, result, candidate_id, checked)
+    if ctx.job.kind != "trial":
+        from bianliang.jobs.models import PlanningJob
+
+        trial_jobs = select(PlanningJob.job_id).where(PlanningJob.kind == "trial")
+        session.execute(update(CandidatePlan).where(CandidatePlan.trip_id == ctx.job.trip_id,
+                                                   CandidatePlan.job_id.not_in(trial_jobs),
+                                                   CandidatePlan.status.in_(["draft", "confirmable"])).values(status="superseded"))
+    if savings and primary.status == "confirmable":
+        from bianliang.planning.transfers import with_transfer_overrides
+
+        money_result, overrides, money_checked, summaries = savings
+        money = build_candidate(session, ctx, with_transfer_overrides(snapshot, overrides),
+                                money_result, uuid4(), money_checked)
+        if money.status == "confirmable":
+            money.variant = "money"
+            money.transfer_overrides = overrides
+            primary.tradeoff_options = [{"candidate_id": str(money.candidate_id), "kind": "money",
+                                         "summary": summaries[0], "action_label": "换成省钱方案"}]
+            money.tradeoff_options = [{"candidate_id": str(primary.candidate_id), "kind": "default",
+                                       "summary": summaries[1], "action_label": "换回省时方案"}]
+            session.add(money)
+    session.add(primary)
+    if not primary.review["confirmable"]:
         session.add(JobEvent(job_id=ctx.job.job_id, from_status="reviewing", to_status="reviewing",
-                             detail={"reason": "review_rejected", "issues": checked["issues"]}))
+                             detail={"reason": "review_rejected", "issues": primary.review["issues"]}))
     session.flush()
 
 
@@ -349,7 +372,15 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
         if len(offers) == 1:
             references["coverage_exception_offer"] = offers[0]
         references["candidate_id"] = str(candidate_id)
-        ctx.save_on_success(lambda session: save_candidate(session, ctx, snapshot, result, candidate_id, checked))
+        from bianliang.planner.solver import solve
+        from bianliang.planning.tradeoffs import optional_savings
+
+        savings = None
+        if engine is solve and ctx.job.kind != "trial" and checked["confirmable"]:
+            savings = with_heartbeat(ctx, optional_savings, snapshot, problem, result)
+            if savings:
+                references["money_stage_report"] = [row.model_dump() for row in savings[0].stage_report]
+        ctx.save_on_success(lambda session: save_candidate(session, ctx, snapshot, result, candidate_id, checked, savings))
     elif result.status == "proven_conflict":
         report_id = uuid4()
         references["conflict_report_id"] = str(report_id)

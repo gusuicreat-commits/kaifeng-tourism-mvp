@@ -253,7 +253,7 @@ def run_job(sessions, transfers, job):
         raise JobError(409, "baseline_job_not_claimed")
     with sessions() as session:
         job = jobs.get_job(session, job.job_id, OWNER)
-        candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+        candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id, CandidatePlan.variant == "default"))
         conflict = session.get(ConflictReport, UUID(job.result_ref["conflict_report_id"])) if job.business_result == "proven_conflict" else None
         snapshot = session.get(PlanningInputSnapshot, job.input_snapshot_id)
         record = job_record(job, candidate, conflict, snapshot.fact_snapshot or {}, results[-1] if results else None)

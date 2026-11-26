@@ -74,11 +74,14 @@ def freeze_context(session, trip, scope):
     from bianliang.itinerary.progress import events_for_trip, progress_by_activity
     from bianliang.jobs.models import PlanningInputSnapshot
     from bianliang.planning.facts import json_value
+    from bianliang.planning.models import CandidatePlan
+    from bianliang.planning.transfers import with_transfer_overrides
 
     base = session.get(ItineraryVersion, trip.current_itinerary_version_id)
     states = progress_by_activity(events_for_trip(session, trip.trip_id), include_started_at=True)
     source = session.get(PlanningInputSnapshot, base.input_snapshot_id)
-    preparation = deepcopy(source.fact_snapshot)
+    candidate = session.get(CandidatePlan, base.source_candidate_id)
+    preparation = deepcopy(with_transfer_overrides(source.fact_snapshot, candidate.transfer_overrides))
     for identity, stable in preparation.get("stable_ids", {}).items():
         if identity in preparation["activity_details"]:
             preparation["activity_details"][stable] = preparation["activity_details"][identity]

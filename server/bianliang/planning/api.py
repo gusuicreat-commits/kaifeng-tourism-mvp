@@ -34,15 +34,19 @@ def get_candidate(candidate_id: UUID, owner: OwnerRef, session: DatabaseSession)
     current = is_current_input(snapshot, trip)
     offers = [row["coverage_exception_offer"] for row in candidate.coverage.values() if row.get("coverage_exception_offer")]
     content = columns(candidate)
+    content.pop("transfer_overrides")
     job = session.get(PlanningJob, candidate.job_id)
-    if candidate.status in {"draft", "confirmable"} and can_preview_adjustment(job, snapshot, trip):
+    if job and candidate.status in {"draft", "confirmable"} and can_preview_adjustment(job, snapshot, trip):
         content.update(live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at))
+    confirmable = bool(job and job.kind != "trial" and current and candidate.status == "confirmable" and candidate.review["confirmable"])
+    stage_key = "money_stage_report" if candidate.variant == "money" else "stage_report"
     return {**content, "is_current_input": current,
-            "stage_report": (job.result_ref or {}).get("stage_report", []) if job else [],
+            "stage_report": (job.result_ref or {}).get(stage_key, []) if job else [],
+            "tradeoff_options": candidate.tradeoff_options if confirmable else [],
             "coverage_exception_offers": offers,
             "coverage_exception_offer": offers[0] if len(offers) == 1 else None,
             "interest_snapshot_id": snapshot.interest_snapshot_id,
-            "confirmable": current and candidate.status == "confirmable" and candidate.review["confirmable"]}
+            "confirmable": confirmable}
 
 
 @router.get("/conflict-reports/{report_id}")
