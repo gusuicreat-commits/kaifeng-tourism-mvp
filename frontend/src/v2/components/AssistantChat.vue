@@ -150,7 +150,7 @@ onBeforeUnmount(() => window.visualViewport?.removeEventListener('resize', syncV
         <ChevronLeft v-if="fullPage" :size="21" /><X v-else :size="19" />
       </button>
       <div class="v2-chat-identity">
-        <ChatCharacter v-if="!welcome" :mood="mood" compact />
+        <img src="/images/assistant/xiaobianliang-avatar.webp" width="44" height="44" alt="" />
         <div>
           <h2>小汴梁</h2>
           <small>开封旅行助手</small>
