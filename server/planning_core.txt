@@ -1,0 +1,31 @@
+# 规划核心文件（总纲 docs/PLANNING_RULES.md 第 0 节）。改动这些文件的提交必须写“规划核心：”说明，并通过核心锁。
+server/bianliang/planner/*
+server/bianliang/content/opening.py
+server/bianliang/requirements/defaults.py
+server/bianliang/planning/prepare.py
+server/bianliang/planning/facts.py
+server/bianliang/planning/availability.py
+server/bianliang/planning/opening_checks.py
+server/bianliang/planning/meals.py
+server/bianliang/planning/meal_candidates.py
+server/bianliang/planning/meal_rankings.py
+server/bianliang/planning/multiday.py
+server/bianliang/planning/transfers.py
+server/bianliang/planning/weather_rules.py
+server/bianliang/planning/show_durations.py
+server/bianliang/planning/visit_durations.py
+server/bianliang/planning/park_durations.py
+server/bianliang/planning/lodging.py
+server/bianliang/planning/free_time.py
+server/bianliang/planning/costs.py
+server/bianliang/planning/review.py
+server/bianliang/planning/replan.py
+server/bianliang/planning/tradeoffs.py
+server/bianliang/planning/tradeoff_summary.py
+docs/PLANNING_RULES.md
+# 以下是锁本身：改动还必须写“用户已同意”
+server/tests/golden/*
+server/tests/test_planning_core_lock.py
+server/scripts/core_lock.py
+server/planning_core.txt
+scripts/git-hooks/*

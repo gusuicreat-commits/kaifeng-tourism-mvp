@@ -99,8 +99,8 @@ def test_owner_can_preview_and_confirm_only_the_chosen_money_candidate(client, d
     assert default["costs"]["unknown_count"] == money["costs"]["unknown_count"] == 0
     assert [row["name"] for row in money["stage_report"]][:2] == ["known_cost", "route_cost"]
     for source, target, kind, text in (
-        (default, money, "money", "已知费用少约 60 元，路上和等候合计多约 30 分钟"),
-        (money, default, "default", "路上和等候合计少约 30 分钟，已知费用多约 60 元"),
+        (default, money, "money", "已知费用少约 60 元，路上和等候合计多约 30 分钟，多走约 2400 米"),
+        (money, default, "default", "路上和等候合计少约 30 分钟，少走约 2400 米，已知费用多约 60 元"),
     ):
         (option,) = source["tradeoff_options"]
         assert option["candidate_id"] == target["candidate_id"] and option["kind"] == kind

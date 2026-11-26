@@ -5,8 +5,11 @@ from bianliang.planner.park_time import breakdown, transition_minutes
 from bianliang.planner.policy import POLICY
 
 
+# PLANNING_RULES.md 5.1: offer the cheaper plan whenever it saves at least 20 yuan of known cost;
+# the time difference is reported as observed, never used to hide the option.
 _MIN_SAVING_MINOR = 2000
-_MIN_EXTRA_MINUTES = 10
+_SAME_MINUTES = 5
+_WALKING_NOTE_M = 300
 
 
 def _park_minutes(park, children):
@@ -43,10 +46,11 @@ def _day_minutes(day, frozen):
     location = day["start"]["loc_id"]
     previous, end = None, frozen["window_start"]
     total = 0
-    for row in sorted(top, key=lambda row: row["start"]):
+    for position, row in enumerate(sorted(top, key=lambda row: row["start"])):
         gap = row["start"] - end
         if gap < 0:
             return None
+        travel = 0
         if row["kind"] != "rest":
             identity, destination = row["activity_id"], row["loc_id"]
             if destination != location:
@@ -54,8 +58,9 @@ def _day_minutes(day, frozen):
                 if travel is None or travel > gap:
                     return None
             location, previous = destination, identity
-        # The gap already includes inbound travel and any wait, including before the first stop.
-        total += gap
+        # Between stops the gap is travel plus waiting. Before the first stop only the travel
+        # counts: a later departure is time at the start point, not waiting on the road.
+        total += travel if position == 0 else gap
         end = row["end"]
         if row["kind"] == "park_visit":
             total += _park_minutes(row, children[row["activity_id"]])
@@ -77,6 +82,31 @@ def _plan_minutes(windows, days):
             return None
         count += minutes
     return count
+
+
+def _plan_walking(days):
+    """Known walking metres of the scheduled legs, or None when any walking leg lacks a distance."""
+    total = 0
+    for day in days:
+        for leg in day["transfers"]:
+            estimate = leg["estimate"] or {}
+            if estimate.get("mode") != "walk":
+                continue
+            meters = estimate.get("walking_m")
+            if not isinstance(meters, int) or meters < 0:
+                return None
+            total += meters
+    return total
+
+
+def _activities(days):
+    return {row["activity_id"] for day in days for row in day["activities"]}
+
+
+def _time_phrase(extra):
+    if abs(extra) < _SAME_MINUTES:
+        return "路上和等候时间差不多"
+    return f"路上和等候合计{'多' if extra > 0 else '少'}约 {abs(extra)} 分钟"
 
 
 def _activity_expense_subject(item, activity, detail):
@@ -134,15 +164,24 @@ def compare_plans(snapshot, default_days, default_costs, money_days, money_costs
     if default_minutes is None or money_minutes is None:
         return None
     extra_minutes = money_minutes - default_minutes
-    if extra_minutes < _MIN_EXTRA_MINUTES:
-        return None
 
     if money_costs["unknown_count"]:
         if _unknown_expenses(snapshot, money_days, money_costs) - _unknown_expenses(snapshot, default_days, default_costs):
             return None
     note = "部分价格未知。" if default_costs["unknown_count"] or money_costs["unknown_count"] else ""
     yuan = (saving + 50) // 100
-    return (
-        f"另有一个安排：已知费用少约 {yuan} 元，路上和等候合计多约 {extra_minutes} 分钟。{note}",
-        f"另有一个安排：路上和等候合计少约 {extra_minutes} 分钟，已知费用多约 {yuan} 元。{note}",
-    )
+    default_walk, money_walk = _plan_walking(default_days), _plan_walking(money_days)
+    extra_walk = money_walk - default_walk if default_walk is not None and money_walk is not None else 0
+    walk_more = extra_walk >= _WALKING_NOTE_M
+    walked = round(abs(extra_walk), -2)
+    money_parts = [f"已知费用少约 {yuan} 元", _time_phrase(extra_minutes)]
+    default_parts = [_time_phrase(-extra_minutes)]
+    if walk_more:
+        money_parts.append(f"多走约 {walked} 米")
+        default_parts.append(f"少走约 {walked} 米")
+    elif extra_minutes < _SAME_MINUTES and _activities(default_days) != _activities(money_days):
+        # Without more time or walking, the saving comes from eating at different shops.
+        money_parts.append("部分饭店换成了别家")
+        default_parts.append("用的是原来的饭店")
+    default_parts.append(f"已知费用多约 {yuan} 元")
+    return f"另有一个安排：{'，'.join(money_parts)}。{note}", f"另有一个安排：{'，'.join(default_parts)}。{note}"
