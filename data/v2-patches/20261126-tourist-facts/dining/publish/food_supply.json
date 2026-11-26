@@ -1,0 +1,45 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "vf_wb_000001",
+      "payload": {
+        "supply_id": "vf_wb_000001",
+        "evidence_note": "2026-10-25 队员分店现场回填，携程寺后街总店食客另明确记录现包现蒸、猪肉灌汤包点单。一屉十个历史购买价不是现在报价；实际供应和售罄请以当日为准。",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_ctrip_first"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "vf_wb_000042",
+      "payload": {
+        "supply_id": "vf_wb_000042",
+        "evidence_note": "携程苹果园清真店食客明确记录吃到鸡蛋布袋并描述单个价格和口味；这是同店历史供餐观察，非当前在售价。",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_ctrip_lixiao"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "vf_wb_000047",
+      "payload": {
+        "supply_id": "vf_wb_000047",
+        "evidence_note": "商务部中华老字号数字博物馆列桶子鸡为宜生斋主营产品，并列南羊小区1号楼一层西头总店；高德同店点当期仍在。可作该总店熟食销售参考，不证明每餐供货或堂食。",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "source_ids": [
+          "src_20261126_dining_yisheng_mofcom",
+          "src_20261126_dining_amap_ven_wb_000028"
+        ]
+      }
+    }
+  ]
+}

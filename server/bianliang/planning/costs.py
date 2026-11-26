@@ -4,6 +4,7 @@ from datetime import date, datetime, time
 from functools import cache
 from itertools import combinations
 
+from bianliang.content.opening import REGULAR_KIND
 from bianliang.planner.contract import is_in_park_meal_row
 from bianliang.planning.availability import SHANGHAI, available_on, available_prices
 from bianliang.planning.facts import Facts, reference_eligible, usable
@@ -67,7 +68,23 @@ def ticket_available(ticket, day):
     )
 
 
+def opening_price_targets(detail):
+    if detail.get("vendor_id") or detail.get("program_id") or detail.get("session_id") or not detail.get("opening_rule_id"):
+        return []
+    kind = REGULAR_KIND if detail.get("opening_basis") == "regular" else "opening_rule"
+    return [(kind, rule_id) for rule_id in detail.get("opening_rule_ids") or [detail["opening_rule_id"]]]
+
+
 def direct_price(facts, detail, day, party):
+    # A day admission and an evening event can share a place and a business date.
+    scoped = [price(facts, kind, identity, day, party) for kind, identity in opening_price_targets(detail)]
+    scoped = [cost for cost in scoped if cost.get("reason") != "price_rules_missing"]
+    if scoped:
+        first = scoped[0]
+        if any((cost["amount_minor"], cost["unit"], cost["known"]) !=
+               (first["amount_minor"], first["unit"], first["known"]) for cost in scoped[1:]):
+            return unknown("ticket_price_conflict", "person", party["size"])
+        return first
     vendor = detail.get("vendor_id")
     targets = [("vendor", vendor)] if vendor else ticket_targets(detail)
     if detail.get("session_id") and not vendor:
@@ -317,6 +334,7 @@ def prepare_costs(snapshot, rows):
                if not is_in_park_meal(row)]
     covered = {target for row in details for target in ticket_targets(row)}
     targets = covered | {("vendor", row.get("vendor_id")) for row in details}
+    targets.update(target for row in details for target in opening_price_targets(row))
     targets |= {("show_session", identity) for kind, identity in covered if kind == "session"}
     ticket_ids = {row["ticket_product_id"] for row in rows.get("ticket_coverage", {}).values()
                   if (row["covered_type"], row["covered_id"]) in covered}

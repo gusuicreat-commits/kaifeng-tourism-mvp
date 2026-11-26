@@ -1,0 +1,581 @@
+{
+  "schema": "tourist-admission-evidence/1",
+  "collected_date": "2026-11-26",
+  "timezone": "Asia/Shanghai",
+  "target_travel_dates": [
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29",
+    "2026-12-01/2026-12-31"
+  ],
+  "scope": "七个剩余普通入园目标，不包含售票入口外的下单、同场演出、夜游专场、购票账号、运行库或代码变更。",
+  "capture_notes": [
+    "回指旧批次的原件使用旧批次自身时间，不重新标为本轮新观察。",
+    "raw_path 基于 evidence.json 所在目录，.gz 文件的 sha256 指解压后的原件，file_sha256 指磁盘文件。浏览器正文和检索片段已分别标注，不冒充原始HTTP正文。"
+  ],
+  "records": [
+    {
+      "place_id": "aisijia",
+      "name": "爱思嘉·农业嘉年华",
+      "conclusion": "未核到目标日期的普通成人门票。现有常规价说明保留 ¥60/人，不能拿携程未分票种的 ¥29.9 起或旧大河 ¥39.9 做日期报价。",
+      "price_kind": "reference_only",
+      "scope": "普通成人（本地宝 18周岁至不满60周岁）首道入园；儿童及老人另有参考规定。",
+      "applicable_dates": [],
+      "sources": [
+        "aisijia_ctrip",
+        "src_d11_ai_ticket",
+        "src_d23_aisijia_sales",
+        "aisijia_dahe"
+      ],
+      "checked": [
+        "同程已归档状态码1099，无资源可展示售卖；不能推定景区停业。",
+        "携程具体预订区系统繁忙，无独立商品、日期及价格。",
+        "开封本地宝购票指引指向景区抖音号“本店团购”，未取得独立可公开核验的商品日历（https://kf.bendibao.com/tour/202629/23704.shtm）。",
+        "大河2025报道的直达商品页抓取失败。",
+        "聚优页 TLS 证书过期，未继续。"
+      ]
+    },
+    {
+      "place_id": "qifeng",
+      "name": "朱仙镇启封故园",
+      "conclusion": "11月27日可用去哪儿/携程“成人大门票”显示价 ¥49.90/人作为同渠道估算。12月25日前是该商品须知窗口，不是逐日有售及同价承诺。同程另外的三日成人票在部分日期可订，但仅显示 ¥49.9 起，不能替代单次票的逐日价。",
+      "price_kind": "channel_advertised_named_product_first_bookable_date",
+      "scope": "首道大门票1张、单次用，票面适用身高超过140 cm；园中游乐项目不计入。仅供成人估算，不按身高对所有游客自动应用。",
+      "applicable_dates": [
+        "2026-11-27"
+      ],
+      "amount_minor": 4990,
+      "currency": "CNY",
+      "supplier": "携程-国内",
+      "product_id": "2411953907",
+      "sources": [
+        "qifeng_qunar_adult",
+        "qifeng_qunar_listing",
+        "qifeng_qunar_discount",
+        "qifeng_ly_listing",
+        "qifeng_ly_terms",
+        "src_d23_qifeng",
+        "src_d23_qifeng_sale",
+        "qifeng_ly_selected_dates"
+      ],
+      "checked": [
+        "去哪儿商品 API 确认具名、渠道价、明日可订、适用范围；11/26深夜观察。打开商品订单入口只见登录要求，未继续登录或下单。",
+        "去哪儿优待票 ¥30 对应儿童/老人渠道商品，年龄条件与现有部分免费规则重叠，不按年龄整类发布。",
+        "同程官方三日成人票可售窗口11/27–12/31，¥60划线/¥49.9起；购买流程在填日期与游客信息前跳登录。",
+        "同程购买须知对再次入园自相矛盾，不用作确定回入园或多日票规则。",
+        "同程日期筛选实见 11/28、11/29、12/5、12/6、12/25 的官方三日成人票显示可订，但均为 ¥49.9 起。12/31 同程当次暂无可订产品。与去哪儿成人单次票出游日期不同，不能将 11/27 单次票观察延用。"
+      ]
+    },
+    {
+      "place_id": "yuefeimiao",
+      "name": "朱仙镇岳飞庙",
+      "conclusion": "区政府页面确认场所身份；旧资讯站价及近期攻略均约 ¥30。没找到具名独立普通成人票日历或现行日期价，¥30 仅作历史/游客参考，不进入日期预算。",
+      "price_kind": "reference_only",
+      "scope": "朱仙镇岳飞庙首道入园，不是安阳汤阴岳飞庙或杭州岳王庙。",
+      "applicable_dates": [],
+      "sources": [
+        "yuefeimiao_gov",
+        "yuefeimiao_hnta",
+        "src_d11_yue_guide"
+      ],
+      "checked": [
+        "祥符区政府岳飞庙正文不列现行价。",
+        "河南旅游资讯网未标有效期并仍显示旧区号；携程/Trip.com为用户点评和游玩攻略。",
+        "检索河南与开封政府收费公示及独立售票；所得年票不能替代单景区普通成人票。"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000012",
+      "name": "延庆观",
+      "conclusion": "未找到独立成人入园日期价。现行公开售票页面展示的年票或不含门票的导览均不能代入；¥30 仍只作此前活动所列的原价参考。",
+      "price_kind": "reference_only",
+      "scope": "开封鼓楼区观前街延庆观，首道入园，不含跨景区年票或电子导览。",
+      "applicable_dates": [],
+      "sources": [
+        "yanqing_qunar",
+        "yanqing_ly",
+        "src_d23_yanqing"
+      ],
+      "checked": [
+        "同程页面票列表为空。",
+        "去哪儿只观察到年票/导览/套餐，未见独立门票。",
+        "携程价格属用户点评；政府价格公示检索未得当前价。"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000016",
+      "name": "汴梁小宋城",
+      "conclusion": "补足普通街区常态免费入场的新证据，餐饮、店铺商品和《千回大宋》等独立演出不在免费范围。具体日期停业或特别活动仍以运营方公告为准。",
+      "price_kind": "standing_free_admission",
+      "scope": "普通游客进入大梁路208号室内餐饮文化街区，不包括园内另付项目；无已核定的指定日期活动/限时档期。",
+      "applicable_dates": [],
+      "amount_minor": 0,
+      "currency": "CNY",
+      "sources": [
+        "song_qunar",
+        "song_gov_indexed",
+        "song_bendibao",
+        "src_d23_songshow"
+      ],
+      "checked": [
+        "去哪儿景区页入园条款明确为“免费进入，内部消费项目另收费”，并按当日公示兜底。",
+        "开封文旅局索引与本地宝免费景点专题均明示免费；政府原站直连403，索引正文不标有效期，不能证明具体日期。"
+      ]
+    },
+    {
+      "place_id": "yudian",
+      "name": "余店乡村旅游度假区",
+      "conclusion": "普通入园价格仍未知。2021年文化节限期免票、年票覆盖、未具可信出处的问答，都不能证明当前普通游客免票。",
+      "price_kind": "unknown",
+      "scope": "鼓楼区仙人庄街道余店乡村旅游度假区；不将民宿、培训、观光车或活动权益当作普通入园。",
+      "applicable_dates": [],
+      "sources": [
+        "yudian_2021_event",
+        "src_d11_yu_moa"
+      ],
+      "checked": [
+        "农业农村部为线路/体验推荐不列收费；开封市文旅页直接抓取404，旧存档未列票价。",
+        "汴梁晚报记录的2021免费模式写明5月1日到5月31日。",
+        "郑开旅游年票供应商清单（https://aipiao.net/mobile/MenPiao/info-2634.html）列入该地，但没有普通票价。",
+        "检索余店乡村旅游度假区/余店民俗文化村/余店村普通票、免费和预约，只有内容平台无出处的问答宣称免费。"
+      ]
+    },
+    {
+      "place_id": "yunuo",
+      "name": "雨诺生态园",
+      "conclusion": "普通入园价格仍未知。县政府景区页不列票价；2022消夏夜游报道只说明当年活动曾有门票，不代表常设收费、免费或停业。",
+      "price_kind": "unknown",
+      "scope": "通许县孙营乡北孙营村雨诺生态园普通入园；仅历史夜游有个别票务记录。",
+      "applicable_dates": [],
+      "sources": [
+        "src_d11_nuo_gov",
+        "yunuo_2022_event"
+      ],
+      "checked": [
+        "通许县政府官方景区介绍、河南日报旅游报道、景区名录、县政府孙营乡工作清单未公布普通门票。",
+        "以雨诺生态园、河南雨诺农业、雨诺旅游景区和北孙营结合门票/预约/团购查询，未见具名可售商品或日期日历。"
+      ]
+    }
+  ],
+  "sources": {
+    "song_gov_indexed": {
+      "url": "https://wgl.kaifeng.gov.cn/kfswhgdhlyj/swgljgzdt/pc/content/content_1805439217983344640.html",
+      "title": "开封“宠粉”，给力！",
+      "publisher": "开封市文化广电和旅游局",
+      "observed_at": "2026-11-26T23:43+08:00",
+      "source_published_at": null,
+      "provenance": "search_index_excerpt_direct_fetch_403",
+      "raw_path": "raw/song-gov-search-excerpt.json",
+      "sha256": "0c5cb57db16b1ca4eb4e211e46ae57e99f8534367a58826803ae516a9d1bb0cb",
+      "file_sha256": "0c5cb57db16b1ca4eb4e211e46ae57e99f8534367a58826803ae516a9d1bb0cb",
+      "location": "03 这些景区、场馆免费",
+      "excerpts": [
+        "开封汴梁小宋城免费游。"
+      ],
+      "notes": "网页索引明示，但原站直连为403，未核到文章具体发布时间或活动有效期。仅与当前可访问景区页互证，不当作指定日期确认。"
+    },
+    "song_qunar": {
+      "url": "https://sight.qunar.com/4070928070",
+      "title": "汴梁小宋城开放时间与门票参考价",
+      "publisher": "去哪儿",
+      "observed_at": "2026-11-26T23:43:38+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/song-qunar.html.gz",
+      "sha256": "e06f4f7e6eb668810534ed72b719780ebe9cf2bd091c0598596251086985b485",
+      "file_sha256": "f74a8da70b37a138d14ea549f9a062be1d2053db28a6eb9837d38d5136807960",
+      "location": "入园信息 > 门票预订信息；JSON-LD FAQ “汴梁小宋城门票多少钱？”",
+      "excerpts": [
+        "景区免费进入，内部消费项目另收费。",
+        "以景区当日公示为准"
+      ]
+    },
+    "song_bendibao": {
+      "url": "https://kf.bendibao.com/tour/2024116/17261.shtm",
+      "title": "开封免费景区及场馆汇总",
+      "publisher": "开封本地宝",
+      "observed_at": "2026-11-26T23:48:18+08:00",
+      "source_published_at": "2025-04-15T14:53+08:00",
+      "provenance": "http_response",
+      "raw_path": "raw/song-bdb.html.gz",
+      "sha256": "f7c7bb3b18b763769a211927e520e3cf7bff2c40dd1cced0c094c66278045f53",
+      "file_sha256": "38a024988ab1587479249b09d6241e998130d5e488aac9c2599b8e50b643a76c",
+      "location": "正文小标题",
+      "excerpts": [
+        "开封汴梁小宋城免费游"
+      ]
+    },
+    "qifeng_qunar_listing": {
+      "url": "https://touch.piao.qunar.com/touch/detail.htm?id=462191",
+      "title": "朱仙镇启封故园门票预订",
+      "publisher": "去哪儿",
+      "observed_at": "2026-11-26T23:44:16+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/qi-qunar.html.gz",
+      "sha256": "9ad12e02db2a5aabb56234dbf33a640de11acd69545ee1e9b2586476459fceb1",
+      "file_sha256": "07279c1368f350ed0d081551aeac6dc04c426a968d983b5421d85f5a33669ad7",
+      "location": "同一 mp-role=TicketItem 的 mp-ticket-title、mp-ticket-desctag、mp-ticket-price；成人 data-pid=2411953907，优待 data-pid=327783632",
+      "excerpts": [
+        "朱仙镇启封故园门票成人票-标准价",
+        "可订明日",
+        "49.9",
+        "朱仙镇启封故园门票优待票(儿童/老人)-标准价",
+        "30"
+      ],
+      "notes": "列表观察当时为当地11月26日晚；独立产品行明确显示49.9/30，不是外层组卡的低价起。"
+    },
+    "qifeng_qunar_adult": {
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2411953907&orderId=&page=sight_detail",
+      "title": "朱仙镇启封故园门票成人票-标准价",
+      "publisher": "去哪儿 / 携程-国内",
+      "observed_at": "2026-11-26T23:45:39+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/qi-qunar-adult.json",
+      "sha256": "1848655f89da80f55a9adab4963be4d7ead49d65c357c0da951ebdabf7e9ad57",
+      "file_sha256": "1848655f89da80f55a9adab4963be4d7ead49d65c357c0da951ebdabf7e9ad57",
+      "location": "data.ticketName、data.qunarPrice、data.bookinfos.bookDescription.contents、feeDescription.desc、usingDescription.desc",
+      "excerpts": [
+        "49.9",
+        "可订明日",
+        "11月27日至12月25日",
+        "朱仙镇启封故园含大门票1张。",
+        "身高140cm（不含）以上。",
+        "限使用1次。"
+      ],
+      "notes": "最晚预订时间为游玩当天21:00。须知另列下单后30天内有效，不能由此推导逐日有库存或商品从首用日起多日覆盖。"
+    },
+    "qifeng_qunar_discount": {
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=327783632&orderId=&page=sight_detail",
+      "title": "朱仙镇启封故园门票优待票(儿童/老人)-标准价",
+      "publisher": "去哪儿 / 携程-国内",
+      "observed_at": "2026-11-26T23:45:39+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/qi-qunar-discount.json",
+      "sha256": "f03247a46b0c433be37d82fa81de0b312001301a308f8830510e909407cda230",
+      "file_sha256": "f03247a46b0c433be37d82fa81de0b312001301a308f8830510e909407cda230",
+      "location": "data.ticketName、data.qunarPrice、data.bookinfos.bookDescription.contents、feeDescription.desc、usingDescription.desc",
+      "excerpts": [
+        "30",
+        "可订明日",
+        "11月27日至12月25日",
+        "年龄19周岁（不含）以下",
+        "年龄59周岁（不含）以上"
+      ],
+      "notes": "商品报出的适用条件与部分儿童、老人免票范围重叠，不应整类用于人群预算。"
+    },
+    "qifeng_ly_listing": {
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=229849",
+      "title": "朱仙镇启封故园官方供应成人票（同程）",
+      "publisher": "同程旅行 / 页面供应商“官方”",
+      "observed_at": "2026-11-26T23:44:16+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/qi-ly.html.gz",
+      "sha256": "c28eefeb051356fea8b3b14480105300efd91f955fb29ea147c902eeb9e980d7",
+      "file_sha256": "0203ab5168438fa2a9d863a7ec99f7cfade9612cec625f9be09310081ad1b69b",
+      "location": "页面 script window.__NUXT__ > state.detail.ticketList[0].Products[0].PolicyInfoList[0]，以及 3日票(不限次数) 区块",
+      "excerpts": [
+        "可订明日",
+        "3日票(不限次数)"
+      ],
+      "notes": "业务展示字段含划线价及起价，并非各日价格。",
+      "observed_ssr_fields": {
+        "PolicyId": "2139094",
+        "SupplierName": "官方",
+        "LowestAmount": 60,
+        "LowestAmountAdvance": 49.9,
+        "BeginDate": "2026-11-27",
+        "EndDate": "2026-12-31",
+        "EarliestOrderTime": "可订明日"
+      }
+    },
+    "qifeng_ly_terms": {
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=229849",
+      "title": "朱仙镇启封故园—成人票 | 购买须知",
+      "publisher": "同程旅行 / 页面供应商“官方”",
+      "observed_at": "2026-11-26T23:48:17+08:00",
+      "source_published_at": null,
+      "provenance": "browser_rendered_visible_text",
+      "raw_path": "raw/qi-ly-terms.txt",
+      "sha256": "67271014d1a106c4a0993542a902496d39a7f513474e070aad9b8dcb28eae720",
+      "file_sha256": "67271014d1a106c4a0993542a902496d39a7f513474e070aad9b8dcb28eae720",
+      "location": "3日票(不限次数) > 成人票 > 购买须知 > 包含项目及其他说明",
+      "excerpts": [
+        "首次核销后3天内不限次入园",
+        "只包含景区首道门票",
+        "门票3天有效，出园后再次入园，需再次购票。"
+      ],
+      "notes": "两条回入园文字同屏冲突，此产品不作为回入园/票种有效天数的确定契约。"
+    },
+    "aisijia_ctrip": {
+      "url": "https://gs.ctrip.com/html5/you/sight/kaifeng165/5712510.html",
+      "title": "爱思嘉·汴地牧歌",
+      "publisher": "携程攻略",
+      "observed_at": "2026-11-26T23:48:17+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/ai-ctrip.html.gz",
+      "sha256": "e84bba1427716718adc1a4fb0fec5034ef143f4297b7c9516ecad46a30a91f10",
+      "file_sha256": "83ed6254b416d03a4414111f101123c4cfe19a72c994a5886337b9a63a56c58c",
+      "location": "script#__NEXT_DATA__ 中 baseData 景点门票标签 ticketTag.priceDesc",
+      "excerpts": [
+        "门票¥29.9起"
+      ],
+      "notes": "浏览器加载“预订”内容显示系统繁忙，未取得可匹配的成人首道商品、日期或库存。"
+    },
+    "aisijia_dahe": {
+      "url": "https://www.dahepiao.com/lvyounews1/20251220540163.html",
+      "title": "2025爱思嘉农业嘉年华门票及收费标准一览",
+      "publisher": "大河票务网",
+      "observed_at": "2026-11-26T23:44:16+08:00",
+      "source_published_at": "2025-12-20T09:22+08:00",
+      "provenance": "http_response",
+      "raw_path": "raw/ai-dahe-article.html.gz",
+      "sha256": "1000647ba245b2e3ba52211b0bef0904486217fa02684dd8d3530fd4c8627fd4",
+      "file_sha256": "c0134a793973fa2d97bb7f07ce408db42f4e24c1c041519653c23956db279b5d",
+      "location": "门票价格及收费标准",
+      "excerpts": [
+        "爱思嘉·汴地牧歌大门票成人票：39.9"
+      ],
+      "notes": "旧渠道文章，链接实际商品页抓取失败，不是2026年报价。"
+    },
+    "yuefeimiao_gov": {
+      "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/pc/content/content_1878635548747055104.html",
+      "title": "岳飞庙",
+      "publisher": "开封市祥符区人民政府",
+      "observed_at": "2026-11-26T23:50:09+08:00",
+      "source_published_at": "2026-03-25",
+      "provenance": "http_response",
+      "raw_path": "raw/yue-gov.html.gz",
+      "sha256": "fc5556fe3c0c1a6a4442be13714433b354e7fa1f8396c6d7602ff611b0cf1e04",
+      "file_sha256": "b2f2eff1ab642bcc7d5aa2dafbdff5e7e16aa9695569181f6c0c76ebbc9bf478",
+      "location": "旅游资源 > 景区正文",
+      "excerpts": [
+        "朱仙镇岳飞庙位于河南省开封市祥符区朱仙镇岳庙大街"
+      ],
+      "notes": "政府公开景区身份及沿革，无普通入园票价。"
+    },
+    "yuefeimiao_hnta": {
+      "url": "http://www.hnta.cn/Scenic/Scenic_60",
+      "title": "开封朱仙镇岳飞庙景区介绍",
+      "publisher": "河南旅游资讯网（页面标题标注河南省旅游局）",
+      "observed_at": "2026-11-26T23:43:38+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/yue-hnta.html.gz",
+      "sha256": "52da15cc483d58b4e09a75d4c94348c7c51e8eb4d6cd1137a6a9f259b08a923d",
+      "file_sha256": "201fb3396b355c340c7bf6199fb52addea985d7cf7e54395ff0d6035ca299469",
+      "location": "景区重要信息 > 景区门票 / 门票",
+      "excerpts": [
+        "30元/人",
+        "门票：30元"
+      ],
+      "notes": "无发布日期、当前有效期或预订条件；页面仍列淘汰的旧0378号码，因此只作为历史标价佐证。"
+    },
+    "yanqing_qunar": {
+      "url": "https://touch.piao.qunar.com/touch/detail.htm?id=1162412509",
+      "title": "延庆观门票预订",
+      "publisher": "去哪儿",
+      "observed_at": "2026-11-26T23:44:16+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/yan-qunar.html.gz",
+      "sha256": "0bdef429a470bc7c38711a60af4dfe07edc4cf219e469c7116c38bee1dd01048",
+      "file_sha256": "b807103a7da470b12e3cde95fa02afe3a2c6843d2fd058f287b076ac2937fdd4",
+      "location": "推荐商品及票种列表中门票标题",
+      "excerpts": [
+        "普济寺郑开旅游年票成人票",
+        "延庆观电子导览(不含门票)"
+      ],
+      "notes": "列表商品是跨景区年票和明确不含门票的导览，并非单园普通门票。"
+    },
+    "yanqing_ly": {
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=30584",
+      "title": "延庆观景点详情页",
+      "publisher": "同程旅行",
+      "observed_at": "2026-11-26T23:44:16+08:00",
+      "source_published_at": null,
+      "provenance": "http_response",
+      "raw_path": "raw/yan-ly.html.gz",
+      "sha256": "9f4e2d948ff790730120d155caebeb0b8567dbee5f674af5617f4d3f945e7cb4",
+      "file_sha256": "a9344a2407f1992f06137cda91ccab5e3c48278954338531cc0bffb0979e7d42",
+      "location": "页面 script window.__NUXT__ > state.detail.ticketList",
+      "excerpts": [
+        "ticketList:[]"
+      ],
+      "notes": "这次查询没观察到门票商品，不代表线下停售。"
+    },
+    "yudian_2021_event": {
+      "url": "https://www.thepaper.cn/newsDetail_forward_12422997",
+      "title": "免费！快去开封这些地方打卡吧",
+      "publisher": "汴梁晚报整理 / 澎湃新闻",
+      "observed_at": "2026-11-26T23:44:16+08:00",
+      "source_published_at": "2021-04-27T18:50+08:00",
+      "provenance": "http_response",
+      "raw_path": "raw/yudian-paper.html.gz",
+      "sha256": "4c7d1f3c2f0c700b03c5b1aefd4f1f34e06abc34adff781707e818398982de44",
+      "file_sha256": "967410b73f9f2b7460f2ec08c3d106a9e5161a6afe3ab4e7f184362f417a040c",
+      "location": "这些景点、公园免费玩 > 余店乡村旅游度假区 > 2021开封乡村旅游文化节",
+      "excerpts": [
+        "5月1日，开启免费游模式",
+        "2021年5月1日-5月31日"
+      ],
+      "notes": "历史活动限期免票，不是普通入园常态。"
+    },
+    "yunuo_2022_event": {
+      "url": "https://cn.chinadaily.com.cn/a/202208/22/WS63030b3ba3101c3ee7ae4e08.html",
+      "title": "开封通许县孙营乡：助推夜光经济让乡村夜热起来",
+      "publisher": "中国日报网",
+      "observed_at": "2026-11-26T23:50:09+08:00",
+      "source_published_at": "2022-08-22T12:50+08:00",
+      "provenance": "http_response",
+      "raw_path": "raw/yunuo-chinadaily.html.gz",
+      "sha256": "40845f7e61d6e47b98fb7cb2ca60cc62f9ad77363dce00b7fb53eb845585802c",
+      "file_sha256": "e9b26e72467bcb0699916b02c4ae43a58706deeaa351432b4272ff925e5dfb04",
+      "location": "正文 > 孙营乡北孙营村雨诺生态园消夏夜游季",
+      "excerpts": [
+        "消夏夜游季",
+        "门票也不贵"
+      ],
+      "notes": "历史活动游客引语，无售票金额，也不能证明普通入园收费/免费。"
+    },
+    "src_d11_ai_ticket": {
+      "url": "https://kf.bendibao.com/tour/202629/23703.shtm",
+      "title": "爱思嘉农业嘉年华门票政策",
+      "publisher": "开封本地宝",
+      "observed_at": "2026-11-26T22:53:08+08:00",
+      "provenance": "prior_batch_http_response",
+      "raw_path": "../../20261126-ticket-prices/raw/aisijia.html.gz",
+      "sha256": "02698595c92b249144d1f0eb8054e72a00c572819cc0a776fcad7696b96f06cc",
+      "file_sha256": "2f158163e7cb0386547666a12270f1c43f138c0ee53c7af22f15fa6bcb98feae",
+      "excerpts": [
+        "18周岁-不满60周岁的成年人"
+      ]
+    },
+    "src_d23_qifeng": {
+      "url": "https://m.kf.bendibao.com/tour/24624.shtm",
+      "title": "朱仙镇启封故园门票价格",
+      "publisher": "开封本地宝",
+      "observed_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "prior_batch_http_response",
+      "raw_path": "../../20261126-ticket-prices/raw/qifeng.html.gz",
+      "sha256": "aab26c68453769823e899462aaf3008fa420be373aeda3755bb6cda317075d20",
+      "file_sha256": "db897436998dad610dad537e0b6a44c7771867dc2d5f89d63b4f66bc59773fab",
+      "excerpts": [
+        "50元/人"
+      ]
+    },
+    "src_d23_qifeng_sale": {
+      "url": "https://1189935mqlwh.sjdzp.cn/Miniwx/Index/buy.html?goods_id=12054844",
+      "title": "朱仙镇启封故园特惠成人票",
+      "publisher": "启封故园购票页",
+      "observed_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "prior_batch_http_response",
+      "raw_path": "../../20261126-ticket-prices/raw/qifeng_sale.html.gz",
+      "sha256": "ccd06125c2c965eb4c3c066d00f73dee202ba1dbdfc801851c8ccf398b3fa6cf",
+      "file_sha256": "cb0cfe2126401f96d3b23c2aea3ccc83cca5b05f047f2c39bb7b1eb70868c976",
+      "excerpts": [
+        "49.9"
+      ]
+    },
+    "src_d11_yue_guide": {
+      "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-3-days-2-nights-travel-itinerary",
+      "title": "朱仙镇岳飞庙门票攻略",
+      "publisher": "去哪儿攻略",
+      "observed_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "prior_batch_http_response",
+      "raw_path": "../../20261126-ticket-prices/raw/yuefei.html.gz",
+      "sha256": "a0ff7dd97ae6a7635b1be655a2b214424434f47cff6856e007c13eee0689ccfe",
+      "file_sha256": "7b84e2f81b05c16a13458954b36023eaeca7875cc6814fc38539295f9884740b",
+      "excerpts": [
+        "朱仙镇岳飞庙：08:00-17:00，门票30元"
+      ]
+    },
+    "src_d23_yanqing": {
+      "url": "https://m.sohu.com/a/966092076_121106991",
+      "title": "河南冬游政策中的延庆观常规票价",
+      "publisher": "河南省文化和旅游厅供稿",
+      "observed_at": "2026-11-26T22:53:09+08:00",
+      "provenance": "prior_batch_http_response",
+      "raw_path": "../../20261126-ticket-prices/raw/yanqing.html.gz",
+      "sha256": "1d6ac348db670fcb805a30ac9284402cbb3d85f330e47bb5d5d3f76355e28591",
+      "file_sha256": "e476915bd6e8bbc545f311395a4a127f6c02819fb14b5e243c130376e64c8999",
+      "excerpts": [
+        "延庆观景区原价30元"
+      ]
+    },
+    "src_d23_songshow": {
+      "url": "https://m.kf.bendibao.com/tour/10413.shtm",
+      "title": "汴梁小宋城餐饮及千回大宋演出",
+      "publisher": "开封本地宝",
+      "observed_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "prior_batch_http_response",
+      "raw_path": "../../20261126-ticket-prices/raw/songshow.html.gz",
+      "sha256": "4edc559cd62a31cbcc2cfa15310852426b81914f527311807c0d62e4a4dd86e7",
+      "file_sha256": "318bc39a70f9a8ee2036ddc4622b6655a2b67f08efff7153c9fcaa0ec4ca167c",
+      "excerpts": [
+        "《千回大宋》"
+      ]
+    },
+    "src_d11_yu_moa": {
+      "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+      "title": "余店民俗文化村旅游线路",
+      "publisher": "农业农村部",
+      "observed_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "prior_batch_http_response",
+      "raw_path": "../../20261126-ticket-prices/raw/yudian.html.gz",
+      "sha256": "a1d33ef4b92254ba1440593a476944e136975be2a9118ccdaa017dc2dfd1e5d8",
+      "file_sha256": "4eb38ee72ed73bf06f38f758c5dc221386fee94a78dd999b9fb469aa7f5af426",
+      "excerpts": [
+        "余店民俗文化村"
+      ]
+    },
+    "src_d11_nuo_gov": {
+      "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "title": "通许县雨诺旅游景区基本情况",
+      "publisher": "通许县人民政府",
+      "observed_at": "2026-11-26T22:53:10+08:00",
+      "provenance": "prior_batch_http_response",
+      "raw_path": "../../20261126-ticket-prices/raw/yunuo.html.gz",
+      "sha256": "fd324d4a793ba89f14fc531c6acc7c2ba05c383dfd2183f9f9af579fed35db58",
+      "file_sha256": "781dfcedbc0921ead67b7de60077fccdb2db34ebc7fa0300dbefc6d7e007d7a6",
+      "excerpts": [
+        "雨诺旅游景区"
+      ]
+    },
+    "src_d23_aisijia_sales": {
+      "url": "https://m.ly.com/scenery_2/#/pages/detail/detail?sid=678876",
+      "title": "爱思嘉汴地牧歌票务查询",
+      "publisher": "同程旅行",
+      "observed_at": "2026-11-26T22:25:46+08:00",
+      "provenance": "prior_batch_observed_response_fields",
+      "raw_path": "../../20261126-ticket-prices/raw/sale-observations.json",
+      "sha256": "9ff7ba5eb72f7669df6235c8439c77b600857f7f353a6508ac70f5d4d8d76448",
+      "file_sha256": "9ff7ba5eb72f7669df6235c8439c77b600857f7f353a6508ac70f5d4d8d76448",
+      "excerpts": [
+        "无资源可展示售卖"
+      ]
+    },
+    "qifeng_ly_selected_dates": {
+      "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=229849",
+      "title": "启封故园同程日期过滤后的官方成人票",
+      "publisher": "同程旅行 / 页面供应商“官方”",
+      "observed_at": "2026-11-26T23:56:27+08:00",
+      "provenance": "browser_rendered_visible_text_selected_fields",
+      "raw_path": "raw/qi-ly-date-filter-observation.json",
+      "sha256": "cae047e4e449e41c1abcd7a11c12e41fe5bffbbf4c1fa1b07494ee892594cd22",
+      "file_sha256": "cae047e4e449e41c1abcd7a11c12e41fe5bffbbf4c1fa1b07494ee892594cd22",
+      "location": "景点详情 > 更多日期 > 日期筛选后的成人票",
+      "excerpts": [
+        "可订11月28日",
+        "可订12月5日",
+        "¥49.9起",
+        "该日期下暂无可订产品"
+      ],
+      "notes": "公开选择日期后首选票只显示起价，且是另一票种；12月31日当次无可订产品不代表景区停业。"
+    }
+  }
+}

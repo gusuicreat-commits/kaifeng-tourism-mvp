@@ -1,0 +1,216 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_tf27_kaifengfu_day",
+      "place_id": "pl_wb_000003",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2027-01-01",
+      "opens_time": "07:30",
+      "closes_time": "17:30",
+      "closed": false,
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "source_ids": [
+        "src_tf27_kffu_official",
+        "src_tf27_kffu_qunar_open"
+      ],
+      "raw_text": "官网日间票17:30停止入园；去哪儿日场票截止17:30，当日总开放从07:30起。",
+      "planning_note": "日票按保守可排窗口安排，不将售票截止等同于当天实际清场。",
+      "last_entry_time": "17:30"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_tf27_kaifengfu_night",
+      "place_id": "pl_wb_000003",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2027-01-01",
+      "opens_time": "17:30",
+      "closes_time": "21:30",
+      "closed": false,
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "source_ids": [
+        "src_tf27_kffu_official",
+        "src_tf27_kffu_qunar_open"
+      ],
+      "raw_text": "去哪儿列夜场17:30起入园，21:00末入、21:30闭园；官网夜票17:00开售，22:00闭园。",
+      "planning_note": "先按两渠道较早闭园取普通夜游规划参考；独立节目场次另行核实。日票不视为夜游票。",
+      "last_entry_time": "21:00",
+      "ticket_required": true,
+      "ticket_scope": "开封府夜场（另购夜游票或持明确覆盖夜场的联票）"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_tf27_jiaoyulu_core",
+      "place_id": "jiaoyulu",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2027-01-01",
+      "opens_time": "08:30",
+      "closes_time": "17:00",
+      "closed": false,
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "source_ids": [
+        "src_tf27_lankao_seasons"
+      ],
+      "raw_text": "兰考县文旅局列焦裕禄纪念园夏季08:30–18:00，冬季08:30–17:00，节假日不休息。",
+      "planning_note": "公共纪念园夏冬共同窗口。不推断独立场馆和焦裕禄精神体验教育基地同时开放。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_tf27_lankaowenhua_core",
+      "place_id": "lankaowenhua",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2027-01-01",
+      "opens_time": "08:30",
+      "closes_time": "17:00",
+      "closed": false,
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "source_ids": [
+        "src_tf27_lankao_seasons"
+      ],
+      "raw_text": "兰考县文旅局列兰考县文化交流中心景区夏季08:30–18:00，冬季08:30–17:00，节假日不休息。",
+      "planning_note": "景区外部及公共参观范围的共同窗口，不替代下属文博场馆各自安排。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_tf27_zhangzhuang_core",
+      "place_id": "zhangzhuang",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2027-01-01",
+      "opens_time": "08:30",
+      "closes_time": "17:00",
+      "closed": false,
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "source_ids": [
+        "src_tf27_lankao_seasons"
+      ],
+      "raw_text": "兰考县文旅局列梦里张庄景区夏季08:30–18:00，冬季08:30–17:00，节假日不休息。",
+      "planning_note": "只给梦里张庄公共参观范围的共同窗口。不等同村路通行或各体验项目同时运营。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_tf27_yuefei_core",
+      "place_id": "yuefeimiao",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2027-01-01",
+      "opens_time": "08:30",
+      "closes_time": "17:00",
+      "closed": false,
+      "observed_at": "2026-11-27T00:09:06+08:00",
+      "source_ids": [
+        "src_tf27_yuefei_ctrip_open",
+        "src_tf27_yuefei_qunar_open"
+      ],
+      "raw_text": "携程和去哪儿列祥符区朱仙镇岳飞庙夏季08:00–18:00、冬季08:30–17:00。",
+      "planning_note": "不猜夏冬边界，取两季共同窗口。未独立核到末次入园，留空。"
+    },
+    {
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "regular_rule_id": "regular_tf27_qifeng_core",
+      "place_id": "qifeng",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "valid_from": "2027-01-01",
+      "opens_time": "09:00",
+      "closes_time": "17:30",
+      "closed": false,
+      "observed_at": "2026-11-27T00:09:06+08:00",
+      "source_ids": [
+        "src_tf27_qifeng_open",
+        "src_tf27_qifeng_close"
+      ],
+      "raw_text": "现行景点攻略列夏季09:00–18:00、冬季09:00–17:30；售票专题另列周末/节假日通常更晚。",
+      "planning_note": "取夏冬和普通周末共同可排窗口。17:30是排程保守上界，不延用特惠商品的末入或单日报价。"
+    }
+  ]
+}

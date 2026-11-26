@@ -1,0 +1,23 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "object_id": "regular_20261118_pl_wb_000001",
+      "base_revision": 1,
+      "payload": {
+        "last_entry_time": "20:30",
+        "ticket_required": true,
+        "raw_text": "清明上河园：09:00–22:00，17:30起夜游。\n清园官网节目单（https://www.qmsyun.com/Mobile_page/o_program.php）：2026-11-18更新，开园09:00、夜游17:30、闭园22:00。更新日期是版本日期。\n清园官方商城（https://2023.qmsyun.com/shop.php）：普通成人全价门票120元。页面底部09:00–22:00标在服务电话下，开闭园以节目单所列为依据。\n高德景区资料 清明上河园（https://www.amap.com/place/B017A00OOX）：周一至周日 09:00-22:00 最晚进入21:00\n清明上河园：移动节目表、清明上河园：官网游客服务：官网游客服务载开园09:00、闭园22:00；移动节目表另载夜游17:30。未明确适用起止日期，暂不生成带日期时间戳。\nhttps://restapi.amap.com/v5/place/text：09:00-22:00\n17:30 为夜游开始，21:00 末入来自高德。\n本次复核的实名普通票首日最晚20:30核销；17:30以后仅东京梦华演区清场，其余区域仍可游览至22:00。高德原参考最晚21:00，排程取与票款交集。",
+        "planning_note": "按常规09:00–22:00、实名普通票最晚20:30核销安排。专项场次按相应通知。",
+        "observed_at": "2026-11-26T23:56:30+08:00",
+        "source_ids": [
+          "src_d24_qingming_entry_terms",
+          "src_d24_qingming_child_student_terms",
+          "src_d24_qingming_senior_terms",
+          "src_d24_qingming_october_notice2"
+        ]
+      }
+    }
+  ]
+}

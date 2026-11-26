@@ -1,0 +1,374 @@
+{
+  "schema": "kaifeng-countryside-visitor-evidence/1",
+  "timezone": "Asia/Shanghai",
+  "observed_at": "2026-11-27T00:15:13+08:00",
+  "scope": "雨诺园区可定位点或游客入口，雨诺及余店游客入园周表。未重复采票。",
+  "read_only_database": true,
+  "publishable_new_coordinates": [],
+  "publishable_new_weekly_rules": [],
+  "records": [
+    {
+      "place_id": "yunuo",
+      "name": "雨诺生态园",
+      "db_revision": 5,
+      "db_location": null,
+      "db_published_entrances": 0,
+      "published_opening_for_11_27_to_29": {
+        "regular": 0,
+        "dated": 0
+      },
+      "candidate_location": null,
+      "weekly_hours": null,
+      "place_identity": "河南省开封市通许县孙营乡北孙营村；当地另有和熙园、和熙园生态农业产业园用名，与雨诺园区项目相关。",
+      "rejected": "县政府把村北69号明确写为公司地址；高德党群服务中心地址仅以园区西北150米为相对位置；通许锦苑民宿为园内独立住宿，其坐标和导航接驳点不能充当园门；练城乡暂停标签异址。任何一项都不能填景区点或关闭结论。",
+      "to_confirm": "景区运营方提供明确标作雨诺游客入口或园区本体的地图标注和坐标系，或实际采点。再确认当前周一至周日开闭时间、最晚入园（若有）及季节或日期适用范围。"
+    },
+    {
+      "place_id": "yudian",
+      "name": "余店乡村旅游度假区",
+      "db_revision": 6,
+      "db_location": {
+        "latitude": 34.721317,
+        "longitude": 114.306605,
+        "coordinate_system": "gcj02",
+        "external_poi_id": "B0JKMCEOZQ"
+      },
+      "db_published_entrances": 0,
+      "published_opening_for_11_27_to_29": {
+        "regular": 0,
+        "dated": 0
+      },
+      "weekly_hours": null,
+      "verified_map_scope": "高德同名同址的主POI复核通过，导航接驳点 navi.entr_location 不等同检票入口，也不提供开闭时间。",
+      "rejected": "食坊街、戏曲广场的全天时刻不能复制至度假区；民宿营业、车辆停放、村道通行和历史活动不等于统一游客接待。",
+      "to_confirm": "景区或属地确认是否确有全区统一游客接待时段。如没有，应分民俗村、游乐等具体游览范围后逐条核实。"
+    }
+  ],
+  "previous_evidence": [
+    {
+      "path": "../admission/evidence.json",
+      "locator": "sources.src_d11_nuo_gov / sources.src_d11_yu_moa",
+      "finding": "县政府简介的北孙营村北69号标为公司地址，农业农村部线路仅推荐余店民俗文化村。"
+    },
+    {
+      "path": "../../20261125-hours-coords/README.md",
+      "locator": "两景点条目",
+      "finding": "复核后不沿用园旁行政点、民宿及异址停业标。"
+    },
+    {
+      "path": "../../20261126-scenic-recurring/audit.json",
+      "locator": "unresolved.place:yunuo / unresolved.place:yudian",
+      "finding": "现有季节规则留缺，政府建设、推荐线路及村道通行不能作为入园时间。"
+    }
+  ],
+  "cross_checks_and_failures": [
+    {
+      "url": "https://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_2001944162349740032.html",
+      "basis": "公开搜索索引，原站直读TLS失败",
+      "finding": "2025年鼓楼区A级目录含余店3A，未见周表。"
+    },
+    {
+      "url": "https://www.gulou.gov.cn/kfsglqwz/c00161/pc/content/content_2059474916859228160.html",
+      "basis": "公开搜索索引，原站直读TLS失败",
+      "finding": "规划把余店列为乡村旅游服务核心，不证明当前接待。"
+    },
+    {
+      "url": "https://henan.people.com.cn/n2/2025/0206/c378397-41127821.html",
+      "basis": "公开搜索索引，原站直读TLS主机名不符",
+      "finding": "仙人庄余店为特色民宿集聚区，未给全园游客接待。"
+    },
+    {
+      "url": "https://iot.china.com.cn/content/2023-07/19/content_42451621.html",
+      "basis": "公开搜索返回正文，原站直读TLS主机名不符",
+      "finding": "同文提到北孙营村雨诺生态园、和熙园及其荷花/观光小火车。只作名称及片区线索。"
+    },
+    {
+      "url": "https://www.palm-la.com/newsinfo/5635364.html",
+      "basis": "公开搜索索引，原站直读HTTP 429未重试",
+      "finding": "历史项目设计报道不提供游客常规时间。"
+    },
+    {
+      "url": "https://nominatim.openstreetmap.org/search",
+      "basis": "两个名称的公开请求均未取得响应",
+      "finding": "传输失败，不视作地图零结果。"
+    },
+    {
+      "basis": "Agent Reach web search返回RATE_LIMITED后未重试该通道",
+      "finding": "改用公开搜索与已配置的高德地点服务，不触发演示库供应商快照写入。"
+    }
+  ],
+  "source_manifest": [
+    {
+      "source_id": "text-rural-yunuo",
+      "method": "GET",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "query_without_auth": {
+        "keywords": "雨诺生态园",
+        "region": "410222",
+        "city_limit": "true",
+        "page_size": 25,
+        "show_fields": "business,navi"
+      },
+      "observed_at": "2026-11-27T00:10:22+08:00",
+      "http_status": 200,
+      "coordinate_system": "GCJ-02",
+      "results": 3,
+      "reported_count": 3,
+      "unredacted_body_sha256": "6de97402bd8b0bb5ca33b0dbfdbeb6ed30a63e19575642127e7aec9bf73d1464",
+      "archive_scope": "高德API响应，归档时去掉非必要联系方式字段",
+      "finding": "精确名检索仅命中3个通许县其他农场或采摘园。",
+      "archive": {
+        "path": "raw/text-rural-yunuo.json.gz",
+        "body_sha256": "960c3d079b83117ba5347efa06cac7d785c2e8ac3d315ed1c4daca272a06c043",
+        "gzip_sha256": "de7ece3f2698e948353d6bd67719a778ea3790bf26df217f5feef50a6bc803ec",
+        "bytes": 2269
+      }
+    },
+    {
+      "source_id": "text-rural-hexiyuan",
+      "method": "GET",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "query_without_auth": {
+        "keywords": "和熙园",
+        "region": "410222",
+        "city_limit": "true",
+        "page_size": 25,
+        "show_fields": "business,navi"
+      },
+      "observed_at": "2026-11-27T00:10:24+08:00",
+      "http_status": 200,
+      "coordinate_system": "GCJ-02",
+      "results": 2,
+      "reported_count": 2,
+      "unredacted_body_sha256": "c838852348f736d3fdc4bdba4ad8d2caea3e0f1feab39a49050e882e350af209",
+      "archive_scope": "高德API响应，归档时去掉非必要联系方式字段",
+      "finding": "园区别名只返回园内锦苑民宿、园旁退役军人服务站。",
+      "archive": {
+        "path": "raw/text-rural-hexiyuan.json.gz",
+        "body_sha256": "174c132f32a75186cc7d1fc2b8110a456280faed4762575047a4b42fdca26968",
+        "gzip_sha256": "3620e6674e3dd5aad7befca3cd73dbc21762dd5d158f9d0431d3d1c653598f66",
+        "bytes": 1658
+      }
+    },
+    {
+      "source_id": "text-rural-farm",
+      "method": "GET",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "query_without_auth": {
+        "keywords": "河南雨诺农业发展有限公司",
+        "region": "410222",
+        "city_limit": "true",
+        "page_size": 25,
+        "show_fields": "business,navi"
+      },
+      "observed_at": "2026-11-27T00:10:26+08:00",
+      "http_status": 200,
+      "coordinate_system": "GCJ-02",
+      "results": 1,
+      "reported_count": 1,
+      "unredacted_body_sha256": "38dc786044fcff4a78e9b48a3e40e04f692ef92dc9500c4e8da5b8e0b7680eac",
+      "archive_scope": "高德API响应，归档时去掉非必要联系方式字段",
+      "finding": "公司全称只模糊命中异址宇诺制衣，不采。",
+      "archive": {
+        "path": "raw/text-rural-farm.json.gz",
+        "body_sha256": "253c4649fd98bd5385791d80f1a8de88742815239d0f1103cab1db8ef3835cc4",
+        "gzip_sha256": "ccb42b1fdee45b220423af2fd4e3ba8f5be569b22eb2d7e2c6004c22259f5ef6",
+        "bytes": 752
+      }
+    },
+    {
+      "source_id": "text-rural-yunuo-center",
+      "method": "GET",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "query_without_auth": {
+        "keywords": "雨诺生态园游客中心",
+        "region": "410222",
+        "city_limit": "true",
+        "page_size": 25,
+        "show_fields": "business,navi"
+      },
+      "observed_at": "2026-11-27T00:10:28+08:00",
+      "http_status": 200,
+      "coordinate_system": "GCJ-02",
+      "results": 1,
+      "reported_count": 1,
+      "unredacted_body_sha256": "956459d22110946c98bd1f6f1d87d25541cba10cd4ed95878b3d909d0c41d09d",
+      "archive_scope": "高德API响应，归档时去掉非必要联系方式字段",
+      "finding": "游客中心查询只返回北孙营村党群服务中心，其地址用园区作方位参照。",
+      "archive": {
+        "path": "raw/text-rural-yunuo-center.json.gz",
+        "body_sha256": "a46b26e0ff42dc0d7cb121b70ecc9f35eb852c27553bc4c0f47c6958e65ba72b",
+        "gzip_sha256": "e6f91b6015a4ee7dfc335be6c6dbe0c70318e90b5ebd6ecb42f79b61599ca9a7",
+        "bytes": 753
+      }
+    },
+    {
+      "source_id": "near-rural-attractions",
+      "method": "GET",
+      "url": "https://restapi.amap.com/v5/place/around",
+      "query_without_auth": {
+        "location": "114.37778,34.52408",
+        "radius": 700,
+        "types": "110000",
+        "page_size": 25,
+        "show_fields": "business,navi"
+      },
+      "observed_at": "2026-11-27T00:10:30+08:00",
+      "http_status": 200,
+      "coordinate_system": "GCJ-02",
+      "results": 0,
+      "reported_count": 0,
+      "unredacted_body_sha256": "635fcd13e56d4e913b5332039337b597b621755541e6211cff1265e76d8e2709",
+      "archive_scope": "高德API响应，归档时去掉非必要联系方式字段",
+      "finding": "北孙营目标片区附近700米的风景名胜类型搜索返回0；搜索中心只是查询参数。",
+      "archive": {
+        "path": "raw/near-rural-attractions.json.gz",
+        "body_sha256": "31d13a330dfb333e5de88ccbeab2675a172a9a1d8632c4e7fdaedf858d4126af",
+        "gzip_sha256": "46d0abb63479bcb59932dc4701df69be96d2dbaa7ce70f0e1030351c9781da61",
+        "bytes": 88
+      }
+    },
+    {
+      "source_id": "near-rural-name",
+      "method": "GET",
+      "url": "https://restapi.amap.com/v5/place/around",
+      "query_without_auth": {
+        "location": "114.37778,34.52408",
+        "radius": 550,
+        "keywords": "和熙园|雨诺",
+        "page_size": 25,
+        "show_fields": "business,navi"
+      },
+      "observed_at": "2026-11-27T00:10:32+08:00",
+      "http_status": 200,
+      "coordinate_system": "GCJ-02",
+      "results": 3,
+      "reported_count": 3,
+      "unredacted_body_sha256": "494aaa3179f676267e6dd56a64e231b3dbb5cf70e2c3a5b8739b7b483bff3da2",
+      "archive_scope": "高德API响应，归档时去掉非必要联系方式字段",
+      "finding": "园区两名在目标片区周边被识别为民宿和机关地址参照，没有同名有效园区或入口POI。",
+      "archive": {
+        "path": "raw/near-rural-name.json.gz",
+        "body_sha256": "b76a6899489fff20bce9b63e9cfd1c75c0fe887eec97b458e94f14d139fe2caa",
+        "gzip_sha256": "8bdd906fa89e151dc37f0a7bd2d8e5fb55ae79dbc407c8c381421a96293fd483",
+        "bytes": 2327
+      }
+    },
+    {
+      "source_id": "detail-rural-yudian",
+      "method": "GET",
+      "url": "https://restapi.amap.com/v5/place/detail",
+      "query_without_auth": {
+        "id": "B0JKMCEOZQ",
+        "show_fields": "business,navi"
+      },
+      "observed_at": "2026-11-27T00:10:35+08:00",
+      "http_status": 200,
+      "coordinate_system": "GCJ-02",
+      "results": 1,
+      "reported_count": 1,
+      "unredacted_body_sha256": "a037d3567b552ccf11d6720ea0760103baa5934eda346b13cfcc6e4117424ccf",
+      "archive_scope": "高德API响应，归档时去掉非必要联系方式字段",
+      "finding": "余店度假区主POI身份和GCJ-02坐标与库一致，今日及每周时段字段均缺。",
+      "archive": {
+        "path": "raw/detail-rural-yudian.json.gz",
+        "body_sha256": "3d96fe2c50dd9474a28fd3d718e9533a1677076a1a49540cdeac656fc2c0a612",
+        "gzip_sha256": "323234dce3325d011c3183781852b262b192d8a152dc5e415a483a915b463a66",
+        "bytes": 859
+      }
+    },
+    {
+      "source_id": "text-rural-yudian",
+      "method": "GET",
+      "url": "https://restapi.amap.com/v5/place/text",
+      "query_without_auth": {
+        "keywords": "余店乡村旅游度假区",
+        "region": "410204",
+        "city_limit": "true",
+        "page_size": 25,
+        "show_fields": "business,navi"
+      },
+      "observed_at": "2026-11-27T00:10:37+08:00",
+      "http_status": 200,
+      "coordinate_system": "GCJ-02",
+      "results": 25,
+      "reported_count": 25,
+      "unredacted_body_sha256": "225ef5e29094a38ec4ea9cb71269ab3812b05b7b8cc3c0e0c2601e964ca71fda",
+      "archive_scope": "高德API响应，归档时去掉非必要联系方式字段",
+      "finding": "余店子点食坊街、戏曲广场标全天，停车场给车辆入口。均不是度假区的统一游客入园时段或检票口。",
+      "archive": {
+        "path": "raw/text-rural-yudian.json.gz",
+        "body_sha256": "6115e82b202bff47022d30bb1be99171475b54a50f07aac339681e7dbac5ef13",
+        "gzip_sha256": "141d2b84c366d41f2b1002ce7850beda0b724e83c1c80ba45ef645044e0ffe42",
+        "bytes": 18146
+      }
+    },
+    {
+      "source_id": "rural-baidu-yunuo",
+      "method": "GET",
+      "url": "https://map.baidu.com/search/%E9%80%9A%E8%AE%B8%E5%8E%BF%E9%9B%A8%E8%AF%BA%E7%94%9F%E6%80%81%E5%9B%AD",
+      "observed_at": "2026-11-27T00:11:49+08:00",
+      "http_status": 200,
+      "body_sha256": "939c00e60f53f7caa599c237dbd1ce9d6ff45474c31a036832eff2ddfe7048a6",
+      "body_bytes": 302394,
+      "archive": null,
+      "finding": "百度地图H5返回公共地图页面框架，没有读出对应名称的可核定位点；不能说明百度地图没收录。"
+    },
+    {
+      "source_id": "rural-baidu-hexiyuan",
+      "method": "GET",
+      "url": "https://map.baidu.com/search/%E9%80%9A%E8%AE%B8%E5%8E%BF%E5%92%8C%E7%86%99%E5%9B%AD",
+      "observed_at": "2026-11-27T00:11:51+08:00",
+      "http_status": 200,
+      "body_sha256": "d21a2d45573a50535b2ab5b50907a87303bf6d59b9b6be1bbdaaea2e01de4ae3",
+      "body_bytes": 302394,
+      "archive": null,
+      "finding": "百度地图H5返回公共地图页面框架，没有读出对应名称的可核定位点；不能说明百度地图没收录。"
+    },
+    {
+      "source_id": "shunhe-a-list",
+      "method": "GET",
+      "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00314/pc/content/content_1876895005729964032.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T00:11:12+08:00",
+      "http_date": "2026-11-27T00:11:12+08:00",
+      "finding": "A级旅游景区目录，确认雨诺生态园和余店度假区的名称和等级，不含当前周表或园门。",
+      "archive": {
+        "path": "raw/shunhe-a-list.html.gz",
+        "body_sha256": "6c18985b82b040c4332af0e8da9202dacb4aba0ded59cbd46a40314bb0b85f84",
+        "gzip_sha256": "086801e56d17d21ef4539e8681708defb9e0e9147371391ddd983dc87aee0c76",
+        "bytes": 73303
+      }
+    },
+    {
+      "source_id": "rural-hexiyuan-visit",
+      "method": "GET",
+      "url": "https://hn.cnr.cn/hnpdgb/hngexb/20220708/t20220708_525904154.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T00:11:15+08:00",
+      "http_date": "2026-11-27T00:11:15+08:00",
+      "finding": "央广网实地报道北孙营村和熙园，仅用于核对名称和片区，不是现行游览须知。",
+      "archive": {
+        "path": "raw/rural-hexiyuan-visit.html.gz",
+        "body_sha256": "24eb0bdf59550250cde7c42384515364d9330a8f87cd4db2830d4f2b2c979638",
+        "gzip_sha256": "4ec67343415bc5b7cb38eb132e95d27ae47f5d342d9939574f40e82eaaeb9735",
+        "bytes": 15329
+      }
+    },
+    {
+      "source_id": "rural-hexiyuan-tx-list",
+      "method": "GET",
+      "url": "https://www.txzf.gov.cn/doc/ucap/1735586219994349568/document/20260320/1sZBrRMq.pdf",
+      "http_status": 200,
+      "observed_at": "2026-11-27T00:11:16+08:00",
+      "http_date": "2026-11-27T00:11:16+08:00",
+      "finding": "孙营乡政府履职清单第99项为雨诺景区建设及周边民宿宣传，不证实游客开闭门。",
+      "archive": {
+        "path": "raw/rural-hexiyuan-tx-list.pdf.gz",
+        "body_sha256": "00efdec6310db86e23a461b8aa7dab964b13fa01dad0aa4ab3610e8b504eb55c",
+        "gzip_sha256": "510f9e30109e62890f09d6aee62d974d6025355043ca13cb221ad17f92c6d822",
+        "bytes": 464822
+      }
+    }
+  ]
+}

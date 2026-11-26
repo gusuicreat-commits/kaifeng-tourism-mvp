@@ -1,0 +1,36 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "object_id": "pl_wb_000001",
+      "base_revision": 9,
+      "payload": {
+        "price_band_text": "实名成人游览票120元，首次核销起3日内可重复入园。已查票款最晚20:30入园，17:30起仍可逛普通游览区。《大宋·东京梦华》另售。",
+        "description": "国家5A级旅游景区，以《清明上河图》为蓝本1:1复原的大型宋代历史文化主题公园，占地超过540亩。 园内孙羊正店午市10:00–14:00、晚市17:00–21:00，两家平台人均参考61–66元。东京食坊的三碗不过岗通常09:30–22:00营业，人均参考41–42元。",
+        "source_ids": [
+          "src_d24_qingming_shop",
+          "src_d24_qingming_entry_terms",
+          "src_d24_qingming_october_notice2",
+          "src_20261126_dining_amap_qingyuan",
+          "src_20261126_dining_ctrip_sunyang",
+          "src_20261126_dining_amap_qingyuan_sanwan",
+          "src_20261126_dining_ctrip_sanwan"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "object_id": "pl_wb_000002",
+      "base_revision": 8,
+      "payload": {
+        "price_band_text": "成人通票100元，含万岁山、翰园、铁塔和开封城墙。实名电子票首次核销起3日内可重复入园；纸票购买起3日内每园一次。",
+        "description": "以武侠文化为核心的景区，包含江湖狂欢艺术区、武侠影视街区、山水田园区、仙侠奇境区、水浒区、十里洋场区等主题区。 园内大宋食坊的平台人均参考约43元，具体摊位单独点餐。",
+        "source_ids": [
+          "src_d24_wansui_pass",
+          "src_20261126_dining_amap_wansui_dasong"
+        ]
+      }
+    }
+  ]
+}

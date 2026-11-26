@@ -177,7 +177,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 候选增加 `days` 和逐日 `weather`；`day` 保留首日兼容。正式版本保存全部日期，行程页和进度入口覆盖这些活动。雨雪或恶劣天气日使用 S8 的逐日预报，在算价前将 500 米及以上、已有打车估时的步行候选段改为打车，排程加入 5 分钟等车。雨雪、恶劣天气和高温日倾向少走路，硬步行上限继续生效。最高气温达到 35℃ 且用户未设置休息时，轻松节奏把默认休息的优先时段收窄至 12:00–15:00，其他节奏在这个时段尽量安排 60 分钟。天气及调整按日期展示，暴雨等恶劣天气提供改日期入口，候选仍可确认。缺天气或超出预报范围会显示原因。
 
-`costs` 返回 `{items,known_total_minor,unknown_count,by_category}`。票种按所选场次覆盖数、已知价格排序；已持票覆盖对象为零并标明“已持票”，通票包含的节目用 covered_by 记录，另售票单列，同一日同票种不重复收费。价格使用有来源且适用日期的 price_rules；分人群但缺 breakdown 时保留 unknown/party_breakdown_needed 并返回提示，不默认成人。步行的市内交通费计为已知 0 元，公交按人、打车按车每段一次。住宿按单间夜核算，飞猪展示价以 `price_basis: "display_reference"` 计入估计费用。
+`costs` 返回 `{items,known_total_minor,unknown_count,by_category}`。票种按所选场次覆盖数、已知价格排序；已持票覆盖对象为零并标明“已持票”，通票包含的节目用 covered_by 记录，另售票单列，同一日同票种不重复收费。价格使用有来源且覆盖游览日期的 `price_rules`。地点活动优先使用所选开放时段的票价，例如开封府的日场和夜游分别计价。普通入园可使用地点或有效票种的价格。常规票价说明放在景点详情，只有适用的结构化价格才进入行程估算。未填人群构成时按全价估算并标明依据，已填写的人群缺少票价时保留未知。步行的市内交通费计为已知 0 元，公交按人、打车按车每段一次。住宿按单间夜核算，飞猪展示价以 `price_basis: "display_reference"` 计入估计费用。
 
 费用记录按 covered_item_id 或住宿 covered_dates/category 冲抵估价，标 covered_by_expense_id；已付金额与明确尚欠只计一次，删站不退款。预算汇总和独立复核共用 calculation：total 核算已付、尚欠和预计待付，remaining 持续使用服务端保存的费用基准。计入类别缺价或尚欠未知时硬预算保留草案；已知金额超额为 budget_exceeded。此阶段仅做离线适配器替身与临时 PostgreSQL 验证，不代表真实多日旅游资料已验收。
 
@@ -284,6 +284,10 @@ cd server
 起终点和住宿 `Endpoint` 支持可选 `address`、`poi_id`、`source`。`catalog` 需要 `place_id`，`amap_poi` 需要 `poi_id` 和 GCJ-02 经纬度，`map_pick` 需要 GCJ-02 经纬度。旧值可省略这三个字段。地点提示与逆地理地址用于位置确认，不构成公共资料核验。
 
 ## 资料维护与补齐续接（S11）
+
+在仓库根目录执行 `PYTHONPATH=server .venv/bin/python server/scripts/catalog_coverage.py`，可按 `BL_DATABASE_URL` 只读检查未来 31 天。也可以在命令末尾指定多个 `YYYY-MM-DD`。输出统计可估普通入园费的地点、有营业时段和人均价的门店、有供应依据的菜品及有明确起止和舞台的节目。每个检查日列出已知闭馆的地点、开放时段待核的地点、缺门票估价的开放地点，以及缺供应或餐费依据的菜品。相邻检查日期间失去覆盖的对象列出名称，便于在规则到期前复核。
+
+游客在景点或节目详情切换日期时，`dated_ticket_notes` 显示有已发布来源且只适用于该日的票价说明。`display_only` 用于展示渠道的分区报价，预算只读取 `reference` 价格。演出的日期与起止时刻由 `show_sessions` 提供。[本轮采集与复测](../data/v2-patches/20261126-tourist-facts/verification.json)
 
 维护入口使用独立的 `X-BL-Maintainer` 请求头，与进程环境中的 `BL_MAINTAINER_TOKEN` 做常量时间比较；未配置或空值时全部返回 `503 maintenance_disabled`，缺头或不匹配返回 `401 maintainer_required`。这是 Q23 认证暂缓期间的开发期占位，不是正式账号认证。它不提供游客旅行归属，不能代替 `X-BL-Owner`。令牌不写入变更集、响应或日志，`created_by` 固定记录 `development-maintainer`。
 

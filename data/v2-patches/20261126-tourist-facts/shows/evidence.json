@@ -1,0 +1,1553 @@
+{
+  "schema": "kaifeng-tourist-show-evidence/1",
+  "generated_at": "2026-11-26T23:52:20+08:00",
+  "timezone": "Asia/Shanghai",
+  "target_business_dates": [
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29"
+  ],
+  "latest_official_table_update_seen": "2026-11-27",
+  "scope": "清明上河园、万岁山武侠城、开封府优先；另查翰园、龙亭、铁塔、开封城墙、小宋城及公开同城演出线索。",
+  "database_written": false,
+  "publishable_new_official_dated_sessions": [],
+  "status": "没有找到可新增且满足官方定日/明确适用期、舞台、起止或时长的场次。续查发现该期《大宋·东京梦华》售票时段冲突/变动，不当作新场次。",
+  "production_catalog_audit": {
+    "base_url": "http://127.0.0.1:8027",
+    "list_api": "/api/v2/catalog?type=program&limit=1",
+    "published_program_total": 640,
+    "published_programs_by_parent_place": [
+      {
+        "place_id": "pl_wb_000002",
+        "name": "万岁山武侠城",
+        "count": 382
+      },
+      {
+        "place_id": "pl_wb_000001",
+        "name": "清明上河园",
+        "count": 168
+      },
+      {
+        "place_id": "pl_wb_000004",
+        "name": "龙亭景区",
+        "count": 32
+      },
+      {
+        "place_id": "pl_wb_000003",
+        "name": "开封府",
+        "count": 31
+      },
+      {
+        "place_id": "pl_wb_000006",
+        "name": "铁塔景区",
+        "count": 19
+      },
+      {
+        "place_id": null,
+        "name": null,
+        "count": 5
+      },
+      {
+        "place_id": "pl_wb_000010",
+        "name": "开封城墙",
+        "count": 2
+      },
+      {
+        "place_id": "pl_wb_000016",
+        "name": "汴梁小宋城",
+        "count": 1
+      }
+    ],
+    "place_date_api_checks": [
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000001?date=2026-11-27&include_program_sessions=true",
+        "business_date": "2026-11-27",
+        "place_id": "pl_wb_000001",
+        "name": "清明上河园",
+        "program_count": 168,
+        "programs_with_sessions": 1,
+        "sessions": 1
+      },
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000002?date=2026-11-27&include_program_sessions=true",
+        "business_date": "2026-11-27",
+        "place_id": "pl_wb_000002",
+        "name": "万岁山武侠城",
+        "program_count": 382,
+        "programs_with_sessions": 0,
+        "sessions": 0
+      },
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000003?date=2026-11-27&include_program_sessions=true",
+        "business_date": "2026-11-27",
+        "place_id": "pl_wb_000003",
+        "name": "开封府",
+        "program_count": 31,
+        "programs_with_sessions": 0,
+        "sessions": 0
+      },
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000001?date=2026-11-28&include_program_sessions=true",
+        "business_date": "2026-11-28",
+        "place_id": "pl_wb_000001",
+        "name": "清明上河园",
+        "program_count": 168,
+        "programs_with_sessions": 1,
+        "sessions": 1
+      },
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000002?date=2026-11-28&include_program_sessions=true",
+        "business_date": "2026-11-28",
+        "place_id": "pl_wb_000002",
+        "name": "万岁山武侠城",
+        "program_count": 382,
+        "programs_with_sessions": 0,
+        "sessions": 0
+      },
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000003?date=2026-11-28&include_program_sessions=true",
+        "business_date": "2026-11-28",
+        "place_id": "pl_wb_000003",
+        "name": "开封府",
+        "program_count": 31,
+        "programs_with_sessions": 0,
+        "sessions": 0
+      },
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000001?date=2026-11-29&include_program_sessions=true",
+        "business_date": "2026-11-29",
+        "place_id": "pl_wb_000001",
+        "name": "清明上河园",
+        "program_count": 168,
+        "programs_with_sessions": 1,
+        "sessions": 1
+      },
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000002?date=2026-11-29&include_program_sessions=true",
+        "business_date": "2026-11-29",
+        "place_id": "pl_wb_000002",
+        "name": "万岁山武侠城",
+        "program_count": 382,
+        "programs_with_sessions": 0,
+        "sessions": 0
+      },
+      {
+        "request_path": "/api/v2/catalog/place:pl_wb_000003?date=2026-11-29&include_program_sessions=true",
+        "business_date": "2026-11-29",
+        "place_id": "pl_wb_000003",
+        "name": "开封府",
+        "program_count": 31,
+        "programs_with_sessions": 0,
+        "sessions": 0
+      }
+    ],
+    "tokyo_program_api": "/api/v2/catalog/program:prg_wb_000009?date=2026-11-28",
+    "database_scope": "bianliang_demo, 127.0.0.1:5433, PGOPTIONS=-c default_transaction_read_only=on",
+    "date_range_of_recent_single_show": "2026-11-26–2026-12-02",
+    "last_published_session_date": "2026-12-02",
+    "published_session_total_all_dates": 4764,
+    "recent_daily_session": {
+      "published_count_each_day": 1,
+      "program": "大宋·东京梦华",
+      "program_id": "prg_wb_000009",
+      "place_id": "pl_wb_000001",
+      "stage_name": "景龙湖水面",
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "starts_at_local": "19:40",
+      "ends_at_local": "20:50",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "admission_deadline": null,
+      "existing_sources": [
+        "src_c20_qms_perform_djmh",
+        "src_c20_qunar_djmh_calendar"
+      ]
+    },
+    "production_read_notes": "近期库中唯一场次来自 11/20 采集的票款而非景区官方定日公示；11/19–25 的演示周 3198 条均不外推。",
+    "reproducible_sql": [
+      "select p.place_id, l.name, count(*) from catalog_items c join programs p using(program_id) left join places l on p.place_id=l.place_id where c.publish_status='published' and p.publish_status='published' group by 1,2 order by 3 desc",
+      "select business_date, count(*) as published, count(*) filter(where ends_at is not null and stage_place_id is not null) as with_stage_and_end from show_sessions where publish_status='published' and business_date >= '2026-11-19' group by 1 order by 1",
+      "select session_id, business_date, program_id, stage_place_id, starts_at, ends_at, planning_status, validation_status, business_status from show_sessions where publish_status='published' and business_date >= '2026-11-26' order by business_date, session_id"
+    ]
+  },
+  "schedule_sources": {
+    "qingming": {
+      "official_rows": 143,
+      "rows_with_clock": 142,
+      "clock_count_not_qualified_as_sessions": 441,
+      "source_update_date": "2026-11-26",
+      "business_dates_confirmed": [],
+      "date_parameter_status": "验证 GET ?date=2026-11-27/28/29，与原表的 SHA-256 均相同。该参数没有得到目标日响应。11/26为更新日，未凭它创建 11/26 的独立场次。",
+      "warning_on_old_source": "同域旧站微信页和 11/18 版均与新表具体时刻存在差异。每周一检修只说明巨马停演的例外，不能为全表补适用期。",
+      "matched_sample_source_rows": [
+        {
+          "program": "包公迎宾",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000001",
+          "stage_name": "迎宾门外广场",
+          "stage_place_id": "pl_hist_qms_venue_001",
+          "business_date": null,
+          "published_start_clocks": [
+            "09:00"
+          ],
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_time_text": "09:00",
+          "can_import_as_show_session": false,
+          "source_id": "qms_schedule"
+        },
+        {
+          "program": "中华巨马展演（每周一检修）",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_hist_qms_program_001",
+          "stage_name": "迎宾门外广场",
+          "stage_place_id": "pl_hist_qms_venue_001",
+          "business_date": null,
+          "published_start_clocks": [
+            "08:40",
+            "09:40",
+            "11:30",
+            "15:10",
+            "17:10",
+            "18:00",
+            "19:40",
+            "20:40"
+          ],
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_time_text": "08:40,09:40,11:30,15:10,17:10,18:00,19:40,20:40",
+          "can_import_as_show_session": false,
+          "source_id": "qms_schedule"
+        },
+        {
+          "program": "大宋·东京保卫战",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000006",
+          "stage_name": "九龙桥西南水面",
+          "stage_place_id": "pl_hist_qms_venue_005",
+          "business_date": null,
+          "published_start_clocks": [
+            "10:00",
+            "17:00"
+          ],
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_time_text": "10:00,17:00",
+          "can_import_as_show_session": false,
+          "source_id": "qms_schedule"
+        },
+        {
+          "program": "岳飞枪挑小梁王",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000005",
+          "stage_name": "大宋·校场",
+          "stage_place_id": "pl_hist_qms_venue_039",
+          "business_date": null,
+          "published_start_clocks": [
+            "10:50",
+            "15:50"
+          ],
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_time_text": "10:50,15:50",
+          "can_import_as_show_session": false,
+          "source_id": "qms_schedule"
+        },
+        {
+          "program": "王员外招婿",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000004",
+          "stage_name": "王员外家",
+          "stage_place_id": "pl_hist_qms_venue_045",
+          "business_date": null,
+          "published_start_clocks": [
+            "11:45",
+            "14:30",
+            "15:20"
+          ],
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_time_text": "11:45,14:30,15:20",
+          "can_import_as_show_session": false,
+          "source_id": "qms_schedule"
+        },
+        {
+          "program": "打铁花之盛世大宋",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000008",
+          "stage_name": "九龙桥西南水面",
+          "stage_place_id": "pl_hist_qms_venue_005",
+          "business_date": null,
+          "published_start_clocks": [
+            "20:40"
+          ],
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_time_text": "20:40",
+          "can_import_as_show_session": false,
+          "source_id": "qms_schedule"
+        },
+        {
+          "program": "岳飞·郾城大捷",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_hist_qms_program_150",
+          "stage_name": "大宋·校场",
+          "stage_place_id": "pl_hist_qms_venue_039",
+          "business_date": null,
+          "published_start_clocks": [
+            "21:00"
+          ],
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_time_text": "21:00",
+          "can_import_as_show_session": false,
+          "source_id": "qms_schedule"
+        },
+        {
+          "program": "大宋·东京梦华",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000009",
+          "stage_name": "景龙湖水面",
+          "stage_place_id": "pl_hist_qms_venue_067",
+          "business_date": null,
+          "published_start_clocks": [],
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_time_text": "以景区公示为准",
+          "can_import_as_show_session": false,
+          "source_id": "qms_schedule"
+        }
+      ],
+      "qunar_date_offer_audit": [
+        {
+          "business_date": "2026-11-27",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000009",
+          "stage_place_id": "pl_hist_qms_venue_067",
+          "existing_session_id": "show_c20_djmh_20261127_1940",
+          "source_ids": [
+            "qunar_2026-11-27_p1",
+            "qunar_2026-11-27_p2",
+            "qunar_2026-11-27_p3",
+            "qunar_2026-11-27_p4",
+            "qunar_2026-11-27_p5",
+            "qunar_djmh_calendar",
+            "qms_djmh_stage",
+            "qms_djmh_duration"
+          ],
+          "date_quote_total_count": 21,
+          "time_offers": [
+            {
+              "starts_at": "2026-11-27T19:40:00+08:00",
+              "ends_at": "2026-11-27T20:50:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 21,
+              "bookable_rows_with_listed_price": 21,
+              "lowest_listed_price_cny": 249,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            }
+          ],
+          "conflict_same_stage_overlap": false,
+          "existing_1940_is_listed_in_this_channel": true,
+          "confirmed_officially": false
+        },
+        {
+          "business_date": "2026-11-28",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000009",
+          "stage_place_id": "pl_hist_qms_venue_067",
+          "existing_session_id": "show_c20_djmh_20261128_1940",
+          "source_ids": [
+            "qunar_2026-11-28_p1",
+            "qunar_2026-11-28_p2",
+            "qunar_2026-11-28_p3",
+            "qunar_2026-11-28_p4",
+            "qunar_2026-11-28_p5",
+            "qunar_djmh_calendar",
+            "qms_djmh_stage",
+            "qms_djmh_duration"
+          ],
+          "date_quote_total_count": 25,
+          "time_offers": [
+            {
+              "starts_at": "2026-11-28T19:40:00+08:00",
+              "ends_at": "2026-11-28T20:50:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 25,
+              "bookable_rows_with_listed_price": 25,
+              "lowest_listed_price_cny": 249,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            }
+          ],
+          "conflict_same_stage_overlap": false,
+          "existing_1940_is_listed_in_this_channel": true,
+          "confirmed_officially": false
+        },
+        {
+          "business_date": "2026-11-29",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000009",
+          "stage_place_id": "pl_hist_qms_venue_067",
+          "existing_session_id": "show_c20_djmh_20261129_1940",
+          "source_ids": [
+            "qunar_2026-11-29_p1",
+            "qunar_2026-11-29_p2",
+            "qunar_2026-11-29_p3",
+            "qunar_2026-11-29_p4",
+            "qunar_2026-11-29_p5",
+            "qunar_djmh_calendar",
+            "qms_djmh_stage",
+            "qms_djmh_duration"
+          ],
+          "date_quote_total_count": 23,
+          "time_offers": [
+            {
+              "starts_at": "2026-11-29T19:40:00+08:00",
+              "ends_at": "2026-11-29T20:50:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 20,
+              "bookable_rows_with_listed_price": 20,
+              "lowest_listed_price_cny": 249,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            },
+            {
+              "starts_at": "2026-11-29T20:00:00+08:00",
+              "ends_at": "2026-11-29T21:10:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 3,
+              "bookable_rows_with_listed_price": 3,
+              "lowest_listed_price_cny": 284.4,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            }
+          ],
+          "conflict_same_stage_overlap": true,
+          "existing_1940_is_listed_in_this_channel": true,
+          "confirmed_officially": false
+        },
+        {
+          "business_date": "2026-11-30",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000009",
+          "stage_place_id": "pl_hist_qms_venue_067",
+          "existing_session_id": "show_c20_djmh_20261130_1940",
+          "source_ids": [
+            "qunar_2026-11-30_p1",
+            "qunar_djmh_calendar",
+            "qms_djmh_stage",
+            "qms_djmh_duration"
+          ],
+          "date_quote_total_count": 5,
+          "time_offers": [
+            {
+              "starts_at": "2026-11-30T19:20:00+08:00",
+              "ends_at": "2026-11-30T20:30:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 2,
+              "bookable_rows_with_listed_price": 2,
+              "lowest_listed_price_cny": 284.4,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            },
+            {
+              "starts_at": "2026-11-30T20:00:00+08:00",
+              "ends_at": "2026-11-30T21:10:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 3,
+              "bookable_rows_with_listed_price": 3,
+              "lowest_listed_price_cny": 284.4,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            }
+          ],
+          "conflict_same_stage_overlap": true,
+          "existing_1940_is_listed_in_this_channel": false,
+          "confirmed_officially": false
+        },
+        {
+          "business_date": "2026-12-01",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000009",
+          "stage_place_id": "pl_hist_qms_venue_067",
+          "existing_session_id": "show_c20_djmh_20261201_1940",
+          "source_ids": [
+            "qunar_2026-12-01_p1",
+            "qunar_djmh_calendar",
+            "qms_djmh_stage",
+            "qms_djmh_duration"
+          ],
+          "date_quote_total_count": 2,
+          "time_offers": [
+            {
+              "starts_at": "2026-12-01T19:20:00+08:00",
+              "ends_at": "2026-12-01T20:30:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 2,
+              "bookable_rows_with_listed_price": 2,
+              "lowest_listed_price_cny": 284.4,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            }
+          ],
+          "conflict_same_stage_overlap": false,
+          "existing_1940_is_listed_in_this_channel": false,
+          "confirmed_officially": false
+        },
+        {
+          "business_date": "2026-12-02",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000009",
+          "stage_place_id": "pl_hist_qms_venue_067",
+          "existing_session_id": "show_c20_djmh_20261202_1940",
+          "source_ids": [
+            "qunar_2026-12-02_p1",
+            "qunar_djmh_calendar",
+            "qms_djmh_stage",
+            "qms_djmh_duration"
+          ],
+          "date_quote_total_count": 2,
+          "time_offers": [
+            {
+              "starts_at": "2026-12-02T19:20:00+08:00",
+              "ends_at": "2026-12-02T20:30:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 2,
+              "bookable_rows_with_listed_price": 2,
+              "lowest_listed_price_cny": 284.4,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            }
+          ],
+          "conflict_same_stage_overlap": false,
+          "existing_1940_is_listed_in_this_channel": false,
+          "confirmed_officially": false
+        },
+        {
+          "business_date": "2026-12-03",
+          "place_id": "pl_wb_000001",
+          "program_id": "prg_wb_000009",
+          "stage_place_id": "pl_hist_qms_venue_067",
+          "existing_session_id": null,
+          "source_ids": [
+            "qunar_2026-12-03_p1",
+            "qunar_djmh_calendar",
+            "qms_djmh_stage",
+            "qms_djmh_duration"
+          ],
+          "date_quote_total_count": 2,
+          "time_offers": [
+            {
+              "starts_at": "2026-12-03T19:20:00+08:00",
+              "ends_at": "2026-12-03T20:30:00+08:00",
+              "duration_minutes": 70,
+              "quote_row_count": 2,
+              "bookable_rows_with_listed_price": 2,
+              "lowest_listed_price_cny": 284.4,
+              "suppliers": [
+                "携程-国内"
+              ],
+              "can_import_as_show_session": false,
+              "display_basis": "date_filtered_reseller_quote_not_official_schedule"
+            }
+          ],
+          "conflict_same_stage_overlap": false,
+          "existing_1940_is_listed_in_this_channel": false,
+          "confirmed_officially": false
+        }
+      ],
+      "tokyo_official_notes": "官方节目介绍的舞台是景龙湖水面，全剧介绍给出 70 分钟，官网最新节目单和演出介绍均要求以景区公示为准。11/27–28只证实渠道单一时段。11/29同舞台两时段有重叠，11/30–12/02渠道现价时段和库旧19:40不一致，缺官方依据前不得新增、并列、替换或认定取消。12/03无库内记录。",
+      "rollover_recheck": {
+        "business_date": "2026-11-27",
+        "source_ids": [
+          "qms_schedule",
+          "qms_schedule_1127_rollover"
+        ],
+        "only_changed_bytes": "2026年11月26日更新 → 2026年11月27日更新",
+        "normalization_comparison": "body_identical",
+        "confirm_date_for_individual_shows": false
+      }
+    },
+    "wansuishan": {
+      "place_id": "pl_wb_000002",
+      "public_site_endpoint_status": "复跑 10/20 公开渠道；wssHomeProgram 返回 44 条目录及分区，无日期场次字段。两新闻接口均仅返回 2025-12-19 的两条旧新闻。官网介绍 releaseTime/gmtModified 只表示文章状态。",
+      "visitor_schedule_channel": "微信搜“万岁山”或从景区公众号进入小程序节目单。公开入口能核到，但未取得其实际日期响应；两个官网攻略的公众号公开文章跳转是 HTTP 200 验证页，已停止。",
+      "program_information_not_sessions": [
+        {
+          "program_name": "三打祝家庄",
+          "program_id": "prg_wb_000011",
+          "stage_name": "城寨沙场",
+          "stage_place_id": "pl_hist_wss_map_13",
+          "business_date": null,
+          "starts_at": null,
+          "ends_at": null,
+          "approximate_duration_minutes": 30,
+          "source_id": "wss_program",
+          "site_news_id": 42,
+          "can_import_as_show_session": false
+        },
+        {
+          "program_name": "打铁花",
+          "program_id": "prg_wb_000010",
+          "stage_name": "城寨沙场",
+          "stage_place_id": "pl_hist_wss_map_13",
+          "business_date": null,
+          "starts_at": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_id": "wss_program",
+          "site_news_id": 39,
+          "can_import_as_show_session": false
+        },
+        {
+          "program_name": "王婆说媒",
+          "program_id": "prg_wb_000012",
+          "stage_name": "王婆茶馆／王婆舞台",
+          "stage_place_id": "place:8a70976a8dcd69bfa3dcaea68306826f",
+          "business_date": null,
+          "starts_at": null,
+          "ends_at": null,
+          "approximate_duration_minutes_range": [
+            30,
+            60
+          ],
+          "source_id": "wss_program",
+          "site_news_id": 41,
+          "can_import_as_show_session": false
+        },
+        {
+          "program_name": "城北枪声",
+          "program_id": "prg_wb_000013",
+          "stage_name": "景区西侧影视街区",
+          "stage_place_id": null,
+          "business_date": null,
+          "starts_at": null,
+          "ends_at": null,
+          "approximate_duration_minutes": 30,
+          "source_id": "wss_program",
+          "site_news_id": 40,
+          "can_import_as_show_session": false
+        },
+        {
+          "program_name": "江湖音乐节（许飞）",
+          "program_id": "prg_wb_000014",
+          "stage_name": null,
+          "stage_place_id": null,
+          "business_date": "2026-12-05",
+          "starts_at": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "source_id": "wss_dec05_event",
+          "can_import_as_show_session": false
+        }
+      ]
+    },
+    "kaifengfu": {
+      "place_id": "pl_wb_000003",
+      "official_guide_program_rows": 24,
+      "official_guide_clock_count_not_qualified_as_sessions": 38,
+      "business_dates_confirmed": [],
+      "representative_official_guide_rows": [
+        {
+          "program_name": "开衙迎宾",
+          "program_id": "prg_wb_000020",
+          "stage_name": "府门广场",
+          "stage_place_id": "pl_hist_kaifengfu_official_026",
+          "source_clocks": [
+            "09:00"
+          ],
+          "business_date": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "can_import_as_show_session": false,
+          "source_id": "kf_guide"
+        },
+        {
+          "program_name": "包公断案（铡美案）",
+          "program_id": "prg_wb_000021",
+          "stage_name": "大堂",
+          "stage_place_id": "pl_hist_kaifengfu_official_027",
+          "source_clocks": [
+            "09:30"
+          ],
+          "business_date": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "can_import_as_show_session": false,
+          "source_id": "kf_guide"
+        },
+        {
+          "program_name": "一盏灯.光启千年",
+          "program_id": "prg_hist_kf_notice_right_11",
+          "stage_name": "府门广场",
+          "stage_place_id": "pl_hist_kaifengfu_official_026",
+          "source_clocks": [
+            "19:00"
+          ],
+          "business_date": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "can_import_as_show_session": false,
+          "source_id": "kf_guide"
+        },
+        {
+          "program_name": "一座府.天下首府",
+          "program_id": "prg_wb_000031",
+          "stage_name": "大堂",
+          "stage_place_id": "pl_hist_kaifengfu_official_027",
+          "source_clocks": [
+            "19:20"
+          ],
+          "business_date": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "can_import_as_show_session": false,
+          "source_id": "kf_guide"
+        },
+        {
+          "program_name": "一台武.侠义家国",
+          "program_id": "prg_hist_kf_notice_right_15",
+          "stage_name": "英武楼",
+          "stage_place_id": "pl_hist_kaifengfu_official_017",
+          "source_clocks": [
+            "20:00"
+          ],
+          "business_date": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "can_import_as_show_session": false,
+          "source_id": "kf_guide"
+        },
+        {
+          "program_name": "一科举.千年魁榜",
+          "program_id": "prg_hist_kf_notice_right_16",
+          "stage_name": "太子读书台",
+          "stage_place_id": "pl_hist_kaifengfu_official_029",
+          "source_clocks": [
+            "20:10"
+          ],
+          "business_date": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "can_import_as_show_session": false,
+          "source_id": "kf_guide"
+        },
+        {
+          "program_name": "一雅集.遇见苏轼",
+          "program_id": "prg_hist_kf_notice_right_18",
+          "stage_name": "明镜湖",
+          "stage_place_id": "pl_hist_kaifengfu_official_010",
+          "source_clocks": [
+            "20:35"
+          ],
+          "business_date": null,
+          "ends_at": null,
+          "duration_minutes": null,
+          "can_import_as_show_session": false,
+          "source_id": "kf_guide"
+        }
+      ],
+      "night_tour_notes": "南衙千秋月确认有夜游产品和剧目章节。官网指南不带适用期，旧指南/资讯/票务未能验证目标三日各章节起止或整剧起止；22:00为闭园时刻，不录为演出散场。"
+    },
+    "other": {
+      "verified_session_count": 0,
+      "notes": [
+        {
+          "name": "翰园碑林",
+          "observation": "官网 2026 活动页没有目标日含时刻排期，本地宝结果混有往年表。展览、夜游营业时段不能按演出写。",
+          "source_ids": [
+            "hybl_news"
+          ]
+        },
+        {
+          "name": "龙亭／铁塔",
+          "observation": "检索到菊展、秋季活动或旧节目介绍，未查到目标日固定起止。龙亭赏菊延时和历史活动时段不当演出。",
+          "urls": [
+            "https://weibo.com/2/detail/5366590402986636",
+            "https://wap.imsilkroad.com/p/816137.html"
+          ]
+        },
+        {
+          "name": "开封城墙／汴梁小宋城",
+          "observation": "现有城墙节目为循环放映/旧活动，旧《千回大宋》游记不适用。没有发现覆盖目标日的新排期。",
+          "urls": [
+            "https://kf.bendibao.com/tour/20251212/22897.shtm",
+            "https://you.ctrip.com/sight/kaifeng165/5067026.html"
+          ]
+        }
+      ]
+    }
+  },
+  "source_manifest": {
+    "qms_schedule": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.qmsyun.com/Mobile_page/o_program.php"
+      },
+      "description": "清明上河园演艺部节目单，表末标 2026-11-26 更新，未声明具体演出日期或适用期。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:44:26+08:00",
+      "http_response_date": "2026-11-26T23:44:26+08:00",
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 20184,
+      "body_sha256": "75786472830635d222fcb93fb6d8e0ab67e6bb80d03e44706c9fad5a606b70bc",
+      "raw_path": "raw/qm.html.gz",
+      "gzip_sha256": "48a581625f534c26599cef0b8fd7931d898b552269e232225c3e9988c5f71426"
+    },
+    "qms_p27": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.qmsyun.com/Mobile_page/o_program.php?date=2026-11-27"
+      },
+      "description": "对公开官网当前表的日期参数探测。URL虽可请求，返回内容逐字节相同，不能证明日期受支持。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:32+08:00",
+      "http_response_date": "2026-11-26T23:45:32+08:00",
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 20184,
+      "body_sha256": "75786472830635d222fcb93fb6d8e0ab67e6bb80d03e44706c9fad5a606b70bc",
+      "raw_path": "raw/qm.html.gz",
+      "gzip_sha256": "48a581625f534c26599cef0b8fd7931d898b552269e232225c3e9988c5f71426",
+      "same_body_as": "qms_schedule"
+    },
+    "qms_p28": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.qmsyun.com/Mobile_page/o_program.php?date=2026-11-28"
+      },
+      "description": "对公开官网当前表的日期参数探测。URL虽可请求，返回内容逐字节相同，不能证明日期受支持。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:34+08:00",
+      "http_response_date": "2026-11-26T23:45:34+08:00",
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 20184,
+      "body_sha256": "75786472830635d222fcb93fb6d8e0ab67e6bb80d03e44706c9fad5a606b70bc",
+      "raw_path": "raw/qm.html.gz",
+      "gzip_sha256": "48a581625f534c26599cef0b8fd7931d898b552269e232225c3e9988c5f71426",
+      "same_body_as": "qms_schedule"
+    },
+    "qms_p29": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.qmsyun.com/Mobile_page/o_program.php?date=2026-11-29"
+      },
+      "description": "对公开官网当前表的日期参数探测。URL虽可请求，返回内容逐字节相同，不能证明日期受支持。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:35+08:00",
+      "http_response_date": "2026-11-26T23:45:35+08:00",
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 20184,
+      "body_sha256": "75786472830635d222fcb93fb6d8e0ab67e6bb80d03e44706c9fad5a606b70bc",
+      "raw_path": "raw/qm.html.gz",
+      "gzip_sha256": "48a581625f534c26599cef0b8fd7931d898b552269e232225c3e9988c5f71426",
+      "same_body_as": "qms_schedule"
+    },
+    "qms_wechat": {
+      "request": {
+        "method": "GET",
+        "url": "https://2023.qmsyun.com/wechat/o_program.php"
+      },
+      "description": "官网旧站微信页，不带更新日期，若干重点剧目时刻与现行节目页面不同。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:36+08:00",
+      "http_response_date": "2026-11-26T23:45:36+08:00",
+      "content_type": "text/html; charset=utf-8",
+      "body_size_bytes": 8075,
+      "body_sha256": "d1f00f26146c55e9d42f37484c0a0c4eebd77e1c785d951268885f1a375865c7",
+      "raw_path": "raw/qms_wechat.html.gz",
+      "gzip_sha256": "c8c1f57710cc434bf7ce058e13cc3fe92d2ae4e8cf38a959a38e1322549e4f02"
+    },
+    "qms_news": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.qmsyun.com/Mobile_page/o_news.php"
+      },
+      "description": "官网公告索引可见 11 月 13–14 日东京梦华双场消息。未见 11 月 27–29 日公告。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:07+08:00",
+      "http_response_date": "2026-11-26T23:45:07+08:00",
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 24584,
+      "body_sha256": "dce402f4ccdb76d8303c1224f3afe21cec081e88cfefc5a8c34a3f92497c348c",
+      "raw_path": "raw/qm_news.html.gz",
+      "gzip_sha256": "465a7922361e2e9c5123fde359da3452b06da0dcb7f6d7ce054753baddb7e731"
+    },
+    "qms_djmh_stage": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.qmsyun.com/Mobile_page/o_performinfo.php?softid=1422"
+      },
+      "description": "官方节目介绍确认景龙湖水面，演出时间以景区公示为准。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:08+08:00",
+      "http_response_date": "2026-11-26T23:45:08+08:00",
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 1945,
+      "body_sha256": "b837aa582ed5d2de6763cd7790dc8c5a536c951e5a8e7e3471af8736e9f9bccc",
+      "raw_path": "raw/djmh_info.html.gz",
+      "gzip_sha256": "4255949b8d06cccf1015dcc3365fd1457eb771325293f8aac55ccd8ff9623a20"
+    },
+    "qms_djmh_duration": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.qingmings.com/m.php"
+      },
+      "description": "官方景区介绍明确大宋·东京梦华全剧共 70 分钟。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:08+08:00",
+      "http_response_date": "2026-11-26T23:45:08+08:00",
+      "content_type": "text/html; charset=utf-8",
+      "body_size_bytes": 6868,
+      "body_sha256": "fe202458afec4e88ca4f67c82f800005ff4da72cbd6644323bea3aca4186c5d9",
+      "raw_path": "raw/qiandao.html.gz",
+      "gzip_sha256": "8a0eccc2a544d8a7716e7ddfdbd901b16d6a40a42bd227d9152135a87fcecd12"
+    },
+    "qunar_djmh_calendar": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true"
+      },
+      "description": "公开售票页返回的日期—规格组合，不代表所有规格均有可订票款，更不是景区排期。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:08+08:00",
+      "http_response_date": "2026-11-26T23:45:08+08:00",
+      "content_type": "text/html;charset=UTF-8",
+      "body_size_bytes": 45493,
+      "body_sha256": "1e71f3a724dd675e12b08284bcb16d07816e885c7cbd2aae8c8589a6de52bab9",
+      "raw_path": "raw/qunar.html.gz",
+      "gzip_sha256": "47a533cf949946980703b54d1df551cf03be578506aedd1d2751d3f6160756c6"
+    },
+    "wss_program": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssHomeProgram&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA"
+      },
+      "description": "万岁山官网公开节目/分区目录。44条目录，无结构化定日排期。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:46:03+08:00",
+      "http_response_date": "2026-11-26T23:46:03+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 84867,
+      "body_sha256": "f9e3f9f185381563ffa8db5ab7a49b08d1d19ade91803a2a780a2342e393e00d",
+      "raw_path": "raw/ws_program.raw.gz",
+      "gzip_sha256": "36ce4b124fc29240b1793c17b0b55815a16437d9f9663fbb7be8bba8514808b6"
+    },
+    "wss_news": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssJhDynamics&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA"
+      },
+      "description": "万岁山官网江湖动态栏目，本次仅返回两条 2025-12-19 的旧资讯。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:46:05+08:00",
+      "http_response_date": "2026-11-26T23:46:05+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 11121,
+      "body_sha256": "4e606f5e7f202929c984be76dbb8b539335305409b85148ff13878599db5791c",
+      "raw_path": "raw/ws_news.raw.gz",
+      "gzip_sha256": "99a2e1a863996d9f10ff51f12e0915cb142368527fd93f8b4f4caac99c04a219"
+    },
+    "wss_active": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssJhActiveNewsList&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA"
+      },
+      "description": "万岁山官网活动资讯，本次仅返回两条 2025-12-19 的旧资讯。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:46:04+08:00",
+      "http_response_date": "2026-11-26T23:46:04+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 11133,
+      "body_sha256": "a4d86187aebc9e0c0a75edfc627ad30f7dbadc2f6c62350df7fdc3fafb17a9aa",
+      "raw_path": "raw/ws_active.raw.gz",
+      "gzip_sha256": "a1aac7b94a9404eda37308936c116c59ffb52501ba7bd90d06df9274bc3f558a"
+    },
+    "wss_guide": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssJhScenicAreaGuide&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA"
+      },
+      "description": "万岁山官网景区攻略，含公开公众号跳转；没有按日期的场次资料。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:47:18+08:00",
+      "http_response_date": "2026-11-26T23:47:18+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7710,
+      "body_sha256": "a89860d6476bd46193c01e4ff8325da478540f9d6a6f93743b7bf1bcdfb48267",
+      "raw_path": "raw/ws_guide.raw.gz",
+      "gzip_sha256": "20dad39dd07facc21a17600fa20d22505661783ecdef54f4af583ad1c083492a"
+    },
+    "wss_applet_guide": {
+      "request": {
+        "method": "GET",
+        "url": "https://m.kf.bendibao.com/tour/17881.shtm?src=amap"
+      },
+      "description": "本地宝 2026-08-10 导向万岁山小程序每日节目单，不等于网页展示的历史参考表生效。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:44:27+08:00",
+      "http_response_date": "2026-11-26T23:44:27+08:00",
+      "content_type": "text/html",
+      "body_size_bytes": 46163,
+      "body_sha256": "73834c0e07f587d55d9587aa4a0cbec75226cbb43cf75e02ccf9e233ab75bf1c",
+      "raw_path": "raw/wsbb.html.gz",
+      "gzip_sha256": "30402841b93a7e79e667cd644b8df333652bee0f31862866313d6c60ffa38f1a"
+    },
+    "wss_old_timetable": {
+      "request": {
+        "method": "GET",
+        "url": "https://m.kf.bendibao.com/tour/24076.shtm"
+      },
+      "description": "本地宝公开图表明确为 2026 五一，不能换日。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:46:06+08:00",
+      "http_response_date": "2026-11-26T23:46:06+08:00",
+      "content_type": "text/html",
+      "body_size_bytes": 37232,
+      "body_sha256": "c439938379849405ea71d4c6106afe7f175e96bc95531862ad94ea8a9a8dd2f0",
+      "raw_path": "raw/ws_timetable.raw.gz",
+      "gzip_sha256": "b05052545c09ac9cc9993e10be7edaaea0c3f33075dff7bb7886003b3c0a8f35"
+    },
+    "ws_wxguide": {
+      "request": {
+        "method": "GET",
+        "url": "https://mp.weixin.qq.com/s/lon6qfBJFci7VqM9C14eMg"
+      },
+      "description": "从万岁山官网攻略取得的公开跳转仅返回验证码页，未重试或绕过。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:16+08:00",
+      "http_response_date": null,
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 18165,
+      "body_sha256": "27122e97277dfb60697dfda01089a4b919a892ecdafb7aa01ef2cb470ae10a0e",
+      "raw_path": "raw/ws_wxguide.html.gz",
+      "gzip_sha256": "c9cbfa362d038caa8a69cb2903921dfc8b9a046deac6d20a61a4bf301d9e4302"
+    },
+    "ws_wxguide2": {
+      "request": {
+        "method": "GET",
+        "url": "https://mp.weixin.qq.com/s/NKYlWJCZuKC6DIdd-JaVcw"
+      },
+      "description": "从万岁山官网攻略取得的公开跳转仅返回验证码页，未重试或绕过。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:17+08:00",
+      "http_response_date": null,
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 18165,
+      "body_sha256": "34afadbe5015f0e4092afa9be4523f49383d2f5ae072ef0cae60f0ea75fd33f2",
+      "raw_path": "raw/ws_wxguide2.html.gz",
+      "gzip_sha256": "1debeec59326ebe1dd514bc2462545a20452110bc74829a18d9eaf4dcd7e86fc"
+    },
+    "wss_dec05_event": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.ctdsb.net/c1476_202611/2912040.html"
+      },
+      "description": "极目新闻援引 11/22 景区官宣及记者电话核对：12/05 许飞参加江湖音乐节、景区票覆盖。未给演出起止及具体舞台。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:45:07+08:00",
+      "http_response_date": "2026-11-26T23:45:07+08:00",
+      "content_type": "text/html",
+      "body_size_bytes": 14952,
+      "body_sha256": "8ec37b5662e7f5318a9286ca758439b6cc5cc3580a28d7004d18a392e00655da",
+      "raw_path": "raw/ws_music.html.gz",
+      "gzip_sha256": "957386336d897ad1548bf1fe8127cbbf6b869c57c201f9173577f8e75a222cff"
+    },
+    "kf_guide": {
+      "request": {
+        "method": "GET",
+        "url": "http://www.kaifengfu.cn/zhinan/"
+      },
+      "description": "开封府官网固定指南的节目入口，未标目标日、周期或适用期。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:44:27+08:00",
+      "http_response_date": "2026-11-26T23:44:28+08:00",
+      "content_type": "text/html",
+      "body_size_bytes": 12112,
+      "body_sha256": "d0ebb5bbd93add343fa4301d8f8e5d262309486ed2c0ad786bcbb6aff2d55c0a",
+      "raw_path": "raw/kf.html.gz",
+      "gzip_sha256": "15007deb78e0fbc6e97bb82e71e92cd12abe0b40edf4c171575198dec03eb322"
+    },
+    "kf_home": {
+      "request": {
+        "method": "GET",
+        "url": "http://www.kaifengfu.cn/"
+      },
+      "description": "开封府官网首页确认夜游产品、22:00闭园及咨询公告。闭园时间不是散场；时间表与指南部分时刻不宜混用。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:47:18+08:00",
+      "http_response_date": "2026-11-26T23:47:19+08:00",
+      "content_type": "text/html",
+      "body_size_bytes": 20291,
+      "body_sha256": "67e98e359ff68f2bbafec78c3821ff3de180a8045678073beca8683a9258be60",
+      "raw_path": "raw/kf_front.html.gz",
+      "gzip_sha256": "29d1e6504e61bf040d895fe809525a69ed6e54079fdce84b2f15580731c247f6"
+    },
+    "kf_old_news": {
+      "request": {
+        "method": "GET",
+        "url": "http://www.kaifengfu.cn/news/view.asp?id=486"
+      },
+      "description": "开封府官网演出节目表旧公告，网页标 2026-10-08，非本轮目标日。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:18+08:00",
+      "http_response_date": "2026-11-26T23:48:19+08:00",
+      "content_type": "text/html",
+      "body_size_bytes": 8834,
+      "body_sha256": "3333d948f53587e2eb9228d4c8f765e0303e61308425bf555ec35399163a98fa",
+      "raw_path": "raw/kf_show_notice.html.gz",
+      "gzip_sha256": "7852f08beb751c5d70dee8233357a64d0a11f224a91726044e99dd3dcfeb1206"
+    },
+    "kf_night_ticket": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/detail.htm?id=2504999724"
+      },
+      "description": "夜游票务可作产品线索，未取得能证明目标日单场起止的排期。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:18+08:00",
+      "http_response_date": "2026-11-26T23:48:18+08:00",
+      "content_type": "text/html;charset=UTF-8",
+      "body_size_bytes": 202274,
+      "body_sha256": "ab0f042337563dd9014b9393d592528b2e5b7a0cf63e57dd50ce09ed3c8ab75f",
+      "raw_path": "raw/kf_night.html.gz",
+      "gzip_sha256": "11616e3c81c939dd4c209a471e5510d1e27e412e99d6aeaa35a7802b92cf4a6e"
+    },
+    "hybl_news": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.zghybl.cn/news/hanyuanhuodong.html?year=2026"
+      },
+      "description": "中国翰园碑林官网 2026 活动页有 11/02 展览开幕，未见目标日定日节目起止。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:47:18+08:00",
+      "http_response_date": "2026-11-26T23:47:18+08:00",
+      "content_type": "text/html;charset=utf-8",
+      "body_size_bytes": 53662,
+      "body_sha256": "847f47d3bee80c37b3e129c0e23c241db09328362e10d3d03f06ebc52a8608ff",
+      "raw_path": "raw/hybl.html.gz",
+      "gzip_sha256": "71e5b9626970599f425c6591132521efcb8508ceaa12a6e0e5eff08a94114eae"
+    },
+    "qunar_2026-11-27_p1": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=1&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 1 页，选择 2026-11-27 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:32+08:00",
+      "http_response_date": "2026-11-26T23:48:32+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7609,
+      "body_sha256": "cd8f9ba1cf14ea1bdfd092f77939060708055007e1e41ff01fc696fe61778925",
+      "raw_path": "raw/ticket-2026-11-27-p1.json.gz",
+      "gzip_sha256": "e09e217faac6bb8cc22adc6844b2670988f5809d4cdb59f2e75b42917c36ce80"
+    },
+    "qunar_2026-11-27_p2": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=2&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 2 页，选择 2026-11-27 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:34+08:00",
+      "http_response_date": "2026-11-26T23:48:34+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7852,
+      "body_sha256": "03bce02cadd37159e8972bea2a667cd3337547b44b8877f03d049d2bdeedff63",
+      "raw_path": "raw/ticket-2026-11-27-p2.json.gz",
+      "gzip_sha256": "574a8c5d98db0746959d95e03a7295ff07cba7f3974c92042379af8c5a6f70b2"
+    },
+    "qunar_2026-11-27_p3": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=3&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 3 页，选择 2026-11-27 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:36+08:00",
+      "http_response_date": "2026-11-26T23:48:36+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 8027,
+      "body_sha256": "05be7ccd2284a1d0eab56f47891626289839fa1367b5752e335eb40667adeac1",
+      "raw_path": "raw/ticket-2026-11-27-p3.json.gz",
+      "gzip_sha256": "72c37766548e620b04051715cb3b082430ccea7be6ee757d741a84f23e4eed79"
+    },
+    "qunar_2026-11-27_p4": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=4&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 4 页，选择 2026-11-27 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:37+08:00",
+      "http_response_date": "2026-11-26T23:48:37+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7879,
+      "body_sha256": "a747cf146dba591c73f0c50b05496e13077c72a17fc71f16dec7660427aca4e0",
+      "raw_path": "raw/ticket-2026-11-27-p4.json.gz",
+      "gzip_sha256": "1ecc42f9e363cffcd79f0082abf56f85b3b499c8bdb0cc1b9fca144be6e6744b"
+    },
+    "qunar_2026-11-27_p5": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-27%22%7D&useDate=2026-11-27&specDisplay=%7B%7D&page=5&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 5 页，选择 2026-11-27 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:39+08:00",
+      "http_response_date": "2026-11-26T23:48:39+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 1624,
+      "body_sha256": "df8ce8103fd8ee79d8048d9091ad4e3f7192584475b9ec4edc7043dda4337263",
+      "raw_path": "raw/ticket-2026-11-27-p5.json.gz",
+      "gzip_sha256": "ab23ba5b7dd3d2e25be81f41aada8c1b9931d65f1d66a046d3d39dcfbd253ddd"
+    },
+    "qunar_2026-11-28_p1": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=1&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 1 页，选择 2026-11-28 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:40+08:00",
+      "http_response_date": "2026-11-26T23:48:40+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7611,
+      "body_sha256": "5cdc495e1481bbde73fdf464e32c893dd0ff6668a41b26826dc71c5d61a02349",
+      "raw_path": "raw/ticket-2026-11-28-p1.json.gz",
+      "gzip_sha256": "f93cf212e3fff0ddb0ba44f6b486f6ac51dd42b1a94312662c2b3531d806552d"
+    },
+    "qunar_2026-11-28_p2": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=2&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 2 页，选择 2026-11-28 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:41+08:00",
+      "http_response_date": "2026-11-26T23:48:41+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7696,
+      "body_sha256": "31c4dcc0c0e893b183735ea05f51844c7a9dd1932139db8885fffb7fe370276e",
+      "raw_path": "raw/ticket-2026-11-28-p2.json.gz",
+      "gzip_sha256": "64fbded3b8931db49ac2e9cfce404801d95ac648faec6dfc1ab903397f4e65ae"
+    },
+    "qunar_2026-11-28_p3": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=3&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 3 页，选择 2026-11-28 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:42+08:00",
+      "http_response_date": "2026-11-26T23:48:43+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 8244,
+      "body_sha256": "10aab46fc0ea4627448c7983cde93fcf569d7ef90d8e7531f62c879a777f1871",
+      "raw_path": "raw/ticket-2026-11-28-p3.json.gz",
+      "gzip_sha256": "90587dcc16a90a0abd8926d3d8f72f66b7acf4cd7bcccff358b32e26fecba2cb"
+    },
+    "qunar_2026-11-28_p4": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=4&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 4 页，选择 2026-11-28 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:44+08:00",
+      "http_response_date": "2026-11-26T23:48:44+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7931,
+      "body_sha256": "751dfffa22924205d3a1e88059049aa631fbfa100b6ad1f16501eee15522926f",
+      "raw_path": "raw/ticket-2026-11-28-p4.json.gz",
+      "gzip_sha256": "98e827b11eb8ff8c8f6f76422b1b303282da81230c0500290a7e3e01757044b3"
+    },
+    "qunar_2026-11-28_p5": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-28%22%7D&useDate=2026-11-28&specDisplay=%7B%7D&page=5&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 5 页，选择 2026-11-28 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:45+08:00",
+      "http_response_date": "2026-11-26T23:48:45+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 8028,
+      "body_sha256": "0c0045e51b887342fde47de536dae678c1ce721f59da0952413a485f7c15657e",
+      "raw_path": "raw/ticket-2026-11-28-p5.json.gz",
+      "gzip_sha256": "e80d3767ff75b9a3dae60ee592287d14ed7573331665ade89d80c62e39bcf0b5"
+    },
+    "qunar_2026-11-29_p1": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=1&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 1 页，选择 2026-11-29 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:46+08:00",
+      "http_response_date": "2026-11-26T23:48:47+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7609,
+      "body_sha256": "36e201dde4b3b0d780f636157b5eb0769462a3795c0c98117ab59f929063f08b",
+      "raw_path": "raw/ticket-2026-11-29-p1.json.gz",
+      "gzip_sha256": "e5cd0e4a7292175a905395fbcb76c16649a63a962708025ba541a70783f6e1ef"
+    },
+    "qunar_2026-11-29_p2": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=2&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 2 页，选择 2026-11-29 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:48+08:00",
+      "http_response_date": "2026-11-26T23:48:48+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 7771,
+      "body_sha256": "d0442fa735de27d2dd84280a06724ca99dc793ccb224c139032705fc3240cf5c",
+      "raw_path": "raw/ticket-2026-11-29-p2.json.gz",
+      "gzip_sha256": "809bc381a256f247f0bdeb3cfcb09534d28c7d188915e26f1203e28fd8059fda"
+    },
+    "qunar_2026-11-29_p3": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=3&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 3 页，选择 2026-11-29 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:49+08:00",
+      "http_response_date": "2026-11-26T23:48:49+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 8094,
+      "body_sha256": "ad7e91aea2586286916d56c2d1e1e73504814f25f9f246ea0c321397120441da",
+      "raw_path": "raw/ticket-2026-11-29-p3.json.gz",
+      "gzip_sha256": "069852b11151a6439cdaf18dbe52a542eff002e048af303b60f4e19fa09a4008"
+    },
+    "qunar_2026-11-29_p4": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=4&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 4 页，选择 2026-11-29 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:50+08:00",
+      "http_response_date": "2026-11-26T23:48:50+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 8198,
+      "body_sha256": "fad50b1a1f308ef6a8eed1385a6ff91ff6645acc9554c87c74a4828b669d988f",
+      "raw_path": "raw/ticket-2026-11-29-p4.json.gz",
+      "gzip_sha256": "cc809f4d3111ddc03c76ceff9646eebf07b55e56ab50d0a037129adc6f746b82"
+    },
+    "qunar_2026-11-29_p5": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-29%22%7D&useDate=2026-11-29&specDisplay=%7B%7D&page=5&pageSize=5",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 5 页，选择 2026-11-29 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:48:52+08:00",
+      "http_response_date": "2026-11-26T23:48:52+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 4680,
+      "body_sha256": "c3b96b8462b6f07c4e9a587c2ef7004a779b459973378b6c9c7b3f8defaacc09",
+      "raw_path": "raw/ticket-2026-11-29-p5.json.gz",
+      "gzip_sha256": "763ef3521e4a9233c86394c6fc5ede06cbcf0ed3416169358bacb63b1625b2c8"
+    },
+    "qunar_2026-11-30_p1": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-30%22%7D&useDate=2026-11-30&specDisplay=%7B%7D&page=1&pageSize=20",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 1 页，选择 2026-11-30 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:47:37+08:00",
+      "http_response_date": "2026-11-26T23:47:37+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 8260,
+      "body_sha256": "d87a9779c3235a15853a22ac3d793f9a503f839496793371bef69c675f868556",
+      "raw_path": "raw/ticket-2026-11-30.json.gz",
+      "gzip_sha256": "69aa3ab62b88fae462b59b1bf7dd7504cf55bf1abe4ed843d0f047963e61bdf9"
+    },
+    "qunar_2026-12-01_p1": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-12-01%22%7D&useDate=2026-12-01&specDisplay=%7B%7D&page=1&pageSize=20",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 1 页，选择 2026-12-01 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:47:38+08:00",
+      "http_response_date": "2026-11-26T23:47:38+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 3506,
+      "body_sha256": "9bb1145bde7ab39ac4e0c3b3315692649462fefc59d82c71482fe0d34fad0256",
+      "raw_path": "raw/ticket-2026-12-01.json.gz",
+      "gzip_sha256": "347e007482d0c99fc468351bc1989ab70fb1b2fcf54440d15a0351f02277b42a"
+    },
+    "qunar_2026-12-02_p1": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-12-02%22%7D&useDate=2026-12-02&specDisplay=%7B%7D&page=1&pageSize=20",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 1 页，选择 2026-12-02 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:47:40+08:00",
+      "http_response_date": "2026-11-26T23:47:40+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 3507,
+      "body_sha256": "7dcabacd4d7821e06801b2ca0f6b5cc736a26b7c06081e6293d5b9de8ca4cc6d",
+      "raw_path": "raw/ticket-2026-12-02.json.gz",
+      "gzip_sha256": "3581e96c6e6bdf1114398a372a95b8b51401ac557c2424a5d1bf2e6b101ea423"
+    },
+    "qunar_2026-12-03_p1": {
+      "request": {
+        "method": "GET",
+        "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-12-03%22%7D&useDate=2026-12-03&specDisplay=%7B%7D&page=1&pageSize=20",
+        "headers": {
+          "Referer": "https://touch.piao.qunar.com/touch/order/selectSpuCategory.htm?spuId=200454200&useShelf=true",
+          "X-Requested-With": "XMLHttpRequest"
+        }
+      },
+      "description": "去哪儿页面客户端使用的公开报价查询，第 1 页，选择 2026-12-03 后返回。",
+      "http_status": 200,
+      "collected_at": "2026-11-26T23:47:41+08:00",
+      "http_response_date": "2026-11-26T23:47:41+08:00",
+      "content_type": "application/json;charset=UTF-8",
+      "body_size_bytes": 3506,
+      "body_sha256": "69530eef9d18f4d1742b107902171ff8d9c608d00f3f3abe23c30a681ad1a502",
+      "raw_path": "raw/ticket-2026-12-03.json.gz",
+      "gzip_sha256": "c9fcdf4129cbf9647e4705af82b36196a8c6adbbfe471e0406a782cacae9828c"
+    },
+    "qms_schedule_1127_rollover": {
+      "request": {
+        "method": "GET",
+        "url": "https://www.qmsyun.com/Mobile_page/o_program.php"
+      },
+      "description": "北京时间跨零点复采，除节目单页尾写 11 月 27 日更新外，与 11 月 26 日原表逐字节相同。",
+      "http_status": 200,
+      "collected_at": "2026-11-27T00:00:18+08:00",
+      "http_response_date": "2026-11-27T00:00:18+08:00",
+      "content_type": "text/html; charset=UTF-8",
+      "body_size_bytes": 20184,
+      "body_sha256": "2a5cbf939b222851d90037cc7e71e357ff78ef7554c5118e8e13ef439932a93d",
+      "gzip_sha256": "4ffda21397e83865ba57169d28093642daa3e245e4a54549c77949680a8f72e9",
+      "raw_path": "raw/official-schedule-rollover.html.gz"
+    }
+  },
+  "collection_method": {
+    "agent_reach": "已调用 agent-reach doctor / web search / web read。web 通道返回 RATE_LIMITED，未等待/重试该通道，改用公开检索与经旧采集包定位的同源响应。",
+    "existing_collection_workflows": [
+      "data/v2-patches/20261119-city-week-shows/README.md",
+      "data/v2-patches/20261119-city-week/README.md",
+      "data/v2-patches/20261119-city-week-d2/README.md",
+      "~/Desktop/大挑/开封旅游数据采集_20261020/reports/wansui_report.md"
+    ],
+    "qunar_request_reference_js": "https://q.qunarzz.com/piao/prd/scripts/touch/product/specification/page@f78f163e5af6809b76bf.js",
+    "search_queries": [
+      "\"2026\" \"11月27日\" \"万岁山\" 节目 武侠城",
+      "\"2026\" \"11月28日\" \"清明上河园\" \"演出\" 东京梦华",
+      "\"2026\" \"11月29日\" \"开封\" \"演出\" 东京梦华 清明上河园",
+      "2026 11月27日 11月28日 11月29日 开封府 南衙千秋月 龙亭 铁塔 演出 开封",
+      "site:qmsyun.com 2026年11月27日 OR 2026年11月28日 OR 2026年11月29日 节目 演出 清明上河园",
+      "中国翰园碑林 2026 11月27日 11月28日 11月29日 演出 节目单",
+      "site:dasongwuxiacheng.com 万岁山 智慧导览 节目单 演出 11月"
+    ]
+  }
+}

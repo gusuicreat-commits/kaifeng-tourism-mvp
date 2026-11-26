@@ -1,0 +1,229 @@
+{
+  "qingming_service": {
+    "key": "qingming_service",
+    "url": "https://www.qingmings.com/service.php",
+    "publisher": "清明上河园",
+    "observed_at": "2026-11-26T23:55:33+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_service.html.gz",
+    "sha256": "1f7059a848935c8b08ccc465f689536cabae3bba66a502262093f32d12feadfc",
+    "gzip_sha256": "635062db11a7b54d4062ec1a90ec9c7e424a25d154571fba92e3a32da2cbd315"
+  },
+  "qingming_shop": {
+    "key": "qingming_shop",
+    "url": "https://2023.qmsyun.com/shop.php",
+    "publisher": "清明上河园",
+    "observed_at": "2026-11-26T23:55:27+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_shop.html.gz",
+    "sha256": "a201f96ad5ba9fea53325217385fc07a6d842564beefc5f6a5451037056c3d6e",
+    "gzip_sha256": "95765099cc411deca2c550832c063fa6c14a8e8224abe460effd3a6a7438992c"
+  },
+  "qingming_day_products": {
+    "key": "qingming_day_products",
+    "url": "https://touch.piao.qunar.com/touch/detail.htm?id=1666",
+    "publisher": "去哪儿",
+    "observed_at": "2026-11-26T23:55:28+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_day_products.html.gz",
+    "sha256": "898e9854d38fb4b526cfed415ed15c098c15c28edd673e0fbc4db011cd43225c",
+    "gzip_sha256": "2f3abf7692a605f4f9c3f35f6ecd571845ee6af87870bee516fed880d754f43c"
+  },
+  "qingming_official_news": {
+    "key": "qingming_official_news",
+    "url": "https://www.qmsyun.com/Mobile_page/o_news.php",
+    "publisher": "清明上河园",
+    "observed_at": "2026-11-26T23:55:27+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_official_news.html.gz",
+    "sha256": "dce402f4ccdb76d8303c1224f3afe21cec081e88cfefc5a8c34a3f92497c348c",
+    "gzip_sha256": "465a7922361e2e9c5123fde359da3452b06da0dcb7f6d7ce054753baddb7e731"
+  },
+  "qingming_old_night": {
+    "key": "qingming_old_night",
+    "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=3257",
+    "publisher": "清明上河园",
+    "observed_at": "2026-11-26T23:55:27+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_old_night.html.gz",
+    "sha256": "b7ac2438b76990bae3ce732fa51109000f353622a8e620951538594ef04cfd4a",
+    "gzip_sha256": "f6c87fc2111b280e075ea437117baeae288c1a4fbbc86226dd102385c12c8b96"
+  },
+  "wansui_pass": {
+    "key": "wansui_pass",
+    "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+    "publisher": "万岁山武侠城",
+    "observed_at": "2026-11-26T23:55:27+08:00",
+    "http_status": 200,
+    "raw_path": "raw/wansui_pass.json.gz",
+    "sha256": "67a4d3266348bb8b6f220a433b73ed9eeee8f1d24ab6ccaf490ff9a4acc202ac",
+    "gzip_sha256": "e832aae0fd9ff8ef8530557adc5e91c48dc1b1783b1c0f7737eb50c995c4d278"
+  },
+  "city_wall": {
+    "key": "city_wall",
+    "url": "http://kfcqjq.com/www/wan/detail/id/14.html",
+    "publisher": "开封城墙景区",
+    "observed_at": "2026-11-26T23:55:28+08:00",
+    "http_status": 200,
+    "raw_path": "raw/city_wall.html.gz",
+    "sha256": "d72857810b5235546618519baa2021b8d87d7d5a4d4d770f6abbc826be532da5",
+    "gzip_sha256": "af0dd1ae78f8a3e923fa032e9199db320ddc3057f3d0788f52ef3834ef7a375c"
+  },
+  "city_wall_second": {
+    "key": "city_wall_second",
+    "url": "https://kf.bendibao.com/tour/2026813/24537.shtm",
+    "publisher": "开封本地宝",
+    "observed_at": "2026-11-26T23:55:29+08:00",
+    "http_status": 200,
+    "raw_path": "raw/city_wall_second.html.gz",
+    "sha256": "a30e25c88c632d1221a151fee108427621ba7eba9b593bed9699e0b95e830c99",
+    "gzip_sha256": "467d959f3eba71aa913bf0b3798e72bccc7eec26f05407ec70be3c9bc19d6042"
+  },
+  "temples_prices": {
+    "key": "temples_prices",
+    "url": "https://kf.bendibao.com/tour/2021223/2146.shtm",
+    "publisher": "开封本地宝",
+    "observed_at": "2026-11-26T23:55:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/temples_prices.html.gz",
+    "sha256": "5dcaa958eb74a08287f9cbac8095f99894d6f4050d4d2c8d526c3a8f39be8532",
+    "gzip_sha256": "a81f03acf4d7ac0438d2c959b157f7416d71cfb0b541f359761241b02ebe1169"
+  },
+  "temples_crosscheck": {
+    "key": "temples_crosscheck",
+    "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-food-tour-wansuishan-silver-ticket-guide",
+    "publisher": "去哪儿",
+    "observed_at": "2026-11-26T23:55:29+08:00",
+    "http_status": 200,
+    "raw_path": "raw/temples_crosscheck.html.gz",
+    "sha256": "ce69f8056fd457df9e771351d5cb934d3616e18269ee72f9edf26fb49b86360c",
+    "gzip_sha256": "f0ee955029273dcee4933e8a3a1a474651077eda7f59631525d54a0aa00349ca"
+  },
+  "guild_hall": {
+    "key": "guild_hall",
+    "url": "https://kf.bendibao.com/tour/2023823/14558.shtm",
+    "publisher": "开封本地宝",
+    "observed_at": "2026-11-26T23:55:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/guild_hall.html.gz",
+    "sha256": "ae4d90458f1e5257096f77e4936e508013b9719b2656735a9885ac154cd3caa9",
+    "gzip_sha256": "ce0c8cb1c63241e1cba2f47ab68db58e5f5fe3f02a19e07115d5db9aaf5548a0"
+  },
+  "gulou_xisi": {
+    "key": "gulou_xisi",
+    "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-three-days-no-detour-travel-guide",
+    "publisher": "去哪儿",
+    "observed_at": "2026-11-26T23:55:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/gulou_xisi.html.gz",
+    "sha256": "c97a021b4cb9b3992a615939f3e57e3091a73539e30c30e13f157e2d1ffffc66",
+    "gzip_sha256": "c830b4a073e32626b5c3574165765e4e97996e620c4874dd06f5e4c36826c1cd"
+  },
+  "old_henu": {
+    "key": "old_henu",
+    "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-nanny-level-travel-guide",
+    "publisher": "去哪儿",
+    "observed_at": "2026-11-26T23:55:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/old_henu.html.gz",
+    "sha256": "8886f216841890d6ded54b67c7c3236d9e206abb3a3548ea2035d7311fcb8560",
+    "gzip_sha256": "50e3c5f2217aaa05fc887b2477a7cbb6cadccb2e92e1f2b6c5593305b70140c7"
+  },
+  "shudian": {
+    "key": "shudian",
+    "url": "https://kjdf.cn/a/kaifeng-sdj/",
+    "publisher": "看景点",
+    "observed_at": "2026-11-26T23:55:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/shudian.html.gz",
+    "sha256": "e1b3d8c5aae016f77846c8105b20535576e35568aa625641d696994ad692424d",
+    "gzip_sha256": "b4810efa3c47e1b63a340b6ed5b6eec26eadbcd7bcc538f9362b7702df083fdd"
+  },
+  "huangsong": {
+    "key": "huangsong",
+    "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-kids-intangible-heritage-travel-guide",
+    "publisher": "去哪儿",
+    "observed_at": "2026-11-26T23:55:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/huangsong.html.gz",
+    "sha256": "9e96d47403ad468f9ae876ed3c4ce197f20a5401af0089149d5dd467fa0d82c6",
+    "gzip_sha256": "fa09dad39e34d970b88e13df43f1391d6dd4e63d5be6204fbfaa3a667d78db51"
+  },
+  "yunuo_gov": {
+    "key": "yunuo_gov",
+    "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+    "publisher": "通许县人民政府",
+    "observed_at": "2026-11-26T23:55:31+08:00",
+    "http_status": 200,
+    "raw_path": "raw/yunuo_gov.html.gz",
+    "sha256": "fd324d4a793ba89f14fc531c6acc7c2ba05c383dfd2183f9f9af579fed35db58",
+    "gzip_sha256": "781dfcedbc0921ead67b7de60077fccdb2db34ebc7fa0300dbefc6d7e007d7a6"
+  },
+  "qingming_entry_terms": {
+    "key": "qingming_entry_terms",
+    "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2085865884&orderId=&page=sight_detail",
+    "publisher": "去哪儿（携程供票）",
+    "observed_at": "2026-11-26T23:56:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_entry_terms.json.gz",
+    "sha256": "863c45d1cfd8cf694e21c5c9689b17606a9c165e39ec78e35a5d34e4e7b2b596",
+    "gzip_sha256": "3cdcdd3bce5c67d90b286ec245ff86b5501edae7a568967a46d0b522ec9d949e"
+  },
+  "qingming_october_notice": {
+    "key": "qingming_october_notice",
+    "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4230",
+    "publisher": "清明上河园",
+    "observed_at": "2026-11-26T23:56:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_october_notice.html.gz",
+    "sha256": "c5a3f2ff734c17a3e0925628539cb98c93d403b4e15cf056e0d36203ebc02300",
+    "gzip_sha256": "c4eed3a64d65674608467738c81ee38532e10512d53a5e9239cbf527f37b8517"
+  },
+  "qingming_october_notice2": {
+    "key": "qingming_october_notice2",
+    "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4224",
+    "publisher": "清明上河园",
+    "observed_at": "2026-11-26T23:56:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_october_notice2.html.gz",
+    "sha256": "d1695b462ce982371ddba6ea7af68a3d5541ee306d1897179c65c299c3869cf8",
+    "gzip_sha256": "3276a5dcdf2be429927335a35e4c4dd55ffa15888c9ef7da84e2b565537bb52e"
+  },
+  "qingming_official_service_alt": {
+    "key": "qingming_official_service_alt",
+    "url": "https://2023.qmsyun.com/service.php",
+    "publisher": "清明上河园",
+    "observed_at": "2026-11-26T23:56:30+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_official_service_alt.html.gz",
+    "sha256": "8f4e58a93125d21da5b276377546e246129779049cf6a70af0ab7154824d93ac",
+    "gzip_sha256": "86b04db2666e78cac321c73aed5d3c1c241ca01ee388b47e4fbddf909652d9c2"
+  },
+  "qingming_rule": {
+    "key": "qingming_rule",
+    "url": "https://kf.bendibao.com/tour/202687/24486.shtm",
+    "publisher": "开封本地宝",
+    "observed_at": "2026-11-26T23:56:30+08:00",
+    "http_status": 404
+  },
+  "qingming_child_student_terms": {
+    "key": "qingming_child_student_terms",
+    "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=508303595&orderId=&page=sight_detail",
+    "publisher": "去哪儿（携程供票）",
+    "observed_at": "2026-11-27T00:03:35+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_child_student_terms.json.gz",
+    "sha256": "916058e824da5493fb26f6c724d9ce89caa46407852becaf700a2ec58a55296a",
+    "gzip_sha256": "d23d1a669839e64b8100e5a129ba9c5afb0b450615bee0beeed7efc31a206349"
+  },
+  "qingming_senior_terms": {
+    "key": "qingming_senior_terms",
+    "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=1664510037&orderId=&page=sight_detail",
+    "publisher": "去哪儿（携程供票）",
+    "observed_at": "2026-11-27T00:03:35+08:00",
+    "http_status": 200,
+    "raw_path": "raw/qingming_senior_terms.json.gz",
+    "sha256": "f560e560f17e80b3e132ac045060ba1ea83e8695689ad7c80b1e62c49d5e0908",
+    "gzip_sha256": "d8301becfd1be1af32164b9e1e92d94b35a2c8060f569a5b3769544bc4d52fc4"
+  }
+}

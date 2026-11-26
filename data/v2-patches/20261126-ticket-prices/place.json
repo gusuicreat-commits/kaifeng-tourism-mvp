@@ -1,0 +1,272 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "place_id": "pl_wb_000009",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "成人单园票 40 元。与翰园、龙亭同游可另选三园日场联票。",
+      "source_ids": [
+        "src_d23_tianbo",
+        "src_d23_tianbo_sale",
+        "src_d23_bundle"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000007",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "成人单园票 40 元。万岁山武侠城通票也含翰园，已持有效通票可凭票入园。",
+      "source_ids": [
+        "src_b4_20261118_han",
+        "src_d23_hanyuan_policy",
+        "src_f16_wss_official_20261120"
+      ]
+    },
+    {
+      "place_id": "aisijia",
+      "operation": "update",
+      "base_revision": 5,
+      "price_band_text": "常规成人票 60 元（18 至 59 周岁）。儿童和长者符合优惠条件可购 40 元票，出游日售价以售票处为准。",
+      "source_ids": [
+        "src_d11_ai_ticket",
+        "src_d23_aisijia_sales"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000006",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "成人入园票 30 元，登塔、游船和电瓶车另计。万岁山武侠城通票也含铁塔景区。",
+      "source_ids": [
+        "src_d23_tieta",
+        "src_d23_tieta_ticket",
+        "src_f16_wss_official_20261120"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000008",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "成人票 30 元，符合优惠条件可购 15 元票。",
+      "source_ids": [
+        "src_b4_20261118_bao_price",
+        "src_d23_baogong_sale"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000004",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "日场成人票 45 元，节会期间按景区公告计价。",
+      "source_ids": [
+        "src_hist_lt_guide",
+        "src_d23_longting_ticket"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000003",
+      "operation": "update",
+      "base_revision": 9,
+      "price_band_text": "日场成人票 65 元。夜游《南衙千秋月》成人票 90 元。",
+      "source_ids": [
+        "src_d22_013",
+        "src_d23_kaifengfu_sale"
+      ]
+    },
+    {
+      "place_id": "qifeng",
+      "operation": "update",
+      "base_revision": 6,
+      "price_band_text": "成人票约 50 元，线上优惠随使用日期和核销条件调整。",
+      "source_ids": [
+        "src_d23_qifeng",
+        "src_d23_qifeng_sale"
+      ]
+    },
+    {
+      "place_id": "yuefeimiao",
+      "operation": "update",
+      "base_revision": 5,
+      "price_band_text": "朱仙镇岳飞庙成人票约 30 元，出游日售价以景区为准。",
+      "source_ids": [
+        "src_d11_yue_guide"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000012",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "常规参考价 30 元，出游日售价以景区为准。",
+      "source_ids": [
+        "src_d23_yanqing"
+      ]
+    },
+    {
+      "place_id": "jiaoyulu",
+      "operation": "update",
+      "base_revision": 6,
+      "price_band_text": "纪念园及下属纪念场馆免费开放。另行参观焦裕禄精神体验教育基地需购 15 元门票。",
+      "source_ids": [
+        "src_d11_lan_list"
+      ]
+    },
+    {
+      "place_id": "lankaowenhua",
+      "operation": "update",
+      "base_revision": 5,
+      "price_band_text": "常规参观免费。",
+      "source_ids": [
+        "src_d11_lan_list"
+      ]
+    },
+    {
+      "place_id": "zhangzhuang",
+      "operation": "update",
+      "base_revision": 5,
+      "price_band_text": "梦里张庄景区免费开放。",
+      "source_ids": [
+        "src_d11_lan_list"
+      ]
+    },
+    {
+      "place_id": "liushaoqi",
+      "operation": "update",
+      "base_revision": 6,
+      "price_band_text": "免费参观，入馆请携带身份证。",
+      "source_ids": [
+        "src_b4_20261118_state_free",
+        "src_d11_liu_bdb"
+      ]
+    },
+    {
+      "place_id": "yuwangtai",
+      "operation": "update",
+      "base_revision": 6,
+      "price_band_text": "禹王台公园免费开放。",
+      "source_ids": [
+        "src_b4_20261118_state_free"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000016",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "民俗餐饮街区通常可免费进入。餐饮消费和《千回大宋》演出票另计。",
+      "source_ids": [
+        "src_d23_songcity",
+        "src_d23_songshow"
+      ]
+    },
+    {
+      "place_id": "yudian",
+      "operation": "update",
+      "base_revision": 5,
+      "price_band_text": "暂未查到度假区统一门票价格。",
+      "source_ids": [
+        "src_d11_yu_moa"
+      ]
+    },
+    {
+      "place_id": "yunuo",
+      "operation": "update",
+      "base_revision": 4,
+      "price_band_text": "暂未查到园区统一门票价格。",
+      "source_ids": [
+        "src_d11_nuo_gov"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000002",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "成人通票 100 元，含万岁山武侠城、中国翰园碑林、铁塔景区和开封城墙。再次入园时请按所持票种的规定验票。",
+      "source_ids": [
+        "src_f16_wss_official_20261120"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000001",
+      "operation": "update",
+      "base_revision": 8,
+      "price_band_text": "日场成人票 120 元。《大宋·东京梦华》按场次和座区另售。",
+      "source_ids": [
+        "src_c20_bdb_djmh",
+        "src_c20_qms_service"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000005",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "常规成人票 40 元。",
+      "source_ids": [
+        "src_c20_bdb_ticket2146"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000010",
+      "operation": "update",
+      "base_revision": 6,
+      "price_band_text": "成人单票 40 元。万岁山武侠城通票也含开封城墙。",
+      "source_ids": [
+        "src_c20_wall_ticket",
+        "src_f16_wss_official_20261120"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000011",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "常规成人票 25 元。",
+      "source_ids": [
+        "src_c20_bdb_ticket2146"
+      ]
+    },
+    {
+      "place_id": "huangsongdaguan",
+      "operation": "update",
+      "base_revision": 5,
+      "price_band_text": "文化园公共区域免费，手工体验、研学和特展另计。",
+      "source_ids": [
+        "src_c20_qunar_hsdg"
+      ]
+    },
+    {
+      "place_id": "place_shudianjie_night_market",
+      "operation": "update",
+      "base_revision": 6,
+      "price_band_text": "逛夜市免费，餐饮另计。",
+      "source_ids": [
+        "src_c20_kjdf_sdj"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000013",
+      "operation": "update",
+      "base_revision": 6,
+      "price_band_text": "逛夜市免费，餐饮另计。",
+      "source_ids": [
+        "src_c20_qunar_3days"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000014",
+      "operation": "update",
+      "base_revision": 6,
+      "price_band_text": "逛夜市免费，餐饮另计。",
+      "source_ids": [
+        "src_c20_qunar_nanny"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000015",
+      "operation": "update",
+      "base_revision": 7,
+      "price_band_text": "逛夜市免费，餐饮另计。",
+      "source_ids": [
+        "src_c20_qunar_3days"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,889 @@
+{
+  "schema": "tourist-facts-verification/1",
+  "title": "开封游客公开资料补采与本机验收",
+  "checked_at": "2026-11-27T00:35:45+08:00",
+  "catalog": {
+    "place": 28,
+    "program": 640,
+    "food": 29,
+    "vendor": 36
+  },
+  "scope": "已发布公开目录。门票按一名普通游客、无持票、全部适用入园时段都有普通全价估算统计。餐费以具体分店人均为参考。菜品需要供应依据。节目按出游日核实场地和起止时刻。",
+  "local_publication": {
+    "status": "published",
+    "change_set_id": "0d44c549-c926-477d-9e4c-396a191884c1",
+    "bundle_sha256": "be9027a87628fcf0f5719df1dc85511c727636f84816a5e532c6b17cbda79c1c",
+    "review_records": 235,
+    "by_type": {
+      "place": 5,
+      "price_rule": 68,
+      "regular_opening_rule": 32,
+      "source": 86,
+      "food_supply": 3,
+      "vendor": 31,
+      "ticket_product": 3,
+      "program": 1,
+      "show_session": 6
+    },
+    "validation_errors": [],
+    "validation_warnings": [],
+    "rechecked_old_gaps": {
+      "checked": 47,
+      "resolved": 11
+    },
+    "rehearsal_bundle_identical": true,
+    "backup": ".runtime/backups/bianliang_demo-before-tourist-facts-20261126.Jz56zi"
+  },
+  "itinerary_versions": {
+    "method": "按正式版本 ID 排序，对保存的完整行 JSON 逐行计算合并 SHA-256。",
+    "before": {
+      "count": 36,
+      "sha256": "cd04e72804b31c76a419eb2f5db89baae8b8b7e82c60ce9ba81ab0e2eb96f194"
+    },
+    "after": {
+      "count": 36,
+      "sha256": "cd04e72804b31c76a419eb2f5db89baae8b8b7e82c60ce9ba81ab0e2eb96f194"
+    },
+    "example": {
+      "start": "2026-11-26",
+      "party_size": 3,
+      "stored_known_subtotal_minor": 179000,
+      "stored_unknown_items": 2,
+      "two_ticket_lines_with_current_catalog": [
+        {
+          "place": "天波杨府",
+          "date": "2026-11-26",
+          "prior_amount_minor": null,
+          "current_ordinary_ticket_estimate_minor": 12000
+        },
+        {
+          "place": "爱思嘉·农业嘉年华",
+          "date": "2026-11-27",
+          "prior_amount_minor": null,
+          "current_ordinary_ticket_estimate_minor": null
+        }
+      ]
+    },
+    "example_method": "对原行程的两笔待核门票按当日时段及原来三人的条件做只读估算。已保存的费用小计保留发布时的值。金额单位为人民币分。"
+  },
+  "coverage": {
+    "count_order": [
+      "补采前",
+      "本机发布后"
+    ],
+    "metric_description": {
+      "place_opening": "有可用开放时段的地点",
+      "place_admission": "有可用开放时段且普通入园可估价的地点",
+      "vendor_price": "可估人均餐费的具名分店",
+      "vendor_opening": "有可用营业时段的具名分店",
+      "vendor_meal_with_price": "能在默认用餐时段安排且人均可估的门店",
+      "food_with_supplier": "至少有一家适用供应门店的菜品",
+      "food_with_priced_meal": "有供应依据且能在有估价的分店安排用餐的菜品",
+      "program_with_session": "有当日可排场次的节目",
+      "free_time_vendor_candidate": "可用于途中空档建议且有用餐估价的门店"
+    },
+    "by_travel_date": {
+      "2026-11-27": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          21,
+          23
+        ],
+        "vendor_price": [
+          30,
+          32
+        ],
+        "vendor_opening": [
+          32,
+          34
+        ],
+        "vendor_meal_with_price": [
+          30,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          24,
+          25
+        ],
+        "program_with_session": [
+          1,
+          1
+        ],
+        "free_time_vendor_candidate": [
+          6,
+          32
+        ]
+      },
+      "2026-11-28": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          21,
+          22
+        ],
+        "vendor_price": [
+          30,
+          32
+        ],
+        "vendor_opening": [
+          32,
+          34
+        ],
+        "vendor_meal_with_price": [
+          30,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          24,
+          25
+        ],
+        "program_with_session": [
+          1,
+          1
+        ],
+        "free_time_vendor_candidate": [
+          6,
+          32
+        ]
+      },
+      "2026-11-29": {
+        "place_opening": [
+          25,
+          25
+        ],
+        "place_admission": [
+          19,
+          20
+        ],
+        "vendor_price": [
+          30,
+          32
+        ],
+        "vendor_opening": [
+          32,
+          34
+        ],
+        "vendor_meal_with_price": [
+          30,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          24,
+          25
+        ],
+        "program_with_session": [
+          1,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          6,
+          32
+        ]
+      },
+      "2026-11-30": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          20,
+          21
+        ],
+        "vendor_price": [
+          30,
+          32
+        ],
+        "vendor_opening": [
+          32,
+          34
+        ],
+        "vendor_meal_with_price": [
+          30,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          24,
+          25
+        ],
+        "program_with_session": [
+          1,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          6,
+          32
+        ]
+      },
+      "2026-12-01": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          20,
+          22
+        ],
+        "vendor_price": [
+          30,
+          32
+        ],
+        "vendor_opening": [
+          32,
+          34
+        ],
+        "vendor_meal_with_price": [
+          30,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          24,
+          25
+        ],
+        "program_with_session": [
+          1,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          6,
+          32
+        ]
+      },
+      "2026-12-02": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          20,
+          22
+        ],
+        "vendor_price": [
+          30,
+          32
+        ],
+        "vendor_opening": [
+          32,
+          34
+        ],
+        "vendor_meal_with_price": [
+          30,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          24,
+          25
+        ],
+        "program_with_session": [
+          1,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          6,
+          32
+        ]
+      },
+      "2026-12-03": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          20,
+          22
+        ],
+        "vendor_price": [
+          30,
+          32
+        ],
+        "vendor_opening": [
+          31,
+          34
+        ],
+        "vendor_meal_with_price": [
+          29,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          24,
+          25
+        ],
+        "program_with_session": [
+          0,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          5,
+          32
+        ]
+      },
+      "2026-12-04": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          10,
+          22
+        ],
+        "vendor_price": [
+          4,
+          32
+        ],
+        "vendor_opening": [
+          31,
+          34
+        ],
+        "vendor_meal_with_price": [
+          4,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          8,
+          25
+        ],
+        "program_with_session": [
+          0,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          4,
+          32
+        ]
+      },
+      "2026-12-05": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          10,
+          22
+        ],
+        "vendor_price": [
+          4,
+          32
+        ],
+        "vendor_opening": [
+          31,
+          34
+        ],
+        "vendor_meal_with_price": [
+          4,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          8,
+          25
+        ],
+        "program_with_session": [
+          0,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          4,
+          32
+        ]
+      },
+      "2026-12-12": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          10,
+          22
+        ],
+        "vendor_price": [
+          4,
+          32
+        ],
+        "vendor_opening": [
+          31,
+          34
+        ],
+        "vendor_meal_with_price": [
+          4,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          8,
+          25
+        ],
+        "program_with_session": [
+          0,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          4,
+          32
+        ]
+      },
+      "2026-12-26": {
+        "place_opening": [
+          26,
+          26
+        ],
+        "place_admission": [
+          10,
+          22
+        ],
+        "vendor_price": [
+          4,
+          32
+        ],
+        "vendor_opening": [
+          31,
+          34
+        ],
+        "vendor_meal_with_price": [
+          4,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          8,
+          25
+        ],
+        "program_with_session": [
+          0,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          4,
+          32
+        ]
+      },
+      "2027-01-02": {
+        "place_opening": [
+          21,
+          26
+        ],
+        "place_admission": [
+          6,
+          21
+        ],
+        "vendor_price": [
+          4,
+          32
+        ],
+        "vendor_opening": [
+          31,
+          34
+        ],
+        "vendor_meal_with_price": [
+          4,
+          32
+        ],
+        "food_with_supplier": [
+          27,
+          27
+        ],
+        "food_with_priced_meal": [
+          8,
+          25
+        ],
+        "program_with_session": [
+          0,
+          0
+        ],
+        "free_time_vendor_candidate": [
+          4,
+          32
+        ]
+      }
+    },
+    "details_on_2026_12_04": {
+      "place_opening": 26,
+      "place_admission": 22,
+      "vendor_price": 32,
+      "vendor_opening": 34,
+      "vendor_meal_with_price": 32,
+      "food_with_supplier": 27,
+      "food_with_priced_meal": 25,
+      "program_with_session": 0,
+      "free_time_vendor_candidate": 32,
+      "open_places_without_full_estimate": [
+        "启封故园",
+        "岳飞庙",
+        "延庆观",
+        "爱思嘉·农业嘉年华"
+      ],
+      "confirmed_closed_places": [],
+      "places_without_confirmed_hours": [
+        "余店乡村旅游度假区",
+        "雨诺生态园"
+      ],
+      "unpriced_vendors": [
+        "兴盛德花生老店（中山路店）",
+        "宜生斋",
+        "开封市福兴斋清真食品厂（福兴斋品牌）",
+        "楼中楼酒店（汴梁小宋城店）"
+      ],
+      "foods_without_supplier": [
+        "五香豆沫",
+        "红薯泥"
+      ],
+      "supplied_foods_without_priced_meal": [
+        "花生糕",
+        "麻辣花生"
+      ],
+      "lost_since_previous_date": {}
+    },
+    "places_without_navigation_point": [
+      "雨诺生态园"
+    ],
+    "rolling_check": {
+      "start": "2026-11-27",
+      "end": "2026-12-27",
+      "days": 31,
+      "range_by_metric": {
+        "place_admission": {
+          "min": 20,
+          "max": 23
+        },
+        "vendor_price": {
+          "min": 32,
+          "max": 32
+        },
+        "food_with_priced_meal": {
+          "min": 25,
+          "max": 25
+        },
+        "program_with_session": {
+          "min": 0,
+          "max": 1
+        }
+      },
+      "losses_since_previous_day": {
+        "2026-11-28": {
+          "place_admission": [
+            "启封故园"
+          ]
+        },
+        "2026-11-29": {
+          "place_opening": [
+            "刘少奇在开封陈列馆"
+          ],
+          "place_admission": [
+            "刘少奇在开封陈列馆",
+            "龙亭景区"
+          ],
+          "program_with_session": [
+            "大宋·东京梦华"
+          ]
+        },
+        "2026-12-06": {
+          "place_opening": [
+            "刘少奇在开封陈列馆"
+          ],
+          "place_admission": [
+            "刘少奇在开封陈列馆"
+          ]
+        },
+        "2026-12-13": {
+          "place_opening": [
+            "刘少奇在开封陈列馆"
+          ],
+          "place_admission": [
+            "刘少奇在开封陈列馆"
+          ]
+        },
+        "2026-12-20": {
+          "place_opening": [
+            "刘少奇在开封陈列馆"
+          ],
+          "place_admission": [
+            "刘少奇在开封陈列馆"
+          ]
+        },
+        "2026-12-27": {
+          "place_opening": [
+            "刘少奇在开封陈列馆"
+          ],
+          "place_admission": [
+            "刘少奇在开封陈列馆"
+          ]
+        }
+      }
+    }
+  },
+  "known_limits": [
+    "爱思嘉公开常规成人价为60元，11月27日没有能对应当天的普通成人报价。启封故园的单次成人49.90元只采到11月27日。岳飞庙和延庆观仍缺当期普通票价。",
+    "雨诺和余店仍缺游客入园周表及普通票价。雨诺缺景区或游客入口的可核导航点。现有证据不足以认定闭园。",
+    "五香豆沫和红薯泥缺适用于检查日期的具体供应。花生糕和麻辣花生的零售信息单列。楼中楼有暂停营业线索，福兴斋对应食品厂。",
+    "东京梦华11月27、28日保留19:40到20:50的售票场次参考。11月29日票款时段重叠，11月30日至12月2日旧场次缺乏支持，四条已撤回。渠道座区报价只在各自日期展示。其余节目需要有日期、舞台和起止时刻的节目单。",
+    "具名园内餐饮有人均区间。未选定具体餐厅时，园内用餐仍可能需要单列待核。",
+    "龙亭在11月29、30日赏菊延长期间缺普通日场报价。十二月采用官网45元常规日场参考，1月2日未计入。"
+  ],
+  "verification": {
+    "evidence_hashes": {
+      "unique_files_with_verified_file_and_body_sha256": {
+        "admission": 42,
+        "countryside": 11,
+        "dining": 62,
+        "recurring": 22,
+        "shows": 43
+      },
+      "total": 180,
+      "mismatches": []
+    },
+    "evidence_indexes": [
+      "admission/evidence.json",
+      "admission/longting-evidence.json",
+      "admission/opening-rollover-evidence.json",
+      "dining/evidence.json",
+      "countryside/evidence.json",
+      "recurring/sources-audit.json",
+      "shows/evidence.json",
+      "shows/ticket_observations.json"
+    ],
+    "pricing_and_three_day_passes": {
+      "method": "只读取完整公开库；准备、求解及独立复核；单点行程起终点在同一地点，交通替身。通票为行程计费入口复算。",
+      "single_stop": [
+        {
+          "name": "小宋城街区",
+          "date": "2026-12-05",
+          "amount_minor": 0,
+          "people": 1,
+          "review": "confirmable"
+        },
+        {
+          "name": "启封具名成人票",
+          "date": "2026-11-27",
+          "amount_minor": 4990,
+          "people": 1,
+          "review": "confirmable"
+        },
+        {
+          "name": "启封次日无相同报价",
+          "date": "2026-11-28",
+          "amount_minor": null,
+          "people": 1,
+          "review": "confirmable"
+        },
+        {
+          "name": "龙亭十二月成人日场",
+          "date": "2026-12-12",
+          "amount_minor": 4500,
+          "people": 1,
+          "review": "confirmable"
+        },
+        {
+          "name": "清园夜游开始后仍可用普通票",
+          "date": "2026-12-05",
+          "amount_minor": 12000,
+          "people": 1,
+          "review": "confirmable"
+        },
+        {
+          "name": "开封府跨年日场",
+          "date": "2027-01-02",
+          "amount_minor": 6500,
+          "people": 1,
+          "review": "confirmable"
+        },
+        {
+          "name": "开封府跨年夜游",
+          "date": "2027-01-02",
+          "amount_minor": 9000,
+          "people": 1,
+          "review": "confirmable"
+        },
+        {
+          "name": "梁山烤肉两位晚餐",
+          "date": "2026-12-04",
+          "amount_minor": 13000,
+          "people": 2,
+          "review": "confirmable"
+        },
+        {
+          "name": "益品虾皇两位晚餐",
+          "date": "2026-12-12",
+          "amount_minor": 14400,
+          "people": 2,
+          "review": "confirmable"
+        },
+        {
+          "name": "马豫兴两位",
+          "date": "2027-01-02",
+          "amount_minor": 6600,
+          "people": 2,
+          "review": "confirmable"
+        }
+      ],
+      "wansui_3days": [
+        [
+          10000,
+          "tkt_f16_wss_pass"
+        ],
+        [
+          0,
+          "tkt_f16_wss_pass"
+        ],
+        [
+          0,
+          "tkt_f16_wss_pass"
+        ]
+      ],
+      "qingming_3days": [
+        [
+          12000,
+          "tkt_d8_qms_day"
+        ],
+        [
+          0,
+          "tkt_d8_qms_day"
+        ],
+        [
+          0,
+          "tkt_d8_qms_day"
+        ]
+      ],
+      "qingming_first_and_fourth": [
+        [
+          12000,
+          null
+        ],
+        [
+          12000,
+          null
+        ]
+      ]
+    },
+    "required_visits": [
+      {
+        "item": "place:liushaoqi",
+        "date": "2026-11-29",
+        "reason": "closed",
+        "result": "proven_conflict",
+        "field": "opening_rules",
+        "stop_reason": "required_visit_unavailable"
+      },
+      {
+        "item": "place:yunuo",
+        "date": "2026-11-27",
+        "reason": "unknown",
+        "result": "need_facts",
+        "field": "opening_rules"
+      },
+      {
+        "item": "place:yudian",
+        "date": "2026-11-27",
+        "reason": "unknown",
+        "result": "need_facts",
+        "field": "opening_rules"
+      },
+      {
+        "item": "program:prg_wb_000009",
+        "date": "2026-12-01",
+        "reason": "unknown",
+        "result": "need_facts",
+        "field": "sessions"
+      },
+      {
+        "item": "place:aisijia",
+        "date": "2026-11-26",
+        "reason": null,
+        "result": "opening_check_passed"
+      },
+      {
+        "item": "place:aisijia",
+        "date": "2026-11-27",
+        "reason": null,
+        "result": "opening_check_passed"
+      },
+      {
+        "item": "place:aisijia",
+        "date": "2026-11-28",
+        "reason": null,
+        "result": "opening_check_passed"
+      }
+    ],
+    "mobile": {
+      "origin": "http://127.0.0.1:5178",
+      "viewport": 393,
+      "checks": [
+        "12/1 演出售票参考与无当日场次同页",
+        "11/29 冲突场次撤回",
+        "11/28 保留原场次和座区报价",
+        "12/4 自动隐藏已过日报价",
+        "启封具名票报价只显示11/27",
+        "梁山门店显示同店人均",
+        "清园普通票和两处园内餐饮参考"
+      ],
+      "errors": [],
+      "method": "Chrome 中经本机 5178 手机模拟页读取 8027 的真实公开目录，私有旅行初始化指向临时副本。"
+    },
+    "software": {
+      "costs_and_free_time_regressions_passed": 41,
+      "catalog_and_performance_regressions_passed": 32,
+      "frontend_typecheck": "passed",
+      "frontend_vite_build": "passed"
+    },
+    "local_endpoints": {
+      "health": "ok",
+      "database": "ok",
+      "phone_http": 200,
+      "worker": "running",
+      "show_2026_12_01": {
+        "quoted_sections": [
+          "A区",
+          "贵宾区"
+        ],
+        "priced_amounts_minor": [
+          28440,
+          46150
+        ],
+        "sessions": 0
+      }
+    }
+  }
+}

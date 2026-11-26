@@ -1,0 +1,269 @@
+{
+  "schema": "tourist-opening-evidence/1",
+  "collected_date": "2026-11-27",
+  "timezone": "Asia/Shanghai",
+  "dates": "旅游业务日按中国时区；仅设常态参考，不延长既有活动和渠道商品，需要时由具体日期闭馆或特例覆盖。",
+  "decisions": [
+    {
+      "place_id": "pl_wb_000003",
+      "name": "开封府",
+      "prior_rules": [
+        "regular_d22_kaifengfu_1_001",
+        "regular_d22_kaifengfu_2_001"
+      ],
+      "conclusion": "库内12/31截止为维护期，不是官网公告日期。官网日/夜全价及分票独立常态页重新确认，新增1/1起两段保守窗口和成人价。节假日例外优先，未新增演出场次。",
+      "evidence": [
+        "src_tf27_kffu_official",
+        "src_tf27_kffu_qunar_open"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000004",
+      "name": "龙亭景区",
+      "prior_rules": [
+        "regular_scenicrec_20261126_longting_late_2026"
+      ],
+      "conclusion": "来源季节列8/31–12/31，未发布明确1/1–2/9时段，且11/26和11/27抓取的闭园值变动。保留原有2027可用的一般08:00–21:30；不延长年末特殊窗。",
+      "evidence": "longting-evidence.json"
+    },
+    {
+      "place_id": "pl_wb_000006",
+      "name": "铁塔景区",
+      "prior_rules": [
+        "regular_d22_tieta_1_001"
+      ],
+      "conclusion": "库内截至12/31的较长开放段为维护期；2027已发布08:30–18:00常态保守段。渠道21:00与历史运营方公告18:00冲突，不延长长窗。",
+      "evidence": [
+        "ref_tieta_qunar"
+      ]
+    },
+    {
+      "place_id": "pl_wb_000007",
+      "name": "中国翰园碑林",
+      "prior_rules": [
+        "regular_d22_hanyuan_1_001"
+      ],
+      "conclusion": "12/31为维护截止。官网正文21:00与页脚22:00冲突，2027已有08:00–18:00保守普通开放，不延长较晚时段。",
+      "evidence": [
+        "ref_hanyuan_home",
+        "ref_hanyuan_body"
+      ]
+    },
+    {
+      "place_id": "jiaoyulu",
+      "name": "焦裕禄纪念园",
+      "prior_rules": [
+        "regular_d19_jiaoyulu_01"
+      ],
+      "conclusion": "12/31是维护期。跨年采用官网夏冬共同窗口08:30–17:00，不套用全部子场馆。",
+      "evidence": [
+        "src_tf27_lankao_seasons"
+      ]
+    },
+    {
+      "place_id": "lankaowenhua",
+      "name": "兰考县文化交流中心",
+      "prior_rules": [
+        "regular_d19_lankaowenhua_01"
+      ],
+      "conclusion": "12/31是维护期。跨年采用官网夏冬共同窗口08:30–17:00，不套用全部子场馆。",
+      "evidence": [
+        "src_tf27_lankao_seasons"
+      ]
+    },
+    {
+      "place_id": "zhangzhuang",
+      "name": "梦里张庄",
+      "prior_rules": [
+        "regular_d11_zhangzhuang"
+      ],
+      "conclusion": "12/31是维护期。跨年采用官网夏冬共同窗口08:30–17:00，不按村路通行或分项目的时间替代。",
+      "evidence": [
+        "src_tf27_lankao_seasons"
+      ]
+    },
+    {
+      "place_id": "qifeng",
+      "name": "启封故园",
+      "prior_rules": [
+        "regular_d19_qifeng_01"
+      ],
+      "conclusion": "12/31维护期还有限时渠道来源边界。跨年不延用具体商品停售或末入，按景点夏冬与周末的共同可排09:00–17:30。",
+      "evidence": [
+        "src_tf27_qifeng_open",
+        "src_tf27_qifeng_close"
+      ]
+    },
+    {
+      "place_id": "yuefeimiao",
+      "name": "朱仙镇岳飞庙",
+      "prior_rules": [
+        "regular_d19_yuefei_01"
+      ],
+      "conclusion": "12/31是维护期。两个独立渠道的夏冬共同08:30–17:00支持跨年；不猜换季日或末入。",
+      "evidence": [
+        "src_tf27_yuefei_ctrip_open",
+        "src_tf27_yuefei_qunar_open"
+      ]
+    }
+  ],
+  "sources": {
+    "src_tf27_kffu_official": {
+      "url": "http://www.kaifengfu.cn/contact/goupiao.asp",
+      "name": "开封府官方预约购票和分票价格",
+      "publisher": "开封府景区",
+      "raw_path": "raw/winter-kffu-official.html.gz",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "location": "正文“参观导览”，字符集 GB2312",
+      "provenance": "http_response",
+      "sha256": "c4fa268d84c836245a314bade6938f0504f7af504abcfd14c51ace3692deea3f",
+      "file_sha256": "43cbaf437b55f18ee3405e0af07a6efea38deb8d361fc61a8535ab94e0bb9769",
+      "excerpts": [
+        "开放时间 ：7:30--22:00",
+        "日间票 : 成人票价65元",
+        "17:30停止入园",
+        "夜游门票 :90元/人",
+        "17：00开售，22:00闭园"
+      ],
+      "notes": "预约说明另含未分票旧开门时刻；新版参观导览票价清楚。17:00 为夜票开售，不作夜场入园时刻。"
+    },
+    "src_tf27_kffu_qunar_open": {
+      "url": "https://sight.qunar.com/10017",
+      "name": "开封府全年分票开放参考",
+      "publisher": "去哪儿",
+      "raw_path": "raw/winter-kffu-qunar.html.gz",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "location": "入园信息 > 1月1日–12月31日及分票时间补充说明",
+      "provenance": "http_response",
+      "sha256": "8057d0987b53843326debf9d853218a1063c8fff2ce87202940545e7ed4f158f",
+      "file_sha256": "d7d4c1e347a30fa028d9b81b187399b049fcb155ae894f1f73331055874d4665",
+      "excerpts": [
+        "07:30-21:30（21:00停止入园）",
+        "日场票截止17:30，夜场开始入园时间17:30"
+      ],
+      "notes": "作为分场入园区间与提前结束的保守参考，不推出节目必演或渠道产品库存。"
+    },
+    "src_tf27_lankao_seasons": {
+      "url": "https://www.lankao.gov.cn/kfslkxwz/c00977/pc/content/content_1976907636375195648.html",
+      "name": "兰考县三处A级景区冬夏常规游览时段",
+      "publisher": "兰考县文旅局",
+      "raw_path": "raw/winter-lankao-gov.html.gz",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "location": "“兰考县三家A级旅游景区内均设有旅游服务中心”段分别列纪念园、文化交流中心、梦里张庄",
+      "provenance": "http_response",
+      "sha256": "112fcea15c39a23fba120e901804ccd5c93a0501e8f07c70c488d622a9186aac",
+      "file_sha256": "e1d0db9e8473b91b05940dacf868493dbc95c3a13f002e1f6997297c2557fc92",
+      "excerpts": [
+        "开放时间夏季8:30—18：00，冬季8:30—17：00，节假日不休息"
+      ],
+      "notes": "具体冬夏起讫日没列。使用公共园区两季共同窗口，不把独立场馆、基地、村路视为同一开放范围。"
+    },
+    "src_tf27_yuefei_ctrip_open": {
+      "url": "https://gs.ctrip.com/html5/you/sight/kaifeng165/70218.html",
+      "name": "朱仙镇岳飞庙季节开放时间",
+      "publisher": "携程攻略",
+      "raw_path": "raw/winter-yuefei-ctrip.html.gz",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "location": "页面开园卡片，地址河南开封市祥符区朱仙镇013县道",
+      "provenance": "http_response",
+      "sha256": "ef4fce373107a228e624e10060a47c848077598d90e6938c57bbd9b950004a2c",
+      "file_sha256": "ac7f64427866e309974e4cf39448f11ce15c5bf82a93790df5d5832c05f268b0",
+      "excerpts": [
+        "夏季 08:00-18:00开放",
+        "冬季 08:30-17:00开放"
+      ]
+    },
+    "src_tf27_yuefei_qunar_open": {
+      "url": "https://sight.qunar.com/8243",
+      "name": "朱仙镇岳飞庙季节开放时间",
+      "publisher": "去哪儿",
+      "raw_path": "raw/winter-yuefei-qunar.html.gz",
+      "observed_at": "2026-11-27T00:09:06+08:00",
+      "location": "正文入园信息 > 开放时间",
+      "provenance": "http_response",
+      "sha256": "d38d9d93744e48eb5a66f9ce75188c18f0c13d003c67e221995fed72bdb2af72",
+      "file_sha256": "2ebffd4b29d51e220b352413be7778fe5a654a9dce9acffc90ab5030121ef9bd",
+      "excerpts": [
+        "08:30-17:00",
+        "08:00-18:00"
+      ],
+      "notes": "两站冬夏一致，但不注明具体换季日期；不新增预约条件。"
+    },
+    "src_tf27_qifeng_open": {
+      "url": "https://kf.bendibao.com/jingdian/zhuxianzhenqifengguyuan/",
+      "name": "朱仙镇启封故园夏冬季开放",
+      "publisher": "开封本地宝",
+      "raw_path": "raw/winter-qifeng-bdb.html.gz",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "location": "正文开放时间",
+      "provenance": "http_response",
+      "sha256": "c383b61db702db58263253bc077c21465cf4640ad2b655be5ae15cb316bb2b81",
+      "file_sha256": "48333abcdad3d2a1a063057539d3b9bdd00c2f4d89ec6f39996a56ef362b9e4b",
+      "excerpts": [
+        "夏季9:00-18:00，冬季9:00-17:30。"
+      ]
+    },
+    "src_tf27_qifeng_close": {
+      "url": "https://kf.bendibao.com/tour/20231128/16482.shtm",
+      "name": "开封启封故园常规营业与停售时刻",
+      "publisher": "开封本地宝",
+      "raw_path": "raw/winter-qifeng-winter.html.gz",
+      "observed_at": "2026-11-27T00:09:06+08:00",
+      "location": "正文分别列日常工作日夏／冬令和节假日、周六日",
+      "provenance": "http_response",
+      "sha256": "742f7b2f587e2a45ff564dfb502b566ec088a71f3806aa7a8f25341044206f77",
+      "file_sha256": "7a28265ce15ca11623d114fda65d0b499dcd17bddfca8b6da5e93f3e1b09c417",
+      "excerpts": [
+        "夏令时间：9：00-18：00(停止售票)",
+        "冬令时间：9：00-17：30(停止售票)",
+        "法定节假日期间（含周六、日）"
+      ],
+      "notes": "旧专题时间不是当前假日特殊营业公告；只与当前攻略互证的共同可安排时段，不把停售当末入。"
+    },
+    "ref_tieta_qunar": {
+      "url": "https://sight.qunar.com/3123",
+      "name": "铁塔景区开放时间与交通指南",
+      "publisher": "去哪儿",
+      "raw_path": "raw/winter-tieta-qunar.html.gz",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "location": "入园信息 > 开放时间",
+      "provenance": "http_response",
+      "sha256": "527551d590a3b8acaa501df3eab1cbc4268be8fdeb696b8de4c98029c42575a4",
+      "file_sha256": "f84e2d22800080b121f833d82bcf612e886d56af738c93a7d5c89e3561fa51ec",
+      "excerpts": [
+        "1月1日-12月31日 08:30-21:00（20:30停止入园）"
+      ],
+      "notes": "2025 营业公告正文原页本次403，原有归档为08:30–18:00。库中已有1/1起保守段，不覆盖为21:00。"
+    },
+    "ref_hanyuan_home": {
+      "url": "https://www.zghybl.cn/",
+      "name": "中国翰园碑林官网主页",
+      "publisher": "中国翰园碑林",
+      "raw_path": "raw/winter-hanyuan-official.html.gz",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "location": "页脚开放时间",
+      "provenance": "http_response",
+      "sha256": "524d96a898f7c6bc6e35b806daf7a38a652beff3aa208333e63c6ea0c1b6295a",
+      "file_sha256": "f7e7f5f5b43a963fdf955ebbbc9692b7ccdda41bc425097b00e6e3ec35f0f53c",
+      "excerpts": [
+        "8:00-22:00"
+      ]
+    },
+    "ref_hanyuan_body": {
+      "url": "https://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html",
+      "name": "中国翰园碑林景区简介",
+      "publisher": "中国翰园碑林",
+      "raw_path": "raw/winter-hanyuan-intro.html.gz",
+      "observed_at": "2026-11-27T00:07:01+08:00",
+      "location": "景区简介正文与页脚",
+      "provenance": "http_response",
+      "sha256": "caa7fe0fdb1dc087160a4561f43de39a2eb7470b34a9afac72e3ca162ac7a989",
+      "file_sha256": "0cb08c572840035446cfd7a3ee795b373bae9df21d65fbd2ae7e550284d04f76",
+      "excerpts": [
+        "08:00-21:00",
+        "8:00-22:00"
+      ],
+      "notes": "官网正文/页脚不同，库中已有1/1起保守正常段08:00–18:00，不把12月较晚段延成常规。"
+    }
+  }
+}

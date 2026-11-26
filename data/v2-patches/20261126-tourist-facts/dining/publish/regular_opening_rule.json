@@ -1,0 +1,941 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000001_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000001_1",
+        "place_id": "pl_wb_vendor_000001",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "10:30:00",
+        "closes_time": "14:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:30-14:00,17:30-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000001"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000001_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000001_2",
+        "place_id": "pl_wb_vendor_000001",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:30:00",
+        "closes_time": "21:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:30-14:00,17:30-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000001"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000005_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000005_1",
+        "place_id": "pl_wb_vendor_000005",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "10:30:00",
+        "closes_time": "14:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:30-14:00,17:00-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000005"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000005_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000005_2",
+        "place_id": "pl_wb_vendor_000005",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:00:00",
+        "closes_time": "21:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:30-14:00,17:00-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000005"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000006_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000006_1",
+        "place_id": "pl_wb_vendor_000006",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "10:30:00",
+        "closes_time": "21:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2026-11-26",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:30-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。同点携程较早开始，保守采用高德 10:30。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000006"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000011_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000011_1",
+        "place_id": "pl_wb_vendor_000011",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "10:30:00",
+        "closes_time": "14:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:30-14:00,17:00-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000011"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000011_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000011_2",
+        "place_id": "pl_wb_vendor_000011",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:00:00",
+        "closes_time": "21:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:30-14:00,17:00-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000011"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000012_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000012_1",
+        "place_id": "pl_wb_vendor_000012",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "10:00:00",
+        "closes_time": "14:30:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-01-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:00-14:30,17:00-21:30 2026-02-10至2026-03-04 10:00-14:30,17:00-21:30",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000012"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000012_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000012_2",
+        "place_id": "pl_wb_vendor_000012",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:00:00",
+        "closes_time": "21:30:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-01-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:00-14:30,17:00-21:30 2026-02-10至2026-03-04 10:00-14:30,17:00-21:30",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000012"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000013_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000013_1",
+        "place_id": "pl_wb_vendor_000013",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "10:00:00",
+        "closes_time": "14:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-01-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:00-14:00,17:00-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000013"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000013_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000013_2",
+        "place_id": "pl_wb_vendor_000013",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:00:00",
+        "closes_time": "21:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-01-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:00-14:00,17:00-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000013"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000015_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000015_1",
+        "place_id": "pl_wb_vendor_000015",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "09:00:00",
+        "closes_time": "20:30:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2026-12-03",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 09:00-20:30",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000015"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000021_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000021_1",
+        "place_id": "pl_wb_vendor_000021",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "11:30:00",
+        "closes_time": "14:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-01-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 11:00-14:00,17:30-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。现行两平台口径有差异，取较保守时刻，不增加可排窗。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000021"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000021_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000021_2",
+        "place_id": "pl_wb_vendor_000021",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "18:00:00",
+        "closes_time": "21:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-01-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 11:00-14:00,17:30-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。现行两平台口径有差异，取较保守时刻，不增加可排窗。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000021"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000022_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000022_1",
+        "place_id": "pl_wb_vendor_000022",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "11:00:00",
+        "closes_time": "14:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 11:00-14:00,17:00-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000022"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000022_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000022_2",
+        "place_id": "pl_wb_vendor_000022",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:00:00",
+        "closes_time": "21:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 11:00-14:00,17:00-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000022"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000024_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000024_1",
+        "place_id": "pl_wb_vendor_000024",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "10:00:00",
+        "closes_time": "14:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:00-14:00,17:00-21:30",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000024"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000024_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000024_2",
+        "place_id": "pl_wb_vendor_000024",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:00:00",
+        "closes_time": "21:30:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:00-14:00,17:00-21:30",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000024"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000025_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000025_1",
+        "place_id": "pl_wb_vendor_000025",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "11:30:00",
+        "closes_time": "14:30:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 11:30-14:30,17:30-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000025"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000025_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000025_2",
+        "place_id": "pl_wb_vendor_000025",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:30:00",
+        "closes_time": "21:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-02-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 11:30-14:30,17:30-21:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000025"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000028_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000028_1",
+        "place_id": "pl_wb_vendor_000028",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "07:30:00",
+        "closes_time": "20:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2026-11-26",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 07:30-20:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。熟食零售到店时段，非餐次。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000028"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000031_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000031_1",
+        "place_id": "pl_wb_vendor_000031",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "12:00:00",
+        "closes_time": "23:00:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2026-11-26",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 12:00-23:00",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000031"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000032_1",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000032_1",
+        "place_id": "pl_wb_vendor_000032",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 1,
+        "opens_time": "10:00:00",
+        "closes_time": "14:30:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-01-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:00-14:30,17:30-21:30",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000032"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    },
+    {
+      "operation": "create",
+      "object_id": "regular_20261126_dining_ven_wb_000032_2",
+      "payload": {
+        "regular_rule_id": "regular_20261126_dining_ven_wb_000032_2",
+        "place_id": "pl_wb_vendor_000032",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "segment": 2,
+        "opens_time": "17:30:00",
+        "closes_time": "21:30:00",
+        "closes_next_day": false,
+        "last_entry_next_day": false,
+        "closed": false,
+        "valid_from": "2027-01-01",
+        "valid_to": null,
+        "reentry": "unknown",
+        "reservation": "unknown",
+        "ticket_required": null,
+        "raw_text": "周一至周日 10:00-14:30,17:30-21:30",
+        "observed_at": "2026-11-26T23:46:00+08:00",
+        "planning_note": "2026-11-26 同分店高德常规周表，未标商户期限；建议 2027-01-24 复核，不视为商户到期或逐日核验。例外日及最后接待以实际为准。",
+        "source_ids": [
+          "src_20261126_dining_amap_ven_wb_000032"
+        ],
+        "planning_status": "reference",
+        "validation_status": "unverified",
+        "rights_status": "internal_only",
+        "is_demo": false,
+        "business_status": "unknown"
+      }
+    }
+  ]
+}

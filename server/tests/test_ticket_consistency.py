@@ -6,7 +6,7 @@ from ortools.sat.python import cp_model
 
 from bianliang.planner.contract import CostRules
 from bianliang.planner.scoring import known_cost
-from bianliang.planning.costs import activity_costs, planner_costs
+from bianliang.planning.costs import activity_costs, planner_costs, prepare_costs
 from tests.test_ticket_windows import Tickets
 
 
@@ -59,6 +59,30 @@ def test_direct_city_wall_price():
     data.price("place", "wall", 4000)
 
     assert solver_ticket_total(data) == plan_ticket_total(data) == 8000
+
+
+@pytest.mark.parametrize("basis,kind", [("regular", "regular_opening_rule"), ("dated", "opening_rule")])
+def test_selected_admission_window_prices_are_frozen_and_used_by_both_estimates(basis, kind):
+    data = Tickets()
+    data.price("place", "park", 9900)
+    for slot, amount in (("day", 6500), ("night", 9000)):
+        data.visit(slot, "park", opening_basis=basis, opening_rule_id=slot,
+                   opening_rule_ids=[slot, "common-hours"])
+        data.price(kind, slot, amount)
+    data.snapshot.update(activities=data.rows, facts={}, gaps=[])
+    prepare_costs(data.snapshot, data.facts)
+    assert [r["cost"]["amount_minor"] for r in data.rows] == [13000, 18000]
+    assert solver_ticket_total(data) == plan_ticket_total(data) == 31000
+
+
+def test_conflicting_rules_for_one_window_do_not_fall_back_to_a_cheaper_park_price():
+    data = Tickets()
+    data.visit("visit", "park", opening_rule_id="a", opening_rule_ids=["a", "b"])
+    data.price("place", "park", 3000)
+    for rule, amount in (("a", 6500), ("b", 9000)):
+        data.price("opening_rule", rule, amount)
+    row, = activity_costs(data.snapshot, data.rows)
+    assert row["amount_minor"] is None and row["reason"] == "ticket_price_conflict"
 
 
 def test_same_day_pass_covers_wansui_mountain_wall_and_iron_pagoda():
