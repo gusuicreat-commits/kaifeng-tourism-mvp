@@ -1,0 +1,55 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 6,
+      "object_id": "pl_wb_vendor_000004",
+      "payload": {
+        "name": "楼中楼酒店（汴梁小宋城店）",
+        "notes": "地址描述来自携程页面，门牌及当前营业信息仍需复核。 营业时间为平台页面展示值，正式推荐前需复核。 平台页面显示人均约61元，仅为参考消费，不是单道菜价格。",
+        "address": "河南省开封市大梁路汴梁小宋城小吃城一楼擂台东侧6号/7号附近",
+        "aliases": [
+          "楼中楼酒店小宋城店",
+          "楼中楼酒店（汴梁小宋城店）"
+        ],
+        "is_demo": false,
+        "latitude": 34.802931,
+        "place_id": "pl_wb_vendor_000004",
+        "reviewer": null,
+        "legacy_id": "pl_wb_vendor_000004",
+        "longitude": 114.310776,
+        "place_type": "restaurant",
+        "source_ids": [
+          "src_d19_010",
+          "src_d19_011",
+          "src_search_louzhonglou_20261023",
+          "src_teamworkbook_food_vendors",
+          "src_vh1126_004_lzl",
+          "src_wb_src_000067"
+        ],
+        "description": null,
+        "legacy_kind": "place",
+        "observed_at": null,
+        "verified_at": null,
+        "effective_to": null,
+        "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。高德 POI：汴梁小宋城-楼中楼(暂停营业)，大梁路西段208号汴梁小宋城。仅补位置，不据此推定营业。",
+        "rights_status": "internal_only",
+        "superseded_by": null,
+        "effective_from": null,
+        "business_status": "active",
+        "external_poi_id": "B0J2A57XU5",
+        "parent_place_id": null,
+        "planning_status": "reference",
+        "price_band_text": "60-70元/人",
+        "unresolved_refs": {},
+        "coordinate_system": "gcj02",
+        "validation_status": "unverified",
+        "suggested_stay_min": null,
+        "business_hours_text": "当前营业待核实。携程曾列午市10:00–14:00、晚市17:00–21:00，高德同址标注暂停营业，未确认恢复。",
+        "verification_method": null,
+        "suggested_stay_range": null
+      }
+    }
+  ]
+}

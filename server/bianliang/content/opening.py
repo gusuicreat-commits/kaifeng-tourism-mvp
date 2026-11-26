@@ -84,7 +84,7 @@ def effective_opening_rules(place_id, day, dated_rows, regular_rows, *, include_
                 and row.get("planning_status", "reference") == "reference"
                 and row.get("business_status") != "superseded" and (include_demo or not row.get("is_demo")))
 
-    dated = [row for row in dated_rows if applies(row) and row["business_date"] == day.isoformat()]
+    dated = [row for row in dated_rows if applies(row) and row["business_date"] == day.isoformat() and effective_on(row, day)]
     if dated:
         closed = [row for row in dated if _closed(row)]
         return [{**row, "basis": "dated", "closed": _closed(row), "rule_ids": [row["rule_id"]],

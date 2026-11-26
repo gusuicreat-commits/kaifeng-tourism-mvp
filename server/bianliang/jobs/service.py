@@ -94,8 +94,9 @@ def _resume_inputs(session, trip, owner_ref, original_job_id):
         raise JobError(422, "resume_job_not_latest_need_facts")
     source = session.get(PlanningInputSnapshot, original.input_snapshot_id)
     prepared = prepare_current(session, trip, replan_scope=original.scope if source.replan_scope else None)
-    if prepared["needs"]:
-        raise JobError(422, "planning_prerequisites_failed", reasons=[{"code": "missing_user_decisions", "needs": prepared["needs"]}])
+    if prepared["business_result"] == "need_user_info":
+        blocking = [need for need in prepared["needs"] if need["requirement"] == "blocking"]
+        raise JobError(422, "planning_prerequisites_failed", reasons=[{"code": "missing_user_decisions", "needs": blocking}])
     return original, prepared
 
 

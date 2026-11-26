@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
-import { finished, lodging, multidaySetup } from './multiday-helpers'
-import type { Candidate } from '../../src/v2/types'
+import { finished, lodging, memoryStore, multidaySetup } from './multiday-helpers'
+import type { Candidate, Job, OpeningIssue, Trip } from '../../src/v2/types'
 
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::\d+)?\/)/, (route) => route.abort())
@@ -110,6 +110,250 @@ test('business branches retain conflict numbers, retry unfinished calculation an
   await page.getByRole('button', { name: '取消', exact: true }).click()
   await expect(page.getByRole('heading', { name: '任务已取消' })).toBeVisible()
   expect(cancels).toBe(1)
+})
+
+test('opening conflicts group consecutive closed days and show each segment outside the trip window', async ({ page }) => {
+  await ready(page)
+  const travel_window = { start: '14:30', end: '17:00' }
+  const title = '开封府'
+  const opening_issues: OpeningIssue[] = [{
+    item_id: 'place:office', title, item_type: 'place',
+    days: [
+      ...['2026-12-01', '2026-12-02'].map((date) => ({
+        date, reason: 'closed' as const, travel_window, places: [{ name: title, reason: 'closed' }],
+      })),
+      {
+        date: '2026-12-03', reason: 'outside_hours', travel_window,
+        places: [{
+          name: title, reason: 'outside_hours', hours: [
+            { start: 630, end: 840 },
+            { start: 1050, end: 1260, last_entry: 1230 },
+          ],
+        }],
+      },
+    ],
+  }]
+  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: {
+    ...job('proven_conflict'), result_ref: { conflict_report_id: 'report', opening_issues },
+  } }))
+  await page.route('**/api/v2/conflict-reports/report', (route) => route.fulfill({ json: {
+    constraints: ['opening_hours'], explanation_facts: { opening_issues },
+  } }))
+
+  await page.goto('/trip/jobs/branch')
+  const conflict = page.getByTestId('proven-conflict')
+  await expect(conflict.getByRole('heading', { name: '所选日期无法安排' })).toBeVisible()
+  await expect(conflict.getByRole('listitem')).toHaveCount(2)
+  const closed = conflict.getByRole('listitem').filter({ hasText: '2026-12-01、2026-12-02' })
+  await expect(closed).toContainText(title)
+  await expect(closed).toContainText('当日不开放')
+  await expect(closed).not.toContainText('2026-12-03')
+
+  const outsideHours = conflict.getByRole('listitem').filter({ hasText: '2026-12-03' })
+  await expect(outsideHours).toContainText(title)
+  await expect(outsideHours).toContainText('10:30–14:00、17:30–21:00（最晚入场 20:30）')
+  await expect(outsideHours).toContainText(/14:30–17:00.*错开/)
+  await expect(outsideHours).not.toContainText('当日不开放')
+  await expect(conflict).toContainText('已保留你的选择')
+  await expect(conflict).not.toContainText(/outside_hours|opening_hours/)
+  await expect(page.getByTestId('need-facts')).toHaveCount(0)
+
+  await conflict.getByRole('link', { name: '调整出游日期' }).click()
+  await expect(page).toHaveURL(/\/trip\/requirements(?:#dates)?$/)
+  await expect(page.getByLabel('开始日期', { exact: true })).toBeVisible()
+  await page.goto('/trip/jobs/branch')
+  await conflict.getByRole('link', { name: '查看素材篮' }).click()
+  await expect(page).toHaveURL(/\/basket$/)
+  await expect(page.getByRole('heading', { name: '旅行素材篮' })).toBeVisible()
+})
+
+test('opening conflicts distinguish the last admission from the closing time', async ({ page }) => {
+  await ready(page)
+  const title = '开封府'
+  const date = '2026-12-01'
+  const opening_issues: OpeningIssue[] = [{
+    item_id: 'place:office', title, item_type: 'place',
+    days: [{
+      date, reason: 'outside_hours', travel_window: { start: '20:45', end: '21:30' },
+      places: [{ name: title, reason: 'outside_hours', hours: [{ start: 1050, end: 1260, last_entry: 1230 }] }],
+    }],
+  }]
+  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: {
+    ...job('proven_conflict'), result_ref: { opening_issues },
+  } }))
+
+  await page.goto('/trip/jobs/branch')
+  const entry = page.getByTestId('proven-conflict').getByRole('listitem').filter({ hasText: date })
+  await expect(entry).toContainText(title)
+  await expect(entry).toContainText('营业时段为 17:30–21:00（最晚入场 20:30）')
+  await expect(entry).toContainText('20:45–21:30 与营业时段有重叠，但重叠时段已停止入场')
+  await expect(entry).not.toContainText(/错开|当日不开放/)
+})
+
+test('a cancelled booked performance, known closure and missing hours produce different messages', async ({ page }) => {
+  await ready(page)
+  const date = '2026-12-01'
+  const opening_issues: OpeningIssue[] = [{
+    item_id: 'program:show', title: '水上演出', item_type: 'program',
+    days: [{ date, reason: 'session_cancelled', travel_window: { start: '09:00', end: '21:30' } }],
+  }]
+  let current: Job = {
+    ...job('proven_conflict'),
+    result_ref: { conflict_report_id: 'report', opening_issues },
+  }
+  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: current }))
+  await page.route('**/api/v2/conflict-reports/report', (route) => route.fulfill({ json: {
+    constraints: ['opening_hours'], explanation_facts: { opening_issues },
+  } }))
+
+  await page.goto('/trip/jobs/branch')
+  const conflict = page.getByTestId('proven-conflict')
+  await expect(conflict.getByRole('heading', { name: '所选日期无法安排' })).toBeVisible()
+  await expect(conflict.getByRole('listitem')).toContainText('水上演出')
+  await expect(conflict.getByRole('listitem')).toContainText(date)
+  await expect(conflict).toContainText('你预订的这场演出已取消')
+  await expect(conflict).not.toContainText(/当日不开放|session_cancelled/)
+  await expect(page.getByRole('heading', { name: '任务已取消' })).toHaveCount(0)
+
+  const itemId = 'place:f3_fu'
+  const travel = memoryStore()
+  await travel.basketWrite(itemId, { priority: 'must' })
+  await travel.confirmInterests()
+  const { title } = travel.state.snapshot!.entries[0]
+  await page.evaluate(({ owner, tripId }) => {
+    localStorage.setItem('bl-v2-owner', owner)
+    localStorage.setItem('bl-v2-trip', tripId)
+  }, { owner: travel.state.owner, tripId: travel.state.trip!.trip_id })
+  const closedDate = '2026-12-02'
+  const travel_window = { start: '09:00', end: '21:30' }
+  current = {
+    ...job('need_facts'),
+    result_ref: {
+      gaps: [{
+        field: 'opening_rules', object_type: 'catalog_item', item_id: itemId,
+        object_id: itemId, reason: 'dated_rule_missing', requirement: 'blocking', date,
+      }],
+      opening_issues: [{
+        item_id: itemId, title, item_type: 'place',
+        days: [
+          { date, reason: 'unknown', travel_window, places: [{ name: title, reason: 'unknown' }] },
+          { date: closedDate, reason: 'closed', travel_window, places: [{ name: title, reason: 'closed' }] },
+        ],
+      }],
+    },
+  }
+  await page.reload()
+  const missing = page.getByTestId('need-facts')
+  await expect(missing.getByRole('heading', { name: '还缺资料，暂时排不了' })).toBeVisible()
+  const unknown = missing.getByRole('listitem')
+  await expect(unknown).toContainText(title)
+  await expect(unknown).toContainText(date)
+  await expect(unknown).toContainText('你把这项设为必去，系统缺少这些日期可用于排程的开放时间。')
+  await expect(unknown).not.toContainText(/2026-12-02|当日不开放/)
+  const closed = missing.getByText('按现有营业规则，当日不开放。')
+  await expect(closed).toContainText(title)
+  await expect(closed).toContainText(closedDate)
+  await expect(closed).not.toContainText(date)
+  await expect(missing).not.toContainText(/已取消|dated_rule_missing/)
+  await expect(conflict).toHaveCount(0)
+})
+
+test('a ready facts task resumes only after a click and renders the returned job', async ({ page }) => {
+  await ready(page)
+  const tripId = (await page.evaluate(() => localStorage.getItem('bl-v2-trip')))!
+  const source = { ...job('need_facts'), trip_id: tripId }
+  const next = {
+    ...job('feasible'), kind: 'resume_after_facts', trip_id: tripId, job_id: 'resumed',
+    result_ref: { candidate_id: 'resumed-preview' },
+  }
+  let releaseTrip!: () => void
+  const delayedTrip = new Promise<void>(resolve => { releaseTrip = resolve })
+  let latestJob: NonNullable<Trip['latest_job']> = source
+  let submissions = 0
+  await page.route(`**/api/v2/trips/${tripId}`, async (route) => {
+    const response = await route.fetch()
+    await delayedTrip
+    await route.fulfill({ response, json: {
+      ...await response.json(), latest_job: latestJob,
+      facts_resume: { state: 'ready', resolved: 1, open_blocking: 0, job_id: source.job_id },
+    } })
+  })
+  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: source }))
+  await page.route('**/api/v2/planning-jobs/resumed', (route) => route.fulfill({ json: next }))
+  await page.route(`**/api/v2/trips/${tripId}/planning-jobs`, async (route) => {
+    submissions++
+    expect(route.request().method()).toBe('POST')
+    expect(route.request().postDataJSON()).toEqual({
+      kind: 'resume_after_facts', resume_of_job_id: source.job_id, idempotency_key: expect.any(String),
+    })
+    expect(route.request().postDataJSON().idempotency_key).not.toBe('')
+    latestJob = next
+    await route.fulfill({ status: 201, json: { job: next } })
+  })
+  await page.goto('/trip/jobs/branch')
+  try {
+    await expect(page.getByTestId('need-facts')).toBeVisible()
+    expect(submissions).toBe(0)
+  } finally {
+    releaseTrip()
+  }
+  await expect(page.getByRole('heading', { name: '资料已补齐' })).toBeVisible()
+  await expect(page.getByTestId('need-facts')).toHaveCount(0)
+  expect(submissions).toBe(0)
+  await page.getByRole('button', { name: '继续生成', exact: true }).click()
+  await expect(page).toHaveURL(/\/trip\/jobs\/resumed$/)
+  await expect(page.getByRole('heading', { name: '已找到可预览的方案' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '预览方案' })).toHaveAttribute('href', '/trip/candidates/resumed-preview')
+  expect(submissions).toBe(1)
+
+  await page.goBack()
+  await expect(page.getByRole('link', { name: '查看最新任务' })).toHaveAttribute('href', '/trip/jobs/resumed')
+  await expect(page.getByRole('button', { name: '继续生成', exact: true })).toHaveCount(0)
+  expect(submissions).toBe(1)
+})
+
+test('a facts task does not resume another job or replace a newer job', async ({ page }) => {
+  await ready(page)
+  const tripId = (await page.evaluate(() => localStorage.getItem('bl-v2-trip')))!
+  const source = { ...job('need_facts'), trip_id: tripId }
+  const next = { ...job('not_found_yet'), trip_id: tripId, job_id: 'newer' }
+  let facts: Trip['facts_resume'] = { state: 'partial', resolved: 1, open_blocking: 1, job_id: source.job_id }
+  let latestJob: NonNullable<Trip['latest_job']> = source
+  let submissions = 0
+  await page.route(`**/api/v2/trips/${tripId}`, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...await response.json(), latest_job: latestJob, facts_resume: facts } })
+  })
+  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: source }))
+  await page.route('**/api/v2/planning-jobs/newer', (route) => route.fulfill({ json: next }))
+  await page.route(`**/api/v2/trips/${tripId}/planning-jobs`, (route) => {
+    submissions++
+    return route.fulfill({ status: 500, json: { detail: 'unexpected_resume' } })
+  })
+  const resume = page.getByRole('button', { name: '继续生成', exact: true })
+  async function visit() {
+    await Promise.all([
+      page.waitForResponse(response => response.url().endsWith(`/api/v2/trips/${tripId}`)),
+      page.goto('/trip/jobs/branch'),
+    ])
+  }
+  await visit()
+  await expect(page.getByTestId('need-facts')).toBeVisible()
+  await expect(resume).toHaveCount(0)
+
+  facts = { state: 'ready', resolved: 1, open_blocking: 0, job_id: 'other' }
+  await visit()
+  await expect(page.getByTestId('need-facts')).toBeVisible()
+  await expect(resume).toHaveCount(0)
+
+  facts.job_id = source.job_id
+  await visit()
+  await expect(resume).toBeEnabled()
+  latestJob = next
+  await resume.click()
+  await expect(page).toHaveURL(/\/trip\/jobs\/newer$/)
+  await expect(page.getByRole('heading', { name: '这次还没找到合适的方案' })).toBeVisible()
+  expect(submissions).toBe(0)
 })
 
 test('draft/current-input gates and version conflicts prevent confirmation from stale previews', async ({

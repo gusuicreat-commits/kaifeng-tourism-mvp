@@ -128,6 +128,8 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 ## 单日规划（S5）
 
+规划先用本地资料核对必去目标与预约的可选日期。周休、临时闭园、门店营业段完全错开或指定场次取消均须有有效来源。全部允许日期都无法安排时，任务返回 `proven_conflict` 和逐日原因，保留兴趣与原行程；不查询交通、天气、酒店，不启动求解或自动试算。若可能的日期缺少营业或场次依据，则指出待补资料。能换到允许的日期或同一道菜的其他可用门店时继续规划。途中只检查剩余目标。[规则](../docs/PLANNING_RULES.md#3-资料准入什么资料能用来排) · [回归用例](tests/test_required_openings.py)
+
 迁移 `0005_planning` 增加候选和冲突报告。worker 默认注册 `initial` 处理器，S11 开放 `resume_after_facts`；S9 支持连续 1–3 天。`GET /api/v2/candidates/{candidate_id}` 和 `GET /api/v2/conflict-reports/{report_id}` 沿用 `X-BL-Owner`，归属不符与不存在统一返回 404。候选的 `confirmable` 同时核对保存状态、复核结果和 `is_current_input`，读取不修改历史复核。
 
 条件新增非关键字段 `visit_durations`（按 item_id 保存用户确认的 10–600 分钟）及 `entry_authorizations`（place_id、date、for_item_id 三者匹配）。缺少确认时长、必要进入授权或补餐参数时不采用猜测值。资料缺口与用户信息缺口均经 S2 保存；阻塞用户信息优先返回 `need_user_info`，同时附资料缺口，不制造草案。want 的缺口不阻止其他目标排程，候补不自动使用。
@@ -300,15 +302,17 @@ cd server
 
 `regular_opening_rule` 从 `valid_from` 起适用，`valid_to` 为空时长期有效。`weekdays` 按周一到周日使用 1–7，省略时适用全周。可用 `MM-DD` 表示每年重复的季节区间，时刻采用北京时间。跨午夜用 `closes_next_day` 和 `last_entry_next_day` 表示，整段归属开门日。已发布的逐日规则优先，覆盖当天全部常规时段。
 
+2026-11-26 营业资料整理覆盖目录内全部景点、夜游地点与门店。两份盘点按对象保留来源冲突、分餐段和适用期限。平台常规营业作为参考，只有明确休息或取消才登记关闭。[景点与夜游](../data/v2-patches/20261126-scenic-recurring/audit.json) · [餐饮地点与分店](../data/v2-patches/20261126-vendor-recurring/audit.json)
+
 午市和晚市各用一条记录，显式填写不同的正整数 `segment`，例如午市为 1，晚市为 2。省略段号时默认为 1，旧数据和旧快照沿用原义。同一营业日、同一段的来源取保守交集；任一来源标记 `closed: true` 会关闭本段。不同段分别提供可用窗口，校验与发布会拒绝实际重叠的窗口，允许一段关门时另一段开门。整天临时停业可使用逐日停业规则。目录按开门时间返回每段的 `segment`、时刻和来源规则 ID，关闭或时刻待核实的段列在末尾。规划和确认分别核对所用段的完整时窗与来源。[常规营业规则维护包结构](../docs/contracts/review-bundle-v2-regular-opening.schema.json)
 
 每条记录可加 `operation:create|update|withdraw`（默认 create）与 `base_revision`；也可用 `{operation, object_id, base_revision, payload:{...}}`。update/withdraw 必须提供对象当前 base_revision，否则不能发布；发生冲突返回 `409 revision_conflict` 与 objects，整批回滚。withdraw 的 payload 通常为 `{}`，地点合并可含 `superseded_by`；它只停用，不删除。ticket_coverage 的 object_id 是三项主键的紧凑 JSON 数组字符串，例如 `["ticket","program","show"]`；普通记录可自动由主键计算。fact_evidence 的 object_id 是 evidence_id 的十进制字符串。
 
 迁移链为 `0008_itinerary` → `0010_maintenance` → `0009_assistant`。`0010_maintenance` 新增草稿表，补齐目录项、票务覆盖及证据行的 revision/publish_status，并让 `content_revisions` 以 `origin=maintenance` 保存 before_snapshot、发布后 snapshot 及 change_set_id。停用目标会停用对应目录项；旧候选/正式版本的冻结依据保留，历史修订可通过内容服务读取，旧候选确认会因 revision 变化返回 facts_changed。
 
-发布提交后的重检只检查对象、日期与字段相关的 open 缺口，不调用外部服务或创建规划任务。日期场次、营业时段、供应关系的判断与 S5 共用，必须有可用来源；允许发布缺结束时间的场次，但这类记录仍不能补齐排程缺口。未满足时在 resolution 记录 checked、原因及发布对象版本，满足时记 resolved。价格缺口仍要求非空金额、币种、计价单位和有效来源；票务与预算核算见 S9。
+发布提交后的重检检查对象、日期与字段相关的 open 缺口。重放同一发布时，也会复查上次由它标记 resolved 的缺口。重检只读公共资料，不调用外部服务或创建规划任务。营业时段按缺口指定的门店和日期核对。同一道菜有其他门店可选时，原店缺时段仍可作为提示保留。场次、营业时段、供应关系的判断与 S5 共用，必须有可用来源。场次有当天带来源的开演时间后，缺失的散场时间按规划时长规则处理。未满足时在 resolution 记录 checked、原因及发布对象版本，满足时记 resolved。价格缺口仍要求非空金额、币种、计价单位和有效来源，票务与预算核算见 S9。
 
-旅行视图增加 `facts_resume:{state,resolved,open_blocking,job_id}`，仅统计最新一个 need_facts 任务的缺口；部分解决为 partial，全部阻塞项解决为 ready，界面可显示“资料已补齐，可继续生成”。点击时提交 `POST /api/v2/trips/{id}/planning-jobs`，body 为 `{kind:"resume_after_facts",idempotency_key,resume_of_job_id}`。服务核对最新兴趣、条件、正式基准与进度，仍缺用户决定返回 422 及 reasons，否则新建输入快照和任务并通过 retry_of_job_id 保留关系。执行时重新冻结有效事实；旧任务中已不适用的缺口标为 not_applicable，旧候选不恢复。仍需预览和明确确认才能发布正式行程。
+旅行视图增加 `facts_resume:{state,resolved,open_blocking,job_id}`，仅统计最新一个 need_facts 任务的缺口；部分解决为 partial，全部阻塞项解决为 ready，界面可显示“资料已补齐，可继续生成”。点击时提交 `POST /api/v2/trips/{id}/planning-jobs`，body 为 `{kind:"resume_after_facts",idempotency_key,resume_of_job_id}`。服务核对最新兴趣、条件、正式基准与进度，仍缺阻塞性用户决定返回 422 及 reasons，否则新建输入快照和任务并通过 retry_of_job_id 保留关系。票价的人群构成提示可跳过，未选住宿按首次规划流程查询。执行时重新冻结有效事实；旧任务中已不适用的缺口标为 not_applicable，旧候选不恢复。仍需预览和明确确认才能发布正式行程。
 
 ## v2 前端（F1）
 

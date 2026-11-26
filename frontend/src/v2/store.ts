@@ -224,6 +224,35 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     state.trip = await request<Trip>(`/trips/${tripId}`)
     return result.job
   }
+  async function refreshJobTrip(expectedTripId: string) {
+    if (tripId !== expectedTripId) return
+    const trip = await request<Trip>(`/trips/${expectedTripId}`)
+    if (tripId !== expectedTripId || trip.trip_id !== expectedTripId) return
+    state.trip = trip
+    return trip
+  }
+  function factsResumeAction(job: Job | null) {
+    const trip = state.trip
+    if (!job || job.status !== 'succeeded' || job.business_result !== 'need_facts' || !job.is_current_input
+      || !trip || trip.trip_id !== job.trip_id || trip.facts_resume?.state !== 'ready'
+      || trip.facts_resume.job_id !== job.job_id || !trip.latest_job) return null
+    if (trip.latest_job.job_id !== job.job_id) return { kind: 'existing', jobId: trip.latest_job.job_id } as const
+    return trip.latest_job.is_current_input ? { kind: 'ready' } as const : null
+  }
+  async function resumeAfterFacts(source: Job) {
+    const trip = await refreshJobTrip(source.trip_id)
+    const action = trip && factsResumeAction(source)
+    if (action?.kind === 'existing') return action.jobId
+    if (action?.kind !== 'ready') throw new Error('资料或出行条件已变化，请查看当前任务')
+    const { job } = await request<{ job: Job }>(`/trips/${source.trip_id}/planning-jobs`, 'POST', {
+      kind: 'resume_after_facts', resume_of_job_id: source.job_id,
+      idempotency_key: `resume-after-facts:${source.job_id}`,
+    })
+    state.job = job
+    if (state.trip?.trip_id === source.trip_id)
+      state.trip.latest_job = { job_id: job.job_id, status: job.status, is_current_input: job.is_current_input }
+    return job.job_id
+  }
   async function hotelOptions(night: string, adults: number, maxPrice?: string | number) {
     await ensureTrip()
     const query = new URLSearchParams({ night, adults: String(adults) })
@@ -526,6 +555,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     recordExpense,
     budgetSummary,
     startJob,
+    refreshJobTrip,
+    factsResumeAction,
+    resumeAfterFacts,
     loadJob,
     cancelJob,
     loadCandidate,

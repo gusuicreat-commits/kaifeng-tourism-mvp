@@ -1,10 +1,8 @@
 from datetime import datetime, time, timedelta
-from zoneinfo import ZoneInfo
 
-from bianliang.content.opening import local_datetime
+from bianliang.content.opening import SHANGHAI, effective_on, local_datetime
 from bianliang.planning.facts import opening_kind, usable
 
-SHANGHAI = ZoneInfo("Asia/Shanghai")
 EVIDENCE_KINDS = {"session": {"session", "show_session"}, "opening_rule": {"opening_rule", "open_rule"},
                   "supply": {"supply", "food_supply"}, "price_rule": {"price_rule"}}
 
@@ -20,18 +18,29 @@ def dated_minute(timestamp, day, *, closing=False):
     return instant.hour * 60 + instant.minute
 
 
-def has_sources(facts, kind, object_id, day):
+def has_sources(facts, kind, object_id, day, *, fields=None):
     return any(evidence["object_type"] in EVIDENCE_KINDS.get(kind, {kind}) and usable(evidence)
+               and (fields is None or evidence.get("field") in fields)
                and available_on(facts.get("source", evidence["source_id"]), day)
                for evidence in facts.find("evidence", object_id=str(object_id)))
 
 
 def available_on(row, day):
-    if not usable(row):
-        return False
-    lower, upper = row.get("effective_from"), row.get("effective_to")
-    return ((not lower or datetime.fromisoformat(lower).astimezone(SHANGHAI).date() <= day)
-            and (not upper or day <= datetime.fromisoformat(upper).astimezone(SHANGHAI).date()))
+    return usable(row) and effective_on(row, day)
+
+
+def sourced_closure(facts, kind, identity, day):
+    row = facts.get(kind, identity)
+    return bool(row and (row.get("closed") or row.get("business_status") in {"closed", "cancelled"})
+                and row.get("publish_status", "published") == "published"
+                and row.get("planning_status", "reference") == "reference" and not row.get("is_demo")
+                and effective_on(row, day) and has_sources(facts, kind, identity, day,
+                    fields={"business_status", "closure"} if kind in {"place", "vendor"} else None))
+
+
+def confirmed_closed(facts, rule, day):
+    return rule["closed"] and any(sourced_closure(facts, opening_kind(rule), identity, day)
+                                  for identity in rule["rule_ids"])
 
 
 def opening_window(facts, rule, day):
@@ -72,9 +81,13 @@ def session_window(facts, row, day, *, estimated_minutes=None):
     return (start, end) if end is not None and start < end <= 1440 else None
 
 
-def available_supply(facts, row, day):
+def sourced_supply(facts, row, day):
     return (available_on(row, day) and has_sources(facts, "supply", row["supply_id"], day)
-            and usable(facts.get("vendor", row["vendor_id"])) and usable(facts.get("food", row["food_id"])))
+            and usable(facts.get("food", row["food_id"])))
+
+
+def available_supply(facts, row, day):
+    return usable(facts.get("vendor", row["vendor_id"])) and sourced_supply(facts, row, day)
 
 
 def available_prices(facts, object_type, object_id, day):

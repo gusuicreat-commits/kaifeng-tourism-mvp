@@ -1,0 +1,1514 @@
+{
+  "as_of": "2026-11-26",
+  "scope": "bianliang_demo 已发布的 36 家门店，以及 6 个只有餐饮地点记录的对象。summary 和 current_windows 为本次发布前的只读盘点。",
+  "summary": {
+    "vendors": 36,
+    "vendors_with_current_rules": 32,
+    "existing_regular_rules": 42,
+    "dated_rows_on_or_after_as_of": 0,
+    "changes_by_decision": {
+      "留用": 17,
+      "时段复核并续记": 7,
+      "留用较保守的原规则": 3,
+      "无营业规则，更新文字提示": 1,
+      "留用至原期，晚市待复核": 3,
+      "留用至原期，时段待复核": 1,
+      "修正晚市参考窗": 1,
+      "未知，未确认可到访门店": 1,
+      "未知，待同店时段": 2
+    }
+  },
+  "common_pending": "42条既有常规规则都按周一至周日用作参考，没有可靠的同店固定周休、季节生效或末单时间。因此不补固定闭店日、季节规则、末单或具体日期开放承诺。节假日与临时变化按目标日期另核。",
+  "review_horizon": "2027-01-31",
+  "horizon_note": "新读同店普通营业资料的规划复查截点，不是商家公布的届止或新年专门时段。未作逐日现场、厨房、售罄或接单核验。",
+  "search_route": "Agent Reach Exa 搜索通道暂停，公开检索定位同分店后用 Agent Reach 的 Jina/Exa 阅读留节选；宜生斋和益品虾皇读取不稳定，以同址旧证据、公开检索与只读库核对。",
+  "vendors": {
+    "ven_d20_001": {
+      "item_id": "vendor:ven_d20_001",
+      "place_id": "pl_d20_vendor_001",
+      "name": "梅利汴京烤鸭（铁北街店）",
+      "decision": "留用",
+      "reason": "携程同分店及高德定位资料相符，只作为平台列出的营业参考。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_d20_iron_001",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "11:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-25",
+          "valid_to": null,
+          "source_ids": [
+            "src_d20_004"
+          ]
+        }
+      ]
+    },
+    "ven_d20_002": {
+      "item_id": "vendor:ven_d20_002",
+      "place_id": "pl_d20_vendor_002",
+      "name": "梅利汴京烤鸭（晋安路店）",
+      "decision": "留用",
+      "reason": "携程同分店及高德定位资料相符，只作为平台列出的营业参考。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_d20_jin_002",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-25",
+          "valid_to": null,
+          "source_ids": [
+            "src_d20_006"
+          ]
+        }
+      ]
+    },
+    "ven_d20_003": {
+      "item_id": "vendor:ven_d20_003",
+      "place_id": "pl_d20_vendor_003",
+      "name": "大兴街扣碗包子馆",
+      "decision": "留用",
+      "reason": "携程同分店及高德定位资料相符，只作为平台列出的营业参考。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_d20_daxing_003",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "09:00",
+            "21:30"
+          ],
+          "valid_from": "2026-11-25",
+          "valid_to": null,
+          "source_ids": [
+            "src_d20_009"
+          ]
+        }
+      ]
+    },
+    "ven_d20_004": {
+      "item_id": "vendor:ven_d20_004",
+      "place_id": "pl_d20_vendor_004",
+      "name": "第一楼·灌汤包（森林半岛店）",
+      "decision": "留用",
+      "reason": "携程同分店及高德定位资料相符，只作为平台列出的营业参考。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_d20_forest_004",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "21:30"
+          ],
+          "valid_from": "2026-11-25",
+          "valid_to": null,
+          "source_ids": [
+            "src_d20_012"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000001": {
+      "item_id": "vendor:ven_wb_000001",
+      "place_id": "pl_wb_vendor_000001",
+      "name": "第一楼·中华老字号（寺后街总店）",
+      "decision": "时段复核并续记",
+      "reason": "寺后街总店的午晚段有携程同址及高德周表支持，旧连续营业说法未采用。国庆历史条目不当作下一年节日公告。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000001",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:30",
+            "14:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_c457dae938988cf9",
+            "src_d2_hours_ven_wb_000001"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_first_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:30",
+            "21:00"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_001"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_001_first"
+      ],
+      "proposed_rule_ids": [
+        "regular_d22_first_2_001"
+      ]
+    },
+    "ven_wb_000002": {
+      "item_id": "vendor:ven_wb_000002",
+      "place_id": "pl_wb_vendor_000002",
+      "name": "黄家老店（宋城路店）",
+      "decision": "留用较保守的原规则",
+      "reason": "高德周表及现规则至20:00，携程同分店与地点文字至21:30，不按携程延长。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000002",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "20:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_71989117f136820a",
+            "src_d2_hours_ven_wb_000002"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107473.html"
+      ]
+    },
+    "ven_wb_000003": {
+      "item_id": "vendor:ven_wb_000003",
+      "place_id": "pl_wb_vendor_000003",
+      "name": "黄家老店（晋安路店）",
+      "decision": "留用",
+      "reason": "晋安路宏泰怡园分店与高德周表一致，不套宋城路或西司店。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000003",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:30",
+            "21:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_bf49ad71b6d25ca1",
+            "src_d2_hours_ven_wb_000003"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000004": {
+      "item_id": "vendor:ven_wb_000004",
+      "place_id": "pl_wb_vendor_000004",
+      "name": "楼中楼酒店（汴梁小宋城店）",
+      "decision": "无营业规则，更新文字提示",
+      "reason": "携程同址列10:00–14:00／17:00–21:00，高德同址 B0J2A57XU5 标暂停营业，未找到同店复开证据，不写成开门或永久停业。",
+      "existing_rules": [],
+      "additional_evidence": [
+        "src_vh1126_004_lzl",
+        "src_d19_010",
+        "src_d19_011"
+      ],
+      "dated_history": {
+        "count": 0,
+        "last_date": null,
+        "first_date": null,
+        "future_rows": 0,
+        "all_active_statuses": null
+      }
+    },
+    "ven_wb_000005": {
+      "item_id": "vendor:ven_wb_000005",
+      "place_id": "pl_wb_vendor_000005",
+      "name": "中兴楼（汴京路店）",
+      "decision": "时段复核并续记",
+      "reason": "汴京路43号携程新读到的午晚段与高德周表一致，午休不排。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000005",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:30",
+            "14:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_12a76f0a397b16f9",
+            "src_d2_hours_ven_wb_000005"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_zhongxing_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_002"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_005_zhong"
+      ],
+      "proposed_rule_ids": [
+        "regular_d22_zhongxing_2_001"
+      ]
+    },
+    "ven_wb_000006": {
+      "item_id": "vendor:ven_wb_000006",
+      "place_id": "pl_wb_vendor_000006",
+      "name": "梅利汴京烤鸭·开封豫菜地标店（东司门店）",
+      "decision": "时段复核并续记",
+      "reason": "解放路与曹门大街交叉口东60米路南为所核同店，携程该地址时段10:00–21:00。Trip.com 写财政厅东街29附1号，不作为同址交叉核对。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_c20_meili",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-20",
+          "valid_to": "2026-12-02",
+          "source_ids": [
+            "src_c20_ctrip_meili"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_006_meili",
+        "https://tw.trip.com/restaurant/china/kaifeng/detail/meili-roast-duck-164732/"
+      ],
+      "proposed_rule_ids": [
+        "regular_c20_meili"
+      ]
+    },
+    "ven_wb_000007": {
+      "item_id": "vendor:ven_wb_000007",
+      "place_id": "pl_wb_vendor_000007",
+      "name": "稻香居锅贴（宋都御街店）",
+      "decision": "留用",
+      "reason": "宋都御街73号，高德周一至日10:00–20:00。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000007",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "20:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_bef893ba04412db6",
+            "src_d2_hours_ven_wb_000007"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000008": {
+      "item_id": "vendor:ven_wb_000008",
+      "place_id": "pl_wb_vendor_000008",
+      "name": "兴盛德花生老店（中山路店）",
+      "decision": "留用",
+      "reason": "中山路店08:00–21:00为零售营业，暂无堂食餐次依据。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000008",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "08:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_af81300142fbf630",
+            "src_d2_hours_ven_wb_000008"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000009": {
+      "item_id": "vendor:ven_wb_000009",
+      "place_id": "pl_wb_vendor_000009",
+      "name": "李小记羊肉胡辣汤（清真店）",
+      "decision": "留用",
+      "reason": "高德周表06:00–10:00，苹果园东路/劳动路的入口描述待核，不作为其他分店依据。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000009",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "06:00",
+            "10:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_a32c2dbad384bf6a",
+            "src_d2_hours_ven_wb_000009"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000010": {
+      "item_id": "vendor:ven_wb_000010",
+      "place_id": "pl_wb_vendor_000010",
+      "name": "邢家锅贴老店（大梁门总店）",
+      "decision": "留用",
+      "reason": "大梁门总店西门大街198号，高德与携程均为11:00–22:30，与苹果园店分段不同。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000010",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "11:00",
+            "22:30"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_e1e9332f793ce30a",
+            "src_d2_hours_ven_wb_000010"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "https://gs.ctrip.com/html5/you/foods/fooddetail/165/15155988.html"
+      ]
+    },
+    "ven_wb_000011": {
+      "item_id": "vendor:ven_wb_000011",
+      "place_id": "pl_wb_vendor_000011",
+      "name": "邢家锅贴老店（苹果园店）",
+      "decision": "时段复核并续记",
+      "reason": "苹果园店东环北路40号，携程午市10:00开门，高德10:30，留较保守午段，晚段一致。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000011",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:30",
+            "14:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_7db7dbf5559bd5f0",
+            "src_d2_hours_ven_wb_000011"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_xingjia_apple_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_003"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_011_xing"
+      ],
+      "proposed_rule_ids": [
+        "regular_d22_xingjia_apple_2_001"
+      ]
+    },
+    "ven_wb_000012": {
+      "item_id": "vendor:ven_wb_000012",
+      "place_id": "pl_wb_vendor_000012",
+      "name": "宋都禾源灌汤包子（鼎立店）",
+      "decision": "留用至原期，晚市待复核",
+      "reason": "鼎立店晚段仅早期高德周表，近期同店页未列时段，不拿金祥路或汉兴路直营店替用。2026年2–3月旧条目不是2027年例外。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000012",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "14:30"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_a26a0694adc3d096",
+            "src_d2_hours_ven_wb_000012"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_heyuan_dingli_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:00",
+            "21:30"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_004"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "https://www.amap.com/place/B0FFK26VO8"
+      ]
+    },
+    "ven_wb_000013": {
+      "item_id": "vendor:ven_wb_000013",
+      "place_id": "pl_wb_vendor_000013",
+      "name": "宋园灌汤小笼包子（集英街店）",
+      "decision": "留用至原期，晚市待复核",
+      "reason": "集英街店早期高德为10:00–14:00、17:00–21:00，品牌搜狐号9家共用介绍为10:30–14:00、17:00–21:00，不能确认分店是否调整；近期同店页只证实身份。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000013",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "14:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_a48c661f34097d06",
+            "src_d2_hours_ven_wb_000013"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_songyuan_jiying_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_005"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_013_song13",
+        "https://www.amap.com/place/B0FFIIMUD7"
+      ]
+    },
+    "ven_wb_000014": {
+      "item_id": "vendor:ven_wb_000014",
+      "place_id": "pl_wb_vendor_000014",
+      "name": "闫记灌汤包",
+      "decision": "留用",
+      "reason": "金耀路186–187号，高德周表09:30–14:30，只见白天时段。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000014",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "09:30",
+            "14:30"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_b6138eaf806dd7d5",
+            "src_d2_hours_ven_wb_000014"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000015": {
+      "item_id": "vendor:ven_wb_000015",
+      "place_id": "pl_wb_vendor_000015",
+      "name": "马豫兴桶子鸡（金玉斋牛肉万宝店）",
+      "decision": "留用至原期，时段待复核",
+      "reason": "高德11/18原始周表09:00–20:30，现行规则12/02到期。近期同址 B0FFF5UIZH 页仅有地址，无可确认新周期的时段；不拿其他马豫兴门店替用。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_c20_myx",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "09:00",
+            "20:30"
+          ],
+          "valid_from": "2026-11-20",
+          "valid_to": "2026-12-02",
+          "source_ids": [
+            "src_c20_amap_myx"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "https://www.amap.com/place/B0FFF5UIZH"
+      ]
+    },
+    "ven_wb_000016": {
+      "item_id": "vendor:ven_wb_000016",
+      "place_id": "pl_wb_vendor_000016",
+      "name": "黄家老店（西司店）",
+      "decision": "留用较保守的原规则",
+      "reason": "高德周表10:30–21:00，归档另含02-10至03-04、10-01至10-07的10:00–21:30；明确有效年度/是否重复未知，不写年度周期。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000016",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:30",
+            "21:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_8ddaebb29ab043de",
+            "src_d2_hours_ven_wb_000016"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000017": {
+      "item_id": "vendor:ven_wb_000017",
+      "place_id": "pl_wb_vendor_000017",
+      "name": "张记逍遥胡辣汤（大坑沿街店）",
+      "decision": "留用",
+      "reason": "大坑沿街80号，高德06:30–12:00，仅上午，不借逍遥镇其他店。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000017",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "06:30",
+            "12:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_adb25220e0fa91e0",
+            "src_d2_hours_ven_wb_000017"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000018": {
+      "item_id": "vendor:ven_wb_000018",
+      "place_id": "pl_wb_vendor_000018",
+      "name": "化三驴肉汤馆（总店）",
+      "decision": "留用",
+      "reason": "高德06:30–15:30，无晚市，金耀路门牌仍有不同写法。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000018",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "06:30",
+            "15:30"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_5a5c97b7448bb7e2",
+            "src_d2_hours_ven_wb_000018"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000019": {
+      "item_id": "vendor:ven_wb_000019",
+      "place_id": "pl_wb_vendor_000019",
+      "name": "西门郑羊双肠（大梁路店）",
+      "decision": "留用较保守的原规则",
+      "reason": "高德周表06:00–14:00，库内地点文字06:30–14:00，沿用较晚开门。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000019",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "06:30",
+            "14:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_37e8b95b6de50d0f",
+            "src_d2_hours_ven_wb_000019"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000020": {
+      "item_id": "vendor:ven_wb_000020",
+      "place_id": "pl_wb_vendor_000020",
+      "name": "李记五香豆沫",
+      "decision": "留用",
+      "reason": "高德班表05:30–11:00，地点文字只列05:30开；丁角街门牌待核。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000020",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "05:30",
+            "11:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_c66256f64fcec9a2",
+            "src_d2_hours_ven_wb_000020"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000021": {
+      "item_id": "vendor:ven_wb_000021",
+      "place_id": "pl_wb_vendor_000021",
+      "name": "宋园灌汤小笼包（黄河路店）",
+      "decision": "修正晚市参考窗",
+      "reason": "携程与旧高德分别列晚市17:30–21:00，十六番同名分店列18:00–21:00；仅按两者都覆盖的区间排，不断言实际改了开门时间。午市保留11:30–14:00。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000021",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "11:30",
+            "14:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_b721979e9b6d4073",
+            "src_d2_hours_ven_wb_000021"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_songyuan_huanghe_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:30",
+            "21:00"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_006"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_021_song21",
+        "src_vh1126_021_song21other",
+        "https://www.amap.com/search?city=410200&query=%E4%B8%AD%E9%A4%90&query_type=TQUERY"
+      ],
+      "proposed_rule_ids": [
+        "regular_vh1126_songyuan_huanghe_2"
+      ]
+    },
+    "ven_wb_000022": {
+      "item_id": "vendor:ven_wb_000022",
+      "place_id": "pl_wb_vendor_000022",
+      "name": "宋风雅宴·宋文化餐厅（双龙巷店）",
+      "decision": "时段复核并续记",
+      "reason": "双龙巷A7号院携程与高德归档一致，午晚独立，不能从博物馆时间倒推餐厅。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000022",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "11:00",
+            "14:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_67dcbe4c6127bc75",
+            "src_d2_hours_ven_wb_000022"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_songfeng_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_007"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_022_yayan"
+      ],
+      "proposed_rule_ids": [
+        "regular_d22_songfeng_2_001"
+      ]
+    },
+    "ven_wb_000023": {
+      "item_id": "vendor:ven_wb_000023",
+      "place_id": "pl_wb_vendor_000023",
+      "name": "李记四味菜馆（书店街店）",
+      "decision": "留用",
+      "reason": "北书店街59号，高德06:30–13:30，当前只标早餐，不从尾端时间推断午餐供应。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000023",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "06:30",
+            "13:30"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_f6e81c1e99d6aced",
+            "src_d2_hours_ven_wb_000023"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000024": {
+      "item_id": "vendor:ven_wb_000024",
+      "place_id": "pl_wb_vendor_000024",
+      "name": "宋都禾源·灌汤包子（汉兴路直营店）",
+      "decision": "时段复核并续记",
+      "reason": "汉兴路直营店携程午段到14:30，高德到14:00，留较保守午段，晚段一致。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000024",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "14:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_859d09d74dddb81c",
+            "src_d2_hours_ven_wb_000024"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_heyuan_hanxing_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:00",
+            "21:30"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_008"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_024_hanxing"
+      ],
+      "proposed_rule_ids": [
+        "regular_d22_heyuan_hanxing_2_001"
+      ]
+    },
+    "ven_wb_000025": {
+      "item_id": "vendor:ven_wb_000025",
+      "place_id": "pl_wb_vendor_000025",
+      "name": "贪烤",
+      "decision": "时段复核并续记",
+      "reason": "夷山大街佳和世家同址，Trip.com 午晚分段与高德一致。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000025",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "11:30",
+            "14:30"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_5a23bacdb14e4c31",
+            "src_d2_hours_ven_wb_000025"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_tankao_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:30",
+            "21:00"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_009"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "src_vh1126_025_tankao"
+      ],
+      "proposed_rule_ids": [
+        "regular_d22_tankao_2_001"
+      ]
+    },
+    "ven_wb_000026": {
+      "item_id": "vendor:ven_wb_000026",
+      "place_id": "pl_wb_vendor_000026",
+      "name": "梁山烤肉（东京总店）",
+      "decision": "留用",
+      "reason": "高德10:00–24:00，现有规则23:59是保守到分钟，24:00不是次日通宵。Trip.com写万胜路8号，旧游记/工商有1号，关注入口。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000026",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "23:59"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_bb7e2e573257d732",
+            "src_d2_hours_ven_wb_000026"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000027": {
+      "item_id": "vendor:ven_wb_000027",
+      "place_id": "pl_wb_vendor_000027",
+      "name": "开封市福兴斋清真食品厂（福兴斋品牌）",
+      "decision": "未知，未确认可到访门店",
+      "reason": "祥符区食药公示为朱仙镇北关食品生产厂，未确认散客到访营业；地图另见直销处，不能替代当前厂址。",
+      "existing_rules": [],
+      "additional_evidence": [
+        "../20261125-hours-coords/raw/web-manufacturer_gov.txt",
+        "../20261125-hours-coords/raw/poi-pl_wb_vendor_000027-4.json"
+      ],
+      "dated_history": {
+        "count": 0,
+        "last_date": null,
+        "first_date": null,
+        "future_rows": 0,
+        "all_active_statuses": null
+      }
+    },
+    "ven_wb_000028": {
+      "item_id": "vendor:ven_wb_000028",
+      "place_id": "pl_wb_vendor_000028",
+      "name": "宜生斋",
+      "decision": "未知，待同店时段",
+      "reason": "商务部老字号页确认南羊小区1号楼1层西头总店，未列营业。10/31–11/14逐日档07:30–20:00已过期，不从黄河路/金耀路等分店迁移。",
+      "existing_rules": [],
+      "additional_evidence": [
+        "../20261125-hours-coords/raw/web-yisheng_official.txt",
+        "../20261125-hours-coords/raw/poi-pl_wb_vendor_000028-1.json"
+      ],
+      "dated_history": {
+        "count": 15,
+        "last_date": "2026-11-14",
+        "first_date": "2026-10-31",
+        "future_rows": 0,
+        "all_active_statuses": [
+          "active"
+        ]
+      }
+    },
+    "ven_wb_000029": {
+      "item_id": "vendor:ven_wb_000029",
+      "place_id": "pl_wb_vendor_000029",
+      "name": "庞记桶子鸡（旗舰店）",
+      "decision": "留用",
+      "reason": "旗舰店黄河大街8号，高德08:00–22:00；关门时刻不能证明桶子鸡一直有货。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000029",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "08:00",
+            "22:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_0129fa23b02afff2",
+            "src_d2_hours_ven_wb_000029"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000030": {
+      "item_id": "vendor:ven_wb_000030",
+      "place_id": "pl_wb_vendor_000030",
+      "name": "三胜街田庆辉田记米线",
+      "decision": "留用",
+      "reason": "三胜前街7号，高德08:00–21:00，不从餐次标签倒推有21:00后的夜宵。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000030",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "08:00",
+            "21:00"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_18eabae8cd95fdba",
+            "src_d2_hours_ven_wb_000030"
+          ]
+        }
+      ]
+    },
+    "ven_wb_000031": {
+      "item_id": "vendor:ven_wb_000031",
+      "place_id": "pl_wb_vendor_000031",
+      "name": "益品虾皇（鼎立总店）",
+      "decision": "未知，待同店时段",
+      "reason": "高德排名能定位同名；POI代理地点 B0MG252LAJ 在鼎立国际城C区，门店旧 POI B0FFHXMMZP，归并证据不足。10/31–11/14逐日档12:00–23:00已过期，三大街店不得替代。",
+      "existing_rules": [],
+      "additional_evidence": [
+        "https://www.amap.com/ranking/kaifeng/food/410202",
+        "../20261125-hours-coords/raw/poi-pl_wb_vendor_000031-1.json"
+      ],
+      "dated_history": {
+        "count": 15,
+        "last_date": "2026-11-14",
+        "first_date": "2026-10-31",
+        "future_rows": 0,
+        "all_active_statuses": [
+          "active"
+        ]
+      }
+    },
+    "ven_wb_000032": {
+      "item_id": "vendor:ven_wb_000032",
+      "place_id": "pl_wb_vendor_000032",
+      "name": "楼上楼灌汤包子馆（大梁路店）",
+      "decision": "留用至原期，晚市待复核",
+      "reason": "同址新读高德网页有位置，无时段。晚段只见较早周表；勿与小宋城楼中楼混用。",
+      "existing_rules": [
+        {
+          "rule_id": "regular_20261118_pl_wb_vendor_000032",
+          "segment": 1,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "10:00",
+            "14:30"
+          ],
+          "valid_from": "2026-11-18",
+          "valid_to": null,
+          "source_ids": [
+            "src_bq_20261118_e24ecffbb46eba0a",
+            "src_d2_hours_ven_wb_000032"
+          ]
+        },
+        {
+          "rule_id": "regular_d22_loushang_2_001",
+          "segment": 2,
+          "weekdays": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "window": [
+            "17:30",
+            "21:30"
+          ],
+          "valid_from": "2026-11-26",
+          "valid_to": "2026-12-31",
+          "source_ids": [
+            "src_d22_010"
+          ]
+        }
+      ],
+      "additional_evidence": [
+        "https://www.amap.com/place/B0GRGOROMS"
+      ]
+    }
+  },
+  "restaurant_places_without_vendor": {
+    "scope": "独立补核，未计入 36 家有门店卡的商户。均为 published/reference 的餐饮地点；未新增门店或菜品关系。",
+    "summary": {
+      "places": 6,
+      "places_with_current_rules": 4,
+      "existing_regular_rules": 6,
+      "proposed_new_rules": 1,
+      "still_unknown_places": 2
+    },
+    "records": {
+      "pl_hist_longting_osm_node_13321724008": {
+        "name": "宫廷食坊",
+        "decision": "未知，待同店接待时间",
+        "current_windows": [],
+        "note": "仅见 OSM 店名与点位，缺地址文字、可匹配的商户时段与新营业状态。不能用附近景区开门时间代替餐厅营业。",
+        "evidence": [
+          "https://www.openstreetmap.org/node/13321724008"
+        ]
+      },
+      "place_heyuan_jinxiang": {
+        "name": "禾源灌汤包子（金祥路直营店）",
+        "decision": "留用至原期，未延长",
+        "current_windows": [
+          "10:00–14:30",
+          "17:00–21:30"
+        ],
+        "weekdays": "周一至周日",
+        "valid_to": "2026-12-31",
+        "note": "携程与同集团 Trip.com 同址（金祥路金鼎立都北门西行20米路南），仍列与 D19/D22 已用资料一致的午晚两段。未独立确认新一期，不能替用鼎立或汉兴路店。",
+        "evidence": [
+          "src_d19_006",
+          "src_d22_011",
+          "https://gs.ctrip.com/html5/you/foods/fooddetail/165/22737479.html",
+          "https://tw.trip.com/restaurant/china/kaifeng/detail/heyuanguantangbaozi-57416401/"
+        ]
+      },
+      "place_xingjia_jinmingguangchang": {
+        "name": "邢家锅贴老店（金明广场店）",
+        "decision": "留用较保守的原期规则",
+        "current_windows": [
+          "11:00–14:30",
+          "17:00–21:30"
+        ],
+        "weekdays": "周一至周日",
+        "valid_to": "2026-12-31",
+        "note": "十六番同分店 11:00–14:30／17:00–21:30；Trip.com 同分店页面 10:30–16:00／17:00–21:30。它们是之前已比较的口径，午市仍取较窄区间，不能扩大时段或从旧一期向后续效。",
+        "evidence": [
+          "src_d19_007",
+          "src_d22_012",
+          "https://guide.16fan.com/inode/342032.html",
+          "https://tw.trip.com/restaurant/china/kaifeng/detail/xing-jia-potstickers-kaifeng-cuisine-151870249/"
+        ]
+      },
+      "place_huangjia_zhongshanlu": {
+        "name": "黄家老店（中山路中段）",
+        "decision": "保留现行参考，不放宽闭店时间",
+        "current_windows": [
+          "10:00–21:00"
+        ],
+        "weekdays": "周一至周日",
+        "note": "Trip.com 同址中山路中段34号为10:00–22:00。现有常规参考来自旧逐日档（10/31–11/14）至21:00，关闭时间不同，不从平台单条放宽；与宋城路、西司和大梁路分店分离。",
+        "evidence": [
+          "regular_20261118_place_huangjia_zhongshanlu",
+          "https://tw.trip.com/restaurant/china/kaifeng/detail/restaurant-129904360/"
+        ]
+      },
+      "huangjia_daliang": {
+        "name": "黄家老店（大梁路店）",
+        "decision": "以同址新证据收窄开门时间",
+        "current_windows": [
+          "10:00–22:00"
+        ],
+        "proposed_windows": [
+          "10:30–22:00"
+        ],
+        "weekdays": "周一至周日",
+        "proposed_rule_ids": [
+          "regular_vh1126_huangjia_daliang_1"
+        ],
+        "review_horizon": "2027-01-31",
+        "note": "Trip.com 同址大梁路18号为10:30–22:00，现行10:00–22:00只由10/31–11/14旧逐日档归纳。新规则在其适用期内与原段取交集，不回改历史。2027-02-01起只余旧参考，新一期仍待核对。",
+        "evidence": [
+          "regular_20261118_huangjia_daliang",
+          "src_vh1126_daliang_trip"
+        ]
+      },
+      "place_huangjia_gulou_shifang": {
+        "name": "黄家老店（鼓楼食坊店）",
+        "decision": "未知，待补同门牌的当前营业资料",
+        "current_windows": [],
+        "note": "去哪儿历史游记写徐府街73号，只有某次午间到访，不是固定营业。高德同街黄家灌汤小笼包子 B0FFK59HE7 未有核准门牌，不拿其他黄家分店的开门时间替代。",
+        "evidence": [
+          "../20261125-hours-coords/raw/web-huangjia_qunar.txt",
+          "../20261125-hours-coords/raw/poi-place_huangjia_gulou_shifang-5.json"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,217 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "regular_rule_id": "regular_scenicrec_20261126_aisijia_ctrip",
+      "place_id": "aisijia",
+      "valid_from": "2026-11-26",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "08:30",
+      "closes_time": "18:00",
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "raw_text": "全年 08:30–18:00 开放。",
+      "planning_note": "携程以「爱思嘉·汴地牧歌」为标题，正文与地址对应西姜寨农业嘉年华景区整体。2022 年暂停已有恢复报道，2025 年年票页暂停标记早于后续接待线索。只录散客常规参考，不保证开放所有场馆。",
+      "source_ids": [
+        "src_d11_ai_trip",
+        "src_d11_ai_overview",
+        "src_scenicrec_20261126_aisijia_event"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false
+    },
+    {
+      "regular_rule_id": "regular_scenicrec_20261126_aisijia_qunar",
+      "place_id": "aisijia",
+      "valid_from": "2026-11-26",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "09:00",
+      "closes_time": "18:00",
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "raw_text": "全年 09:00–18:00。",
+      "planning_note": "去哪儿景点条目为同址同景区。保留渠道原始口径，与同段其他常规来源取交集。未列末入，未逐日核实。",
+      "source_ids": [
+        "src_d11_ai_qunar"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false
+    },
+    {
+      "operation": "update",
+      "object_id": "regular_20261118_huangsongdaguan",
+      "base_revision": 1,
+      "payload": {
+        "valid_to": "2026-11-25",
+        "planning_note": "历史高德 POI 口径仅作园区通行资料，不能保证分馆与商铺或整园参观服务全天可用。2026-11-26 起参观规划另见景区常规参考。"
+      }
+    },
+    {
+      "regular_rule_id": "regular_scenicrec_20261126_huangsong",
+      "place_id": "huangsongdaguan",
+      "valid_from": "2026-11-26",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "09:30",
+      "closes_time": "18:00",
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "raw_text": "1月1日–12月31日 09:30–18:00（18:00停止入园）。",
+      "planning_note": "晋安路26号的皇宋大观文化园参观参考。与旧园区通行时间口径分开，不能推断美术馆、博物馆、商铺同步营业。",
+      "source_ids": [
+        "src_d11_huang_qunar"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "last_entry_time": "18:00"
+    },
+    {
+      "operation": "update",
+      "object_id": "regular_20261118_liushaoqi",
+      "base_revision": 1,
+      "payload": {
+        "valid_to": "2026-11-25",
+        "planning_note": "历史平台连续营业参考。2026-11-26 起改以同馆管理处明确的分段和每周闭馆日期为常规参考，历史证据不回写。"
+      }
+    },
+    {
+      "regular_rule_id": "regular_scenicrec_20261126_liushaoqi_am",
+      "place_id": "liushaoqi",
+      "valid_from": "2026-11-26",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "opens_time": "09:00",
+      "closes_time": "12:00",
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "raw_text": "星期一至星期六上午 09:00–12:00。",
+      "planning_note": "开封陈列馆管理处 2023-01-10 发布恢复开馆公告，近期公开路线仍提示周日闭馆。平台连续营业描述未据以放宽官方分段。未核实法定节假日、安防施工等例外。",
+      "source_ids": [
+        "src_d11_liu_hours"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false
+    },
+    {
+      "regular_rule_id": "regular_scenicrec_20261126_liushaoqi_pm",
+      "place_id": "liushaoqi",
+      "valid_from": "2026-11-26",
+      "segment": 2,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "opens_time": "14:00",
+      "closes_time": "17:00",
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "raw_text": "星期一至星期六下午 14:00–17:00。",
+      "planning_note": "开封陈列馆管理处 2023-01-10 公告。午间不排入参观，未核实特殊日期安排。",
+      "source_ids": [
+        "src_d11_liu_hours"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false
+    },
+    {
+      "regular_rule_id": "regular_scenicrec_20261126_liushaoqi_sun",
+      "place_id": "liushaoqi",
+      "valid_from": "2026-11-26",
+      "segment": 1,
+      "weekdays": [
+        7
+      ],
+      "opens_time": null,
+      "closes_time": null,
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "raw_text": "周日闭馆。",
+      "planning_note": "开封陈列馆管理处 2023-01-10 公告。周日无下午时段，除非后续有逐日例外资料。",
+      "source_ids": [
+        "src_d11_liu_hours"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "closed": true
+    },
+    {
+      "regular_rule_id": "regular_scenicrec_20261126_longting_late_2026",
+      "place_id": "pl_wb_000004",
+      "valid_from": "2026-11-26",
+      "segment": 1,
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "opens_time": "08:00",
+      "closes_time": "19:00",
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "raw_text": "8月31日–12月31日 08:00–19:00开放（18:00停止售票，18:00停止入园）。",
+      "planning_note": "携程同一景区按日期分列，不把 2月10日–8月30日 上的延长时间当全年。在 2026-11-26 至 2026-12-31 与库内长窗口同段取交集。此页面未证实 2027 重复。",
+      "source_ids": [
+        "src_scenicrec_20261126_longting_ctrip"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false,
+      "valid_to": "2026-12-31",
+      "last_entry_time": "18:00"
+    }
+  ]
+}

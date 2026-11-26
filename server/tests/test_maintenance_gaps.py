@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from uuid import uuid4
 
 import pytest
 from sqlalchemy import delete, func, select
@@ -6,10 +7,11 @@ from sqlalchemy import delete, func, select
 from bianliang.content import models as m
 from bianliang.content.maintenance.records import snapshot
 from bianliang.jobs.models import PlanningJob
+from bianliang.planning.gap_recheck import recheck_gaps
 from bianliang.workspace.fact_gaps import record_gap
 from bianliang.workspace.models import FactGap
 from tests.maintenance_helpers import fact, import_records, maintainer, publish, validate
-from tests.planning_helpers import PlanningCatalog, document, enqueue, worker
+from tests.planning_helpers import DAY, PlanningCatalog, document, enqueue, worker
 from tests.test_workspace import OWNER
 
 TARGET = date(2026, 11, 20)
@@ -89,6 +91,25 @@ def test_opening_rules_use_the_same_s5_window_and_source_check(client, planning_
     assert trip_view(client, original.trip_id)["facts_resume"]["state"] == "ready"
     detail = client.get(f"/api/v2/catalog/place:park?date={TARGET}").json()
     assert detail["opening"]["items"][0]["sources"][0]["source_id"] == "planning-fixture"
+
+
+def test_another_supplier_cannot_resolve_a_named_shops_hours_on_recheck(planning_sessions, db_session):
+    with planning_sessions.begin() as session:
+        session.execute(delete(m.OpeningRule).where(m.OpeningRule.place_id == "restaurant1"))
+        job = enqueue(session, [("food:cake", "must")])
+    assert worker(planning_sessions).run_once()
+    assert db_session.get(PlanningJob, job.job_id).business_result == "feasible"
+    gap = db_session.scalar(select(FactGap).where(FactGap.job_ref == str(job.job_id),
+                                                  FactGap.field == "opening_rules", FactGap.object_id == "vendor1"))
+    assert gap.requirement == "advisory" and gap.target_date == DAY
+    vendor = db_session.get(m.Vendor, "vendor1")
+    event = {"object_type": "vendor", "object_id": "vendor1", "revision": vendor.revision, "after": snapshot(vendor)}
+    publication = uuid4()
+    # Replaying this publication also corrects a previous, overly broad match to the dish.
+    gap.status, gap.resolution = "resolved", {"change_set_id": str(publication)}
+    db_session.flush()
+    assert recheck_gaps(db_session, [event], change_set_id=publication) == {"checked": 1, "resolved": 0}
+    assert gap.status == "open" and gap.resolution["reasons"] == ["vendor_dated_rule_missing"]
 
 
 def test_supply_publication_resolves_food_gap(client, planning_sessions, maintainer, db_session):

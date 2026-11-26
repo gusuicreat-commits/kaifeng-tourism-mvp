@@ -1,0 +1,57 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "object_id": "ven_wb_000004",
+      "payload": {
+        "cuisine": "豫菜",
+        "is_demo": false,
+        "place_id": "pl_wb_vendor_000004",
+        "reviewer": null,
+        "legacy_id": "ven_wb_000004",
+        "spiciness": "none",
+        "vendor_id": "ven_wb_000004",
+        "source_ids": [
+          "restaurant_076ad2e7745014375e038dfe",
+          "src_d19_010",
+          "src_d19_011",
+          "src_teamworkbook_food_vendors",
+          "src_vh1126_004_lzl",
+          "src_wb_src_000067"
+        ],
+        "taste_tags": [
+          "咸香微甜"
+        ],
+        "legacy_kind": "vendor",
+        "observed_at": null,
+        "verified_at": null,
+        "effective_to": null,
+        "meal_periods": [
+          "lunch",
+          "dinner"
+        ],
+        "planning_note": "队员采集餐厅参考资料，以店内为准",
+        "rights_status": "internal_only",
+        "effective_from": null,
+        "business_status": "active",
+        "external_poi_id": null,
+        "planning_status": "reference",
+        "price_band_text": "61元/人",
+        "unresolved_refs": {},
+        "meal_periods_raw": [],
+        "signature_dishes": [
+          "开封杏仁茶",
+          "开封鸡血汤",
+          "邢记锅贴",
+          "小笼包子",
+          "铁板炒凉粉"
+        ],
+        "validation_status": "unverified",
+        "business_hours_text": "当前营业待核实。携程曾列午市10:00–14:00、晚市17:00–21:00，高德同址标注暂停营业，未确认恢复。",
+        "verification_method": null
+      }
+    }
+  ]
+}

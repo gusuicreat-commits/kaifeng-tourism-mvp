@@ -6,6 +6,7 @@ from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.state import transition
 from bianliang.planning.capabilities import require_capabilities
+from bianliang.planning.opening_checks import opening_conflict
 from bianliang.planner.contract import PlannerInput
 from bianliang.planning.prepare import prepare, value
 from bianliang.planning.review import review
@@ -78,12 +79,17 @@ def run_trial(ctx, engine):
             row.fact_snapshot = prepared
         return deepcopy(row.fact_snapshot)
     prepared = ctx.checkpoint(freeze)
-    require_capabilities(engine, prepared, trial=True)
+    if not prepared.get("opening_issues"):
+        require_capabilities(engine, prepared, trial=True)
     ctx.advance("solving")
     refs = {"gaps": prepared["gaps"], "needs": prepared["needs"]}
     business_result = prepared["business_result"]
     result = checked = None
-    if business_result is None:
+    if business_result == "proven_conflict":
+        result = opening_conflict(prepared)
+        refs.update(conflict_report_id=str(uuid4()), opening_issues=result.conflict.explanation_facts["opening_issues"])
+        status = "still_conflict"
+    elif business_result is None:
         result = call_engine(ctx, engine, PlannerInput.model_validate(prepared["planner_input"]))
         if result.input_snapshot_id != prepared["input_snapshot_id"] or result.policy_version != prepared["planner_input"]["policy_version"]:
             raise ValueError("trial_result_input_mismatch")
@@ -107,6 +113,8 @@ def run_trial(ctx, engine):
             status = "not_found_yet"
     else:
         status = {"need_facts": "needs_facts", "need_user_info": "needs_user_info"}[business_result]
+        if prepared.get("opening_issues"):
+            refs["opening_issues"] = prepared["opening_issues"]
     ctx.advance("reviewing")
     ctx.save_on_success(lambda session: save_trial_result(session, ctx, status, refs, checked=checked,
                                                          snapshot=prepared, result=result))

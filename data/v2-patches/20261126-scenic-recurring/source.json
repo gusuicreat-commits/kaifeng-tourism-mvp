@@ -1,0 +1,35 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "source_id": "src_scenicrec_20261126_aisijia_event",
+      "name": "爱思嘉·农业嘉年华｜2026 元宵节景区接待线索",
+      "source_type": "public_web",
+      "publisher": "开封本地宝",
+      "url": "https://kf.bendibao.com/jieri/2026227/23899.shtm",
+      "locator": "正文「爱思嘉农业嘉年华景区」小节。2026 年元宵节免票活动及游客入园条款。仅证明与早期暂停不是同一时段，不提供常规时间。",
+      "collected_at": "2026-11-26T16:58:37+08:00",
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false
+    },
+    {
+      "source_id": "src_scenicrec_20261126_longting_ctrip",
+      "name": "龙亭景区｜携程入园须知的日期分段",
+      "source_type": "public_web",
+      "publisher": "携程攻略",
+      "url": "https://you.ctrip.com/sight/kaifeng165/9448.html",
+      "locator": "景区正文「开放时间」：8月31日–12月31日 08:00–19:00，18:00停止售票、停止入园；另一段 2月10日–8月30日 08:00–22:00，21:00停止入园。",
+      "collected_at": "2026-11-26T16:58:37+08:00",
+      "observed_at": "2026-11-26T16:58:37+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "is_demo": false
+    }
+  ]
+}

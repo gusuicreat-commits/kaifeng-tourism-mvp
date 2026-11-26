@@ -204,6 +204,7 @@ export function requirementLink(field: string) {
   return `/trip/requirements#${field}`
 }
 export const OUTCOME_LABELS: Record<string, string> = {
+  outside_opening_hours: '开放时间不合适，本次未安排',
   scheduled: '已安排',
   backup_not_used: '候补，这次没有排入',
   diet_unverified: '这家店是否符合你的忌口还不确定',

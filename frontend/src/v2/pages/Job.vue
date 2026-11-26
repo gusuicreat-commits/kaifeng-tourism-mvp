@@ -6,9 +6,9 @@ import { travel } from '../store'
 import CoverageException from '../components/CoverageException.vue'
 import VisitDuration from '../components/VisitDuration.vue'
 import { errorMessage } from '../client'
-import { fieldLabel, requirementLink } from '../utils'
+import { clockToMinute, fieldLabel, minuteToClock, requirementLink } from '../utils'
 import { providerReason } from '../tripDetails'
-import type { Gap, Job, Json } from '../types'
+import type { Gap, Job, Json, OpeningIssue } from '../types'
 type JobWithProgress = Job & {
   progress?: { stage: 'routes'; day_index: number; day_count: number; done: number; total: number; started_at: string }
     | { stage: 'solve' } | null
@@ -21,6 +21,45 @@ const report = ref<Json | null>(null),
 let disposed = false,
   timer: ReturnType<typeof setTimeout> | undefined
 const job = ref<JobWithProgress | null>(travel.state.job?.job_id === id ? travel.state.job : null)
+const factsResume = computed(() => travel.factsResumeAction(job.value))
+const openingDetails = computed(() => {
+  const rows = new Map<string, { title: string; dates: Set<string>; text: string }>()
+  for (const issue of job.value?.result_ref?.opening_issues || []) {
+    for (const day of issue.days) {
+      if (day.reason === 'unknown') continue
+      const text = openingExplanation(issue, day)
+      const key = JSON.stringify([issue.item_id, text])
+      const row = rows.get(key) ?? { title: issue.title, dates: new Set<string>(), text }
+      row.dates.add(day.date)
+      rows.set(key, row)
+    }
+  }
+  return [...rows.entries()]
+})
+function openingExplanation(issue: OpeningIssue, day: OpeningIssue['days'][number]) {
+  if (day.reason === 'session_cancelled') return '你预订的这场演出已取消。'
+  const { start, end } = day.travel_window
+  const travelWindow = `${start}–${end}`
+  const travelStart = clockToMinute(start), travelEnd = clockToMinute(end)
+  const places = day.places || []
+  const details = places.map(place => {
+    const name = place.name === issue.title ? '' : (place.name || '')
+    if (place.reason === 'closed') return `${name}按现有营业规则，当日不开放。`
+    const spans = place.hours || []
+    const hours = spans.map(h => {
+      const last = h.last_entry == null ? '' : `（最晚入场 ${minuteToClock(h.last_entry)}）`
+      return `${minuteToClock(h.start)}–${minuteToClock(h.end)}${last}`
+    }).join('、')
+    const afterLastEntry = travelStart !== null && travelEnd !== null && spans.some(h => {
+      const earliestEntry = Math.max(travelStart, h.start)
+      return earliestEntry < Math.min(travelEnd, h.end) && h.last_entry != null && earliestEntry > h.last_entry
+    })
+    const opening = `${name ? name + '的' : ''}营业时段为 ${hours}`
+    if (afterLastEntry) return `${opening}。你可游览的 ${travelWindow} 与营业时段有重叠，但重叠时段已停止入场。`
+    return `${opening}，与你可游览的 ${travelWindow} 错开。`
+  })
+  return details.join(' ')
+}
 const preparationTitle = computed(() => {
   if (job.value?.status !== 'preparing') return ''
   if (job.value.progress?.stage === 'routes') return '正在查询交通'
@@ -102,8 +141,12 @@ async function poll() {
   if (disposed) return
   try {
     const data = await travel.loadJob(id)
+    if (disposed) return
     pollingError.value = ''
     job.value = data
+    if (data.status === 'succeeded' && data.business_result === 'need_facts' && data.is_current_input
+      && travel.state.trip?.trip_id === data.trip_id)
+      await travel.refreshJobTrip(data.trip_id)
     if (!disposed && data.result_ref?.conflict_report_id && !report.value)
       report.value = await travel.request(`/conflict-reports/${data.result_ref.conflict_report_id}`)
     if (disposed) return
@@ -119,6 +162,11 @@ async function poll() {
 async function retry() {
   const next = await travel.startJob(id)
   await router.push(`/trip/jobs/${next.job_id}`)
+}
+async function resumeAfterFacts() {
+  if (!job.value || factsResume.value?.kind !== 'ready') return
+  const nextId = await travel.resumeAfterFacts(job.value)
+  if (!disposed) await router.push(`/trip/jobs/${nextId}`)
 }
 function cancel() {
   void travel.run(async () => {
@@ -212,6 +260,17 @@ void poll()
             >
           </div>
         </section>
+        <section v-else-if="factsResume?.kind === 'existing'" class="v2-panel">
+          <h2>已有更新的方案任务</h2>
+          <RouterLink class="button primary" :to="`/trip/jobs/${factsResume.jobId}`">查看最新任务</RouterLink>
+        </section>
+        <section v-else-if="factsResume?.kind === 'ready'" class="v2-panel">
+          <h2>资料已补齐</h2>
+          <p>可以按你原来的选择和出行条件继续安排行程。</p>
+          <button class="button primary" :disabled="travel.state.busy" @click="travel.run(resumeAfterFacts)">
+            继续生成
+          </button>
+        </section>
         <section
           v-else-if="job.business_result === 'need_facts'"
           class="v2-panel missing-facts"
@@ -225,6 +284,9 @@ void poll()
               <p v-if="gapExplanation(gap)">{{ gapExplanation(gap) }}</p>
             </li>
           </ul>
+          <p v-for="[key, row] in openingDetails" :key="key" class="fact-dates">
+            {{ row.title }} · {{ [...row.dates].join('、') }}　{{ row.text }}
+          </p>
           <details v-if="missingFacts.advisory.length" class="fact-advisories">
             <summary>其他待补信息（不阻塞生成）</summary>
             <ul class="fact-list">
@@ -245,25 +307,43 @@ void poll()
           class="v2-panel"
           data-testid="proven-conflict"
         >
-          <h2>按现在的条件排不下</h2>
-          <template v-if="report">
-            <p v-if="report.involved?.items?.length">
-              涉及的项目：{{ [...new Set<string>(report.involved.items.map((item: string) => objectName({ item_id: item })))].join('、') }}
-            </p>
-            <p v-if="report.constraints?.length">
-              涉及你设置的条件：{{ [...new Set<string>(report.constraints.map((code: string) => fieldLabel(code.split(':')[0])))].join('、') }}
-            </p>
-            <p v-if="Number.isFinite(report.explanation_facts?.available_window_min)">
-              你选的出行时段共 {{ report.explanation_facts.available_window_min }} 分钟。
-            </p>
-            <p v-if="report.explanation_facts?.must_min_duration_sum > 0">
-              其中一些必去或必吃的项目合计至少需要 {{ report.explanation_facts.must_min_duration_sum }} 分钟。
-            </p>
-            <details v-if="route.query.debug === '1'" open>
-              <summary>冲突核算依据（保留原始数值）</summary>
-              <pre class="v2-facts">{{ JSON.stringify(report.explanation_facts, null, 2) }}</pre>
-            </details></template
-          ><RouterLink class="button" to="/trip/requirements">调整本次条件</RouterLink>
+          <template v-if="openingDetails.length">
+            <h2>所选日期无法安排</h2>
+            <ul class="fact-list">
+              <li v-for="[key, row] in openingDetails" :key="key">
+                <strong>{{ row.title }}</strong>
+                <small class="fact-dates">{{ [...row.dates].join('、') }}</small>
+                <p>{{ row.text }}</p>
+              </li>
+            </ul>
+            <p>已保留你的选择。可以调整出游日期，或在素材篮里更换项目。</p>
+            <div class="fact-actions">
+              <RouterLink class="button primary" to="/trip/requirements">调整出游日期</RouterLink>
+              <RouterLink class="text-link" to="/basket">查看素材篮</RouterLink>
+            </div>
+          </template>
+          <template v-else>
+            <h2>按现在的条件排不下</h2>
+            <template v-if="report">
+              <p v-if="report.involved?.items?.length">
+                涉及的项目：{{ [...new Set<string>(report.involved.items.map((item: string) => objectName({ item_id: item })))].join('、') }}
+              </p>
+              <p v-if="report.constraints?.length">
+                涉及你设置的条件：{{ [...new Set<string>(report.constraints.map((code: string) => fieldLabel(code.split(':')[0])))].join('、') }}
+              </p>
+              <p v-if="Number.isFinite(report.explanation_facts?.available_window_min)">
+                你选的出行时段共 {{ report.explanation_facts.available_window_min }} 分钟。
+              </p>
+              <p v-if="report.explanation_facts?.must_min_duration_sum > 0">
+                其中一些必去或必吃的项目合计至少需要 {{ report.explanation_facts.must_min_duration_sum }} 分钟。
+              </p>
+              <details v-if="route.query.debug === '1'" open>
+                <summary>冲突核算依据（保留原始数值）</summary>
+                <pre class="v2-facts">{{ JSON.stringify(report.explanation_facts, null, 2) }}</pre>
+              </details>
+            </template>
+            <RouterLink class="button" to="/trip/requirements">调整本次条件</RouterLink>
+          </template>
         </section>
         <section
           v-else-if="job.business_result === 'not_found_yet'"
@@ -300,7 +380,7 @@ void poll()
         </details>
       </template>
     </template>
-    <RouterLink v-if="job?.business_result !== 'need_facts' || invalid" class="text-link" to="/trip/requirements">返回出行条件</RouterLink>
+    <RouterLink v-if="(job?.business_result !== 'need_facts' && !openingDetails.length) || invalid" class="text-link" to="/trip/requirements">返回出行条件</RouterLink>
   </div>
 </template>
 

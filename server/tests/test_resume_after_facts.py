@@ -1,3 +1,4 @@
+from datetime import timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -5,13 +6,16 @@ from sqlalchemy import func, select
 
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planning.models import CandidatePlan
+from bianliang.providers.schemas import Outcome
 from bianliang.requirements import schemas as requirement_schemas, service as requirements
 from bianliang.workspace import service as workspace
 from bianliang.workspace.models import FactGap, Trip
 from tests.maintenance_helpers import import_records, maintainer, publish, validate
 from tests.planning_helpers import enqueue, worker
 from tests.s3_helpers import change
-from tests.test_maintenance_gaps import need_facts, new_session, trip_view
+from tests.test_maintenance_gaps import TARGET, need_facts, new_session, trip_view
+from tests.test_multiday_costs import price
+from tests.test_system_lodging import Hotels, hotel, run_job
 from tests.test_workspace import OWNER
 
 
@@ -64,6 +68,28 @@ def test_resume_preflight_allows_cleared_durations_and_creates_new_job(client, p
     resumed = resume(client, original)["job"]
     assert resumed["retry_of_job_id"] == str(original.job_id)
     assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 2
+
+
+def test_repaired_multiday_trip_resumes_with_hotel_lookup_and_advisory_ticket_info(
+        client, planning_sessions, planning_catalog, maintainer, db_session):
+    original = need_facts(planning_sessions)
+    publish(client, validate(client, import_records(client, "show_session", [new_session()])))
+    trip = db_session.get(Trip, original.trip_id)
+    second = TARGET + timedelta(days=1)
+    requirements.patch_requirements(db_session, trip.trip_id, OWNER["X-BL-Owner"], requirement_schemas.PatchRequirements(
+        expected_revision=trip.requirement_revision,
+        changes=[change("dates", {"start_date": str(TARGET), "end_date": str(second)})]))
+    price(planning_catalog, "adult-park", "place", "park", 5000, audience="adult")
+    db_session.commit()
+
+    resumed = resume(client, original)["job"]
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [hotel("local", 13000)]}))
+    result, candidate = run_job(planning_sessions, hotels, UUID(resumed["job_id"]))
+    assert hotels.calls == [(TARGET, second, 2)] and result.business_result == "feasible"
+    assert candidate.status == "confirmable" and candidate.days[0]["overnight"]["hotel_id"] == "local"
+    assert any(row["reason"] == "party_breakdown_needed" and row["requirement"] == "advisory"
+               for row in result.result_ref["needs"])
+    assert db_session.get(PlanningJob, original.job_id).business_result == "need_facts"
 
 
 def test_resume_rechecks_required_conditions(client, planning_sessions, maintainer, db_session):

@@ -4,7 +4,7 @@ from datetime import date
 from bianliang.content.opening import opening_identity
 from bianliang.planner.contract import Activity, Day, Interest, Location, PlannerInput, Rest, Transfer
 from bianliang.planner.policy import POLICY
-from bianliang.planning.availability import available_supply, dated_minute, opening_window, session_window
+from bianliang.planning.availability import available_supply, confirmed_closed, dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts, reference_eligible, usable
 from bianliang.planning.identity import eat_id, entry_id, nested_visit_id, rest_id, session_id, visit_id
 from bianliang.planning.meal_candidates import add_meal_candidates
@@ -112,7 +112,8 @@ class Preparation:
 
     def opening_gap_reason(self, place_id, missing):
         rules = self.facts.opening(place_id, self.day)
-        return "place_closed" if rules and all(rule["closed"] for rule in rules) else missing
+        return "place_closed" if (rules and any(rule.get("segment", 1) == 1 for rule in rules)
+                                  and all(confirmed_closed(self.facts, rule, self.day) for rule in rules)) else missing
 
     def duration(self, entry):
         return user_estimate(value(self.document, "visit_durations", {}).get(entry["item_id"]))
@@ -315,7 +316,7 @@ class Preparation:
             if not vendor["place_id"]:
                 continue
             place = self.facts.get("place", vendor["place_id"])
-            if place is not None and not reference_eligible(place):
+            if place is not None and not usable(place):
                 continue
             rules = self.opening_rules(vendor["place_id"])
             if not rules:
@@ -463,7 +464,8 @@ class Preparation:
                           for index, window in enumerate(rest["windows"])]
             self.assumptions.append({"code": "rest_time_only", "detail": "休息只预留时间，不代表有座椅等设施。"})
         start, end = self.endpoint("start_point"), self.endpoint("end_point")
-        self.transfer_estimates(start, end, report_routes)
+        if self.provider is not None:
+            self.transfer_estimates(start, end, report_routes)
         parents = {activity.parent_activity_id for activity in self.activities if activity.parent_activity_id}
         if parents:
             self.assumptions.append({"code": "in_park_transition_estimate", "minutes": POLICY.in_park_transition_min,
@@ -507,13 +509,29 @@ class Preparation:
 def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict,
             provider: TransferProvider, *, lodging=None, expense_context=None, weather=None, replan=None,
             coverage_exceptions=(), interest_snapshot_id=None, lodging_failures=None, provisional=False,
-            model_estimates=None, show_estimates=None, report_routes=None) -> dict:
+            model_estimates=None, show_estimates=None, report_routes=None, opening_issues=None) -> dict:
     from .multiday import prepare_trip
+    from .opening_checks import apply_opening_issues, check_openings
 
-    snapshot = prepare_trip(snapshot_id, entries, document, groups, day, facts, provider,
-                            lodging=lodging or {}, expense_context=expense_context, weather=weather, replan=replan,
-                            lodging_failures=lodging_failures, provisional=provisional, model_estimates=model_estimates,
-                            show_estimates=show_estimates, report_routes=report_routes)
+    if opening_issues is None:
+        opening_issues = check_openings(entries, document, facts, lodging or {}, replan)
+
+    snapshot = prepare_trip(snapshot_id, entries, document, groups, day, facts, None if opening_issues else provider,
+                            lodging=lodging or {}, expense_context=expense_context, weather=None if opening_issues else weather,
+                            replan=replan, lodging_failures=lodging_failures, provisional=provisional or bool(opening_issues),
+                            model_estimates=model_estimates, show_estimates=show_estimates, report_routes=report_routes)
+    if opening_issues:
+        apply_opening_issues(snapshot, opening_issues)
+    elif any(entry["priority"] == "want" for entry in entries):
+        for issue in check_openings(entries, document, facts, lodging or {}, replan, priority="want"):
+            if issue["confirmed"]:
+                dates = "、".join(day["date"] for day in issue["days"])
+                reason = ("按现有开放规则休息" if all(day["reason"] == "closed" for day in issue["days"])
+                          else "在你可游览的时段内没有可用营业段")
+                snapshot["outcomes"][issue["item_id"]] = {"status": "outside_opening_hours", "reason": "opening_hours",
+                                                          "reason_text": f"{dates} {reason}。"}
+    snapshot["gaps"] = [gap for gap in snapshot["gaps"]
+                        if not (gap["reason"] == "place_closed" and gap["requirement"] == "advisory")]
     snapshot["coverage_exceptions"] = list(coverage_exceptions)
     snapshot["interest_snapshot_id"] = interest_snapshot_id
     if snapshot["planner_input"]:

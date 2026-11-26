@@ -8,6 +8,7 @@ from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planning.availability import available_prices
 from bianliang.content.opening import REGULAR_KIND, regular_matches
 from bianliang.planning.facts import Facts, load_facts
+from bianliang.planning.opening_checks import day_issue
 from bianliang.planning.prepare import prepare, value
 from bianliang.planning.transfers import Estimate, Gap
 from bianliang.workspace.models import FactGap, InterestSnapshot
@@ -52,7 +53,9 @@ def prepare_current(session, trip, *, snapshot_id="resume-preflight", replan_sco
                                             for row in choices(session, trip.trip_id)],
                             "commitments": [{key: json_value(val) for key, val in columns(row).items()}
                                             for row in commitments(session, trip.trip_id)]}, replan=replan,
-                   coverage_exceptions=active_exceptions(session, trip), interest_snapshot_id=str(trip.current_interest_snapshot_id))
+                   # The resumed worker looks up missing hotels before asking the visitor to choose.
+                   provisional=True, coverage_exceptions=active_exceptions(session, trip),
+                   interest_snapshot_id=str(trip.current_interest_snapshot_id))
 
 
 def target_key(gap, rows):
@@ -159,13 +162,23 @@ def matching_gaps(prepared, old):
 
 
 def check_gap(session, gap, rows, prepared_cache):
-    if family(gap.field) == "price" and gap.target_date:
-        kind, object_id = gap.object_type, gap.object_id
+    if gap.target_date and family(gap.field) in {"price", "opening_rules"}:
+        kind, object_id = canonical(gap.object_type), gap.object_id
         if object_id in rows["catalog"]:
             item = rows["catalog"][object_id]
             kind, object_id = item["item_type"], item[item["item_type"] + "_id"]
-        prices = available_prices(Facts(rows), kind, object_id, gap.target_date)
-        return bool(prices), [] if prices else ["dated_price_with_source_required"]
+        if family(gap.field) == "price":
+            prices = available_prices(Facts(rows), kind, object_id, gap.target_date)
+            return bool(prices), [] if prices else ["dated_price_with_source_required"]
+        if kind in {"place", "vendor", "food"}:
+            # Another supplier may satisfy a dish while this specific shop still has no hours.
+            item = {"item_type": kind, kind + "_id": object_id}
+            issue = day_issue(Facts(rows), item, gap.target_date, {"start": "00:00", "end": "24:00"}, None)
+            if issue and issue["reason"] == "unknown":
+                return False, ["vendor_dated_rule_missing" if kind == "vendor" else "dated_rule_missing"]
+            if issue and issue["reason"] == "closed":
+                return False, ["place_closed"]
+            return True, []
     try:
         job_id = UUID(gap.job_ref)
     except (TypeError, ValueError):
@@ -202,7 +215,8 @@ def check_gap(session, gap, rows, prepared_cache):
 def recheck_gaps(session, published_objects, *, change_set_id):
     rows, prepared = load_facts(session), {}
     checked = resolved = 0
-    for gap in session.scalars(select(FactGap).where(FactGap.status == "open")
+    same_publication = (FactGap.status == "resolved") & (FactGap.resolution["change_set_id"].astext == str(change_set_id))
+    for gap in session.scalars(select(FactGap).where((FactGap.status == "open") | same_publication)
                                .order_by(FactGap.trip_id, FactGap.gap_id).with_for_update()):
         if not relevant(gap, published_objects, rows):
             continue
@@ -211,9 +225,9 @@ def recheck_gaps(session, published_objects, *, change_set_id):
         gap.resolution = {"checked": True, "change_set_id": str(change_set_id), "available": available,
                           "reasons": reasons, "objects": [{key: event[key] for key in ("object_type", "object_id", "revision")}
                                                           for event in published_objects]}
-        if available:
-            gap.status = "resolved"
-            resolved += 1
+        fact_known = available or reasons == ["place_closed"]
+        gap.status = "resolved" if fact_known else "open"
+        resolved += int(fact_known)
     session.flush()
     return {"checked": checked, "resolved": resolved}
 

@@ -15,6 +15,7 @@ from bianliang.planning.facts import load_facts
 from bianliang.planning.free_time import annotate_days
 from bianliang.planning.meals import MEAL_LABELS
 from bianliang.planning.models import CandidatePlan, ConflictReport
+from bianliang.planning.opening_checks import check_openings, opening_conflict
 from bianliang.planning.presentation import candidate_days, duration_suggestions
 from bianliang.planning.costs import candidate_costs
 from bianliang.planning.prepare import prepare, value
@@ -75,19 +76,25 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     document = ctx.input_snapshot.requirement_document
     day = date.fromisoformat(value(document, "dates")["start_date"])
     lodging = ctx.input_snapshot.lodging_snapshot or {}
-    estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
-    model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
-    show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, trip_dates(document), facts, model_client)
+    replan = ctx.input_snapshot.context.get("replan")
+    opening_issues = check_openings(entries, document, facts, lodging, replan)
+    model_estimates, show_estimates = {}, {}
     report_routes = RouteProgressReporter(ctx.heartbeat)
 
     def build(lodging, *, provisional=False, failures=None):
         return prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
                        lodging=lodging, expense_context=expenses, weather=None if provisional else weather,
-                       replan=ctx.input_snapshot.context.get("replan"), lodging_failures=failures, provisional=provisional,
+                       replan=replan, lodging_failures=failures, provisional=provisional, opening_issues=opening_issues,
                        model_estimates=model_estimates, show_estimates=show_estimates,
                        coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
                        interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id), report_routes=report_routes)
 
+    if opening_issues:
+        prepared = build(lodging)
+        return ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
+    estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
+    model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
+    show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, trip_dates(document), facts, model_client)
     failures = None
     if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts"):
         from bianliang.planning.lodging import recommend, search_missing
@@ -144,12 +151,16 @@ def interest_outcomes(snapshot, result):
     for entry in snapshot["entries"]:
         item = entry["item_id"]
         previous = snapshot["outcomes"].get(item)
-        if item in selected:
+        if result.stop_reason == "required_visit_unavailable" and item in result.conflict.involved_items:
+            outcome = {"status": "proven_conflict", "reason": result.stop_reason}
+        elif item in selected:
             outcome = {"status": "scheduled", "reason": "selected"}
         elif entry["priority"] == "backup":
             outcome = {"status": "backup_not_used", "reason": "backup_not_used"}
         elif previous:
             outcome = previous
+        elif result.stop_reason == "required_visit_unavailable":
+            outcome = {"status": "not_evaluated", "reason": result.stop_reason}
         elif result.status == "proven_conflict":
             outcome = {"status": "proven_conflict", "reason": "current_combination_infeasible"}
         elif entry["priority"] == "must":
@@ -316,7 +327,7 @@ def save_conflict(session, ctx, snapshot, result, report_id):
         engine_version=result.engine_version, policy_version=result.policy_version,
     ))
     session.flush()
-    if ctx.job.kind != "trial":
+    if ctx.job.kind != "trial" and result.stop_reason != "required_visit_unavailable":
         from bianliang.workflow.adjustments import generate_adjustments
 
         generate_adjustments(session, ctx, snapshot, session.get(ConflictReport, report_id))
@@ -328,18 +339,25 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
     snapshot = prepare_snapshot(ctx, provider, weather, hotels=hotels, engine=engine, model_client=model_client)
     from bianliang.planning.capabilities import require_capabilities
 
-    require_capabilities(engine, snapshot)
+    if not snapshot.get("opening_issues"):
+        require_capabilities(engine, snapshot)
     ctx.advance("solving")
     references = {"gaps": snapshot["gaps"], "needs": snapshot["needs"],
                   "visit_duration_estimates": duration_suggestions(snapshot)}
-    if snapshot["business_result"]:
+    if snapshot["business_result"] == "proven_conflict":
+        result = opening_conflict(snapshot)
+        references["opening_issues"] = result.conflict.explanation_facts["opening_issues"]
+    elif snapshot["business_result"]:
+        if snapshot.get("opening_issues"):
+            references["opening_issues"] = snapshot["opening_issues"]
         ctx.advance("reviewing")
         return HandlerOutcome(business_result=snapshot["business_result"], result_ref=references)
-    problem = PlannerInput.model_validate(snapshot["planner_input"])
-    result = call_engine(ctx, engine, problem)
-    frozen = snapshot["planner_input"]
-    if result.input_snapshot_id != frozen["input_snapshot_id"] or result.policy_version != frozen["policy_version"]:
-        raise ValueError("Planner result does not match frozen input")
+    else:
+        problem = PlannerInput.model_validate(snapshot["planner_input"])
+        result = call_engine(ctx, engine, problem)
+        frozen = snapshot["planner_input"]
+        if result.input_snapshot_id != frozen["input_snapshot_id"] or result.policy_version != frozen["policy_version"]:
+            raise ValueError("Planner result does not match frozen input")
     if result.status == "unsupported":
         raise UnsupportedCapability(result.stop_reason)
     if result.status == "invalid_input":

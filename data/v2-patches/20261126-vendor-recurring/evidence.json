@@ -1,0 +1,114 @@
+{
+  "src_vh1126_001_first": {
+    "vendor_id": "ven_wb_000001",
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/4926446.html",
+    "publisher": "携程",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / exa",
+    "identity": "开封鼓楼区寺后街8号",
+    "excerpt": "10:30-14:00, 17:30-21:00"
+  },
+  "src_vh1126_005_zhong": {
+    "vendor_id": "ven_wb_000005",
+    "url": "https://gs.ctrip.com/html5/you/foods/kaifeng165/4926492.html",
+    "publisher": "携程",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / jina",
+    "identity": "汴京路43号",
+    "excerpt": "10:30-14:00, 17:00-21:00"
+  },
+  "src_vh1126_006_meili": {
+    "vendor_id": "ven_wb_000006",
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107493.html",
+    "publisher": "携程",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / jina",
+    "identity": "解放路与曹门大街交叉口东60米路南",
+    "excerpt": "10:00-21:00"
+  },
+  "src_vh1126_011_xing": {
+    "vendor_id": "ven_wb_000011",
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2033356/107416.html",
+    "publisher": "携程",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / jina",
+    "identity": "东环北路40号",
+    "excerpt": "10:00-14:00, 17:00-21:00"
+  },
+  "src_vh1126_021_song21": {
+    "vendor_id": "ven_wb_000021",
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/129872873.html",
+    "publisher": "携程",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / exa",
+    "identity": "黄河大街星光天地对面",
+    "excerpt": "11:30-14:00, 17:30-21:00"
+  },
+  "src_vh1126_022_yayan": {
+    "vendor_id": "ven_wb_000022",
+    "url": "https://you.ctrip.com/yougourmet/restdetail/kaifeng165/144559420.html",
+    "publisher": "携程",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / exa",
+    "identity": "双龙巷历史文化街A7号院",
+    "excerpt": "11:00-14:00, 17:00-21:00"
+  },
+  "src_vh1126_024_hanxing": {
+    "vendor_id": "ven_wb_000024",
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/16005332.html",
+    "publisher": "携程",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / exa",
+    "identity": "黄河大街东段与汉兴路交叉口东北角",
+    "excerpt": "10:00-14:30, 17:00-21:30"
+  },
+  "src_vh1126_025_tankao": {
+    "vendor_id": "ven_wb_000025",
+    "url": "https://tw.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/",
+    "publisher": "Trip.com",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / exa",
+    "identity": "夷山大街佳和世家1號樓14號鋪1層",
+    "excerpt": "11:30-14:30，17:30-21:00"
+  },
+  "src_vh1126_021_song21other": {
+    "vendor_id": "ven_wb_000021",
+    "url": "https://guide.16fan.com/inode/342038.html",
+    "publisher": "十六番",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / exa",
+    "identity": "标题为宋园灌汤小笼包子（黄河路店），开封；未列门牌，资料更新时间未知",
+    "excerpt": "周一至周日 11:30-14:00 18:00-21:00",
+    "limit": "页面仍公开，时段更新时间未示，不用其扩大营业窗。"
+  },
+  "src_vh1126_004_lzl": {
+    "vendor_id": "ven_wb_000004",
+    "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/7578897.html",
+    "publisher": "携程",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / jina",
+    "identity": "大梁路汴梁小宋城小吃城一楼擂台东侧6号7号直达电梯",
+    "excerpt": "10:00-14:00, 17:00-21:00"
+  },
+  "src_vh1126_013_song13": {
+    "vendor_id": "ven_wb_000013",
+    "url": "https://www.sohu.com/a/1076667860_122686151",
+    "publisher": "宋园灌汤小笼包（搜狐号）",
+    "captured_on": "2026-11-26",
+    "read_via": "Agent Reach / jina",
+    "identity": "九家直营分别位于集英街与汉兴路交叉口",
+    "excerpt": "午市十点半到十四点，晚市十七点到二十一点",
+    "published_on": "2026-09-16",
+    "limit": "品牌层一般口径，未给九家分店的单独时段，黄河路存在分店差异。仅作线索。"
+  },
+  "src_vh1126_daliang_trip": {
+    "place_id": "huangjia_daliang",
+    "url": "https://pk.trip.com/restaurant/china/kaifeng/detail/huangjialaodian-dalianglu-164695/",
+    "publisher": "Trip.com",
+    "captured_on": "2026-11-26",
+    "read_via": "公开页面正文（Agent Reach 直读未取到可用时段）",
+    "identity": "页面中英双语标注大梁路店，地址 No. 18 Daliang Road",
+    "excerpt": "Open|10:30-22:00",
+    "limit": "不以即时状态文字替代具体日期核验。与旧逐日差异只收窄参考窗。"
+  }
+}

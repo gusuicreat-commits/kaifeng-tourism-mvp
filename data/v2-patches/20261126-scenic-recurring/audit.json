@@ -1,0 +1,257 @@
+{
+  "audited_on": "2026-11-26",
+  "timezone": "Asia/Shanghai",
+  "database_readonly": "bianliang_demo",
+  "scope": "28 个公开目录地点（23 个景区、5 个夜间游览地点），按地点、适用日期和来源口径审阅。existing 为本次发布前的只读盘点。",
+  "existing": {
+    "published_place_items": 28,
+    "place_items_with_regular_rule": 25,
+    "place_items_with_dated_rule_on_or_after_audited_on": 0
+  },
+  "counts": {
+    "changed": 4,
+    "kept_bounded": 5,
+    "kept_other": 17,
+    "unresolved": 2
+  },
+  "changed": {
+    "place:aisijia": {
+      "name": "爱思嘉·农业嘉年华",
+      "decision": "两条同景区常规参考分别留存，模型取每日 09:00–18:00。未把地图时间、活动日期、酒店或单个场馆套入全园。",
+      "evidence": [
+        {
+          "url": "https://m.kf.bendibao.com/tour/7609.shtm",
+          "date": "2022-03-17",
+          "locator": "景区闭园公告正文",
+          "finding": "旧产品升级暂停。"
+        },
+        {
+          "url": "https://m.kf.bendibao.com/tour/7901.shtm",
+          "date": "2022-04-07",
+          "locator": "恢复开园通知正文",
+          "finding": "明确 2022-04-09 恢复开园，已结束此前暂停。"
+        },
+        {
+          "url": "https://aipiao.net/News/Info-6654.html",
+          "date": "2025-07-19",
+          "locator": "《郑开旅游年票 开封景区简介》第8项",
+          "finding": "标题标暂时闭园，发布于后续接待之前。年票资料未给现行停业期间或说明现时全渠道停业。"
+        },
+        {
+          "url": "https://www.hnjjbs.com/article/2025-09/175859886231296.html",
+          "date": "2025-09-23",
+          "locator": "河南经济报农民丰收节活动现场",
+          "finding": "明确西姜寨镇爱思嘉农业嘉年华同址办活动，不作日常时间。"
+        },
+        {
+          "source_id": "src_scenicrec_20261126_aisijia_event",
+          "finding": "2026 元宵节同景区明确面向游客入园的活动，印证旧暂停不宜继续套用。"
+        },
+        {
+          "url": "https://kf.bendibao.com/tour/2022929/10413.shtm",
+          "date": "2026-09-29",
+          "locator": "2026 国庆旅游线路推荐正文",
+          "finding": "爱思嘉列在国庆线路，和建业大食堂、爱思嘉民宿分开列，仅作近期线索。"
+        },
+        {
+          "source_id": "src_d11_ai_trip",
+          "finding": "携程「爱思嘉·汴地牧歌」正文明确农业嘉年华整个景区，全年 08:30–18:00。"
+        },
+        {
+          "source_id": "src_d11_ai_qunar",
+          "finding": "去哪儿同址园区全年 09:00–18:00。"
+        },
+        {
+          "url": "https://m.modiauto.com.cn/zijia/h486.html",
+          "locator": "景点3，地址和开放时间",
+          "finding": "自驾聚合页地址定位到建业大食堂供销社，季节时段与直接渠道不同，原始适用对象不清，不能据此给整个园区增加末入或改变季节。"
+        }
+      ]
+    },
+    "place:huangsongdaguan": {
+      "name": "皇宋大观",
+      "decision": "园区参观改用每日 09:30–18:00，末入 18:00。旧 POI 全天通行保留历史，不能推断展馆或店铺全开。",
+      "evidence": [
+        {
+          "source_id": "src_d11_huang_qunar",
+          "finding": "晋安路26号同园区参观须知，1月1日–12月31日。"
+        },
+        {
+          "source_id": "src_b4_20261118_map_huangsongdaguan",
+          "finding": "24 小时是园区 POI 标注，无分馆经营证据。"
+        }
+      ]
+    },
+    "place:liushaoqi": {
+      "name": "刘少奇在开封陈列馆",
+      "decision": "周一至周六 09:00–12:00、14:00–17:00，周日闭馆。旧连续参考有效至 11-25；施工及节假日例外缺公告。",
+      "evidence": [
+        {
+          "source_id": "src_d11_liu_hours",
+          "date": "2023-01-10",
+          "finding": "开封陈列馆管理处恢复开馆公告，明确午休、周日闭馆，无终止日。"
+        },
+        {
+          "source_id": "src_d11_liu_party",
+          "finding": "开封党史方志馆史与本馆同一，旁证同一逝世处。"
+        },
+        {
+          "url": "https://www5.zzu.edu.cn/mkszy/info/1018/7215.htm",
+          "date": "2026-07",
+          "locator": "郑州大学马克思主义学院暑期实地到访",
+          "finding": "北土街10号，同合裕银号旧址。到访不意味着每日开放。"
+        },
+        {
+          "url": "https://m.cncn.com/xianlu/685411307966",
+          "locator": "开封红色教育行程，陈列馆小节",
+          "finding": "独立行程仍提示周日闭馆。"
+        },
+        {
+          "source_id": "src_d11_liu_bdb",
+          "finding": "综合旅游资讯的连续营业口径与管理处冲突，未用于延长。"
+        },
+        {
+          "url": "https://www.kfsggzyjyw.cn/zzbggkfs/85617.jhtml",
+          "date": "2026-11-24",
+          "locator": "刘少奇逝世处安防工程项目施工成交公告",
+          "finding": "不是临时闭馆公告，不据此推断闭馆日期。"
+        }
+      ]
+    },
+    "place:pl_wb_000004": {
+      "name": "龙亭景区",
+      "decision": "新增 2026-11-26 至 2026-12-31 同段，取 08:00–19:00，末入 18:00。期外旧参考原样保留，未宣称 2027 年时窗已确认。",
+      "evidence": [
+        {
+          "source_id": "src_scenicrec_20261126_longting_ctrip",
+          "finding": "同一景区按 8月31日–12月31日 与 2月10日–8月30日 分开，不把 22:00 当全年。"
+        },
+        {
+          "source_id": "src_b4_20261118_longting",
+          "finding": "旧官网 08:00–21:30，节会另行，晚于渠道本期窗口。"
+        },
+        {
+          "url": "https://www.hnjjbs.com/article/2026-10/179282914874441.html",
+          "date": "2026-10-24",
+          "locator": "龙亭菊会白天与夜游",
+          "finding": "适用 10月18日–11月17日活动期，不用于活动后继续延时。"
+        }
+      ]
+    }
+  },
+  "kept_bounded_through_2026_12_31": {
+    "place:jiaoyulu": {
+      "name": "焦裕禄纪念园",
+      "rule_id": "regular_d19_jiaoyulu_01",
+      "reason": "县文旅局与携程都分夏冬，未给一致的起止日。馆内周一闭馆线索不是纪念园全园闭园。冬季有效期外待补。",
+      "source_ids": [
+        "src_d19_001",
+        "src_d11_jiao_trip",
+        "src_d11_jiao_bdb"
+      ]
+    },
+    "place:lankaowenhua": {
+      "name": "兰考县文化交流中心",
+      "rule_id": "regular_d19_lankaowenhua_01",
+      "reason": "县文旅局新版夏冬开门统一 08:30、旧版为 08:00，夏冬交界未明；县展览馆不等于整个文化交流中心。",
+      "source_ids": [
+        "src_d19_001",
+        "src_d11_lan_gov",
+        "src_d11_jiao_bdb"
+      ]
+    },
+    "place:qifeng": {
+      "name": "启封故园",
+      "rule_id": "regular_d19_qifeng_01",
+      "reason": "渠道仍不同。2025 大河票务 10/01–04/30 和 05/01–09/30，去哪儿归档则按 10/08–03/31 和 04/01–10/07 切换且显示暂无报价；携程只列当年 5–12 月并到 21:00，优待票商品范围不能无限通推。保留已有冬季保守窗，未将旧参照延期。",
+      "source_ids": [
+        "src_d19_002",
+        "src_d19_003",
+        "src_d19_004"
+      ],
+      "urls": [
+        "https://www.dahepiao.com/lvyounews1/20250620517608.html",
+        "https://piao.qunar.com/ticket/detail_462191.html"
+      ]
+    },
+    "place:yuefeimiao": {
+      "name": "岳飞庙",
+      "rule_id": "regular_d19_yuefei_01",
+      "reason": "携程给夏冬，去哪儿标「1月1日–12月31日（冬季）」并另列夏季，无法作为实际切季日期。只适用朱仙镇，不用汤阴、西湖同名。",
+      "source_ids": [
+        "src_d19_005",
+        "src_d11_yue_qunar",
+        "src_d11_yue_gov"
+      ]
+    },
+    "place:zhangzhuang": {
+      "name": "张庄",
+      "rule_id": "regular_d11_zhangzhuang",
+      "reason": "县文旅局支持梦里张庄景区冬季 08:30–17:00、夏季延至 18:00、节假日不休，未给季节日期；不将村路和展示场馆视为同一开放范围。",
+      "source_ids": [
+        "src_d11_lan_list",
+        "src_d11_zhang_gov"
+      ]
+    }
+  },
+  "kept_other": {
+    "place:pl_wb_000001": "清明上河园：常规 09:00–22:00、21:00 末入。7月夏日调整和平台个别日延时不当全年，东京梦华另售票不等于全园分段。",
+    "place:pl_wb_000002": "万岁山武侠城：保留 08:00–23:00、21:00 末入。平台 07:30 开、21:30 末入及节假日延时未作为新通用窗。",
+    "place:pl_wb_000003": "开封府：保留 D22 年底前日夜分票，夜段不替代期外常规。2027 年夜场待新证据。",
+    "place:pl_wb_000005": "大相国寺：冬春秋夏来源时段不一，季界未获一致可用的同寺资料。保留全天段保守交集 08:00–17:30、17:00 末入。",
+    "place:pl_wb_000006": "铁塔景区：保留 D22 年底前 08:30–21:00、20:30 末入（去哪儿、携程），2025 运营公告 18:00 到期前期规则及 2027 参考保留。更晚闭园是否延续进 2027 未证实，17:30 停售不当末入。",
+    "place:pl_wb_000007": "中国翰园碑林：保留 D22 年底前 08:00–22:00、21:00 末入（官网主页、联络页、去哪儿）；旧正文 21:00 和普通 18:00 口径留痕，不延长 D22 到期窗。",
+    "place:pl_wb_000008": "包公祠：本地宝 2026 与携程冬夏闭园时间，其他渠道的季界、正常和夜游口径并不一致。保持 07:30–17:30 保守窗。",
+    "place:pl_wb_000009": "天波杨府：2026-01-21 景区公告自 2 月 9 日暂停夜游，日常 08:00–18:00；保留已有日间窗，未取得本期复开公告。出处 https://www.sohu.com/a/978920679_120347736。",
+    "place:pl_wb_000010": "开封城墙：官方只给夏冬，没有确定切换日期；保留开放段 08:30–21:30。入口关闭、演出和不同城墙段不沿用全园窗。",
+    "place:pl_wb_000011": "山陕甘会馆：携程短窗与去哪儿、高德长窗并存，保留 09:00–16:00 交集，没有更强季界或固定休馆证据。",
+    "place:pl_wb_000012": "延庆观：已有完整 3–5、6–8、9–11、12–次年2月四条季节结构及对应末入，无新官方反证。",
+    "place:pl_wb_000013": "鼓楼夜市：保留用户确认的参考 18:30–22:00。冬季提早开摊仅旧攻略，非统一现行时段。",
+    "place:pl_wb_000014": "老河大夜市：保留用户确认的 17:30–23:30。官方夜班公交末班时间不能当摊位闭市。",
+    "place:pl_wb_000015": "西司夜市：保留高德每周 18:30–次日 02:00。未获 11–12 月统一季节调整或固定停市依据。",
+    "place:pl_wb_000016": "汴梁小宋城：高德 10:00–23:00、去哪儿特定攻略写 10:00–22:00，不确定场馆、食街、门票项目是否一致，保留原规则，不复制酒店或餐馆时段。出处 https://travelnews.qunar.com/qa_strategy/kaifeng-travel-attraction-accommodation-guide。",
+    "place:place_shudianjie_night_market": "书店街夜市：维持摊位参考 17:30–次日 02:00，未获管理方统一时段。北书店街全天通行不等于夜市摊位营业。",
+    "place:yuwangtai": "禹王台景区：运营公告每日 08:00–17:00，16:30 末入，保留。其他平台更宽或周边纪念馆不同窗不套到景区。"
+  },
+  "unresolved": {
+    "place:yunuo": {
+      "name": "雨诺生态园",
+      "reason": "无可读的现行游客营业日和开闭时刻。暂停标签地址是练城乡，县政府明列孙营乡北孙营村北69号，不能认定同一园区；政府建设资料不能证明开放。",
+      "evidence": [
+        {
+          "source_id": "src_d11_nuo_gov",
+          "finding": "景区基本情况与明确地址，无营业时间。"
+        },
+        {
+          "source_id": "src_d11_nuo_closed",
+          "finding": "第三方 POI 标暂停营业，但地点分类异址。"
+        },
+        {
+          "url": "https://www.txzf.gov.cn/doc/ucap/1735586219994349568/document/20260320/1sZBrRMq.pdf",
+          "locator": "孙营乡履职事项清单第99项",
+          "finding": "明确景区建设及周边民宿宣传，仅身份线索。"
+        }
+      ]
+    },
+    "place:yudian": {
+      "name": "余店乡村旅游度假区",
+      "reason": "鼓楼区仙人庄街道余店村是村域游览地、商业项目和民宿集合，未找到统一参观时段或当前景区停业公告。不能用村道通行替代景区营业。",
+      "evidence": [
+        {
+          "source_id": "src_d11_yu_moa",
+          "finding": "农业农村部确认区位和度假产品，无周规律。"
+        },
+        {
+          "source_id": "src_d11_yu_visit",
+          "finding": "游客一次到访发现小火车停摆、商铺上锁，不能推广为村域停业。"
+        },
+        {
+          "url": "https://kf.bendibao.com/tour/2022929/10413.shtm",
+          "date": "2026-09-29",
+          "locator": "余店民俗文化村主题线路",
+          "finding": "推荐到访但无时段。新蔡县余店镇废弃飞机报道为异址。"
+        }
+      ]
+    }
+  }
+}

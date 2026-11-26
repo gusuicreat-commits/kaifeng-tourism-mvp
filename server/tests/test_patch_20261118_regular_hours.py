@@ -19,6 +19,7 @@ from bianliang.planning.facts import load_facts
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.transfers import FixtureTransferProvider
 from bianliang.planning.visit_durations import model_requests
+from bianliang.workspace.models import FactGap
 from tests.itinerary_helpers import OWNER_REF, confirm
 from tests.maintenance_helpers import fact, import_records, maintainer, publish, validate
 from tests.planning_helpers import PlanningCatalog, document, enqueue, entries, worker
@@ -220,7 +221,11 @@ def test_weekly_closure_and_publication_recheck(client, db_session, maintainer):
                              opens_time=None, closes_time=None))
     holiday = fact(**regular("museum-other", place_id="museum", weekdays=list(range(2, 8))))
     result = publish(client, validate(client, import_records(client, REGULAR_KIND, [closure, holiday])))
-    assert result["gap_recheck"] == {"checked": 1, "resolved": 0}
+    assert result["gap_recheck"] == {"checked": 1, "resolved": 1}
+    gap = db_session.scalar(select(FactGap).where(FactGap.job_ref == str(job.job_id),
+                                                  FactGap.field == "opening_rules", FactGap.object_id == "museum"))
+    assert gap.status == "resolved" and not gap.resolution["available"]
+    assert gap.resolution["reasons"] == ["place_closed"]
     detail = client.get(f"/api/v2/catalog/place:museum?date={MONDAY}", headers=OWNER).json()["opening"]
     closed, = detail["items"]
     assert closed["closed"] and closed["basis"] == "regular" and closed["rule_ids"] == ["museum-monday"]
@@ -228,11 +233,14 @@ def test_weekly_closure_and_publication_recheck(client, db_session, maintainer):
     second_job, candidate = run_plan(db_session, selections, doc)
     assert {row["title"] for row in candidate.day["activities"]} == {"park"}
     frozen = db_session.get(PlanningInputSnapshot, second_job.input_snapshot_id).fact_snapshot
-    assert any(row["reason"] == "place_closed" for row in frozen["gaps"])
+    assert not any(row.get("item_id") == "place:museum" for row in frozen["gaps"])
+    assert frozen["outcomes"]["place:museum"]["status"] == "outside_opening_hours"
     updated = {**closure, "closed": False, "opens_time": "09:00", "closes_time": "18:00"}
     result = publish(client, validate(client, import_records(client, REGULAR_KIND, [
         {"payload": updated, "operation": "update", "base_revision": 1}])))
-    assert result["gap_recheck"]["resolved"] >= 1
+    assert result["gap_recheck"] == {"checked": 0, "resolved": 0}
+    _, reopened = run_plan(db_session, selections, doc)
+    assert {row["title"] for row in reopened.day["activities"]} == {"park", "museum"}
 
 
 def test_maintenance_rejects_invalid_regular_hours(client, db_session, maintainer):

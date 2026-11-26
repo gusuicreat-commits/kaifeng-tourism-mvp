@@ -63,6 +63,7 @@ export interface Trip {
   basket: Record<Group, Record<Priority, BasketItem[]>>
   latest_job: { job_id: string; status: string; is_current_input: boolean } | null
   latest_adjustment?: NonNullable<Trip['latest_job']> | null
+  facts_resume?: { state: 'none' | 'partial' | 'ready'; resolved: number; open_blocking: number; job_id: string | null }
 }
 export type FieldState = 'unset' | 'unlimited' | 'value'
 export interface FieldValue {
@@ -153,6 +154,17 @@ export interface Gap extends Json {
   date?: string
   reason?: string
 }
+export interface OpeningIssue {
+  item_id: string
+  title: string
+  item_type: string
+  days: {
+    date: string
+    reason: 'closed' | 'outside_hours' | 'session_cancelled' | 'unknown'
+    travel_window: { start: string; end: string }
+    places?: { name?: string; reason: string; hours?: { start: number; end: number; last_entry?: number | null }[] }[]
+  }[]
+}
 export interface Job {
   job_id: string
   trip_id: string
@@ -167,6 +179,7 @@ export interface Job {
     conflict_report_id?: string
     needs?: Gap[]
     gaps?: Gap[]
+    opening_issues?: OpeningIssue[]
     coverage_exception_offers?: Json[]
     visit_duration_estimates?: (VisitDuration & { item_id: string; title: string; kind?: string; date?: string; suggest_park_projects?: boolean })[]
   } | null
