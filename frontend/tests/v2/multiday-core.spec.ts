@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { formatMoney, moneyToMinor, unitLabel, weatherText, validateLodging, lodgingValues,
+import { formatMoney, moneyToMinor, costQuantity, weatherText, validateLodging, lodgingValues,
   hotelValues, needsPartyBreakdown, planDays, priceReason, providerReason, budgetBalanceLine } from '../../src/v2/tripDetails'
 import type { LodgingDraft } from '../../src/v2/tripDetails'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
@@ -16,11 +16,11 @@ test('money preserves explicit zero and unknown, and parses decimal yuan without
 })
 
 test('cost units and unknown-price reasons use Chinese without conflating per-person and per-vehicle charges', () => {
-  expect(unitLabel('person')).toBe('每人')
-  expect(unitLabel('ticket')).toBe('每人')
-  expect(unitLabel('vehicle')).toBe('每车')
-  expect(unitLabel('room_night')).toBe('每间夜')
-  expect(unitLabel('unknown')).toBe('计价单位未知')
+  expect(costQuantity({ unit: 'person', quantity: 2, known: false })).toBe('2 人')
+  expect(costQuantity({ unit: 'ticket', quantity: 3, known: true })).toBe('3 人合计')
+  expect(costQuantity({ unit: 'vehicle', quantity: 1, known: true })).toBe('1 辆车')
+  expect(costQuantity({ unit: 'room_night', quantity: 1, known: true })).toBe('1 间夜')
+  expect(costQuantity({ unit: 'unknown', quantity: 1, known: false })).toBe('')
   expect(priceReason('lodging_quote_missing')).toBe('还缺每间房每晚的价格')
   expect(priceReason('party_breakdown_needed')).toContain('成人 / 儿童 / 老人')
   expect(priceReason('full_price_no_breakdown')).toBe('按全价估算（未填人群构成），有学生、老人、儿童可能更便宜')

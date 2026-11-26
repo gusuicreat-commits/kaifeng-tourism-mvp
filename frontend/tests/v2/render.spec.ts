@@ -749,7 +749,7 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
     remaining_minor: 80000, complete: false, notes: [offsetNote] }
   const result = await renderToString(createSSRApp(details, { activities: transferActivities,
     plan: { days, costs, budget_summary: budgetSummary, is_current_input: false } }).use(costRouter))
-  for (const text of ['已订酒店', '每间夜', '每车', '每人', '你已支付，预计待付费用里已扣除', '请填写人群构成', '清明上河园的票价待确认，未计入'])
+  for (const text of ['已订酒店', '1 间夜', '1 辆车', '2 人', '你已支付，预计待付费用里已扣除', '请填写人群构成', '清明上河园的票价待确认，未计入'])
     expect(result).toContain(text)
   expect(result).toContain('data-testid="budget-summary"')
   expect(result).toContain('已记付款</dt><dd>¥200.00')

@@ -1,16 +1,18 @@
-import type { BudgetSummary, Candidate, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather, WeatherAssumption } from './types'
+import type { BudgetSummary, Candidate, CostItem, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather, WeatherAssumption } from './types'
 
 export const CATEGORY_LABELS: Record<string, string> = {
   tickets: '门票', food: '餐饮', local_transport: '市内交通', lodging: '住宿',
   intercity_transport: '往返大交通', shopping: '购物', other: '其他',
 }
 export const BUDGET_CATEGORIES = ['tickets', 'food', 'local_transport', 'lodging', 'shopping', 'other'] as const
-const UNIT_LABELS: Record<string, string> = {
-  person: '每人', ticket: '每人', vehicle: '每车', room_night: '每间夜',
-  group: '每组', item: '每项', serving: '每份',
+const COST_UNITS: Record<string, string> = {
+  person: '人', ticket: '人', vehicle: '车', room_night: '间夜', group: '组', item: '项', serving: '份',
 }
-export function unitLabel(unit: string | null | undefined) {
-  return UNIT_LABELS[unit || ''] || '计价单位未知'
+export function costQuantity({ unit, quantity, known }: Pick<CostItem, 'unit' | 'quantity' | 'known'>) {
+  const name = COST_UNITS[unit]
+  if (!name) return ''
+  if (!Number.isSafeInteger(quantity) || quantity < 1) return `每${name}`
+  return `${quantity} ${unit === 'vehicle' ? '辆车' : name}${known && quantity > 1 ? '合计' : ''}`
 }
 export function formatMoney(minor: number | null | undefined) {
   return Number.isSafeInteger(minor) ? `¥${(minor! / 100).toFixed(2)}` : '未知'

@@ -190,7 +190,7 @@ test('two-day lodging, weather and costs update on the itinerary after recording
   const costs = page.getByTestId('costs-card')
   await costs.locator('summary').filter({ hasText: '费用明细' }).click()
   await expect(costs.locator('[data-cost-category=lodging]')).toBeVisible()
-  await expect(costs.locator('[data-cost-category=lodging]')).toContainText('每间夜')
+  await expect(costs.locator('[data-cost-category=lodging]')).toContainText('1 间夜')
   await expect(costs.locator('[data-cost-category=lodging]')).toContainText('¥200.00')
   await expect(costs.locator('dl')).toContainText('待确认，未计入')
   await expect(page.getByTestId('budget-summary')).toContainText('按已知费用预计剩余')
