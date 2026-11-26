@@ -47,7 +47,7 @@ void load().catch((error) => {
 </script>
 <template>
   <div class="page v2-page v2-narrow">
-    <div class="v2-heading">
+    <div class="v2-heading" :class="{ 'v2-itinerary-heading': itinerary }">
       <div>
         <small>此行的脚步，逐一留存</small>
         <h1>我的行程</h1>
@@ -61,51 +61,56 @@ void load().catch((error) => {
         <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
         <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
       </section>
-      <section class="v2-panel">
-        <div class="v2-heading">
-          <h2>版本 {{ itinerary.version_no }}</h2>
-          <span class="pill">{{ lifecycleLabels[itinerary.lifecycle] }}</span>
+      <section class="v2-itinerary-summary" aria-label="行程版本与操作">
+        <div class="v2-itinerary-version">
+          <div>
+            <h2>版本 {{ itinerary.version_no }}</h2>
+            <span class="pill">{{ lifecycleLabels[itinerary.lifecycle] }}</span>
+          </div>
+          <p>{{ itinerary.date }} · {{ current ? '当前正式版本' : '历史版本（仅查看）' }}</p>
         </div>
-        <p>{{ itinerary.date }} · {{ current ? '当前正式版本' : '历史版本（仅查看）' }}</p>
-        <RouterLink v-if="current && adjustment" class="button" :to="`/trip/jobs/${adjustment.job_id}`">
-          查看调整方案
-        </RouterLink>
-        <label
-          >版本历史<select v-model="version" aria-label="版本历史">
-            <option value="">当前版本</option>
-            <option
-              v-for="item in itinerary.versions"
-              :key="item.version_no"
-              :value="String(item.version_no)"
-            >
-              版本 {{ item.version_no }}
-            </option>
-          </select></label
-        ><button
+        <button
           v-if="current && itinerary.lifecycle === 'confirmed'"
+          type="button"
           class="button primary"
           :disabled="travel.state.busy"
           @click="changeLifecycle('start')"
         >
-          出发</button
-        ><button
+          出发
+        </button>
+        <button
           v-if="current && itinerary.lifecycle === 'in_progress'"
+          type="button"
           class="button"
           :disabled="travel.state.busy"
           @click="changeLifecycle('finish')"
         >
           结束旅行
         </button>
+        <div class="v2-itinerary-version-actions">
+          <label>
+            版本历史
+            <select v-model="version" aria-label="版本历史">
+              <option value="">当前版本</option>
+              <option v-for="item in itinerary.versions" :key="item.version_no" :value="String(item.version_no)">
+                版本 {{ item.version_no }}
+              </option>
+            </select>
+          </label>
+          <RouterLink v-if="current && adjustment" class="button" :to="`/trip/jobs/${adjustment.job_id}`">
+            查看调整方案
+          </RouterLink>
+        </div>
       </section>
       <button
         v-if="current && itinerary.lifecycle !== 'finished' && itinerary.affected.length"
         type="button"
-        class="button"
+        class="button v2-itinerary-replan"
         @click="$emit('open-assistant')"
       >
         可以让小汴梁重新安排今天后面的行程
       </button>
-      <TripMap :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
+      <TripMap class="v2-itinerary-map" :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
       <PlanDays
         ref="timeline"
         :days="days"
@@ -135,3 +140,39 @@ void load().catch((error) => {
     </template>
   </div>
 </template>
+
+<style scoped>
+.v2-itinerary-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-block: 12px;
+  border-block: 1px solid var(--line);
+}
+.v2-itinerary-version { flex: 1; min-width: 0; }
+.v2-itinerary-version > div,
+.v2-itinerary-version-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.v2-itinerary-version h2 { margin: 0; font-size: 20px; }
+.v2-itinerary-version p { margin: 4px 0 0; color: var(--ink-soft); font-size: 13px; }
+.v2-itinerary-version-actions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.v2-itinerary-version-actions select { width: auto; }
+.v2-itinerary-summary .button { min-height: 44px; }
+.v2-itinerary-replan { margin-top: 12px; }
+@media (max-width: 768px) {
+  .v2-itinerary-heading { margin-bottom: 16px; }
+  .v2-itinerary-summary { padding-block: 10px; }
+  .v2-itinerary-version-actions { flex-basis: 100%; }
+  .v2-itinerary-map { margin-block: 12px; padding: 12px 16px; }
+}
+</style>

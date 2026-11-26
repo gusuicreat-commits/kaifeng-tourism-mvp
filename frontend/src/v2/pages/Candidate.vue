@@ -112,7 +112,7 @@ onServerPrefetch(() => previewLoad)
 </script>
 <template>
   <div class="page v2-page v2-narrow">
-    <div class="v2-heading">
+    <div class="v2-heading v2-candidate-heading">
       <div>
         <small>确认之前，先看这一程</small>
         <h1>方案预览</h1>
@@ -121,8 +121,7 @@ onServerPrefetch(() => previewLoad)
         <SlidersHorizontal :size="19" aria-hidden="true" />
       </RouterLink>
     </div>
-    <template v-if="candidate"
-      >
+    <template v-if="candidate">
       <section v-if="severeWeather.length" aria-label="恶劣天气提醒" class="v2-error" data-testid="severe-weather">
         <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
         <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
@@ -135,12 +134,12 @@ onServerPrefetch(() => previewLoad)
       <PlanDiff v-if="candidate.diff && Object.keys(candidate.diff).length" :diff="candidate.diff" />
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
-      <TripMap :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
+      <TripMap class="v2-candidate-map" :days="days" collapsible jump-to-timeline @station="(date, id) => timeline?.showActivity(date, id)" />
       <PlanDays ref="timeline" :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
         :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
       <PlanDetails :plan="candidate" :activities="activities">
-        <section class="v2-panel" aria-label="确认方案">
+        <section v-if="ready || reviewBlocked || candidate.status === 'confirmed'" class="v2-candidate-confirm" aria-label="确认方案">
           <div v-if="confirmable && severeWeather.length" class="v2-error" data-testid="severe-weather-confirm">
             <p v-for="row in severeWeather" :key="row.date">{{ row.warning }}</p>
           </div>
@@ -156,6 +155,7 @@ onServerPrefetch(() => previewLoad)
           </p>
           <button
             v-if="confirmable"
+            type="button"
             class="button primary"
             :disabled="travel.state.busy || submitting"
             @click="onConfirm"
@@ -180,3 +180,29 @@ onServerPrefetch(() => previewLoad)
     </template>
   </div>
 </template>
+
+<style scoped>
+.v2-candidate-confirm {
+  display: grid;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.v2-candidate-confirm p { margin: 0; }
+.v2-candidate-confirm .v2-error p + p { margin-top: 6px; }
+.v2-candidate-confirm > .button {
+  min-height: 44px;
+  min-inline-size: min(100%, 12rem);
+  justify-self: end;
+}
+@media (max-width: 768px) {
+  .v2-candidate-heading { margin-bottom: 16px; }
+  .v2-candidate-map { margin-block: 12px; padding: 12px 16px; }
+  .v2-candidate-confirm > .button { justify-self: stretch; }
+
+  /* Leave the final action clear of the floating assistant at the bottom of the page. */
+  .v2-candidate-confirm:last-child:has(> .button) {
+    margin-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+</style>

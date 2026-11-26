@@ -1516,6 +1516,7 @@ button.v2-map-marker { cursor: pointer; box-shadow: 0 1px 5px #0006; }
       drop-shadow(0 0 1px color-mix(in srgb, var(--paper) 90%, transparent));
   }
   .v2-shell .xiaobianliang-launcher span { display: none; }
+  .v2-shell:has(#expenses form, .v2-overnight:focus-within) .xiaobianliang-launcher { display: none; }
   .v2-detail-hero > .v2-panel .v2-inline { padding-inline-end: 62px; }
   .v2-rail-arrows { display: none; }
   .v2-catalog-rail > article { flex-basis: min(79%, 280px); }

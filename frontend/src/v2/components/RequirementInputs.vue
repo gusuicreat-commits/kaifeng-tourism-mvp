@@ -61,7 +61,7 @@ function addRest() {
     </div>
   </template>
   <label v-else-if="name === 'party'">
-    人数<input v-model.number="value.size" type="number" min="1" max="20" aria-label="人数" />
+    <span :class="{ 'v2-sr-only': question }">人数</span><input v-model.number="value.size" type="number" min="1" max="20" inputmode="numeric" aria-label="人数" />
   </label>
   <div v-else-if="name === 'transport_modes'" class="v2-inline">
     <label v-for="(label, mode) in transportLabels" :key="mode" class="v2-check">

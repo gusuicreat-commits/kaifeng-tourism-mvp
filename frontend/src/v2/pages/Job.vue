@@ -8,7 +8,7 @@ import VisitDuration from '../components/VisitDuration.vue'
 import { errorMessage } from '../client'
 import { fieldLabel, requirementLink } from '../utils'
 import { providerReason } from '../tripDetails'
-import type { Job, Json } from '../types'
+import type { Gap, Job, Json } from '../types'
 type JobWithProgress = Job & {
   progress?: { stage: 'routes'; day_index: number; day_count: number; done: number; total: number; started_at: string }
     | { stage: 'solve' } | null
@@ -21,12 +21,18 @@ const report = ref<Json | null>(null),
 let disposed = false,
   timer: ReturnType<typeof setTimeout> | undefined
 const job = ref<JobWithProgress | null>(travel.state.job?.job_id === id ? travel.state.job : null)
+const preparationTitle = computed(() => {
+  if (job.value?.status !== 'preparing') return ''
+  if (job.value.progress?.stage === 'routes') return '正在查询交通'
+  if (job.value.progress?.stage === 'solve') return '正在为住宿试排行程'
+  return ''
+})
 const routeProgress = computed(() => {
   const progress = job.value?.progress
   if (job.value?.status !== 'preparing' || progress?.stage !== 'routes') return ''
   const { day_index, day_count, done, total, started_at } = progress
   const text = `正在查第 ${day_index}/${day_count} 天的路程：已查 ${done}/${total} 段`
-  if (done < 20) return text
+  if (done < 20 || done >= total) return text
   const elapsed = Math.max(0, Date.now() - Date.parse(started_at))
   const remainingMinutes = (total - done) * elapsed / done / 60_000
   if (!Number.isFinite(remainingMinutes)) return text
@@ -36,6 +42,21 @@ const routeProgress = computed(() => {
 const decisions = computed(() => (job.value?.result_ref?.needs || []).filter(
   (need) => need.field !== 'visit_durations' && need.requirement !== 'advisory',
 ))
+const missingFacts = computed(() => {
+  const groups = new Map<string, { gap: Gap; dates: string[] }>()
+  for (const gap of job.value?.result_ref?.gaps || []) {
+    const key = JSON.stringify([gap.object_type, gap.object_id, gap.item_id, gap.for_item_id,
+      gap.field, gap.reason, gap.kind, gap.requirement])
+    const group = groups.get(key) ?? { gap, dates: [] }
+    if (gap.date && !group.dates.includes(gap.date)) group.dates.push(gap.date)
+    groups.set(key, group)
+  }
+  const rows = [...groups].map(([key, row]) => ({ ...row, key, dates: row.dates.sort() }))
+  return {
+    blocking: rows.filter(({ gap }) => gap.requirement === 'blocking'),
+    advisory: rows.filter(({ gap }) => gap.requirement !== 'blocking'),
+  }
+})
 const active = computed(
   () => job.value && ['queued', 'preparing', 'solving', 'reviewing'].includes(job.value.status),
 )
@@ -52,13 +73,30 @@ const stages: Record<string, string> = {
   cancelled: '已取消',
   invalidated: '方案已失效',
 }
-function objectName(gap: Json) {
-  return (
-    travel.state.snapshot?.entries.find(
-      (entry) => [gap.item_id, gap.object_id, gap.for_item_id].includes(entry.item_id),
-    )?.title ||
-    (gap.item_id || gap.for_item_id ? '所选项目' : '这次旅行')
+function interestEntry(gap: Json) {
+  return travel.state.snapshot?.entries.find(
+    (entry) => [gap.item_id, gap.object_id, gap.for_item_id].includes(entry.item_id),
   )
+}
+function objectName(gap: Json) {
+  return interestEntry(gap)?.title || (gap.item_id || gap.for_item_id ? '所选项目' : '这次旅行')
+}
+function gapTitle(gap: Gap) {
+  if (gap.reason === 'party_breakdown_needed') return '人群构成'
+  if (gap.field !== 'opening_rules') return fieldLabel(gap.field)
+  return gap.object_type === 'vendor' ? '关联门店营业时间' : '开放时间'
+}
+function gapExplanation(gap: Gap) {
+  if (gap.reason === 'place_closed') return '现有资料显示当天不开放。'
+  if (gap.reason === 'dated_rule_missing') {
+    const mustVisit = gap.requirement === 'blocking' && interestEntry(gap)?.priority === 'must'
+    return mustVisit
+      ? '你把这项设为必去，系统缺少这些日期可用于排程的开放时间。'
+      : '系统没有这些日期可用于排程的开放时间。'
+  }
+  if (gap.reason === 'vendor_dated_rule_missing') return '该候选门店在这些日期的营业时间待核实。'
+  if (gap.reason === 'party_breakdown_needed') return '成人、儿童等人数构成可用于核算优惠票价。'
+  return ''
 }
 async function poll() {
   if (disposed) return
@@ -96,13 +134,12 @@ void poll()
 </script>
 <template>
   <div class="page v2-page v2-narrow">
-    <small>你的旅行，正在成形</small>
-    <div class="v2-heading"><div><small>此行安排</small><h1>方案任务</h1></div></div>
+    <div class="v2-heading"><div><h1>方案任务</h1></div></div>
     <p v-if="pollingError" class="v2-error" role="alert">{{ pollingError }}，正在重新连接</p>
     <template v-if="job">
-      <section class="v2-panel">
+      <section v-if="active" class="v2-panel">
         <div class="v2-heading">
-          <h2>{{ stages[job.status] }}</h2>
+          <h2>{{ preparationTitle || stages[job.status] }}</h2>
           <span v-if="active" class="v2-live-dot" />
         </div>
         <ol class="v2-stages">
@@ -177,16 +214,31 @@ void poll()
         </section>
         <section
           v-else-if="job.business_result === 'need_facts'"
-          class="v2-panel"
+          class="v2-panel missing-facts"
           data-testid="need-facts"
         >
-          <h2>我们还缺一些资料，补齐后可以再试</h2>
-          <div v-for="(gap, index) in job.result_ref?.gaps || []" :key="index" class="v2-list-row">
-            <strong>{{ fieldLabel(gap.field) }}</strong
-            ><span>{{ objectName(gap) }} · {{ gap.date }}</span
-            ><small>{{ gap.requirement === 'blocking' ? '安排行程需要这项资料' : '这项资料可以稍后补齐' }}</small>
+          <h2>还缺资料，暂时排不了</h2>
+          <ul v-if="missingFacts.blocking.length" class="fact-list">
+            <li v-for="{ gap, dates, key } in missingFacts.blocking" :key="key">
+              <strong>{{ objectName(gap) }} · {{ gapTitle(gap) }}</strong>
+              <small v-if="dates.length" class="fact-dates">{{ dates.join('、') }}</small>
+              <p v-if="gapExplanation(gap)">{{ gapExplanation(gap) }}</p>
+            </li>
+          </ul>
+          <details v-if="missingFacts.advisory.length" class="fact-advisories">
+            <summary>其他待补信息（不阻塞生成）</summary>
+            <ul class="fact-list">
+              <li v-for="{ gap, dates, key } in missingFacts.advisory" :key="key">
+                <strong>{{ gap.kind === 'user_info' ? gapTitle(gap) : objectName(gap) + ' · ' + gapTitle(gap) }}</strong>
+                <small v-if="dates.length && gap.kind !== 'user_info'" class="fact-dates">{{ dates.join('、') }}</small>
+                <p v-if="gapExplanation(gap)">{{ gapExplanation(gap) }}</p>
+              </li>
+            </ul>
+          </details>
+          <div class="fact-actions">
+            <RouterLink class="button" to="/basket">查看素材篮</RouterLink>
+            <RouterLink class="text-link" to="/trip/requirements">查看出行条件 →</RouterLink>
           </div>
-          <RouterLink class="text-link" to="/trip/requirements">查看出行条件 →</RouterLink>
         </section>
         <section
           v-else-if="job.business_result === 'proven_conflict'"
@@ -248,6 +300,28 @@ void poll()
         </details>
       </template>
     </template>
-    <RouterLink class="text-link" to="/trip/requirements">返回出行条件</RouterLink>
+    <RouterLink v-if="job?.business_result !== 'need_facts' || invalid" class="text-link" to="/trip/requirements">返回出行条件</RouterLink>
   </div>
 </template>
+
+<style scoped>
+.missing-facts h2 {
+  margin: 0 0 12px;
+  font-family: inherit;
+  font-size: 19px;
+  line-height: 1.4;
+}
+.fact-list { margin: 0; padding: 0; list-style: none; }
+.fact-list li {
+  display: grid;
+  gap: 5px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+}
+.fact-list strong { font-size: 14px; overflow-wrap: anywhere; }
+.fact-list p { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.55; }
+.fact-dates { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.fact-advisories { margin: 3px 0 10px; border-top: 1px solid var(--line-soft); }
+.fact-advisories summary { padding: 10px 0; color: var(--ink-soft); font-size: 13px; cursor: pointer; }
+.fact-actions { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; margin-top: 10px; }
+</style>

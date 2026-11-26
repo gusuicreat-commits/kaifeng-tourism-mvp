@@ -324,7 +324,7 @@ test('requirements show a muted estimate note until the party breakdown is saved
 test('job rendering keeps all five business results distinct', async () => {
   for (const [result, title] of [
     ['need_user_info', '还需要你补充'],
-    ['need_facts', '我们还缺一些资料，补齐后可以再试'],
+    ['need_facts', '还缺资料，暂时排不了'],
     ['proven_conflict', '按现在的条件排不下'],
     ['not_found_yet', '这次还没找到合适的方案'],
     ['feasible', '已找到可预览的方案'],
@@ -340,7 +340,14 @@ test('job rendering keeps all five business results distinct', async () => {
         candidate_id: 'render-candidate',
         needs: [{ field: 'visit_durations' }, { field: 'overnights', requirement: 'blocking', lodging_reason: 'hotel_no_quote',
           message: '飞猪暂时没有可用的参考价，你可以自己选酒店或填写已订酒店', nights: ['2026-11-21'] }],
-        gaps: [{ field: 'opening_rules', date: '2026-11-20' }],
+        gaps: [
+          ...['2026-11-20', '2026-11-21'].map((date) => ({
+            field: 'opening_rules', reason: 'dated_rule_missing', object_type: 'place', object_id: 'park',
+            item_id: 'place:park', requirement: 'blocking', date,
+          })),
+          { field: 'opening_rules', reason: 'vendor_dated_rule_missing', object_type: 'vendor', object_id: 'shop',
+            item_id: 'food:dish', requirement: 'advisory', date: '2026-11-20' },
+        ],
         visit_duration_estimates: [{ item_id: 'place:park', title: '测试景区', minutes: 150,
           min: 120, max: 180, basis: 'data', explanation: '参考范围' }],
       },
@@ -358,7 +365,13 @@ test('job rendering keeps all five business results distinct', async () => {
     expect(html).toContain('可调整的估计')
     expect(html).toContain('景区建议 2–3 小时')
     expect(html).not.toContain('去补停留时长')
-    if (result === 'need_facts') expect(html).toContain('2026-11-20')
+    if (result === 'need_facts') {
+      expect(html).toContain('2026-11-20、2026-11-21')
+      expect(html.match(/系统没有这些日期可用于排程的开放时间/g)).toHaveLength(1)
+      expect(html).toMatch(/<summary[^>]*>其他待补信息（不阻塞生成）<\/summary>/)
+      expect(html).toContain('关联门店营业时间')
+      expect(html).not.toContain('已完成安排')
+    }
   }
 })
 

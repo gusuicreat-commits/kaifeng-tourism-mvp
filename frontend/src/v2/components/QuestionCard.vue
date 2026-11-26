@@ -125,33 +125,37 @@ async function submit() {
     </p>
     <p v-if="staleFields.length" class="v2-muted">请按当前旅行日期核对。保存时只保留日期范围内的设置。</p>
     <fieldset :disabled="travel.state.busy">
-      <FieldCard
-        v-for="name in question.fields"
-        :key="name"
-        :name="name"
-        :field="fields[name]"
-        :required="isRequiredField(name)"
-        :expanded="expanded.has(name)"
-        :valid="fields[name].state !== 'value' || validFieldValue(name, answerValue(name))"
-        :strength="VARIABLE_STRENGTH.has(name)"
-        :unlimited-label="UNLIMITED_LABELS[name]"
-        question
-        @edit="edit(name)"
-        @expand="expanded.add(name)"
-        @clear="clear(name)"
-        @unlimited="toggleUnlimited(name, $event)"
-        @strength="setStrength(name, $event)"
-      >
-        <QuestionField
+      <div class="v2-question-groups">
+        <FieldCard
+          v-for="name in question.fields"
+          :key="name"
           :name="name"
           :field="fields[name]"
-          :days="days"
-          :allow-location="name === 'start_point' && question.card.purpose === 'replan_location'"
-          :start-point="fields.start_point ? (fields.start_point.state === 'value' ? fields.start_point.value : null) : undefined"
+          :required="isRequiredField(name)"
+          :expanded="expanded.has(name)"
+          :valid="fields[name].state !== 'value' || validFieldValue(name, answerValue(name))"
+          :strength="VARIABLE_STRENGTH.has(name)"
+          :unlimited-label="UNLIMITED_LABELS[name]"
+          question
           @edit="edit(name)"
-        />
-      </FieldCard>
-      <button class="button primary" type="submit" :disabled="!answers.length">保存答案</button>
+          @expand="expanded.add(name)"
+          @clear="clear(name)"
+          @unlimited="toggleUnlimited(name, $event)"
+          @strength="setStrength(name, $event)"
+        >
+          <QuestionField
+            :name="name"
+            :field="fields[name]"
+            :days="days"
+            :allow-location="name === 'start_point' && question.card.purpose === 'replan_location'"
+            :start-point="fields.start_point ? (fields.start_point.state === 'value' ? fields.start_point.value : null) : undefined"
+            @edit="edit(name)"
+          />
+        </FieldCard>
+      </div>
+      <div class="v2-question-actions">
+        <button class="button primary v2-form-action" type="submit" :disabled="!answers.length">保存答案</button>
+      </div>
     </fieldset>
   </form>
 </template>
