@@ -1,5 +1,6 @@
 import asyncio
 import io
+import json
 import wave
 
 import httpx
@@ -107,7 +108,14 @@ def test_speech_mock_only_text_and_no_writes(client, db_session, monkeypatch):
     monkeypatch.setenv("DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com/api/v1")
     models = (Trip, Message, AgentTurn)
     before = [db_session.scalar(select(func.count()).select_from(model)) for model in models]
-    transport = httpx.MockTransport(lambda request: httpx.Response(200, json={"output": {"text": "两个人坐公交"}}))
+
+    def transcribe(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        assert payload["model"] == "qwen-audio-3.1-asr-flash"
+        assert payload["parameters"]["keep_dialect"] is True
+        return httpx.Response(200, json={"output": {"text": "两个人坐公交"}})
+
+    transport = httpx.MockTransport(transcribe)
     app.dependency_overrides[speech_client] = lambda: SpeechClient(transport=transport)
     response = client.post("/api/v2/speech/transcriptions", files={"file": ("x.wav", wav(), "audio/wav")})
     assert response.json() == {"text": "两个人坐公交"} and response.headers["cache-control"] == "no-store"

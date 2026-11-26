@@ -1,5 +1,11 @@
 # 语音转文字接入
 
+## 当前 v2 接口
+
+`POST /api/v2/speech/transcriptions` 接收 16 kHz 单声道 PCM16 WAV。后端调用百炼 `qwen-audio-3.1-asr-flash`，开启 `keep_dialect=true` 保留方言表达。前端将返回的 `text` 填入草稿，游客可编辑后发送。[后端实现](../server/bianliang/assistant/speech.py) · [接口回归](../server/tests/test_assistant_api.py) · [录音与草稿回归](../frontend/tests/v2/chat-composer.spec.ts)
+
+## 2026-10-20 旧版接入记录
+
 用户于2026-10-20确认：全站辅助工具，使用阿里云API，暂无密钥，先完成结构。此功能仅转写、编辑和复制文字，不解析游览偏好、不改变路线算法。
 
 ## 代码与协议
