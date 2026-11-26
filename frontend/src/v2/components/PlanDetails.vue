@@ -24,14 +24,53 @@ const title = (id: string) =>
   props.activities.find((row) => row.activity_id === id || row.item_id === id)?.title ||
   travel.state.snapshot?.entries.find((row) => row.item_id === id)?.title ||
   (debug.value ? id : '所选项目')
-function outcomeDates(outcome: Json) {
-  if ((props.plan.days?.length || 0) <= 1) return ''
-  const days = props.plan.days.filter((day: Json) => day.activities.some((row: Json) =>
-    row.item_id === outcome.item_id || row.satisfies_items?.includes(outcome.item_id)))
-  if (days.length) return `安排日期：${days.map((day: Json) => day.date).join('、')}`
-  return outcome.date ? `相关日期：${outcome.date}` :
-    `旅行日期：${props.plan.days.map((day: Json) => day.date).join('、')}；尚未安排日期`
+const itineraryDays = computed<Json[]>(() => {
+  if (props.plan.days?.length) return props.plan.days
+  if (Array.isArray(props.plan.day)) return [{ date: props.plan.date, activities: props.plan.day }]
+  return props.plan.day ? [props.plan.day] : []
+})
+const tripDates = computed<string[]>(() => itineraryDays.value.map((day) => day.date).filter(Boolean))
+const shortStatuses: Record<string, string> = {
+  scheduled: '已安排',
+  backup_not_used: '候补未用',
+  facts_missing: '缺少资料',
+  user_info_missing: '待补信息',
+  review_rejected: '暂不能确认',
+  not_found_yet: '尚未排定',
 }
+function dateCaption(date: string, showYear: boolean) {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
+  return parts ? `${showYear ? `${parts[1]}年` : ''}${Number(parts[2])}月${Number(parts[3])}日` : date
+}
+function outcomeTiming(outcome: Json) {
+  const arranged = itineraryDays.value.filter((day) => day.date && day.activities?.some((row: Json) =>
+    row.item_id === outcome.item_id || row.satisfies_items?.includes(outcome.item_id)))
+  const related = !arranged.length && typeof outcome.date === 'string' && !!outcome.date
+  const dates: string[] = arranged.length ? arranged.map((day) => day.date) : related ? [outcome.date] : []
+  const trip = tripDates.value
+  if (!dates.length || (trip.length === 1 && dates[0] === trip[0])) return null
+  const showYear = !trip.length || new Set([...trip, ...dates].map((date) => date.slice(0, 4))).size > 1
+  return { related, dates: dates.map((date) => ({ date, text: dateCaption(date, showYear) })) }
+}
+const outcomes = computed<Json[]>(() => props.plan.interest_outcomes || [])
+const interestGroups = computed(() => [
+  { group: 'play', label: '玩' }, { group: 'eat', label: '吃' },
+].map(({ group, label }) => ({
+  group, label,
+  rows: outcomes.value.filter((outcome) => outcome.group === group).map((outcome) => {
+    const description = Object.hasOwn(OUTCOME_LABELS, outcome.status) ? OUTCOME_LABELS[outcome.status] : ''
+    const status = Object.hasOwn(shortStatuses, outcome.status) ? shortStatuses[outcome.status] :
+      description ? '未安排' : '安排待确认'
+    const fieldReason = outcome.reason && !['selected', 'backup_not_used', 'not_selected_in_this_solution', 'calculation_incomplete'].includes(outcome.reason) &&
+      Object.hasOwn(FIELD_LABELS, outcome.reason) ? fieldLabel(outcome.reason) : ''
+    const reason = outcome.reason_text || fieldReason || (status === '未安排' ? description : '')
+    return {
+      id: outcome.item_id, title: title(outcome.item_id), status, scheduled: outcome.status === 'scheduled',
+      timing: outcomeTiming(outcome), reason,
+      preferences: [...new Set<string>(outcome.unmet_preferences || [])].filter((text) => text && text !== reason),
+    }
+  }),
+})).filter((group) => group.rows.length))
 function assumptionText(assumption: Json) {
   if (assumption.code === 'in_park_transition_estimate')
     return `园内项目移动预留 ${assumption.minutes} 分钟（估计值，无路网依据）。`
@@ -43,40 +82,25 @@ function assumptionText(assumption: Json) {
 <template>
   <CostsCard :costs="plan.costs" :activities="activities" :days="plan.days" />
   <BudgetSummary v-if="!historical" :candidate-id="plan.candidate_id || plan.source_candidate_id"
-    :plan-summary="plan.budget_summary" :stale="!plan.budget_summary && plan.is_current_input === false" />
-  <section class="v2-panel">
-    <h2>兴趣去向</h2>
-    <div
-      v-for="[group, label] in [
-        ['play', '玩'],
-        ['eat', '吃'],
-      ]"
-      :key="group"
-    >
+    :plan-summary="plan.budget_summary" :costs="plan.costs" :stale="!plan.budget_summary && plan.is_current_input === false" />
+  <section v-if="interestGroups.length" class="v2-panel v2-interest-panel" aria-labelledby="v2-interest-outcomes">
+    <h2 id="v2-interest-outcomes">兴趣去向</h2>
+    <div v-for="{ group, label, rows } in interestGroups" :key="group" class="interest-group">
       <h3>{{ label }}</h3>
-      <p v-if="!plan.interest_outcomes?.some((row: Json) => row.group === group)" class="v2-muted">
-        你没有选择这类项目
-      </p>
-      <div
-        v-for="outcome in plan.interest_outcomes?.filter((row: Json) => row.group === group) || []"
-        :key="outcome.item_id"
-        class="v2-list-row"
-      >
-        <strong>{{ title(outcome.item_id) }}</strong
-        ><span>{{ Object.hasOwn(OUTCOME_LABELS, outcome.status) ? OUTCOME_LABELS[outcome.status] : '安排待确认' }}</span
-        ><small v-if="outcomeDates(outcome)">{{ outcomeDates(outcome) }}</small><small
-          v-if="outcome.reason_text"
-          >{{ outcome.reason_text }}</small
-        ><small v-else-if="
-            outcome.reason &&
-            !['selected', 'backup_not_used', 'not_selected_in_this_solution'].includes(
-              outcome.reason,
-            )
-          "
-          >{{ fieldLabel(outcome.reason) }}</small
-        >
-        <small v-for="notice in outcome.unmet_preferences || []" :key="notice">{{ notice }}</small>
-      </div>
+      <ul class="interest-list" role="list">
+        <li v-for="row in rows" :key="row.id" class="interest-row">
+          <strong class="interest-name">{{ row.title }}</strong>
+          <span class="interest-status" :class="{ 'interest-scheduled': row.scheduled }">{{ row.status }}</span>
+          <p v-if="row.timing" class="interest-date">
+            <span v-if="row.timing.related">相关日期 </span>
+            <template v-for="(day, index) in row.timing.dates" :key="day.date">
+              <template v-if="index">、</template><time :datetime="day.date">{{ day.text }}</time>
+            </template>
+          </p>
+          <p v-if="row.reason" class="interest-detail">{{ row.reason }}</p>
+          <p v-for="notice in row.preferences" :key="notice" class="interest-detail interest-preference">{{ notice }}</p>
+        </li>
+      </ul>
     </div>
   </section>
   <section v-if="notes.length" class="v2-panel" aria-labelledby="v2-traveler-notes">
@@ -111,3 +135,40 @@ function assumptionText(assumption: Json) {
     </section>
   </template>
 </template>
+
+<style scoped>
+.v2-interest-panel > h2 { margin: 0 0 14px; }
+.interest-group + .interest-group { margin-top: 16px; }
+.interest-group > h3 { margin: 0 0 5px; font-size: 17px; font-weight: 600; line-height: 1.45; }
+.interest-list { list-style: none; margin: 0; padding: 0; }
+.interest-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: 4px 10px;
+  border-top: 1px solid var(--line-soft);
+  padding: 9px 0;
+  overflow-wrap: anywhere;
+}
+.interest-name { font-size: 14px; font-weight: 600; line-height: 1.55; }
+.interest-status {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: nowrap;
+}
+.interest-scheduled { background: var(--pale); color: var(--green); }
+.interest-date, .interest-detail {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.interest-date, .interest-detail { grid-column: 1 / -1; }
+.interest-date { font-size: 12px; }
+.interest-date time { white-space: nowrap; }
+.interest-preference { border-inline-start: 2px solid var(--line); padding-inline-start: 7px; }
+</style>

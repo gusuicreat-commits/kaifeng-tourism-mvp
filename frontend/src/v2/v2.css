@@ -1067,21 +1067,51 @@ html:has(.v2-shell) {
   display: block;
   margin-bottom: 10px;
 }
-.v2-cost-summary {
-  margin: 16px 0;
-}
-.v2-cost-summary > div {
+.v2-finance-heading {
   display: flex;
-  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
-  padding: 10px 0;
-  border-bottom: 1px solid #e9dfd0;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-bottom: 12px;
 }
+.v2-finance-heading > :is(h2, p) { margin: 0; }
+.v2-figure { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 7px; }
+.v2-figure span, .v2-finance-caption, .v2-finance-scope { color: var(--ink-soft); font-size: 13px; }
+.v2-figure strong, .v2-budget-balance dd {
+  color: var(--green);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.v2-cost-summary { margin: 0; font-size: 14px; }
+.v2-cost-summary > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line-soft);
+  line-height: 1.55;
+}
+.v2-cost-summary dt { overflow-wrap: anywhere; }
+.v2-cost-summary dt + dd { white-space: nowrap; }
+.v2-cost-summary dt small { margin-left: 6px; color: var(--ink-soft); font-size: 12px; }
 .v2-cost-summary dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+.v2-cost-missing, .v2-finance-scope {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.v2-cost-missing { color: #805735; }
+.v2-budget-balance { color: var(--green); }
+.v2-budget-balance.is-over, .v2-budget-balance.is-over dd { color: #994c32; }
+.v2-budget-lines > div:last-child { padding-bottom: 0; }
 .v2-overnight input,
 .v2-overnight select,
 #expenses input,

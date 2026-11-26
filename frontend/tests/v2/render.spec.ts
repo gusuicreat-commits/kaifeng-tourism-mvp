@@ -497,7 +497,7 @@ test('candidate and formal timeline render nested sessions and honest cost/assum
       },
     }),
   )
-  expect(explanation).toContain('另有 1 项价格未知，不视为免费')
+  expect(explanation).toContain('清明上河园的票价待确认，未计入')
   expect(explanation).toContain('暂无已知价格')
   expect(explanation).not.toContain('¥0.00')
   expect(explanation).toContain('园内项目之间按每次约 15 分钟走动预留，实际可能更长。')
@@ -529,15 +529,15 @@ test('S9 cost labels distinguish missing prices, explicit zero and a partially p
   for (const { items, total, unknown, expected } of [
     { items: [], total: 0, unknown: 0, expected: '暂无已知价格' },
     { items: [{ known: false, amount_minor: null }], total: 0, unknown: 1, expected: '暂无已知价格' },
-    { items: [{ known: true, amount_minor: 0 }], total: 0, unknown: 0, expected: '已知部分合计 ¥0.00' },
+    { items: [{ known: true, amount_minor: 0 }], total: 0, unknown: 0, expected: '预计待付¥0.00' },
     { items: [{ known: true, amount_minor: 12500 }, { known: false, amount_minor: null }],
-      total: 12500, unknown: 1, expected: '已知部分合计 ¥125.00' },
+      total: 12500, unknown: 1, expected: '已知待付¥125.00' },
   ]) {
     const costs = { items: items.map((item) => ({ date: '2026-10-27', unit: 'person', quantity: 2,
       category: 'tickets', reason: item.known ? null : 'price_rules_missing', ...item })),
       known_total_minor: total, unknown_count: unknown, by_category: {} }
     const html = await renderToString(createSSRApp(component, { activities: [], plan: { costs } }))
-    expect(html.replace(/<!--[\s\S]*?-->/g, '')).toContain(expected)
+    expect(html.replace(/<[^>]*>/g, '')).toContain(expected)
     expect(html).not.toContain('当前已知估价')
     if (expected === '暂无已知价格') {
       expect(html).not.toContain('¥0.00')
@@ -557,15 +557,31 @@ test('F14 category subtotals distinguish missing prices from known amounts', asy
     return html.replace(/<[^>]*>/g, '')
   }
   const unknown = await renderTotals({ known_count: 0, known_total_minor: 0, unknown_count: 2 })
-  expect(unknown).toContain('已知部分合计 ¥23.00')
-  expect(unknown).toContain('另有 2 项价格未知，不视为免费')
-  expect(unknown).toContain('门票（已知小计）未知 · 2 项')
-  expect(unknown).toContain('市内交通（已知小计）¥23.00')
+  expect(unknown).toContain('已知待付¥23.00')
+  expect(unknown).toContain('门票待确认2 项票价待确认，未计入')
+  expect(unknown).toContain('市内交通¥23.00')
   expect(unknown).not.toContain('¥0.00')
   expect(await renderTotals({ known_count: 1, known_total_minor: 1000, unknown_count: 1 }))
-    .toContain('门票（已知小计）¥10.00 · 1 项未知')
+    .toContain('门票¥10.001 项票价待确认，未计入')
   expect(await renderTotals({ known_count: 1, known_total_minor: 0, unknown_count: 0 }))
-    .toContain('门票（已知小计）¥0.00')
+    .toContain('门票¥0.00')
+})
+
+test('partly priced tickets name the omitted visits beside the subtotal before expanding details', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const activities = [
+    { activity_id: 'old', item_id: 'repeat', title: '上次游览' },
+    { activity_id: 'second', item_id: 'repeat', title: '天波杨府' },
+    { activity_id: 'third', item_id: 'farm', title: '爱思嘉·农业嘉年华' },
+  ]
+  const items = activities.map((row, index) => ({ activity_id: row.activity_id, item_id: row.item_id,
+    category: 'tickets', date: '2026-11-26', known: index === 0, amount_minor: index === 0 ? 30000 : null }))
+  const html = await renderToString(createSSRApp(component, { activities, costs: {
+    known_total_minor: 30000, unknown_count: 2, items, by_category: {},
+  } }))
+  const overview = html.split('<details')[0].replace(/<[^>]*>/g, '')
+  expect(overview).toContain('门票¥300.00天波杨府、爱思嘉·农业嘉年华的票价待确认，未计入')
+  expect(overview).not.toContain('上次游览')
 })
 
 test('cost card shows when the multi-day ticket starts', async () => {
@@ -589,7 +605,7 @@ test('cost card explains why an in-park meal price is unknown', async () => {
     },
   }))
   expect(html).toContain('餐饮 · 晚饭')
-  expect(html).toContain('未知 · 园内餐饮价格未收录')
+  expect(html).toContain('园内餐饮价格未收录')
 })
 
 test('two meals at the same restaurant on one day read as lunch and dinner with their dishes', async () => {
@@ -614,7 +630,7 @@ test('two meals at the same restaurant on one day read as lunch and dinner with 
   expect(text.match(/推荐/g)).toHaveLength(2)
 })
 
-test('F14 budget pending shows no known prices and preserves recorded zeros', async () => {
+test('F14 budget distinguishes all unpriced items from a known zero and omits empty payments', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/BudgetSummary.vue')).default
   for (const { knownCount, unknownCount, label } of [
     { knownCount: 0, unknownCount: 2, label: '暂无已知价格' },
@@ -626,9 +642,11 @@ test('F14 budget pending shows no known prices and preserves recorded zeros', as
         known_count: knownCount, unknown_count: unknownCount },
       remaining_minor: 80000, complete: unknownCount === 0,
     } }))
-    expect(html).toContain(`<dt>预计待付（已知部分）</dt><dd>${label}</dd>`)
-    expect(html).toContain('<dt>已付（计入）</dt><dd>¥0.00</dd>')
-    expect(html).toContain('<dt>已记录尚欠（已知部分）</dt><dd>¥0.00</dd>')
+    const text = html.replace(/<[^>]*>/g, '')
+    expect(text).toContain((unknownCount ? '预算内已知待付' : '预算内预计待付') + label)
+    expect(text).toContain(unknownCount ? '预计剩余待价格确认' : '预计剩余¥800.00')
+    expect(text).not.toContain('已记付款')
+    expect(text).not.toContain('已记欠款')
   }
 })
 
@@ -643,6 +661,44 @@ test('S19 candidate displays the explanation instead of its reason code', async 
   expect(html).toContain(text)
   expect(html).not.toContain('缺步行数据，未按少走路优化。')
   expect(html).not.toContain('pace_cost_exceeded')
+})
+
+test('interest groups show only relevant dates across a year boundary and keep the reason for a missed visit', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/PlanDetails.vue')).default
+  const html = await renderToString(createSSRApp(component, { activities: [], plan: {
+    days: [{ date: '2026-12-31', activities: [] }, { date: '2027-01-01', activities: [{ satisfies_items: ['food:x'] }] }],
+    interest_outcomes: [
+      { item_id: 'food:x', group: 'eat', status: 'scheduled' },
+      { item_id: 'place:y', group: 'play', status: 'outside_opening_hours', date: '2026-12-31', reason_text: '当天闭馆' },
+    ],
+  } }))
+  const groups = html.split('<h3').slice(1).map((group) => group.replace(/<[^>]*>/g, ''))
+  expect(groups).toHaveLength(2)
+  expect(groups[0]).toContain('2026年12月31日')
+  expect(groups[0]).toContain('当天闭馆')
+  expect(groups[0]).not.toContain('2027年1月1日')
+  expect(groups[1]).toContain('2027年1月1日')
+  expect(groups[1]).not.toContain('2026年12月31日')
+})
+
+test('budget separates a reported balance, a narrower category scope and outstanding payments', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/BudgetSummary.vue')).default
+  const html = await renderToString(createSSRApp(component, {
+    costs: { known_total_minor: 15000, unknown_count: 0, items: [
+      { category: 'tickets' }, { category: 'lodging' },
+    ] },
+    planSummary: {
+      budget: { state: 'value', value: { mode: 'remaining', amount_minor: 50000 } },
+      cap_minor: 150000, included_categories: ['tickets'], paid_included_minor: 3000,
+      known_outstanding_minor: 2000, unknown_outstanding: ['first'],
+      estimated_pending: { state: 'known', known_total_minor: 10000, unknown_count: 0 },
+      remaining_minor: 45000, complete: false,
+    },
+  }))
+  const text = html.replace(/<[^>]*>/g, '')
+  for (const line of ['设定余额 ¥500.00', '已记付款¥30.00', '已记欠款¥20.00', '金额待确认的欠款1 笔',
+    '预算内预计待付¥100.00', '计入门票', '按已知费用预计剩余¥350.00']) expect(text).toContain(line)
+  expect(text).not.toContain('¥1500.00')
 })
 
 test('planned stay renders the FlyAI reference price and labels its time as a query', async () => {
@@ -693,11 +749,11 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
     remaining_minor: 80000, complete: false, notes: [offsetNote] }
   const result = await renderToString(createSSRApp(details, { activities: transferActivities,
     plan: { days, costs, budget_summary: budgetSummary, is_current_input: false } }).use(costRouter))
-  for (const text of ['已订酒店', '每间夜', '每车', '每人', '你已支付，预计待付费用里已扣除', '未知 · 请填写人群构成', '另有 1 项价格未知，不视为免费'])
+  for (const text of ['已订酒店', '每间夜', '每车', '每人', '你已支付，预计待付费用里已扣除', '请填写人群构成', '清明上河园的票价待确认，未计入'])
     expect(result).toContain(text)
   expect(result).toContain('data-testid="budget-summary"')
-  expect(result).toContain('已付（计入）</dt><dd>¥200.00')
-  expect(result).toContain(offsetNote)
+  expect(result).toContain('已记付款</dt><dd>¥200.00')
+  expect(result.split(offsetNote)).toHaveLength(2)
   expect(result).not.toContain('安排所用的信息有变化，请重新安排行程再看预算')
   expect(result).toContain('href="/trip/requirements#party" class="text-link">填写人群构成，按优惠票价估算 →</a>')
 })

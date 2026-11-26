@@ -1,4 +1,4 @@
-import type { BudgetSummary, Candidate, CostItem, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather, WeatherAssumption } from './types'
+import type { BudgetSummary, Candidate, Endpoint, HotelOption, Itinerary, Json, LodgingKind, LodgingQuote, PlanDay, Weather, WeatherAssumption } from './types'
 
 export const CATEGORY_LABELS: Record<string, string> = {
   tickets: '门票', food: '餐饮', local_transport: '市内交通', lodging: '住宿',
@@ -85,21 +85,28 @@ export function needsPartyBreakdown(...sources: (Json | null | undefined)[]) {
     ...(source?.result_ref?.gaps || []), ...(source?.review?.issues || []),
   ].some((row: Json) => reasons.includes(row.reason) || reasons.includes(row.code)))
 }
-export function budgetBalance(summary: BudgetSummary): number | null {
-  return summary.remaining_minor == null ? null :
-    summary.remaining_minor - (summary.estimated_pending.known_total_minor ?? 0)
+function hasPendingPrice(pending: BudgetSummary['estimated_pending']) {
+  if (!Number.isSafeInteger(pending.known_total_minor)) return false
+  return pending.state === 'known' || (pending.known_count ?? 0) > 0 || (pending.known_total_minor ?? 0) > 0 ||
+    !!pending.items?.some((item) => item.known && Number.isSafeInteger(item.amount_minor))
 }
-export function pendingPriceText(pending: BudgetSummary['estimated_pending'] & { known_count?: number; items?: CostItem[] }) {
-  const hasKnownPrice = pending.known_count === undefined
-    ? pending.items?.some((item) => item.known) ?? ((pending.known_total_minor ?? 0) > 0)
-    : pending.known_count > 0
-  return hasKnownPrice ? formatMoney(pending.known_total_minor) : '暂无已知价格'
+export function pendingPriceText(pending: BudgetSummary['estimated_pending']) {
+  if (pending.reason === 'no_candidate') return '待行程估价'
+  return hasPendingPrice(pending) ? formatMoney(pending.known_total_minor) : '暂无已知价格'
 }
-export function budgetStatus(summary: BudgetSummary) {
-  if (!summary.complete) return '费用不完整，无法判断是否在预算内'
-  if (summary.can_claim_within_hard_budget) return '按当前已知估价，在预算内。'
-  const balance = budgetBalance(summary)
-  return balance !== null && balance < 0 ? '已知费用超出预算。' : '还无法判断是否在预算内。'
+export function budgetBalanceLine(summary: BudgetSummary) {
+  const pending = summary.estimated_pending
+  const remaining = summary.remaining_minor
+  if (remaining == null) {
+    const reason = summary.cap_unknown_reason
+    const text = reason === 'party_size_missing' ? '待填写同行人数' : reason === 'dates_missing' ? '待填写出游日期' : '待确认'
+    return { label: '预计剩余', text }
+  }
+  const balance = remaining - (pending.known_total_minor ?? 0)
+  if (balance < 0) return { label: summary.complete ? '预计超出预算' : '已知费用已超预算', text: formatMoney(-balance), over: true }
+  if (pending.reason === 'no_candidate') return { label: '账面余额', text: formatMoney(remaining) }
+  if (!hasPendingPrice(pending)) return { label: '预计剩余', text: '待价格确认' }
+  return { label: summary.complete ? '预计剩余' : '按已知费用预计剩余', text: formatMoney(balance) }
 }
 
 export interface LodgingDraft {

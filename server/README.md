@@ -183,7 +183,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 F3 接入：正式行程读取增加 `source_candidate_id`，供预算汇总引用。当前正式版本的来源候选在兴趣、条件、费用和住宿修订仍一致时可继续读取预算；确认及进度变化本身不使冻结估价失效，跳过不推断退款。任一上述输入变更、或候选已不是当前正式版本来源，仍拒绝旧预算；此规则仅用于费用读取，不放宽候选确认。前端以 `days` 展示每日时间轴、天气和住宿端点，以 `costs.items` 与分类小计展示全程费用。住宿选择与已付费用分别保存。
 
-正式行程和候选预览使用同一排日期切换天气、地图、时间轴和当晚住宿。旅行中打开当前版本时优先显示当天。手机上的地图按需展开，点击站点可回到时间轴。正式行程页的版本历史、出行条件与结束旅行位于「行程管理」。[日期、地图和时间轴回归](../frontend/tests/v2/map.spec.ts) · [多日行程回归](../frontend/tests/v2/multiday.spec.ts)
+正式行程和候选预览使用同一排日期切换天气、地图、时间轴和当晚住宿。旅行中打开当前版本时优先显示当天。手机上的地图按需展开，点击站点可回到时间轴。正式行程页的版本历史、出行条件与结束旅行位于「行程管理」。费用按类别列出未计价的项目，逐项日期和原因可在「费用明细」查看。预算按计入范围展示余额，有缺价时注明余额只扣除了已知费用。[日期、地图和时间轴回归](../frontend/tests/v2/map.spec.ts) · [多日行程回归](../frontend/tests/v2/multiday.spec.ts)
 
 F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v2:unit`（单元、SSR、临时库 API 集成，不启动浏览器）。桌面与手机用例：`BL_TEST_FRONTEND_PORT=5189 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' npm run test:e2e:v2 -- multiday.spec.ts`。测试启动器从空临时库迁移，合成事实只写带随机后缀的 `bianliang_v2_e2e_*` 库，交通、天气、酒店用显式测试替身，结束删库；截图写 `frontend/test-results/v2-screens/{desktop,mobile}-f3-{preview,lodging,costs}.png`，浏览器未执行不代表已有截图或视觉验收通过。
 

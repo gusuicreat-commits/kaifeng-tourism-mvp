@@ -328,20 +328,26 @@ export interface CostItem extends Json {
   unit: string
   quantity: number
   reason?: string | null
+  ticket_first_date?: string | null
 }
 export interface Costs {
   expense_offset_note?: string
   items: CostItem[]
   known_total_minor: number
+  known_count?: number
+  full_price_estimate_count?: number
   unknown_count: number
-  by_category: Record<string, { known_total_minor: number; unknown_count: number }>
+  by_category: Record<string, { known_total_minor: number; unknown_count: number; known_count?: number }>
 }
 export interface BudgetSummary {
-  budget?: { state: string }
+  budget?: { state: string; value?: { mode?: string; amount_minor?: number } | null }
+  cap_minor?: number | null
+  cap_unknown_reason?: string | null
+  included_categories?: string[]
   paid_included_minor: number
   known_outstanding_minor: number
   unknown_outstanding: string[]
-  estimated_pending: { state: string; known_total_minor?: number; unknown_count?: number; reason?: string | null }
+  estimated_pending: { state: string; known_total_minor?: number; known_count?: number; unknown_count?: number; reason?: string | null; items?: CostItem[] }
   remaining_minor: number | null
   complete: boolean
   can_claim_within_hard_budget: boolean

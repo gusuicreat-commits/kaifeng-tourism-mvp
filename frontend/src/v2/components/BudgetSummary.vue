@@ -1,13 +1,27 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { travel } from '../store'
-import { budgetBalance, budgetStatus, formatMoney, pendingPriceText } from '../tripDetails'
-import type { BudgetSummary } from '../types'
-const props = defineProps<{ candidateId?: string; stale?: boolean; planSummary?: BudgetSummary }>()
+import { budgetBalanceLine, CATEGORY_LABELS, formatMoney, pendingPriceText } from '../tripDetails'
+import type { BudgetSummary, Costs } from '../types'
+const props = defineProps<{ candidateId?: string; stale?: boolean; planSummary?: BudgetSummary; costs?: Costs }>()
 const fetched = ref<BudgetSummary | null>(null), error = ref(''), loading = ref(false)
 const summary = computed(() => props.planSummary ?? fetched.value)
 const hasBudget = computed(() => (props.planSummary?.budget ?? travel.state.requirements?.fields.budget)?.state === 'value')
-const remaining = computed(() => summary.value ? budgetBalance(summary.value) : null)
+const balance = computed(() => summary.value && budgetBalanceLine(summary.value))
+const isRemainingBudget = computed(() => summary.value?.budget?.value?.mode === 'remaining')
+const budgetAmount = computed(() => isRemainingBudget.value ? summary.value?.budget?.value?.amount_minor : summary.value?.cap_minor)
+const limitedCategories = computed(() => {
+  const included = summary.value?.included_categories
+  if (!included || !props.costs) return ''
+  const categories = [...Object.keys(props.costs.by_category || {}), ...(props.costs.items || []).map((item) => item.category)]
+  return categories.some((category) => !included.includes(category)) ? included.map((category) => CATEGORY_LABELS[category] || '其他').join('、') : ''
+})
+// The full-trip estimate sits directly above this card. Repeat it only if the budget covers a different amount or scope.
+const showPending = computed(() => {
+  const pending = summary.value?.estimated_pending
+  return !!pending && (pending.reason === 'no_candidate' || !props.costs || !!limitedCategories.value ||
+    pending.known_total_minor !== props.costs.known_total_minor || pending.unknown_count !== props.costs.unknown_count)
+})
 let generation = 0
 watch(() => [props.candidateId, props.stale, props.planSummary, hasBudget.value, travel.state.trip?.trip_id,
   travel.state.requirements?.revision, travel.state.trip?.expense_revision, travel.state.trip?.lodging_revision], async () => {
@@ -29,21 +43,22 @@ watch(() => [props.candidateId, props.stale, props.planSummary, hasBudget.value,
 </script>
 <template>
   <section v-if="hasBudget" class="v2-panel" data-testid="budget-summary">
-    <h2>预算</h2>
+    <header class="v2-finance-heading"><h2>预算</h2>
+      <p v-if="!stale && budgetAmount != null" class="v2-finance-caption">{{ isRemainingBudget ? '设定余额' : '总预算' }} {{ formatMoney(budgetAmount) }}</p>
+    </header>
     <p v-if="stale" class="v2-notice">安排所用的信息有变化，请重新安排行程再看预算。</p>
     <p v-else-if="error" class="v2-notice">{{ error }}。你可以重新安排行程再看预算。</p>
     <p v-else-if="loading">正在估算费用…</p>
-    <template v-else-if="summary">
-      <dl class="v2-cost-summary">
-        <div><dt>已付（计入）</dt><dd>{{ formatMoney(summary.paid_included_minor) }}</dd></div>
-        <div><dt>预计待付（已知部分）</dt><dd>{{ pendingPriceText(summary.estimated_pending) }}</dd></div>
-        <div><dt>已记录尚欠（已知部分）</dt><dd>{{ formatMoney(summary.known_outstanding_minor) }}</dd></div>
-        <div><dt>价格未知</dt><dd v-if="summary.estimated_pending.reason === 'no_candidate'">还没排好行程，待付费用未知<template v-if="summary.unknown_outstanding.length">。另有 {{ summary.unknown_outstanding.length }} 项欠款金额未知</template></dd>
-          <dd v-else>{{ (summary.estimated_pending.unknown_count ?? 0) + summary.unknown_outstanding.length }} 项</dd></div>
-        <div><dt>{{ remaining !== null && remaining < 0 ? '超出（按已知部分）' : '剩余（扣除已知待付后）' }}</dt><dd>{{ remaining === null ? '未知' : formatMoney(Math.abs(remaining)) }}</dd></div>
+    <template v-else-if="summary && balance">
+      <dl class="v2-cost-summary v2-budget-lines">
+        <div v-if="summary.paid_included_minor"><dt>已记付款</dt><dd>{{ formatMoney(summary.paid_included_minor) }}</dd></div>
+        <div v-if="summary.known_outstanding_minor"><dt>已记欠款</dt><dd>{{ formatMoney(summary.known_outstanding_minor) }}</dd></div>
+        <div v-if="summary.unknown_outstanding.length"><dt>金额待确认的欠款</dt><dd>{{ summary.unknown_outstanding.length }} 笔</dd></div>
+        <div v-if="showPending"><dt>{{ summary.estimated_pending.unknown_count ? '预算内已知待付' : '预算内预计待付' }}</dt>
+          <dd>{{ pendingPriceText(summary.estimated_pending) }}</dd>
+          <dd v-if="limitedCategories" class="v2-finance-scope">计入{{ limitedCategories }}</dd></div>
+        <div class="v2-budget-balance" :class="{ 'is-over': balance.over }"><dt>{{ balance.label }}</dt><dd>{{ balance.text }}</dd></div>
       </dl>
-      <p :class="!summary.complete ? 'v2-notice' : remaining !== null && remaining < 0 ? 'v2-error' : ''">{{ budgetStatus(summary) }}</p>
-      <p v-for="note in summary.notes" :key="note" class="v2-muted">{{ note }}</p>
     </template>
   </section>
 </template>

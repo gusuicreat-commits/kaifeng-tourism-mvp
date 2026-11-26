@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { formatMoney, moneyToMinor, unitLabel, weatherText, validateLodging, lodgingValues,
-  hotelValues, needsPartyBreakdown, planDays, priceReason, providerReason, budgetBalance, budgetStatus } from '../../src/v2/tripDetails'
+  hotelValues, needsPartyBreakdown, planDays, priceReason, providerReason, budgetBalanceLine } from '../../src/v2/tripDetails'
 import type { LodgingDraft } from '../../src/v2/tripDetails'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
 
@@ -101,14 +101,15 @@ test('budget includes paid and outstanding once and never claims completeness fr
   const summary = { paid_included_minor: 20000, known_outstanding_minor: 5000, unknown_outstanding: [],
     estimated_pending: { state: 'known', known_total_minor: 30000, unknown_count: 0 },
     remaining_minor: 75000, complete: true, can_claim_within_hard_budget: true }
-  expect(budgetBalance(summary)).toBe(45000)
-  expect(budgetStatus(summary)).toBe('按当前已知估价，在预算内。')
-  expect(budgetStatus({ ...summary, complete: false })).toBe('费用不完整，无法判断是否在预算内')
+  expect(budgetBalanceLine(summary)).toEqual({ label: '预计剩余', text: '¥450.00' })
+  expect(budgetBalanceLine({ ...summary, complete: false })).toEqual({ label: '按已知费用预计剩余', text: '¥450.00' })
   const exceeded = { ...summary, remaining_minor: 20000, can_claim_within_hard_budget: false }
-  expect(budgetBalance(exceeded)).toBe(-10000)
-  expect(budgetStatus(exceeded)).toBe('已知费用超出预算。')
-  expect(budgetBalance({ ...summary, remaining_minor: null })).toBeNull()
-  expect(budgetStatus({ ...summary, remaining_minor: null, complete: false })).toContain('费用不完整')
+  expect(budgetBalanceLine(exceeded)).toEqual({ label: '预计超出预算', text: '¥100.00', over: true })
+  expect(budgetBalanceLine({ ...exceeded, complete: false })).toEqual({ label: '已知费用已超预算', text: '¥100.00', over: true })
+  expect(budgetBalanceLine({ ...summary, remaining_minor: null, cap_unknown_reason: 'party_size_missing' }).text).toBe('待填写同行人数')
+  expect(budgetBalanceLine({ ...summary, remaining_minor: null, cap_unknown_reason: 'dates_missing' }).text).toBe('待填写出游日期')
+  expect(budgetBalanceLine({ ...summary, complete: false, estimated_pending: { state: 'unknown', reason: 'no_candidate' } }))
+    .toEqual({ label: '账面余额', text: '¥750.00' })
 })
 
 test('lodging and expense writes freeze their own revisions; 409 refreshes without replaying a payment', async () => {
