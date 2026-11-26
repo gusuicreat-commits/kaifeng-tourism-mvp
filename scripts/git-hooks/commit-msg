@@ -1,0 +1,27 @@
+#!/bin/sh
+# 规划核心关卡（总纲 docs/PLANNING_RULES.md 第 0 节）。安装：sh scripts/git-hooks/install.sh
+top=$(git rev-parse --show-toplevel) || exit 1
+list="$top/server/planning_core.txt"
+[ -f "$list" ] || exit 0
+core="" lock=""
+locked=0
+for f in $(git diff --cached --name-only); do
+  section=core
+  while IFS= read -r pat; do
+    case "$pat" in "# 以下是锁本身"*) section=lock; continue;; ""|"#"*) continue;; esac
+    case "$f" in $pat) if [ $section = lock ]; then lock="$lock $f"; else core="$core $f"; fi; break;; esac
+  done < "$list"
+done
+[ -z "$core$lock" ] && exit 0
+msg=$(cat "$1")
+fail() { printf '\n[规划核心关卡] %s\n涉及文件：%s\n规矩见 AGENTS.md「规划核心保护」与 docs/PLANNING_RULES.md 第 0 节。\n\n' "$1" "$core$lock" >&2; exit 1; }
+printf '%s' "$msg" | grep -q '^规划核心：' || fail '提交说明缺少一行“规划核心：……”，写明是“行为不变”还是“总纲第 X 节的改动（用户何时同意）”。'
+if [ -n "$lock" ]; then
+  printf '%s' "$msg" | grep -q '用户已同意' || fail '改动了核心锁本身（基线 / 锁测试 / 文件清单 / 关卡），提交说明必须写明“用户已同意”及日期。'
+fi
+py="$top/.venv/bin/python"
+[ -x "$py" ] || py="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.venv/bin/python"
+(cd "$top/server" && PYTHONDONTWRITEBYTECODE=1 "$py" -m pytest -q -p no:cacheprovider tests/test_planning_core_lock.py >/tmp/core-lock-$$.log 2>&1) \
+  || { tail -25 /tmp/core-lock-$$.log >&2; rm -f /tmp/core-lock-$$.log; fail '核心锁未通过：怎么排行程的结果变了。只做重构就修到一致；确实要改规则，先改总纲并经用户同意，再按 server/scripts/core_lock.py 重录。'; }
+rm -f /tmp/core-lock-$$.log
+exit 0
