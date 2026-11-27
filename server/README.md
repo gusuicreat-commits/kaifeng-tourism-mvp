@@ -356,6 +356,8 @@ M1c 在应用本轮修改前取当前有效素材篮的备注。模型输出（�
 
 条件修改的原话优先核对当前消息。仅命中上述窗口内的游客原话时，合规的 `requirement_changes` 进入待接受提议，不直接保存。提议沿用 `relax_requirement` 的条件确认路径，`payload.quote_turn="history"` 和 `payload.message_id` 标记最近一条命中的游客消息，回执展示引用片段。接受时沿用版本检查。同一轮有当前原话支持的普通条件仍可直接保存。助手消息、窗口外消息不作依据，兴趣变更、预算口径卡片、对话重排请求和重排卡片作答、覆盖例外都不使用历史引用。
 
+M2 的步行上限在保存或生成历史提议前核对游客原话。没有明确的数字加距离单位时（步数不算），不保存数值也不生成提议，复用 S3 问题卡给出 2 / 3 / 5 公里和不限，有同字段待答卡时沿用。卡片回执引用顾虑，作答有值按 `soft` 保存，不限保存为 `state="unlimited"`（无数值、无强度）。游客直接说出距离时，有明确硬性表达才采用 `hard`，否则采用 `soft`。同轮节奏仍独立处理，途中按日期少走路的 `replan_request.walking="reduce"` 不变。
+
 以下接口沿用 `X-BL-Owner`，前缀均为 `/api/v2`：
 
 | 方法与路径 | 请求与结果 |
@@ -396,3 +398,5 @@ Claude 配置真实模型后，从 `server/` 执行：
 联调命令创建随机后缀临时 PostgreSQL 库、从空库跑迁移，只读复制 `BL_DATABASE_URL` 指定本地库的公共资料；结束删除临时库，不写源库。每个用例可用 `preset.interests[].priority` 设置 must/want/backup，或用 item_id 精确选择目标，用 `preset.requirements` 列表传任意 S3 字段（field/state/value/strength），拒绝项不会被静默忽略。`preset.candidate:true` 在预置提交后通过真实 worker 和独立复核生成可确认候选；`preset.itinerary:true` 再经 S6 确认成正式版本，均只发生在临时库。预置和插问期间的 worker 仅领取目标 job_id，避免前一用例的排队任务占用本次执行。每个用例开始时按上海日期把 `{today+N}` 展开为 ISO 日期，消息和预置使用相同基准。两条清明上河园候选用例预置为明天，固定兴趣及起终点为 `pl_wb_000001`，时间窗 09:00–22:00，游客预置停留 240 分钟，补餐和预算不限、步行；不补造转场或餐饮事实，缺资料或条件仍明确失败。成功及失败 dump 的 preset 都包含候选 review（含 issues）、business_result 和 gaps，失败时另含任务状态和错误。
 
 每条消息打印 `用例名 | stage | stop_reason | applied | rejected | 是否创建任务 | 是否改正式版本 | 展示文本前80字`。`--dump-dir DIR` 为每个用例每轮写一个 JSON，包含输入/返回阶段、停止原因、逐次模型调用耗时与完整 token 用量、工具名/参数/结果状态、原始最终输出、AgentResult、applied、rejected、answer、outcome_lines、display_text、proposals、confirmation_buttons 和 basket_note_reminders。预置或联调失败另写第 0 轮 dump，记录具体异常类型、消息及文件/函数/行号；进程环境里的模型及外部适配器密钥会脱敏，用户原话可保留。`--only 名称子串` 无匹配时退出码为 2。除原有 12 个公开用例外，M1 和 M1b 分别新增 5 个和 4 个用例，可给 `preset.interests` 写备注或用 `history` 预置前文。备注用例的 `check_visible_text` 检查最后一轮 `display_text`，包含工作流附加的提醒。其他用例的 `check_answer` 也可核对业务效果，允许相关的当轮历史提议替代回答中的顾虑词项，或禁用直接保存指定条件及生成提议。通过时打印 `answer_check_passed`，语义和事实仍需人工核对。软件测试均使用脚本模型及 MockTransport，不表示真实模型或现场验收通过。
+
+M2 新增 4 个步行上限用例。`check_answer.question_fields` 要求指定字段有待答卡片，`direct_requirements` 同时核对本轮直接保存记录及临时库里的条件值与强度。dump 附带 `questions`，有指定保存检查时还附带 `checked_requirements`。M1/M1b 的历史顾虑用例允许带有原话的步行卡片作为引用依据。

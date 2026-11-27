@@ -111,7 +111,7 @@ def conversation_with_quote(session, trip, role, text, *, newer=0):
 @pytest.mark.parametrize("mixed", [False, True])
 def test_historical_requirement_waits_for_confirmation(client, db_session, mixed):
     trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
-    conversation, source = conversation_with_quote(db_session, trip, "user", "我妈腿脚 不好。", newer=15)
+    conversation, source = conversation_with_quote(db_session, trip, "user", "我妈腿脚 不好，每天走两公里左右。", newer=15)
     changes = [req("walking_limit", {"max_km": 2}, "腿脚不好", strength="soft")]
     if mixed:
         changes.insert(0, req("pace", "relaxed", "轻松点"))
@@ -136,6 +136,19 @@ def test_historical_requirement_waits_for_confirmation(client, db_session, mixed
     assert db_session.get(ChangeProposal, UUID(proposal["proposal_id"])).status == "accepted"
 
 
+def test_historical_walking_concern_asks_instead_of_proposing_a_number(client, db_session):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    conversation, _ = conversation_with_quote(db_session, trip, "user", "我妈腿脚不好。")
+    response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 2}, "腿脚不好", strength="hard"),
+                                                       req("pace", "relaxed", "轻松点")]},
+                       trip=trip.trip_id, conversation=conversation.conversation_id, text="明天怎么安排轻松点？")
+    question, = response["questions"]
+    assert question["fields"] == ["walking_limit"] and question["card"]["walking_limit_quote"] == "腿脚不好"
+    assert response["proposals"] == [] and response["rejected"] == []
+    document = current_document(db_session, trip)
+    assert document["walking_limit"]["state"] == "unset" and document["pace"]["value"] == "relaxed"
+
+
 @pytest.mark.parametrize(("role", "newer"), [("assistant", 0), ("user", 16)])
 def test_history_quote_rejects_assistant_and_outside_window(client, db_session, role, newer):
     trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
@@ -158,7 +171,7 @@ def test_current_quote_takes_precedence_over_history(client, db_session):
 
 def test_historical_requirement_proposal_expires_on_revision_change(client, db_session):
     trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
-    conversation, _ = conversation_with_quote(db_session, trip, "user", "腿脚不好")
+    conversation, _ = conversation_with_quote(db_session, trip, "user", "腿脚不好，每天走两公里左右。")
     result, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 2}, "腿脚不好")]},
                      trip=trip.trip_id, conversation=conversation.conversation_id, text="怎么安排？")
     proposal, = result["proposals"]

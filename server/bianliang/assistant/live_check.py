@@ -170,7 +170,7 @@ def resolve_case_dates(value, today):
     return value
 
 
-def check_answer(response, expected):
+def check_answer(response, expected, *, conditions=None):
     answer = response["display_text"]
     if response["stop_reason"] != "final" or not answer.strip():
         raise ValueError("answer_check_no_final_text")
@@ -179,19 +179,35 @@ def check_answer(response, expected):
     if any(row["kind"] == "requirement" and ("*" in blocked_fields or row.get("field") in blocked_fields)
            for row in applied):
         raise ValueError("answer_check_requirement_saved_directly")
+    questions = response.get("questions", [])
+    open_fields = {field for row in questions if row["status"] == "open" for field in row["fields"]}
+    for field in expected.get("question_fields", []):
+        if field not in open_fields:
+            raise ValueError(f"answer_check_missing_question: {field}")
+    saved_fields = {row["field"] for row in applied if row["kind"] == "requirement"}
+    for field, values in expected.get("direct_requirements", {}).items():
+        if field not in saved_fields:
+            raise ValueError(f"answer_check_missing_direct_requirement: {field}")
+        condition = (conditions or {}).get(field, {})
+        if any(condition.get(key) != value for key, value in values.items()):
+            raise ValueError(f"answer_check_requirement_value_mismatch: {field}")
     new_ids = {row["proposal_id"] for row in applied if row["kind"] == "proposal"}
     if expected.get("no_proposals") and new_ids:
         raise ValueError("answer_check_unexpected_proposal")
     if terms := expected.get("mentions_any"):
         fields = expected.get("or_history_proposal_for", [])
+        question_fields = expected.get("or_question_for", [])
         enabled = {button.get("proposal_id") for button in response.get("confirmation_buttons", [])
                    if button["kind"] == "proposal" and button["enabled"]}
-        mention_text = (response.get("visible_answer") or "") if fields else answer
+        mention_text = (response.get("visible_answer") or "") if fields or question_fields else answer
         proposed = any(row["proposal_id"] in new_ids & enabled and row["payload"].get("quote_turn") == "history"
                        and row["payload"]["object"] in fields
                        and any(term in row["payload"]["change"]["quote"] for term in terms)
                        for row in response.get("proposals", []))
-        if not any(term in mention_text for term in terms) and not proposed:
+        asked = any(row["status"] == "open" and set(question_fields).intersection(row["fields"])
+                    and any(term in row["card"].get("walking_limit_quote", "") for term in terms)
+                    for row in questions)
+        if not any(term in mention_text for term in terms) and not proposed and not asked:
             raise ValueError("answer_check_missing_reference")
     if any(term in answer for term in expected.get("omits", [])):
         raise ValueError("answer_check_unrelated_reference")
@@ -237,8 +253,9 @@ def dump_turn(directory, name, index, response, diagnostics):
                **{key: diagnostics.get(key) for key in ("model_calls", "tool_calls", "raw_final_output", "agent_result")},
                "basket_note_reminders": diagnostics.get("basket_note_reminders", []),
                "preset": diagnostics.get("preset"),
+               "checked_requirements": diagnostics.get("checked_requirements"),
                **{key: response.get(key) for key in ("applied", "rejected", "answer", "outcome_lines", "display_text",
-                                                     "proposals", "confirmation_buttons")}}
+                                                     "proposals", "questions", "confirmation_buttons")}}
     return write_dump(directory, name, index, payload)
 
 
@@ -271,6 +288,7 @@ class FinishJobClient:
 async def run_case(sessions, case, client, *, dump_dir=None):
     case = resolve_case_dates(case, local_today())
     finish_job = case.get("finish_job_during_turn")
+    expected_answer = case.get("check_visible_text", case.get("check_answer")) or {}
     with sessions.begin() as session:
         trip_id = prepare_case(session, case)
         conversation_id = prepare_history(session, trip_id, case.get("history", [] if finish_job else None))
@@ -293,6 +311,10 @@ async def run_case(sessions, case, client, *, dump_dir=None):
                 trip_id=trip_id, event_id=uuid4().hex, text=message), client, diagnostics=diagnostics)
             trip_id = UUID(response["trip_id"]) if response["trip_id"] else None
             conversation_id = UUID(response["conversation_id"])
+            checked_fields = expected_answer.get("direct_requirements", {})
+            if checked_fields and trip_id and index == len(case["messages"]):
+                document = requirements.current_document(session, workspace.get_trip(session, trip_id, OWNER))
+                diagnostics["checked_requirements"] = {field: document[field] for field in checked_fields}
         if dump_dir is not None:
             dump_turn(dump_dir, case["name"], index, response, diagnostics)
         effects = ",".join(row["kind"] for row in response["applied"]) or "-"
@@ -311,8 +333,8 @@ async def run_case(sessions, case, client, *, dump_dir=None):
                     identity = selected_item(session, expected)
                     if priorities.get(identity) != expected.get("priority"):
                         raise ValueError(f"basket_priority_mismatch: {identity}")
-    if expected_answer := case.get("check_visible_text", case.get("check_answer")):
-        check_answer(response, expected_answer)
+    if expected_answer:
+        check_answer(response, expected_answer, conditions=diagnostics.get("checked_requirements"))
         print(f"{case['name']} | answer_check_passed")
 
 

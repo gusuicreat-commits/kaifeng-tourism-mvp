@@ -16,12 +16,13 @@ from bianliang.workspace.models import BasketItem, InterestSnapshot
 from bianliang.workspace.service import get_trip
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workflow.budget import resolve_budget, quoted
-from bianliang.workflow.gaps import BEFORE_DEPARTURE, ensure_gap_question, requests_planning
+from bianliang.workflow.gaps import BEFORE_DEPARTURE, covering_question, ensure_gap_question, requests_planning
 from bianliang.workflow.interests import apply_interest_changes
 from bianliang.workflow.interest_timing import interest_timing
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
 from bianliang.workflow.time_quotes import retain_quoted_day_windows
+from bianliang.workflow.walking_limit import resolve_walking_limit
 
 CHANGE_KINDS = ("requirement_changes", "interest_changes")
 
@@ -150,7 +151,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                   now=None, previous_timing=None, replan_answer_index=None, recent_messages=()):
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
-    direct, interests, candidates, budget_questions = [], [], {}, []
+    direct, interests, candidates, question_cards = [], [], {}, []
     day_window_defaults = []
     for kind in CHANGE_KINDS:
         ordered = list(enumerate(getattr(outcome.result, kind)))
@@ -201,6 +202,11 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     continue
                 group_id = membership.get(key)
                 draft = group_documents.setdefault(group_id, deepcopy(document)) if group_id else document
+                source_text = history_source.content if history_source is not None else text
+                change, card = resolve_walking_limit(change, source_text)
+                if card:
+                    question_cards.append(("walking_limit", card))
+                    continue
                 change, card = resolve_budget(change, text, draft["budget"])
                 if card:
                     if history_source is not None:
@@ -208,13 +214,12 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                         continue
                     if card["strength"] is None and document["budget"]["strength"] == "hard":
                         card["strength"] = "hard"
-                    budget_questions.append(card)
+                    question_cards.append(("budget", card))
                     continue
                 if change.field == "day_windows" and change.state == "value":
                     if change.strength is not None:
                         raise InvalidChange("invalid_strength")
                     previous = effective_value(draft, "day_windows")
-                    source_text = history_source.content if history_source is not None else text
                     windows, inherited = retain_quoted_day_windows(previous, change.value, change.quote, source_text)
                     if uses_default(draft, "day_windows"):
                         defaulted_windows = inherited
@@ -248,7 +253,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 rejected.append(rejection)
             except (KeyError, TypeError, ValueError):
                 rejected.append({"kind": kind, "index": index, "reason": "invalid_value", **target})
-    return direct, interests, candidates, budget_questions, day_window_defaults
+    return direct, interests, candidates, question_cards, day_window_defaults
 
 
 def save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities):
@@ -286,6 +291,25 @@ def save_proposals(session, trip, turn_id, candidates, grouped, groups, original
             propose(kind, payload)
 
 
+def apply_condition_questions(session, trip, conversation_id, cards, applied):
+    for field, card in cards:
+        if field == "walking_limit":
+            if any(row["kind"] == "requirement" and row["field"] == field for row in applied):
+                continue
+            question = covering_question(requirements.list_questions(session, trip.trip_id), [field])
+            if question is not None:
+                if "walking_limit_quote" not in question.card:
+                    question.card = (card if question.fields == [field] else
+                                     {**question.card, "walking_limit_quote": card["walking_limit_quote"]})
+                if question.conversation_ref is None:
+                    question.conversation_ref = conversation_id
+                continue
+        question = requirements.ask_question(session, trip.trip_id, [field], card, reask=True)
+        question.card = card
+        question.conversation_ref = conversation_id
+        applied.append({"kind": "question", "question_id": str(question.question_id)})
+
+
 def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
                                  *, text, context, now, requirements_before=None, interests_before=None):
     planning_requested = requests_planning(result)
@@ -295,6 +319,11 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
         row["kind"] == "requirement" and row["field"] in key_fields for row in applied)
     for request in result.questions:
         fields = [field for field in request.fields if field not in DEFAULT_VALUES]
+        if "walking_limit" in fields:
+            pending_walking = (question for question in requirements.list_questions(session, trip.trip_id)
+                               if "walking_limit_quote" in question.card)
+            if covering_question(pending_walking, ["walking_limit"]):
+                fields.remove("walking_limit")
         if not fields:
             continue
         if collect_gaps and not key_fields.isdisjoint(fields):
@@ -368,7 +397,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, outcome.result) or (None, None)
     answer = conversation_replan_answer(session, trip, replan_question, answer_index, outcome, grouped, originals,
                                        text, channel, rejected) if replan_question is not None else None
-    direct, interests, candidates, budget_questions, day_window_defaults = check_changes(
+    direct, interests, candidates, question_cards, day_window_defaults = check_changes(
         session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
         now=now, previous_timing=previous_timing, replan_answer_index=answer_index, recent_messages=recent_messages)
     if outcome.result.replan_request:
@@ -412,11 +441,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
                             "already_present": already_present})
         record_adjustment(adjustment, applied, rejected)
     save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities)
-    for card in budget_questions:
-        question = requirements.ask_question(session, trip.trip_id, ["budget"], card, reask=True)
-        question.card = card
-        question.conversation_ref = conversation_id
-        applied.append({"kind": "question", "question_id": str(question.question_id)})
+    apply_condition_questions(session, trip, conversation_id, question_cards, applied)
     result = outcome.result
     if answer is not None:
         try:

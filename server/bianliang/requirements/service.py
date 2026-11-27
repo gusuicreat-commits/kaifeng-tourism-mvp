@@ -134,6 +134,9 @@ def _parse_change(raw: Any, question: Question | None, proposal_id: UUID | None 
         location = error.errors()[0]["loc"][0]
         reasons = {"state": "invalid_state", "strength": "invalid_strength", "provenance": "invalid_provenance"}
         raise InvalidChange(reasons.get(location, "invalid_change")) from error
+    if (question is not None and "walking_limit_quote" in question.card
+            and change.field == "walking_limit" and change.state == "value"):
+        change.strength = "soft"
     if question is None and proposal_id is None and change.provenance.channel == "card":
         raise InvalidChange("card_channel_reserved")
     if question is None and change.provenance.question_id is not None:

@@ -48,7 +48,7 @@ def test_hard_relaxation_only_proposed_then_card_revision(client, db_session, pl
     trip = trip_with_interests(db_session)
     requirements.apply_changes(db_session, trip, 0, [{"field": field, "state": "value", "value": old, "strength": "hard", "provenance": {"channel": "text"}}])
     db_session.commit()
-    text = "全体全程总额1500元" if field == "budget" else "改一下"
+    text = {"budget": "全体全程总额1500元", "walking_limit": "每天最多走五公里"}.get(field, "改一下")
     evidence = {"part_quotes": {"per": "全体", "period": "全程", "mode": "总额"}} if field == "budget" else {}
     result, _ = send(client, {"requirement_changes": [req(field, new, text, strength="hard", **evidence)]}, text=text, trip=trip.trip_id)
     assert trip.requirement_revision == 1
@@ -63,8 +63,9 @@ def test_hard_to_soft_or_unlimited_requires_acceptance(client, db_session, plann
     requirements.apply_changes(db_session, trip, 0, [{"field": "walking_limit", "state": "value", "value": {"max_km": 3},
                                                    "strength": "hard", "provenance": {"channel": "text"}}])
     db_session.commit()
-    for change in [req("walking_limit", {"max_km": 3}, "放宽", strength="soft"), {"field": "walking_limit", "state": "unlimited", "quote": "放宽"}]:
-        result, _ = send(client, {"requirement_changes": [change]}, text="放宽", trip=trip.trip_id)
+    for change in [req("walking_limit", {"max_km": 3}, "三公里左右", strength="soft"),
+                   {"field": "walking_limit", "state": "unlimited", "quote": "放宽"}]:
+        result, _ = send(client, {"requirement_changes": [change]}, text="放宽到三公里左右", trip=trip.trip_id)
         assert result["proposals"] and trip.requirement_revision == 1
 
 
