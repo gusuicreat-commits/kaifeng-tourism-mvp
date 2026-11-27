@@ -22,11 +22,34 @@ def call(**args):
     return ModelReply(tool_calls=[ToolCall("catalog_search", args)])
 
 
-def test_duplicate_call_stops_with_existing_results():
-    outcome = loop([call(q="园"), call(q="园")])
-    assert outcome.stop_reason == "no_progress" and len(outcome.tool_calls) == 1
+def test_first_duplicate_references_the_original_tool_message_and_allows_a_final_answer():
+    query = ModelReply(tool_calls=[ToolCall("catalog_search", {"q": "园"}, "original")])
+    duplicate = ModelReply(tool_calls=[ToolCall("catalog_search", {"q": "园"}, "repeat")])
+
+    def answer(messages, tools):
+        original, reminder = messages[1], messages[-1]
+        assert original["tool_call_id"] == "original"
+        assert json.loads(original["content"])["data"] == {"found": {"q": "园"}}
+        assert messages[-2]["role"] == "assistant" and messages[-2]["tool_calls"][0]["id"] == "repeat"
+        assert reminder["role"] == "tool" and reminder["tool_call_id"] == "repeat"
+        receipt = json.loads(reminder["content"])
+        assert receipt["status"] == "duplicate_reminded" and receipt["previous_tool_call_id"] == "original"
+        assert "请直接依据已有工具结果给出最终答复" in receipt["message"] and "data" not in receipt
+        return {"intents": [{"kind": "question"}], "answer": {"text": "查询有结果。", "basis": "tools", "evidence": [0]}}
+
+    outcome = loop([query, duplicate, answer])
+    assert outcome.stop_reason == "final" and outcome.result.answer.text == "查询有结果。"
+    assert [row["status"] for row in outcome.audited_tool_calls] == ["ok", "duplicate_reminded"]
+    assert len(outcome.tool_calls) == 1
+
+
+@pytest.mark.parametrize("second_key", ["园", "塔"])
+def test_second_duplicate_call_stops_with_existing_results(second_key):
+    outcome = loop([call(q="园"), call(q="塔"), call(q="园"), call(q=second_key)])
+    assert outcome.stop_reason == "no_progress" and len(outcome.tool_calls) == 2
     assert outcome.result.requirement_changes == []
-    assert outcome.model_calls[1]["tool_calls"][0]["status"] == "no_progress"
+    assert outcome.model_calls[2]["tool_calls"][0]["status"] == "duplicate_reminded"
+    assert outcome.model_calls[3]["tool_calls"][0]["status"] == "no_progress"
 
 
 @pytest.mark.parametrize("empty,count", [(True, 3), (False, 4)])
@@ -37,9 +60,30 @@ def test_no_new_evidence_stops(empty, count):
     assert outcome.stop_reason == "no_progress" and len(outcome.tool_calls) == count
 
 
+def test_duplicate_reminder_does_not_advance_or_reset_stagnation():
+    async def empty(name, args):
+        return result("empty")
+
+    outcome = loop([call(q="first"), call(q="second"), call(q="first"), call(q="third"), {}], execute=empty)
+    assert outcome.stop_reason == "no_progress"
+    assert len(outcome.model_calls) == 4 and len(outcome.tool_calls) == 3
+
+
 def test_tool_budget_records_completed_queries():
     outcome = loop([call(q=str(i)) for i in range(10)], max_tool_calls=8)
     assert outcome.stop_reason == "tool_budget" and len(outcome.tool_calls) == 8
+
+
+@pytest.mark.parametrize(("limit", "tail", "statuses"), [
+    (1, {}, ["ok"]),
+    (2, call(q="塔"), ["ok", "duplicate_reminded"]),
+    (2, "invalid JSON", ["ok", "duplicate_reminded"]),
+])
+def test_duplicate_reminder_shares_tool_and_correction_budget(limit, tail, statuses):
+    outcome = loop([call(q="园"), call(q="园"), tail, {}], max_tool_calls=limit)
+    assert outcome.stop_reason == "tool_budget" and len(outcome.model_calls) == limit + 1
+    assert [row["status"] for row in outcome.audited_tool_calls] == statuses
+    assert len(outcome.tool_calls) == 1 and outcome.corrections == []
 
 
 def test_model_retries_once_and_records_usage():
@@ -132,8 +176,27 @@ def test_large_parallel_batch_runs_only_budgeted_prefix():
 
 
 def test_duplicate_in_batch_and_ignored_trip_arguments():
-    outcome = loop([ModelReply(tool_calls=[ToolCall("trip_state", {"trip_id": "a"}), ToolCall("trip_state", {"trip_id": "b"})])])
-    assert outcome.stop_reason == "no_progress" and len(outcome.tool_calls) == 1
+    executed = []
+
+    async def execute(name, args):
+        executed.append((name, args))
+        return result(data=args)
+
+    def answer(messages, tools):
+        assistant, original, reminder, fresh = messages
+        assert [row["id"] for row in assistant["tool_calls"]] == [
+            row["tool_call_id"] for row in (original, reminder, fresh)] == ["call_0", "call_1", "call_2"]
+        assert json.loads(reminder["content"])["previous_tool_call_id"] == "call_0"
+        assert json.loads(fresh["content"])["data"] == {"q": "塔"}
+        return {}
+
+    outcome = loop([ModelReply(tool_calls=[ToolCall("trip_state", {"trip_id": "a"}),
+                                          ToolCall("trip_state", {"trip_id": "b"}),
+                                          ToolCall("catalog_search", {"q": "塔"})]), answer], execute=execute)
+    assert outcome.stop_reason == "final"
+    assert executed == [("trip_state", {"trip_id": "a"}), ("catalog_search", {"q": "塔"})]
+    assert [row["status"] for row in outcome.audited_tool_calls] == ["ok", "duplicate_reminded", "ok"]
+    assert [row["name"] for row in outcome.tool_calls] == ["trip_state", "catalog_search"]
 
 
 def test_tool_exception_returns_safe_unavailable_result():

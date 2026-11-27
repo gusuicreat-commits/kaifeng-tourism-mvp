@@ -362,9 +362,14 @@ def test_stopped_query_names_objects_and_omits_pending_generic_question(client, 
     requirements.ask_question(db_session, trip.trip_id, ["budget"], {"title": "请补充条件"})
     db_session.commit()
     query = ModelReply(tool_calls=[ToolCall("sessions_on_date", {"item_id": "place:park", "date": "2026-12-30"})])
-    response, _ = send(client, script=[query, query], trip=trip.trip_id)
+    response, _ = send(client, script=[query, query, query], trip=trip.trip_id)
     assert response["stop_reason"] == "no_progress"
     assert response["answer"]["text"] == "这次没能查到结论（没有查到更多信息），已查询：节目场次（park、2026-12-30）。可以换个说法或指定日期再问。"
+    assert response["answer"]["evidence"] == [0] and len(response["answer"]["queries"]) == 1
+    turn = db_session.get(AgentTurn, UUID(response["turn_id"]))
+    assert len(turn.tool_calls) == 2 and turn.tool_calls[0]["status"] == response["answer"]["queries"][0]["status"]
+    assert turn.tool_calls[1]["status"] == "duplicate_reminded"
+    assert turn.tool_calls[1]["result"]["previous_tool_call_id"] == "call_0"
     assert "请补充" not in response["display_text"] and len(response["questions"]) == 1
 
 
@@ -377,5 +382,5 @@ def test_question_outcome_uses_workflow_group_fields_instead_of_model_title(clie
 
 def test_unknown_query_at_nonfinal_stop_still_returns_chinese_explanation(client):
     query = ModelReply(tool_calls=[ToolCall("invented_tool", {})])
-    response, _ = send(client, script=[query, query])
+    response, _ = send(client, script=[query, query, query])
     assert response["stop_reason"] == "no_progress" and "已查询：其他查询" in response["display_text"]

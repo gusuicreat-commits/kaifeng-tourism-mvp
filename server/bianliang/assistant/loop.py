@@ -13,12 +13,15 @@ from bianliang.assistant.client import (
 from bianliang.assistant.contract import AgentResult, parse_result
 
 
+DUPLICATE_REMINDER = "duplicate_reminded"
+
+
 @dataclass
 class LoopOutcome:
     result: AgentResult = field(default_factory=AgentResult)
     raw_result: dict = field(default_factory=dict)
     rejected: list[dict] = field(default_factory=list)
-    tool_calls: list[dict] = field(default_factory=list)
+    audited_tool_calls: list[dict] = field(default_factory=list)
     model_calls: list[dict] = field(default_factory=list)
     corrections: list[dict] = field(default_factory=list)
     normalized: list[dict] = field(default_factory=list)
@@ -26,6 +29,10 @@ class LoopOutcome:
     stop_reason: str = "final"
     usage: dict = field(default_factory=dict)
     latency_ms: int = 0
+
+    @property
+    def tool_calls(self) -> list[dict]:
+        return [row for row in self.audited_tool_calls if row["status"] != DUPLICATE_REMINDER]
 
 
 def validation_errors(error):
@@ -40,8 +47,8 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                      max_tool_calls=8, max_seconds=TURN_BUDGET_SECONDS, clock=time.monotonic, prevalidate=None,
                      user_text=None):
     start, outcome = clock(), LoopOutcome()
-    seen_calls, seen_data, stagnant, repairs, failures = set(), set(), 0, 0, 0
-    query_nudged, prevalidated, correction_cost = False, False, 0
+    seen_calls, seen_data, stagnant, repairs, failures = {}, set(), 0, 0, 0
+    query_nudged, prevalidated, duplicate_reminded, correction_cost = False, False, False, 0
     request_marker = {}
     format_mode = False
 
@@ -55,7 +62,7 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
 
     def correct(content, marker):
         nonlocal correction_cost, request_marker
-        if len(outcome.tool_calls) + correction_cost >= max_tool_calls:
+        if len(outcome.audited_tool_calls) + correction_cost >= max_tool_calls:
             return False
         correction_cost += 1
         outcome.corrections.append({**marker, "after_model_call": len(outcome.model_calls) - 1})
@@ -191,23 +198,29 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
         for call in reply.tool_calls:
             args = {key: value for key, value in call.arguments.items() if key != "trip_id"} if isinstance(call.arguments, dict) else call.arguments
             key = json.dumps([call.name, args], sort_keys=True, default=str)
-            if key in seen_calls:
+            previous_call_id = seen_calls.get(key)
+            if previous_call_id is not None and duplicate_reminded:
                 pending_stop = "no_progress"
                 break
-            if len(outcome.tool_calls) + len(batch) + correction_cost >= max_tool_calls:
+            slot = len(outcome.audited_tool_calls) + len(batch)
+            if slot + correction_cost >= max_tool_calls:
                 pending_stop = "tool_budget"
                 break
-            seen_calls.add(key)
-            batch.append(call)
+            call_id = call.call_id or f"call_{slot}"
+            if previous_call_id is None:
+                seen_calls[key] = call_id
+            else:
+                duplicate_reminded = True
+            batch.append((call, call_id, previous_call_id))
         if pending_stop:
             for trace in model_record["tool_calls"][len(batch):]:
                 trace["status"] = pending_stop
         if not batch:
             return stop(pending_stop)
         messages.append({"role": "assistant", "content": None, "tool_calls": [
-            {"id": call.call_id or f"call_{len(outcome.tool_calls) + i}", "type": "function",
+            {"id": call_id, "type": "function",
              "function": {"name": call.name, "arguments": json.dumps(call.arguments, ensure_ascii=False)}}
-            for i, call in enumerate(batch)]})
+            for call, call_id, _ in batch]})
 
         async def invoke(call):
             tick = clock()
@@ -223,15 +236,22 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
 
         records, timed_out = [None] * len(batch), False
 
-        async def collect(index, call):
-            records[index] = await invoke(call)
+        async def collect(index, call, previous_call_id):
+            if previous_call_id is None:
+                records[index] = await invoke(call)
+            else:
+                receipt = {"status": DUPLICATE_REMINDER, "previous_tool_call_id": previous_call_id,
+                           "message": "这个查询本轮已做过，结果同上；请直接依据已有工具结果给出最终答复"}
+                records[index] = {"name": call.name, "arguments": call.arguments, "status": DUPLICATE_REMINDER,
+                                  "result": receipt, "latency_ms": 0}
             trace = model_record["tool_calls"][index]
             trace["status"] = records[index]["status"] if records[index] else "version_changed"
             if records[index]:
                 trace["latency_ms"] = records[index]["latency_ms"]
 
         try:
-            await asyncio.wait_for(asyncio.gather(*(collect(i, call) for i, call in enumerate(batch))),
+            await asyncio.wait_for(asyncio.gather(*(collect(index, call, previous_call_id)
+                                                     for index, (call, _, previous_call_id) in enumerate(batch))),
                                              timeout=max(0.001, max_seconds - (clock() - start)))
         except TimeoutError:
             timed_out = True
@@ -239,16 +259,17 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                 if trace["status"] == "not_executed":
                     trace["status"] = "timeout"
         batch_stop = None
-        for call, record in zip(batch, records):
+        for (_, call_id, _), record in zip(batch, records):
             if record is None:
                 if timed_out:
                     continue
                 batch_stop = "version_changed"
                 continue
-            index = len(outcome.tool_calls)
-            outcome.tool_calls.append(record)
-            messages.append({"role": "tool", "tool_call_id": call.call_id or f"call_{index}",
+            outcome.audited_tool_calls.append(record)
+            messages.append({"role": "tool", "tool_call_id": call_id,
                              "content": json.dumps(record["result"], ensure_ascii=False, default=str)})
+            if record["status"] == DUPLICATE_REMINDER:
+                continue
             digest = json.dumps(record["result"].get("data"), sort_keys=True, default=str)
             has_data = record["status"] in ("ok", "partial") and record["result"].get("data") not in (None, {}, [])
             stagnant = stagnant + 1 if not has_data or digest in seen_data else 0
