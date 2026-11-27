@@ -1,0 +1,255 @@
+[
+  {
+    "route_id": "route_df56a8057bf255c15fbb",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "success",
+    "result": "演艺部 2026-11-27 版仍列原 8 剧的开演时刻和舞台，未改变有效期。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+  },
+  {
+    "route_id": "route_a0b20459619fd53a6678",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "success",
+    "result": "演艺部 2026-11-27 版仍列原 8 剧的开演时刻和舞台，未改变有效期。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+  },
+  {
+    "route_id": "route_59e6e1d8336a35f697cf",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "success",
+    "result": "演艺部 2026-11-27 版仍列原 8 剧的开演时刻和舞台，未改变有效期。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+  },
+  {
+    "route_id": "route_c7be0948ca95163646f2",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "success",
+    "result": "演艺部 2026-11-27 版仍列原 8 剧的开演时刻和舞台，未改变有效期。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+  },
+  {
+    "route_id": "route_1759f71b7d01adba0474",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "success",
+    "result": "演艺部 2026-11-27 版仍列原 8 剧的开演时刻和舞台，未改变有效期。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+  },
+  {
+    "route_id": "route_70aa9e25362a87d431e2",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "success",
+    "result": "演艺部 2026-11-27 版仍列原 8 剧的开演时刻和舞台，未改变有效期。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+  },
+  {
+    "route_id": "route_79bb139307c5d4a11769",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "success",
+    "result": "演艺部 2026-11-27 版仍列原 8 剧的开演时刻和舞台，未改变有效期。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+  },
+  {
+    "route_id": "route_9cd05be0f5c1abe3c3c4",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "success",
+    "result": "演艺部 2026-11-27 版仍列原 8 剧的开演时刻和舞台，未改变有效期。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+  },
+  {
+    "route_id": "route_b03037030475c3283c69",
+    "observed_at": "2026-11-27T21:00:01+0800",
+    "outcome": "failure",
+    "result": "东京梦华仍以景区公示为准，未列固定时间。",
+    "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz",
+    "reason": "missing_fact"
+  },
+  {
+    "route_id": "route_4d64e9b326ea9ca611cd",
+    "observed_at": "2026-11-27T21:00:23+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/29d1e6504e61-kaifengfu_home.html.gz"
+  },
+  {
+    "route_id": "route_c46492f409f7bf80a8be",
+    "observed_at": "2026-11-27T21:00:23+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/29d1e6504e61-kaifengfu_home.html.gz"
+  },
+  {
+    "route_id": "route_89faaeb985b8936d6b83",
+    "observed_at": "2026-11-27T21:00:23+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/29d1e6504e61-kaifengfu_home.html.gz"
+  },
+  {
+    "route_id": "route_37fbaf40d75a7cf64155",
+    "observed_at": "2026-11-27T21:00:44+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/b028328eed58-kaifengfu_notice.html.gz"
+  },
+  {
+    "route_id": "route_da09f8db8b298ee70df7",
+    "observed_at": "2026-11-27T21:00:44+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/b028328eed58-kaifengfu_notice.html.gz"
+  },
+  {
+    "route_id": "route_a275056d60b5e568a144",
+    "observed_at": "2026-11-27T21:00:44+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/b028328eed58-kaifengfu_notice.html.gz"
+  },
+  {
+    "route_id": "route_cedc97b6bb5f9a7a7580",
+    "observed_at": "2026-11-27T21:01:05+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/2b351a8dde43-kaifengfu_photo.jpg.gz"
+  },
+  {
+    "route_id": "route_90959f243bb26b62b9c6",
+    "observed_at": "2026-11-27T21:01:05+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/2b351a8dde43-kaifengfu_photo.jpg.gz"
+  },
+  {
+    "route_id": "route_9daad77f5c5db6919ca6",
+    "observed_at": "2026-11-27T21:01:05+0800",
+    "outcome": "success",
+    "result": "首页、新闻公告链接与原图相互对应，3 剧原时刻和舞台不变；闸口盘车案为剧场版。",
+    "path": "raw/2b351a8dde43-kaifengfu_photo.jpg.gz"
+  },
+  {
+    "route_id": "route_4c78fa90bcab998fe3b7",
+    "observed_at": "2026-11-27T21:06:04+0800",
+    "outcome": "failure",
+    "result": "官网目录证明三个剧目，未给可用当季开演时刻。",
+    "path": "raw/0d05f0cbda8f-wansui_directory.json.gz",
+    "reason": "missing_fact"
+  },
+  {
+    "route_id": "route_4b9af5b50999887c949e",
+    "observed_at": "2026-11-27T21:06:04+0800",
+    "outcome": "failure",
+    "result": "官网目录证明三个剧目，未给可用当季开演时刻。",
+    "path": "raw/0d05f0cbda8f-wansui_directory.json.gz",
+    "reason": "missing_fact"
+  },
+  {
+    "route_id": "route_58de9d5f3ee369135bab",
+    "observed_at": "2026-11-27T21:06:04+0800",
+    "outcome": "failure",
+    "result": "官网目录证明三个剧目，未给可用当季开演时刻。",
+    "path": "raw/0d05f0cbda8f-wansui_directory.json.gz",
+    "reason": "missing_fact"
+  },
+  {
+    "route_id": "route_7cd21c593277172ba9b3",
+    "observed_at": "2026-11-27T21:01:48+0800",
+    "outcome": "failure",
+    "result": "促销公告不能证明 2026 年 12 月的固定开演时间。",
+    "path": "raw/29c50a56258e-dongjing_notice.html.gz",
+    "reason": "missing_fact"
+  },
+  {
+    "route_id": "route_0d85c5826b7d5c0a31af",
+    "observed_at": "2026-11-27T21:02:09+0800",
+    "outcome": "failure",
+    "result": "HTTPS 自签名证书，未读取内容。",
+    "path": "evidence.json#captures.longting",
+    "reason": "tls_error"
+  },
+  {
+    "route_id": "route_e8744742365e5e4802bb",
+    "observed_at": "2026-11-27T21:08:14+0800",
+    "outcome": "failure",
+    "result": "官网为一般全票，节会期间以实际票价为准；无 11 月 30 日成人票。",
+    "path": "raw/01c63174d0f5-longting_http.html.gz",
+    "reason": "missing_dated_price"
+  },
+  {
+    "route_id": "route_73f20e5fda03b283bdd4",
+    "observed_at": "2026-11-27T21:07:10+0800",
+    "outcome": "success",
+    "result": "普通成人日场 ¥45，商品约定 11 月 28 至 29 日；确认 29 日既有记录，不覆盖 30 日。",
+    "path": "raw/b249cdc7cd39-longting_qunar.json.gz"
+  },
+  {
+    "route_id": "route_e777a74645928e5a3b1e",
+    "observed_at": "2026-11-27T21:02:32+0800",
+    "outcome": "failure",
+    "result": "未取得当期普通成人票价。",
+    "path": "raw/1f135e41fb53-aisijia.html.gz",
+    "reason": "missing_fact"
+  },
+  {
+    "route_id": "route_2c8e775d49e1f356dead",
+    "observed_at": "2026-11-27T21:11:13+0800",
+    "outcome": "failure",
+    "result": "未取得当期普通成人票价。",
+    "path": "raw/a2aa3e5d34b6-aisijia_gov.html.gz",
+    "reason": "missing_fact"
+  },
+  {
+    "route_id": "route_beac7b68f697b86afa0b",
+    "observed_at": "2026-11-27T21:11:13+0800",
+    "outcome": "failure",
+    "result": "未取得当期普通成人票价。",
+    "path": "raw/a2aa3e5d34b6-aisijia_gov.html.gz",
+    "reason": "missing_fact"
+  },
+  {
+    "route_id": "route_f5e24cd8d22109709eed",
+    "observed_at": "2026-11-27T21:02:55+0800",
+    "outcome": "success",
+    "result": "同分店平台人均 ¥61，与既有平台数据相同；不证明复业，未入库。",
+    "path": "raw/966f4fe4655f-louzhonglou.html.gz"
+  },
+  {
+    "route_id": "route_5f2b10da1e08ae324b4a",
+    "observed_at": "2026-11-27T21:02:55+0800",
+    "outcome": "failure",
+    "result": "平台显示休息中、次日分段，但无状态更新日期或复业公告，不能消解既有冲突。",
+    "path": "raw/966f4fe4655f-louzhonglou.html.gz",
+    "reason": "status_conflict_unresolved"
+  },
+  {
+    "route_id": "route_c89ae5ae4f61496d6d32",
+    "observed_at": "2026-11-27T21:02:55+0800",
+    "outcome": "failure",
+    "result": "平台显示休息中、次日分段，但无状态更新日期或复业公告，不能消解既有冲突。",
+    "path": "raw/966f4fe4655f-louzhonglou.html.gz",
+    "reason": "status_conflict_unresolved"
+  },
+  {
+    "route_id": "route_aff56185dd24b922bc83",
+    "observed_at": "2026-11-27T21:12:16+0800",
+    "outcome": "failure",
+    "result": "HTTP 302 跳登录页，未跟进。",
+    "path": "raw/bb87a7b369cc-lou_dianping.html.gz",
+    "reason": "login_wall"
+  },
+  {
+    "route_id": "route_e1b9ba2887243627eb8c",
+    "observed_at": "2026-11-27T21:12:16+0800",
+    "outcome": "failure",
+    "result": "HTTP 302 跳登录页，未跟进。",
+    "path": "raw/bb87a7b369cc-lou_dianping.html.gz",
+    "reason": "login_wall"
+  },
+  {
+    "route_id": "route_8dd6932a4d5691c0173c",
+    "observed_at": "2026-11-27T21:12:16+0800",
+    "outcome": "failure",
+    "result": "HTTP 302 跳登录页，未跟进。",
+    "path": "raw/bb87a7b369cc-lou_dianping.html.gz",
+    "reason": "login_wall"
+  }
+]
