@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 
 from bianliang.accounts import schemas, service
+from bianliang.accounts import purge
 from bianliang.accounts.identity import Config, Database, check_csrf, clear_cookie, touch_session
 from bianliang.accounts.mail import DevelopmentMailbox, Mailer
 from bianliang.accounts.models import Account
@@ -104,3 +105,19 @@ def me(request: Request, session: Database, config: Config):
         if account_id:
             return {"account_id": account_id, "email": session.get(Account, account_id).email}
         return None
+
+
+@router.post('/me/deletion-preview')
+def preview_account_deletion(body: schemas.Reauthenticate, request: Request, session: Database, config: Config, limits: Limits):
+    throttle(request, limits, 'delete_account')
+    with transaction(session):
+        return purge.preview_account(session, request, config, body.current_password, limits)
+
+
+@router.delete('/me', status_code=204)
+def delete_my_account(body: schemas.ConfirmDeletion, request: Request, response: Response, session: Database, config: Config,
+                      mail: Mail, limits: Limits):
+    with transaction(session):
+        email = purge.delete_account(session, request, config, body.confirmation_token, mail)
+    limits.forget_email(email)
+    clear_cookie(response, config, 'session')

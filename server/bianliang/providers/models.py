@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, Index, Text, Uuid, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Text, Uuid, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -24,6 +24,7 @@ class ProviderSnapshot(Base):
     )
 
     snapshot_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    trip_id: Mapped[UUID | None] = mapped_column(ForeignKey('trips.trip_id', name='fk_provider_trip'), index=True)
     provider: Mapped[str] = mapped_column(Text)
     capability: Mapped[str] = mapped_column(Text)
     cache_key: Mapped[str] = mapped_column(Text)

@@ -39,14 +39,14 @@ def _failure(code: str, retryable: bool = False) -> dict:
     return {"code": code, "message": "任务执行未完成，请重试或稍后查看。", "retryable": retryable}
 
 
-def _lock_job(session: Session, job_id: UUID) -> PlanningJob:
+def _lock_job(session: Session, job_id: UUID) -> PlanningJob | None:
     return session.scalar(select(PlanningJob).where(PlanningJob.job_id == job_id).with_for_update())
 
 
-def _owns(job: PlanningJob, claim: Claim, now: datetime) -> bool:
+def _owns(job: PlanningJob | None, claim: Claim, now: datetime) -> bool:
     # The attempt fences late results even when a process reuses a worker ID.
     return (
-        job.status in RUNNING and job.lease_owner == claim.worker_id and job.attempt == claim.attempt
+        job is not None and job.status in RUNNING and job.lease_owner == claim.worker_id and job.attempt == claim.attempt
         and job.lease_expires_at is not None and job.lease_expires_at > now
     )
 
@@ -73,7 +73,11 @@ class JobContext:
         self._save_result = None
         with worker.sessions() as session:
             self.job = session.get(PlanningJob, claim.job_id)
+            if self.job is None:
+                raise LeaseLost()
             self.input_snapshot = session.get(PlanningInputSnapshot, self.job.input_snapshot_id)
+            if self.input_snapshot is None:
+                raise LeaseLost()
             session.expunge_all()
 
     @property
@@ -88,6 +92,8 @@ class JobContext:
         if self._worker.stopping.is_set():
             raise WorkerStopping()
         with self._worker.sessions.begin() as session:
+            if session.scalar(select(Trip.trip_id).where(Trip.trip_id == self._claim.trip_id).with_for_update()) is None:
+                raise LeaseLost()
             job = _lock_job(session, self._claim.job_id)
             now = _now(session)
             if not _owns(job, self._claim, now):
@@ -190,6 +196,8 @@ class Worker:
             return
         with self.sessions.begin() as session:
             trip = session.scalar(select(Trip).where(Trip.trip_id == claim.trip_id).with_for_update())
+            if trip is None:
+                return
             job = _lock_job(session, claim.job_id)
             now = _now(session)
             if not _owns(job, claim, now):

@@ -14,6 +14,7 @@ from bianliang.providers.models import ProviderSnapshot
 from tests.planning_helpers import DAY
 from tests.provider_helpers import hotels_payload
 from tests.test_providers import providers  # noqa: F401
+from tests.test_workspace import BASE, OWNER, create_trip
 
 
 @pytest.fixture
@@ -73,10 +74,13 @@ def test_regeo_returns_provider_result_and_reuses_only_valid_snapshots(client, p
         assert request.url.params["extensions"] == "all"
         return httpx.Response(200, json=payload)
 
-    app.dependency_overrides[get_providers] = lambda: providers(upstream)
-    url = "/api/v2/providers/regeo?lon=114.35&lat=34.8"
-    first = client.get(url).json()
-    second = client.get(url).json()
+    def scoped_service(trip_id: UUID):
+        return providers(upstream, trip_id=trip_id)
+    app.dependency_overrides[get_providers] = scoped_service
+    trip = create_trip(client)
+    url = f"{BASE}/{trip['trip_id']}/providers/regeo?lon=114.35&lat=34.8"
+    first = client.get(url, headers=OWNER).json()
+    second = client.get(url, headers=OWNER).json()
     assert first["status"] == status and first["capability"] == "regeo"
     assert first["from_cache"] is False and second["from_cache"] == cached
     assert (first["snapshot_id"] == second["snapshot_id"]) == cached
@@ -95,6 +99,24 @@ def test_regeo_without_credentials_does_not_call_upstream(client, providers):
     app.dependency_overrides[get_providers] = lambda: providers(config=Settings())
     response = client.get("/api/v2/providers/regeo?lon=114.35&lat=34.8").json()
     assert response["status"] == "not_configured" and response["data"] is None and providers.calls == []
+
+
+def test_free_text_and_coordinates_have_no_unowned_history(client, db_session, providers):
+    from bianliang.main import app
+
+    app.dependency_overrides[get_providers] = lambda: providers()
+    for path in ('poi?keywords=private', 'regeo?lon=114.35&lat=34.8'):
+        response = client.get('/api/v2/providers/' + path)
+        assert response.status_code == 200 and not response.json()['from_cache']
+    assert db_session.scalar(select(func.count()).select_from(ProviderSnapshot)) == 0
+    del app.dependency_overrides[get_providers]
+    trips = [create_trip(client)['trip_id'] for _ in range(2)]
+    for trip in trips:
+        path = f'{BASE}/{trip}/providers/poi?keywords=private'
+        assert client.get(path, headers={'X-BL-Owner': 'someone-else'}).status_code == 404
+        response = client.get(path, headers=OWNER)
+        assert response.status_code == 200 and response.json()['status'] == 'not_configured'
+    assert set(db_session.scalars(select(ProviderSnapshot.trip_id))) == {UUID(trip) for trip in trips}
 
 
 @pytest.mark.parametrize("path", [

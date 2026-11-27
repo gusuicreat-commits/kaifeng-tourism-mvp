@@ -94,4 +94,7 @@ def replace_password(session, account, password, *, keep=None):
     account.password_hash = password_hash(password.get_secret_value())
     sessions = delete(AccountSession).where(AccountSession.account_id == account.account_id)
     session.execute(sessions.where(AccountSession.token_hash != keep) if keep else sessions)
+    if keep:
+        active = session.get(AccountSession, keep)
+        active.deletion_token_hash = active.deletion_trip_digest = active.deletion_expires_at = None
     session.execute(delete(EmailToken).where(EmailToken.account_id == account.account_id, EmailToken.purpose == "reset"))

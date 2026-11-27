@@ -27,12 +27,12 @@ def providers(db_session, tmp_path):
     with ExitStack() as stack:
         calls = []
 
-        def factory(handler=success_response, *, config=None, now=lambda: PROVIDER_NOW):
+        def factory(handler=success_response, *, config=None, now=lambda: PROVIDER_NOW, trip_id=None):
             def handle(request):
                 calls.append(request)
                 return handler(request)
             client = stack.enter_context(httpx.Client(transport=httpx.MockTransport(handle)))
-            return ProviderService(SnapshotStore(session=db_session, now=now),
+            return ProviderService(SnapshotStore(session=db_session, now=now, trip_id=trip_id),
                                    settings=config or settings(fake_cli(tmp_path)), client=client)
         factory.calls = calls
         yield factory

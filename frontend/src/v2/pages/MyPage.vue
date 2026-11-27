@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { travel, type TripSummary } from '../store'
+import { ApiError } from '../client'
+import { travel, type AccountDeletionPreview, type TripDeletionPreview, type TripSummary } from '../store'
 
 const router = useRouter()
 const trips = ref<TripSummary[] | null>(null)
@@ -11,6 +12,9 @@ const currentPassword = ref('')
 const newPassword = ref('')
 const passwordMessage = ref('')
 const passwordError = ref('')
+const deleting = ref<{ trip: TripSummary; preview: TripDeletionPreview | null; error: string } | null>(null)
+const closing = ref<{ password: string; preview: AccountDeletionPreview | null; error: string } | null>(null)
+const accountMessage = ref('')
 
 const STATUS: Record<string, string> = {
   draft: '草稿',
@@ -68,6 +72,64 @@ async function logout() {
     await travel.boot()
   })
 }
+function deletionLines(preview: TripDeletionPreview) {
+  return [
+    ['正式路线', preview.route_count, '份'],
+    ['候选方案', preview.candidate_count, '个'],
+    ['费用记录', preview.expense_count, '笔'],
+    ['途中进度', preview.progress_count, '条'],
+    ['和小汴梁的对话', preview.message_count, '条'],
+    ['你选的起终点和住处', preview.personal_point_count, '个'],
+    ['地图和酒店查询', preview.private_query_count, '次'],
+    ['规划任务', preview.job_count, '个'],
+  ].filter(([, count]) => Number(count) > 0) as [string, number, string][]
+}
+async function askDelete(trip: TripSummary) {
+  deleting.value = { trip, preview: null, error: '' }
+  try {
+    deleting.value.preview = await travel.tripDeletionPreview(trip.trip_id)
+  } catch (error) {
+    if (deleting.value) deleting.value.error = error instanceof Error ? error.message : '暂时无法删除'
+  }
+}
+async function confirmDelete() {
+  const current = deleting.value
+  if (!current?.preview) return
+  try {
+    await travel.deleteTrip(current.trip.trip_id, current.preview.expected_version)
+    deleting.value = null
+    travel.state.notice = `已删除「${current.trip.title}」`
+    await loadTrips()
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'deletion_preview_changed') {
+      current.preview = await travel.tripDeletionPreview(current.trip.trip_id).catch(() => null)
+    }
+    current.error = error instanceof Error ? error.message : '没能删除'
+  }
+}
+async function previewClose() {
+  const current = closing.value
+  if (!current) return
+  current.error = ''
+  try {
+    current.preview = await travel.accountDeletionPreview(current.password)
+  } catch (error) {
+    current.error = error instanceof Error ? error.message : '暂时无法注销'
+  }
+}
+async function confirmClose() {
+  const current = closing.value
+  if (!current?.preview) return
+  try {
+    await travel.deleteAccount(current.preview.confirmation_token)
+    closing.value = null
+    accountMessage.value = '账号已注销，所有行程和相关资料已清除，各设备的登录也已退出。'
+  } catch (error) {
+    if (error instanceof ApiError && ['deletion_preview_changed', 'deletion_confirmation_required'].includes(error.code))
+      current.preview = null
+    current.error = error instanceof Error ? error.message : '没能注销'
+  }
+}
 async function changePassword() {
   passwordMessage.value = passwordError.value = ''
   if (newPassword.value.length < 8) {
@@ -100,6 +162,25 @@ async function changePassword() {
           <button class="button" type="button" @click="passwordOpen = !passwordOpen">修改密码</button>
           <button class="button" type="button" :disabled="travel.state.busy" @click="logout">退出登录</button>
         </div>
+        <div v-if="closing" class="v2-danger-box" data-testid="account-closing">
+          <template v-if="!closing.preview">
+            <p>注销后，账号和名下全部行程、对话、费用记录都会删除，<strong>不能恢复</strong>；所有设备会退出登录。请先输入密码确认是你本人。</p>
+            <form class="v2-inline" novalidate @submit.prevent="previewClose">
+              <label class="v2-grow">当前密码
+                <input v-model="closing.password" type="password" autocomplete="current-password" required />
+              </label>
+              <button class="button" type="submit" :disabled="!closing.password">下一步</button>
+            </form>
+          </template>
+          <template v-else>
+            <p>将删除账号 <strong>{{ travel.state.account.email }}</strong> 和名下 <strong>{{ closing.preview.trip_count }} 趟行程</strong>。之后用同一邮箱注册，得到的是一个新的空账号。</p>
+            <div class="v2-inline">
+              <button class="button v2-danger" type="button" @click="confirmClose">确认注销</button>
+            </div>
+          </template>
+          <p v-if="closing.error" class="v2-error" role="alert">{{ closing.error }}</p>
+          <button class="v2-text-button" type="button" @click="closing = null">不注销了</button>
+        </div>
         <p v-if="passwordMessage" class="v2-notice" role="status">{{ passwordMessage }}</p>
         <form v-if="passwordOpen" class="v2-account-form" novalidate @submit.prevent="changePassword">
           <label>当前密码
@@ -112,8 +193,11 @@ async function changePassword() {
           <p v-if="passwordError" class="v2-error" role="alert">{{ passwordError }}</p>
           <button class="button primary" type="submit">保存新密码</button>
         </form>
+        <button v-if="!closing" class="v2-text-button v2-close-account" type="button"
+          @click="closing = { password: '', preview: null, error: '' }">注销账号</button>
       </template>
       <template v-else>
+        <p v-if="accountMessage" class="v2-notice" role="status">{{ accountMessage }}</p>
         <div class="v2-account-who">
           <small>试用中</small>
           <strong>还没登录</strong>
@@ -149,6 +233,23 @@ async function changePassword() {
               </span>
               <span v-if="trip.trip_id === travel.state.trip?.trip_id" class="v2-trip-current">正在看</span>
             </button>
+            <button class="v2-trip-delete" type="button" :aria-label="`删除「${trip.title}」`" :disabled="travel.state.busy"
+              @click="askDelete(trip)">删除</button>
+            <div v-if="deleting?.trip.trip_id === trip.trip_id" class="v2-danger-box" data-testid="trip-deletion">
+              <p v-if="!deleting.preview && !deleting.error">正在核对要删除的内容……</p>
+              <template v-else-if="deleting.preview">
+                <p>删除后，这趟行程会从所有设备上消失，<strong>不能恢复</strong>。会一并删除：</p>
+                <ul v-if="deletionLines(deleting.preview).length">
+                  <li v-for="[label, count, unit] in deletionLines(deleting.preview)" :key="label">{{ label }} {{ count }} {{ unit }}</li>
+                </ul>
+                <p v-else class="v2-muted">这趟行程还是空的。</p>
+              </template>
+              <p v-if="deleting.error" class="v2-error" role="alert">{{ deleting.error }}</p>
+              <div class="v2-inline">
+                <button class="button v2-danger" type="button" :disabled="!deleting.preview" @click="confirmDelete">确认删除</button>
+                <button class="button" type="button" @click="deleting = null">取消</button>
+              </div>
+            </div>
           </li>
         </ul>
       </template>

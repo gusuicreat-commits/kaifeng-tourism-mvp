@@ -107,12 +107,12 @@ class ReadTools:
                 return provider_result(await self.provider_query(name, values))
             points = {key: place_point(self.session.get(Place, identity)) for key, identity in values.items()
                       if key in ("place_id", "from_place_id", "to_place_id")}
-            return provider_result(await asyncio.to_thread(self.external_query, name, values, points, self.provider_sessions))
+            return provider_result(await asyncio.to_thread(self.external_query, name, values, points, self.provider_sessions, self.trip_id))
         return self.local_query(name, args)
 
     @staticmethod
-    def external_query(name, args, points, sessions):
-        with ProviderService(SnapshotStore(sessions=sessions)) as service:
+    def external_query(name, args, points, sessions, trip_id):
+        with ProviderService(SnapshotStore(sessions=sessions, trip_id=trip_id, persist=trip_id is not None)) as service:
             if name == "weather":
                 point = points["place_id"]
                 return service.qweather.qweather_daily(*point, args["date"]) if point else service.qweather.coordinate_gap(args["place_id"], args["date"])

@@ -64,6 +64,19 @@ AC1 通过服务端 Cookie 识别账号与试排游客。公共目录无需身�
 - 小汴梁每个北京时间自然日默认允许每个游客 6 条、每个账号 40 条新消息（`BL_GUEST_DAILY_TURNS`、`BL_ACCOUNT_DAILY_TURNS`）。同一事件重放返回原回执。超额返回 429，`detail` 为 `assistant_daily_limit`，`message` 为中文提示。
 - 旧自动化使用 `BL_AUTH_ENV=test BL_TEST_OWNER_HEADER=1` 显式启用 `X-BL-Owner`。该模式仅在没有身份 Cookie 时接收测试身份，`acct:` 和 `guest:` 为保留前缀。生产忽略该头。回归见[账号与身份测试](tests/test_accounts.py)。
 
+### 删除行程与账号（AC2）
+
+| 方法与路径（前缀 `/api/v2`） | 请求与响应 |
+| --- | --- |
+| `GET /trips/{trip_id}/deletion-preview` | 返回 `trip_id`、`lifecycle`、`expected_version` 和整数计数 `route_count`、`candidate_count`、`expense_count`、`progress_count`、`message_count`、`personal_point_count`、`private_query_count`、`job_count`。路线按正式版本计，对话按双方消息计。个人选点按各次条件修订的起终点及已选住宿地点的不同地点对象计。 |
+| `DELETE /trips/{trip_id}?expected_version=…` | 用户核对预览后原样回传版本。成功 204。旅行已删除或归属不符为 404，预览已变化为 409 `deletion_preview_changed`，此时重新预览并确认。 |
+| `POST /auth/me/deletion-preview` | JSON `{"current_password":"…"}`。成功返回 `trip_count`、`confirmation_token` 和 `expires_at`。凭据绑定当前设备会话，有效期 5 分钟。 |
+| `DELETE /auth/me` | JSON `{"confirmation_token":"…"}`。成功 204，清除账号、旅行、未挂旅行的对话和全部设备会话。密码错误或未登录为 401，确认凭据无效为 403，待删旅行集合已变化为 409。 |
+
+旅行选点用 `GET /api/v2/trips/{trip_id}/providers/poi?keywords=…` 和 `GET /api/v2/trips/{trip_id}/providers/regeo?lon=…&lat=…`。两者沿用 `ProviderResult`，查询快照随旅行删除。原 `/api/v2/providers/poi`、`/regeo` 仍可无旅行调用，这类请求即时返回结果，不保存搜索词和选点坐标。
+
+在 `server/` 下以目标库的 `BL_DATABASE_URL` 运行 `../.venv/bin/python -m bianliang.accounts.cleanup_guests`，按 `BL_GUEST_RETENTION_DAYS` 清理未使用的试排身份，默认 30 天。部署时将此命令加入每日调度。游客使用私人入口后刷新保留期，转入账号的旅行按账号规则保留。
+
 所有路径均以 `/api/v2` 开头：
 
 | 方法与路径 | 请求与用途 |

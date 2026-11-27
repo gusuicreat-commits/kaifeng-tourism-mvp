@@ -42,6 +42,14 @@ class ChangePassword(RequestBody):
     new_password: Password
 
 
+class Reauthenticate(RequestBody):
+    current_password: Token
+
+
+class ConfirmDeletion(RequestBody):
+    confirmation_token: Token
+
+
 class AccountView(BaseModel):
     account_id: UUID
     email: str

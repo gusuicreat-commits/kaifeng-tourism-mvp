@@ -77,6 +77,65 @@ def login(browser, **overrides):
     return response.json()
 
 
+def test_account_deletion_requires_recent_session_bound_preview(browser, db_session, tmp_path):
+    from tests.assistant_helpers import send
+
+    verified(browser, tmp_path)
+    original = login(browser)
+    trip = create_trip(browser)['trip_id']
+    send(browser, trip=trip, result={'intents': [{'kind': 'smalltalk'}]})
+    detached, _ = send(browser, result={'intents': [{'kind': 'smalltalk'}]})
+    assert detached['trip_id'] is None
+    browser.post(AUTH + '/forgot-password', json={'email': original['email']})
+    assert db_session.scalar(select(func.count()).select_from(EmailToken)) == 1
+    other_mail = tmp_path / 'outbox' / 'other.json'
+    other_mail.write_text('{"to":"other@example.org"}')
+    path = AUTH + '/me/deletion-preview'
+    password = {'current_password': CREDENTIALS['password']}
+    assert browser.post(path, json={'current_password': 'incorrect'}).status_code == 401
+    def delete(client, token):
+        return client.request('DELETE', AUTH + '/me', json={'confirmation_token': token})
+    assert delete(browser, 'unissued').status_code == 403
+    with TestClient(app, headers=HEADERS) as phone:
+        login(phone)
+        first = browser.post(path, json=password).json()
+        assert first['trip_count'] == 1
+        assert delete(phone, first['confirmation_token']).status_code == 403
+        db_session.execute(update(AccountSession).where(AccountSession.token_hash == digest(browser.cookies['bl_session'])).values(
+            deletion_expires_at=datetime.now(UTC) - timedelta(seconds=1)))
+        db_session.commit()
+        assert delete(browser, first['confirmation_token']).status_code == 403
+        first = browser.post(path, json=password).json()
+        second_trip = create_trip(phone)['trip_id']
+        assert delete(browser, first['confirmation_token']).status_code == 409
+        second = browser.post(path, json=password).json()
+        assert second['trip_count'] == 2
+        assert delete(browser, second['confirmation_token']).status_code == 204
+        assert browser.get(AUTH + '/me').json() is phone.get(AUTH + '/me').json() is None
+        assert phone.get(f'{BASE}/{second_trip}').status_code == 404
+    assert list(other_mail.parent.glob('*.json')) == [other_mail]
+    for table in (Account, AccountSession, EmailToken, Trip, Conversation, AssistantUsage):
+        assert db_session.scalar(select(func.count()).select_from(table)) == 0
+    verified(browser, tmp_path)
+    assert login(browser)['account_id'] != original['account_id'] and browser.get(LIST).json() == []
+
+
+def test_guest_activity_renews_configured_retention(browser, db_session, monkeypatch):
+    monkeypatch.setenv('BL_GUEST_RETENTION_DAYS', '7')
+    browser.get(LIST)
+    token = browser.cookies['bl_guest']
+    guest = db_session.get(GuestIdentity, digest(token))
+    old = datetime.now(UTC) - timedelta(days=6)
+    guest.last_used_at = old
+    guest.expires_at = old + timedelta(days=7)
+    db_session.commit()
+    response = browser.get(LIST)
+    assert response.status_code == 200 and browser.cookies['bl_guest'] == token
+    db_session.refresh(guest)
+    assert guest.last_used_at > old and guest.expires_at - guest.last_used_at == timedelta(days=7)
+    assert 'Max-Age=604800' in response.headers['set-cookie']
+
+
 def test_email_lifecycle_and_local_logout(browser, tmp_path, db_session, monkeypatch):
     monkeypatch.setenv("BL_SESSION_DAYS", "2")
     assert browser.get(AUTH + "/me").json() is None
@@ -289,7 +348,7 @@ def test_daily_message_limits_and_idempotency(browser, monkeypatch, tmp_path, db
         assert message(key).status_code == 200
     assert message("account-limit").status_code == 429 and len(model.calls) == 4
     owners = (f"guest:{guest_id}", "acct:" + account["account_id"])
-    assert sorted(db_session.scalars(select(AssistantUsage.turns).where(AssistantUsage.owner_ref.in_(owners)))) == [1, 1, 2]
+    assert list(db_session.scalars(select(AssistantUsage.turns).where(AssistantUsage.owner_ref.in_(owners)))) == [2]
 
 
 def test_current_trip_excludes_finished_and_preserves_history(browser, db_session):

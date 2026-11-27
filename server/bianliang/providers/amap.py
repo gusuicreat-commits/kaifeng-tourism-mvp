@@ -127,17 +127,17 @@ class AmapProvider:
         except (KeyError, TypeError, ValueError, OverflowError):
             return failure("invalid_response", "invalid_route")
 
-    def amap_poi_search(self, keywords: str, city="开封") -> ProviderResult:
+    def amap_poi_search(self, keywords: str, city="开封", *, persist=True) -> ProviderResult:
         params = {"keywords": keywords.strip(), "city": city.strip(), "limit": 10}
         source = Source(name="高德地图", endpoint_path="/v5/place/text")
         return self.store.query("amap", "poi_search", params, source, timedelta(days=1),
-                                lambda: self.fetch_pois(params), configured=bool(self.key))
+                                lambda: self.fetch_pois(params), configured=bool(self.key), persist=persist)
 
-    def regeo(self, lon: float, lat: float) -> ProviderResult:
+    def regeo(self, lon: float, lat: float, *, persist=True) -> ProviderResult:
         params = {"location": point_text((lon, lat)), "coordinate_system": "gcj02"}
         return self.store.query("amap", "regeo", params, Source(name="高德地图", endpoint_path=REGEO_PATH),
                                 timedelta(days=1), lambda: self.fetch_regeo(params["location"]),
-                                configured=bool(self.key))
+                                configured=bool(self.key), persist=persist)
 
     def fetch_regeo(self, location: str) -> Outcome:
         payload = self.request(REGEO_PATH, {"location": location, "extensions": "all"})

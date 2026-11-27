@@ -8,11 +8,20 @@ from uuid import uuid4
 
 class Mailer(Protocol):
     def send(self, recipient: str, subject: str, body: str, link: str) -> None: ...
+    def erase_recipient(self, recipient: str) -> None: ...
 
 
 class DevelopmentMailbox:
     def __init__(self, directory: Path):
         self.directory = directory
+
+    def erase_recipient(self, recipient: str) -> None:
+        for path in self.directory.glob('*.json'):
+            try:
+                if not path.is_symlink() and json.loads(path.read_text(encoding='utf-8')).get('to') == recipient:
+                    path.unlink(missing_ok=True)
+            except FileNotFoundError:
+                continue
 
     def send(self, recipient: str, subject: str, body: str, link: str) -> None:
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)

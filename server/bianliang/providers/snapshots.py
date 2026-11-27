@@ -8,7 +8,9 @@ from uuid import uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from bianliang.jobs.errors import JobInterrupted
 from bianliang.providers.models import ProviderSnapshot
+from bianliang.workspace.models import Trip
 from bianliang.providers.schemas import Capability, Outcome, Provider, ProviderResult, Source, failure
 from bianliang.providers.security import redactor
 
@@ -18,10 +20,12 @@ def utc_now():
 
 
 class SnapshotStore:
-    def __init__(self, sessions=None, *, session: Session | None = None, now: Callable = utc_now):
+    def __init__(self, sessions=None, *, session: Session | None = None, now: Callable = utc_now, trip_id=None, persist=True):
         if sessions is None and session is None:
             raise ValueError("snapshot_session_required")
         self.sessions, self.session, self.now = sessions, session, now
+        self.trip_id = trip_id
+        self.persist = persist
 
     @contextmanager
     def transaction(self):
@@ -34,6 +38,7 @@ class SnapshotStore:
     def latest(self, provider, capability, cache_key):
         with self.transaction() as session:
             row = session.scalar(select(ProviderSnapshot).where(
+                ProviderSnapshot.trip_id == self.trip_id,
                 ProviderSnapshot.provider == provider, ProviderSnapshot.capability == capability,
                 ProviderSnapshot.cache_key == cache_key, ProviderSnapshot.status.in_(["ok", "empty"]),
                 ProviderSnapshot.valid_until > self.now(),
@@ -47,11 +52,12 @@ class SnapshotStore:
 
     def query(self, provider: Provider, capability: Capability, params: dict, source: Source,
               ttl: timedelta, fetch: Callable[[], Outcome], *, configured: bool = True,
-              cache_params: dict | None = None) -> ProviderResult:
+              cache_params: dict | None = None, persist: bool = True) -> ProviderResult:
+        persist = persist and self.persist
         params = redactor.clean(params)
         cache_inputs = params if cache_params is None else redactor.clean(cache_params)
         cache_key = sha256(json.dumps(cache_inputs, sort_keys=True, ensure_ascii=True, allow_nan=False).encode()).hexdigest()
-        cached = self.latest(provider, capability, cache_key) if configured else None
+        cached = self.latest(provider, capability, cache_key) if configured and persist else None
         if cached:
             return self.result(cached, source, True)
         outcome = fetch() if configured else failure("not_configured", "not_configured")
@@ -62,12 +68,18 @@ class SnapshotStore:
             for estimate in data["modes"].values():
                 estimate["source_ref"] = str(snapshot_id)
         row = ProviderSnapshot(
+            trip_id=self.trip_id,
             snapshot_id=snapshot_id, provider=provider, capability=capability, cache_key=cache_key,
             params=params, status=outcome.status, data=data,
             error=redactor.clean(outcome.error.model_dump()) if outcome.error else None, fetched_at=fetched_at,
             valid_until=fetched_at + ttl if outcome.status in ("ok", "empty") and ttl.total_seconds() > 0 else None,
         )
+        if not persist:
+            return self.result(self.fields(row), source, False)
         with self.transaction() as session:
+            if self.trip_id and session.scalar(select(Trip.trip_id).where(Trip.trip_id == self.trip_id)
+                                               .with_for_update(read=True, key_share=True)) is None:
+                raise JobInterrupted()
             session.add(row)
             session.flush()
             fields = self.fields(row)

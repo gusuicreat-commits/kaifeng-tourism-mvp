@@ -40,7 +40,7 @@ watch([query, searching], ([text, isSearching], _, onCleanup) => {
   const timer = setTimeout(async () => {
     try {
       const response = await travel.request<{ status: string; data: AmapPoi[] | null }>(
-        `/providers/poi?${new URLSearchParams({ keywords: text.trim() })}`,
+        `${providerBase()}/poi?${new URLSearchParams({ keywords: text.trim() })}`,
       )
       if (!current) return
       pois.value = response.status === 'ok' ? response.data ?? [] : []
@@ -113,10 +113,14 @@ function confirmSelection(event: KeyboardEvent) {
   const selected = results.value[activeIndex.value < 0 ? 0 : activeIndex.value]
   if (selected) choose(selected)
 }
+/** 起终点是这趟行程的个人选点：查询记在行程名下，删除行程时一起删；还没有行程时走不留存的即时查询。 */
+function providerBase() {
+  return travel.state.trip ? `/trips/${travel.state.trip.trip_id}/providers` : '/providers'
+}
 function reverseGeocode(position: MapPoint) {
   return travel.request<{ status: string; data: {
     formatted_address: string; nearest_poi?: { name: string; poi_id: string }
-  } | null }>(`/providers/regeo?${new URLSearchParams({ lon: String(position[0]), lat: String(position[1]) })}`)
+  } | null }>(`${providerBase()}/regeo?${new URLSearchParams({ lon: String(position[0]), lat: String(position[1]) })}`)
 }
 async function useLocation() {
   const revision = ++pickRevision

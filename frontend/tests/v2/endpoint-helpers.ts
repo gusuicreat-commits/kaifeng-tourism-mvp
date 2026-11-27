@@ -12,10 +12,10 @@ export async function mockEndpoints(page: Page, pois: AmapPoi[] = [], failed = f
   await page.route('**/api/v2/maps/config', (route) => route.fulfill({ json: {
     configured: false, version: '2.0', key: null, service_host: '/api/v2/maps/_AMapService', reason: '测试未配置',
   } }))
-  await page.route('**/api/v2/providers/regeo?*', (route) => route.fulfill({ json: {
+  await page.route(/\/api\/v2\/(trips\/[^/]+\/)?providers\/regeo\?/, (route) => route.fulfill({ json: {
     status: 'ok', data: { formatted_address: '测试地图地址', nearest_poi: { name: '测试新位置', poi_id: 'test-nearby' } },
   } }))
-  await page.route('**/api/v2/providers/poi?*', (route) => {
+  await page.route(/\/api\/v2\/(trips\/[^/]+\/)?providers\/poi\?/, (route) => {
     if (failed) return route.fulfill({ status: 503, json: { detail: 'offline_test' } })
     const keyword = new URL(route.request().url()).searchParams.get('keywords') ?? ''
     const data = pois.filter((poi) => poi.name.includes(keyword))

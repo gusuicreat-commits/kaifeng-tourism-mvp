@@ -77,7 +77,7 @@ def put_overnight(session, trip_id, owner, night, body):
         raise RequirementError(422, "unknown_place")
     if body.provider_snapshot_id:
         snapshot = session.get(ProviderSnapshot, body.provider_snapshot_id)
-        if (snapshot is None or snapshot.provider != "flyai" or snapshot.capability != "hotel_search"
+        if (snapshot is None or snapshot.trip_id not in (None, trip_id) or snapshot.provider != "flyai" or snapshot.capability != "hotel_search"
                 or snapshot.params.get("check_in") != night.isoformat()):
             raise RequirementError(422, "invalid_hotel_snapshot")
     row = session.scalar(select(OvernightChoice).where(OvernightChoice.trip_id == trip_id, OvernightChoice.night_date == night))

@@ -10,6 +10,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   auth_rate_limited: '操作太频繁，请稍后再试',
   assistant_daily_limit: '今天和小汴梁的对话次数已用完，明天再来吧',
   http_429: '操作太频繁，请稍后再试',
+  deletion_preview_changed: '内容刚有变化，请重新核对要删除的内容',
+  deletion_confirmation_required: '确认已过期，请重新输入密码',
   trip_not_found: '没有找到这次旅行，请重新开始',
   catalog_item_not_found: '这条资料暂不可用',
   revision_conflict: '内容已在别处更新，已刷新',

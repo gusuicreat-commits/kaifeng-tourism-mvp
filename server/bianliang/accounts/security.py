@@ -34,6 +34,11 @@ class RateLimiter:
         self.lock = Lock()
         self.next_cleanup = 0.0
 
+    def forget_email(self, email):
+        suffix = ('email', digest(email))
+        with self.lock:
+            self.buckets = {key: bucket for key, bucket in self.buckets.items() if key[1:] != suffix}
+
     def check(self, action: str, scope: str, value: str, limit: int):
         now = monotonic()
         key = (action, scope, digest(value))

@@ -88,6 +88,42 @@ def test_two_database_connections_share_last_daily_turn(concurrent_app, monkeypa
     assert len(model.calls) == 1
 
 
+def test_deletion_waits_for_guest_transfer_and_rejects_stale_trip_set(concurrent_app):
+    app, sessions = concurrent_app
+    with sessions.begin() as session:
+        session.add(Account(email=CREDENTIALS['email'], password_hash=password_hash(CREDENTIALS['password']),
+                            verified_at=datetime.now(UTC), agreement_version='v1'))
+    guest_claimed, deletion_attempted = Event(), Event()
+    def pause_transfer(conn, cursor, statement, params, context, many):
+        if statement.startswith('DELETE FROM guest_identities'):
+            guest_claimed.set()
+            assert deletion_attempted.wait(10)
+    def observe_confirmation(conn, cursor, statement, params, context, many):
+        if guest_claimed.is_set() and 'FOR UPDATE OF accounts' in statement:
+            deletion_attempted.set()
+
+    with TestClient(app, headers=HEADERS) as account, TestClient(app, headers=HEADERS) as guest:
+        assert account.post(AUTH + '/login', json=CREDENTIALS).status_code == 200
+        preview = account.post(AUTH + '/me/deletion-preview', json={'current_password': CREDENTIALS['password']}).json()
+        assert preview['trip_count'] == 0
+        trip = guest.post(BASE, json={}).json()['trip_id']
+        engine = sessions.kw['bind']
+        event.listen(engine, 'after_cursor_execute', pause_transfer)
+        event.listen(engine, 'before_cursor_execute', observe_confirmation)
+        try:
+            with ThreadPoolExecutor() as pool:
+                transfer = pool.submit(guest.post, AUTH + '/login', json=CREDENTIALS)
+                assert guest_claimed.wait(10)
+                confirmation = pool.submit(account.request, 'DELETE', AUTH + '/me',
+                                           json={'confirmation_token': preview['confirmation_token']})
+                assert transfer.result(timeout=15).status_code == 200
+                assert confirmation.result(timeout=15).status_code == 409
+            assert [item['trip_id'] for item in account.get(LIST).json()] == [trip]
+        finally:
+            event.remove(engine, 'after_cursor_execute', pause_transfer)
+            event.remove(engine, 'before_cursor_execute', observe_confirmation)
+
+
 def test_failed_business_write_still_counts_called_model(concurrent_app, monkeypatch):
     app, sessions = concurrent_app
     monkeypatch.setenv("BL_GUEST_DAILY_TURNS", "1")

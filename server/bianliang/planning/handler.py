@@ -33,7 +33,7 @@ def make_handler(*, provider=None, engine=solve, weather=None, hotels=None, mode
             if ctx.should_stop():
                 raise JobInterrupted()
             ctx.heartbeat()
-        with ProviderService(SnapshotStore(ctx.sessions), settings=settings) as service:
+        with ProviderService(SnapshotStore(ctx.sessions, trip_id=ctx.job.trip_id), settings=settings) as service:
             transfers = AmapTransferProvider(service.amap, departure_time=time.fromisoformat(start), before_query=before_query,
                                              departure_by_date={day: time.fromisoformat(window["start"])
                                                                 for day, window in windows.get("overrides", {}).items()})

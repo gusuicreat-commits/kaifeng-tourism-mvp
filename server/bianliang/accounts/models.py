@@ -40,6 +40,9 @@ class AccountSession(Base):
     last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     device: Mapped[str] = mapped_column(Text)
+    deletion_token_hash: Mapped[str | None] = mapped_column(Text)
+    deletion_trip_digest: Mapped[str | None] = mapped_column(Text)
+    deletion_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class GuestIdentity(Base):
@@ -47,6 +50,7 @@ class GuestIdentity(Base):
 
     token_hash: Mapped[str] = mapped_column(Text, primary_key=True)
     guest_id: Mapped[UUID] = mapped_column(unique=True, default=uuid4)
+    last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

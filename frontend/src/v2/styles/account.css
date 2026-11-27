@@ -51,3 +51,18 @@
   .v2-account-summary .v2-inline { width: 100%; }
   .v2-account-summary .v2-inline > .button { flex: 1; }
 }
+
+/* 删除行程、注销账号 */
+.v2-trip-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
+.v2-trip-list li > .v2-danger-box { grid-column: 1 / -1; }
+.v2-trip-delete { padding: 8px 10px; font-size: 12px; color: #914a3b; border-radius: 3px; }
+.v2-trip-delete:hover:not(:disabled) { background: #f4e8e0; }
+.v2-danger-box { margin: 6px 0 12px; padding: 14px 16px; border: 1px solid #e3c3b4; border-radius: 3px; background: #fbf1ec; font-size: 14px; }
+.v2-danger-box p { margin: 0 0 8px; }
+.v2-danger-box ul { margin: 0 0 10px; padding-left: 20px; line-height: 1.8; }
+.v2-danger-box .v2-inline { margin: 8px 0 4px; }
+.v2-shell .button.v2-danger { border-color: #914a3b; background: #914a3b; color: var(--white); }
+.v2-shell .button.v2-danger:hover:not(:disabled) { background: #7a3c30; }
+.v2-text-button { padding: 6px 0; font-size: 13px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
+.v2-close-account { flex-basis: 100%; text-align: left; color: #914a3b; }
+.v2-account-summary > .v2-danger-box { flex-basis: 100%; }

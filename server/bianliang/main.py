@@ -25,6 +25,7 @@ from bianliang.itinerary.errors import ItineraryError
 from bianliang.maps.api import router as maps_router
 from bianliang.planning.api import router as planning_router
 from bianliang.providers.api import router as providers_router
+from bianliang.providers.api import trip_router as trip_providers_router
 from bianliang.requirements.api import router as requirements_router, requirement_error_handler
 from bianliang.requirements.errors import RequirementError
 from bianliang.workspace.api import router as workspace_router, workspace_error_handler
@@ -44,7 +45,7 @@ def health(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
 def create_app() -> FastAPI:
     app = FastAPI(title="Bianliang API", version="2.0")
     for router in (content_router, workspace_router, requirements_router, expenses_router, jobs_router,
-                   planning_router, providers_router, itinerary_router, maintenance_router,
+                   planning_router, providers_router, trip_providers_router, itinerary_router, maintenance_router,
                    assistant_router, speech_router, lodging_router, maps_router, account_router, trip_list_router):
         app.include_router(router)
 

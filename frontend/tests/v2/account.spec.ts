@@ -130,3 +130,60 @@ test('password reset link sets a new password and signs out other devices', asyn
   await expect(page.getByTestId('account-summary')).toContainText(email)
   await other.close()
 })
+
+async function registerVerified(page: Page, email: string, password: string) {
+  await page.goto('/login?mode=register')
+  await page.getByLabel('邮箱').fill(email)
+  await page.getByLabel('密码', { exact: true }).fill(password)
+  await page.getByLabel('再输一次密码').fill(password)
+  await page.getByLabel(/我已阅读并同意/).check()
+  await page.getByRole('button', { name: '注册', exact: true }).click()
+  await expect(page.getByTestId('auth-sent')).toBeVisible()
+  await page.goto(await mailTo(email, 'verify-email'))
+  await expect(page.getByTestId('auth-link-done')).toBeVisible()
+}
+
+test('a trip deletion previews what goes and closing the account signs out every device', async ({ page, browser, baseURL }, info) => {
+  const email = `close-${info.project.name}-${Date.now()}@example.com`
+  const password = 'close-pass-1'
+  const first = await guestTrip(page)
+  await registerVerified(page, email, password)
+  await login(page, email, password)
+  await page.getByRole('button', { name: '新建一趟' }).click()
+  await expect(page.getByText('已新建一趟行程', { exact: false })).toBeVisible()
+  await page.goto('/me')
+  await expect(page.getByTestId('my-trip')).toHaveCount(2)
+
+  const other = await browser.newContext({ baseURL })
+  const device = await other.newPage()
+  await login(device, email, password)
+  await expect(device.getByTestId('account-summary')).toContainText(email)
+
+  const row = page.locator('.v2-trip-list li').filter({ hasNot: page.locator('.v2-trip-current') }).first()
+  await row.getByRole('button', { name: /^删除「/ }).click()
+  await expect(page.getByTestId('trip-deletion')).toContainText('不能恢复')
+  await page.getByTestId('trip-deletion').getByRole('button', { name: '确认删除' }).click()
+  await expect(page.getByTestId('my-trip')).toHaveCount(1)
+  expect((await page.request.get(`/api/v2/trips/${first}`)).status()).toBe(404)
+
+  await page.getByRole('button', { name: '注销账号' }).click()
+  const closing = page.getByTestId('account-closing')
+  await closing.getByLabel('当前密码').fill('wrong-password')
+  await closing.getByRole('button', { name: '下一步' }).click()
+  await expect(closing.getByRole('alert')).toContainText('邮箱或密码不对')
+  await closing.getByLabel('当前密码').fill(password)
+  await closing.getByRole('button', { name: '下一步' }).click()
+  await expect(closing).toContainText('1 趟行程')
+  await closing.getByRole('button', { name: '确认注销' }).click()
+  await expect(page.getByTestId('account-summary')).toContainText('账号已注销')
+  await expect(page.getByTestId('account-summary')).toContainText('还没登录')
+
+  await device.reload()
+  await expect(device.getByTestId('account-summary')).toContainText('还没登录')
+  await other.close()
+
+  await registerVerified(page, email, password)
+  await login(page, email, password)
+  await expect(page.getByTestId('account-summary')).toContainText(email)
+  await expect(page.getByText('还没有行程', { exact: false })).toBeVisible()
+})

@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from bianliang.db import get_session
-from bianliang.accounts.identity import get_owner_ref
+from bianliang.accounts.identity import get_owner_ref, get_purge_owner
 from bianliang.workspace import schemas, service
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.coverage import AcceptCoverageException, accept_exception
@@ -53,6 +53,25 @@ def create_trip(body: schemas.CreateTrip, owner_ref: OwnerRef, session: Database
 @router.get("/{trip_id}", response_model=schemas.TripView)
 def get_trip(trip_id: UUID, owner_ref: OwnerRef, session: DatabaseSession) -> schemas.TripView:
     return service.trip_view(session, service.get_trip(session, trip_id, owner_ref))
+
+
+@router.get('/{trip_id}/deletion-preview')
+def preview_deletion(trip_id: UUID, owner_ref: OwnerRef, session: DatabaseSession):
+    from bianliang.workspace.purge import deletion_preview
+
+    return deletion_preview(session, service.get_trip(session, trip_id, owner_ref, lock=True))
+
+
+@router.delete('/{trip_id}', status_code=204)
+def delete_trip(trip_id: UUID, expected_version: Annotated[str, Query(pattern=r'^[0-9a-f]{64}$')],
+                owner: Annotated[str, Depends(get_purge_owner, scope='function')], session: DatabaseSession):
+    from bianliang.workspace.purge import deletion_preview, purge_trip
+
+    with transaction(session):
+        trip = service.get_trip(session, trip_id, owner, lock=True)
+        if expected_version != deletion_preview(session, trip)['expected_version']:
+            raise WorkspaceError(409, 'deletion_preview_changed')
+        purge_trip(session, trip)
 
 
 @router.put("/{trip_id}/basket/items/{item_id}", response_model=schemas.TripView)

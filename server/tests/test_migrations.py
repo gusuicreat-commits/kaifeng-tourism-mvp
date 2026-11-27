@@ -1,4 +1,5 @@
 from subprocess import CalledProcessError
+import json
 from uuid import uuid4
 
 import pytest
@@ -27,7 +28,7 @@ from tests.planning_helpers import PlanningCatalog, enqueue
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0024_accounts (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0025_private_purge (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -36,6 +37,8 @@ def test_migration_round_trip_from_empty_database(database_factory):
             progress = next(column for column in inspect(engine).get_columns("planning_jobs") if column["name"] == "progress")
             assert str(progress["type"]) == "JSONB" and progress["nullable"]
             run_command(["-m", "alembic", "check"], url)
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert 'trip_id' not in {column['name'] for column in inspect(engine).get_columns('provider_snapshots')}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "accounts" not in inspect(engine).get_table_names()
             assert "regular_show_sessions" in inspect(engine).get_table_names()
@@ -55,7 +58,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0024_accounts"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0025_private_purge"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1
@@ -63,6 +66,31 @@ def test_migration_round_trip_from_empty_database(database_factory):
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('requirement_revisions_immutable', 'expense_records_immutable')")) == 2
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('planning_input_snapshots_immutable', 'job_events_immutable')")) == 2
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN ('candidate_plans_immutable', 'conflict_reports_immutable')")) == 2
+        finally:
+            engine.dispose()
+
+
+def test_old_picker_cache_preserves_public_and_attributable_rows(database_factory):
+    with database_factory() as url:
+        run_command(['-m', 'alembic', 'upgrade', '0024_accounts'], url)
+        engine = create_engine(url)
+        try:
+            public, private, unknown = (uuid4() for _ in range(3))
+            with Session(engine) as session, session.begin():
+                PlanningCatalog(session).seed()
+                job = enqueue(session, [('place:park', 'must')])
+                trip_id = job.trip_id
+                session.execute(text("UPDATE places SET longitude=114, latitude=34, coordinate_system='gcj02' WHERE place_id='park'"))
+                for identity, location in ((public, '114.000000,34.000000'), (private, '113.000000,33.000000'),
+                                           (unknown, '115.000000,35.000000')):
+                    session.execute(text("""INSERT INTO provider_snapshots(snapshot_id, provider, capability, cache_key,
+                        params, status, fetched_at) VALUES (:id, 'amap', 'regeo', 'test', CAST(:params AS jsonb), 'empty', now())"""),
+                        {'id': identity, 'params': json.dumps({'location': location})})
+                session.execute(text('UPDATE planning_input_snapshots SET fact_snapshot=CAST(:facts AS jsonb) WHERE input_snapshot_id=:id'),
+                                {'id': job.input_snapshot_id, 'facts': json.dumps({'snapshot_id': str(private)})})
+            run_command(['-m', 'alembic', 'upgrade', 'head'], url)
+            with engine.connect() as conn:
+                assert dict(conn.execute(text('SELECT snapshot_id,trip_id FROM provider_snapshots')).all()) == {public: None, private: trip_id}
         finally:
             engine.dispose()
 

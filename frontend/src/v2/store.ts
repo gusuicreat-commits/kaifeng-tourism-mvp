@@ -34,6 +34,24 @@ export interface TripSummary {
   start_date: string | null
   end_date: string | null
 }
+export interface TripDeletionPreview {
+  trip_id: string
+  lifecycle: string
+  expected_version: string
+  route_count: number
+  candidate_count: number
+  expense_count: number
+  progress_count: number
+  message_count: number
+  personal_point_count: number
+  private_query_count: number
+  job_count: number
+}
+export interface AccountDeletionPreview {
+  trip_count: number
+  confirmation_token: string
+  expires_at: string
+}
 /** 注册时同意的《用户协议》《隐私政策》版本，协议正文更新时一起改。 */
 export const AGREEMENT_VERSION = 'v1-20261127'
 
@@ -656,6 +674,21 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     persistence.set('bl-v2-trip', id)
     await refresh()
   }
+  async function tripDeletionPreview(id: string) {
+    return request<TripDeletionPreview>(`/trips/${id}/deletion-preview`)
+  }
+  async function deleteTrip(id: string, expectedVersion: string) {
+    await request(`/trips/${id}?${new URLSearchParams({ expected_version: expectedVersion })}`, 'DELETE')
+    if (id === tripId) forgetTrip()
+  }
+  async function accountDeletionPreview(currentPassword: string) {
+    return request<AccountDeletionPreview>('/auth/me/deletion-preview', 'POST', { current_password: currentPassword })
+  }
+  async function deleteAccount(confirmationToken: string) {
+    await request('/auth/me', 'DELETE', { confirmation_token: confirmationToken })
+    forgetTrip()
+    setAccount(null)
+  }
   async function newTrip() {
     forgetTrip()
     await ensureTrip()
@@ -701,6 +734,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     listTrips,
     openTrip,
     newTrip,
+    tripDeletionPreview,
+    deleteTrip,
+    accountDeletionPreview,
+    deleteAccount,
     loadConversation,
     sendAssistant,
     acceptProposal,

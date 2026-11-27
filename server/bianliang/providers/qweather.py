@@ -25,9 +25,9 @@ class QWeatherProvider:
     def configured(self):
         return bool(self.settings.qweather_enabled and self.key and re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*", self.host))
 
-    def coordinate_gap(self, place_id, day):
+    def coordinate_gap(self, place_id, day, *, persist=True):
         return self.store.query("qweather", "weather_daily", {"place_id": place_id, "date": day.isoformat()},
-                                SOURCE, timedelta(0), lambda: failure("empty", "coordinate_unavailable"))
+                                SOURCE, timedelta(0), lambda: failure("empty", "coordinate_unavailable"), persist=persist)
 
     def qweather_daily(self, lon: float, lat: float, day: date) -> ProviderResult:
         params = {"lon": f"{lon:.2f}", "lat": f"{lat:.2f}", "date": day.isoformat(), "api_host": self.host}

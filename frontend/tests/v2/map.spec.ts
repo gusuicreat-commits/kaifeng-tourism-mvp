@@ -130,6 +130,7 @@ async function mockTrip(page: Page, { formal = true, question = false, itinerary
         json = { ...requirements, applied: [], rejected: [] }
         break
       case '/providers/regeo':
+      case '/trips/map-trip/providers/regeo':
         json = { status: 'ok', data: { formatted_address: '测试地址', nearest_poi: { name: '定位附近地点' } } }
         break
       case '/catalog/place:park':
@@ -140,6 +141,7 @@ async function mockTrip(page: Page, { formal = true, question = false, itinerary
         json = { item_type: 'vendor', item_id: 'vendor:shop', title: '测试门店', status: {} }
         break
       case '/catalog': json = { items: [], total: 0 }; break
+      case '/trips/map-trip/providers/poi':
       case '/providers/poi': json = { status: 'ok', data: [{ name: '测试门店', location: park }] }; break
       default: return route.fulfill({ status: 404, json: { detail: 'offline_fixture_missing' } })
     }

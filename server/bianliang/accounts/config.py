@@ -22,6 +22,7 @@ class AccountSettings(BaseModel):
         "https://localhost:5178" if data["environment"] == "production" else "http://localhost:5178"), validate_default=True)
     outbox: Path = Field(default_factory=lambda: Path(os.getenv("BL_MAIL_OUTBOX", Path(__file__).resolve().parents[3] / ".runtime/outbox")))
     session_days: int = Field(default_factory=lambda: int(os.getenv("BL_SESSION_DAYS", "30")), gt=0, validate_default=True)
+    guest_retention_days: int = Field(default_factory=lambda: int(os.getenv("BL_GUEST_RETENTION_DAYS", "30")), gt=0, validate_default=True)
     guest_turns: int = Field(default_factory=lambda: int(os.getenv("BL_GUEST_DAILY_TURNS", "6")), ge=0, validate_default=True)
     account_turns: int = Field(default_factory=lambda: int(os.getenv("BL_ACCOUNT_DAILY_TURNS", "40")), ge=0, validate_default=True)
 

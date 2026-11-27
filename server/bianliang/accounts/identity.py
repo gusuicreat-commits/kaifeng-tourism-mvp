@@ -8,7 +8,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from bianliang.accounts.config import AccountSettings
-from bianliang.accounts.models import AccountSession, GuestIdentity
+from bianliang.accounts.models import Account, AccountSession, AssistantUsage, GuestIdentity
 from bianliang.accounts.security import digest
 from bianliang.db import get_session
 from bianliang.workflow.models import Conversation
@@ -45,14 +45,22 @@ def clear_cookie(response, config, kind):
     response.delete_cookie(config.cookie_name(kind), path="/", httponly=True, secure=config.secure, samesite="lax")
 
 
-def touch_session(session, request, config):
+def active_account(session, request, config, *, exclusive=False):
     token_hash = cookie_hash(request, config, "session")
     if token_hash is None:
         return None
-    now = datetime.now(UTC)
-    return session.scalar(update(AccountSession).where(
-        AccountSession.token_hash == token_hash, AccountSession.expires_at > now,
-    ).values(last_used_at=now).returning(AccountSession.account_id))
+    active = (AccountSession.token_hash == token_hash, AccountSession.expires_at > datetime.now(UTC))
+    account = session.scalar(select(Account).join(AccountSession).where(*active)
+                             .with_for_update(of=Account, read=not exclusive))
+    if account is not None and session.scalar(update(AccountSession).where(*active)
+            .values(last_used_at=datetime.now(UTC)).returning(AccountSession.account_id)):
+        return account
+    return None
+
+
+def touch_session(session, request, config):
+    account = active_account(session, request, config)
+    return account.account_id if account else None
 
 
 def resolve_guest(session, request, response, config):
@@ -61,18 +69,30 @@ def resolve_guest(session, request, response, config):
     if token_hash:
         guest = session.scalar(select(GuestIdentity).where(
             GuestIdentity.token_hash == token_hash, GuestIdentity.expires_at > now,
-        ).with_for_update(read=True))
+            GuestIdentity.last_used_at > now - timedelta(days=config.guest_retention_days),
+        ).with_for_update())
         if guest:
+            guest.last_used_at = now
+            guest.expires_at = now + timedelta(days=config.guest_retention_days)
+            set_cookie(response, config, 'guest', request.cookies[config.cookie_name('guest')], config.guest_retention_days)
             return guest
     token = secrets.token_urlsafe(32)
-    guest = GuestIdentity(token_hash=digest(token), expires_at=now + timedelta(days=30))
+    guest = GuestIdentity(token_hash=digest(token), expires_at=now + timedelta(days=config.guest_retention_days), last_used_at=now)
     session.add(guest)
     session.flush()
-    set_cookie(response, config, "guest", token, 30)
+    set_cookie(response, config, "guest", token, config.guest_retention_days)
     return guest
 
 
 def get_owner_ref(request: Request, response: Response, session: Database, config: Config) -> Iterator[str]:
+    yield from resolve_owner(request, response, session, config)
+
+
+def get_purge_owner(request: Request, response: Response, session: Database, config: Config) -> Iterator[str]:
+    yield from resolve_owner(request, response, session, config, exclusive=True)
+
+
+def resolve_owner(request, response, session, config, *, exclusive=False):
     response.headers["Cache-Control"] = "private, no-store"
     if config.legacy_header and not any(config.cookie_name(kind) in request.cookies for kind in ("guest", "session")) \
             and not (config.test_header_mixed and "X-BL-Owner" not in request.headers):
@@ -84,14 +104,13 @@ def get_owner_ref(request: Request, response: Response, session: Database, confi
         yield owner
         return
     check_csrf(request, config)
-    account_id = touch_session(session, request, config)
-    if account_id:
-        session.commit()
-        yield f"acct:{account_id}"
-        return
     try:
-        guest = resolve_guest(session, request, response, config)
-        yield f"guest:{guest.guest_id}"
+        account = active_account(session, request, config, exclusive=exclusive)
+        if account:
+            yield f"acct:{account.account_id}"
+        else:
+            guest = resolve_guest(session, request, response, config)
+            yield f"guest:{guest.guest_id}"
         session.commit()
     except Exception:
         session.rollback()
@@ -104,8 +123,10 @@ def claim_guest(session, request, response, config, account_id):
         return
     guest_id = session.scalar(delete(GuestIdentity).where(
         GuestIdentity.token_hash == token_hash, GuestIdentity.expires_at > datetime.now(UTC),
+        GuestIdentity.last_used_at > datetime.now(UTC) - timedelta(days=config.guest_retention_days),
     ).returning(GuestIdentity.guest_id))
     if guest_id:
+        session.execute(delete(AssistantUsage).where(AssistantUsage.owner_ref == f'guest:{guest_id}'))
         for model in (Trip, Conversation):
             session.execute(update(model).where(model.owner_ref == f"guest:{guest_id}").values(
                 owner_ref=f"acct:{account_id}", updated_at=model.updated_at))
