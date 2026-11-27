@@ -85,9 +85,9 @@ def test_second_day_auto_replan_and_explicit_retry_keep_scope(client, planning_s
 def test_walking_and_taxi_are_global_and_replace_queued_work(client, planning_sessions, confirmed_trip):
     old, _ = confirmed_trip
     first = departure(client, old.trip_id)
-    response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 2}, "少走点路", strength="soft"),
+    response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 2}, "每天走两公里左右", strength="soft"),
                                                           req("transport_modes", ["taxi"], "多打车")]},
-                       text="明天少走点路，多打车", trip=old.trip_id)
+                       text="每天走两公里左右，多打车", trip=old.trip_id)
     queued(planning_sessions, response["job"]["job_id"], [FIRST, SECOND])
     assert any("影响全部剩余日期" in row["text"] for row in response["outcome_lines"])
     with planning_sessions() as session:
@@ -96,8 +96,8 @@ def test_walking_and_taxi_are_global_and_replace_queued_work(client, planning_se
 
 def test_soft_walking_limit_changes_equal_time_route_on_automatic_replan(client, planning_sessions, confirmed_trip):
     old, _ = confirmed_trip
-    response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 1}, "每天少走路", strength="soft")]},
-                       text="每天少走路", trip=old.trip_id)
+    response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 1}, "每天走一公里左右", strength="soft")]},
+                       text="每天走一公里左右", trip=old.trip_id)
     job = queued(planning_sessions, response["job"]["job_id"], [FIRST, SECOND])
     assert not job.scope.get("walking")
 

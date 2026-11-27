@@ -357,6 +357,10 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         if card.get("purpose") in ("replan_location", "replan_dates"):
             lines.append({"kind": "question", "text": card["title"]})
             continue
+        if quote := card.get("walking_limit_quote"):
+            lines.append({"kind": "question", "text": f"你提到‘{quote.strip().rstrip('。！？!?')}’，每天大概走多少合适？"})
+            if question["fields"] == ["walking_limit"]:
+                continue
         options = [str(option.get("label", option.get("text", option.get("value", "待选择"))))
                    if isinstance(option, dict) else str(option) for option in card.get("options") or []]
         question_fields = question["fields"]

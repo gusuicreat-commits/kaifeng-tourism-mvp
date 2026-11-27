@@ -108,6 +108,15 @@ const answers = computed(() => props.question.fields.flatMap((name) => {
   const { provenance: _provenance, ...answer } = fieldChange(name, { ...field, state, value })
   return [answer]
 }))
+// 后端给出可直接作答的选项（如步行上限 2 / 3 / 5 公里 / 不限）时，点一下就保存
+const quickAnswers = computed(() => (props.question.card.options || [])
+  .filter((option: string | Json): option is Json => typeof option === 'object' && !!option && 'state' in option)
+  .filter(() => props.question.fields.length === 1))
+async function pick(option: Json) {
+  const name = props.question.fields[0]
+  await travel.answerQuestion(props.question.question_id, [{ field: name, state: option.state,
+    value: option.state === 'value' ? option.value : null, strength: option.state === 'value' ? option.strength || 'soft' : null }])
+}
 async function submit() {
   if (answers.value.length) await travel.answerQuestion(props.question.question_id, answers.value)
 }
@@ -120,7 +129,17 @@ async function submit() {
     @submit.prevent="travel.run(submit)"
   >
     <h3>{{ question.card.title === '预算口径待确认' ? '预算是按总额还是每人、全程还是每天，还需要你确认' : question.card.title || '请补充出行条件' }}</h3>
-    <p v-if="optionLabels.length" class="v2-muted">
+    <div v-if="quickAnswers.length" class="v2-quick-answers" data-testid="question-quick-answers">
+      <button
+        v-for="option in quickAnswers"
+        :key="option.label"
+        type="button"
+        class="button"
+        :disabled="travel.state.busy"
+        @click="travel.run(() => pick(option))"
+      >{{ option.label }}</button>
+    </div>
+    <p v-else-if="optionLabels.length" class="v2-muted">
       {{ optionLabels.join(' / ') }}
     </p>
     <p v-if="staleFields.length" class="v2-muted">请按当前旅行日期核对。保存时只保留日期范围内的设置。</p>

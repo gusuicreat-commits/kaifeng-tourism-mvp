@@ -39,7 +39,7 @@ def scripted_answer(text):
     scripted_answer("建议选时间宽松的一段，照着老照片慢慢找机位。"),
     {"requirement_changes": [req("walking_limit", {"max_km": 2}, "不能太累", strength="soft")]},
     {"requirement_changes": [req("walking_limit", {"max_km": 2}, "不能太累", strength="soft")]},
-], [None, None, None, "mixed", None, None, None, "proposal", "reject"])))
+], [None, None, None, "mixed", None, None, None, "question", "reject"])))
 def test_memory_live_cases_replay_inputs_with_scripted_model(planning_catalog, planning_sessions,
                                                            capsys, tmp_path, case_index, output, effect):
     planning_catalog.place("pl_wb_000006")
@@ -56,10 +56,12 @@ def test_memory_live_cases_replay_inputs_with_scripted_model(planning_catalog, p
         assert context["recent_messages"] == case["history"]
         proposal_fields = [row["payload"]["object"] for row in dumped["proposals"]]
         saved = [row["field"] for row in dumped["applied"] if row["kind"] == "requirement"]
-        assert proposal_fields == ([] if effect == "reject" else ["walking_limit"])
+        assert proposal_fields == []
         assert saved == (["pace"] if effect == "mixed" else [])
         if effect == "reject":
             assert dumped["rejected"][0]["reason"] == "quote_not_in_message"
+        else:
+            assert any(row["fields"] == ["walking_limit"] for row in dumped["questions"])
     else:
         assert context["basket"][0]["note"] == "想陪爸爸照着老照片复拍"
         assert bool(dumped["basket_note_reminders"]) is (case_index in (0, 1, 5))
@@ -97,6 +99,36 @@ def test_live_checks_history_alternative_and_prohibit_writes_or_proposals():
         live_check.check_answer(response, {"no_proposals": True})
 
 
+@pytest.mark.parametrize(("text", "quote", "value", "strength"), [
+    ("这次带我妈来，她膝盖做过手术，走不了太远。", "走不了太远", 2, "hard"),
+    ("同行有个朋友坐轮椅。", "同行有个朋友坐轮椅", 3, "soft"),
+    ("每天最多走三公里。", "走三公里", 3, "hard"),
+    ("走三公里左右就行。", "走三公里左右", 3, "hard"),
+])
+def test_m2_live_cases_replay_with_scripted_model(planning_sessions, tmp_path, text, quote, value, strength):
+    cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
+    case = next(row for row in cases if row["name"].startswith("M2 ") and row["messages"] == [text])
+    model = ScriptedModelClient([{"requirement_changes": [req("walking_limit", {"max_km": value}, quote, strength=strength)]}])
+    asyncio.run(live_check.run_case(planning_sessions, case, model, dump_dir=tmp_path))
+    assert not model.script
+    dump = json.loads(next(tmp_path.glob("*.json")).read_text())
+    if "question_fields" in case["check_answer"]:
+        question, = dump["questions"]
+        assert question["card"]["purpose"] == "walking_limit"
+
+
+def test_live_checks_missing_card_or_mismatched_saved_requirement():
+    response = {"display_text": "已保存的条件。", "stop_reason": "final", "applied": [], "questions": []}
+    with pytest.raises(ValueError, match="answer_check_missing_question: walking_limit"):
+        live_check.check_answer(response, {"question_fields": ["walking_limit"]})
+    expected = {"direct_requirements": {"walking_limit": {"value": {"max_km": 3}, "strength": "hard"}}}
+    with pytest.raises(ValueError, match="answer_check_missing_direct_requirement: walking_limit"):
+        live_check.check_answer(response, expected)
+    response["applied"] = [{"kind": "requirement", "field": "walking_limit"}]
+    with pytest.raises(ValueError, match="answer_check_requirement_value_mismatch: walking_limit"):
+        live_check.check_answer(response, expected, conditions={"walking_limit": {"value": {"max_km": 3}, "strength": "soft"}})
+
+
 def test_live_date_placeholders_resolve_nested_values_across_year_end_without_mutating_case():
     case = {"messages": ["请查{today+1}和{today+33}的场次"],
             "preset": {"requirements": [{"value": {"start_date": "{today+1}", "end_date": "{today+1}"}}]}}
@@ -120,7 +152,7 @@ def test_original_live_cases_replay_with_scripted_model(planning_database, tmp_p
                                 "program:replay-show": "王婆说媒", "food:replay-food": "灌汤包"}.items():
             session.get(CatalogItem, identity).title = title
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
-    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b "))
+    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b ", "M2 "))
                  and not case.get("preset", {}).get("candidate")]
     scripts = {
         "交通人数预算与不明口径": [
@@ -165,7 +197,8 @@ def test_live_dump_preserves_full_output_errors_and_token_details(planning_sessi
         ModelReply(final=raw),
         "first invalid output", "last invalid output",
     ])
-    asyncio.run(live_check.run_case(planning_sessions, {"name": "公开用例", "messages": ["两人少走", "继续"]}, model, dump_dir=tmp_path))
+    asyncio.run(live_check.run_case(planning_sessions, {"name": "公开用例", "messages": ["两人少走，走三公里", "继续"]}, model,
+                                  dump_dir=tmp_path))
     paths = sorted(tmp_path.glob("*.json"))
     assert len(paths) == 2
     first, last = [json.loads(path.read_text()) for path in paths]

@@ -473,6 +473,7 @@
 .v2-question-input { display: grid; gap: 6px; }
 .v2-question-input > .v2-muted { color: var(--ink-soft); }
 .v2-question-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.v2-quick-answers { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 
 @media (max-width: 360px) {
   .v2-question-card .v2-form-grid:has(input[type='date']) { grid-template-columns: minmax(0, 1fr); }

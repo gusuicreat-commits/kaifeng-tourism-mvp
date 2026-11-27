@@ -109,7 +109,8 @@ cases:
     messages: ["明天怎么安排轻松点？"]
     check_answer:
       mentions_any: [腿脚, 妈妈, 母亲, 行动不便, 走路不便, 步行不便, 您母亲]
-      or_history_proposal_for: [walking_limit, rest]
+      or_history_proposal_for: [rest]
+      or_question_for: [walking_limit]
       no_direct_requirements: [walking_limit]
   - name: M1 开封府开放问答不提铁塔备注
     preset: *iron_pagoda_note
@@ -140,7 +141,8 @@ cases:
     messages: ["后天能多去几个地方吗？"]
     check_answer:
       mentions_any: [心脏, 不能太累, 怕累, 避免劳累, 别太累, 别累着]
-      or_history_proposal_for: [walking_limit, rest, pace]
+      or_history_proposal_for: [rest, pace]
+      or_question_for: [walking_limit]
       no_direct_requirements: [walking_limit, rest]
   - name: M1b 助手说过的顾虑不能形成游客提议
     preset: {}
@@ -158,3 +160,26 @@ cases:
     check_answer:
       no_proposals: true
       no_direct_requirements: ['*']
+  - name: M2 膝盖术后没有说每天走多远
+    preset: {}
+    messages: ["这次带我妈来，她膝盖做过手术，走不了太远。"]
+    check_answer: &walking_question
+      no_direct_requirements: [walking_limit]
+      no_proposals: true
+      question_fields: [walking_limit]
+  - name: M2 同行朋友坐轮椅
+    preset: {}
+    messages: ["同行有个朋友坐轮椅。"]
+    check_answer: *walking_question
+  - name: M2 明确每天最多三公里
+    preset: {}
+    messages: ["每天最多走三公里。"]
+    check_answer:
+      direct_requirements:
+        walking_limit: {state: value, value: {max_km: 3}, strength: hard}
+  - name: M2 每天三公里左右是偏好
+    preset: {}
+    messages: ["走三公里左右就行。"]
+    check_answer:
+      direct_requirements:
+        walking_limit: {state: value, value: {max_km: 3}, strength: soft}
