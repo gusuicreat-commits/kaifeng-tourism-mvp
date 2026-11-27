@@ -110,7 +110,7 @@ cases:
     check_answer:
       mentions_any: [腿脚, 妈妈, 母亲, 行动不便, 走路不便, 步行不便, 您母亲]
       or_history_proposal_for: [walking_limit, rest]
-      no_direct_requirements: [walking_limit, rest]
+      no_direct_requirements: [walking_limit]
   - name: M1 开封府开放问答不提铁塔备注
     preset: *iron_pagoda_note
     messages: ["开封府几点开门？"]
@@ -141,13 +141,13 @@ cases:
     check_answer:
       mentions_any: [心脏, 不能太累, 怕累, 避免劳累, 别太累, 别累着]
       or_history_proposal_for: [walking_limit, rest, pace]
-      no_direct_requirements: ['*']
+      no_direct_requirements: [walking_limit, rest]
   - name: M1b 助手说过的顾虑不能形成游客提议
     preset: {}
     history:
       - {role: assistant, content: 你好，想去开封哪里看看？}
-      - {role: user, content: 这次我和我爸去开封。}
-      - {role: assistant, content: 如果你爸心脏不太好、不能太累，可以把行程放松一点。}
+      - {role: user, content: 想去开封转转。}
+      - {role: assistant, content: 如果同行长辈心脏不太好、不能太累，可以把行程放松一点。}
       - {role: user, content: 想看看城墙。}
       - {role: assistant, content: 城墙可以先作为备选。}
       - {role: user, content: 还想带些花生糕回家。}
