@@ -1,0 +1,1041 @@
+{
+  "origin": "bianliang_d34 before D34 publication, restored read-only copy of bianliang_demo",
+  "records": [
+    {
+      "price_rule_id": "price_b4_liushaoqi_general",
+      "object_type": "ticket_product",
+      "object_id": "tkt_b4_liushaoqi_general",
+      "revision": 1,
+      "amount_minor": 0,
+      "audience": "general",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "2025-03-28 页面列北土街10号、免门票、带身份证、建议1小时。列夏令08:00–18:00和冬令08:00–17:30，季节交界与当前开放待馆方确认。",
+      "sources": [
+        {
+          "id": "src_b4_20261118_museum",
+          "url": "https://kf.bendibao.com/tour/2021923/5299.shtm",
+          "observation": "2026-11-18T10:54:31+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_b4_20261118_museum.txt",
+            "20261125-place-cards/raw/liu_bdb.html",
+            "20261126-ticket-prices/raw/liu.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_b4_pl_wb_000006_adult",
+      "object_type": "ticket_product",
+      "object_id": "tkt_b4_pl_wb_000006_adult",
+      "revision": 1,
+      "amount_minor": 3000,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "2025-04-22起每日08:30–18:00，17:30停售。成人30、儿童/学生15。节日活动另行通知。。30元/人，8:30–21:00。",
+      "sources": [
+        {
+          "id": "src_b4_20261118_tieta_notice",
+          "url": "https://www.sohu.com/a/888300537_120347736",
+          "observation": "2026-11-18T11:09:45+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_b4_20261118_tieta_notice.txt",
+            "20261126-ticket-prices/raw/tieta_notice.html.gz"
+          ]
+        },
+        {
+          "id": "src_b4_20261118_tieta_price",
+          "url": "https://kf.bendibao.com/jingdian/kaifengtietagongyuan/",
+          "observation": "2026-11-18T11:09:45+08:00",
+          "available_repository_archives": []
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_b4_pl_wb_000006_concession",
+      "object_type": "ticket_product",
+      "object_id": "tkt_b4_pl_wb_000006_concession",
+      "revision": 1,
+      "amount_minor": 1500,
+      "audience": "concession",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "2025-04-22起每日08:30–18:00，17:30停售。成人30、儿童/学生15。节日活动另行通知。",
+      "sources": [
+        {
+          "id": "src_b4_20261118_tieta_notice",
+          "url": "https://www.sohu.com/a/888300537_120347736",
+          "observation": "2026-11-18T11:09:45+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_b4_20261118_tieta_notice.txt",
+            "20261126-ticket-prices/raw/tieta_notice.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_b4_pl_wb_000008_adult",
+      "object_type": "ticket_product",
+      "object_id": "tkt_b4_pl_wb_000008_adult",
+      "revision": 1,
+      "amount_minor": 3000,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "成人30元、半价15元。",
+      "sources": [
+        {
+          "id": "src_b4_20261118_bao_price",
+          "url": "https://kf.bendibao.com/tour/2026128/23566.shtm",
+          "observation": "2026-11-18T11:09:45+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_b4_20261118_bao_price.txt",
+            "20261126-ticket-prices/raw/baogong.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_b4_pl_wb_000008_concession",
+      "object_type": "ticket_product",
+      "object_id": "tkt_b4_pl_wb_000008_concession",
+      "revision": 1,
+      "amount_minor": 1500,
+      "audience": "concession",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "成人30元、半价15元。",
+      "sources": [
+        {
+          "id": "src_b4_20261118_bao_price",
+          "url": "https://kf.bendibao.com/tour/2026128/23566.shtm",
+          "observation": "2026-11-18T11:09:45+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_b4_20261118_bao_price.txt",
+            "20261126-ticket-prices/raw/baogong.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_b4_pl_wb_000009_adult",
+      "object_type": "ticket_product",
+      "object_id": "tkt_b4_pl_wb_000009_adult",
+      "revision": 1,
+      "amount_minor": 3600,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "页面成人报价36元起，划线门市价40元。",
+      "sources": [
+        {
+          "id": "src_b4_20261118_tb_price",
+          "url": "https://m.cncn.com/piao/12210",
+          "observation": "2026-11-18T11:09:45+08:00",
+          "available_repository_archives": []
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_b4_yuwangtai_general",
+      "object_type": "ticket_product",
+      "object_id": "tkt_b4_yuwangtai_general",
+      "revision": 1,
+      "amount_minor": 0,
+      "audience": "general",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "开封文广旅局名单注明禹王台公园已免费开放。携程亦列免费开放、07:30–17:30。",
+      "sources": [
+        {
+          "id": "src_b4_20261118_state_free",
+          "url": "https://m.sohu.com/a/455812935_120207617/",
+          "observation": "2026-11-18T11:09:45+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/kaifeng_free.html.gz"
+          ]
+        },
+        {
+          "id": "src_b4_20261118_yuwang_current",
+          "url": "https://you.ctrip.com/sight/kaifeng165/9466.html",
+          "observation": "2026-11-18T11:03:19.803369+08:00",
+          "available_repository_archives": [
+            "20261125-place-cards/raw/tai_trip.html"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_han_full",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_han_full",
+      "revision": 1,
+      "amount_minor": 4000,
+      "audience": "全价",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "门票价格：40元/人（全价票）；官方简介日期2025-10-11，尚无目标日售卖有效期。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_8e860619f9bef864",
+          "url": "https://www.zghybl.cn/news/d_68ea273ae3670209ca794027.html",
+          "observation": "2026-11-18T10:01:42.579218+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_8e860619f9bef864.txt",
+            "20261126-ticket-prices/raw/hanyuan.html.gz",
+            "20261126-tourist-facts/admission/raw/winter-hanyuan-intro.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_kf_day",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_kf_day",
+      "revision": 1,
+      "amount_minor": 6500,
+      "audience": "成人",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "成人票价65元；日票17:30停止入园；官网日/夜及旧季节文字并存，开放时间另核对。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_2ac5b267431e1978",
+          "url": "http://www.kaifengfu.cn/contact/goupiao.asp",
+          "observation": "2026-11-18T09:41:55.130743+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_2ac5b267431e1978.txt",
+            "20261125-vendor-program-media/raw/prior/pages/kff_official.html",
+            "20261126-tourist-facts/admission/raw/winter-kffu-official.html.gz",
+            "20261128-main-shows/raw/kaifengfu_tickets.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_kf_night",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_kf_night",
+      "revision": 1,
+      "amount_minor": 9000,
+      "audience": "夜游游客，其他资格确认",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "90元/人；17:00为开售时刻，不据此填写夜间入园时间。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_2ac5b267431e1978",
+          "url": "http://www.kaifengfu.cn/contact/goupiao.asp",
+          "observation": "2026-11-18T09:41:55.130743+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_2ac5b267431e1978.txt",
+            "20261125-vendor-program-media/raw/prior/pages/kff_official.html",
+            "20261126-tourist-facts/admission/raw/winter-kffu-official.html.gz",
+            "20261128-main-shows/raw/kaifengfu_tickets.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_kf_student",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_kf_student",
+      "revision": 1,
+      "amount_minor": 3200,
+      "audience": "学生，证件及边界现场确认",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "学生票价32元；不是32.5元；官网明确写32元。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_2ac5b267431e1978",
+          "url": "http://www.kaifengfu.cn/contact/goupiao.asp",
+          "observation": "2026-11-18T09:41:55.130743+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_2ac5b267431e1978.txt",
+            "20261125-vendor-program-media/raw/prior/pages/kff_official.html",
+            "20261126-tourist-facts/admission/raw/winter-kffu-official.html.gz",
+            "20261128-main-shows/raw/kaifengfu_tickets.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_long_full",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_long_full",
+      "revision": 1,
+      "amount_minor": 4500,
+      "audience": "全价",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "全票：45元；2022-08-04指南；节会以实际票价为准，不能当成当前在售价。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_5412e6696f3a525a",
+          "url": "http://www.kfltjq.com/sys-nd/16.html",
+          "observation": "2026-11-18T09:41:53.565827+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_5412e6696f3a525a.txt",
+            "20261126-tourist-facts/admission/raw/longting-official-guide.html.gz",
+            "20261127-weekly-1/raw/01c63174d0f5-longting_http.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_long_half",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_long_half",
+      "revision": 1,
+      "amount_minor": 2200,
+      "audience": "1.4米以上至18不含未成年人；全日制本科及以下学生",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "半价：22元；2022-08-04指南，节会另定，证件与临界身高需确认。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_5412e6696f3a525a",
+          "url": "http://www.kfltjq.com/sys-nd/16.html",
+          "observation": "2026-11-18T09:41:53.565827+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_5412e6696f3a525a.txt",
+            "20261126-tourist-facts/admission/raw/longting-official-guide.html.gz",
+            "20261127-weekly-1/raw/01c63174d0f5-longting_http.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_wall_full",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_wall_full",
+      "revision": 1,
+      "amount_minor": 4000,
+      "audience": "全价",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "全价票 40元/人；景区单独售票；不等于万岁山赠票重复收费。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_bb65dbb1dce73b48",
+          "url": "http://kfcqjq.com/www/wan/detail/id/14.html",
+          "observation": "2026-11-18T09:41:58.521072+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_bb65dbb1dce73b48.txt",
+            "20261126-tourist-facts/recurring/raw/city_wall.html.gz",
+            "20261128-main-shows/raw/citywall_official.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_wall_half",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_wall_half",
+      "revision": 1,
+      "amount_minor": 2000,
+      "audience": "官网列未成年人、全日制学生等；见原文",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "半价票 20元/人；具体资格与证件以官网原文及目标日公告核对。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_bb65dbb1dce73b48",
+          "url": "http://kfcqjq.com/www/wan/detail/id/14.html",
+          "observation": "2026-11-18T09:41:58.521072+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_bb65dbb1dce73b48.txt",
+            "20261126-tourist-facts/recurring/raw/city_wall.html.gz",
+            "20261128-main-shows/raw/citywall_official.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_wss_electronic_full",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_wss_electronic_full",
+      "revision": 1,
+      "amount_minor": 10000,
+      "audience": "全价",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "全价门票：100元/人；实名电子票：首次核销起3自然日，每景区不限次；核销后不退换；演出预约仅限实名票。赠中国翰园碑林、铁塔、开封城墙；节假日前后以官方公告为准。不得据此保证特定演出入场。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_4cf447e133ad0bc5",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-18T09:42:12.887744+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_wss_electronic_half",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_wss_electronic_half",
+      "revision": 1,
+      "amount_minor": 5000,
+      "audience": "半价资格按官网原文：身高>1.2米且6含至18不含；60含至65不含；大陆全日制研究生及以下（不含成人/函授/自考）；港澳台18周岁以下；退役军人。原件与边界均需核对。",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "半价门票：50元/人；实名电子票：首次核销起3自然日，每景区不限次；核销后不退换；演出预约仅限实名票。赠中国翰园碑林、铁塔、开封城墙；节假日前后以官方公告为准。不得据此保证特定演出入场。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_4cf447e133ad0bc5",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-18T09:42:12.887744+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_wss_paper_full",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_wss_paper_full",
+      "revision": 1,
+      "amount_minor": 10000,
+      "audience": "全价",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "全价门票：100元/人；纸质非实名票：购买起3自然日，每景区一次；撕副券作废；售出不退换。赠中国翰园碑林、铁塔、开封城墙；节假日前后以官方公告为准。不得据此保证特定演出入场。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_4cf447e133ad0bc5",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-18T09:42:12.887744+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_bq_20261118_wss_paper_half",
+      "object_type": "ticket_product",
+      "object_id": "tkt_bq_20261118_wss_paper_half",
+      "revision": 1,
+      "amount_minor": 5000,
+      "audience": "半价资格按官网原文：身高>1.2米且6含至18不含；60含至65不含；大陆全日制研究生及以下（不含成人/函授/自考）；港澳台18周岁以下；退役军人。原件与边界均需核对。",
+      "validity": {
+        "effective_from": "2026-11-18T00:00:00+08:00",
+        "effective_to": "2026-11-26T00:00:00+08:00"
+      },
+      "raw_text": "半价门票：50元/人；纸质非实名票：购买起3自然日，每景区一次；撕副券作废；售出不退换。赠中国翰园碑林、铁塔、开封城墙；节假日前后以官方公告为准。不得据此保证特定演出入场。",
+      "sources": [
+        {
+          "id": "src_bq_20261118_4cf447e133ad0bc5",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-18T09:42:12.887744+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_c20_qms_adult",
+      "object_type": "place",
+      "object_id": "pl_wb_000001",
+      "revision": 2,
+      "amount_minor": 12000,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "正常成人120元，实名游览门票，单购演出票另计。",
+      "sources": [
+        {
+          "id": "src_c20_qms_service",
+          "url": "https://www.qingmings.com/service.php",
+          "observation": "2026-11-20T16:30:00+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_qmsy_20261118_847455b9cb2ac8.txt",
+            "20261125-vendor-program-media/raw/prior/pages/qms_service.html",
+            "20261126-tourist-facts/recurring/raw/qingming_service.html.gz"
+          ]
+        },
+        {
+          "id": "src_d24_qingming_entry_terms",
+          "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2085865884&orderId=&page=sight_detail",
+          "observation": "2026-11-26T23:56:30+08:00",
+          "available_repository_archives": [
+            "20261126-tourist-facts/recurring/raw/qingming_entry_terms.json.gz"
+          ]
+        },
+        {
+          "id": "src_d24_qingming_october_notice2",
+          "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4224",
+          "observation": "2026-11-26T23:56:30+08:00",
+          "available_repository_archives": [
+            "20261126-tourist-facts/recurring/raw/qingming_october_notice2.html.gz"
+          ]
+        },
+        {
+          "id": "src_d24_qingming_shop",
+          "url": "https://2023.qmsyun.com/shop.php",
+          "observation": "2026-11-26T23:55:27+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_b4_20261118_qms_shop.txt",
+            "20261126-tourist-facts/recurring/raw/qingming_shop.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_c20_qms_child",
+      "object_type": "place",
+      "object_id": "pl_wb_000001",
+      "revision": 2,
+      "amount_minor": 6000,
+      "audience": "child",
+      "validity": {
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "符合证件、年龄和身高条件的儿童票60元；免票儿童另按景区规定。",
+      "sources": [
+        {
+          "id": "src_c20_qms_service",
+          "url": "https://www.qingmings.com/service.php",
+          "observation": "2026-11-20T16:30:00+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_qmsy_20261118_847455b9cb2ac8.txt",
+            "20261125-vendor-program-media/raw/prior/pages/qms_service.html",
+            "20261126-tourist-facts/recurring/raw/qingming_service.html.gz"
+          ]
+        },
+        {
+          "id": "src_d24_qingming_child_student_terms",
+          "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=508303595&orderId=&page=sight_detail",
+          "observation": "2026-11-27T00:03:35+08:00",
+          "available_repository_archives": [
+            "20261126-tourist-facts/recurring/raw/qingming_child_student_terms.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_c20_qms_senior",
+      "object_type": "place",
+      "object_id": "pl_wb_000001",
+      "revision": 2,
+      "amount_minor": 6000,
+      "audience": "senior",
+      "validity": {
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "60至69周岁优惠档60元；70周岁及以上按规定到窗口换取入园凭证。",
+      "sources": [
+        {
+          "id": "src_c20_qms_service",
+          "url": "https://www.qingmings.com/service.php",
+          "observation": "2026-11-20T16:30:00+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_qmsy_20261118_847455b9cb2ac8.txt",
+            "20261125-vendor-program-media/raw/prior/pages/qms_service.html",
+            "20261126-tourist-facts/recurring/raw/qingming_service.html.gz"
+          ]
+        },
+        {
+          "id": "src_d24_qingming_senior_terms",
+          "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=1664510037&orderId=&page=sight_detail",
+          "observation": "2026-11-27T00:03:35+08:00",
+          "available_repository_archives": [
+            "20261126-tourist-facts/recurring/raw/qingming_senior_terms.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_c20_qms_student",
+      "object_type": "place",
+      "object_id": "pl_wb_000001",
+      "revision": 2,
+      "amount_minor": 6000,
+      "audience": "student",
+      "validity": {
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "全日制本科及以下学生优惠档60元；渠道年龄、证件要求与超龄线下换购见原文。",
+      "sources": [
+        {
+          "id": "src_c20_qms_service",
+          "url": "https://www.qingmings.com/service.php",
+          "observation": "2026-11-20T16:30:00+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_qmsy_20261118_847455b9cb2ac8.txt",
+            "20261125-vendor-program-media/raw/prior/pages/qms_service.html",
+            "20261126-tourist-facts/recurring/raw/qingming_service.html.gz"
+          ]
+        },
+        {
+          "id": "src_d24_qingming_child_student_terms",
+          "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=508303595&orderId=&page=sight_detail",
+          "observation": "2026-11-27T00:03:35+08:00",
+          "available_repository_archives": [
+            "20261126-tourist-facts/recurring/raw/qingming_child_student_terms.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_c20_wss_adult",
+      "object_type": "place",
+      "object_id": "pl_wb_000002",
+      "revision": 2,
+      "amount_minor": 10000,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "成人参考100元。实名电子票含四园；各类优惠需凭证件。",
+      "sources": [
+        {
+          "id": "src_c20_wss_ticket",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-20T16:30:00+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        },
+        {
+          "id": "src_d24_wansui_pass",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-26T23:55:27+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_c20_wss_child",
+      "object_type": "place",
+      "object_id": "pl_wb_000002",
+      "revision": 2,
+      "amount_minor": 5000,
+      "audience": "child",
+      "validity": {
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "身高超过1.2米且6周岁含至18周岁不含的儿童半价50元，其他减免见原文。实名电子票含四园；各类优惠需凭证件。",
+      "sources": [
+        {
+          "id": "src_c20_wss_ticket",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-20T16:30:00+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        },
+        {
+          "id": "src_d24_wansui_pass",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-26T23:55:27+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_c20_wss_senior",
+      "object_type": "place",
+      "object_id": "pl_wb_000002",
+      "revision": 2,
+      "amount_minor": 5000,
+      "audience": "senior",
+      "validity": {
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "60至未满65周岁半价50元，65周岁及以上凭证按免票政策办理。实名电子票含四园；各类优惠需凭证件。",
+      "sources": [
+        {
+          "id": "src_c20_wss_ticket",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-20T16:30:00+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        },
+        {
+          "id": "src_d24_wansui_pass",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-26T23:55:27+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_c20_wss_student",
+      "object_type": "place",
+      "object_id": "pl_wb_000002",
+      "revision": 2,
+      "amount_minor": 5000,
+      "audience": "student",
+      "validity": {
+        "effective_from": "2026-11-20T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "符合官网学历、学籍和证件要求的在校学生半价50元。实名电子票含四园；各类优惠需凭证件。",
+      "sources": [
+        {
+          "id": "src_c20_wss_ticket",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-20T16:30:00+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        },
+        {
+          "id": "src_d24_wansui_pass",
+          "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+          "observation": "2026-11-26T23:55:27+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/wansui_pass.json.gz",
+            "20261126-tourist-facts/recurring/raw/wansui_pass.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_d23_kaifengfu_day",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_d22_kaifengfu_1_001",
+      "revision": 1,
+      "amount_minor": 6500,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-26T00:00:00+08:00",
+        "effective_to": "2026-12-31T23:59:59+08:00"
+      },
+      "raw_text": "冬季日间成人票 65 元/人次。",
+      "sources": [
+        {
+          "id": "src_d22_013",
+          "url": "https://kf.bendibao.com/tour/2026813/24546.shtm",
+          "observation": "2026-11-25T23:11:05.870000+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/kaifengfu.html.gz",
+            "20261126-evening-segments/raw/reader-kaifengfu-ticket.txt"
+          ]
+        },
+        {
+          "id": "src_d23_kaifengfu_sale",
+          "url": "https://m.ly.com/scenery_1/detail/?refid=18024458&sceneryId=18178",
+          "observation": "2026-11-26T22:53:09+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/kaifengfu_sale.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_d23_kaifengfu_night",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_d22_kaifengfu_2_001",
+      "revision": 1,
+      "amount_minor": 9000,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-26T00:00:00+08:00",
+        "effective_to": "2026-12-31T23:59:59+08:00"
+      },
+      "raw_text": "《南衙千秋月》夜游成人票 90 元/人。",
+      "sources": [
+        {
+          "id": "src_d22_013",
+          "url": "https://kf.bendibao.com/tour/2026813/24546.shtm",
+          "observation": "2026-11-25T23:11:05.870000+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/kaifengfu.html.gz",
+            "20261126-evening-segments/raw/reader-kaifengfu-ticket.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_d23_longting_day",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_scenicrec_20261126_longting_late_2026",
+      "revision": 1,
+      "amount_minor": 4500,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "effective_to": "2026-11-28T23:59:59+08:00"
+      },
+      "raw_text": "11 月 27、28 日普通日场成人票 45 元/人。",
+      "sources": [
+        {
+          "id": "src_d23_longting_ticket",
+          "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=3960171034&orderId=&page=sight_detail",
+          "observation": "2026-11-26T22:53:09+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/longting_ticket.json.gz",
+            "20261126-tourist-facts/admission/raw/longting-qunar-adult-20261127.json",
+            "20261127-gaps-round2/raw/longting_qunar.json.gz",
+            "20261127-weekly-1/raw/b249cdc7cd39-longting_qunar.json.gz"
+          ]
+        },
+        {
+          "id": "src_hist_lt_guide",
+          "url": "https://www.kfltjq.com/sys-nd/16.html",
+          "observation": null,
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_5412e6696f3a525a.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_d25_qifeng_adult",
+      "object_type": "place",
+      "object_id": "qifeng",
+      "revision": 1,
+      "amount_minor": 5000,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-28T00:00:00+08:00",
+        "effective_to": "2026-12-27T23:59:59+08:00"
+      },
+      "raw_text": "开封本地宝 2026-08-25 刊载成人票 50 元/人。",
+      "sources": [
+        {
+          "id": "src_d25_001",
+          "url": "https://kf.bendibao.com/tour/2026825/24624.shtm",
+          "observation": "2026-11-27T02:54:41+08:00",
+          "available_repository_archives": [
+            "20261127-remaining-gaps/raw/qifeng_guide.html.gz"
+          ]
+        },
+        {
+          "id": "src_d25_002",
+          "url": "https://1189935mqlwh.sjdzp.cn/Miniwx/Index/buy.html?goods_id=12054844",
+          "observation": "2026-11-27T02:54:41+08:00",
+          "available_repository_archives": [
+            "20261127-remaining-gaps/raw/qifeng_sale.html.gz",
+            "20261126-ticket-prices/raw/qifeng_sale.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_d25_yanqing_adult",
+      "object_type": "place",
+      "object_id": "pl_wb_000012",
+      "revision": 1,
+      "amount_minor": 3000,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "effective_to": "2026-12-27T23:59:59+08:00"
+      },
+      "raw_text": "2025-12-17 河南文旅冬游供稿列延庆观景区原价 30 元。",
+      "sources": [
+        {
+          "id": "src_d25_005",
+          "url": "https://m.sohu.com/a/966092076_121106991",
+          "observation": "2026-11-27T02:54:41+08:00",
+          "available_repository_archives": [
+            "20261127-remaining-gaps/raw/yanqing_winter.html.gz",
+            "20261126-ticket-prices/raw/yanqing.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_d25_yuefeimiao_adult",
+      "object_type": "place",
+      "object_id": "yuefeimiao",
+      "revision": 1,
+      "amount_minor": 3000,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "effective_to": "2026-12-27T23:59:59+08:00"
+      },
+      "raw_text": "去哪儿 2026-11-05 攻略列朱仙镇岳飞庙门票 30 元。",
+      "sources": [
+        {
+          "id": "src_d25_003",
+          "url": "https://travelnews.qunar.com/qa_strategy/kaifeng-3-days-2-nights-travel-itinerary",
+          "observation": "2026-11-27T02:54:41+08:00",
+          "available_repository_archives": [
+            "20261127-remaining-gaps/raw/yuefei_guide.html.gz",
+            "20261125-place-cards/raw/yue_guide.html",
+            "20261126-ticket-prices/raw/yuefei.html.gz"
+          ]
+        },
+        {
+          "id": "src_d25_004",
+          "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/lyzx/pc/content/content_1878635548747055104.html",
+          "observation": "2026-11-27T02:54:41+08:00",
+          "available_repository_archives": [
+            "20261127-remaining-gaps/raw/yuefei_gov.html.gz",
+            "20261125-place-cards/raw/yue_gov.html",
+            "20261126-tourist-facts/admission/raw/yue-gov.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_d26_longting_1129",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_scenicrec_20261126_longting_late_2026",
+      "revision": 1,
+      "amount_minor": 4500,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-11-29T00:00:00+08:00",
+        "effective_to": "2026-11-29T23:59:59+08:00"
+      },
+      "raw_text": "龙亭景区日场门票成人票-标准价 45 元，有效期 11 月 27 日至 29 日。",
+      "sources": [
+        {
+          "id": "src_d26_004",
+          "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=3960171034&orderId=&page=sight_detail",
+          "observation": "2026-11-27T08:20:30+08:00",
+          "available_repository_archives": [
+            "20261126-ticket-prices/raw/longting_ticket.json.gz",
+            "20261126-tourist-facts/admission/raw/longting-qunar-adult-20261127.json",
+            "20261127-gaps-round2/raw/longting_qunar.json.gz",
+            "20261127-weekly-1/raw/b249cdc7cd39-longting_qunar.json.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_tf26_longting_day_regular_202612",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_scenicrec_20261126_longting_late_2026",
+      "revision": 1,
+      "amount_minor": 4500,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2026-12-01T00:00:00+08:00",
+        "effective_to": "2026-12-31T23:59:59+08:00"
+      },
+      "raw_text": "龙亭景区普通日场成人常规全票 45 元/人。用于 2026 年 12 月普通游览预算参考，不是逐日报价或库存；节会或临时调价按景区公示。夜游演出、联票和园内单独项目另计。",
+      "sources": [
+        {
+          "id": "src_tf26_longting_chrysanthemum_extension",
+          "url": "https://m.weibo.cn/2/detail/5366590402986636",
+          "observation": "2026-11-27T00:03:07+08:00",
+          "available_repository_archives": [
+            "20261126-tourist-facts/admission/raw/longting-chrysanthemum-extension.html.gz",
+            "20261127-gaps-round2/raw/longting_extension.html.gz"
+          ]
+        },
+        {
+          "id": "src_tf26_longting_official_regular_admission",
+          "url": "http://www.kfltjq.com/sys-nd/16.html",
+          "observation": "2026-11-27T00:01:26+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_5412e6696f3a525a.txt",
+            "20261126-tourist-facts/admission/raw/longting-official-guide.html.gz",
+            "20261127-weekly-1/raw/01c63174d0f5-longting_http.html.gz"
+          ]
+        }
+      ]
+    },
+    {
+      "price_rule_id": "price_tf27_kaifengfu_day_adult",
+      "object_type": "regular_opening_rule",
+      "object_id": "regular_tf27_kaifengfu_day",
+      "revision": 1,
+      "amount_minor": 6500,
+      "audience": "adult",
+      "validity": {
+        "effective_from": "2027-01-01T00:00:00+08:00",
+        "effective_to": null
+      },
+      "raw_text": "开封府普通日间票：官网成人65元/人。仅普通日间入园参考，不覆盖夜场。",
+      "sources": [
+        {
+          "id": "src_tf27_kffu_official",
+          "url": "http://www.kaifengfu.cn/contact/goupiao.asp",
+          "observation": "2026-11-27T00:07:01+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-src_bq_20261118_2ac5b267431e1978.txt",
+            "20261125-vendor-program-media/raw/prior/pages/kff_official.html",
+            "20261126-tourist-facts/admission/raw/winter-kffu-official.html.gz",
+            "20261128-main-shows/raw/kaifengfu_tickets.html.gz"
+          ]
+        },
+        {
+          "id": "src_tf27_kffu_qunar_open",
+          "url": "https://sight.qunar.com/10017",
+          "observation": "2026-11-27T00:07:01+08:00",
+          "available_repository_archives": [
+            "20261125-hours-coords/raw/web-kf_qunar.txt",
+            "20261126-evening-segments/raw/reader-kaifengfu.txt",
+            "20261126-tourist-facts/admission/raw/winter-kffu-qunar.html.gz"
+          ]
+        }
+      ]
+    }
+  ]
+}

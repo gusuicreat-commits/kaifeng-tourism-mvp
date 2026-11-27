@@ -1,0 +1,21 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "source_id": "src_d34_aisijia_bendibao",
+      "source_type": "news_article",
+      "name": "开封爱思嘉农业嘉年华门票多少钱？附门票政策",
+      "publisher": "开封本地宝",
+      "url": "https://kf.bendibao.com/tour/202629/23703.shtm",
+      "published_at": "2026-02-09T10:52:00+08:00",
+      "collected_at": "2026-11-27T22:58:04+08:00",
+      "observed_at": "2026-11-27T22:58:04+08:00",
+      "locator": "正文「开封爱思嘉农业嘉年华门票政策」第 1 条成人票；原始 HTML 存档见 D32 公共补查",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "planning_note": "本地资讯参考，不是目标日售票报价或现场核实。"
+    }
+  ]
+}

@@ -76,3 +76,36 @@ def test_regular_show_expiry_is_reported_with_its_review_route(db_session):
     assert "`fresh-show-rule`" in markdown(result)
     assert result["dates"]["2026-12-10"]["coverage"]["program_with_regular_session"] == 1
     assert result["dates"]["2026-12-11"]["coverage"].get("program_with_regular_session", 0) == 0
+
+
+def test_admission_gaps_remain_without_admission_expiry_tasks(db_session):
+    start, later = date(2026, 11, 27), date(2026, 11, 28)
+    deadline = datetime.fromisoformat("2026-11-27T23:59:00+08:00")
+    catalog = PlanningCatalog(db_session)
+    park = catalog.place("admission-park")
+    rule = catalog.add(m.RegularOpeningRule, regular_rule_id="admission-hours", place_id=park.place_id,
+                       opens_time="08:00", closes_time="18:00", valid_from=start)
+    show = catalog.program("admission-show", park.place_id, day=start)
+    for ticket, includes_show in (("park-pass", False), ("show-with-park", True)):
+        catalog.add(m.TicketProduct, ticket_product_id=ticket, name=ticket, place_id=park.place_id)
+        db_session.add(m.TicketCoverage(ticket_product_id=ticket, covered_type="place", covered_id=park.place_id))
+        if includes_show:
+            db_session.add(m.TicketCoverage(ticket_product_id=ticket, covered_type="program", covered_id=show.program_id))
+    for kind, identity in (("place", park.place_id), ("regular_opening_rule", rule.regular_rule_id),
+                           ("ticket_product", "park-pass"), ("ticket_product", "show-with-park")):
+        catalog.add(m.PriceRule, price_rule_id=f"price-{identity}", object_type=kind, object_id=identity,
+                    audience="adult", amount_minor=4500, currency="CNY", unit="person", effective_to=deadline)
+    facts = Facts(load_facts(db_session))
+    report = weekly_report(facts, {}, LaunchScope(status="test"), Registry(), start)
+    expiry, = report["expiries"]
+    assert expiry["record_id"] == "price-show-with-park"
+    assert [(item["type"], item["id"]) for item in expiry["objects"]] == [("program", show.program_id)]
+    assert any(item["metric"] == "place_admission" and item["object"]["id"] == park.place_id
+               for item in report["dates"][str(later)]["gaps"])
+
+    coverage = catalog_coverage.summarize_coverage(facts, [start, later])["dates"]
+    assert coverage[str(start)]["place_admission"] == 1
+    assert coverage[str(later)]["place_admission"] == 0
+    assert coverage[str(later)]["open_places_without_full_estimate"] == [park.name]
+    assert "place_admission" not in coverage[str(later)]["lost_since_previous_date"]
+    assert coverage[str(later)]["lost_since_previous_date"]["program_with_session"] == [show.name]

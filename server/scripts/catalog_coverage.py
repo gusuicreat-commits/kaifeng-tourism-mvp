@@ -137,6 +137,10 @@ def report(days):
     with SessionLocal() as session, session.begin():
         session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
         facts = Facts(load_facts(session))
+    return summarize_coverage(facts, days)
+
+
+def summarize_coverage(facts, days):
     catalog = catalog_inventory(facts)
     missing_points = []
     for identity, name in sorted(catalog["place"].items()):
@@ -171,7 +175,7 @@ def report(days):
         if previous is not None:
             summary["lost_since_previous_date"] = {
                 key: titles(METRIC_KIND[key], previous[key] - ids)
-                for key, ids in coverage.items() if previous[key] - ids
+                for key, ids in coverage.items() if key != "place_admission" and previous[key] - ids
             }
         result["dates"][str(day)] = summary
         previous = coverage

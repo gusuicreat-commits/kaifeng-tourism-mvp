@@ -1,0 +1,335 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_b4_liushaoqi_general",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_b4_pl_wb_000006_adult",
+      "payload": {}
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_b4_pl_wb_000006_concession",
+      "payload": {
+        "object_type": "place",
+        "object_id": "pl_wb_000006",
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "planning_note": "参考价，出发前核实。来源列儿童及学生优惠价 15 元，凭证及具体边界以景区公示为准。",
+        "effective_to": null,
+        "source_ids": [
+          "src_b4_20261118_tieta_notice"
+        ],
+        "price_rule_id": "price_b4_pl_wb_000006_concession"
+      }
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_b4_pl_wb_000008_adult",
+      "payload": {}
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_b4_pl_wb_000008_concession",
+      "payload": {
+        "object_type": "place",
+        "object_id": "pl_wb_000008",
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "planning_note": "参考价，出发前核实。常规半价 15 元，适用人群及证件要求以景区公示为准。",
+        "effective_to": null,
+        "source_ids": [
+          "src_b4_20261118_bao_price"
+        ],
+        "price_rule_id": "price_b4_pl_wb_000008_concession"
+      }
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_b4_pl_wb_000009_adult",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_b4_yuwangtai_general",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_han_full",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_kf_day",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_kf_night",
+      "payload": {}
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_kf_student",
+      "payload": {
+        "object_type": "place",
+        "object_id": "pl_wb_000003",
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "audience": "student",
+        "planning_note": "参考价，出发前核实。官网日间学生票 32 元，证件及适用资格现场确认。",
+        "effective_to": null,
+        "source_ids": [
+          "src_bq_20261118_2ac5b267431e1978"
+        ],
+        "price_rule_id": "price_bq_20261118_kf_student"
+      }
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_long_full",
+      "payload": {}
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_long_half",
+      "payload": {
+        "object_type": "place",
+        "object_id": "pl_wb_000004",
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "audience": "concession",
+        "planning_note": "参考价，出发前核实。仅限景区指南所列 1.4 米以上至未满 18 周岁的未成年人、全日制本科及以下学生，需查验证件。",
+        "effective_to": null,
+        "source_ids": [
+          "src_bq_20261118_5412e6696f3a525a"
+        ],
+        "price_rule_id": "price_bq_20261118_long_half"
+      }
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_wall_full",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_wall_half",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_wss_electronic_full",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_wss_electronic_half",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_wss_paper_full",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_bq_20261118_wss_paper_half",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 2,
+      "object_id": "price_c20_qms_adult",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 2,
+      "object_id": "price_c20_qms_child",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 2,
+      "object_id": "price_c20_qms_senior",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 2,
+      "object_id": "price_c20_qms_student",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 2,
+      "object_id": "price_c20_wss_adult",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 2,
+      "object_id": "price_c20_wss_child",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 2,
+      "object_id": "price_c20_wss_senior",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 2,
+      "object_id": "price_c20_wss_student",
+      "payload": {}
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_d23_kaifengfu_day",
+      "payload": {}
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_d23_kaifengfu_night",
+      "payload": {
+        "planning_note": "参考价，出发前核实。仅对应本规则的夜游入园，不套作普通日场价；规则的营业有效期保持不变。",
+        "effective_to": null,
+        "source_ids": [
+          "src_d22_013"
+        ],
+        "price_rule_id": "price_d23_kaifengfu_night"
+      }
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_d23_longting_day",
+      "payload": {}
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_d25_qifeng_adult",
+      "payload": {
+        "planning_note": "参考价，出发前核实。开封本地宝所列成人常规参考 50 元，保留既有起始日，不将特惠票当常规价。",
+        "effective_to": null,
+        "source_ids": [
+          "src_d25_001",
+          "src_d25_002"
+        ],
+        "price_rule_id": "price_d25_qifeng_adult"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_d25_yanqing_adult",
+      "payload": {
+        "planning_note": "参考价，出发前核实。河南文旅供稿所列景区原价 30 元，旧活动价和团体价不适用。",
+        "effective_to": null,
+        "source_ids": [
+          "src_d25_005"
+        ],
+        "price_rule_id": "price_d25_yanqing_adult"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_d25_yuefeimiao_adult",
+      "payload": {
+        "planning_note": "参考价，出发前核实。去哪儿攻略所列朱仙镇岳飞庙普通门票 30 元，未核实逐日价格或优惠。",
+        "effective_to": null,
+        "source_ids": [
+          "src_d25_003",
+          "src_d25_004"
+        ],
+        "price_rule_id": "price_d25_yuefeimiao_adult"
+      }
+    },
+    {
+      "operation": "withdraw",
+      "base_revision": 1,
+      "object_id": "price_d26_longting_1129",
+      "payload": {}
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_tf26_longting_day_regular_202612",
+      "payload": {
+        "object_type": "place",
+        "object_id": "pl_wb_000004",
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "planning_note": "参考价，出发前核实。景区指南普通日场全票 45 元，不含夜游演出、联票及园内另售项目。原摘录中的 12 月为旧登记范围。",
+        "effective_to": null,
+        "source_ids": [
+          "src_tf26_longting_chrysanthemum_extension",
+          "src_tf26_longting_official_regular_admission"
+        ],
+        "price_rule_id": "price_tf26_longting_day_regular_202612"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "price_tf27_kaifengfu_day_adult",
+      "payload": {
+        "object_type": "place",
+        "object_id": "pl_wb_000003",
+        "effective_from": "2026-11-27T00:00:00+08:00",
+        "planning_note": "参考价，出发前核实。官网普通日间成人票 65 元。夜游按营业段专属票价计算。",
+        "effective_to": null,
+        "source_ids": [
+          "src_tf27_kffu_official",
+          "src_tf27_kffu_qunar_open"
+        ],
+        "price_rule_id": "price_tf27_kaifengfu_day_adult"
+      }
+    },
+    {
+      "audience": "adult",
+      "amount_minor": 6000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "成人票：60元/人。适用对象：18周岁-不满60周岁的成年人。",
+      "planning_status": "reference",
+      "observed_at": "2026-11-27T22:58:04+08:00",
+      "effective_from": "2026-11-27T00:00:00+08:00",
+      "planning_note": "参考价，出发前核实",
+      "object_type": "place",
+      "object_id": "aisijia",
+      "source_ids": [
+        "src_d34_aisijia_bendibao"
+      ],
+      "price_rule_id": "price_d34_aisijia_adult",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    }
+  ]
+}

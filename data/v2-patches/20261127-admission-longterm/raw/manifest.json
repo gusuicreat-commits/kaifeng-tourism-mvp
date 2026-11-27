@@ -1,0 +1,809 @@
+{
+  "format": "local-evidence/1",
+  "entries": [
+    {
+      "path": "raw/06c5253c3aec-longting_ticket.json.gz",
+      "sha256": "06c5253c3aec945864e679046295035818037450fe8c214cdb364c5893a77494",
+      "bytes": 2012,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/284340254c6e-web-src_bq_20261118_8e860619f9bef864.txt",
+      "sha256": "284340254c6e5a181f2a0a31a0723f08991398af17f4aa274a52ae89c2095b4f",
+      "bytes": 15829,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/2d88155d6af0-web-kf_qunar.txt",
+      "sha256": "2d88155d6af0d42e678319080474a0e668f5f0cdf0e77ec06c805e19cc72bca9",
+      "bytes": 5816,
+      "source_ids": [
+        "src_tf27_kffu_qunar_open"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/2e399e004b45-web-src_b4_20261118_bao_price.txt",
+      "sha256": "2e399e004b45494203c2f59efd2902662c7a293b03189521100841aa0edb32b6",
+      "bytes": 539925,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/3368525b12b5-web-src_bq_20261118_bb65dbb1dce73b48.txt",
+      "sha256": "3368525b12b5045411ec8a994a5601397e424c1bbdd55ed1742d669a2d6b0c9b",
+      "bytes": 731,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/3cdcdd3bce5c-qingming_entry_terms.json.gz",
+      "sha256": "3cdcdd3bce5c67d90b286ec245ff86b5501edae7a568967a46d0b522ec9d949e",
+      "bytes": 2599,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/43897ac62b24-longting-chrysanthemum-extension.html.gz",
+      "sha256": "43897ac62b2444f0efb012d361a229ccc28c90abcbe538322bc4cceaf0074686",
+      "bytes": 12835,
+      "source_ids": [
+        "src_tf26_longting_chrysanthemum_extension"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/43cbaf437b55-winter-kffu-official.html.gz",
+      "sha256": "43cbaf437b55f18ee3405e0af07a6efea38deb8d361fc61a8535ab94e0bb9769",
+      "bytes": 4283,
+      "source_ids": [
+        "src_bq_20261118_2ac5b267431e1978",
+        "src_tf27_kffu_official"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/499615b191f2-web-src_b4_20261118_museum.txt",
+      "sha256": "499615b191f282150d701b1b804294167698d6c6d620ae712309c00ed4362bc2",
+      "bytes": 8679,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/4b102fceb744-kaifengfu.html.gz",
+      "sha256": "4b102fceb744e546270adb9cb35736b1d3ab763525170167f420a17794438591",
+      "bytes": 13273,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/65257e055595-kaifeng_free.html.gz",
+      "sha256": "65257e0555956c1a5cafaf0c2293e1d53dbbff050507b4ea4171cc60c4643516",
+      "bytes": 5392,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/73af036c3236-yanqing_winter.html.gz",
+      "sha256": "73af036c323685c9ba304951a46721f4eded0d234cffe03fb93f8d32270efbd7",
+      "bytes": 13983,
+      "source_ids": [
+        "src_d25_005"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/7681660a3d4b-reader-kaifengfu-ticket.txt",
+      "sha256": "7681660a3d4b07f86e600e45808d30386ab932556783fd3e5910ecd0bf9aea0a",
+      "bytes": 24214,
+      "source_ids": [
+        "src_d22_013"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/77183c801200-web-src_b4_20261118_tieta_notice.txt",
+      "sha256": "77183c8012008f288a58cf821458741003886a2d1e2810af8d11b893e4792795",
+      "bytes": 2658,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/7a94df960674-qifeng_sale.html.gz",
+      "sha256": "7a94df960674c9e3369ef44d4fa01b7c7dc4702c28cf44f06ecedefb5c120402",
+      "bytes": 15631,
+      "source_ids": [
+        "src_d25_002"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/7b84e2f81b05-yuefei_guide.html.gz",
+      "sha256": "7b84e2f81b05c16a13458954b36023eaeca7875cc6814fc38539295f9884740b",
+      "bytes": 13374,
+      "source_ids": [
+        "src_d25_003"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/b2f2eff1ab64-yuefei_gov.html.gz",
+      "sha256": "b2f2eff1ab642bcc7d5aa2dafbdff5e7e16aa9695569181f6c0c76ebbc9bf478",
+      "bytes": 13412,
+      "source_ids": [
+        "src_d25_004"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/c17a973099bf-tieta_notice.html.gz",
+      "sha256": "c17a973099bf12ffca642769a1c9d7ebf60b1b127859ed993bf6081c6780d414",
+      "bytes": 6717,
+      "source_ids": [
+        "src_b4_20261118_tieta_notice"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/cf94b4dc10b2-web-src_bq_20261118_2ac5b267431e1978.txt",
+      "sha256": "cf94b4dc10b274d545985e1d7a58d0bf67c8013ac47f93a214bcc703902a8dbe",
+      "bytes": 4322,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/d23d1a669839-qingming_child_student_terms.json.gz",
+      "sha256": "d23d1a669839e64b8100e5a129ba9c5afb0b450615bee0beeed7efc31a206349",
+      "bytes": 2862,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/d8301becfd1b-qingming_senior_terms.json.gz",
+      "sha256": "d8301becfd1be1af32164b9e1e92d94b35a2c8060f569a5b3769544bc4d52fc4",
+      "bytes": 2683,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/d992393cde7f-longting-official-guide.html.gz",
+      "sha256": "d992393cde7fe5efbb9560865aad59bd4c1a85f1246febb3fd9b64dbe80bb45c",
+      "bytes": 16667,
+      "source_ids": [
+        "src_bq_20261118_5412e6696f3a525a",
+        "src_tf26_longting_official_regular_admission"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/e33033b45fec-aisijia-reference-price.html.gz",
+      "sha256": "e33033b45fec52a3da2ce7569cbae4a883237a99c396aebda483a8db1345ea01",
+      "bytes": 12655,
+      "source_ids": [
+        "src_d34_aisijia_bendibao"
+      ],
+      "urls": [
+        "https://kf.bendibao.com/tour/202629/23703.shtm"
+      ],
+      "observed_at": "2026-11-27T22:58:04+08:00"
+    },
+    {
+      "path": "raw/e47ceee6adf6-qifeng_guide.html.gz",
+      "sha256": "e47ceee6adf6dcbf0e909efcadc73053d785033cddf7277d2a13dab25a9d6423",
+      "bytes": 13324,
+      "source_ids": [
+        "src_d25_001"
+      ],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/e832aae0fd9f-wansui_pass.json.gz",
+      "sha256": "e832aae0fd9ff8ef8530557adc5e91c48dc1b1783b1c0f7737eb50c995c4d278",
+      "bytes": 2471,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/f3d49a826e70-published-price-rules-snapshot.json",
+      "sha256": "f3d49a826e70d3670cfa0d4c665e0b1cc5fbff14b33bda99f8b473f79e1663ff",
+      "bytes": 42635,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/f5ff3160063f-web-src_bq_20261118_5412e6696f3a525a.txt",
+      "sha256": "f5ff3160063fd82631c88ed05dd731bbe4405f30e7a07f1f67caf9bd81a29f77",
+      "bytes": 2656,
+      "source_ids": [],
+      "urls": [],
+      "observed_at": null
+    },
+    {
+      "path": "raw/fcb7d9eb9c19-baogong.html.gz",
+      "sha256": "fcb7d9eb9c19ca023220c61714dd4ae6aba50b6277af713629abb9d8180c367d",
+      "bytes": 12781,
+      "source_ids": [
+        "src_b4_20261118_bao_price"
+      ],
+      "urls": [],
+      "observed_at": null
+    }
+  ],
+  "facts": [
+    {
+      "record_type": "price_rule",
+      "record_id": "price_b4_liushaoqi_general",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_b4_liushaoqi_general"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/499615b191f2-web-src_b4_20261118_museum.txt"
+      ],
+      "note": "保留现行免费开放依据"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_b4_pl_wb_000006_adult",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_b4_pl_wb_000006_adult"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/77183c801200-web-src_b4_20261118_tieta_notice.txt"
+      ],
+      "note": "保留铁塔普通成人价 30 元"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_b4_pl_wb_000006_concession",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000006"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_b4_20261118_tieta_notice"
+      ],
+      "paths": [
+        "raw/c17a973099bf-tieta_notice.html.gz"
+      ],
+      "note": "参考价，出发前核实。来源列儿童及学生优惠价 15 元，凭证及具体边界以景区公示为准。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_b4_pl_wb_000008_adult",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_b4_pl_wb_000008_adult"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/2e399e004b45-web-src_b4_20261118_bao_price.txt"
+      ],
+      "note": "保留包公祠普通成人价 30 元"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_b4_pl_wb_000008_concession",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000008"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_b4_20261118_bao_price"
+      ],
+      "paths": [
+        "raw/fcb7d9eb9c19-baogong.html.gz"
+      ],
+      "note": "参考价，出发前核实。常规半价 15 元，适用人群及证件要求以景区公示为准。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_b4_pl_wb_000009_adult",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_b4_pl_wb_000009_adult"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/f3d49a826e70-published-price-rules-snapshot.json"
+      ],
+      "note": "历史渠道报价 36 元起，未标注独立促销产品；常规门市价 40 元已另有依据。本包回指原资料编号与发布摘录，未将快照当原始网页。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_b4_yuwangtai_general",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_b4_yuwangtai_general"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/65257e055595-kaifeng_free.html.gz"
+      ],
+      "note": "保留现行免费开放依据"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_han_full",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_han_full"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/284340254c6e-web-src_bq_20261118_8e860619f9bef864.txt"
+      ],
+      "note": "保留翰园单园普通成人价 40 元"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_kf_day",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_kf_day"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/cf94b4dc10b2-web-src_bq_20261118_2ac5b267431e1978.txt"
+      ],
+      "note": "保留开封府普通日间成人价 65 元"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_kf_night",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_kf_night"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/cf94b4dc10b2-web-src_bq_20261118_2ac5b267431e1978.txt"
+      ],
+      "note": "保留现行两个营业规则上的 90 元夜游入园价；不作为日间通票"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_kf_student",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000003"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_bq_20261118_2ac5b267431e1978"
+      ],
+      "paths": [
+        "raw/43cbaf437b55-winter-kffu-official.html.gz"
+      ],
+      "note": "参考价，出发前核实。官网日间学生票 32 元，证件及适用资格现场确认。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_long_full",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_long_full"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/f5ff3160063f-web-src_bq_20261118_5412e6696f3a525a.txt"
+      ],
+      "note": "保留景区指南 45 元常规全票，旧全票不重复发布"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_long_half",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000004"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_bq_20261118_5412e6696f3a525a"
+      ],
+      "paths": [
+        "raw/d992393cde7f-longting-official-guide.html.gz"
+      ],
+      "note": "参考价，出发前核实。仅限景区指南所列 1.4 米以上至未满 18 周岁的未成年人、全日制本科及以下学生，需查验证件。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_wall_full",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_wall_full"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/3368525b12b5-web-src_bq_20261118_bb65dbb1dce73b48.txt"
+      ],
+      "note": "保留城墙普通成人价 40 元"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_wall_half",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_wall_half"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/3368525b12b5-web-src_bq_20261118_bb65dbb1dce73b48.txt"
+      ],
+      "note": "保留城墙儿童、学生、老年人各自有明确适用范围的 20 元长期参考"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_wss_electronic_full",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_wss_electronic_full"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/e832aae0fd9f-wansui_pass.json.gz"
+      ],
+      "note": "历史入园全价或半价已到期，现行以实名电子通票为参考"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_wss_electronic_half",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_wss_electronic_half"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/e832aae0fd9f-wansui_pass.json.gz"
+      ],
+      "note": "历史入园全价或半价已到期，现行以实名电子通票为参考"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_wss_paper_full",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_wss_paper_full"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/e832aae0fd9f-wansui_pass.json.gz"
+      ],
+      "note": "历史入园全价或半价已到期，现行以实名电子通票为参考"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_bq_20261118_wss_paper_half",
+      "object": {
+        "type": "ticket_product",
+        "id": "tkt_bq_20261118_wss_paper_half"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/e832aae0fd9f-wansui_pass.json.gz"
+      ],
+      "note": "历史入园全价或半价已到期，现行以实名电子通票为参考"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_c20_qms_adult",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000001"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/3cdcdd3bce5c-qingming_entry_terms.json.gz"
+      ],
+      "note": "同一实名三日游览票已有长期价，保留三日计费"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_c20_qms_child",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000001"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/d23d1a669839-qingming_child_student_terms.json.gz"
+      ],
+      "note": "同一实名三日游览票已有长期价，保留三日计费"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_c20_qms_senior",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000001"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/d8301becfd1b-qingming_senior_terms.json.gz"
+      ],
+      "note": "同一实名三日游览票已有长期价，保留三日计费"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_c20_qms_student",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000001"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/d23d1a669839-qingming_child_student_terms.json.gz"
+      ],
+      "note": "同一实名三日游览票已有长期价，保留三日计费"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_c20_wss_adult",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000002"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/e832aae0fd9f-wansui_pass.json.gz"
+      ],
+      "note": "同一四园实名电子通票已有长期价，保留通票计费"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_c20_wss_child",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000002"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/e832aae0fd9f-wansui_pass.json.gz"
+      ],
+      "note": "同一四园实名电子通票已有长期价，保留通票计费"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_c20_wss_senior",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000002"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/e832aae0fd9f-wansui_pass.json.gz"
+      ],
+      "note": "同一四园实名电子通票已有长期价，保留通票计费"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_c20_wss_student",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000002"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/e832aae0fd9f-wansui_pass.json.gz"
+      ],
+      "note": "同一四园实名电子通票已有长期价，保留通票计费"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_d23_kaifengfu_day",
+      "object": {
+        "type": "regular_opening_rule",
+        "id": "regular_d22_kaifengfu_1_001"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/4b102fceb744-kaifengfu.html.gz"
+      ],
+      "note": "两期日场统一使用同一条 65 元长期价"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_d23_kaifengfu_night",
+      "object": {
+        "type": "regular_opening_rule",
+        "id": "regular_d22_kaifengfu_2_001"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_d22_013"
+      ],
+      "paths": [
+        "raw/7681660a3d4b-reader-kaifengfu-ticket.txt"
+      ],
+      "note": "参考价，出发前核实。仅对应本规则的夜游入园，不套作普通日场价；规则的营业有效期保持不变。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_d23_longting_day",
+      "object": {
+        "type": "regular_opening_rule",
+        "id": "regular_scenicrec_20261126_longting_late_2026"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/06c5253c3aec-longting_ticket.json.gz"
+      ],
+      "note": "保留景区指南 45 元常规全票，不单记指定日渠道价"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_d25_qifeng_adult",
+      "object": {
+        "type": "place",
+        "id": "qifeng"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_d25_001",
+        "src_d25_002"
+      ],
+      "paths": [
+        "raw/7a94df960674-qifeng_sale.html.gz",
+        "raw/e47ceee6adf6-qifeng_guide.html.gz"
+      ],
+      "note": "参考价，出发前核实。开封本地宝所列成人常规参考 50 元，保留既有起始日，不将特惠票当常规价。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_d25_yanqing_adult",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000012"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_d25_005"
+      ],
+      "paths": [
+        "raw/73af036c3236-yanqing_winter.html.gz"
+      ],
+      "note": "参考价，出发前核实。河南文旅供稿所列景区原价 30 元，旧活动价和团体价不适用。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_d25_yuefeimiao_adult",
+      "object": {
+        "type": "place",
+        "id": "yuefeimiao"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_d25_003",
+        "src_d25_004"
+      ],
+      "paths": [
+        "raw/7b84e2f81b05-yuefei_guide.html.gz",
+        "raw/b2f2eff1ab64-yuefei_gov.html.gz"
+      ],
+      "note": "参考价，出发前核实。去哪儿攻略所列朱仙镇岳飞庙普通门票 30 元，未核实逐日价格或优惠。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_d26_longting_1129",
+      "object": {
+        "type": "regular_opening_rule",
+        "id": "regular_scenicrec_20261126_longting_late_2026"
+      },
+      "fact_type": "admission",
+      "source_ids": [],
+      "paths": [
+        "raw/06c5253c3aec-longting_ticket.json.gz"
+      ],
+      "note": "保留景区指南 45 元常规全票，不单记指定日渠道价"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_tf26_longting_day_regular_202612",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000004"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_tf26_longting_chrysanthemum_extension",
+        "src_tf26_longting_official_regular_admission"
+      ],
+      "paths": [
+        "raw/43897ac62b24-longting-chrysanthemum-extension.html.gz",
+        "raw/d992393cde7f-longting-official-guide.html.gz"
+      ],
+      "note": "参考价，出发前核实。景区指南普通日场全票 45 元，不含夜游演出、联票及园内另售项目。原摘录中的 12 月为旧登记范围。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_tf27_kaifengfu_day_adult",
+      "object": {
+        "type": "place",
+        "id": "pl_wb_000003"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_tf27_kffu_official",
+        "src_tf27_kffu_qunar_open"
+      ],
+      "paths": [
+        "raw/2d88155d6af0-web-kf_qunar.txt",
+        "raw/43cbaf437b55-winter-kffu-official.html.gz"
+      ],
+      "note": "参考价，出发前核实。官网普通日间成人票 65 元。夜游按营业段专属票价计算。"
+    },
+    {
+      "record_type": "price_rule",
+      "record_id": "price_d34_aisijia_adult",
+      "object": {
+        "type": "place",
+        "id": "aisijia"
+      },
+      "fact_type": "admission",
+      "source_ids": [
+        "src_d34_aisijia_bendibao"
+      ],
+      "paths": [
+        "raw/e33033b45fec-aisijia-reference-price.html.gz"
+      ],
+      "note": "普通成人票 60 元，18 周岁至未满 60 周岁；沿用 D32 原始 HTML 的校验和。"
+    }
+  ]
+}
