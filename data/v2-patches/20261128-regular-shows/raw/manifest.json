@@ -1,0 +1,425 @@
+{
+  "format": "local-evidence/1",
+  "entries": [
+    {
+      "path": "raw/1974b915d86a-qingyuan_yancheng_http.html.gz",
+      "sha256": "1974b915d86ab2b5b7f2e6dfcfd003ed43049d8229347b06766c9eee1836c3fa",
+      "bytes": 10585,
+      "source_ids": [
+        "src_d27_021"
+      ],
+      "urls": [
+        "http://www.cnhubei.com/content/2024-04/25/content_17788283.html"
+      ],
+      "observed_at": "2026-11-27T09:15:48+08:00"
+    },
+    {
+      "path": "raw/29d1e6504e61-kaifengfu_home.html.gz",
+      "sha256": "29d1e6504e61bf040d895fe809525a69ed6e54079fdce84b2f15580731c247f6",
+      "bytes": 7375,
+      "source_ids": [
+        "src_d27_006"
+      ],
+      "urls": [
+        "http://www.kaifengfu.cn/"
+      ],
+      "observed_at": "2026-11-27T09:01:30+08:00"
+    },
+    {
+      "path": "raw/2b351a8dde43-kaifengfu_schedule_photo.jpg.gz",
+      "sha256": "2b351a8dde437d5613f22ba774358f7409227c6bcf2684a22a0a97d9d58d99d4",
+      "bytes": 257847,
+      "source_ids": [
+        "src_d27_008"
+      ],
+      "urls": [
+        "http://www.kaifengfu.cn/uploads/image/20261008/17914233842758603.jpg"
+      ],
+      "observed_at": "2026-11-27T09:06:29+08:00"
+    },
+    {
+      "path": "raw/55f534783e74-qingyuan_match_duration.html.gz",
+      "sha256": "55f534783e74f7034aba4a66d5b75dd0a439434a2050afc72b077c7469261014",
+      "bytes": 8769,
+      "source_ids": [
+        "src_d27_023"
+      ],
+      "urls": [
+        "https://m.ly.com/trip/detail/6001561"
+      ],
+      "observed_at": "2026-11-27T09:15:30+08:00"
+    },
+    {
+      "path": "raw/6b77961aff4a-qingyuan_program.html.gz",
+      "sha256": "6b77961aff4a890043c864d25f3c08cb2dd871b74cd373960785b1bf67a59e99",
+      "bytes": 4521,
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "urls": [
+        "https://www.qmsyun.com/Mobile_page/o_program.php"
+      ],
+      "observed_at": "2026-11-27T09:01:09+08:00"
+    },
+    {
+      "path": "raw/a7fce62bf0a6-kaifengfu_schedule.html.gz",
+      "sha256": "a7fce62bf0a60b3e5ec899c5251ccbd32d5b2489b8593fcd4fc715f276c5c39c",
+      "bytes": 3576,
+      "source_ids": [
+        "src_d27_007"
+      ],
+      "urls": [
+        "http://www.kaifengfu.cn/news/view.asp?id=486"
+      ],
+      "observed_at": "2026-11-27T09:04:05+08:00"
+    },
+    {
+      "path": "raw/e84cc22433ab-qingyuan_defense_duration.html.gz",
+      "sha256": "e84cc22433abf04935ce5593189a677ed157be25c7366ae9cd412a7b46983c59",
+      "bytes": 13031,
+      "source_ids": [
+        "src_d27_022"
+      ],
+      "urls": [
+        "https://travelnews.qunar.com/qa_strategy/kaifeng-correct-travel-guide"
+      ],
+      "observed_at": "2026-11-27T09:15:10+08:00"
+    }
+  ],
+  "facts": [
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_tjbw_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_022"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz",
+        "raw/e84cc22433ab-qingyuan_defense_duration.html.gz"
+      ],
+      "note": "开演/舞台 10:00 九龙桥西南水面（src_d27_001），时长来源 src_d27_022。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>大宋·东京保卫战</strong></td>\r\n<td class=\"a\">九龙桥西南水面</td>\r\n<td>10:00,17:00</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准；src_d27_022 行程攻略同名剧目；只取时长：《东京保卫战》，时长15分钟"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_tjbw_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_022"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz",
+        "raw/e84cc22433ab-qingyuan_defense_duration.html.gz"
+      ],
+      "note": "开演/舞台 17:00 九龙桥西南水面（src_d27_001），时长来源 src_d27_022。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>大宋·东京保卫战</strong></td>\r\n<td class=\"a\">九龙桥西南水面</td>\r\n<td>10:00,17:00</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准；src_d27_022 行程攻略同名剧目；只取时长：《东京保卫战》，时长15分钟"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yfgx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_023"
+      ],
+      "paths": [
+        "raw/55f534783e74-qingyuan_match_duration.html.gz",
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 10:50 大宋·校场（src_d27_001），时长来源 src_d27_023。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>岳飞枪挑小梁王</strong></td>\r\n<td class=\"a\">大宋·校场</td>\r\n<td>10:50,15:50</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准；src_d27_023 行前节目推荐；只取单场时长：单场约30分钟"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yfgx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_023"
+      ],
+      "paths": [
+        "raw/55f534783e74-qingyuan_match_duration.html.gz",
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 15:50 大宋·校场（src_d27_001），时长来源 src_d27_023。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>岳飞枪挑小梁王</strong></td>\r\n<td class=\"a\">大宋·校场</td>\r\n<td>10:50,15:50</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准；src_d27_023 行前节目推荐；只取单场时长：单场约30分钟"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wsndj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_063"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 10:55 上善门（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>《决战汴梁城·五鼠闹东京》实景高空威亚秀</strong></td>\r\n<td class=\"a\">上善门</td>\r\n<td>10:55,15:40</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wsndj_002",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_063"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 15:40 上善门（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>《决战汴梁城·五鼠闹东京》实景高空威亚秀</strong></td>\r\n<td class=\"a\">上善门</td>\r\n<td>10:55,15:40</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 11:45 王员外家（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>王员外招婿</strong></td>\r\n<td class=\"a\">王员外家</td>\r\n<td>11:45,14:30,15:20</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 14:30 王员外家（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>王员外招婿</strong></td>\r\n<td class=\"a\">王员外家</td>\r\n<td>11:45,14:30,15:20</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_003",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 15:20 王员外家（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>王员外招婿</strong></td>\r\n<td class=\"a\">王员外家</td>\r\n<td>11:45,14:30,15:20</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_lsqc_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_090"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 12:10 东京食坊街口（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>梁山好汉劫囚车</strong></td>\r\n<td class=\"a\">东京食坊街口</td>\r\n<td>12:10</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ymnj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 11:50 《大宋·东京梦华》主舞台（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>大宋·杨门女将</strong></td>\r\n<td class=\"a\">《大宋·东京梦华》主舞台</td>\r\n<td>11:50,14:50</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ymnj_002",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 14:50 《大宋·东京梦华》主舞台（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>大宋·杨门女将</strong></td>\r\n<td class=\"a\">《大宋·东京梦华》主舞台</td>\r\n<td>11:50,14:50</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yczj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_150"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_021"
+      ],
+      "paths": [
+        "raw/1974b915d86a-qingyuan_yancheng_http.html.gz",
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 21:00 大宋·校场（src_d27_001），时长来源 src_d27_021。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>岳飞·郾城大捷</strong></td>\r\n<td class=\"a\">大宋·校场</td>\r\n<td>21:00</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准；src_d27_021 2024 首演剧目介绍；只取全剧时长：六幕四场，演出时长近三十分钟！"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ssds_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000008"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program.html.gz"
+      ],
+      "note": "开演/舞台 20:40 九龙桥西南水面（src_d27_001），时长来源 未注明。星期和有效期为本次登记规则。src_d27_001 展示名称／地点／时间同一行：<tr>\r\n<td><strong>打铁花之盛世大宋</strong></td>\r\n<td class=\"a\">九龙桥西南水面</td>\r\n<td>20:40</td>\r\n</tr>；src_d27_001 节目表页脚：演艺部 2026年11月27日更新 / 如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zma_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000021"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_schedule_photo.jpg.gz",
+        "raw/a7fce62bf0a6-kaifengfu_schedule.html.gz"
+      ],
+      "note": "开演/舞台 09:30 大堂（src_d27_006），时长来源 未注明。星期和有效期为本次登记规则。src_d27_006 首页演出时间／内容／地点：<tr><td>9:30</td><td>包公断案（铡美案）</td><td>大堂</td></tr>；src_d27_007 2026-10-08 官网发布，原图文件：17914233842758603.jpg；src_d27_008 原图同名行；末行注明《闸口盘车案》须提前到全息剧场门口预约取票："
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zzw_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000029"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_schedule_photo.jpg.gz",
+        "raw/a7fce62bf0a6-kaifengfu_schedule.html.gz"
+      ],
+      "note": "开演/舞台 14:00 大堂（src_d27_006），时长来源 未注明。星期和有效期为本次登记规则。src_d27_006 首页演出时间／内容／地点：<tr><td>14:00</td><td>包公断案（铡赵王）</td><td>大堂</td></tr>；src_d27_007 2026-10-08 官网发布，原图文件：17914233842758603.jpg；src_d27_008 原图同名行；末行注明《闸口盘车案》须提前到全息剧场门口预约取票："
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_schedule_photo.jpg.gz",
+        "raw/a7fce62bf0a6-kaifengfu_schedule.html.gz"
+      ],
+      "note": "开演/舞台 11:00 全息剧场（src_d27_006），时长来源 未注明。星期和有效期为本次登记规则。src_d27_006 首页演出时间／内容／地点：<tr><td>11:00</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr> / <tr><td>14:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr> / <tr><td>17:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>；src_d27_007 2026-10-08 官网发布，原图文件：17914233842758603.jpg；src_d27_008 原图同名行；末行注明《闸口盘车案》须提前到全息剧场门口预约取票："
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_schedule_photo.jpg.gz",
+        "raw/a7fce62bf0a6-kaifengfu_schedule.html.gz"
+      ],
+      "note": "开演/舞台 14:30 全息剧场（src_d27_006），时长来源 未注明。星期和有效期为本次登记规则。src_d27_006 首页演出时间／内容／地点：<tr><td>11:00</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr> / <tr><td>14:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr> / <tr><td>17:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>；src_d27_007 2026-10-08 官网发布，原图文件：17914233842758603.jpg；src_d27_008 原图同名行；末行注明《闸口盘车案》须提前到全息剧场门口预约取票："
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_003",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_schedule_photo.jpg.gz",
+        "raw/a7fce62bf0a6-kaifengfu_schedule.html.gz"
+      ],
+      "note": "开演/舞台 17:30 全息剧场（src_d27_006），时长来源 未注明。星期和有效期为本次登记规则。src_d27_006 首页演出时间／内容／地点：<tr><td>11:00</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr> / <tr><td>14:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr> / <tr><td>17:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>；src_d27_007 2026-10-08 官网发布，原图文件：17914233842758603.jpg；src_d27_008 原图同名行；末行注明《闸口盘车案》须提前到全息剧场门口预约取票："
+    }
+  ]
+}

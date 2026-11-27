@@ -25,7 +25,8 @@ from scripts.catalog_files import FACT_LABELS, PATCHES, ROUTE_DIR, bundle_record
 from scripts.source_routes import Registry
 
 PREFIXES = {"source": "src", "price_rule": "price", "food_supply": "supply", "regular_opening_rule": "regular",
-            "opening_rule": "open", "show_session": "session", "place_entrance": "entrance"}
+            "opening_rule": "open", "show_session": "session", "regular_show_session": "regshow",
+            "place_entrance": "entrance"}
 DEFAULT_FACT = {"planning_status": "candidate", "validation_status": "unverified",
                 "rights_status": "internal_only", "business_status": "unknown"}
 VALIDITY = {"business_date", "effective_from", "effective_to", "valid_from", "valid_to"}
@@ -85,13 +86,12 @@ def validate_directory(directory):
 
 
 def record_type(fact, target, fields):
-    if fact == "regular_session":
-        raise ValueError("常规场次等 S35 合并后再接入，不能用逐日场次代替")
     if fact == "opening":
         return "regular_opening_rule" if {"valid_from", "valid_to", "regular_rule_id", "weekdays"} & fields else "opening_rule"
     if fact in {"admission", "per_capita"}:
         return target if "price_band_text" in fields else "price_rule"
-    return {"supply": "food_supply", "session": "show_session", "coordinates": "place", "business_status": target}[fact]
+    return {"supply": "food_supply", "session": "show_session", "regular_session": "regular_show_session",
+            "coordinates": "place", "business_status": target}[fact]
 
 
 def merge_value(payload, key, value):
@@ -109,6 +109,7 @@ def bind_target(payload, kind, target, *, creating):
             merge_value(payload, "object_id", object_id)
         return
     owner_field = {"opening_rule": "place_id", "regular_opening_rule": "place_id", "show_session": "program_id",
+                   "regular_show_session": "program_id",
                    "food_supply": "food_id", "place_entrance": "place_id"}.get(kind, kind + "_id")
     if object_type + "_id" == owner_field and (creating or owner_field in payload or kind == object_type):
         merge_value(payload, owner_field, object_id)
@@ -208,8 +209,8 @@ class Bundle:
 
     def record(self, row):
         target, fact = row["object"], row["fact"]
-        if fact not in FACT_LABELS or fact == "regular_session":
-            raise ValueError("未知事实类型，或常规场次尚待 S35 接入")
+        if fact not in FACT_LABELS:
+            raise ValueError("未知事实类型")
         payload = dict(row["value"])
         validity = row.get("validity", {})
         if set(validity) - VALIDITY:
@@ -229,6 +230,10 @@ class Bundle:
         parsed = [self.resolve_source(ref, row, abbreviation) for ref in refs]
         if parsed:
             merge_value(payload, "source_ids", list(dict.fromkeys(source_id for source_id, _ in parsed)))
+            if kind == "regular_show_session" and operation == "create":
+                payload.setdefault("source_id", parsed[0][0])
+                if payload["source_id"] not in payload["source_ids"]:
+                    raise ValueError("常规场次主来源必须列在 sources 中")
         archives = {path for _, path in parsed if path}
         if row.get("raw_file") and not archives:
             archives.add(self.archive(row["raw_file"]))
@@ -273,7 +278,7 @@ class Bundle:
                 "逐项取舍和原文索引见 `raw/manifest.json`。资料包不代表已经人工核实或发布。\n\n"
                 "## 验收\n\n先在演示库副本走生产导入、校验、发布，再从仓库根目录执行：\n\n"
                 "```sh\nPYTHONPATH=server .venv/bin/python <资料包目录>/verify.py <数据库名> <发布变更集 UUID>\n```\n\n"
-                "常规场次预留，待 S35 合并后接入。不要用逐日场次或旧节目单代替。\n")
+                "常规场次使用 `regular_show_session`，不要用逐日场次或旧节目单代替。\n")
 
 
 def verify_archives(directory):

@@ -1,0 +1,14 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 4,
+      "object_id": "ven_wb_000027",
+      "payload": {
+        "planning_status": "candidate",
+        "vendor_id": "ven_wb_000027"
+      }
+    }
+  ]
+}

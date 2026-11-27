@@ -109,7 +109,26 @@ def test_generator_rejects_unstable_or_unrelated_sources_and_invalid_rows(tmp_pa
     row["value"]["amount_minor"] = "not-a-number"
     with pytest.raises(ValueError, match="amount_minor"):
         generate({"task": "d28", "records": [row]}, tmp_path, bundle, registry)
-    row["fact"] = "regular_session"
-    with pytest.raises(ValueError, match="S35"):
-        generate({"task": "d28", "records": [row]}, tmp_path, bundle, registry)
     assert not bundle.exists()
+
+
+def test_regular_sessions_keep_primary_timetable_separate_from_duration_evidence(tmp_path):
+    (tmp_path / "show.txt").write_text("10:00、17:00")
+    (tmp_path / "duration.txt").write_text("约 30 分钟")
+    row = {"object": {"type": "program", "id": "show"}, "fact": "regular_session", "abbreviation": "show",
+           "sources": [{"reference": "official", "raw_file": "show.txt"},
+                       {"reference": "guide", "raw_file": "duration.txt"}],
+           "validity": {"valid_from": "2026-11-27", "valid_to": "2026-12-10"},
+           "value": {"starts_time": "10:00", "duration_min": 30, "weekdays": list(range(1, 8))}}
+    bundle = tmp_path / "bundle"
+    assert generate({"task": "d29", "records": [row, {**row, "value": {**row["value"], "starts_time": "17:00"}}]},
+                    tmp_path, bundle, Registry()) == {"regular_show_session": 2}
+    records = validate_directory(bundle)
+    assert list(records) == [("regular_show_session", f"regshow_d29_show_{index:03d}") for index in (1, 2)]
+    payload = records["regular_show_session", "regshow_d29_show_001"][2]
+    assert (payload["program_id"], payload["source_id"], payload["source_ids"]) == ("show", "official", ["official", "guide"])
+    assert payload["valid_to"] == "2026-12-10" and "business_date" not in payload
+    verify_archives(bundle)
+    row["value"]["source_id"] = "old"
+    with pytest.raises(ValueError, match="主来源"):
+        generate({"task": "d29", "records": [row]}, tmp_path, tmp_path / "invalid", Registry())
