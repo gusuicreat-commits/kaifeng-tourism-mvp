@@ -1,0 +1,21 @@
+{
+  "status": "provisional_d27_pending",
+  "include_ticketed": true,
+  "program_ids": [
+    "prg_wb_000009",
+    "prg_wb_000006",
+    "prg_wb_000004",
+    "prg_wb_000005",
+    "prg_hist_qms_program_090",
+    "prg_hist_qms_program_150",
+    "prg_wb_000001",
+    "prg_wb_000007",
+    "prg_wb_000011",
+    "program:5d25db4356568caa995f7cebcb7b24e3",
+    "prg_hist_wss_program_83",
+    "prg_wb_000021",
+    "prg_wb_000029",
+    "prg_wb_000036"
+  ],
+  "note": "演出暂按《首版资料整理方案》第 3 节候选及已有单售记录，等 D27 名单确认后替换。"
+}

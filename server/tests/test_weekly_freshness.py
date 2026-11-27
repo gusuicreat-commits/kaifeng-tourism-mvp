@@ -1,0 +1,57 @@
+from datetime import date, datetime
+
+from bianliang.content import models as m
+from bianliang.planning.facts import Facts, load_facts
+from scripts import catalog_coverage
+from scripts.catalog_files import load_rows
+from scripts.source_routes import Registry, default_route
+from scripts.weekly_freshness import LaunchScope, markdown, weekly_report
+from tests.planning_helpers import PlanningCatalog
+
+
+def test_weekly_uses_production_coverage_and_expiry_windows(db_session):
+    start = date(2026, 11, 27)
+    inside = datetime.fromisoformat("2026-12-10T16:00:00+00:00")
+    later = datetime.fromisoformat("2026-12-27T23:59:00+08:00")
+    catalog = PlanningCatalog(db_session)
+    park = catalog.place("fresh-park")
+    park.longitude, park.latitude, park.coordinate_system = 114.3, 34.8, "gcj02"
+    branch = catalog.place("fresh-branch", "restaurant", catalog=False)
+    branch.longitude, branch.latitude, branch.coordinate_system = 114.31, 34.81, "gcj02"
+    catalog.vendor("fresh-vendor", branch.place_id)
+    catalog.food("fresh-food", ["fresh-vendor"])
+    catalog.opening(park.place_id, day=start)
+    hour = catalog.add(m.RegularOpeningRule, regular_rule_id="fresh-hours", place_id=branch.place_id,
+                       opens_time="11:00", closes_time="13:30", valid_from=start, valid_to=date(2026, 12, 11))
+    hour.effective_to = later
+    catalog.program("fresh-paid", park.place_id, day=start)
+    catalog.program("fresh-other", park.place_id, day=start)
+    catalog.add(m.PriceRule, price_rule_id="fresh-price", object_type="program", object_id="fresh-paid",
+                audience="adult", amount_minor=5000, currency="CNY", unit="person", effective_to=later)
+    catalog.add(m.PriceRule, price_rule_id="fresh-vendor-price", object_type="vendor", object_id="fresh-vendor",
+                audience="general", amount_minor=4000, currency="CNY", unit="person", effective_to=inside)
+    catalog.add(m.PriceRule, price_rule_id="fresh-withdrawn", object_type="vendor", object_id="fresh-vendor",
+                audience="general", amount_minor=4000, currency="CNY", unit="person", effective_to=inside).publish_status = "withdrawn"
+    db_session.flush()
+    facts = Facts(load_facts(db_session))
+    routes = [default_route(tag, "https://example.test/one", {}, None, None) for tag in (
+        ("vendor", "fresh-vendor", "opening"), ("place", "fresh-park", "coordinates"), ("program", "fresh-paid", "session"))]
+    routes[1].coordinate_scopes = ["point"]
+    result = weekly_report(facts, load_rows(db_session, ("place_entrance",))["place_entrance"],
+                           LaunchScope(status="test"), Registry(routes=routes), start)
+    assert result["through"] == "2026-12-27" and len(result["dates"]) == 31
+    assert result["scope"]["ticketed_program_ids"] == ["fresh-paid"]
+    assert "fresh-other" not in result["scope"]["catalog"]["program"]
+    first = result["dates"][str(start)]
+    legacy = catalog_coverage.covered_on(facts, result["scope"]["catalog"], start)
+    assert first["coverage"] == {key: len(value) for key, value in legacy.items()}
+    assert "program_with_session" not in {gap["metric"] for gap in first["gaps"]}
+    assert next(gap for gap in first["gaps"] if gap["metric"] == "place_entrance")["route_ids"] == []
+    assert "food_with_open_supplier" not in {gap["metric"] for gap in first["gaps"]}
+    after = result["dates"]["2026-12-12"]
+    assert {"food_with_open_supplier", "program_with_session"} <= {gap["metric"] for gap in after["gaps"]}
+    assert next(gap for gap in after["gaps"] if gap["metric"] == "food_with_open_supplier")["route_ids"] == [routes[0].route_id]
+    assert result["summary"]["expiry_window"] == {"total": 3, "existing_route": 1, "new_source_needed": 2}
+    assert result["summary"]["due_within_14_days"]["total"] == 2
+    assert [item["valid_until"] for item in result["expiries"]] == ["2026-12-11", "2026-12-11", "2026-12-27"]
+    assert "需要新找来源" in markdown(result)

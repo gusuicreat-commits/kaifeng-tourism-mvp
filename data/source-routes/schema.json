@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Extraction": {
+      "additionalProperties": false,
+      "properties": {
+        "keywords": {
+          "title": "Keywords",
+          "type": "string"
+        },
+        "selector": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Selector"
+        },
+        "json_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Json Path"
+        },
+        "format": {
+          "title": "Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "keywords",
+        "selector",
+        "json_path",
+        "format"
+      ],
+      "title": "Extraction",
+      "type": "object"
+    },
+    "ObjectRef": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "place",
+            "vendor",
+            "food",
+            "program"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Name"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "name"
+      ],
+      "title": "ObjectRef",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Date"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Observed At"
+        },
+        "outcome": {
+          "enum": [
+            "success",
+            "failure"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "result": {
+          "title": "Result",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Id"
+        },
+        "evidence": {
+          "title": "Evidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "observed_at",
+        "outcome",
+        "result",
+        "reason",
+        "source_id",
+        "evidence"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "Route": {
+      "additionalProperties": false,
+      "properties": {
+        "route_id": {
+          "title": "Route Id",
+          "type": "string"
+        },
+        "object": {
+          "$ref": "#/$defs/ObjectRef"
+        },
+        "fact_type": {
+          "enum": [
+            "opening",
+            "admission",
+            "per_capita",
+            "supply",
+            "session",
+            "regular_session",
+            "coordinates",
+            "business_status"
+          ],
+          "title": "Fact Type",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "official",
+            "government",
+            "ticket_platform",
+            "map_review",
+            "guide",
+            "other"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "address": {
+          "title": "Address",
+          "type": "string"
+        },
+        "extraction": {
+          "$ref": "#/$defs/Extraction"
+        },
+        "proves": {
+          "title": "Proves",
+          "type": "string"
+        },
+        "does_not_prove": {
+          "title": "Does Not Prove",
+          "type": "string"
+        },
+        "review": {
+          "enum": [
+            "weekly",
+            "monthly",
+            "quarterly"
+          ],
+          "title": "Review",
+          "type": "string"
+        },
+        "check_before_holidays": {
+          "title": "Check Before Holidays",
+          "type": "boolean"
+        },
+        "last_success": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Observation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_failure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Observation"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "consecutive_failures": {
+          "minimum": 0,
+          "title": "Consecutive Failures",
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "effective",
+            "inactive"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "backup_route_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Backup Route Ids",
+          "type": "array"
+        },
+        "related_route_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Route Ids",
+          "type": "array"
+        },
+        "priority": {
+          "maximum": 6,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "first_bundle": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "First Bundle"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "observations": {
+          "items": {
+            "$ref": "#/$defs/Observation"
+          },
+          "title": "Observations",
+          "type": "array"
+        },
+        "needs_review": {
+          "title": "Needs Review",
+          "type": "boolean"
+        },
+        "coordinate_scopes": {
+          "items": {
+            "enum": [
+              "point",
+              "entrance"
+            ],
+            "type": "string"
+          },
+          "title": "Coordinate Scopes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "route_id",
+        "object",
+        "fact_type",
+        "channel",
+        "address",
+        "extraction",
+        "proves",
+        "does_not_prove",
+        "review",
+        "check_before_holidays",
+        "last_success",
+        "last_failure",
+        "consecutive_failures",
+        "status",
+        "backup_route_ids",
+        "related_route_ids",
+        "priority",
+        "first_bundle",
+        "source_ids",
+        "observations",
+        "needs_review"
+      ],
+      "title": "Route",
+      "type": "object"
+    },
+    "UnboundFailure": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Address"
+        },
+        "bundle": {
+          "title": "Bundle",
+          "type": "string"
+        },
+        "observation": {
+          "$ref": "#/$defs/Observation"
+        }
+      },
+      "required": [
+        "address",
+        "bundle",
+        "observation"
+      ],
+      "title": "UnboundFailure",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "routes": {
+      "items": {
+        "$ref": "#/$defs/Route"
+      },
+      "title": "Routes",
+      "type": "array"
+    },
+    "unbound_failures": {
+      "items": {
+        "$ref": "#/$defs/UnboundFailure"
+      },
+      "title": "Unbound Failures",
+      "type": "array"
+    }
+  },
+  "title": "Registry",
+  "type": "object"
+}
