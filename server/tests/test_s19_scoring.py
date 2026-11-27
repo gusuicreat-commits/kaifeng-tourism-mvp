@@ -57,7 +57,7 @@ def test_relaxed_omission_minutes_round_up_above_inclusive_limit(walking_m, expe
     assert detail == {"reason": "pace_cost_exceeded", "delta_minutes": expected}
     entry = {"item_id": "detour", "title": "万岁山武侠城"}
     snapshot = {"entries": [entry], "planner_input": request.model_dump(mode="json")}
-    assert f"约增加 {expected} 分钟" in omission_text(snapshot, entry, detail)
+    assert omission_text(snapshot, entry, detail) == '这次按你的节奏没排。'
 
 
 def test_rank_one_beats_four_and_five_unranked_cannot_displace_ranked():

@@ -1,4 +1,5 @@
 from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 
 from bianliang.planner.contract import is_in_park_meal_row
 from bianliang.planner.park_time import breakdown, transition_minutes
@@ -68,20 +69,18 @@ def compare_meal_plans(snapshot, problem, before_hits, alternative, before_slots
     return '另有一个安排：' + '，'.join(parts) + '。', f'换回原安排后，{restored}未安排。'
 
 
-def _park_minutes(park, children):
-    if not children:
-        return 0
-    if park.get("park_duration_fixed") or all(is_in_park_meal_row(child) for child in children):
+def _park_wait(park, children):
+    if not children or park.get("park_duration_fixed") or all(is_in_park_meal_row(child) for child in children):
         # In these cases the scheduled stay is deliberate tour time, not park waiting.
-        return transition_minutes(len(children))
+        return 0
     stay = breakdown(
         park["end"] - park["start"], park.get("park_base_min") or POLICY.entry_overhead_min,
         park.get("park_empty_min"), [child["end"] - child["start"] for child in children],
     )
-    return stay.transition + max(0, stay.wait)
+    return max(0, stay.wait)
 
 
-def _day_minutes(day, frozen):
+def _day_times(day, frozen):
     if any(day[edge]["loc_id"] != frozen[edge]["loc_id"] for edge in ("start", "end")):
         return None
     legs = {}
@@ -101,7 +100,7 @@ def _day_minutes(day, frozen):
 
     location = day["start"]["loc_id"]
     previous, end = None, frozen["window_start"]
-    total = 0
+    moving = waiting = 0
     for position, row in enumerate(sorted(top, key=lambda row: row["start"])):
         gap = row["start"] - end
         if gap < 0:
@@ -116,28 +115,33 @@ def _day_minutes(day, frozen):
             location, previous = destination, identity
         # Between stops the gap is travel plus waiting. Before the first stop only the travel
         # counts: a later departure is time at the start point, not waiting on the road.
-        total += travel if position == 0 else gap
+        moving += travel
+        if position:
+            waiting += gap - travel
         end = row["end"]
         if row["kind"] == "park_visit":
-            total += _park_minutes(row, children[row["activity_id"]])
+            projects = children[row['activity_id']]
+            moving += transition_minutes(len(projects))
+            waiting += _park_wait(row, projects)
 
     back = 0 if location == day["end"]["loc_id"] else legs.pop((previous, None), None)
     if back is None or legs or end + back > frozen["window_end"]:
         return None
     # Include the return leg, not the remaining time until the end of the day window.
-    return total + back
+    return moving + back, waiting
 
 
-def _plan_minutes(windows, days):
+def _plan_times(windows, days):
     if len(days) != len(windows) or {day["date"] for day in days} != windows.keys():
         return None
-    count = 0
+    moving = waiting = 0
     for day in days:
-        minutes = _day_minutes(day, windows[day["date"]])
-        if minutes is None:
+        times = _day_times(day, windows[day["date"]])
+        if times is None:
             return None
-        count += minutes
-    return count
+        moving += times[0]
+        waiting += times[1]
+    return moving, waiting
 
 
 def _plan_walking(days):
@@ -157,6 +161,53 @@ def _plan_walking(days):
 
 def _activities(days):
     return {row["activity_id"] for day in days for row in day["activities"]}
+
+
+@dataclass
+class PaceComponents:
+    ride: int
+    wait: int
+    walking: int | None
+    unsplit_legs: Counter = field(default_factory=Counter)
+
+
+def pace_components(windows, days):
+    times = _plan_times(windows, days)
+    if times is None:
+        return None
+    result = PaceComponents(0, times[1], _plan_walking(days))
+    for day in days:
+        for leg in day['transfers']:
+            estimate = leg['estimate']
+            mode = estimate['mode']
+            if mode in ('walk', 'bike'):
+                continue
+            if mode not in ('drive', 'taxi'):
+                result.unsplit_legs[day['date'], estimate['from_loc'], estimate['to_loc'], mode, estimate['minutes']] += 1
+                continue
+            pickup = (estimate.get('source_ref') or {}).get('taxi_wait_min', 0) if mode == 'taxi' else 0
+            if type(pickup) is not int or not 0 <= pickup <= estimate['minutes']:
+                return None
+            result.ride += estimate['minutes'] - pickup
+            result.wait += pickup
+    return result
+
+
+def pace_note(before, after):
+    if before is None or after is None:
+        return None
+    parts = []
+    if before.unsplit_legs == after.unsplit_legs:
+        ride, wait = after.ride - before.ride, after.wait - before.wait
+        if ride >= _SAME_MINUTES:
+            parts.append(f'多坐车约 {ride} 分钟')
+        if wait >= _SAME_MINUTES:
+            parts.append(f'多等约 {wait} 分钟')
+    if before.walking is not None and after.walking is not None:
+        walk = after.walking - before.walking
+        if walk >= _WALKING_NOTE_M:
+            parts.append(f'多走约 {round(walk, -2)} 米')
+    return '按当前行程估算，排进去要' + '、'.join(parts) + '。' if parts else None
 
 
 def _time_phrase(extra):
@@ -215,11 +266,11 @@ def compare_plans(snapshot, default_days, default_costs, money_days, money_costs
 
     planner = snapshot["planner_input"]
     windows = {day["date"]: day for day in planner.get("days") or [planner["day"]]}
-    default_minutes = _plan_minutes(windows, default_days)
-    money_minutes = _plan_minutes(windows, money_days)
-    if default_minutes is None or money_minutes is None:
+    default_times = _plan_times(windows, default_days)
+    money_times = _plan_times(windows, money_days)
+    if default_times is None or money_times is None:
         return None
-    extra_minutes = money_minutes - default_minutes
+    extra_minutes = sum(money_times) - sum(default_times)
 
     if money_costs["unknown_count"]:
         if _unknown_expenses(snapshot, money_days, money_costs) - _unknown_expenses(snapshot, default_days, default_costs):

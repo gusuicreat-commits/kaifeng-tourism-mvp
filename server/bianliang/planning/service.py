@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from copy import deepcopy
 from datetime import date
+from time import monotonic
 from uuid import uuid4
 
 from sqlalchemy import select, update
@@ -11,6 +12,7 @@ from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, Unsupport
 from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
+from bianliang.planner.policy import POLICY
 from bianliang.planning.facts import load_facts
 from bianliang.planning.free_time import annotate_days
 from bianliang.planning.meals import MEAL_LABELS
@@ -142,7 +144,7 @@ def call_engine(ctx, engine, problem):
     return PlannerResult.model_validate(with_heartbeat(ctx, engine, problem))
 
 
-def interest_outcomes(snapshot, result):
+def interest_outcomes(snapshot, result, pace_notes=None):
     activities = {a["activity_id"]: a for a in snapshot["activities"]}
     selected = {item for row in result.schedule or [] if row.activity_id in activities
                 for item in activities[row.activity_id]["satisfies_items"]}
@@ -171,14 +173,14 @@ def interest_outcomes(snapshot, result):
             if reason["reason"] == "no_feasible_time" and transfer_blocks_insertion(snapshot, result.schedule, item):
                 reason = {"reason": "transfer_unavailable"}
             outcome = {"status": "not_selected_soft", **reason}
-            text = omission_text(snapshot, entry, reason)
+            text = omission_text(snapshot, entry, reason, (pace_notes or {}).get(item))
             if text:
                 outcome["reason_text"] = text
         outcomes.append({"item_id": item, "priority": entry["priority"], "group": entry["interest_group"], **outcome})
     return outcomes
 
 
-def omission_text(snapshot, entry, detail):
+def omission_text(snapshot, entry, detail, pace_note=None):
     reason = detail["reason"]
     if reason in INTEREST_OMISSION_TEXT:
         return INTEREST_OMISSION_TEXT[reason]
@@ -186,9 +188,7 @@ def omission_text(snapshot, entry, detail):
     title = titles[entry["item_id"]]
     related = [titles.get(item, item) for item in detail.get("related_items", []) if item != entry["item_id"]]
     if reason == "pace_cost_exceeded":
-        pace = "轻松" if snapshot["planner_input"]["pace"] == "relaxed" else "均衡"
-        walking = "（含步行折算）" if snapshot["planner_input"].get("reduce_walking_dates") else ""
-        return f"多去{title}约增加 {detail['delta_minutes']} 分钟交通和等待{walking}，按{pace}节奏未排入。"
+        return '这次按你的节奏没排。' + (pace_note or '')
     if reason == "displaced_by_stated_preference":
         return (f"为了满足{'、'.join(related)}的日期或时段偏好，{title}未排入。" if related else
                 f"为了优先满足你选定的日期或时段，{title}未排入。")
@@ -205,8 +205,8 @@ def omission_text(snapshot, entry, detail):
     return None
 
 
-def build_candidate(session, ctx, snapshot, result, candidate_id, checked):
-    outcomes = interest_outcomes(snapshot, result)
+def build_candidate(session, ctx, snapshot, result, candidate_id, checked, pace_notes=None):
+    outcomes = interest_outcomes(snapshot, result, pace_notes)
     selected = {row["item_id"] for row in outcomes if row["status"] == "scheduled"}
     coverage = {group: {"participating": group in snapshot["participating_groups"],
                         "covered_items": [entry["item_id"] for entry in snapshot["entries"]
@@ -281,8 +281,9 @@ def build_candidate(session, ctx, snapshot, result, candidate_id, checked):
     )
 
 
-def save_candidate(session, ctx, snapshot, result, candidate_id, checked, alternatives=None):
-    primary = build_candidate(session, ctx, snapshot, result, candidate_id, checked)
+def save_candidate(session, ctx, snapshot, result, candidate_id, checked, alternatives=None, pace_notes=None):
+    pace_notes = pace_notes or {}
+    primary = build_candidate(session, ctx, snapshot, result, candidate_id, checked, pace_notes.get('default'))
     if ctx.job.kind != "trial":
         from bianliang.jobs.models import PlanningJob
 
@@ -296,7 +297,7 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked, altern
         primary.tradeoff_options = []
         for kind, (alternate_result, overrides, alternate_review, summaries) in alternatives.items():
             alternate = build_candidate(session, ctx, with_transfer_overrides(snapshot, overrides),
-                                        alternate_result, uuid4(), alternate_review)
+                                        alternate_result, uuid4(), alternate_review, pace_notes.get(kind))
             if alternate.status != "confirmable":
                 continue
             alternate.variant = kind
@@ -360,6 +361,7 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
         return HandlerOutcome(business_result=snapshot["business_result"], result_ref=references)
     else:
         problem = PlannerInput.model_validate(snapshot["planner_input"])
+        deadline = monotonic() + min(POLICY.max_seconds, problem.budget.max_seconds)
         result = call_engine(ctx, engine, problem)
         frozen = snapshot["planner_input"]
         if result.input_snapshot_id != frozen["input_snapshot_id"] or result.policy_version != frozen["policy_version"]:
@@ -397,14 +399,15 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
             references["coverage_exception_offer"] = offers[0]
         references["candidate_id"] = str(candidate_id)
         from bianliang.planner.solver import solve
-        from bianliang.planning.tradeoffs import optional_tradeoffs
+        from bianliang.planning.tradeoffs import candidate_comparisons
 
-        alternatives = {}
+        alternatives, pace_notes = {}, {}
         if engine is solve and ctx.job.kind != "trial" and checked["confirmable"]:
-            alternatives = with_heartbeat(ctx, optional_tradeoffs, snapshot, problem, result)
+            alternatives, pace_notes = with_heartbeat(ctx, candidate_comparisons, snapshot, problem, result, deadline)
             for kind, (alternate, *_) in alternatives.items():
                 references[f"{kind}_stage_report"] = [row.model_dump() for row in alternate.stage_report]
-        ctx.save_on_success(lambda session: save_candidate(session, ctx, snapshot, result, candidate_id, checked, alternatives))
+        ctx.save_on_success(lambda session: save_candidate(session, ctx, snapshot, result, candidate_id, checked,
+                                                           alternatives, pace_notes))
     elif result.status == "proven_conflict":
         report_id = uuid4()
         references["conflict_report_id"] = str(report_id)

@@ -253,11 +253,12 @@ def test_ranked_lunch_avoids_basket_dish_and_vendor_independently():
     assert {row.activity_id for row in result.schedule} == {"basket", "third"}
 
 
-def shown_dining(request, schedule):
+def shown_dining(request, schedule, vendor_title=None):
     planner_input = request.model_dump(mode="json")
     activities = planner_input["activities"]
     snapshot = {"date": planner_input["day"]["date"], "planner_input": planner_input, "activities": activities,
-                "activity_details": {row["activity_id"]: {"title": row["activity_id"]} for row in activities},
+                "activity_details": {row["activity_id"]: {"title": row["activity_id"], "selected_vendor":
+                                     {"title": vendor_title} if vendor_title else None} for row in activities},
                 "transfers": planner_input["transfers"], "locations": {}}
     return [row for day in candidate_days(snapshot, schedule) for row in day["activities"] if row.get("dining")]
 
@@ -296,7 +297,9 @@ def test_basket_meals_prefer_two_stores_and_explain_both_unavoidable_repeats(alt
     heavy, = [stage for stage in result.stage_report if stage.name == "heavy_meal_repeats"]
     assert (heavy.status, heavy.value) == ("optimal", 0 if alternative else 2)
     assert [row.get("meal_note") for row in meals] == ([None, None] if alternative else [
-        "与当天晚饭同一家店（附近可选门店不足）", "与当天午饭同一家店（附近可选门店不足）"])
+        "午饭和晚饭都在同一家店", "午饭和晚饭都在同一家店"])
+    if not alternative:
+        assert [row['meal_note'] for row in shown_dining(request, result.schedule, '甲店')] == ['午饭和晚饭都在甲店'] * 2
 
 
 def test_system_supplement_precedes_a_repeated_basket_meal():
@@ -327,7 +330,7 @@ def test_noncovering_basket_snack_after_same_store_dinner():
         ("lunch", ["lunch"]), ("meal", ["dinner"]), ("snack", [])]
     assert [(stage.name, stage.value) for stage in result.stage_report if stage.name.endswith("meal_repeats")] == [
         ("heavy_meal_repeats", 0), ("light_meal_repeats", 1)]
-    assert [row.get("meal_note") for row in meals] == [None, "这家店行程里已去过，这次推荐meal", None]
+    assert [row.get("meal_note") for row in meals] == [None, "11月17日也安排了这家店", None]
 
 
 @pytest.mark.parametrize("second_start,heavy", [(720, 2), (840, 0)])
@@ -340,12 +343,12 @@ def test_overlapping_meal_windows_require_two_distinct_covering_activities(secon
     result = solve(request)
     assert next(stage.value for stage in result.stage_report if stage.name == "heavy_meal_repeats") == heavy
     notes = [row.get("meal_note") for row in shown_dining(request, result.schedule)]
-    assert notes == (["与当天午饭同一家店（附近可选门店不足）", "与当天晚饭同一家店（附近可选门店不足）"] if heavy else [None, None])
+    assert notes == (["午饭和晚饭都在同一家店"] * 2 if heavy else [None, None])
 
 
 @pytest.mark.parametrize("same_store_dish,has_alternative,dinner_id,notes", [
     ("other-dish", True, "different-vendor", [None, "套餐行程里已有，换一家店尝尝"]),
-    ("set", False, "same-vendor", [None, "与当天午饭同一家店（附近可选门店不足）"]),
+    ("set", False, "same-vendor", [None, "午饭和晚饭都在同一家店"]),
 ])
 def test_same_day_heavy_repeat_loses_to_same_dish_at_another_store(same_store_dish, has_alternative, dinner_id, notes):
     lunch_pick = {**ranked_lunch("lunch-pick", 1), "loc_id": "here", "dining": {"vendor_id": "first", "dish_id": "set"}}
@@ -377,10 +380,11 @@ def test_same_store_with_basket_different_dish_is_light_not_heavy():
 
 @pytest.mark.parametrize("previous_vendor,previous_dish,selected,occupied,expected", [
     ("same", "new", False, False, None),
-    ("same", "other", True, False, "这家店行程里已去过，这次推荐灌汤包"),
+    ("same", "other", True, False, "11月17日也安排了这家店"),
     ("other", "new", True, False, "灌汤包行程里已有，换一家店尝尝"),
-    ("same", "new", True, False, "灌汤包在11月17日已在这家店安排过（附近可选门店不足）"),
-    ("same", "new", False, True, "灌汤包在9月3日已在这家店安排过（附近可选门店不足）"),
+    ("same", "new", True, False, "11月17日已在这家店安排过灌汤包"),
+    ("same", "new", False, True, "9月3日已在这家店安排过灌汤包"),
+    ("same", "other", False, True, "9月3日也安排了这家店"),
 ])
 def test_repeat_note_uses_only_scheduled_basket_and_occupied_dining(previous_vendor, previous_dish, selected, occupied, expected):
     dining = {"vendor_id": previous_vendor, "dish_id": previous_dish}
@@ -414,7 +418,14 @@ def test_two_days_avoid_repeat_store_and_dish_until_candidates_run_out(db_sessio
     assert len({row["dining"]["vendor_id"] for row in meals}) == distinct
     assert len({row["meal_pick"]["dish"] for row in meals}) == distinct
     assert not meals[0].get("meal_note")
-    assert meals[1].get("meal_note") == ("灌汤包在11月17日已在这家店安排过（附近可选门店不足）" if only_one else None)
+    assert meals[1].get("meal_note") == ("11月17日午饭已在这家店安排过灌汤包" if only_one else None)
+
+
+def test_basket_meal_at_a_vendor_from_the_previous_day():
+    request = lunch_problem([basket_dish('first', 'cake', 'A', 'lunch', 660)], [],
+                            occupied_dining=[{'vendor_id': 'A', 'dish_id': 'another', 'date': '2026-11-16'}])
+    meal, = shown_dining(request, [{'activity_id': 'first', 'start': 660, 'end': 720}])
+    assert meal['meal_note'] == '11月16日也安排了这家店'
 
 
 def test_nearby_food_appears_once_at_best_store_and_excludes_scheduled_food_and_stores(db_session, planning_catalog):

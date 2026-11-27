@@ -2,15 +2,16 @@
 import logging
 from time import monotonic
 
-from bianliang.planner.contract import CostRules
+from bianliang.planner.contract import CostRules, PlannerInput
 from bianliang.planner.money import money_solution
 from bianliang.planner.solver import meal_solution
-from bianliang.planner.policy import POLICY, POLICY_VERSION
+from bianliang.planner.pace_trial import insertion_schedule
+from bianliang.planner.policy import POLICY, POLICY_VERSION, ranked_key
 from bianliang.planning.costs import candidate_costs, planner_costs, transfer_cost
 from bianliang.planning.prepare import walking_distance
 from bianliang.planning.presentation import candidate_days
 from bianliang.planning.review import meal_coverage, review
-from bianliang.planning.tradeoff_summary import compare_meal_plans, compare_plans, scheduled_preferences
+from bianliang.planning.tradeoff_summary import compare_meal_plans, compare_plans, pace_components, pace_note, scheduled_preferences
 from bianliang.planning.transfers import TAXI_WAIT_MIN, leg_key, with_transfer_overrides
 from bianliang.planning.weather_rules import RAIN_TAXI_MIN_M, classify_weather
 from bianliang.requirements.defaults import effective_value
@@ -54,8 +55,9 @@ def quoted_modes(snapshot, problem, hard_budget):
     return choices
 
 
-def optional_tradeoffs(snapshot, problem, primary):
-    deadline = monotonic() + min(problem.budget.max_seconds, POLICY.max_seconds) - primary.solve_seconds
+def optional_tradeoffs(snapshot, problem, primary, deadline=None):
+    if deadline is None:
+        deadline = monotonic() + min(problem.budget.max_seconds, POLICY.max_seconds) - primary.solve_seconds
     options = {}
     for kind, compare in (("meal", find_meal), ("money", find_savings)):
         if problem.policy_version != POLICY_VERSION or deadline - monotonic() <= 0.1:
@@ -66,6 +68,49 @@ def optional_tradeoffs(snapshot, problem, primary):
         except Exception:
             logging.getLogger(__name__).exception("Candidate comparison failed for %s", kind)
     return options
+
+
+def pace_notes(snapshot, problem, primary, deadline):
+    omitted = sorted((row for row in problem.interests if row.priority == 'want' and
+                      primary.interest_reasons.get(row.item_id, {}).get('reason') == 'pace_cost_exceeded'),
+                     key=lambda row: ranked_key(row, problem.play_eat_focus))
+    if not omitted or deadline - monotonic() <= 0.1:
+        return {}
+    before = candidate_days(snapshot, primary.schedule)
+    windows = {str(day.date): day.model_dump(mode='json') for day in problem.trip_days}
+    baseline = pace_components(windows, before)
+    notes = {}
+    for item in omitted:
+        if baseline is None or deadline - monotonic() <= 0.1:
+            break
+        try:
+            trial = insertion_schedule(problem, primary.schedule, item.item_id, min(deadline, monotonic() + 1.0))
+            if trial is None or monotonic() >= deadline or not review(snapshot, trial)['confirmable']:
+                continue
+            after = pace_components(windows, candidate_days(snapshot, trial))
+            text = pace_note(baseline, after)
+            if text and monotonic() < deadline:
+                notes[item.item_id] = text
+        except Exception:
+            logging.getLogger(__name__).exception('Pace comparison failed for %s', item.item_id)
+    return notes
+
+
+def candidate_comparisons(snapshot, problem, primary, deadline):
+    options = optional_tradeoffs(snapshot, problem, primary, deadline)
+    notes = {}
+    variants = {'default': (primary, []), **{kind: option[:2] for kind, option in options.items()}}
+    for kind, (result, overrides) in variants.items():
+        if problem.policy_version != POLICY_VERSION or deadline - monotonic() <= 0.1:
+            break
+        if any(reason.get('reason') == 'pace_cost_exceeded' for reason in result.interest_reasons.values()):
+            try:
+                frozen = with_transfer_overrides(snapshot, overrides)
+                variant = PlannerInput.model_validate(frozen['planner_input']) if overrides else problem
+                notes[kind] = pace_notes(frozen, variant, result, deadline)
+            except Exception:
+                logging.getLogger(__name__).exception('Pace comparison unavailable for %s', kind)
+    return options, notes
 
 
 def find_meal(snapshot, problem, primary, deadline):
