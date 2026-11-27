@@ -8,6 +8,7 @@ function store() {
   const persistence = safeStorage(() => {
     throw new Error('in-memory integration session')
   })
+  persistence.set('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
   return createTravelStore(
     (async (url, init) =>
       fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch,

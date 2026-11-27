@@ -52,7 +52,17 @@ cd server
 
 ## 旅行工作区（S2）
 
-正式认证暂缓（Q23）。旅行接口暂以开发期受信请求头 `X-BL-Owner` 提供归属上下文；它不是登录或认证机制。值须为非空字符串、至多 128 字符；缺失、空串或纯空白返回 `401 {"detail":"owner_required"}`，超长返回 422。不存在的旅行与其他归属的旅行统一返回 `404 {"detail":"trip_not_found"}`。
+AC1 通过服务端 Cookie 识别账号与试排游客。公共目录无需身份。首次使用私人入口可领取游客 Cookie，登录后本机试排旅行、对话和关联任务在同一事务内转入账号。不存在的旅行与其他归属的旅行统一返回 `404 {"detail":"trip_not_found"}`。
+
+### 账号与会话（AC1）
+
+- `POST /api/v2/auth/register` 接收 `email`、`password`、`agreed:true` 和 `agreement_version`。`resend-verification` 与 `forgot-password` 接收 `email`。三个入口均返回 202 `{"status":"accepted"}`。开发邮件存入仓库根目录 `.runtime/outbox/`，可用 `BL_MAIL_OUTBOX` 改目录。
+- 前端从邮件页面 `/auth/verify-email#token=…` 或 `/auth/reset-password#token=…` 读取片段，再 POST 到同名 `/api/v2/auth/…` 接口。验证提交 `token`，重设提交 `token` 和 `new_password`，成功均返回 204。验证链接 24 小时有效，重设链接 30 分钟有效。同用途重发后使用新链接。
+- `POST /api/v2/auth/login` 接收 `email`、`password`，验证成功返回 `{account_id,email}`。`GET /api/v2/auth/me` 返回同一结构或 `null`。`POST /api/v2/auth/logout` 本机退出。`change-password` 接收 `current_password`、`new_password`，保留本机会话。两者成功均返回 204，客户端应直接处理空响应。邮件重设使所有会话失效。
+- 私人接口使用同源请求和浏览器 Cookie。写请求（含注册、登录）发送 `X-BL-CSRF: 1`。浏览器发送的 `Origin` 须匹配 `BL_PUBLIC_BASE_URL`（前端源，含非默认端口）。生产为 `BL_AUTH_ENV=production`（默认），使用 HTTPS 和 `__Host-bl_session`、`__Host-bl_guest`。本地 HTTP 开发设 `BL_AUTH_ENV=development`，使用 `bl_session`、`bl_guest`。全部 Cookie 为 HttpOnly、SameSite=Lax。`BL_SESSION_DAYS` 默认 30。
+- `GET /api/v2/me/trips` 返回按更新时间倒序的行程摘要数组，`GET /api/v2/me/trips/current` 返回最近更新的未结束行程或 `null`。两者均限当前身份。结束使用现有 `/trips/{trip_id}/lifecycle`。
+- 小汴梁每个北京时间自然日默认允许每个游客 6 条、每个账号 40 条新消息（`BL_GUEST_DAILY_TURNS`、`BL_ACCOUNT_DAILY_TURNS`）。同一事件重放返回原回执。超额返回 429，`detail` 为 `assistant_daily_limit`，`message` 为中文提示。
+- 旧自动化使用 `BL_AUTH_ENV=test BL_TEST_OWNER_HEADER=1` 显式启用 `X-BL-Owner`。该模式仅在没有身份 Cookie 时接收测试身份，`acct:` 和 `guest:` 为保留前缀。生产忽略该头。回归见[账号与身份测试](tests/test_accounts.py)。
 
 所有路径均以 `/api/v2` 开头：
 
@@ -73,7 +83,7 @@ cd server
 
 ## 条件、问题卡片与费用（S3）
 
-同样使用 `X-BL-Owner`；其他归属的旅行返回 `trip_not_found`，其他归属的问题返回 `question_not_found`。所有入口位于 `/api/v2`：
+归属由服务端 Cookie 提供。其他归属的旅行返回 `trip_not_found`，其他归属的问题返回 `question_not_found`。所有入口位于 `/api/v2`：
 
 | 方法与路径 | 请求与用途 |
 | --- | --- |
@@ -102,7 +112,7 @@ PATCH 对最终同名项逐项校验，先采用 dates，再校验依赖日期�
 
 迁移 `0020_planning_job_progress` 增加可空的 `planning_jobs.progress`。准备资料期间，任务详情返回当前查路程的日期序号、总天数、本日已查和待查总段数及开始时间。每日开始和完成 10 段或超过 5 秒后，通过任务心跳保存进度，缓存命中也计一段。进入计算后清除进度。
 
-所有路径以 `/api/v2` 开头并沿用 `X-BL-Owner`：
+所有路径以 `/api/v2` 开头，按当前身份核对任务所属旅行：
 
 | 方法与路径 | 请求与用途 |
 | --- | --- |
@@ -130,7 +140,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 规划先用本地资料核对必去目标与预约的可选日期。周休、临时闭园、门店营业段完全错开或指定场次取消均须有有效来源。全部允许日期都无法安排时，任务返回 `proven_conflict` 和逐日原因，保留兴趣与原行程；不查询交通、天气、酒店，不启动求解或自动试算。若可能的日期缺少营业或场次依据，则指出待补资料。能换到允许的日期或同一道菜的其他可用门店时继续规划。途中只检查剩余目标。[规则](../docs/PLANNING_RULES.md#3-资料准入什么资料能用来排) · [回归用例](tests/test_required_openings.py)
 
-迁移 `0005_planning` 增加候选和冲突报告。worker 默认注册 `initial` 处理器，S11 开放 `resume_after_facts`；S9 支持连续 1–3 天。`GET /api/v2/candidates/{candidate_id}` 和 `GET /api/v2/conflict-reports/{report_id}` 沿用 `X-BL-Owner`，归属不符与不存在统一返回 404。候选的 `confirmable` 同时核对保存状态、复核结果和 `is_current_input`，读取不修改历史复核。
+迁移 `0005_planning` 增加候选和冲突报告。worker 默认注册 `initial` 处理器，S11 开放 `resume_after_facts`；S9 支持连续 1–3 天。`GET /api/v2/candidates/{candidate_id}` 和 `GET /api/v2/conflict-reports/{report_id}` 核对旅行归属，归属不符与不存在统一返回 404。候选的 `confirmable` 同时核对保存状态、复核结果和 `is_current_input`，读取不修改历史复核。
 
 条件新增非关键字段 `visit_durations`（按 item_id 保存用户确认的 10–600 分钟）及 `entry_authorizations`（place_id、date、for_item_id 三者匹配）。缺少确认时长、必要进入授权或补餐参数时不采用猜测值。资料缺口与用户信息缺口均经 S2 保存；阻塞用户信息优先返回 `need_user_info`，同时附资料缺口，不制造草案。want 的缺口不阻止其他目标排程，候补不自动使用。
 
@@ -166,7 +176,7 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 迁移 `0011_multiday` 接 `0009_assistant`，增加 `overnight_choices`、`trip_commitments` 和 `lodging_revision`；创建任务时冻结住宿、承诺内容及修订号。住宿或承诺写入、删除均增加修订，并使依赖旧输入的任务和候选失效。旅行读取返回 `overnights`、`commitments`；确认也重新校验该版本。
 
-全部入口沿用 `/api/v2`、`X-BL-Owner`：
+全部入口沿用 `/api/v2` 和当前旅行归属：
 
 | 方法与路径 | 请求与结果 |
 | --- | --- |
@@ -195,7 +205,7 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 
 迁移 `0008_itinerary` 新增不可改删的正式版本、确认回执及只追加的进度事件。任务输入开始冻结正式基准与 `progress_version`，两者参与候选和任务的时效判断。历史未冻结进度的旧任务不视为当前输入。
 
-以下入口均沿用 `X-BL-Owner`，路径前缀为 `/api/v2`：
+以下入口核对旅行归属，路径前缀为 `/api/v2`：
 
 | 方法与路径 | 请求与结果 |
 | --- | --- |
@@ -293,7 +303,7 @@ cd server
 
 游客在景点或节目详情切换日期时，`dated_ticket_notes` 显示有已发布来源且只适用于该日的票价说明。`display_only` 用于展示渠道的分区报价，预算只读取 `reference` 价格。演出的日期与起止时刻由 `show_sessions` 提供。[本轮采集与复测](../data/v2-patches/20261126-tourist-facts/verification.json)
 
-维护入口使用独立的 `X-BL-Maintainer` 请求头，与进程环境中的 `BL_MAINTAINER_TOKEN` 做常量时间比较；未配置或空值时全部返回 `503 maintenance_disabled`，缺头或不匹配返回 `401 maintainer_required`。这是 Q23 认证暂缓期间的开发期占位，不是正式账号认证。它不提供游客旅行归属，不能代替 `X-BL-Owner`。令牌不写入变更集、响应或日志，`created_by` 固定记录 `development-maintainer`。
+维护入口使用独立的 `X-BL-Maintainer` 请求头，与进程环境中的 `BL_MAINTAINER_TOKEN` 做常量时间比较。未配置或空值返回 `503 maintenance_disabled`，缺头或不匹配返回 `401 maintainer_required`。账号登录和维护授权相互独立。令牌不写入变更集、响应或日志，`created_by` 固定记录 `development-maintainer`。
 
 以下路径均带 `/api/v2/admin/catalog` 前缀：
 
@@ -358,7 +368,7 @@ M1c 在应用本轮修改前取当前有效素材篮的备注。模型输出（�
 
 M2 的步行上限在保存或生成历史提议前核对游客原话。没有明确的数字加距离单位时（步数不算），不保存数值也不生成提议，复用 S3 问题卡给出 2 / 3 / 5 公里和不限，有同字段待答卡时沿用。卡片回执引用顾虑，作答有值按 `soft` 保存，不限保存为 `state="unlimited"`（无数值、无强度）。游客直接说出距离时，有明确硬性表达才采用 `hard`，否则采用 `soft`。同轮节奏仍独立处理，途中按日期少走路的 `replan_request.walking="reduce"` 不变。
 
-以下接口沿用 `X-BL-Owner`，前缀均为 `/api/v2`：
+以下接口使用当前账号或试排游客身份，前缀均为 `/api/v2`：
 
 | 方法与路径 | 请求与结果 |
 | --- | --- |

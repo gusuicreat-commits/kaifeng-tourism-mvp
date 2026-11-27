@@ -1,7 +1,9 @@
+import path from 'node:path'
 import { defineConfig } from '@playwright/test'
 import { browserLaunchOptions } from './playwright.runtime'
 const frontendPort = Number(process.env.BL_TEST_FRONTEND_PORT || 5178)
 const frontendURL = `http://127.0.0.1:${frontendPort}`
+export const outbox = path.resolve('test-results/v2-outbox')
 
 export default defineConfig({
   testDir: './tests/v2',
@@ -25,7 +27,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'BL_TEST_SCRIPTED_MODEL=1 BL_TEST_F3_FIXTURES=1 ../.venv/bin/python tests/v2/run_server.py',
+      // 账号：本地 HTTP 用 development；带 X-BL-Owner 的旧测试走测试身份，其余走真实 Cookie；邮件写进测试目录。
+      command: `BL_AUTH_ENV=development BL_TEST_OWNER_HEADER=mixed BL_PUBLIC_BASE_URL=${frontendURL} BL_MAIL_OUTBOX=${outbox} BL_TEST_SCRIPTED_MODEL=1 BL_TEST_F3_FIXTURES=1 ../.venv/bin/python tests/v2/run_server.py`,
       url: 'http://127.0.0.1:8127/api/v2/health',
       reuseExistingServer: false,
       timeout: 90000,

@@ -1,19 +1,26 @@
 import { test, expect, type Page } from '@playwright/test'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
 
+// 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+})
+
+
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
 })
 
 async function setup(page: Page, confirm = true) {
-  await page.goto('/me')
+  await page.goto('/trip/requirements')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
-  await expect(page.getByRole('button', { name: '换一个身份' })).toBeEnabled()
   const identity = await page.evaluate(() => ({
-    owner: localStorage.getItem('bl-v2-owner')!, trip: localStorage.getItem('bl-v2-trip')!,
+    owner: localStorage.getItem('bl-v2-test-owner')!, trip: localStorage.getItem('bl-v2-trip')!,
   }))
   const persistence = safeStorage(() => { throw new Error('isolated coverage session') })
-  persistence.set('bl-v2-owner', identity.owner)
+  persistence.set('bl-v2-test-owner', identity.owner)
   persistence.set('bl-v2-trip', identity.trip)
   const travel = createTravelStore(((url, init) =>
     fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch, persistence)

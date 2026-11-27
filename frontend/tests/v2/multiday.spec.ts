@@ -6,12 +6,22 @@ import { fieldChange } from '../../src/v2/requirements'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
 import { home, inn, mockEndpoints, selectEndpoint } from './endpoint-helpers'
 
+// 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+})
+
+
 async function seedPage(page: Page, startDate?: string, endDate?: string, estimateDurations = false) {
-  await page.goto('/me')
-  await expect(page.getByRole('button', { name: '换一个身份' })).toBeEnabled()
-  const identity = await page.evaluate(() => ({ owner: localStorage.getItem('bl-v2-owner')!, trip: localStorage.getItem('bl-v2-trip')! }))
+  await page.goto('/trip/requirements')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
+  const identity = await page.evaluate(() => ({ owner: localStorage.getItem('bl-v2-test-owner')!, trip: localStorage.getItem('bl-v2-trip')! }))
+  // 离开当前页，后面的 goto（哪怕同一路径带 #）都会整页重新加载、读到测试里改过的数据。
+  await page.goto('about:blank')
   const persistence = safeStorage(() => { throw new Error('F3 page session') })
-  persistence.set('bl-v2-owner', identity.owner)
+  persistence.set('bl-v2-test-owner', identity.owner)
   persistence.set('bl-v2-trip', identity.trip)
   const travel = createTravelStore(((url, init) => fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch, persistence)
   return multidaySetup(travel, startDate, endDate, estimateDurations)

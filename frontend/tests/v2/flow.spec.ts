@@ -3,6 +3,14 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { mockEndpoints, selectEndpoint } from './endpoint-helpers'
 
+// 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+})
+
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-27T08:00:00+08:00'))
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
@@ -31,7 +39,7 @@ async function screenshot(page: Page, info: TestInfo, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 }
 async function headers(page: Page) {
-  return { 'X-BL-Owner': (await page.evaluate(() => localStorage.getItem('bl-v2-owner')))! }
+  return { 'X-BL-Owner': (await page.evaluate(() => localStorage.getItem('bl-v2-test-owner')))! }
 }
 async function api(page: Page, endpoint: string) {
   const response = await page.request.get(`/api/v2${endpoint}`, { headers: await headers(page) })
@@ -41,7 +49,8 @@ async function api(page: Page, endpoint: string) {
 async function initial(page: Page) {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('一城风物，随心入行')
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
+  // 只是打开首页不建行程；第一次加素材、填条件时才建。
+  expect(await page.evaluate(() => localStorage.getItem('bl-v2-trip'))).toBeNull()
   await expect(page.locator('.v2-catalog-grid article').first()).toBeVisible()
 }
 async function interests(page: Page, info?: TestInfo, missingEnd = false) {
@@ -297,10 +306,11 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   await page.getByRole('button', { name: mobile ? '返回页面' : '关闭对话' }).click()
   await page.getByRole('link', { name: '我的', exact: true }).click()
   await screenshot(page, info, 'me')
-  const owner = await page.locator('.v2-owner').textContent()
-  await page.getByRole('button', { name: '换一个身份' }).click()
-  await expect(page.locator('.v2-owner')).not.toHaveText(owner!)
-  expect(await page.evaluate(() => localStorage.getItem('bl-v2-trip'))).toBeNull()
+  const before = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
+  await page.getByRole('button', { name: '新建一趟' }).click()
+  await expect(page.getByRole('status')).toContainText('已新建一趟行程')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).toMatch(/^[\da-f-]{36}$/)
+  expect(await page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBe(before)
   expect(oldRequests).toEqual([])
   expect(errors).toEqual([])
 })

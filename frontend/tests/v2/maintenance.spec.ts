@@ -154,7 +154,7 @@ test('maintenance signs in, imports files, reviews validation and publishes with
   await expect(page.getByRole('button', { name: '校验', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '发布', exact: true })).toHaveCount(0)
   expect(visitorRequests).toEqual([])
-  expect(await page.evaluate(() => localStorage.getItem('bl-v2-owner'))).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('bl-v2-trip'))).toBeNull()
   expect(await page.evaluate((key) => sessionStorage.getItem(key), MAINTENANCE_SESSION_KEY)).toBe(token)
   await page.reload()
   await page.getByRole('button', { name: '退出维护' }).click()

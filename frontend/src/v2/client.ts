@@ -1,7 +1,15 @@
 import type { Json } from './types'
 
 export const ERROR_MESSAGES: Record<string, string> = {
-  owner_required: '临时身份不可用，请到“我的”更换身份',
+  owner_required: '身份已失效，请刷新页面',
+  csrf_failed: '页面已过期，请刷新后再试',
+  login_required: '请先登录',
+  invalid_credentials: '邮箱或密码不对，或者邮箱还没验证',
+  invalid_or_expired_token: '链接无效、已用过或已过期，请重新申请',
+  invalid_account_request: '请检查邮箱、密码，并勾选同意协议',
+  auth_rate_limited: '操作太频繁，请稍后再试',
+  assistant_daily_limit: '今天和小汴梁的对话次数已用完，明天再来吧',
+  http_429: '操作太频繁，请稍后再试',
   trip_not_found: '没有找到这次旅行，请重新开始',
   catalog_item_not_found: '这条资料暂不可用',
   revision_conflict: '内容已在别处更新，已刷新',
@@ -91,11 +99,20 @@ export class ApiError extends Error {
     readonly code: string,
     readonly data: Json = {},
   ) {
-    super(errorMessage(code))
+    super(
+      code === 'assistant_daily_limit' && typeof data.message === 'string'
+        ? data.message
+        : code === 'auth_rate_limited' && Number(data.retry_after) > 0
+          ? `操作太频繁，请 ${Math.ceil(Number(data.retry_after) / 60)} 分钟后再试`
+          : errorMessage(code),
+    )
   }
 }
 export interface ClientOptions {
+  /** 当前身份的标识（游客或账号），只用于发现请求途中身份变化；身份本身由服务端 Cookie 决定。 */
   owner: () => string
+  /** 只给自动化测试用：后端开了测试身份入口时按这个值认人；正式环境后端忽略它。 */
+  testOwner?: () => string | null
   fetcher?: typeof fetch
   onConflict?: (error: ApiError) => Promise<void>
 }
@@ -107,12 +124,15 @@ export function createClient(options: ClientOptions) {
   ): Promise<T> {
     let response: Response
     const owner = options.owner()
+    const testOwner = options.testOwner?.()
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData
     try {
       response = await (options.fetcher ?? fetch)(`/api/v2${path}`, {
         method,
+        credentials: 'same-origin',
         headers: {
-          'X-BL-Owner': owner,
+          'X-BL-CSRF': '1',
+          ...(testOwner ? { 'X-BL-Owner': testOwner } : {}),
           ...(body === undefined || multipart ? {} : { 'Content-Type': 'application/json' }),
         },
         ...(body === undefined
@@ -121,6 +141,10 @@ export function createClient(options: ClientOptions) {
       })
     } catch {
       throw new ApiError(0, 'transport_error')
+    }
+    if (response.status === 204) {
+      if (owner !== options.owner()) throw new ApiError(409, 'identity_changed')
+      return undefined as T
     }
     let data: Json
     try {
@@ -136,7 +160,8 @@ export function createClient(options: ClientOptions) {
           : response.status === 422
             ? 'invalid_value'
             : `http_${response.status}`
-      const error = new ApiError(response.status, code, data)
+      const retryAfter = response.headers?.get?.('Retry-After')
+      const error = new ApiError(response.status, code, retryAfter ? { ...data, retry_after: retryAfter } : data)
       if (response.status === 409) await options.onConflict?.(error)
       throw error
     }

@@ -2,6 +2,14 @@ import { expect, test, type Locator, type Page, type Request, type TestInfo } fr
 import { finished, lodging, memoryStore, multidaySetup } from './multiday-helpers'
 import type { Candidate } from '../../src/v2/types'
 
+// 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+})
+
+
 const basketWrite = '**/api/v2/trips/*/basket/items/*'
 const flight = (page: Page) => page.locator('.v2-basket-flight')
 const badge = (page: Page) => page.locator('.v2-basket-badge')
@@ -105,7 +113,7 @@ test('free-time play and food suggestions keep the card source and default tiers
   const owner = travel.state.owner
   const { trip_id: tripId, basket_revision: revision } = travel.state.trip!
   await page.addInitScript(({ owner, tripId }) => {
-    localStorage.setItem('bl-v2-owner', owner)
+    localStorage.setItem('bl-v2-test-owner', owner)
     localStorage.setItem('bl-v2-trip', tripId)
   }, { owner, tripId })
   await page.route(`**/api/v2/candidates/${candidateId}`, async (route) => {

@@ -2,6 +2,14 @@ import { test, expect, type Page } from '@playwright/test'
 import { finished, lodging, memoryStore, multidaySetup } from './multiday-helpers'
 import type { Candidate, Job, OpeningIssue, Trip } from '../../src/v2/types'
 
+// 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+})
+
+
 test.beforeEach(async ({ page }) => {
   await page.route(/^https?:\/\/(?!127\.0\.0\.1(?::\d+)?\/)/, (route) => route.abort())
 })
@@ -11,9 +19,8 @@ test.afterEach(async ({ page }) => {
 })
 
 async function ready(page: Page) {
-  await page.goto('/me')
+  await page.goto('/trip/requirements')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
-  await expect(page.getByRole('button', { name: '换一个身份' })).toBeEnabled()
 }
 function job(result: string | null, status = 'succeeded') {
   return {
@@ -221,7 +228,7 @@ test('a cancelled booked performance, known closure and missing hours produce di
   await travel.confirmInterests()
   const { title } = travel.state.snapshot!.entries[0]
   await page.evaluate(({ owner, tripId }) => {
-    localStorage.setItem('bl-v2-owner', owner)
+    localStorage.setItem('bl-v2-test-owner', owner)
     localStorage.setItem('bl-v2-trip', tripId)
   }, { owner: travel.state.owner, tripId: travel.state.trip!.trip_id })
   const closedDate = '2026-12-02'
@@ -606,7 +613,7 @@ test('adding optional advice keeps the frozen candidate confirmable', async ({ p
   const job = await finished(travel)
   const candidateId = job.result_ref!.candidate_id!
   await page.addInitScript(({ owner, tripId }) => {
-    localStorage.setItem('bl-v2-owner', owner)
+    localStorage.setItem('bl-v2-test-owner', owner)
     localStorage.setItem('bl-v2-trip', tripId)
   }, { owner: travel.state.owner, tripId: travel.state.trip!.trip_id })
 
@@ -650,7 +657,7 @@ test('form preserves default meals, partial adoption and prerequisites links', a
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.locator('#party')).toContainText('人群构成之和须等于人数')
   const trip = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
-  const owner = await page.evaluate(() => localStorage.getItem('bl-v2-owner'))
+  const owner = await page.evaluate(() => localStorage.getItem('bl-v2-test-owner'))
   let saved = await (
     await page.request.get(`/api/v2/trips/${trip}/requirements`, {
       headers: { 'X-BL-Owner': owner! },

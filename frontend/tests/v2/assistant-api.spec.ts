@@ -6,12 +6,14 @@ import { encodeWav } from '../../src/v2/wav'
 import type { CatalogItem, Json } from '../../src/v2/types'
 
 async function setup() {
+  const persistence = safeStorage(() => {
+    throw new Error('isolated test')
+  })
+  persistence.set('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
   const travel = createTravelStore(
     (async (url, init) =>
       fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch,
-    safeStorage(() => {
-      throw new Error('isolated test')
-    }),
+    persistence,
   )
   await travel.ensureTrip()
   const park = (

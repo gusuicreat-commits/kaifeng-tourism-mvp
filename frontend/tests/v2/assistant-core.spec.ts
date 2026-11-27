@@ -38,6 +38,7 @@ function harness(
   saved.set('bl-v2-trip', 'trip')
   const store = createTravelStore(
     (async (url, init) => {
+      if (String(url) === '/api/v2/auth/me') return Response.json(null)
       if (String(url) === '/api/v2/trips/trip')
         return Response.json({
           trip_id: 'trip',
@@ -203,7 +204,7 @@ test('double send creates one event; later sends and retries get new UUIDs and r
     expect(call.event_id).toMatch(/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/)
   expect(calls[0].event_id).not.toBe(calls[1].event_id)
   expect(saved.get('bl-v2-conversation')).toBe('conversation')
-  store.resetIdentity()
+  store.forgetTrip()
   expect(saved.get('bl-v2-conversation')).toBeNull()
   expect(store.state.messages).toEqual([])
   expect(store.state.conversationId).toBeNull()
@@ -268,7 +269,8 @@ test('speech uploads multipart WAV with owner, never sets JSON content type or s
   const { store } = harness(async (url, body: FormData, init) => {
     expect(url).toBe('/api/v2/speech/transcriptions')
     expect(init.headers).not.toHaveProperty('Content-Type')
-    expect(init.headers).toHaveProperty('X-BL-Owner')
+    expect(init.headers).toHaveProperty('X-BL-CSRF', '1')
+    expect(init.headers).not.toHaveProperty('X-BL-Owner')
     const file = body.get('file') as File
     expect(file.name).toBe('recording.wav')
     expect(file.type).toBe('audio/wav')

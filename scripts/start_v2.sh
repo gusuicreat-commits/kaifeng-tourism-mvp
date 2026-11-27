@@ -30,6 +30,9 @@ fi
     set +a
   fi
   export BL_DATABASE_URL="${BL_DATABASE_URL:-postgresql+psycopg://bianliang@127.0.0.1:5433/bianliang_demo}"
+  # 账号：本机演示走 HTTP，用 development（Cookie 不带 Secure）；防跨站只认下面这个前端地址，请从它打开。
+  export BL_AUTH_ENV="${BL_AUTH_ENV:-development}"
+  export BL_PUBLIC_BASE_URL="${BL_PUBLIC_BASE_URL:-http://127.0.0.1:5178}"
 
   service_pids=()
   cleanup() {

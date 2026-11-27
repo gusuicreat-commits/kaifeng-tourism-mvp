@@ -8,6 +8,7 @@ import './v2.css'
 import './styles/itinerary.css'
 import './styles/requirements.css'
 import './styles/effects.css'
+import './styles/account.css'
 
 const catalog = () => import('./pages/Catalog.vue')
 const router = createRouter({
@@ -29,6 +30,10 @@ const router = createRouter({
     { path: '/trip', redirect: '/trip/itinerary' },
     { path: '/city-trip/:id?', redirect: '/trip/itinerary' },
     { path: '/me', component: () => import('./pages/MyPage.vue') },
+    { path: '/login', component: () => import('./pages/Login.vue') },
+    { path: '/auth/verify-email', component: () => import('./pages/AuthLink.vue') },
+    { path: '/auth/reset-password', component: () => import('./pages/AuthLink.vue') },
+    { path: '/legal/:doc(terms|privacy)', component: () => import('./pages/Legal.vue') },
     { path: '/assistant', component: () => import('./pages/Assistant.vue') },
     { path: '/guide', component: () => import('./pages/Guide.vue') },
     { path: '/admin/catalog', component: () => import('./pages/CatalogMaintenance.vue'), meta: { maintenance: true } },

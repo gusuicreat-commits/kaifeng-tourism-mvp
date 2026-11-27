@@ -3,6 +3,14 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { mockEndpoints, selectEndpoint, station } from './endpoint-helpers'
 
+// 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+})
+
+
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-10-27T08:00:00+08:00'))
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
@@ -11,11 +19,11 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 async function ready(page: Page) {
-  await page.goto('/')
+  await page.goto('/trip/requirements')
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
 }
 async function api(page: Page, endpoint: string, method = 'GET', data?: unknown) {
-  const owner = (await page.evaluate(() => localStorage.getItem('bl-v2-owner')))!
+  const owner = (await page.evaluate(() => localStorage.getItem('bl-v2-test-owner')))!
   const response = await page.request.fetch(`/api/v2${endpoint}`, {
     method,
     headers: { 'X-BL-Owner': owner },
@@ -604,7 +612,8 @@ test('model failure retries with a new event; identity switch clears conversatio
   await expect(page.getByLabel('给小汴梁的消息')).toBeEnabled()
   await close(page)
   await page.goto('/me')
-  await page.getByRole('button', { name: '换一个身份' }).click()
+  await page.getByRole('button', { name: '新建一趟' }).click()
+  await expect(page.getByText('已新建一趟行程', { exact: false })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('bl-v2-conversation'))).toBeNull()
 })
 

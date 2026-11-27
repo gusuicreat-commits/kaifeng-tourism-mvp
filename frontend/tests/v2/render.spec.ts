@@ -10,6 +10,7 @@ let server: ViteDevServer
 let travel: any
 let nativeFetch: typeof fetch
 let payload: any
+const renderOwner = `dev-render-${crypto.randomUUID()}`
 
 test.beforeAll(async () => {
   const previous = process.env.VITE_BACKEND
@@ -28,7 +29,9 @@ test.beforeAll(async () => {
   nativeFetch = globalThis.fetch
   globalThis.fetch = (async (url, init) => {
     if (String(url).includes('/planning-jobs/')) return new Response(JSON.stringify(payload))
-    return nativeFetch(new URL(String(url), 'http://127.0.0.1:8127'), init)
+    // Node 里没有 Cookie，渲染测试用测试身份入口（BL_TEST_OWNER_HEADER=mixed）。
+    const headers = { ...(init?.headers as Record<string, string> | undefined), 'X-BL-Owner': renderOwner }
+    return nativeFetch(new URL(String(url), 'http://127.0.0.1:8127'), { ...init, headers })
   }) as typeof fetch
   await travel.ensureTrip()
 })

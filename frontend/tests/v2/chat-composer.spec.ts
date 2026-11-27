@@ -61,6 +61,7 @@ async function mockTrip(page: Page) {
     const path = new URL(route.request().url()).pathname
     if (path.endsWith('/trips') || path.endsWith('/trips/chat-test')) return route.fulfill({ json: trip })
     if (path.endsWith('/requirements')) return route.fulfill({ json: { fields: {}, open_questions: [] } })
+    if (path.endsWith('/auth/me') || path.endsWith('/me/trips/current')) return route.fulfill({ json: null })
     if (path.endsWith('/assistant/messages')) {
       messages.push(route.request().postDataJSON())
       return route.fulfill({ json: { conversation_id: 'chat', message_id: 'reply', display_text: '收到',

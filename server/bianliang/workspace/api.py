@@ -3,11 +3,12 @@ from contextlib import contextmanager
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from bianliang.db import get_session
+from bianliang.accounts.identity import get_owner_ref
 from bianliang.workspace import schemas, service
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.coverage import AcceptCoverageException, accept_exception
@@ -16,13 +17,7 @@ router = APIRouter(prefix="/api/v2/trips", tags=["workspace"])
 DatabaseSession = Annotated[Session, Depends(get_session)]
 
 
-def get_owner_ref(owner: Annotated[str | None, Header(alias="X-BL-Owner", max_length=128)] = None) -> str:
-    if owner is None or not owner.strip():
-        raise HTTPException(status_code=401, detail="owner_required")
-    return owner
-
-
-OwnerRef = Annotated[str, Depends(get_owner_ref)]
+OwnerRef = Annotated[str, Depends(get_owner_ref, scope="function")]
 
 
 @router.post("/{trip_id}/coverage-exceptions")

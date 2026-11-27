@@ -2,6 +2,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from bianliang.config import Settings
+from bianliang.accounts import models as account_models
 from bianliang.content import models  # noqa: F401
 from bianliang.content.maintenance import models as maintenance_models  # noqa: F401
 from bianliang.db import Base

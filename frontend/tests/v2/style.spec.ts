@@ -3,6 +3,14 @@ import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { finished, lodging, multidaySetup } from './multiday-helpers'
 
+// 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+})
+
+
 const sectionNames = ['这趟怎么走', '已经帮你安排好的', '住宿', '更多偏好']
 
 declare global {
@@ -154,7 +162,7 @@ test('grouped conditions protect the last action and the formal itinerary render
   const trip = travel.state.trip!.trip_id
   const owner = travel.state.owner
   await page.addInitScript(({ owner, trip }) => {
-    localStorage.setItem('bl-v2-owner', owner)
+    localStorage.setItem('bl-v2-test-owner', owner)
     localStorage.setItem('bl-v2-trip', trip)
   }, { owner, trip })
   await page.goto('/trip/requirements')
