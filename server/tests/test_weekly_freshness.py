@@ -55,3 +55,24 @@ def test_weekly_uses_production_coverage_and_expiry_windows(db_session):
     assert result["summary"]["due_within_14_days"]["total"] == 2
     assert [item["valid_until"] for item in result["expiries"]] == ["2026-12-11", "2026-12-11", "2026-12-27"]
     assert "需要新找来源" in markdown(result)
+
+
+def test_regular_show_expiry_is_reported_with_its_review_route(db_session):
+    start = date(2026, 11, 27)
+    deadline = date(2026, 12, 10)
+    catalog = PlanningCatalog(db_session)
+    park = catalog.place("fresh-show-park")
+    program = catalog.program("fresh-regular-show", park.place_id, day=start)
+    catalog.add(m.RegularShowSession, regular_rule_id="fresh-show-rule", program_id=program.program_id,
+                source_id="planning-fixture", valid_from=start, valid_to=deadline, starts_time="10:00", duration_min=30)
+    db_session.flush()
+    route = default_route(("program", program.program_id, "regular_session"), "https://example.test/shows", {}, None, None)
+    result = weekly_report(Facts(load_facts(db_session)), {},
+                           LaunchScope(status="test", program_ids=[program.program_id]), Registry(routes=[route]), start)
+    expiry, = result["expiries"]
+    assert (expiry["record_type"], expiry["record_id"], expiry["valid_until"]) == (
+        "regular_show_session", "fresh-show-rule", deadline.isoformat())
+    assert expiry["due_within_14_days"] and expiry["route_ids"] == [route.route_id]
+    assert "`fresh-show-rule`" in markdown(result)
+    assert result["dates"]["2026-12-10"]["coverage"]["program_with_regular_session"] == 1
+    assert result["dates"]["2026-12-11"]["coverage"].get("program_with_regular_session", 0) == 0

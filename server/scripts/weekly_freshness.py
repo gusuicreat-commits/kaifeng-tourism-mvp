@@ -23,7 +23,8 @@ GROUPS = {"place_opening": "景点营业", "place_admission": "景点成人票�
           "food_with_priced_meal": "菜品可执行餐段及人均", "program_with_session": "演出当日场次及起止",
           "program_admission": "另售演出成人票价", "free_time_vendor_candidate": "可在自由时段推荐的门店"}
 EXPIRY_TYPES = {"price_rule": "price_rule", "opening_rule": "opening_rule",
-                "regular_opening_rule": "regular_opening_rule", "supply": "food_supply", "session": "show_session"}
+                "regular_opening_rule": "regular_opening_rule", "supply": "food_supply", "session": "show_session",
+                "regular_show_session": "regular_show_session"}
 
 
 class LaunchScope(BaseModel):
@@ -190,7 +191,7 @@ def expiring(facts, catalog, route_index, start, end, due_by):
             sources[canonical(evidence["object_type"]), evidence["object_id"]].add(evidence["source_id"])
     result = []
     for bucket, kind in EXPIRY_TYPES.items():
-        for key, row in rows[bucket].items():
+        for key, row in rows.get(bucket, {}).items():
             if row.get("publish_status") != "published" or row.get("is_demo"):
                 continue
             limits = {field: row[field] for field in ("effective_to", "valid_to") if business_date(row.get(field))}

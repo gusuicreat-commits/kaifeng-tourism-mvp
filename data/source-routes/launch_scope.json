@@ -1,21 +1,22 @@
 {
-  "status": "provisional_d27_pending",
-  "include_ticketed": true,
+  "status": "confirmed_20261127",
+  "include_ticketed": false,
   "program_ids": [
     "prg_wb_000009",
     "prg_wb_000006",
-    "prg_wb_000004",
     "prg_wb_000005",
+    "prg_hist_qms_program_063",
+    "prg_wb_000004",
     "prg_hist_qms_program_090",
+    "prg_hist_qms_program_088",
     "prg_hist_qms_program_150",
-    "prg_wb_000001",
-    "prg_wb_000007",
+    "prg_wb_000008",
     "prg_wb_000011",
-    "program:5d25db4356568caa995f7cebcb7b24e3",
-    "prg_hist_wss_program_83",
+    "prg_wb_000010",
+    "prg_wb_000013",
     "prg_wb_000021",
     "prg_wb_000029",
-    "prg_wb_000036"
+    "prg_wb_000025"
   ],
-  "note": "演出暂按《首版资料整理方案》第 3 节候选及已有单售记录，等 D27 名单确认后替换。"
+  "note": "首发主要演出为用户 2026-11-27 确认的 15 个，不自动纳入名单外的单售节目。"
 }
