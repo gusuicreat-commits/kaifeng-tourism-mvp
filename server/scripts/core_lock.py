@@ -21,7 +21,7 @@ from bianliang.planner import money  # noqa: E402
 from bianliang.planner.policy import MEAL_SUGGESTIONS, PACE_LIMIT, POLICY, POLICY_VERSION  # noqa: E402
 from bianliang.planner.solver import solve  # noqa: E402
 from bianliang.planning import tradeoff_summary  # noqa: E402
-from scripts.s29_compare import CONTROLS, make_case  # noqa: E402
+from scripts.s29_compare import CONTROLS, make_case, overlap_case  # noqa: E402
 
 GOLDEN = Path(__file__).resolve().parents[1] / "tests" / "golden" / "planning_core_lock.json"
 PLAIN_CASES = 200
@@ -73,11 +73,15 @@ def cases():
         yield f"control:{control}", make_case(1000 + offset, control), False
     for index in MONEY_CASES:
         yield f"money:{index}", make_case(index), True
+    for index in range(4):
+        yield f"overlap:{index}", overlap_case(index), False
 
 
 def run_case(problem, with_money):
     primary = solve(problem)
     row = outcome(primary)
+    if problem.input_snapshot_id.startswith("overlap:"):
+        row["meal_assignments"] = {entry.activity_id: entry.meal_need_id for entry in primary.schedule or []}
     if with_money and primary.status == "feasible":
         found = money.money_solution(problem, primary, money_choices(problem), None, budget_seconds=12)
         row["money"] = outcome(found[0]) if found else None

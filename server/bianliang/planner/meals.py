@@ -15,6 +15,14 @@ def matches_meal_need(need, activity_date, satisfies_meals) -> bool:
     return activity_date == need.date and need.need_id in satisfies_meals
 
 
+def overlapping_meals(needs):
+    for index, first in enumerate(needs):
+        for second in needs[index + 1:]:
+            minutes = min(first.window_end, second.window_end) - max(first.window_start, second.window_start)
+            if first.date == second.date and minutes > 0:
+                yield first, second, minutes
+
+
 def covers_meal_window(need, start, end, *, duration=None, inverse=False):
     """Return the start, end and duration checks as booleans or CP expressions."""
     duration = end - start if duration is None else duration

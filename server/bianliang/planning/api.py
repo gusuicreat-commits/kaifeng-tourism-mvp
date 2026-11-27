@@ -6,6 +6,7 @@ from sqlalchemy import select
 from bianliang.expenses.service import live_plan_expenses
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.service import can_preview_adjustment, is_current_input
+from bianliang.planning.meals import frozen_meal_content
 from bianliang.planning.models import CandidatePlan, ConflictReport
 from bianliang.workspace.api import DatabaseSession, OwnerRef
 from bianliang.workspace.models import Trip
@@ -33,7 +34,7 @@ def get_candidate(candidate_id: UUID, owner: OwnerRef, session: DatabaseSession)
     trip = session.get(Trip, candidate.trip_id)
     current = is_current_input(snapshot, trip)
     offers = [row["coverage_exception_offer"] for row in candidate.coverage.values() if row.get("coverage_exception_offer")]
-    content = columns(candidate)
+    content = frozen_meal_content(columns(candidate), snapshot.fact_snapshot)
     content.pop("transfer_overrides")
     job = session.get(PlanningJob, candidate.job_id)
     if job and candidate.status in {"draft", "confirmable"} and can_preview_adjustment(job, snapshot, trip):
