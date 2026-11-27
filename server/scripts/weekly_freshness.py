@@ -203,6 +203,8 @@ def expiring(facts, catalog, route_index, start, end, due_by):
                 continue
             groups = defaultdict(set)
             for object_type, object_id, fact in fact_targets(kind, row, rows, place_vendors=vendors):
+                if kind == "price_rule" and (object_type, fact) == ("place", "admission"):
+                    continue
                 if object_id in catalog[object_type]:
                     groups[object_type, object_id].add(fact)
             targets = [target(catalog, *item, sorted(types)) for item, types in sorted(groups.items())]
@@ -274,7 +276,7 @@ def markdown(report):
              f"- 未来 30 天到期 {expiry['total']} 项，已有有效路线 {expiry['existing_route']} 项，需要新找来源 {expiry['new_source_needed']} 项。",
              f"- 截至 {report['due_through']} 的近 14 天优先复查 {due['total']} 项，已有有效路线 {due['existing_route']} 项，需要新找来源 {due['new_source_needed']} 项。",
              f"- 按对象和缺口类别归并为 {gaps['total']} 个待办，已有有效路线 {gaps['existing_route']} 个，需要新找来源 {gaps['new_source_needed']} 个。",
-             "- 路线是复查线索，不代表当前日期有证据。缺资料不等于停业、停演或免费。", ""]
+             "- 景点入园票不列入到期复查，仍检查逐日成人票价缺口。路线不代表当前日期有证据。缺资料不等于停业、停演或免费。", ""]
     if scope["unmatched_program_ids"]:
         lines.extend([f"未对上已发布目录的演出编号：{', '.join(scope['unmatched_program_ids'])}。", ""])
     lines.extend(["## 按日缺口", "", "同一组的日期使用同一份缺口名单。另售演出才检查演出票价，主体点不代替游客入口。", "",
