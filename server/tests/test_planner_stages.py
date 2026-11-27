@@ -1,3 +1,4 @@
+from datetime import timedelta
 from itertools import product
 from time import monotonic
 
@@ -8,6 +9,47 @@ from bianliang.planner.scoring import Stages
 from bianliang.planner.solver import Model, solve
 from tests.planning_helpers import DAY
 from tests.test_planner import activity, problem
+
+
+def test_dense_relaxed_trip_reaches_meal_bound_reproducibly():
+    template = problem().day
+    shops = [f'shop-{index}' for index in range(6)]
+    parks = [f'park-{index}' for index in range(5)]
+    dishes = ['tea', 'noodles', 'soup']
+    places = ['here', 'remote', *shops]
+    days, activities, needs, transfers = [], [], [], []
+    for offset in range(3):
+        day = template.date + timedelta(days=offset)
+        days.append(dict(template.model_dump(), date=day, window_start=450, window_end=1200))
+        for park in parks:
+            activities.append(activity(f'{day}-{park}', 60, date=day, item_id=park, satisfies_items=[park]))
+        for meal, start in [('breakfast', 450), ('lunch', 660), ('dinner', 1020)]:
+            slot = f'{day}-{meal}'
+            needs.append(dict(need_id=slot, date=day, meal=meal, window_start=start, window_end=start+60, stay_min=30))
+            for index in range(6):
+                activities.append(activity(f'{slot}-{index}', 30, date=day, kind='meal', origin='system', item_id=None,
+                    satisfies_items=[], satisfies_meals=[slot], loc_id='remote' if index < 3 else 'here',
+                    earliest_start=450, latest_end=1200))
+        for dish in dishes:
+            for index, shop in enumerate(shops):
+                activities.append(activity(f'{day}-{dish}-{shop}', 45, date=day, kind='food', item_id=dish,
+                    satisfies_items=[dish], satisfies_meals=[f'{day}-lunch', f'{day}-dinner'], loc_id=shop,
+                    earliest_start=500+index*10, latest_end=1200, dining=dict(vendor_id=shop, dish_id=dish)))
+        for origin_index, origin in enumerate(places):
+            for target_index, target in enumerate(places):
+                if origin != target:
+                    minutes = 40 if 'remote' in (origin, target) else 5 + 3 * abs(origin_index-target_index)
+                    transfers.append(dict(date=day, from_loc=origin, to_loc=target, minutes=minutes, mode='taxi', source_ref={}))
+    request = problem(activities, days=days, day=days[0], meal_needs=needs, transfers=transfers, pace='relaxed',
+                      priorities={item: 'want' for item in [*parks[1:], *dishes]}, budget={'max_seconds': 19, 'workers': 1})
+    first, second = solve(request), solve(request)
+    for result in (first, second):
+        meals = result.stage_report[0]
+        assert (meals.name, meals.status, meals.value, meals.best_bound) == ('meal_count', 'optimal', 9, 9)
+        assert {row.meal_need_id for row in result.schedule if row.meal_need_id} == {need.need_id for need in request.meal_needs}
+    assert first.schedule == second.schedule
+    assert [(row.status, row.value, row.best_bound) for row in first.stage_report] == [
+        (row.status, row.value, row.best_bound) for row in second.stage_report]
 
 
 def selection_scores(request, prune):

@@ -474,6 +474,17 @@ class Stages:
             return cp_model.UNKNOWN
         target = -objective if maximize else objective
         solver, status = self.run(target, hint=self.best)
+        if (name == 'meal_count' and self.model.dense and status == cp_model.FEASIBLE
+                and solver.value(objective) < bound and not self.wall_stopped):
+            witness = self.cp.clone()
+            witness.clear_hints()
+            witness.clear_objective()
+            witness.add(objective == bound)
+            for selected in self.model.selected.values():
+                witness.add_hint(selected, 1)
+            candidate, checked = self.search(witness, self.stage_deadline, quick=True, work=2 * self.stage_work)
+            if checked in SOLUTIONS:
+                solver, status = candidate, cp_model.OPTIMAL
         if self.first is None:
             rescue_deadline = self.deadline - self.cleanup_seconds
             if self.model.dense and status == cp_model.UNKNOWN and monotonic() < rescue_deadline:
