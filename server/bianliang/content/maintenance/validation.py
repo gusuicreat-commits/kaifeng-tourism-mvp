@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from bianliang.content.maintenance.opening_segments import calendar_days, segment_overlap, validity
 from bianliang.content.maintenance.records import (
-    MODELS, canonical, effective_payload, identity, record_diff, record_schema, snapshot,
+    MODELS, REFERENCE_MODELS, canonical, effective_payload, identity, record_diff, record_schema, snapshot,
 )
 from bianliang.content.opening import REGULAR_KIND, regular_matches, regular_times
 from bianliang.content.show_schedule import CONFLICT, SHOW_KIND, timetable_groups
@@ -101,6 +101,8 @@ class Validation:
         self.current = {kind: {identity(kind, snapshot(row)): snapshot(row) for row in session.scalars(select(model))}
                         for kind, model in MODELS.items()}
         self.effective = {kind: dict(rows) for kind, rows in self.current.items()}
+        self.effective["facility"] = {row.facility_id: snapshot(row)
+                                      for row in session.scalars(select(REFERENCE_MODELS["facility"]))}
         self.parsed, self.results = {}, {}
 
     def structure(self, change):
@@ -156,7 +158,7 @@ class Validation:
         for target, object_id, field in self.related(kind, payload):
             if object_id is None:
                 continue
-            if target not in MODELS or str(object_id) not in self.effective[target]:
+            if str(object_id) not in self.effective.get(target, {}):
                 errors.append(issue("reference_not_found", field, object_type=target, object_id=str(object_id)))
         if kind == "catalog_item":
             targets = [key for key in ("place", "program", "food", "vendor") if payload.get(key + "_id") is not None]

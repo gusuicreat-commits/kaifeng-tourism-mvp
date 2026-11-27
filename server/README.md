@@ -136,6 +136,8 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 独立 `planner/` 只接受 `PlannerInput` 并返回 `PlannerResult`，契约版本为 `1`。园内场次间隔为 15 分钟估计缓冲，进出园缓冲为 20 分钟，均属版本化策略，不是路网事实或排队实测。景区时长至少为用户时长与场次跨度加缓冲的较大值，节目不重复累加；较早的最后入场时间可能要求延长园内停留。独立复核重新检查必选、日期时间、进入授权、交通、餐次、饮食和各参与组最低兴趣覆盖。硬预算范围内有未知费用时不能确认。求解和复核均按每日已知步行距离之和检查硬上限，存在未知路段时保留距离未能完整核验的提示。
 
+每个排入活动的 `meal_need_id` 记录它实际计入的唯一饭顿，`null` 表示未计入。饭点重叠时使用通用求解器决定归属。复核独立检查该顿的资格，候选展示、确认和途中重排沿用这项归属。缺少此字段的旧冻结结果取符合条件的最早饭点，窗口同时开始时按早、午、晚排序。[回归用例](tests/test_meal_assignment.py)
+
 `s19-v2` 沿用 `s19-v1` 对明确偏好和想去、想吃的取舍顺序。先确定这些活动，再尝试安排高温日的午休。之后最大化有兴趣安排的天数，再按交通、等待和步行代价优化路线。已冻结的 `s19-v1` 输入按原策略计算。兴趣不足时，剩余日期可以留白，满足条件的空档照常提供可选建议。
 
 分层引擎 `cpsat-s29-1` 默认使用单线程和 19 秒预算。对于可按天拆分的稠密行程，引擎逐日枚举，再合并跨天互斥的兴趣组合，由原 CP-SAT 模型核对选取、时刻、费用、覆盖天数和餐饮重复层。跨天票价、园内嵌套活动等条件走通用求解。`stage_report.best_bound` 按该层原始计分单位记录已证明的界。通用搜索按确定性工作量停止。墙钟先到时，对应层标记 `wall_limit_reached`，已有完整可行解则送交复核，尚无解才返回 `not_found_yet`。双路径对照及 HTTP 场景分别见 `server/scripts/s29_compare.py` 和 `server/scripts/s29_http.py`。
@@ -307,6 +309,8 @@ cd server
 支持 `place/program/show_session/opening_rule/regular_opening_rule/regular_show_session/food/vendor/food_supply/price_rule/ticket_product/ticket_coverage/place_entrance/catalog_item/source/fact_evidence`。记录字段与表列对应；create/update 都是完整记录的语义，必填字段须提供，允许后补的字段留 null 或默认值，update 不采用局部 PATCH 语义。`revision/publish_status/created_at/updated_at` 由发布服务管理，不靠输入推进版本。每条事实可用附加字段 `source_ids:[source_id]`，也可引用已有或同批新增的 `fact_evidence`；来源必须存在或同批新建。source 本身不嵌套引用来源，fact_evidence 自带 source_id，目录项可沿用目标的来源。发布自动建立缺少的来源关联和目录项，不将 unverified 改成 verified。
 
 `regular_show_session` 记录一份来源时间表中的一场，维护契约见[常规场次 schema](../docs/contracts/review-bundle-v2-regular-show.schema.json)。`source_id` 指向发布该时间表的来源，同来源可以登记多个时刻。`starts_time`、`admission_time` 使用北京时间，精确到分钟。星期、有效期及跨年季节与常规营业规则相同。省略 `duration_min` 时沿用节目时长估算链。当天有已发布逐日记录时以逐日为准。整日停演可发布一条 `business_status=cancelled`、三个时刻均空的逐日记录。闭园或来源时间表有冲突时不生成常规场次。可选场次及活动含 `schedule_basis`，常规活动的 `schedule_note` 为“按常规场次安排，出发前核实”。已确认行程保留原时刻，待进行活动在资料变化后可返回 `regular_show_schedule_changed`。
+
+园内普通餐饮设施的人均参考价用 `price_rule` 的 `object_type: facility` 指向现有 `place_facilities.facility_id`，单位为 `person`。不导入餐秀套票为设施人均。候选费用明细用 `in_park_dining` 保留人均范围、设施及价格规则 ID，预计金额取上限乘人数。无可用人均仍为未知。清明上河园样例资料包在 `data/v2-patches/20261128-in-park-dining/`，复用已发布的孙羊正店携程来源 `src_20261126_dining_ctrip_sunyang`。
 
 `regular_opening_rule` 从 `valid_from` 起适用，`valid_to` 为空时长期有效。`weekdays` 按周一到周日使用 1–7，省略时适用全周。可用 `MM-DD` 表示每年重复的季节区间，时刻采用北京时间。跨午夜用 `closes_next_day` 和 `last_entry_next_day` 表示，整段归属开门日。已发布的逐日规则优先，覆盖当天全部常规时段。
 

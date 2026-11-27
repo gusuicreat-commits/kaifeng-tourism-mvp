@@ -5,7 +5,7 @@ from time import monotonic
 
 import numpy as np
 
-from .meals import covers_meal_window
+from .meals import covers_meal_window, overlapping_meals
 
 
 class PatternLimit(Exception):
@@ -55,6 +55,8 @@ def prepare_day(problem, day, bits, mode_choices=None):
     np.fill_diagonal(minutes, 0)
     np.fill_diagonal(prices, 0)
     needs = {need.need_id: need for need in problem.meal_needs if need.date == day.date}
+    if any(overlapping_meals(list(needs.values()))):
+        return None
     vendors = {name: index + 1 for index, name in enumerate(sorted({row.dining.vendor_id for row in rows if row.dining}))}
     slots = {}
     stops = []
@@ -97,8 +99,8 @@ def prepare_day(problem, day, bits, mode_choices=None):
     if not 1 <= len(windows) <= 2:
         return None
     if len(ordered) == 2:
-        early, late = (needs[key] for key in ordered)
-        if early.window_end > late.window_start or early.window_end - early.window_start >= 2 * early.stay_min:
+        early = needs[ordered[0]]
+        if early.window_end - early.window_start >= 2 * early.stay_min:
             return None
     modes = [(minutes, prices)]
     for pair, options in (mode_choices or {}).items():

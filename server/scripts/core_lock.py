@@ -18,14 +18,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from bianliang.content.show_schedule import SHOW_KIND, sessions_on
-from bianliang.planner.contract import PlannerInput
 from bianliang.planning.availability import session_window
 from bianliang.planning.facts import Facts
 from bianliang.planner import money  # noqa: E402
+from bianliang.planner.contract import PlannerInput  # noqa: E402
 from bianliang.planner.policy import MEAL_SUGGESTIONS, PACE_LIMIT, POLICY, POLICY_VERSION  # noqa: E402
 from bianliang.planner.solver import solve  # noqa: E402
 from bianliang.planning import tradeoff_summary  # noqa: E402
-from scripts.s29_compare import CONTROLS, make_case  # noqa: E402
+from bianliang.planning.prepare import prepare  # noqa: E402
+from bianliang.planning.transfers import FixtureTransferProvider  # noqa: E402
+from scripts.s29_compare import CONTROLS, make_case, overlap_case  # noqa: E402
 
 GOLDEN = Path(__file__).resolve().parents[1] / "tests" / "golden" / "planning_core_lock.json"
 PLAIN_CASES = 200
@@ -99,6 +101,37 @@ def regular_show_case(number):
                         activities=activities, transfers=[], participating_groups=["play"], budget=dict(workers=1, max_seconds=19))
 
 
+def in_park_price_case(index):
+    day = date(2026, 11, 28)
+    item_id = "place:park"
+    point = {"place_id": "park", "label": "Park"}
+    values = {"dates": {"start_date": str(day), "end_date": str(day)}, "start_point": point, "end_point": point,
+              "party": {"size": 2, "breakdown": None}, "meal_authorizations": {
+                  "meals": [{"date": str(day), "meal": "lunch"}], "snack_substitutions": []}}
+    document = {key: {"state": "value", "value": value} for key, value in values.items()}
+    document["budget"] = {"state": "unlimited", "value": None}
+    entries = [{"item_id": item_id, "interest_group": "play", "priority": "must"}]
+    facts = {"place": {"park": {"place_id": "park", "name": "Park", "place_type": "theme_park",
+                                "suggested_stay_min": 240, "longitude": None, "latitude": None,
+                                "coordinate_system": "unknown"}},
+             "catalog": {item_id: {"item_type": "place", "title": "Park", "place_id": "park",
+                                   "publish_status": "published"}},
+             "opening_rule": {"open": {"rule_id": "open", "place_id": "park", "business_date": str(day),
+                                        "opens_at": f"{day}T09:00:00+08:00", "closes_at": f"{day}T18:00:00+08:00"}},
+             "source": {"fixture": {"revision": 1}}, "evidence": {}, "price_rule": {}, "facility": {}}
+    facts["evidence"]["open"] = {"object_type": "opening_rule", "object_id": "open", "source_id": "fixture",
+                                 "field": None, "note": None}
+    for identity, name, amount in (("food-a", "东京食坊", 3000), ("food-b", "孙羊正店", 6100)):
+        facts["facility"][identity] = {"facility_id": identity, "place_id": "park", "name": name, "category": "food"}
+        if index == 0:
+            rule_id = f"price:{identity}"
+            facts["price_rule"][rule_id] = {"price_rule_id": rule_id, "object_type": "facility", "object_id": identity,
+                                            "amount_minor": amount, "currency": "CNY", "unit": "person"}
+            facts["evidence"][rule_id] = {**facts["evidence"]["open"], "object_type": "price_rule", "object_id": rule_id}
+    snapshot = prepare(f"in_park_price:{index}", entries, document, ["play"], day, facts, FixtureTransferProvider())
+    return PlannerInput.model_validate(snapshot["planner_input"])
+
+
 def cases():
     for index in range(PLAIN_CASES):
         yield f"plain:{index}", make_case(index), False
@@ -106,6 +139,10 @@ def cases():
         yield f"control:{control}", make_case(1000 + offset, control), False
     for index in MONEY_CASES:
         yield f"money:{index}", make_case(index), True
+    for index in range(4):
+        yield f"overlap:{index}", overlap_case(index), False
+    for index in range(2):
+        yield f"in_park_price:{index}", in_park_price_case(index), False
     for number in range(1, 5):
         yield f"regular_show:{number}", regular_show_case(number), False
 
@@ -113,6 +150,12 @@ def cases():
 def run_case(problem, with_money):
     primary = solve(problem)
     row = outcome(primary)
+    park_meals = {activity.activity_id: {"cost": activity.cost.model_dump(), "note": activity.meal_note}
+                  for activity in problem.activities if activity.is_in_park_meal()}
+    if park_meals:
+        row["in_park_meals"] = park_meals
+    if problem.input_snapshot_id.startswith("overlap:"):
+        row["meal_assignments"] = {entry.activity_id: entry.meal_need_id for entry in primary.schedule or []}
     if with_money and primary.status == "feasible":
         found = money.money_solution(problem, primary, money_choices(problem), None, budget_seconds=12)
         row["money"] = outcome(found[0]) if found else None

@@ -6,7 +6,15 @@
   },
   {
    "date": "2026-11-27",
-   "note": "2026-11-27 用户同意：常规场次（总纲第 3 节，S35）"
+   "note": "2026-11-27 用户同意：一次用餐只算一顿（总纲第 6 节，S31）"
+  },
+  {
+   "date": "2026-11-27",
+   "note": "2026-11-27 用户同意：园内就餐按园内餐厅人均上限计价（总纲第 6 节，S34）；与 S31 合并后重录"
+  },
+  {
+   "date": "2026-11-27",
+   "note": "2026-11-27 用户同意：常规场次（总纲第 3 节，S35）；与 S31、S34 合并后重录"
   }
  ],
  "cases": {
@@ -1587,6 +1595,111 @@
    ],
    "status": "feasible"
   },
+  "in_park_price:0": {
+   "conflict": null,
+   "in_park_meals": {
+    "system:meal:2026-11-28:lunch:in_park:visit:place:park:open": {
+     "cost": {
+      "amount_minor": 12200,
+      "covered_by": null,
+      "known": true,
+      "quantity": 2,
+      "reason": null,
+      "unit": "person"
+     },
+     "note": "园内就餐：东京食坊、孙羊正店，园内餐厅人均约 30–61 元（园内餐饮营业时间未收录，以现场为准）"
+    }
+   },
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "visit:place:park:open",
+     "2026-11-28",
+     540,
+     780
+    ],
+    [
+     "system:meal:2026-11-28:lunch:in_park:visit:place:park:open",
+     "2026-11-28",
+     660,
+     720
+    ]
+   ],
+   "stages": [
+    [
+     "meal_count",
+     1,
+     "optimal"
+    ],
+    [
+     "avoid_duplicate_meals",
+     1,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     3000,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     12200,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "in_park_price:1": {
+   "conflict": null,
+   "in_park_meals": {
+    "system:meal:2026-11-28:lunch:in_park:visit:place:park:open": {
+     "cost": {
+      "amount_minor": null,
+      "covered_by": null,
+      "known": false,
+      "quantity": 2,
+      "reason": "in_park_dining_price_missing",
+      "unit": "person"
+     },
+     "note": "园内就餐：东京食坊、孙羊正店（园内餐饮营业时间未收录，以现场为准）"
+    }
+   },
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "visit:place:park:open",
+     "2026-11-28",
+     540,
+     780
+    ],
+    [
+     "system:meal:2026-11-28:lunch:in_park:visit:place:park:open",
+     "2026-11-28",
+     660,
+     720
+    ]
+   ],
+   "stages": [
+    [
+     "meal_count",
+     1,
+     "optimal"
+    ],
+    [
+     "avoid_duplicate_meals",
+     1,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     3000,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
   "money:0": {
    "conflict": null,
    "interest_reasons": {
@@ -2755,6 +2868,221 @@
     [
      "known_cost",
      151,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "overlap:0": {
+   "conflict": null,
+   "interest_reasons": {
+    "2026-11-25:basket:0": {
+     "reason": "no_feasible_time"
+    }
+   },
+   "meal_assignments": {
+    "2026-11-25:basket:1": "meal:2026-11-25:dinner"
+   },
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "2026-11-25:basket:1",
+     "2026-11-25",
+     780,
+     840
+    ]
+   ],
+   "stages": [
+    [
+     "meal_count",
+     1,
+     "optimal"
+    ],
+    [
+     "unranked_count",
+     1,
+     "optimal"
+    ],
+    [
+     "heavy_meal_repeats",
+     0,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     6000,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     0,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "overlap:1": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_assignments": {
+    "2026-11-25:basket:0": "meal:2026-11-25:lunch",
+    "2026-11-25:basket:1": "meal:2026-11-25:dinner"
+   },
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "2026-11-25:basket:0",
+     "2026-11-25",
+     720,
+     780
+    ],
+    [
+     "2026-11-25:basket:1",
+     "2026-11-25",
+     780,
+     840
+    ]
+   ],
+   "stages": [
+    [
+     "meal_count",
+     2,
+     "optimal"
+    ],
+    [
+     "unranked_count",
+     2,
+     "optimal"
+    ],
+    [
+     "heavy_meal_repeats",
+     2,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     0,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     0,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "overlap:2": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_assignments": {
+    "2026-11-25:system:0": "meal:2026-11-25:lunch",
+    "2026-11-26:system:0": "meal:2026-11-26:lunch"
+   },
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "2026-11-25:system:0",
+     "2026-11-25",
+     780,
+     840
+    ],
+    [
+     "2026-11-26:system:0",
+     "2026-11-26",
+     780,
+     840
+    ]
+   ],
+   "stages": [
+    [
+     "meal_count",
+     2,
+     "optimal"
+    ],
+    [
+     "heavy_meal_repeats",
+     0,
+     "optimal"
+    ],
+    [
+     "avoid_duplicate_meals",
+     2,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     12000,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     0,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "overlap:3": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_assignments": {
+    "2026-11-25:system:0": "meal:2026-11-25:lunch",
+    "2026-11-25:system:1": "meal:2026-11-25:dinner",
+    "2026-11-26:system:0": "meal:2026-11-26:lunch",
+    "2026-11-26:system:1": "meal:2026-11-26:dinner"
+   },
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "2026-11-25:system:0",
+     "2026-11-25",
+     720,
+     780
+    ],
+    [
+     "2026-11-25:system:1",
+     "2026-11-25",
+     780,
+     840
+    ],
+    [
+     "2026-11-26:system:0",
+     "2026-11-26",
+     720,
+     780
+    ],
+    [
+     "2026-11-26:system:1",
+     "2026-11-26",
+     780,
+     840
+    ]
+   ],
+   "stages": [
+    [
+     "meal_count",
+     4,
+     "optimal"
+    ],
+    [
+     "heavy_meal_repeats",
+     4,
+     "optimal"
+    ],
+    [
+     "avoid_duplicate_meals",
+     4,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     0,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     0,
      "optimal"
     ]
    ],

@@ -20,6 +20,7 @@ from bianliang.itinerary.view import current_time
 from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.jobs.service import invalidate_stale_jobs
 from bianliang.planning.facts import TABLES
+from bianliang.planning.meals import frozen_meal_content
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.review import review
 from bianliang.workspace.api import transaction
@@ -115,15 +116,17 @@ def precheck(session, trip_id, owner, body):
     check_status(candidate)
     snapshot = session.get(PlanningInputSnapshot, candidate.input_snapshot_id)
     try:
-        schedule = [{key: row[key] for key in ("activity_id", "start", "end", "date") if key in row}
-                    for day in candidate.days or [candidate.day] for row in day["activities"]]
+        content = frozen_meal_content({"days": candidate.days, "day": candidate.day, "meals": candidate.meals}, snapshot.fact_snapshot)
+        days = content["days"] or [content["day"]]
+        schedule = [{key: row[key] for key in ("activity_id", "start", "end", "date", "meal_need_id") if key in row}
+                    for day in days for row in day["activities"]]
         from bianliang.planning.replan import check_preserved, review_schedule
 
         from bianliang.planning.transfers import with_transfer_overrides
 
         frozen = with_transfer_overrides(snapshot.fact_snapshot, candidate.transfer_overrides)
         checked = review(frozen, review_schedule(frozen, schedule))
-        issues = check_preserved(snapshot.fact_snapshot, candidate.days or [candidate.day])
+        issues = check_preserved(snapshot.fact_snapshot, days)
         if issues:
             checked = {"confirmable": False, "issues": [*checked["issues"], *issues]}
     except (ValidationError, KeyError, TypeError, ValueError):
@@ -153,6 +156,7 @@ def check_versions(trip, snapshot, body):
 def publish(session, trip, candidate, snapshot, refs, body):
     previous = session.get(ItineraryVersion, trip.current_itinerary_version_id) if trip.current_itinerary_version_id else None
     content = {name: deepcopy(getattr(candidate, name)) for name in CONTENT_FIELDS}
+    content = frozen_meal_content(content, snapshot.fact_snapshot)
     if content["days"]:
         confirm_recommended_stays(session, trip, content["days"])
     if trip.lodging_revision != snapshot.lodging_revision:

@@ -1,0 +1,228 @@
+{
+  "records": [
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261201",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_005"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261201",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261201_1920",
+      "source_ids": [
+        "src_d26_005"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261202",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_007"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261202",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261202_1920",
+      "source_ids": [
+        "src_d26_007"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261203",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_008"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261203",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261203_1920",
+      "source_ids": [
+        "src_d26_008"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261204",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_009"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261204",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261204_1920",
+      "source_ids": [
+        "src_d26_009"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261205",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_010"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261205",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261205_1920",
+      "source_ids": [
+        "src_d26_010"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261206",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_011"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261206",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261206_1920",
+      "source_ids": [
+        "src_d26_011"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261207",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_012"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261207",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261207_1920",
+      "source_ids": [
+        "src_d26_012"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261208",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_013"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261208",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261208_1920",
+      "source_ids": [
+        "src_d26_013"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261209",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_014"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261209",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261209_1920",
+      "source_ids": [
+        "src_d26_014"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261210",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_015"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261210",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261210_1920",
+      "source_ids": [
+        "src_d26_015"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261211",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_016"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261211",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261211_1920",
+      "source_ids": [
+        "src_d26_016"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261212",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_017"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261212",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261212_1920",
+      "source_ids": [
+        "src_d26_017"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261213",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_018"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261213",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261213_1920",
+      "source_ids": [
+        "src_d26_018"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261227",
+      "covered_type": "place",
+      "covered_id": "pl_wb_000001",
+      "source_ids": [
+        "src_d26_019"
+      ]
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261227",
+      "covered_type": "session",
+      "covered_id": "show_d26_djmh_20261227_2110",
+      "source_ids": [
+        "src_d26_019"
+      ]
+    }
+  ]
+}

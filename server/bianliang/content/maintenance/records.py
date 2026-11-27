@@ -19,6 +19,7 @@ MODELS = {
     "ticket_product": m.TicketProduct, "ticket_coverage": m.TicketCoverage, "place_entrance": m.PlaceEntrance,
     "catalog_item": m.CatalogItem, "source": m.Source, "fact_evidence": m.FactEvidence,
 }
+REFERENCE_MODELS = {**MODELS, "facility": m.PlaceFacility}
 ALIASES = {"session": "show_session", "open_rule": "opening_rule", "supply": "food_supply",
            "entrance": "place_entrance", "catalog": "catalog_item", "evidence": "fact_evidence"}
 MANAGED = {"revision", "publish_status", "created_at", "updated_at"}
@@ -72,7 +73,7 @@ def identity(kind, payload):
 
 
 def get_record(session, kind, object_id, *, lock=False):
-    model = MODELS[kind]
+    model = REFERENCE_MODELS[kind]
     keys = list(model.__table__.primary_key.columns)
     try:
         values = json.loads(object_id) if len(keys) > 1 else [object_id]
