@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { flyKite, kiteOrigin, type KiteOrigin } from '../effects'
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown } from 'lucide-vue-next'
 import FieldCard from '../components/FieldCard.vue'
@@ -48,6 +48,10 @@ const requirements = computed(() => travel.state.requirements)
 const defaultValues = computed(() => requirementDefaults(travel.state.requirements))
 // Until the saved conditions arrive the form only shows defaults; editing then would be overwritten when they load.
 const loaded = computed(() => !!travel.state.requirements)
+onMounted(() => {
+  if (!travel.state.trip)
+    void travel.ensureTrip().catch((error) => { travel.state.error = error instanceof Error ? error.message : '行程暂时打不开' })
+})
 // set when newer saved conditions were loaded underneath this page's unsaved edits; cleared once they are saved
 const keptEdits = ref(false)
 const days = computed(() => fields.dates.state === 'value'

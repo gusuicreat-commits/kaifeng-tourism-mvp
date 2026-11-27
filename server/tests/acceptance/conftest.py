@@ -46,7 +46,7 @@ class Processes:
         assert url.database.startswith("bianliang_test_")
         self.env = {name: os.environ[name] for name in ("PATH", "TMPDIR", "LANG") if name in os.environ}
         self.env.update(BL_DATABASE_URL=url.render_as_string(hide_password=False), PYTHONDONTWRITEBYTECODE="1",
-                        QWEATHER_ENABLED="false", FLYAI_ENABLED="false")
+                        QWEATHER_ENABLED="false", FLYAI_ENABLED="false", BL_AUTH_ENV="test", BL_TEST_OWNER_HEADER="1")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]

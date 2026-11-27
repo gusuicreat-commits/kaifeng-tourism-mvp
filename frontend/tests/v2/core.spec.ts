@@ -322,7 +322,7 @@ test('rail selection ranks renderable covers before local illustrations and pres
   expect(items[47].title).toBe('万岁山武侠城')
 })
 
-test('client maps codes, sends owner and refreshes once on 409 without retrying writes', async () => {
+test('client maps codes, relies on cookies plus the CSRF header and refreshes once on 409 without retrying writes', async () => {
   expect(errorMessage('revision_conflict')).toContain('已刷新')
   expect(errorMessage('new_code')).toBe('操作未完成，请稍后再试')
   const calls: string[] = [],
@@ -331,7 +331,9 @@ test('client maps codes, sends owner and refreshes once on 409 without retrying 
     owner: () => 'dev-test',
     fetcher: (async (url, init) => {
       calls.push(`${init?.method} ${url}`)
-      expect(init?.headers).toMatchObject({ 'X-BL-Owner': 'dev-test' })
+      expect(init?.headers).toMatchObject({ 'X-BL-CSRF': '1' })
+      expect(init?.headers).not.toHaveProperty('X-BL-Owner')
+      expect(init?.credentials).toBe('same-origin')
       return new Response(JSON.stringify({ detail: 'revision_conflict' }), { status: 409 })
     }) as typeof fetch,
     onConflict: async (error) => {
@@ -411,7 +413,7 @@ test('in-memory writes and removals take precedence when persistent storage is p
   expect(storage.get('key')).toBeNull()
 })
 
-test('blocked storage has a memory fallback, identity switch clears all travel state', () => {
+test('blocked storage has a memory fallback, forgetting the trip clears all travel state', () => {
   const persistence = safeStorage(() => {
     throw new Error('blocked')
   })
@@ -419,14 +421,15 @@ test('blocked storage has a memory fallback, identity switch clears all travel s
   expect(persistence.get('test')).toBe('value')
   persistence.remove('test')
   expect(persistence.get('test')).toBeNull()
-  const store = createTravelStore(undefined, persistence),
-    owner = store.state.owner
+  persistence.set('bl-v2-owner', 'dev-legacy')
+  const store = createTravelStore(undefined, persistence)
+  expect(store.state.owner).toBe('guest')
+  expect(persistence.get('bl-v2-owner')).toBeNull()
   store.state.trip = { trip_id: 'old' } as any
   store.state.candidate = { candidate_id: 'old' } as any
   store.state.job = { job_id: 'old' } as any
   store.state.itinerary = { version_no: 1 } as any
-  store.resetIdentity()
-  expect(store.state.owner).not.toBe(owner)
+  store.forgetTrip()
   for (const field of [
     'trip',
     'candidate',
@@ -436,7 +439,7 @@ test('blocked storage has a memory fallback, identity switch clears all travel s
     'requirements',
   ] as const)
     expect(store.state[field]).toBeNull()
-  expect(persistence.get('bl-v2-owner')).toBe(store.state.owner)
+  expect(persistence.get('bl-v2-trip')).toBeNull()
 })
 
 test('requirements preserve unset/unlimited/value and keep dates within three days', () => {

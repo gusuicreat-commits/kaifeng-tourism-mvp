@@ -10,6 +10,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select, text, tuple_
 
 from bianliang.assistant.agent import run_agent
+from bianliang.accounts.quota import count_turn
 from bianliang.assistant.client import redact_model_text
 from bianliang.assistant.tools import ReadTools, tool_schemas
 from bianliang.requirements.service import empty_document, missing_fields
@@ -294,6 +295,7 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     def versions():
         return version_refs(get_trip(session, conversation.trip_id, owner)) if conversation.trip_id else {}
 
+    count_turn(session, owner)
     outcome = await run_agent(client, context, tool_schemas(names), tools, versions,
         prevalidate=lambda result: prevalidate_result(session, trip, body.text, body.channel, result, context,
                                                        conversation.conversation_id, recent_messages=recent_messages),

@@ -28,6 +28,8 @@ def confirmation_clock(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def offline_provider_defaults(monkeypatch):
+    monkeypatch.setenv("BL_AUTH_ENV", "test")
+    monkeypatch.setenv("BL_TEST_OWNER_HEADER", "1")
     for name in ("AMAP_WEB_SERVICE_KEY", "QWEATHER_API_KEY", "FLYAI_API_KEY", "FLYAI_CLI_PATH",
                  "TOURISM_LLM_BASE_URL", "TOURISM_LLM_API_KEY", "TOURISM_LLM_MODEL"):
         monkeypatch.setenv(name, "")

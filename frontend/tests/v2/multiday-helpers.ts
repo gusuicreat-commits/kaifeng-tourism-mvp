@@ -4,8 +4,10 @@ import { fieldChange } from '../../src/v2/requirements'
 import type { Json } from '../../src/v2/types'
 
 export function memoryStore() {
+  const persistence = safeStorage(() => { throw new Error('isolated F3 session') })
+  persistence.set('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
   return createTravelStore(((url, init) => fetch(new URL(String(url), 'http://127.0.0.1:8127'), init)) as typeof fetch,
-    safeStorage(() => { throw new Error('isolated F3 session') }))
+    persistence)
 }
 export async function multidaySetup(travel = memoryStore(), startDate = '2026-10-27', endDate = '2026-10-28', estimateDurations = false) {
   await travel.ensureTrip()

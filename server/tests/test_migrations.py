@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from bianliang.config import Settings
+from bianliang.accounts import models as account_models
 from bianliang.content import models as content_models  # noqa: F401
 from bianliang.content.maintenance import models as maintenance_models  # noqa: F401
 from bianliang.db import Base
@@ -26,7 +27,7 @@ from tests.planning_helpers import PlanningCatalog, enqueue
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0023_regular_shows (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0024_accounts (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -35,6 +36,9 @@ def test_migration_round_trip_from_empty_database(database_factory):
             progress = next(column for column in inspect(engine).get_columns("planning_jobs") if column["name"] == "progress")
             assert str(progress["type"]) == "JSONB" and progress["nullable"]
             run_command(["-m", "alembic", "check"], url)
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "accounts" not in inspect(engine).get_table_names()
+            assert "regular_show_sessions" in inspect(engine).get_table_names()
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "regular_show_sessions" not in inspect(engine).get_table_names()
             run_command(["-m", "alembic", "downgrade", "-1"], url)
@@ -51,7 +55,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0023_regular_shows"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0024_accounts"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1

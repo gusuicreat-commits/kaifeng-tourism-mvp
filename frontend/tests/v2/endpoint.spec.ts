@@ -2,6 +2,14 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 import { mockEndpoints, inn, selectEndpoint, station } from './endpoint-helpers'
 
+// 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+})
+
+
 async function openRequirements(page: Page) {
   await page.goto('/trip/requirements')
   await expect(page.getByRole('link', { name: '填写起点 →' })).toBeVisible()
@@ -9,7 +17,7 @@ async function openRequirements(page: Page) {
 
 async function currentTrip(page: Page) {
   return page.evaluate(() => ({
-    owner: localStorage.getItem('bl-v2-owner')!, trip: localStorage.getItem('bl-v2-trip')!,
+    owner: localStorage.getItem('bl-v2-test-owner')!, trip: localStorage.getItem('bl-v2-trip')!,
   }))
 }
 

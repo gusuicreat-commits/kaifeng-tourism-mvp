@@ -22,6 +22,20 @@ import type {
 } from './types'
 
 type AssistantSubmission = AssistantInput & { event_id?: string }
+export interface Account {
+  account_id: string
+  email: string
+}
+export interface TripSummary {
+  trip_id: string
+  lifecycle: 'draft' | 'confirmed' | 'in_progress' | 'finished' | string
+  updated_at: string
+  title: string
+  start_date: string | null
+  end_date: string | null
+}
+/** 注册时同意的《用户协议》《隐私政策》版本，协议正文更新时一起改。 */
+export const AGREEMENT_VERSION = 'v1-20261127'
 
 export function safeStorage(storage: () => Storage = () => localStorage) {
   const memory = new Map<string, string | null>()
@@ -54,8 +68,12 @@ export function safeStorage(storage: () => Storage = () => localStorage) {
 }
 
 export function createTravelStore(fetcher?: typeof fetch, persistence = safeStorage()) {
+  const testOwner = persistence.get('bl-v2-test-owner')
   const state = reactive({
-    owner: persistence.get('bl-v2-owner') || `dev-${crypto.randomUUID()}`,
+    /** 当前身份：'guest' 或 'acct:<id>'。真正的身份在服务端 HttpOnly Cookie 里，这里只用来发现身份切换。 */
+    owner: testOwner || 'guest',
+    account: null as Account | null,
+    accountChecked: false,
     trip: null as Trip | null,
     requirements: null as Requirements | null,
     snapshot: null as Snapshot | null,
@@ -78,12 +96,13 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     assistantDraft: '',
     pageContext: { route: '/assistant' } as PageContext,
   })
-  persistence.set('bl-v2-owner', state.owner)
+  persistence.remove('bl-v2-owner')
   let tripId = persistence.get('bl-v2-trip')
   let loading: Promise<void> | null = null
   let conversationLoading: Promise<void> | null = null
   const request = createClient({
     owner: () => state.owner,
+    testOwner: () => testOwner,
     fetcher,
     onConflict: async (error) => {
       await refresh()
@@ -126,6 +145,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     }
   }
   async function ensureTrip() {
+    // 先等开站识别（账号、换设备接上原行程）完成，再决定要不要新建，避免两处同时读写。
+    if (!booted || booting) await boot().catch(() => undefined)
     if (state.trip) return
     if (loading) return loading
     loading = (async () => {
@@ -282,7 +303,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   async function budgetSummary(candidateId?: string) {
     await ensureTrip()
     const query = candidateId ? `?candidate_id=${encodeURIComponent(candidateId)}` : ''
-    const read = createClient({ owner: () => state.owner, fetcher })
+    const read = createClient({ owner: () => state.owner, testOwner: () => testOwner, fetcher })
     return read<BudgetSummary>(`/trips/${tripId}/budget-summary${query}`)
   }
   async function loadJob(id: string) {
@@ -523,11 +544,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     body.append('file', audio, 'recording.wav')
     return request<{ text: string }>('/speech/transcriptions', 'POST', body)
   }
-  function resetIdentity() {
+  function forgetTrip() {
     setMapLocation(null)
-    if (state.busy || loading) return
-    state.owner = `dev-${crypto.randomUUID()}`
-    persistence.set('bl-v2-owner', state.owner)
     tripId = null
     persistence.remove('bl-v2-trip')
     state.trip = null
@@ -539,7 +557,108 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     clearConversation()
     state.pageContext = { route: '/assistant' }
     state.error = ''
-    state.notice = '已切换临时身份'
+  }
+  function setAccount(account: Account | null) {
+    state.account = account
+    state.owner = account ? `acct:${account.account_id}` : testOwner || 'guest'
+    state.accountChecked = true
+  }
+  async function loadAccount() {
+    const account = await request<Account | null>('/auth/me')
+    setAccount(account?.account_id ? account : null)
+    return state.account
+  }
+  /** 打开网站时：认出账号；本机记着的行程还在就接着用，登录用户换了设备就接上最近一趟没结束的行程。
+   *  不在打开时新建行程：第一次加素材、填条件、问小汴梁或看行程时才建（ensureTrip），
+   *  免得换设备登录时一个空草稿被并进账号、顶替掉原来那趟。 */
+  let booting: Promise<void> | null = null
+  let booted = false
+  function boot() {
+    booting ??= bootOnce().finally(() => {
+      booting = null
+      booted = true
+    })
+    return booting
+  }
+  async function bootOnce() {
+    try {
+      await loadAccount()
+    } catch {
+      state.accountChecked = true
+    }
+    if (!tripId && state.account) {
+      const current = await request<TripSummary | null>('/me/trips/current')
+      if (current?.trip_id) {
+        tripId = current.trip_id
+        persistence.set('bl-v2-trip', tripId)
+      }
+    }
+    if (!tripId || state.trip) return
+    try {
+      await refresh()
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === 'trip_not_found')) throw error
+      forgetTrip()
+      if (state.account) await bootOnce()
+    }
+  }
+  async function register(email: string, password: string) {
+    await request('/auth/register', 'POST', {
+      email, password, agreed: true, agreement_version: AGREEMENT_VERSION,
+    })
+  }
+  async function resendVerification(email: string) {
+    await request('/auth/resend-verification', 'POST', { email })
+  }
+  async function verifyEmail(token: string) {
+    await request('/auth/verify-email', 'POST', { token })
+  }
+  /** 登录后服务端把这台设备上试排的行程转到账号名下（行程编号不变），所以本机当前行程照常可用。 */
+  async function login(email: string, password: string) {
+    const account = await request<Account>('/auth/login', 'POST', { email, password })
+    setAccount(account)
+    if (tripId) {
+      try {
+        await refresh()
+      } catch (error) {
+        if (!(error instanceof ApiError && error.code === 'trip_not_found')) throw error
+        forgetTrip()
+      }
+    }
+    if (!tripId) await boot()
+    return account
+  }
+  async function logout() {
+    await request('/auth/logout', 'POST')
+    forgetTrip()
+    setAccount(null)
+    state.notice = '已退出登录'
+  }
+  async function forgotPassword(email: string) {
+    await request('/auth/forgot-password', 'POST', { email })
+  }
+  async function resetPassword(token: string, newPassword: string) {
+    await request('/auth/reset-password', 'POST', { token, new_password: newPassword })
+  }
+  async function changePassword(currentPassword: string, newPassword: string) {
+    await request('/auth/change-password', 'POST', {
+      current_password: currentPassword, new_password: newPassword,
+    })
+  }
+  async function listTrips() {
+    return request<TripSummary[]>('/me/trips')
+  }
+  /** 切换到“我的”里的另一趟行程。对话跟着行程走，所以一起换。 */
+  async function openTrip(id: string) {
+    if (id === tripId && state.trip) return
+    forgetTrip()
+    tripId = id
+    persistence.set('bl-v2-trip', id)
+    await refresh()
+  }
+  async function newTrip() {
+    forgetTrip()
+    await ensureTrip()
   }
   return {
     state,
@@ -568,7 +687,20 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     lifecycle,
     recordProgress,
     setMapLocation,
-    resetIdentity,
+    forgetTrip,
+    boot,
+    loadAccount,
+    register,
+    resendVerification,
+    verifyEmail,
+    login,
+    logout,
+    forgotPassword,
+    resetPassword,
+    changePassword,
+    listTrips,
+    openTrip,
+    newTrip,
     loadConversation,
     sendAssistant,
     acceptProposal,

@@ -1,0 +1,53 @@
+/* 账号：登录注册、邮件链接、「我的」行程列表、协议页 */
+.v2-account-page { max-width: 520px; }
+.v2-account-card > p.v2-muted:first-child { margin-top: 0; }
+.v2-account-form { display: grid; gap: 4px; margin-top: 14px; }
+.v2-account-form label { margin-bottom: 10px; color: var(--ink-soft); }
+.v2-account-form label > input { margin-top: 6px; }
+.v2-account-form > .button { margin-top: 6px; width: 100%; }
+.v2-account-hint { margin: -4px 0 8px; color: #914a3b; font-size: 13px; }
+.v2-account-agree { display: flex !important; align-items: flex-start; gap: 9px; line-height: 1.7; font-size: 13px; }
+.v2-account-agree input { flex: 0 0 auto; margin-top: 3px; }
+.v2-account-agree a, .v2-legal-links a, .v2-account-later a { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.v2-account-sent { margin-top: 12px; padding: 16px 18px; border: 1px solid #cfe0d2; border-radius: 3px; background: #eef5ee; }
+.v2-account-sent strong { color: var(--green); }
+.v2-account-sent p { margin: 6px 0 0; }
+.v2-account-switch { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e9dfd0; }
+.v2-account-switch button { padding: 6px 0; color: var(--ink-soft); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.v2-account-switch button:hover:not(:disabled) { color: var(--green); }
+.v2-account-later { margin-top: 4px; text-align: center; }
+
+.v2-account-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.v2-account-summary > .v2-muted, .v2-account-summary > form, .v2-account-summary > .v2-notice { flex-basis: 100%; margin: 0; }
+.v2-account-summary .v2-inline { margin: 0; }
+.v2-account-who small { display: block; letter-spacing: 0.18em; }
+.v2-account-who strong { font: 21px/1.5 'Songti SC', 'STSong', serif; overflow-wrap: anywhere; }
+
+.v2-trip-group { margin: 22px 0 8px; font-size: 14px; color: var(--ink-soft); letter-spacing: 0.08em; }
+.v2-trip-list { list-style: none; margin: 0; padding: 0; }
+.v2-trip-list li + li { border-top: 1px solid #e9dfd0; }
+.v2-trip-list button {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center;
+  width: 100%; padding: 13px 10px; text-align: left; border-radius: 3px;
+}
+.v2-trip-list button:hover:not(:disabled) { background: #f6efe3; }
+.v2-trip-list li.current button { background: #f1f5ee; }
+.v2-trip-title { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.v2-trip-meta { grid-column: 1; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: #8b7b6b; }
+.v2-trip-status { padding: 0 7px; border: 1px solid var(--gold); border-radius: 2px; color: var(--ink-soft); }
+.v2-trip-status[data-status='confirmed'], .v2-trip-status[data-status='in_progress'] { border-color: var(--green); color: var(--green); }
+.v2-trip-status[data-status='finished'] { border-color: #c9bfae; color: #8b7b6b; }
+.v2-trip-current { grid-column: 2; grid-row: 1 / span 2; font-size: 12px; color: var(--green); }
+
+.v2-legal h2 { margin: 28px 0 10px; font-size: 18px; }
+.v2-legal li { margin-bottom: 8px; line-height: 1.8; }
+.v2-legal-table { overflow-x: auto; margin: 10px 0 14px; }
+.v2-legal-table table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 13px; line-height: 1.7; }
+.v2-legal-table :is(th, td) { padding: 8px 10px; border: 1px solid #dfd2bd; text-align: left; vertical-align: top; }
+.v2-legal-table th { background: #f6efe3; }
+.v2-legal-links { margin-top: 22px; text-align: center; font-size: 13px; color: #8b7b6b; }
+
+@media (max-width: 768px) {
+  .v2-account-summary .v2-inline { width: 100%; }
+  .v2-account-summary .v2-inline > .button { flex: 1; }
+}

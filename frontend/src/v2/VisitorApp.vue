@@ -41,10 +41,10 @@ function openAssistant() {
   else assistantOpen.value = true
 }
 onMounted(() => {
-  void travel.run(() => travel.ensureTrip())
+  void travel.run(() => travel.boot())
 })
 function reconnect() {
-  void travel.run(() => travel.ensureTrip())
+  void travel.run(() => travel.boot())
 }
 </script>
 <template>
