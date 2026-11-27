@@ -1,0 +1,246 @@
+{
+  "format": "local-evidence/1",
+  "entries": [
+    {
+      "path": "raw/063083fbb223-wansui-zone-1-schedule-1.png",
+      "sha256": "063083fbb2232906ce80361d031f657ccafef3db3559ee6abe8e8af6a7f22036",
+      "bytes": 4157742,
+      "source_ids": [
+        "src_d33_wss_zone_1"
+      ],
+      "urls": [
+        "https://resource.dasongwuxiacheng.com/file-bucket/1d8bc38989c04f7fbe6124be4dd5bd1a.png"
+      ],
+      "observed_at": "2026-11-27T23:03:04+08:00"
+    },
+    {
+      "path": "raw/3b4743054c5e-wansui-zone-1-metadata.json.gz",
+      "sha256": "3b4743054c5eb7e0d19e1ac461d6bb00f85d372169d9ba9713c1bfa1ec22c505",
+      "bytes": 740,
+      "source_ids": [
+        "src_d33_wss_h5"
+      ],
+      "urls": [
+        "https://mall.dasongwuxiacheng.com/design-site-page/list-source-objs?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1"
+      ],
+      "observed_at": "2026-11-27T23:02:21+08:00"
+    },
+    {
+      "path": "raw/64f7acaa6c3a-wansui-zone-2-schedule-1.png",
+      "sha256": "64f7acaa6c3a55283e104ea86a4e0cc1a0e67b3003680a0ac51b25044421418e",
+      "bytes": 5045615,
+      "source_ids": [
+        "src_d33_wss_zone_2"
+      ],
+      "urls": [
+        "https://resource.dasongwuxiacheng.com/file-bucket/bdf275cd9d4b409ea29231ddc0530449.png"
+      ],
+      "observed_at": "2026-11-27T23:02:58+08:00"
+    },
+    {
+      "path": "raw/7576304336a6-wansui-program-page.json.gz",
+      "sha256": "7576304336a679ca2e17b64792a655a93b00f253849d1cca0e24566caf57f1e1",
+      "bytes": 1404,
+      "source_ids": [
+        "src_d33_wss_h5"
+      ],
+      "urls": [
+        "https://mall.dasongwuxiacheng.com/wxmall/index.html?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1#/?id=16493",
+        "https://mall.dasongwuxiacheng.com/design-site-page/get-site-page-cache?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1&designSitePageId=16493&siteChannelType=4&hasSiteNewsLabelTag=1&querySourceDetailTag=false&designType=2&siteCategory=1"
+      ],
+      "observed_at": "2026-11-27T22:58:04+08:00"
+    },
+    {
+      "path": "raw/7c706265e133-tokyo-2026-11-30-p1.json.gz",
+      "sha256": "7c706265e133b09eacb63bb1049714edc6cba4d6c0272ff83a913ae812393db9",
+      "bytes": 1335,
+      "source_ids": [
+        "src_d33_djmh_20261130"
+      ],
+      "urls": [
+        "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-30%22%7D&useDate=2026-11-30&specDisplay=%7B%7D&page=1&pageSize=30"
+      ],
+      "observed_at": "2026-11-27T22:58:05+08:00"
+    },
+    {
+      "path": "raw/a4b94473dddc-wansui-zone-2-metadata.json.gz",
+      "sha256": "a4b94473dddcc20d8debcddc55e3fc5ececbd73816348e4e7a21c246585814c4",
+      "bytes": 738,
+      "source_ids": [
+        "src_d33_wss_h5"
+      ],
+      "urls": [
+        "https://mall.dasongwuxiacheng.com/design-site-page/list-source-objs?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1"
+      ],
+      "observed_at": "2026-11-27T23:02:20+08:00"
+    },
+    {
+      "path": "raw/c5baa3a0dbf9-wansui-zone-3-metadata.json.gz",
+      "sha256": "c5baa3a0dbf92b72e2b317d2d5c86f697e3df57b88bf4a26cdc5b052bfb0dff6",
+      "bytes": 754,
+      "source_ids": [
+        "src_d33_wss_h5"
+      ],
+      "urls": [
+        "https://mall.dasongwuxiacheng.com/design-site-page/list-source-objs?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1"
+      ],
+      "observed_at": "2026-11-27T23:02:36+08:00"
+    },
+    {
+      "path": "raw/f18398cdecd9-wansui-zone-3-schedule-1.png",
+      "sha256": "f18398cdecd9d6d4efc0aac9afcc428cd429812c2ace034726d8bd7a59779caf",
+      "bytes": 4488841,
+      "source_ids": [
+        "src_d33_wss_zone_3"
+      ],
+      "urls": [
+        "https://resource.dasongwuxiacheng.com/file-bucket/b723c1ff070c485fbe2a035a0909987a.png"
+      ],
+      "observed_at": "2026-11-27T23:03:12+08:00"
+    }
+  ],
+  "facts": [
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d33_sdzz_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000011"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_2"
+      ],
+      "paths": [
+        "raw/64f7acaa6c3a-wansui-zone-2-schedule-1.png",
+        "raw/a4b94473dddc-wansui-zone-2-metadata.json.gz"
+      ],
+      "note": "中区原图 城寨沙场「三打祝家庄（需预约）」行（y=6252–6327，0 基像素）；14:00 待定不录，核对 11:00。H5 分区响应核对 newsTitle、releaseTimeStr 和 newsContent 原图。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d33_sdzz_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000011"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_2"
+      ],
+      "paths": [
+        "raw/64f7acaa6c3a-wansui-zone-2-schedule-1.png",
+        "raw/a4b94473dddc-wansui-zone-2-metadata.json.gz"
+      ],
+      "note": "中区原图 城寨沙场「三打祝家庄（需预约）」行（y=6252–6327，0 基像素）；14:00 待定不录，核对 17:00。H5 分区响应核对 newsTitle、releaseTimeStr 和 newsContent 原图。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d33_dth_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000010"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_2"
+      ],
+      "paths": [
+        "raw/64f7acaa6c3a-wansui-zone-2-schedule-1.png",
+        "raw/a4b94473dddc-wansui-zone-2-metadata.json.gz"
+      ],
+      "note": "中区原图 城寨沙场「打铁花（需预约）」行（y=6328–6425，0 基像素）；22:15 待定不录，核对 19:30。H5 分区响应核对 newsTitle、releaseTimeStr 和 newsContent 原图。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d33_dth_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000010"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_2"
+      ],
+      "paths": [
+        "raw/64f7acaa6c3a-wansui-zone-2-schedule-1.png",
+        "raw/a4b94473dddc-wansui-zone-2-metadata.json.gz"
+      ],
+      "note": "中区原图 城寨沙场「打铁花（需预约）」行（y=6328–6425，0 基像素）；22:15 待定不录，核对 21:00。H5 分区响应核对 newsTitle、releaseTimeStr 和 newsContent 原图。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d33_cbqs_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000013"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_1"
+      ],
+      "paths": [
+        "raw/063083fbb223-wansui-zone-1-schedule-1.png",
+        "raw/3b4743054c5e-wansui-zone-1-metadata.json.gz"
+      ],
+      "note": "西区原图 影视街·南院「城北枪声」行（y=7906–7967，0 基像素）；原图该行未写预约，核对 11:00。H5 分区响应核对 newsTitle、releaseTimeStr 和 newsContent 原图。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d33_cbqs_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000013"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_1"
+      ],
+      "paths": [
+        "raw/063083fbb223-wansui-zone-1-schedule-1.png",
+        "raw/3b4743054c5e-wansui-zone-1-metadata.json.gz"
+      ],
+      "note": "西区原图 影视街·南院「城北枪声」行（y=7906–7967，0 基像素）；原图该行未写预约，核对 17:10。H5 分区响应核对 newsTitle、releaseTimeStr 和 newsContent 原图。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d33_cbqs_003",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000013"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_1"
+      ],
+      "paths": [
+        "raw/063083fbb223-wansui-zone-1-schedule-1.png",
+        "raw/3b4743054c5e-wansui-zone-1-metadata.json.gz"
+      ],
+      "note": "西区原图 影视街·南院「城北枪声」行（y=7906–7967，0 基像素）；原图该行未写预约，核对 19:45。H5 分区响应核对 newsTitle、releaseTimeStr 和 newsContent 原图。"
+    },
+    {
+      "record_type": "show_session",
+      "record_id": "show_d33_djmh_20261130_1920",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000009"
+      },
+      "fact_type": "session",
+      "source_ids": [
+        "src_d33_djmh_20261130"
+      ],
+      "paths": [
+        "raw/7c706265e133-tokyo-2026-11-30-p1.json.gz"
+      ],
+      "note": "data.useDate 为 2026-11-30；4 个商品名均为 19:20–20:30，仅用第 2、第 4 条不带「非当日可售」的可订成人票作依据，不登记票价。"
+    }
+  ]
+}

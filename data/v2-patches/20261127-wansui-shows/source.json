@@ -1,0 +1,80 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "name": "万岁山 H5 节目单",
+      "source_type": "official",
+      "publisher": "万岁山武侠城",
+      "url": "https://mall.dasongwuxiacheng.com/wxmall/index.html?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1#/?id=16493",
+      "locator": "节目单页 16493，西区、中区、东区三张资讯标题均为节目单11.27，发布时间 2026-11-27 08:50。",
+      "published_at": "2026-11-27T08:50:00+08:00",
+      "collected_at": "2026-11-27T22:58:04+08:00",
+      "observed_at": "2026-11-27T22:58:04+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "source_id": "src_d33_wss_h5"
+    },
+    {
+      "name": "西区节目单11.27（原图）",
+      "source_type": "official",
+      "publisher": "万岁山武侠城",
+      "url": "https://resource.dasongwuxiacheng.com/file-bucket/1d8bc38989c04f7fbe6124be4dd5bd1a.png",
+      "locator": "景区 H5 西区资讯正文原图，以本版存档为准。",
+      "published_at": "2026-11-27T08:50:00+08:00",
+      "collected_at": "2026-11-27T23:03:04+08:00",
+      "observed_at": "2026-11-27T23:03:04+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "source_id": "src_d33_wss_zone_1"
+    },
+    {
+      "name": "中区节目单11.27（原图）",
+      "source_type": "official",
+      "publisher": "万岁山武侠城",
+      "url": "https://resource.dasongwuxiacheng.com/file-bucket/bdf275cd9d4b409ea29231ddc0530449.png",
+      "locator": "景区 H5 中区资讯正文原图，以本版存档为准。",
+      "published_at": "2026-11-27T08:50:00+08:00",
+      "collected_at": "2026-11-27T23:02:58+08:00",
+      "observed_at": "2026-11-27T23:02:58+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "source_id": "src_d33_wss_zone_2"
+    },
+    {
+      "name": "东区节目单11.27（原图）",
+      "source_type": "official",
+      "publisher": "万岁山武侠城",
+      "url": "https://resource.dasongwuxiacheng.com/file-bucket/b723c1ff070c485fbe2a035a0909987a.png",
+      "locator": "景区 H5 东区资讯正文原图，以本版存档为准。",
+      "published_at": "2026-11-27T08:50:00+08:00",
+      "collected_at": "2026-11-27T23:03:12+08:00",
+      "observed_at": "2026-11-27T23:03:12+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "source_id": "src_d33_wss_zone_3"
+    },
+    {
+      "name": "去哪儿《大宋·东京梦华》11-30 定日商品",
+      "source_type": "travel_platform",
+      "publisher": "去哪儿",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-30%22%7D&useDate=2026-11-30&specDisplay=%7B%7D&page=1&pageSize=30",
+      "locator": "data.useDate=2026-11-30；data.priceList[1] 和 [3] 的成人票名、可订字段及日期提示。仅渠道参考。",
+      "published_at": null,
+      "collected_at": "2026-11-27T22:58:05+08:00",
+      "observed_at": "2026-11-27T22:58:05+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "source_id": "src_d33_djmh_20261130"
+    }
+  ]
+}

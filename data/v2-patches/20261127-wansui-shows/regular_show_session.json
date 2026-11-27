@@ -1,0 +1,208 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "stage_place_id": "pl_hist_wss_map_13",
+      "duration_min": 30,
+      "starts_time": "11:00",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planning_status": "reference",
+      "planning_note": "景区 H5 节目单标注当日（11.27），按用户 11-27 决定以每天、14 天登记，待定场不录，每周按同一入口复查。本演出需预约，以景区预约为准。",
+      "observed_at": "2026-11-27T23:02:58+08:00",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000011",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_2"
+      ],
+      "source_id": "src_d33_wss_h5",
+      "regular_rule_id": "regshow_d33_sdzz_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "stage_place_id": "pl_hist_wss_map_13",
+      "duration_min": 30,
+      "starts_time": "17:00",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planning_status": "reference",
+      "planning_note": "景区 H5 节目单标注当日（11.27），按用户 11-27 决定以每天、14 天登记，待定场不录，每周按同一入口复查。本演出需预约，以景区预约为准。",
+      "observed_at": "2026-11-27T23:02:58+08:00",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000011",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_2"
+      ],
+      "source_id": "src_d33_wss_h5",
+      "regular_rule_id": "regshow_d33_sdzz_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "stage_place_id": "pl_hist_wss_map_13",
+      "duration_min": 30,
+      "starts_time": "19:30",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planning_status": "reference",
+      "planning_note": "景区 H5 节目单标注当日（11.27），按用户 11-27 决定以每天、14 天登记，待定场不录，每周按同一入口复查。本演出需预约，以景区预约为准。",
+      "observed_at": "2026-11-27T23:02:58+08:00",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000010",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_2"
+      ],
+      "source_id": "src_d33_wss_h5",
+      "regular_rule_id": "regshow_d33_dth_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "stage_place_id": "pl_hist_wss_map_13",
+      "duration_min": 30,
+      "starts_time": "21:00",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planning_status": "reference",
+      "planning_note": "景区 H5 节目单标注当日（11.27），按用户 11-27 决定以每天、14 天登记，待定场不录，每周按同一入口复查。本演出需预约，以景区预约为准。",
+      "observed_at": "2026-11-27T23:02:58+08:00",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000010",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_2"
+      ],
+      "source_id": "src_d33_wss_h5",
+      "regular_rule_id": "regshow_d33_dth_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "stage_place_id": "place:6b494a99c189ec0d5e0a2f3238a8edd4",
+      "duration_min": 20,
+      "starts_time": "11:00",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planning_status": "reference",
+      "planning_note": "景区 H5 节目单标注当日（11.27），按用户 11-27 决定以每天、14 天登记，待定场不录，每周按同一入口复查。",
+      "observed_at": "2026-11-27T23:03:04+08:00",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000013",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_1"
+      ],
+      "source_id": "src_d33_wss_h5",
+      "regular_rule_id": "regshow_d33_cbqs_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "stage_place_id": "place:6b494a99c189ec0d5e0a2f3238a8edd4",
+      "duration_min": 20,
+      "starts_time": "17:10",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planning_status": "reference",
+      "planning_note": "景区 H5 节目单标注当日（11.27），按用户 11-27 决定以每天、14 天登记，待定场不录，每周按同一入口复查。",
+      "observed_at": "2026-11-27T23:03:04+08:00",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000013",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_1"
+      ],
+      "source_id": "src_d33_wss_h5",
+      "regular_rule_id": "regshow_d33_cbqs_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "stage_place_id": "place:6b494a99c189ec0d5e0a2f3238a8edd4",
+      "duration_min": 20,
+      "starts_time": "19:45",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planning_status": "reference",
+      "planning_note": "景区 H5 节目单标注当日（11.27），按用户 11-27 决定以每天、14 天登记，待定场不录，每周按同一入口复查。",
+      "observed_at": "2026-11-27T23:03:04+08:00",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000013",
+      "source_ids": [
+        "src_d33_wss_h5",
+        "src_d33_wss_zone_1"
+      ],
+      "source_id": "src_d33_wss_h5",
+      "regular_rule_id": "regshow_d33_cbqs_003",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    }
+  ]
+}

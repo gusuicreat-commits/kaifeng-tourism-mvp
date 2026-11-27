@@ -1,0 +1,22 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "stage_place_id": "pl_hist_qms_venue_067",
+      "starts_at": "2026-11-30T19:20:00+08:00",
+      "ends_at": "2026-11-30T20:30:00+08:00",
+      "planning_status": "reference",
+      "observed_at": "2026-11-27T22:58:05+08:00",
+      "planning_note": "去哪儿指定游玩日 11 月 30 日返回可订票款，供规划参考；不是景区公告，未获景区当日开演确认，以景区正式公示为准。",
+      "business_date": "2026-11-30",
+      "program_id": "prg_wb_000009",
+      "source_ids": [
+        "src_d33_djmh_20261130"
+      ],
+      "session_id": "show_d33_djmh_20261130_1920",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    }
+  ]
+}
