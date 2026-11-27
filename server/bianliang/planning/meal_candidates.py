@@ -179,7 +179,7 @@ def add_meal_candidates(preparation: Preparation, *, value, diet_issues, basket_
         meal = effective.get(authorized["meal"], authorized)
         need_id = f"meal:{preparation.day.isoformat()}:{meal['meal']}"
         need = MealNeed(need_id=need_id, date=preparation.day, meal=meal["meal"], stay_min=meal["stay_min"],
-                        window_start=meal["start"], window_end=meal["end"])
+                        window_start=meal["start"], window_end=meal["end"], required=meal["required"])
         preparation.meal_needs.append(need)
         if meal["meal"] not in effective:
             continue

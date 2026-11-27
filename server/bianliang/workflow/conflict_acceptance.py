@@ -54,6 +54,7 @@ def confirm_adjustments(session, trip, selected, owner, body):
         proposal = next(row for row in rows if field in {
             "extend_window": ("day_windows",), "move_to_other_day": ("day_assignments",),
             "shorten_stay": ("visit_durations",), "add_day": ("dates",),
+            "relax_required_meal": ("meal_authorizations",),
             "cancel_free_day": ("free_days",), "close_default_rest": ("rest",), "shorten_rest": ("rest",),
             "relax_condition": (row.payload.get("field"),), "downgrade_must": (),
         }[row.payload["adjustment"]])

@@ -55,7 +55,7 @@ def prepare_day(problem, day, bits, mode_choices=None):
     np.fill_diagonal(minutes, 0)
     np.fill_diagonal(prices, 0)
     needs = {need.need_id: need for need in problem.meal_needs if need.date == day.date}
-    if any(overlapping_meals(list(needs.values()))):
+    if any(need.required for need in needs.values()) or any(overlapping_meals(list(needs.values()))):
         return None
     vendors = {name: index + 1 for index, name in enumerate(sorted({row.dining.vendor_id for row in rows if row.dining}))}
     slots = {}

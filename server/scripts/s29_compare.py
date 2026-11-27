@@ -213,6 +213,23 @@ def compare_input(request):
 
 
 def compare_case(index, control=None):
+    if control == 'required':
+        if index == 3:
+            from scripts.s32_cases import meal_alt_snapshot
+
+            request = PlannerInput.model_validate(meal_alt_snapshot(3)['planner_input'])
+        else:
+            request = overlap_case(4) if index == 2 else make_case((1, 13)[index])
+            request.meal_needs[-1].required = True
+        exact, actual, reference = compare_input(request)
+        assert not exact
+        for result in (actual, reference):
+            need = request.meal_needs[-1].need_id
+            if index == 3:
+                assert result.status == 'proven_conflict' and f'meal:{need}' in result.conflict.constraints
+            else:
+                assert any(slot.meal_need_id == need for slot in result.schedule)
+        return dict(index=index, control=control, exact=exact, status=actual.status)
     if control == 'overlap':
         request = overlap_case(index)
         exact, actual, reference = compare_input(request)
@@ -262,7 +279,8 @@ def main():
         return 0
     totals = Counter(inconsistent=0)
     for index, control in [*((number, None) for number in range(args.count)), *enumerate(CONTROLS, 1000),
-                           *((number, 'overlap') for number in range(len(OVERLAPS)))]:
+                           *((number, 'overlap') for number in range(len(OVERLAPS))),
+                           *((number, 'required') for number in range(4))]:
         try:
             row = compare_case(index, control)
         except AssertionError as error:

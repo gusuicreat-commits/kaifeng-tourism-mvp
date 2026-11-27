@@ -444,17 +444,20 @@ class Stages:
 
     def preferences_and_meals(self):
         status = cp_model.OPTIMAL
-        if self.model.timing_hits:
-            preferred = sum(self.model.timing_hits)
-            status = self.advance('stated_preferences', preferred, maximize=True, bound=len(self.model.timing_hits))
-            if self.best is not None:
-                self.preference_guards.append(self.fix(preferred == self.best.value(preferred), 'stated_preferences'))
-        if self.model.meal_hits and status in SOLUTIONS:
-            possible = {need.need_id for need in self.model.problem.meal_needs for row in self.model.problem.activities
-                        if need.need_id in row.satisfies_meals and need.date == self.model.object_dates[row.activity_id]}
-            status = self.advance('meal_count', self.meals, maximize=True, bound=len(possible))
-            if status in SOLUTIONS:
-                self.meal_guard = self.fix(self.meals == self.best.value(self.meals), 'meal_count')
+        for name in self.report:
+            if name not in ('meal_count', 'stated_preferences') or status not in SOLUTIONS:
+                break
+            if name == 'stated_preferences':
+                preferred = sum(self.model.timing_hits)
+                status = self.advance(name, preferred, maximize=True, bound=len(self.model.timing_hits))
+                if status in SOLUTIONS:
+                    self.preference_guards.append(self.fix(preferred == self.best.value(preferred), name))
+            else:
+                possible = {need.need_id for need in self.model.problem.meal_needs for row in self.model.problem.activities
+                            if need.need_id in row.satisfies_meals and need.date == self.model.object_dates[row.activity_id]}
+                status = self.advance(name, self.meals, maximize=True, bound=len(possible))
+                if status in SOLUTIONS:
+                    self.meal_guard = self.fix(self.meals == self.best.value(self.meals), name)
         self.pace_proven = False
         if 'pace_cost' in self.report and status in SOLUTIONS:
             status = self.advance('pace_cost', self.cost)
@@ -608,10 +611,12 @@ class Stages:
         return True
 
 
-def optimize(model, started):
+def optimize(model, started, *, meal_first=False):
     stages = Stages(model, started)
+    if meal_first:
+        stages.report = {'meal_count': stages.report['meal_count'], **stages.report}
     try:
-        certified = pattern_solution(stages)
+        certified = None if meal_first else pattern_solution(stages)
     except PatternLimit:
         certified = None
     if certified is not None:

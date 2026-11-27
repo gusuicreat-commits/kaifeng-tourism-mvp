@@ -295,7 +295,7 @@ class Review:
                 (system if activity.kind == "meal" else basket).append(row.activity_id)
             covered = basket + system
             satisfied = meal_satisfied(len(basket), len(system), current)
-            if not satisfied and (covered or not current):
+            if not satisfied and (meal.required or covered or not current):
                 self.issue("meal_not_satisfied" if not covered else "meal_repeated", need_id=meal.need_id)
             row = {"need_id": meal.need_id, "date": meal.date.isoformat(), "meal": meal.meal,
                    "activity_ids": covered, "satisfied": satisfied}

@@ -40,7 +40,7 @@ def get_candidate(candidate_id: UUID, owner: OwnerRef, session: DatabaseSession)
     if job and candidate.status in {"draft", "confirmable"} and can_preview_adjustment(job, snapshot, trip):
         content.update(live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at))
     confirmable = bool(job and job.kind != "trial" and current and candidate.status == "confirmable" and candidate.review["confirmable"])
-    stage_key = "money_stage_report" if candidate.variant == "money" else "stage_report"
+    stage_key = "stage_report" if candidate.variant == "default" else f"{candidate.variant}_stage_report"
     return {**content, "is_current_input": current,
             "stage_report": (job.result_ref or {}).get(stage_key, []) if job else [],
             "tradeoff_options": candidate.tradeoff_options if confirmable else [],

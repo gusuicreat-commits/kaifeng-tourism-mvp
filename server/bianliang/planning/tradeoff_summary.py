@@ -3,6 +3,8 @@ from collections import Counter, defaultdict
 from bianliang.planner.contract import is_in_park_meal_row
 from bianliang.planner.park_time import breakdown, transition_minutes
 from bianliang.planner.policy import POLICY
+from bianliang.planning.meals import MEAL_LABELS
+from bianliang.planning.timing_notices import clock_text
 
 
 # PLANNING_RULES.md 5.1: offer the cheaper plan whenever it saves at least 20 yuan of known cost;
@@ -10,6 +12,60 @@ from bianliang.planner.policy import POLICY
 _MIN_SAVING_MINOR = 2000
 _SAME_MINUTES = 5
 _WALKING_NOTE_M = 300
+
+
+def scheduled_preferences(problem, schedule):
+    activities = {row.activity_id: row for row in problem.activities}
+    interests = {row.item_id: row for row in problem.interests if row.priority != 'backup'}
+    hits, visits = {}, {}
+    for row in schedule:
+        activity = activities.get(row.activity_id)
+        for item in activity.satisfies_items if activity else ():
+            if item not in interests:
+                continue
+            visits[item] = row
+            timing = interests[item].timing
+            if timing and timing.date == row.date:
+                hits[item, 'date'] = row
+            if timing and timing.start is not None and timing.start <= row.start < (timing.end or timing.start + 1):
+                hits[item, 'time'] = row
+            if 'session_window_hit' in activity.policy_penalties:
+                hits[item, 'session'] = row
+    return hits, visits
+
+
+def meal_dates(needs, slots):
+    by_date = defaultdict(list)
+    for need in sorted(needs, key=lambda need: (need.date, need.window_start, need.meal)):
+        if need.need_id in slots:
+            by_date[need.date].append(MEAL_LABELS[need.meal])
+    return '、'.join(f"{day.month}月{day.day}日的{'和'.join(labels)}" for day, labels in by_date.items())
+
+
+def compare_meal_plans(snapshot, problem, before_hits, alternative, before_slots, after_slots):
+    after_hits, visits = scheduled_preferences(problem, alternative.schedule)
+    entries = {entry['item_id']: entry for entry in snapshot['entries']}
+    changed = defaultdict(list)
+    for key in before_hits:
+        if key not in after_hits:
+            changed[key[0]].append(key[1])
+    moves = []
+    for item, keys in changed.items():
+        original = before_hits[item, keys[0]]
+        after = visits[item]
+        entry = entries[item]
+        timing = entry.get('expression', {}).get('timing') or {}
+        original_date = f'{original.date.month}月{original.date.day}日' if 'date' in keys or original.date != after.date else ''
+        new_date = f'{after.date.month}月{after.date.day}日' if original.date != after.date else ''
+        period = timing.get('time_label') if 'time' in keys else None
+        old_time = period or clock_text(original.start)
+        moves.append(f"{entry.get('title') or item}从{original_date}{old_time}改到{new_date}{clock_text(after.start)}")
+    restored = meal_dates(problem.meal_needs, after_slots - before_slots)
+    omitted = meal_dates(problem.meal_needs, before_slots - after_slots)
+    parts = [*moves, f'补回{restored}']
+    if omitted:
+        parts.append(f'{omitted}未安排')
+    return '另有一个安排：' + '，'.join(parts) + '。', f'换回原安排后，{restored}未安排。'
 
 
 def _park_minutes(park, children):

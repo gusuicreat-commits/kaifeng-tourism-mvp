@@ -46,6 +46,7 @@ def meals_text(value, name):
     from bianliang.planning.meals import meal_with_defaults
 
     lines = [f"{entry['date']} {MEALS[entry['meal']]} {window_text(entry['window'])}，停留 {entry['stay_min']} 分钟"
+             + ("，这顿一定要吃" if entry.get("required") else "")
              for entry in map(meal_with_defaults, value["meals"])]
     lines += [f"{entry['date']} 用「{name(entry['item_id'])}」代替{MEALS[entry['meal']]}"
               for entry in value.get("snack_substitutions", [])]
@@ -253,6 +254,8 @@ def conflict_adjustment_text(payload, name):
             return f"把每段休息缩短到最多 {minutes} 分钟" if minutes is not None else "缩短休息时间"
         case "close_default_rest":
             return "关闭默认休息"
+        case "relax_required_meal":
+            return f"{payload['date']} 的{MEALS[payload['meal']]}改为尽量安排"
         case "relax_condition":
             field = FIELD_TEMPLATES.get(payload.get("field"))
             if field and payload.get("direction") == "increase_limit":

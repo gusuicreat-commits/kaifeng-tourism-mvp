@@ -152,11 +152,13 @@ worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired
 
 资料与查询依据一次写入 `fact_snapshot`；租约重试复用它。`ctx.checkpoint(write)` 在租约检查后保存准备结果，`ctx.save_on_success(write)` 将候选或报告保存推迟到最终输入及租约复核事务，取消、失效和迟到结果不会发布业务行。候选内容不可改删，仅 status 可变；冲突报告不可改删。新候选取代旧 draft/confirmable。替代引擎错误遗漏 must 时保存 draft、追加 review_rejected 事件，该项去向也用 `review_rejected / engine_omitted_must`，以免将未证明的错误称为冲突或软偏好取舍。
 
-### 省钱与省时预览（S30）
+### 用餐与省钱候选（S30、S32）
 
-默认候选的求解顺序和 `result_ref.candidate_id` 不变。正式引擎得到可确认的默认候选后，在剩余求解预算内用同一份冻结资料另算省钱候选。更换交通方式时，只用已有估时且费用可核算的选项，不发起新查询。省钱候选保留同样的景点、演出、篮子里的吃的和用餐顿数，不增加重复，仍须独立复核。只有已知费用至少少 20 元且交通与等候合计至少多 10 分钟时才保存并展示替代候选。省钱方案新增未知费用时不提供切换，任一方案有未知价时注明“部分价格未知”。
+`result_ref.candidate_id` 指向默认候选。默认候选可确认时，正式引擎共享原有求解预算的余量，按用餐、省钱的顺序用同一份冻结资料试算。某天有明说且已命中的日期或时段偏好，同时缺少授权饭顿时，用餐候选固定去处，把用餐放在时段偏好之前求解。全程多吃上至少一顿并通过独立复核时才提供选项。省钱候选保留相同的景点、演出、篮子里的吃的和用餐顿数，不增加重复。它只使用冻结的交通报价，已知费用至少少 20 元且没有新增未知费用时展示，交通、等候与步行差异按实说明。
 
-`GET /api/v2/candidates/{candidate_id}` 仅给本人当前可确认的非试算候选返回 `tradeoff_options`。两个候选可双向切换查看，切换不发布行程。用户仍确认具体 `candidate_id`，服务端用该候选冻结的交通依据重新复核。确认成功后，另一份候选失效，相同确认请求沿用原回执。省钱候选的阶段报告独立于默认候选。
+`GET /api/v2/candidates/{candidate_id}` 给本人当前可确认的非试算候选返回 `variant` 和 `tradeoff_options[]`，每项含 `kind`、`candidate_id`、`summary`、`action_label`。默认页先列 `meal` 再列 `money`，替代页通过 `default` 切回。读取目标候选即可预览，`stage_report` 对应该方案。用目标 `candidate_id` 调用 `POST /api/v2/trips/{trip_id}/itinerary/confirm` 后发布，其他候选失效。
+
+`PATCH /api/v2/trips/{trip_id}/requirements` 的 `meal_authorizations.value.meals[]` 可带布尔值 `required`。省略或传 `false` 表示尽量安排，`true` 指定该日期的该顿必须吃上。不可行时，冲突报告在 `explanation_facts.required_meals[]` 给出涉及的日期、饭顿、`need_id` 和说明，`relax_required_meal` 调整可将这一顿恢复为尽量安排，沿用原有试算与确认接口。新字段存入现有 JSON 文档，候选复用迁移 `0022_candidate_variants` 的文本列与唯一约束。
 
 迁移 `0022_candidate_variants` 支持从空库建表和从原结构增量升级。既有候选默认为 `default`，没有切换入口。同一任务的不同候选按 `job_id` 与 `variant` 唯一，候选内容仍不可变。已有双候选或其他新版候选数据时，迁移拒绝有损降级。S30 不包含时段偏好与吃饭冲突的替代方案。参见[行程规划规则总纲 §5.1 与 §5.3](../docs/PLANNING_RULES.md)。
 

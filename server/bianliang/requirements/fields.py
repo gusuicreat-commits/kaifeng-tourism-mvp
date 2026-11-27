@@ -172,6 +172,7 @@ class DietaryExclusions(RootModel[list[DietaryExclusion]]):
 class Meal(ValueModel):
     date: CalendarDate
     meal: MealName
+    required: bool = Field(default=False, strict=True)
     window: TimeWindow | None = None
     stay_min: PositiveInt | None = None
 

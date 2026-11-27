@@ -4,12 +4,13 @@ from time import monotonic
 
 from bianliang.planner.contract import CostRules
 from bianliang.planner.money import money_solution
+from bianliang.planner.solver import meal_solution
 from bianliang.planner.policy import POLICY, POLICY_VERSION
 from bianliang.planning.costs import candidate_costs, planner_costs, transfer_cost
 from bianliang.planning.prepare import walking_distance
 from bianliang.planning.presentation import candidate_days
-from bianliang.planning.review import review
-from bianliang.planning.tradeoff_summary import compare_plans
+from bianliang.planning.review import meal_coverage, review
+from bianliang.planning.tradeoff_summary import compare_meal_plans, compare_plans, scheduled_preferences
 from bianliang.planning.transfers import TAXI_WAIT_MIN, leg_key, with_transfer_overrides
 from bianliang.planning.weather_rules import RAIN_TAXI_MIN_M, classify_weather
 from bianliang.requirements.defaults import effective_value
@@ -53,20 +54,46 @@ def quoted_modes(snapshot, problem, hard_budget):
     return choices
 
 
-def optional_savings(snapshot, problem, primary):
-    # Runs entirely on the frozen input. Job cancellation and lease checks stay with the caller.
-    try:
-        return find_savings(snapshot, problem, primary)
-    except Exception:
-        logging.getLogger(__name__).exception("Price comparison failed; keeping reviewed primary candidate")
-        return None
-
-
-def find_savings(snapshot, problem, primary):
+def optional_tradeoffs(snapshot, problem, primary):
     deadline = monotonic() + min(problem.budget.max_seconds, POLICY.max_seconds) - primary.solve_seconds
-    remaining = deadline - monotonic()
-    if problem.policy_version != POLICY_VERSION or remaining <= 0.1:
+    options = {}
+    for kind, compare in (("meal", find_meal), ("money", find_savings)):
+        if problem.policy_version != POLICY_VERSION or deadline - monotonic() <= 0.1:
+            break
+        try:
+            if found := compare(snapshot, problem, primary, deadline):
+                options[kind] = found
+        except Exception:
+            logging.getLogger(__name__).exception("Candidate comparison failed for %s", kind)
+    return options
+
+
+def find_meal(snapshot, problem, primary, deadline):
+    if not problem.meal_needs or not any(row.name == 'stated_preferences' and row.value for row in primary.stage_report):
         return None
+    hits, _ = scheduled_preferences(problem, primary.schedule)
+    hit_days = {row.date for row in hits.values()}
+    if not hit_days:
+        return None
+    before = {row['need_id'] for row in meal_coverage(snapshot, primary.schedule) if row['satisfied']}
+    if not any(need.date in hit_days and need.need_id not in before for need in problem.meal_needs):
+        return None
+    remaining = deadline - monotonic()
+    if remaining <= 0.1:
+        return None
+    alternative = meal_solution(problem, primary, budget_seconds=remaining)
+    if alternative.status != 'feasible':
+        return None
+    after = {row['need_id'] for row in meal_coverage(snapshot, alternative.schedule) if row['satisfied']}
+    if len(after) <= len(before):
+        return None
+    checked = review(snapshot, alternative.schedule)
+    if not checked['confirmable']:
+        return None
+    return alternative, [], checked, compare_meal_plans(snapshot, problem, hits, alternative, before, after)
+
+
+def find_savings(snapshot, problem, primary, deadline):
     days = candidate_days(snapshot, primary.schedule)
     costs = candidate_costs(snapshot, days)
     if costs["known_total_minor"] < 2000:
@@ -79,7 +106,10 @@ def find_savings(snapshot, problem, primary):
                          "transfers": [dict(row) for row in snapshot["transfers"]]}
         full_rules = CostRules.model_validate(planner_costs(full_snapshot))
     choices = quoted_modes(snapshot, problem, hard)
-    found = money_solution(problem, primary, choices, full_rules, budget_seconds=max(0.001, deadline - monotonic()))
+    remaining = deadline - monotonic()
+    if remaining <= 0.1:
+        return None
+    found = money_solution(problem, primary, choices, full_rules, budget_seconds=remaining)
     if not found:
         return None
     alternative, selected = found

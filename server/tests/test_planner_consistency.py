@@ -17,3 +17,8 @@ def test_special_conditions_and_dispatch(index, control):
 @pytest.mark.parametrize('index', range(len(OVERLAPS)), ids=[f'{days}d-{origin}-{capacity}' for days, origin, capacity in OVERLAPS])
 def test_overlapping_meals_match_proven_cp_layers(index):
     compare_case(index, 'overlap')
+
+
+@pytest.mark.parametrize('index', range(4))
+def test_required_meals_match_proven_cp_layers(index):
+    compare_case(index, 'required')

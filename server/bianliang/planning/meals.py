@@ -93,8 +93,9 @@ def authorized_meals(document, day):
         start, end = [clock_minute(meal["window"][key]) for key in ("start", "end")]
         substitutions = [sub["item_id"] for sub in explicit["snack_substitutions"]
                          if str(sub["date"]) == str(day) and sub["meal"] == meal["meal"]]
-        result.setdefault(meal["meal"], {**meal, "date": str(day), "start": start, "end": end,
-                                         "substitutions": substitutions})
+        slot = result.setdefault(meal["meal"], {**meal, "date": str(day), "start": start, "end": end,
+                                              "required": False, "substitutions": substitutions})
+        slot["required"] |= row.get("required", False)
     return list(result.values())
 
 

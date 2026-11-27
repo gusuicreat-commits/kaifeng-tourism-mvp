@@ -338,6 +338,8 @@ class Model:
                 covered = cp.new_bool_var(f"meal_covered:{meal.need_id}")
                 cp.add_max_equality(covered, basket + system or [0])
                 self.meal_hits[meal.need_id] = covered
+                if meal.required:
+                    cp.add(covered == 1).only_enforce_if(self.assumption("meal", meal.need_id))
                 cp.add(sum(system) <= 1)
                 for cover in basket:
                     cp.add(sum(system) == 0).only_enforce_if(cover)
@@ -620,7 +622,30 @@ def read_schedule(model, solver):
     ], key=lambda row: (row.date, row.start, -row.end, row.activity_id))
 
 
+def meal_solution(problem, primary, *, budget_seconds):
+    limited = problem.model_copy(update={"budget": problem.budget.model_copy(update={"max_seconds": budget_seconds})})
+    return _solve(limited, primary.schedule)
+
+
+def keep_destinations(model, schedule):
+    present = {row.activity_id for row in schedule}
+    chosen_items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
+    for item, selected in model.selected.items():
+        model.cp.add(selected == int(item in chosen_items))
+    visits = {}
+    for row in model.problem.activities:
+        if row.kind in ('visit', 'park_visit', 'session'):
+            key = (row.kind, row.item_id, row.loc_id if row.kind != 'session' else None)
+            visits.setdefault(key, []).append(row.activity_id)
+    for options in visits.values():
+        model.cp.add(sum(model.intervals[identity].present for identity in options) == len(present.intersection(options)))
+
+
 def solve(problem: PlannerInput) -> PlannerResult:
+    return _solve(problem)
+
+
+def _solve(problem, fixed_destinations=None):
     started = monotonic()
     current = problem.policy_version in STAGED_POLICY_VERSIONS
     metadata = dict(input_snapshot_id=problem.input_snapshot_id, engine_version=ENGINE_VERSION if current else "cpsat-s18-1",
@@ -628,9 +653,12 @@ def solve(problem: PlannerInput) -> PlannerResult:
     if not current and problem.policy_version not in (PREVIOUS_POLICY_VERSION, LEGACY_POLICY_VERSION):
         return PlannerResult(**metadata, status="unsupported", stop_reason="policy_version", solve_seconds=0)
     model = build_model(problem)
+    if fixed_destinations is not None:
+        keep_destinations(model, fixed_destinations)
     reasons, meal_reasons = {}, {}
     if current:
-        solver, status, reasons, meal_reasons, objective, metadata['stage_report'] = optimize(model, started)
+        solver, status, reasons, meal_reasons, objective, metadata['stage_report'] = optimize(
+            model, started, meal_first=fixed_destinations is not None)
     else:
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = problem.budget.max_seconds

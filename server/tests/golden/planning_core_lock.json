@@ -7,6 +7,10 @@
   {
    "date": "2026-11-27",
    "note": "2026-11-27 用户同意：一次用餐只算一顿（总纲第 6 节，S31）"
+  },
+  {
+   "date": "2026-11-27",
+   "note": "2026-11-27 用户同意：时段偏好挤掉饭时给另一种安排、这顿一定要吃（总纲 5.3，S32）"
   }
  ],
  "cases": {
@@ -1586,6 +1590,290 @@
     ]
    ],
    "status": "feasible"
+  },
+  "meal_alt:0": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "eat:vendor:cafe:cafe:open-shop",
+     "2026-11-28",
+     600,
+     660
+    ],
+    [
+     "visit:place:sight:open-sight",
+     "2026-11-28",
+     670,
+     790
+    ]
+   ],
+   "stages": [
+    [
+     "stated_preferences",
+     1,
+     "optimal"
+    ],
+    [
+     "meal_count",
+     0,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     2000,
+     "optimal"
+    ]
+   ],
+   "status": "feasible",
+   "tradeoff_options": [
+    {
+     "alternative": {
+      "conflict": null,
+      "interest_reasons": {},
+      "meal_reasons": {},
+      "schedule": [
+       [
+        "eat:vendor:cafe:cafe:open-shop",
+        "2026-11-28",
+        690,
+        750
+       ],
+       [
+        "visit:place:sight:open-sight",
+        "2026-11-28",
+        760,
+        880
+       ]
+      ],
+      "stages": [
+       [
+        "meal_count",
+        1,
+        "optimal"
+       ],
+       [
+        "stated_preferences",
+        0,
+        "optimal"
+       ],
+       [
+        "route_cost",
+        11000,
+        "optimal"
+       ]
+      ],
+      "status": "feasible"
+     },
+     "kind": "meal",
+     "meal_assignments": {
+      "eat:vendor:cafe:cafe:open-shop": "meal:2026-11-28:lunch",
+      "visit:place:sight:open-sight": null
+     },
+     "summary": "另有一个安排：景点从上午改到12:40，补回11月28日的午饭。"
+    }
+   ]
+  },
+  "meal_alt:1": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "eat:vendor:cafe:cafe:open-shop",
+     "2026-11-28",
+     690,
+     750
+    ],
+    [
+     "visit:place:sight:open-sight",
+     "2026-11-28",
+     840,
+     960
+    ]
+   ],
+   "stages": [
+    [
+     "stated_preferences",
+     1,
+     "optimal"
+    ],
+    [
+     "meal_count",
+     1,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     15000,
+     "optimal"
+    ]
+   ],
+   "status": "feasible",
+   "tradeoff_options": []
+  },
+  "meal_alt:2": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "eat:vendor:cafe:cafe:open-shop",
+     "2026-11-28",
+     600,
+     660
+    ],
+    [
+     "visit:place:sight:open-sight",
+     "2026-11-28",
+     670,
+     790
+    ]
+   ],
+   "stages": [
+    [
+     "stated_preferences",
+     1,
+     "optimal"
+    ],
+    [
+     "meal_count",
+     0,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     2000,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     6000,
+     "optimal"
+    ]
+   ],
+   "status": "feasible",
+   "tradeoff_options": [
+    {
+     "alternative": {
+      "conflict": null,
+      "interest_reasons": {},
+      "meal_reasons": {},
+      "schedule": [
+       [
+        "eat:vendor:cafe:cafe:open-shop",
+        "2026-11-28",
+        690,
+        750
+       ],
+       [
+        "visit:place:sight:open-sight",
+        "2026-11-28",
+        760,
+        880
+       ]
+      ],
+      "stages": [
+       [
+        "meal_count",
+        1,
+        "optimal"
+       ],
+       [
+        "stated_preferences",
+        0,
+        "optimal"
+       ],
+       [
+        "route_cost",
+        11000,
+        "optimal"
+       ],
+       [
+        "known_cost",
+        6000,
+        "optimal"
+       ]
+      ],
+      "status": "feasible"
+     },
+     "kind": "meal",
+     "meal_assignments": {
+      "eat:vendor:cafe:cafe:open-shop": "meal:2026-11-28:lunch",
+      "visit:place:sight:open-sight": null
+     },
+     "summary": "另有一个安排：景点从上午改到12:40，补回11月28日的午饭。"
+    },
+    {
+     "alternative": {
+      "conflict": null,
+      "interest_reasons": {},
+      "meal_reasons": {},
+      "schedule": [
+       [
+        "eat:vendor:cafe:cafe:open-shop",
+        "2026-11-28",
+        600,
+        660
+       ],
+       [
+        "visit:place:sight:open-sight",
+        "2026-11-28",
+        680,
+        800
+       ]
+      ],
+      "stages": [
+       [
+        "known_cost",
+        0,
+        "optimal"
+       ],
+       [
+        "route_cost",
+        4000,
+        "optimal"
+       ]
+      ],
+      "status": "feasible"
+     },
+     "kind": "money",
+     "meal_assignments": {
+      "eat:vendor:cafe:cafe:open-shop": null,
+      "visit:place:sight:open-sight": null
+     },
+     "summary": "另有一个安排：已知费用少约 60 元，路上和等候合计多约 20 分钟，多走约 2400 米。部分价格未知。"
+    }
+   ]
+  },
+  "meal_alt:3": {
+   "conflict": [
+    "meal:meal:2026-11-28:lunch",
+    "must:place:sight"
+   ],
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [],
+   "stages": [
+    [
+     "stated_preferences",
+     null,
+     "skipped"
+    ],
+    [
+     "meal_count",
+     null,
+     "skipped"
+    ],
+    [
+     "route_cost",
+     null,
+     "skipped"
+    ]
+   ],
+   "status": "proven_conflict",
+   "tradeoff_options": []
   },
   "money:0": {
    "conflict": null,

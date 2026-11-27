@@ -27,6 +27,9 @@ def changes_for(snapshot, report):
                and entry["item_id"] not in snapshot.get("covered_items", [])]
     fixed = {row["item_id"] for row in snapshot.get("commitments", []) if row["kind"] in ("booked_session", "booked_activity")}
     free_day_conflicts = {constraint.partition(":")[2] for constraint in report.constraints if constraint.startswith("free_day:")}
+    for need in snapshot.get("meal_needs", []):
+        if need.get("required") and f"meal:{need['need_id']}" in report.constraints:
+            yield {"adjustment": "relax_required_meal", "date": need["date"], "meal": need["meal"]}
     for day in sorted(free_day_conflicts):
         if day in free_days:
             yield {"adjustment": "cancel_free_day", "date": day}
@@ -105,6 +108,11 @@ def apply_hypotheses(document, entries, payloads, *, new_value=None):
         elif kind == "add_day":
             field = "dates"
             document[field]["value"]["end_date"] = payload["date"]
+        elif kind == "relax_required_meal":
+            field = "meal_authorizations"
+            for meal in document[field]["value"]["meals"]:
+                if meal["date"] == payload["date"] and meal["meal"] == payload["meal"]:
+                    meal["required"] = False
         elif kind == "cancel_free_day":
             field = "free_days"
             document[field]["value"] = [day for day in value(document, field, []) if day != payload["date"]]

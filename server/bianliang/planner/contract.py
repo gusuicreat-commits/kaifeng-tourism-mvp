@@ -180,6 +180,7 @@ class Transfer(ContractModel):
 
 class MealNeed(ContractModel):
     need_id: str
+    required: bool = Field(default=False, strict=True, exclude_if=lambda required: not required)
     date: CalendarDate
     meal: MealName
     window_start: Minute

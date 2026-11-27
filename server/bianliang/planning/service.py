@@ -281,7 +281,7 @@ def build_candidate(session, ctx, snapshot, result, candidate_id, checked):
     )
 
 
-def save_candidate(session, ctx, snapshot, result, candidate_id, checked, savings=None):
+def save_candidate(session, ctx, snapshot, result, candidate_id, checked, alternatives=None):
     primary = build_candidate(session, ctx, snapshot, result, candidate_id, checked)
     if ctx.job.kind != "trial":
         from bianliang.jobs.models import PlanningJob
@@ -290,20 +290,22 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked, saving
         session.execute(update(CandidatePlan).where(CandidatePlan.trip_id == ctx.job.trip_id,
                                                    CandidatePlan.job_id.not_in(trial_jobs),
                                                    CandidatePlan.status.in_(["draft", "confirmable"])).values(status="superseded"))
-    if savings and primary.status == "confirmable":
+    if alternatives and primary.status == "confirmable":
         from bianliang.planning.transfers import with_transfer_overrides
 
-        money_result, overrides, money_checked, summaries = savings
-        money = build_candidate(session, ctx, with_transfer_overrides(snapshot, overrides),
-                                money_result, uuid4(), money_checked)
-        if money.status == "confirmable":
-            money.variant = "money"
-            money.transfer_overrides = overrides
-            primary.tradeoff_options = [{"candidate_id": str(money.candidate_id), "kind": "money",
-                                         "summary": summaries[0], "action_label": "换成省钱方案"}]
-            money.tradeoff_options = [{"candidate_id": str(primary.candidate_id), "kind": "default",
-                                       "summary": summaries[1], "action_label": "换回省时方案"}]
-            session.add(money)
+        primary.tradeoff_options = []
+        for kind, (alternate_result, overrides, alternate_review, summaries) in alternatives.items():
+            alternate = build_candidate(session, ctx, with_transfer_overrides(snapshot, overrides),
+                                        alternate_result, uuid4(), alternate_review)
+            if alternate.status != "confirmable":
+                continue
+            alternate.variant = kind
+            alternate.transfer_overrides = overrides
+            primary.tradeoff_options.append({"candidate_id": str(alternate.candidate_id), "kind": kind,
+                "summary": summaries[0], "action_label": "换成这个" if kind == "meal" else "换成省钱方案"})
+            alternate.tradeoff_options = [{"candidate_id": str(primary.candidate_id), "kind": "default",
+                "summary": summaries[1], "action_label": "换回原安排" if kind == "meal" else "换回省时方案"}]
+            session.add(alternate)
     session.add(primary)
     if not primary.review["confirmable"]:
         session.add(JobEvent(job_id=ctx.job.job_id, from_status="reviewing", to_status="reviewing",
@@ -313,11 +315,16 @@ def save_candidate(session, ctx, snapshot, result, candidate_id, checked, saving
 
 def save_conflict(session, ctx, snapshot, result, report_id):
     conflict = result.conflict
+    required_meals = [{"date": need["date"], "meal": need["meal"], "need_id": need["need_id"],
+                       "text": f"{need['date']}的{MEAL_LABELS[need['meal']]}已设为一定要吃，当前条件无法全部满足。"}
+                      for need in snapshot.get("meal_needs", [])
+                      if need.get("required") and f"meal:{need['need_id']}" in conflict.constraints]
     session.add(ConflictReport(
         report_id=report_id, trip_id=ctx.job.trip_id, job_id=ctx.job.job_id, input_snapshot_id=ctx.input_snapshot.input_snapshot_id,
         involved={"activity_ids": conflict.involved_activity_ids, "items": conflict.involved_items,
                   "interest_outcomes": interest_outcomes(snapshot, result)}, constraints=conflict.constraints,
         explanation_facts={**conflict.explanation_facts, "conditions": snapshot["document"],
+                           **({"required_meals": required_meals} if required_meals else {}),
                            "fact_references": [{"object_type": kind, "object_id": identity, "revision": row.get("revision")}
                                                for kind, rows in snapshot["facts"].items() for identity, row in rows.items()],
                            "contract_version": result.contract_version, "stop_reason": result.stop_reason,
@@ -390,14 +397,14 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
             references["coverage_exception_offer"] = offers[0]
         references["candidate_id"] = str(candidate_id)
         from bianliang.planner.solver import solve
-        from bianliang.planning.tradeoffs import optional_savings
+        from bianliang.planning.tradeoffs import optional_tradeoffs
 
-        savings = None
+        alternatives = {}
         if engine is solve and ctx.job.kind != "trial" and checked["confirmable"]:
-            savings = with_heartbeat(ctx, optional_savings, snapshot, problem, result)
-            if savings:
-                references["money_stage_report"] = [row.model_dump() for row in savings[0].stage_report]
-        ctx.save_on_success(lambda session: save_candidate(session, ctx, snapshot, result, candidate_id, checked, savings))
+            alternatives = with_heartbeat(ctx, optional_tradeoffs, snapshot, problem, result)
+            for kind, (alternate, *_) in alternatives.items():
+                references[f"{kind}_stage_report"] = [row.model_dump() for row in alternate.stage_report]
+        ctx.save_on_success(lambda session: save_candidate(session, ctx, snapshot, result, candidate_id, checked, alternatives))
     elif result.status == "proven_conflict":
         report_id = uuid4()
         references["conflict_report_id"] = str(report_id)

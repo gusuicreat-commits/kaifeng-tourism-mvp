@@ -197,7 +197,7 @@ def daily_document(document, context, day):
                  if (slot := row.get("meal_need_id", next(iter(row.get("satisfies_meals", [])), None)))}
     if satisfied:
         remaining = [meal for meal in authorized_meals(daily, day) if f"meal:{day}:{meal['meal']}" not in satisfied]
-        meals = [{key: row[key] for key in ("date", "meal", "window", "stay_min")}
+        meals = [{key: row[key] for key in ("date", "meal", "window", "stay_min", "required")}
                  for row in remaining]
         substitutions = [{"date": str(day), "meal": row["meal"], "item_id": item_id}
                          for row in remaining for item_id in row["substitutions"]]
