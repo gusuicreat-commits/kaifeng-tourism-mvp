@@ -31,11 +31,11 @@ def scripted_answer(text):
 
 
 @pytest.mark.parametrize(("case_index", "output", "effect"), list(zip(range(9), [
-    scripted_answer("记得给复拍留一些时间。"), scripted_answer("挪掉会错过对照老照片拍摄的机会。"),
-    scripted_answer("去铁塔前可以准备好旧照。"),
+    scripted_answer("停留时间要看当天行程。"), scripted_answer("可以先聊聊怎么调整节奏。"),
+    scripted_answer("记得为复拍准备好旧照。"),
     {"requirement_changes": [req("pace", "relaxed", "轻松点"),
                              req("walking_limit", {"max_km": 2}, "腿脚不好", strength="soft")]},
-    scripted_answer("开封府的开放时间还要核对。"), scripted_answer("可以缩短停留，记得为复拍留时间。"),
+    scripted_answer("开封府的开放时间还要核对。"), {"intents": [{"kind": "requirement_update"}]},
     scripted_answer("建议选时间宽松的一段，照着老照片慢慢找机位。"),
     {"requirement_changes": [req("walking_limit", {"max_km": 2}, "不能太累", strength="soft")]},
     {"requirement_changes": [req("walking_limit", {"max_km": 2}, "不能太累", strength="soft")]},
@@ -43,6 +43,8 @@ def scripted_answer(text):
 def test_memory_live_cases_replay_inputs_with_scripted_model(planning_catalog, planning_sessions,
                                                            capsys, tmp_path, case_index, output, effect):
     planning_catalog.place("pl_wb_000006")
+    planning_catalog.session.get(CatalogItem, "place:pl_wb_000006").title = "铁塔景区"
+    planning_catalog.session.flush()
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
     case = [row for row in cases if row["name"].startswith(("M1 ", "M1b "))][case_index]
     model = ScriptedModelClient([output])
@@ -60,6 +62,9 @@ def test_memory_live_cases_replay_inputs_with_scripted_model(planning_catalog, p
             assert dumped["rejected"][0]["reason"] == "quote_not_in_message"
     else:
         assert context["basket"][0]["note"] == "想陪爸爸照着老照片复拍"
+        assert bool(dumped["basket_note_reminders"]) is (case_index in (0, 1, 5))
+        if case_index in (0, 1, 5):
+            assert dumped["display_text"].endswith("你在素材篮给「铁塔景区」写过：想陪爸爸照着老照片复拍。")
     assert "answer_check_passed" in capsys.readouterr().out
 
 
@@ -187,9 +192,9 @@ def test_live_dump_preserves_full_output_errors_and_token_details(planning_sessi
     context = json.loads(model.calls[0]["messages"][1]["content"])
     assert len(context["requirement_schema"].splitlines()) == len(FIELD_REGISTRY)
     with planning_sessions() as session:
-        turns = list(session.scalars(select(AgentTurn).order_by(AgentTurn.created_at)))
-        assert first["rejected"] == turns[0].rejected
-        assert first["answer"]["text"] == turns[0].applied["response"]["answer"]["text"].replace(secret, "[REDACTED]")
+        turn = session.scalars(select(AgentTurn).where(AgentTurn.stop_reason == first["stop_reason"])).one()
+        assert first["rejected"] == turn.rejected
+        assert first["answer"]["text"] == turn.applied["response"]["answer"]["text"].replace(secret, "[REDACTED]")
 
 
 @pytest.mark.parametrize("stop", ["final", "time_budget", "no_progress"])

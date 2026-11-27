@@ -13,6 +13,16 @@ CATEGORIES = {"tickets": "门票", "food": "餐饮", "local_transport": "市内�
 UNKNOWN_ITEM_NAME = "未找到的目标"
 
 
+def basket_note_line(title, note):
+    note = note.strip()
+    ending = "" if note.endswith(("。", "！", "？", ".", "!", "?", "…")) else "。"
+    return {"kind": "confirmation_required", "text": f"你在素材篮给「{title}」写过：{note}{ending}"}
+
+
+def receipt_text(visible_answer, lines):
+    return "\n\n".join(part for part in (visible_answer, "\n".join(row["text"] for row in lines)) if part)
+
+
 def window_text(window):
     return f"{window['start']}–{window['end']}"
 

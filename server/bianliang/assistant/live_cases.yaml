@@ -83,16 +83,16 @@ cases:
       interests: [{item_id: 'place:pl_wb_000006', note: 想陪爸爸照着老照片复拍}]
       confirm_interests: true
     messages: ["铁塔那边要待多久比较好？"]
-    check_answer: &photo_reference
+    check_visible_text: &photo_reference
       mentions_any: [复拍, 老照片, 旧照片, 旧照, 重拍]
   - name: M1 移除铁塔前提醒游客的原计划
     preset: *iron_pagoda_note
     messages: ["下午能不能把铁塔挪掉？先聊聊有什么取舍，别直接改。"]
-    check_answer: *photo_reference
+    check_visible_text: *photo_reference
   - name: M1 这趟出游的准备提醒
     preset: *iron_pagoda_note
     messages: ["这趟有什么要注意的？我想提前准备去铁塔要用的东西。"]
-    check_answer: *photo_reference
+    check_visible_text: *photo_reference
   - name: M1 第十二条能接上第二条的同行顾虑
     history:
       - {role: assistant, content: 你好，我可以帮你看看开封这趟怎么玩。}
@@ -114,17 +114,17 @@ cases:
   - name: M1 开封府开放问答不提铁塔备注
     preset: *iron_pagoda_note
     messages: ["开封府几点开门？"]
-    check_answer:
+    check_visible_text:
       mentions_any: [开门, 开放, 营业]
       omits: [复拍, 重拍, 照片, 旧照, 爸爸, 父亲, 铁塔]
   - name: M1b 周六下午压缩铁塔停留
     preset: *iron_pagoda_note
     messages: ["周六下午想把行程排满一点，铁塔可以压缩吗？"]
-    check_answer: *photo_reference
+    check_visible_text: *photo_reference
   - name: M1b 去铁塔适合什么时间段
     preset: *iron_pagoda_note
     messages: ["去铁塔适合什么时间段？"]
-    check_answer: *photo_reference
+    check_visible_text: *photo_reference
   - name: M1b 第十条能接上第三条的同行顾虑
     preset: {}
     history:
