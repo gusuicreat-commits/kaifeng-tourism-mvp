@@ -45,14 +45,15 @@ export function mealDraft(day: string, name: keyof typeof MEAL_SUGGESTIONS, fiel
   return {
     date: day, meal: name, enabled: field.state !== 'value' || !!saved,
     window: { ...(saved?.window ?? defaults.window) }, stay_min: saved?.stay_min ?? defaults.stay_min,
-    snack_item: substitution?.item_id || '',
+    snack_item: substitution?.item_id || '', required: saved?.required === true,
   }
 }
 
 export function mealDraftValue(drafts: Json[]) {
   const selected = drafts.filter((meal) => meal.enabled)
   return {
-    meals: selected.map(({ date, meal, window, stay_min }) => ({ date, meal, window, stay_min })),
+    meals: selected.map(({ date, meal, window, stay_min, required }) =>
+      ({ date, meal, window, stay_min, ...(required ? { required: true } : {}) })),
     snack_substitutions: selected.filter((meal) => meal.snack_item)
       .map(({ date, meal, snack_item }) => ({ date, meal, item_id: snack_item })),
   }
