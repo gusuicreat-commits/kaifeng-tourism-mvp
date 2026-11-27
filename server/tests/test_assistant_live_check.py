@@ -296,3 +296,17 @@ def test_failure_dump_redacts_exception_and_preserves_location(tmp_path, monkeyp
     assert payload["error"]["message"] == "preset [REDACTED]"
     assert payload["error"]["locations"][-1]["function"] == "test_failure_dump_redacts_exception_and_preserves_location"
     assert "mock-error-secret" not in path.read_text()
+
+
+def test_self_referencing_rows_insert_parents_first():
+    from bianliang.assistant.live_check import self_reference_batches
+    from bianliang.content.models import Place
+
+    rows = [{"place_id": "child", "parent_place_id": "park", "superseded_by": None},
+            {"place_id": "old", "parent_place_id": None, "superseded_by": "park"},
+            {"place_id": "park", "parent_place_id": None, "superseded_by": None},
+            {"place_id": "outside", "parent_place_id": "elsewhere", "superseded_by": None}]
+    batches = self_reference_batches(Place.__table__, rows)
+    order = [row["place_id"] for batch in batches for row in batch]
+    assert order.index("park") < order.index("child") and order.index("park") < order.index("old")
+    assert sorted(order) == sorted(row["place_id"] for row in rows)

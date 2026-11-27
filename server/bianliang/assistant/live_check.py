@@ -77,15 +77,36 @@ def copy_public_catalog(source_url, target):
         raise ValueError("local_catalog_required")
     tables = {value.__table__ for value in vars(content).values() if isinstance(value, type)
               and value is not Base and hasattr(value, "__tablename__")}
+    # Content revisions point at maintenance change sets; copy referenced tables so foreign keys hold.
+    while extra := {fk.column.table for table in tables for fk in table.foreign_keys} - tables:
+        tables |= extra
     try:
         with source.connect() as reader, target.begin() as writer:
             reader.exec_driver_sql("SET TRANSACTION READ ONLY")
             for table in sort_tables(tables):
-                rows = list(reader.execute(select(table)).mappings())
-                if rows:
-                    writer.execute(table.insert(), [dict(row) for row in rows])
+                rows = [dict(row) for row in reader.execute(select(table)).mappings()]
+                for batch in self_reference_batches(table, rows):
+                    writer.execute(table.insert(), batch)
     finally:
         source.dispose()
+
+
+def self_reference_batches(table, rows):
+    """Order rows of a self-referencing table so referenced rows are inserted first."""
+    links = [(fk.parent.name, fk.column.name) for fk in table.foreign_keys if fk.column.table is table]
+    if not links:
+        return [rows] if rows else []
+    known = {row[column] for row in rows for _, column in links}
+    inserted, pending, batches = set(), rows, []
+    while pending:
+        ready = [row for row in pending
+                 if all(row[child] is None or row[child] not in known or row[child] in inserted for child, _ in links)]
+        if not ready:
+            raise ValueError(f"{table.name}_self_reference_cycle")
+        batches.append(ready)
+        inserted |= {row[column] for row in ready for _, column in links}
+        pending = [row for row in pending if not any(row is done for done in ready)]
+    return batches
 
 
 def selected_item(session, spec):
