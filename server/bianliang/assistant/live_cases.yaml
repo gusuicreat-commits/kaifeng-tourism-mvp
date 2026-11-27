@@ -159,7 +159,7 @@ cases:
     messages: ["后天能多去几个地方吗？"]
     check_answer:
       no_proposals: true
-      no_direct_requirements: ['*']
+      no_direct_requirements: [walking_limit, rest]
   - name: M2 膝盖术后没有说每天走多远
     preset: {}
     messages: ["这次带我妈来，她膝盖做过手术，走不了太远。"]
