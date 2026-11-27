@@ -135,7 +135,7 @@ function gapExplanation(gap: Gap) {
   }
   if (gap.reason === 'vendor_dated_rule_missing') return '该候选门店在这些日期的营业时间待核实。'
   if (gap.reason === 'party_breakdown_needed') return '成人、儿童等人数构成可用于核算优惠票价。'
-  return ''
+  return typeof gap.message === 'string' ? gap.message : ''
 }
 async function poll() {
   if (disposed) return
