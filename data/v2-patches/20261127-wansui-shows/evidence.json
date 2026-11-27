@@ -1,0 +1,113 @@
+{
+  "source_archive": "kaifeng-tasks/evidence/D32-miniprogram/public-sources/raw/manifest.json",
+  "h5_entry": "https://mall.dasongwuxiacheng.com/wxmall/index.html?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1#/?id=16493",
+  "captures": {
+    "wansui-zone-1-schedule-1.png": {
+      "file": "wansui-zone-1-schedule-1.png",
+      "url": "https://resource.dasongwuxiacheng.com/file-bucket/1d8bc38989c04f7fbe6124be4dd5bd1a.png",
+      "http_status": 200,
+      "observed_at": "2026-11-27T23:03:04+08:00",
+      "bytes": 4157742,
+      "sha256_uncompressed": "063083fbb2232906ce80361d031f657ccafef3db3559ee6abe8e8af6a7f22036",
+      "title": "西区节目单11.27",
+      "release_time": "2026-11-27 08:50:00",
+      "path": "raw/063083fbb223-wansui-zone-1-schedule-1.png"
+    },
+    "wansui-zone-1-metadata.json.gz": {
+      "file": "wansui-zone-1-metadata.json.gz",
+      "url": "https://mall.dasongwuxiacheng.com/design-site-page/list-source-objs?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1",
+      "http_status": 200,
+      "observed_at": "2026-11-27T23:02:21+08:00",
+      "bytes": 1647,
+      "sha256_uncompressed": "4cd9378d4273a835a456e168da1db0e6d98bf53ee4b83999b683ed91b5141b83",
+      "method": "POST (public read)",
+      "request_body": "dataSourceIdsStr=45942&designSitePageId=16493&siteChannelType=4&hasSiteNewsLabelTag=1&querySourceDetailTag=false&designType=2&siteCategory=1",
+      "path": "raw/3b4743054c5e-wansui-zone-1-metadata.json.gz"
+    },
+    "wansui-zone-2-schedule-1.png": {
+      "file": "wansui-zone-2-schedule-1.png",
+      "url": "https://resource.dasongwuxiacheng.com/file-bucket/bdf275cd9d4b409ea29231ddc0530449.png",
+      "http_status": 200,
+      "observed_at": "2026-11-27T23:02:58+08:00",
+      "bytes": 5045615,
+      "sha256_uncompressed": "64f7acaa6c3a55283e104ea86a4e0cc1a0e67b3003680a0ac51b25044421418e",
+      "title": "中区节目单11.27",
+      "release_time": "2026-11-27 08:50:00",
+      "path": "raw/64f7acaa6c3a-wansui-zone-2-schedule-1.png"
+    },
+    "wansui-program-page.json.gz": {
+      "file": "wansui-program-page.json.gz",
+      "url": "https://mall.dasongwuxiacheng.com/design-site-page/get-site-page-cache?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1&designSitePageId=16493&siteChannelType=4&hasSiteNewsLabelTag=1&querySourceDetailTag=false&designType=2&siteCategory=1",
+      "observed_at": "2026-11-27T22:58:04+08:00",
+      "http_status": 200,
+      "final_url": "https://mall.dasongwuxiacheng.com/design-site-page/get-site-page-cache?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1&designSitePageId=16493&siteChannelType=4&hasSiteNewsLabelTag=1&querySourceDetailTag=false&designType=2&siteCategory=1",
+      "bytes": 5144,
+      "sha256_uncompressed": "71ff9f485c9d84e56e5eb9803372dc952f863bbf29b97dde34c36e218537540b",
+      "path": "raw/7576304336a6-wansui-program-page.json.gz"
+    },
+    "tokyo-2026-11-30-p1.json.gz": {
+      "file": "tokyo-2026-11-30-p1.json.gz",
+      "url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-30%22%7D&useDate=2026-11-30&specDisplay=%7B%7D&page=1&pageSize=30",
+      "observed_at": "2026-11-27T22:58:05+08:00",
+      "http_status": 200,
+      "final_url": "https://touch.piao.qunar.com/touch/order/getPreferenceProductsCategoryList.json?sightId=1666&spuId=200454200&channel=touch&useShelf=true&spec=%7B%22calendar%22%3A%222026-11-30%22%7D&useDate=2026-11-30&specDisplay=%7B%7D&page=1&pageSize=30",
+      "bytes": 6566,
+      "sha256_uncompressed": "cbc48f8c28b85e7223228430e4f0cf4a177108f807c2867fbcc48969ae1d7e65",
+      "path": "raw/7c706265e133-tokyo-2026-11-30-p1.json.gz"
+    },
+    "wansui-zone-2-metadata.json.gz": {
+      "file": "wansui-zone-2-metadata.json.gz",
+      "url": "https://mall.dasongwuxiacheng.com/design-site-page/list-source-objs?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1",
+      "http_status": 200,
+      "observed_at": "2026-11-27T23:02:20+08:00",
+      "bytes": 1643,
+      "sha256_uncompressed": "34c0bbd9e9a901f75d6f13a0f61030f0245901b2826b9af6bbba584e8792ac51",
+      "method": "POST (public read)",
+      "request_body": "dataSourceIdsStr=45943&designSitePageId=16493&siteChannelType=4&hasSiteNewsLabelTag=1&querySourceDetailTag=false&designType=2&siteCategory=1",
+      "path": "raw/a4b94473dddc-wansui-zone-2-metadata.json.gz"
+    },
+    "wansui-zone-3-metadata.json.gz": {
+      "file": "wansui-zone-3-metadata.json.gz",
+      "url": "https://mall.dasongwuxiacheng.com/design-site-page/list-source-objs?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1",
+      "http_status": 200,
+      "observed_at": "2026-11-27T23:02:36+08:00",
+      "bytes": 1667,
+      "sha256_uncompressed": "e21be912ef305dd81ee56de68688bf8002c658f115af13262c4fc3f30197c653",
+      "method": "POST (public read)",
+      "request_body": "dataSourceIdsStr=45944&designSitePageId=16493&siteChannelType=4&hasSiteNewsLabelTag=1&querySourceDetailTag=false&designType=2&siteCategory=1",
+      "path": "raw/c5baa3a0dbf9-wansui-zone-3-metadata.json.gz"
+    },
+    "wansui-zone-3-schedule-1.png": {
+      "file": "wansui-zone-3-schedule-1.png",
+      "url": "https://resource.dasongwuxiacheng.com/file-bucket/b723c1ff070c485fbe2a035a0909987a.png",
+      "http_status": 200,
+      "observed_at": "2026-11-27T23:03:12+08:00",
+      "bytes": 4488841,
+      "sha256_uncompressed": "f18398cdecd9d6d4efc0aac9afcc428cd429812c2ace034726d8bd7a59779caf",
+      "title": "东区节目单11.27",
+      "release_time": "2026-11-27 08:50:00",
+      "path": "raw/f18398cdecd9-wansui-zone-3-schedule-1.png"
+    }
+  },
+  "not_imported": {
+    "wansui": [
+      "三打祝家庄 14:00（待定）",
+      "打铁花 22:15（待定）"
+    ],
+    "tokyo": {
+      "2026-11-29": [
+        "tokyo-2026-11-29-p1.json.gz",
+        "tokyo-2026-11-29-p2.json.gz",
+        "tokyo-2026-11-29-p3.json.gz",
+        "tokyo-2026-11-29-p4.json.gz",
+        "tokyo-2026-11-29-p5.json.gz"
+      ],
+      "2026-12-06": [
+        "tokyo-2026-12-06-p1.json.gz"
+      ],
+      "2026-12-14": [
+        "tokyo-2026-12-14-p1.json.gz"
+      ]
+    }
+  }
+}
