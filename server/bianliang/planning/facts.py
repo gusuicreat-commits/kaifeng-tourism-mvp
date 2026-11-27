@@ -16,6 +16,7 @@ TABLES = {
     "session": (m.ShowSession, "session_id"), "food": (m.Food, "food_id"),
     "vendor": (m.Vendor, "vendor_id"), "supply": (m.FoodSupply, "supply_id"),
     "opening_rule": (m.OpeningRule, "rule_id"), "catalog": (m.CatalogItem, "item_id"),
+    "regular_show_session": (m.RegularShowSession, "regular_rule_id"),
     REGULAR_KIND: (m.RegularOpeningRule, "regular_rule_id"),
     "source": (m.Source, "source_id"), "evidence": (m.FactEvidence, "evidence_id"),
     "price_rule": (m.PriceRule, "price_rule_id"), "ticket_product": (m.TicketProduct, "ticket_product_id"),
@@ -40,6 +41,8 @@ def load_facts(session: Session) -> dict:
                for row in session.scalars(select(model))}
         for kind, (model, identity) in TABLES.items()
     }
+    if not result["regular_show_session"]:
+        del result["regular_show_session"]
     result["ticket_coverage"] = {f"{row.ticket_product_id}:{row.covered_type}:{row.covered_id}":
                                  {column.key: json_value(getattr(row, column.key)) for column in m.TicketCoverage.__table__.columns}
                                  for row in session.scalars(select(m.TicketCoverage))}

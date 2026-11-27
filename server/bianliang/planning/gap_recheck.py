@@ -6,6 +6,7 @@ from sqlalchemy import select
 from bianliang.content.maintenance.records import canonical
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planning.availability import available_prices
+from bianliang.content.show_schedule import SHOW_KIND
 from bianliang.content.opening import REGULAR_KIND, regular_matches
 from bianliang.planning.facts import Facts, load_facts
 from bianliang.planning.opening_checks import day_issue
@@ -70,7 +71,7 @@ def linked_targets(kind, object_id, row, rows):
     if kind == "catalog_item":
         target = row.get("item_type")
         targets.add((target, row.get(str(target) + "_id")))
-    if kind == "show_session":
+    if kind in ("show_session", SHOW_KIND):
         targets.add(("program", row.get("program_id")))
     elif kind in ("opening_rule", REGULAR_KIND, "place_entrance", "vendor"):
         targets.add(("place", row.get("place_id")))
@@ -81,6 +82,8 @@ def linked_targets(kind, object_id, row, rows):
     elif kind == "ticket_coverage":
         targets.add((canonical(row.get("covered_type")), row.get("covered_id")))
     elif kind == "source":
+        targets.update(("program", rule["program_id"]) for rule in rows.get(SHOW_KIND, {}).values()
+                       if rule["source_id"] == object_id)
         for evidence in rows["evidence"].values():
             if evidence["source_id"] == object_id:
                 target = canonical(evidence["object_type"])
@@ -128,9 +131,9 @@ def relevant(gap, published_objects, rows):
                 schedule_kind = target
             if schedule_row.get("business_date") and gap.target_date and schedule_row["business_date"] != gap.target_date.isoformat():
                 continue
-            if schedule_kind == REGULAR_KIND and gap.target_date and "valid_from" in schedule_row and not regular_matches(schedule_row, gap.target_date):
+            if schedule_kind in (REGULAR_KIND, SHOW_KIND) and gap.target_date and "valid_from" in schedule_row and not regular_matches(schedule_row, gap.target_date):
                 continue
-            if schedule_kind == "show_session" and family(gap.field) != "sessions":
+            if schedule_kind in ("show_session", SHOW_KIND) and family(gap.field) != "sessions":
                 continue
             if schedule_kind in ("opening_rule", REGULAR_KIND):
                 if gap.field == "meal_vendor":

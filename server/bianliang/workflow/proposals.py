@@ -1,13 +1,13 @@
 from copy import deepcopy
 from datetime import UTC, date, datetime
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select
 
-from bianliang.content.models import CatalogItem, Program, ShowSession
+from bianliang.content.models import CatalogItem, Program
+from bianliang.content.repo import sessions_for_date
 from bianliang.requirements import service as requirements
 from bianliang.workspace.models import InterestSnapshot
 from bianliang.workspace.service import get_trip
@@ -29,16 +29,17 @@ def premise_status(session, premise):
     program = session.get(Program, item.program_id)
     if program is None or program.planning_status != "reference":
         return "failed", {"reason": "program_unavailable"}
-    rows = list(session.scalars(select(ShowSession).where(ShowSession.program_id == item.program_id,
-                        ShowSession.business_date == day, ShowSession.publish_status == "published",
-                        ShowSession.planning_status == "reference")))
+    data = sessions_for_date(session, item.program_id, day)
+    rows = [row for row in data["items"] if row["status"]["planning_status"] == "reference"]
     for row in rows:
-        if row.starts_at and row.business_status == "active":
-            clock = row.starts_at.astimezone(ZoneInfo("Asia/Shanghai")).strftime("%H:%M")
+        if row["starts_at"] and row["status"]["business_status"] == "active":
+            clock = row["starts_at"].strftime("%H:%M")
             if premise["window_start"] <= clock < premise["window_end"]:
-                return "satisfied", {"session_id": row.session_id, "date": str(day),
-                                     "validation_status": row.validation_status, "scope": "published_session_exists"}
-    if not rows or any(row.starts_at is None or row.business_status not in ("active", "cancelled") for row in rows):
+                return "satisfied", {"session_id": row["session_id"], "date": str(day),
+                                     "validation_status": row["status"]["validation_status"], "scope": "published_session_exists",
+                                     **({"schedule_basis": "regular", "schedule_note": row["schedule_note"]}
+                                        if row["schedule_basis"] == "regular" else {})}
+    if not rows or any(row["status"]["business_status"] not in ("active", "cancelled") for row in rows):
         return "pending", {"reason": "sessions_for_date_or_time_missing", "date": str(day)}
     return "failed", {"reason": "no_session_in_window", "date": str(day)}
 

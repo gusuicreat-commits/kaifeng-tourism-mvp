@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from bianliang.content.opening import opening_identity
@@ -8,6 +9,7 @@ from bianliang.planner.contract import Activity, MealNeed
 from bianliang.planner.meals import covers_meal_window, serves_meal
 from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply
+from bianliang.planning.costs import in_park_dining_cost
 from bianliang.planning.facts import reference_eligible, usable
 from bianliang.planning.identity import in_park_meal_id, system_meal_id
 from bianliang.planning.meal_rankings import SPICY, dish_identity, likes_spicy, ranked_dishes
@@ -143,6 +145,17 @@ def _ranked_candidates(preparation, meal, *, value, diet_issues, basket_dishes, 
     return [candidates[key] for key in kept]
 
 
+def _in_park_meal_note(names, cost):
+    note = f"园内就餐：{names}"
+    if cost["known"]:
+        dining = cost["in_park_dining"]
+        low, high = (Decimal(dining[key]).scaleb(-2).normalize() for key in
+                     ("min_per_person_minor", "max_per_person_minor"))
+        amount = f"{low:f}–{high:f}" if low != high else f"{low:f}"
+        note += f"，园内餐厅人均约 {amount} 元"
+    return f"{note}（园内餐饮营业时间未收录，以现场为准）"
+
+
 def _in_park_meals(preparation, need, diet_issues):
     if diet_issues(preparation.document, {}):
         return
@@ -156,6 +169,11 @@ def _in_park_meals(preparation, need, diet_issues):
             continue
         names = "、".join(row["name"] for row in facilities)
         evidence = [ref for row in facilities for ref in preparation.facts.reference("facility", row["facility_id"])]
+        cost = in_park_dining_cost(preparation.facts, facilities, preparation.day,
+                                  preparation.document["party"]["value"]["size"])
+        evidence.extend(ref for identity in cost.get("price_rule_ids", ())
+                        for ref in preparation.facts.reference("price_rule", identity))
+        detail = {"in_park_dining_cost": cost} if cost["known"] else {}
         for park in parks:
             if park.entry_only:
                 continue
@@ -169,8 +187,8 @@ def _in_park_meals(preparation, need, diet_issues):
                 parent_activity_id=park.activity_id, earliest_start=start, latest_end=end,
                 duration_min=need.stay_min, origin="system", evidence=evidence,
                 cost={"reason": "in_park_dining_price_missing"},
-                meal_note=f"园内就餐：{names}（园内餐饮营业时间未收录，以现场为准）",
-            ), title=MEAL_LABELS[need.meal], place_id=place_id)
+                meal_note=_in_park_meal_note(names, cost),
+            ), title=MEAL_LABELS[need.meal], place_id=place_id, **detail)
 
 
 def add_meal_candidates(preparation: Preparation, *, value, diet_issues, basket_dishes, occupied_dishes):

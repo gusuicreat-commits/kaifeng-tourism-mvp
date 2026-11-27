@@ -1,4 +1,7 @@
 from collections import defaultdict
+from datetime import date
+
+from bianliang.content.repo import changed_regular_sessions
 
 from sqlalchemy import literal, or_, select, union_all
 
@@ -58,7 +61,9 @@ def withdrawn_activities(session, days, states):
         for kind, identity in references:
             identities_by_kind[kind].add(identity)
     withdrawn = withdrawn_references(session, identities_by_kind)
-    result = []
+    result = [{"activity_id": identity, "reason": "regular_show_schedule_changed"}
+              for day in days for identity in changed_regular_sessions(session, date.fromisoformat(day["date"]),
+                  [row for row in day["activities"] if row["activity_id"] in references_by_activity])]
     for activity_id, references in references_by_activity.items():
         kinds = {kind for kind, _ in references & withdrawn}
         if "session" in kinds:

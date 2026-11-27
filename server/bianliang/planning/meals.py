@@ -1,12 +1,66 @@
+from copy import deepcopy
+
+from pydantic import MISSING
+
+from bianliang.planner.contract import MealNeed
+from bianliang.planner.meals import covers_meal_window
 from bianliang.planner.policy import MEAL_SUGGESTIONS
 from bianliang.requirements.defaults import daily_window
 
 MEAL_LABELS = {"breakfast": "早饭", "lunch": "午饭", "dinner": "晚饭"}
 MEAL_OMISSION_TEXT = {
     "meal_not_fit": "按当天出发时间和路程放不下，未安排{}",
+    "meal_overlap": "饭点重叠，这次行程没能单独安排{}",
     "meal_displaced_by_must": "为保证必去的地方，未安排{}",
     "meal_no_vendor": "附近没有这个时段营业的餐厅，未安排{}",
 }
+
+
+def earliest_meal(identities, needs):
+    def order(identity):
+        need = needs.get(identity)
+        name = need.meal if need else identity.rsplit(":", 1)[-1]
+        return (need.window_start if need else 1440, tuple(MEAL_LABELS).index(name) if name in MEAL_LABELS else 3, identity)
+
+    return min(identities, key=order, default=None)
+
+
+def assigned_meal(scheduled, candidates, day, needs):
+    if scheduled.meal_need_id is not MISSING:
+        return scheduled.meal_need_id
+    return earliest_meal((identity for identity in candidates if (need := needs.get(identity))
+                          and str(need.date) == str(day) and all(covers_meal_window(need, scheduled.start, scheduled.end))), needs)
+
+
+def frozen_meal_content(content, snapshot):
+    days = content.get("days") or [content["day"]]
+    if not any(len(row.get("satisfies_meals", [])) > 1 for day in days for row in day.get("activities", [])):
+        return content
+    needs = {}
+    while snapshot:
+        for row in (snapshot.get("planner_input") or {}).get("meal_needs", []):
+            needs.setdefault(row["need_id"], MealNeed.model_validate(row))
+        snapshot = (snapshot.get("replan") or {}).get("base_preparation")
+    slots = {}
+    updated_days = deepcopy(days)
+    for day in updated_days:
+        for row in day["activities"]:
+            if len(row.get("satisfies_meals", [])) > 1:
+                slot = row["meal_need_id"] if "meal_need_id" in row else earliest_meal(row["satisfies_meals"], needs)
+                slots[row["activity_id"]] = slot
+                row.update(meal_need_id=slot, satisfies_meals=[slot] if slot else [])
+    meals = []
+    for meal in content.get("meals", []):
+        kept = [identity for identity in meal["activity_ids"] if identity not in slots or slots[identity] == meal["need_id"]]
+        if kept == meal["activity_ids"]:
+            meals.append(meal)
+        elif kept:
+            meals.append({**meal, "activity_ids": kept})
+        else:
+            name = meal.get("meal") or meal["need_id"].rsplit(":", 1)[-1]
+            meals.append({**meal, "activity_ids": [], "satisfied": False, "reason": "meal_overlap",
+                          "reason_text": MEAL_OMISSION_TEXT["meal_overlap"].format(MEAL_LABELS[name])})
+    return {**content, "day": updated_days[0], "days": updated_days, "meals": meals}
 
 
 def clock_minute(clock):

@@ -69,7 +69,7 @@ def profile(snapshot):
         return dict(status=result.stop_reason, seconds=result.solve_seconds, calls=calls, fixes=fixes,
                     stages=getattr(result, 'stage_report', []), meals=[], days=[], review=None)
     days = candidate_days(snapshot, result.schedule)
-    schedule = [row.model_dump(mode='json') for row in result.schedule]
+    schedule = [row.model_dump(mode='json', include={'activity_id', 'date', 'start', 'end'}) for row in result.schedule]
     schedule_hash = hashlib.sha256(json.dumps(schedule, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
     facts = snapshot['available_facts']
     vendors = {identity: facts['place'].get(row['place_id'], {}).get('name') for identity, row in facts['vendor'].items()}

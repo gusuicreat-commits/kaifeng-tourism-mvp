@@ -331,7 +331,7 @@ def test_place_sessions_include_descendants_and_group_programs(db_session, plann
     assert data["status"] == "ok" and data["data"]["total_sessions"] == 2
     groups = {row["item_id"]: row for row in data["data"]["items"]}
     assert set(groups) == {"program:show1", "program:show2"}
-    assert groups["program:show1"] == {"item_id": "program:show1", "title": "show1", "starts": ["10:00"], "ends_known": True}
+    assert groups["program:show1"] == {"item_id": "program:show1", "title": "show1", "starts": ["10:00"], "ends_known": True, "schedule_basis": "dated"}
     assert "place" in tool_schemas(["sessions_on_date"])[0]["function"]["description"]
 
 

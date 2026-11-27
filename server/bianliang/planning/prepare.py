@@ -2,6 +2,7 @@ from copy import deepcopy
 from datetime import date
 
 from bianliang.content.opening import opening_identity
+from bianliang.content.show_schedule import CONFLICT, CONFLICT_NOTE, SHOW_KIND, regular_selection, sessions_on
 from bianliang.planner.contract import Activity, Day, Interest, Location, PlannerInput, Rest, Transfer
 from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply, confirmed_closed, dated_minute, opening_window, session_window
@@ -226,11 +227,13 @@ class Preparation:
         if venue is not None and not reference_eligible(venue):
             self.gap("location", "session_location_missing", entry=entry)
             return
-        known_sessions = [row for row in self.facts.find("session", program_id=item["program_id"]) if reference_eligible(row)]
-        sessions = [row for row in known_sessions if row["business_date"] == self.day.isoformat() and usable(row)]
+        rows, reason = sessions_on(self.facts, program["program_id"], self.day)
+        sessions = [row for row in rows if usable(row)]
         if not sessions:
-            dates = sorted({row["business_date"] for row in known_sessions})
-            self.gap("sessions", "no_sessions_on_date", entry=entry, nearest_known_dates=dates)
+            dates = sorted({row["business_date"] for row in self.facts.find("session", program_id=item["program_id"])
+                            if reference_eligible(row)})
+            self.gap("sessions", reason or "no_sessions_on_date", entry=entry, nearest_known_dates=dates,
+                     **({"message": CONFLICT_NOTE} if reason == CONFLICT else {}))
             return
         preference = session_preference(self.document, entry["item_id"], self.day)
         strength = self.document.get("session_preferences", {}).get("strength")
@@ -240,10 +243,9 @@ class Preparation:
             if timed and not sessions:
                 self.gap("sessions", "no_sessions_in_window", entry=entry, window=preference["window"])
                 return
-        park = ancestor_park(self.facts, program["place_id"])
-        park_entries = [candidate for candidate in self.entries if candidate["priority"] in ("must", "want")
-                        if (catalog := self.facts.get("catalog", candidate["item_id"])) and park
-                        and catalog["item_type"] == "place" and catalog["place_id"] == park["place_id"]]
+        venue_park = ancestor_park(self.facts, program["place_id"])
+        park_entries_by_id = {catalog["place_id"]: candidate for candidate in self.entries if candidate["priority"] in ("must", "want")
+                              if (catalog := self.facts.get("catalog", candidate["item_id"])) and catalog["item_type"] == "place"}
         available = 0
         candidate_stage = False
         for session in sessions:
@@ -259,16 +261,19 @@ class Preparation:
                 candidate_stage = True
                 continue
             available += 1
-            if not park and not usable(stage):
+            regular = session.get("schedule_basis") == "regular"
+            park = venue_park or (ancestor_park(self.facts, session["stage_place_id"]) if regular else None)
+            location = stage or (venue if regular else None)
+            if not park and not usable(location):
                 self.gap("location", "session_location_missing", entry=entry)
                 continue
             parents = []
             if park:
-                if park_entries:
+                if park_entry := park_entries_by_id.get(park["place_id"]):
                     parents = self.parks.get(park["place_id"], [])
                     if not parents:
                         # A required program cannot bypass missing parameters of its requested full park visit.
-                        inherited = [gap for gap in self.gaps if gap.get("item_id") in {p["item_id"] for p in park_entries}]
+                        inherited = [gap for gap in self.gaps if gap.get("item_id") == park_entry["item_id"]]
                         for gap in inherited:
                             self.gap(gap["field"], "parent_visit_unavailable", entry=entry, kind=gap["kind"], suggestion=None)
                         if not inherited:
@@ -278,21 +283,33 @@ class Preparation:
                     parents = self.entry_parks(entry, park, session, end - start)
                     if not parents:
                         continue
+            schedule_detail = {}
+            if session.get("schedule_basis") == "regular":
+                schedule_detail = {"schedule_basis": "regular", "regular_rule_ids": session["regular_rule_ids"],
+                                   "regular_selection": regular_selection(session)}
+                refs = [ref for key in session["regular_rule_ids"] for ref in self.facts.reference(SHOW_KIND, key)]
+                primary_sources = {self.facts.get(SHOW_KIND, key)["source_id"] for key in session["regular_rule_ids"]}
+                for source_id in sorted(primary_sources - {ref.get("source_id") for ref in refs}):
+                    source = self.facts.get("source", source_id)
+                    refs.append({"source_id": source_id, "revision": source.get("revision")})
+            else:
+                refs = self.facts.reference("session", session["session_id"])
+            place_id = session["stage_place_id"] or (park or location)["place_id"]
             for parent in parents or [None]:
                 parent_id = parent.activity_id if parent else None
                 self.add(Activity(
                     activity_id=session_id(session["session_id"], parent_id), kind="session",
                     item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
-                    loc_id=self.location(session["stage_place_id"] or park["place_id"]),
+                    loc_id=self.location(place_id),
                     parent_activity_id=parent_id, fixed_start=start, fixed_end=end,
                     admission_deadline=dated_minute(session.get("admission_deadline"), self.day),
                     earliest_start=start, latest_end=end, duration_min=end - start, origin="basket",
                     policy_penalties=["session_window_hit" if in_session_window(preference, start) else "session_window_miss"]
                     if preference and strength == "soft" else [],
-                    evidence=self.facts.reference("program", program["program_id"]) + self.facts.reference("session", session["session_id"]),
-                ), title=item["title"], place_id=session["stage_place_id"] or park["place_id"], session_id=session["session_id"],
+                    evidence=self.facts.reference("program", program["program_id"]) + refs,
+                ), title=item["title"], place_id=place_id, session_id=session["session_id"],
                     program_id=program["program_id"], parent_place_id=park["place_id"] if park else None,
-                    visit_duration=duration)
+                    visit_duration=duration, **schedule_detail)
         if available == 0:
             if candidate_stage:
                 self.gap("location", "session_location_missing", entry=entry)

@@ -1,11 +1,12 @@
 from datetime import date
 
-from bianliang.planner.contract import DiningIdentity, ScheduledActivity, is_in_park_meal_row
+from bianliang.planner.contract import DiningIdentity, MealNeed, ScheduledActivity, is_in_park_meal_row
 from bianliang.planner.meals import dining_repeat_keys
 from bianliang.planner.park_time import breakdown
 from bianliang.planning.lodging import planned_stay
-from bianliang.planning.meals import MEAL_LABELS
+from bianliang.planning.meals import MEAL_LABELS, assigned_meal
 from bianliang.planning.park_durations import park_estimate
+from bianliang.content.show_schedule import SHOW_NOTE
 from bianliang.planning.visit_durations import estimate
 
 def duration_suggestions(snapshot, schedule=None):
@@ -88,7 +89,7 @@ def _daily_meal_notes(rows, needs, seen, day):
         other_slot = next((slot for other in peers if other["dining"]["vendor_id"] == row["dining"]["vendor_id"]
                            for slot in other["satisfies_meals"] if any(own != slot for own in slots)), None)
         if other_slot is not None:
-            label = MEAL_LABELS[needs[other_slot]["meal"]]
+            label = MEAL_LABELS[needs[other_slot].meal]
             row["meal_note"] = f"与当天{label}同一家店（附近可选门店不足）"
 
 
@@ -96,7 +97,7 @@ def candidate_days(snapshot, schedule):
     activities = {row["activity_id"]: row for row in snapshot["activities"]}
     rests = {row["rest_id"]: row for row in snapshot["planner_input"]["rests"]}
     days = snapshot["planner_input"].get("days") or [snapshot["planner_input"]["day"]]
-    needs = {row["need_id"]: row for row in snapshot["planner_input"].get("meal_needs", [])}
+    needs = {row["need_id"]: MealNeed.model_validate(row) for row in snapshot["planner_input"].get("meal_needs", [])}
     scheduled_rows = [ScheduledActivity.model_validate(row) for row in schedule]
     seen = {}
     for dining in snapshot["planner_input"].get("occupied_dining", []):
@@ -128,11 +129,13 @@ def candidate_days(snapshot, schedule):
             row = {**activity, **scheduled.model_dump(mode="json"), "date": day["date"], "title": detail["title"],
                    "place": snapshot["locations"].get(activity["loc_id"]), "visit_duration": detail.get("visit_duration"),
                    "selected_vendor": detail.get("selected_vendor"), "entry_only": activity["entry_only"]}
-            row["satisfies_meals"] = [identity for identity in activity["satisfies_meals"] if identity in needs
-                                     and needs[identity]["date"] == target_date
-                                     and scheduled.start >= needs[identity]["window_start"]
-                                     and scheduled.end <= needs[identity]["window_end"]
-                                     and scheduled.end - scheduled.start >= needs[identity]["stay_min"]]
+            if activity["kind"] == "session":
+                row.update(session_id=detail["session_id"], schedule_basis=detail.get("schedule_basis", "dated"))
+                if row["schedule_basis"] == "regular":
+                    row.update(schedule_note=SHOW_NOTE, regular_rule_ids=detail["regular_rule_ids"],
+                               regular_selection=detail["regular_selection"], program_id=detail["program_id"])
+            slot = assigned_meal(scheduled, activity["satisfies_meals"], target_date, needs)
+            row["satisfies_meals"] = [slot] if slot in needs else []
             rows.append(row)
         _daily_meal_notes(rows, needs, seen, day["date"])
         for row in rows:

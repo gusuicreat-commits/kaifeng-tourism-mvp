@@ -138,7 +138,7 @@ def test_sessions_window_uses_local_start_and_half_open_bounds(db_session, plann
     db_session.flush()
     data = query_sessions(db_session, item, window_start="12:00", window_end="18:00")["data"]
     if item.startswith("place"):
-        assert data["items"] == [{"item_id": "program:show1", "title": "show1", "starts": ["12:00"], "ends_known": True}]
+        assert data["items"] == [{"item_id": "program:show1", "title": "show1", "starts": ["12:00"], "ends_known": True, "schedule_basis": "dated"}]
         assert data["total_sessions"] == 1 and data["period_counts"] == {"morning": 0, "afternoon": 1, "evening": 0}
     else:
         assert [row["starts_at"][11:16] for row in data["items"]] == ["12:00"]
@@ -161,7 +161,7 @@ def test_period_counts_include_all_sessions_before_truncating_programs(db_sessio
     assert [row["item_id"] for row in data["items"]] == [f"program:extra-{index:02}" for index in range(25)]
     narrowed = query_sessions(db_session, window_start="18:00", window_end="24:00")["data"]
     assert not narrowed["truncated"] and narrowed["total_sessions"] == 2
-    assert narrowed["items"] == [{"item_id": "program:show1", "title": "show1", "starts": ["18:00", "19:30"], "ends_known": False}]
+    assert narrowed["items"] == [{"item_id": "program:show1", "title": "show1", "starts": ["18:00", "19:30"], "ends_known": False, "schedule_basis": "dated"}]
 
 
 def test_empty_window_is_distinct_from_missing_date_and_one_sided_window_works(db_session, planning_catalog):

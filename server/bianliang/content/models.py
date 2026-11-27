@@ -154,15 +154,39 @@ class Program(FactColumns, Base):
 
 class ShowSession(FactColumns, Base):
     __tablename__ = "show_sessions"
-    __table_args__ = (Index("ix_show_sessions_program_date", "program_id", "business_date"),)
+    __table_args__ = (Index("ix_show_sessions_program_date", "program_id", "business_date"),
+                      CheckConstraint("starts_at IS NOT NULL OR (business_status = 'cancelled' AND ends_at IS NULL AND admission_deadline IS NULL)", name="ck_show_start_or_cancellation"))
 
     session_id: Mapped[str] = mapped_column(Text, primary_key=True)
     program_id: Mapped[str] = mapped_column(ForeignKey("programs.program_id"), index=True)
     stage_place_id: Mapped[str | None] = mapped_column(ForeignKey("places.place_id"), index=True)
     business_date: Mapped[date] = mapped_column(Date)
-    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     admission_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RegularShowSession(FactColumns, Base):
+    __tablename__ = "regular_show_sessions"
+    __table_args__ = (
+        CheckConstraint("cardinality(weekdays) > 0 AND weekdays <@ ARRAY[1,2,3,4,5,6,7]", name="ck_show_weekdays"),
+        CheckConstraint("valid_to IS NULL OR valid_to >= valid_from", name="ck_show_dates"),
+        CheckConstraint("(season_start_md IS NULL) = (season_end_md IS NULL)", name="ck_show_season"),
+        CheckConstraint("duration_min > 0", name="ck_show_duration"),
+        CheckConstraint("admission_time <= starts_time", name="ck_show_admission"),
+    )
+    regular_rule_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    program_id: Mapped[str] = mapped_column(ForeignKey("programs.program_id"), index=True)
+    source_id: Mapped[str] = mapped_column(ForeignKey("sources.source_id"), index=True)
+    stage_place_id: Mapped[str | None] = mapped_column(ForeignKey("places.place_id"), index=True)
+    weekdays: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=[1, 2, 3, 4, 5, 6, 7], server_default="{1,2,3,4,5,6,7}")
+    starts_time: Mapped[time] = mapped_column(Time)
+    duration_min: Mapped[int | None] = mapped_column(Integer)
+    admission_time: Mapped[time | None] = mapped_column(Time)
+    valid_from: Mapped[date] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    season_start_md: Mapped[str | None] = mapped_column(Text)
+    season_end_md: Mapped[str | None] = mapped_column(Text)
 
 
 class Food(FactColumns, Base):
