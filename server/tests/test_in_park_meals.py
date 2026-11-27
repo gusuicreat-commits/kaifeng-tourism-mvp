@@ -52,6 +52,23 @@ def nested_meals(activities):
     return [row for row in activities if row["kind"] == "meal" and row["parent_activity_id"]]
 
 
+def test_overlapping_park_meals_credit_only_one_stop(evening_park):
+    facts, doc, selected = evening_park
+    facts['vendor'] = {}
+    doc['meal_authorizations'] = {'state': 'value', 'value': {'meals': [
+        {'date': str(DAY), 'meal': name, 'window': {'start': '13:00', 'end': '14:00'}, 'stay_min': 60}
+        for name in ('lunch', 'dinner')]}}
+    snapshot = preparation(evening_park, selected=selected[:1])
+    result, checked = run(snapshot)
+    assert checked['confirmable']
+    assert len(nested_meals(snapshot['activities'])) == 2
+    meal, = nested_meals(candidate_days(snapshot, result.schedule)[0]['activities'])
+    assert meal['satisfies_meals'] == [meal['meal_need_id']]
+    coverage = meal_coverage(snapshot, result.schedule)
+    assert [row['need_id'] for row in coverage if row['satisfied']] == meal['satisfies_meals']
+    assert [row['reason'] for row in coverage if not row['satisfied']] == ['meal_overlap']
+
+
 @pytest.mark.parametrize(("last_entry", "park_size", "reference", "idle"), [
     (1100, 150, 240, 0), (900, 350, 240, 40), (900, 350, None, 260),
 ])

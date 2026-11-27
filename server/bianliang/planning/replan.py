@@ -12,7 +12,7 @@ from bianliang.planning.identity import (
     distinguish_duplicate_ids, explicit_rest_slot, is_default_rest_id, previous_activity_ids, revised_id,
 )
 from bianliang.planning.meal_rankings import dish_identity
-from bianliang.planning.meals import authorized_meals
+from bianliang.planning.meals import authorized_meals, frozen_meal_content
 from bianliang.requirements.defaults import effective_value, window_for_day
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
@@ -105,7 +105,8 @@ def validate_extensions(activities, states, scope, extensions):
 
 
 def base_days(context):
-    return context["base"].get("days") or [context["base"]["day"]]
+    base = frozen_meal_content(context["base"], context.get("base_preparation"))
+    return base.get("days") or [base["day"]]
 
 
 def with_retired_dates(context, document):
@@ -192,8 +193,8 @@ def daily_document(document, context, day):
         daily["start_point"] = {"state": "value", "value": point, "strength": None}
         windows.setdefault("overrides", {})[str(day)] = {**window, "start": f"{start // 60:02}:{start % 60:02}"}
         daily["day_windows"] = {**daily.get("day_windows", {}), "state": "value", "value": windows}
-    satisfied = {identity for row in history if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
-                 for identity in row.get("satisfies_meals", [])}
+    satisfied = {slot for row in history if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
+                 if (slot := row.get("meal_need_id", next(iter(row.get("satisfies_meals", [])), None)))}
     if satisfied:
         remaining = [meal for meal in authorized_meals(daily, day) if f"meal:{day}:{meal['meal']}" not in satisfied]
         meals = [{key: row[key] for key in ("date", "meal", "window", "stay_min")}
@@ -223,7 +224,8 @@ def preserved_meals(context, new_meals):
     retained = {row["activity_id"] for row in preserved(context)
                 if context["states"].get(row["activity_id"], {}).get("state") != "skipped"}
     updated = {meal["need_id"] for meal in new_meals}
-    for meal in context["base"].get("meals", []):
+    base = frozen_meal_content(context["base"], context.get("base_preparation"))
+    for meal in base.get("meals", []):
         if meal["need_id"] in updated:
             continue
         if meal.get("date") and meal["date"] not in context["scope"]["dates"] and meal["date"] not in context.get("retired_dates", []):

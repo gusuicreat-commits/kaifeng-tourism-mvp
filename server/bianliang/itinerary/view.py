@@ -13,6 +13,7 @@ from bianliang.itinerary.progress import (
     activity_progress, effective_events, events_for_trip, in_progress_window, local_minute, progress_by_activity,
 )
 from bianliang.jobs.models import PlanningInputSnapshot
+from bianliang.planning.meals import frozen_meal_content
 from bianliang.workspace.service import get_trip
 
 
@@ -95,19 +96,20 @@ def itinerary_view(session, trip_id, owner, now, version_no=None):
         raise ItineraryError(404, "itinerary_not_found")
     events = events_for_trip(session, trip_id)
     states = progress_by_activity(events, include_started_at=True)
-    days = deepcopy(version.content.get("days") or [version.content["day"]])
+    snapshot = session.get(PlanningInputSnapshot, version.input_snapshot_id)
+    frozen = frozen_meal_content(version.content, snapshot.fact_snapshot)
+    days = deepcopy(frozen.get("days") or [frozen["day"]])
     for day in days:
         for activity in day["activities"]:
             activity["progress"] = {key: value for key, value in states.get(activity["activity_id"], activity_progress([])).items()
                                     if key != "started_at"}
     day = days[0]
-    content = {key: deepcopy(value) for key, value in version.content.items() if key not in ("day", "days")}
+    content = {key: deepcopy(value) for key, value in frozen.items() if key not in ("day", "days")}
     is_current = version.itinerary_version_id == trip.current_itinerary_version_id
     affected = [mark for day in days for mark in affected_activities(day, events, states, now)]
     if is_current:
         affected.extend(withdrawn_activities(session, days, states))
     if is_current and "costs" in content:
-        snapshot = session.get(PlanningInputSnapshot, version.input_snapshot_id)
         content.update(live_plan_expenses(session, trip, content["costs"], snapshot, version.created_at))
     return {
         "itinerary_version_id": version.itinerary_version_id, "version_no": version.version_no,

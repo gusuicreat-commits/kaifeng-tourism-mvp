@@ -1,7 +1,7 @@
 from datetime import date as CalendarDate, timedelta
 from typing import Annotated, Any, Literal, Mapping
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import MISSING, BaseModel, ConfigDict, Field, model_validator
 
 from .meals import MealName
 
@@ -322,6 +322,7 @@ class ScheduledActivity(ContractModel):
     date: CalendarDate | None = None
     start: Minute
     end: Minute
+    meal_need_id: str | None | MISSING = MISSING
 
 
 class Conflict(ContractModel):
