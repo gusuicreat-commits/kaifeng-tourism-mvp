@@ -185,6 +185,16 @@ def test_other_object_types_publish_without_changing_unknowns(client, planning_c
     assert change["validation"]["errors"] == []
 
 
+def test_price_rule_can_reference_existing_facility(client, planning_catalog, maintainer, db_session):
+    planning_catalog.add(m.PlaceFacility, facility_id="park-food", place_id="park", name="Restaurant", category="food")
+    db_session.commit()
+    payload = fact(price_rule_id="park-food-price", object_type="facility", object_id="park-food",
+                   amount_minor=6100, currency="CNY", unit="person")
+    result = publish(client, validate(client, import_records(client, "price_rule", [payload])))
+    assert result["status"] == "published" and result["changes"][0]["validation"]["errors"] == []
+    assert db_session.get(m.PriceRule, "park-food-price").object_id == "park-food"
+
+
 def test_composite_ticket_coverage_can_update_and_withdraw(client, planning_catalog, maintainer, db_session):
     coverage = {"ticket_product_id": "ticket", "covered_type": "program", "covered_id": "show1", "source_ids": ["planning-fixture"]}
     publish(client, validate(client, import_batch(client, [

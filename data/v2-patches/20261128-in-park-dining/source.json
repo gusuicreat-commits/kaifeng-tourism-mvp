@@ -1,0 +1,18 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "source_id": "src_20261126_dining_ctrip_dongjing",
+      "name": "携程 · 清明上河园东京食坊",
+      "source_type": "platform_listing",
+      "publisher": "携程",
+      "url": "https://you.ctrip.com/food/165/16003707.html",
+      "locator": "data/v2-patches/20261126-tourist-facts/dining/raw/ctrip-dongjing-foodcourt.html.gz sha256=121f74ef9d231e456a25c34ed7b6ce954fe5b6b8e79b2fdb7e5f0d68cf685130 raw_body_sha256=1f51a00e2526092c5375263f9a57d68cca3f544f904f5db40578191de68910cf",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "planning_note": "2026-11-26 存档的餐饮区平台人均参考，不代表任一摊位的售价或商家实地核验。"
+    }
+  ]
+}

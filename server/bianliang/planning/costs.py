@@ -303,6 +303,32 @@ def is_in_park_meal(activity):
     return is_in_park_meal_row(activity)
 
 
+def in_park_dining_cost(facts, facilities, day, quantity):
+    priced = []
+    for facility in facilities:
+        if not available_on(facility, day):
+            continue
+        identity = facility["facility_id"]
+        rules = [row for row in available_prices(facts, "facility", identity, day)
+                 if row["unit"] == "person" and row["currency"] == "CNY"
+                 and row.get("audience") in (None, "all", "general") and row["amount_minor"] >= 0]
+        if rules:
+            selected = min(rules, key=lambda row: (-row["amount_minor"], row["price_rule_id"]))
+            priced.append({"facility_id": identity, "name": facility["name"], "amount_minor": selected["amount_minor"],
+                           "price_rule_id": selected["price_rule_id"]})
+    if not priced:
+        return unknown("in_park_dining_price_missing", "person", quantity)
+    amounts = [row["amount_minor"] for row in priced]
+    return {"amount_minor": max(amounts) * quantity, "unit": "person", "quantity": quantity, "known": True,
+            "price_rule_ids": [row["price_rule_id"] for row in priced],
+            "in_park_dining": {"min_per_person_minor": min(amounts), "max_per_person_minor": max(amounts),
+                               "facilities": priced}}
+
+
+def frozen_in_park_dining_cost(detail, quantity):
+    return detail.get("in_park_dining_cost") or unknown("in_park_dining_price_missing", "person", quantity)
+
+
 def activity_costs(snapshot, activities):
     facts = Facts(snapshot["facts"])
     party = snapshot["document"]["party"]["value"]
@@ -319,7 +345,7 @@ def activity_costs(snapshot, activities):
         item = {"activity_id": identity, "item_id": row["item_id"], "date": str(day), "category": category}
         items[identity] = item
         if in_park_meal:
-            item.update(unknown("in_park_dining_price_missing", "person", party["size"]))
+            item.update(frozen_in_park_dining_cost(detail, party["size"]))
         elif category == "food":
             item.update(direct_price(facts, detail, day, party))
         else:
@@ -495,7 +521,9 @@ def planner_costs(snapshot):
     for row in sorted(snapshot["activities"], key=lambda row: row["date"] or snapshot["date"]):
         identity = row["activity_id"]
         if is_in_park_meal(row):
-            options[identity] = [{"ticket": None, "known_minor": 0, "covers": [], "price_known": False}]
+            cost = frozen_in_park_dining_cost(details[identity], party["size"])
+            options[identity] = [{"ticket": None, "known_minor": included_cost({**cost, "category": "food"}, categories),
+                                  "covers": [], "price_known": cost["known"]}]
             continue
         detail = details[identity]
         day = date.fromisoformat(row["date"] or snapshot["date"])

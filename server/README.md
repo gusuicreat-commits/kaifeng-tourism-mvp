@@ -306,6 +306,8 @@ cd server
 
 支持 `place/program/show_session/opening_rule/regular_opening_rule/food/vendor/food_supply/price_rule/ticket_product/ticket_coverage/place_entrance/catalog_item/source/fact_evidence`。记录字段与表列对应；create/update 都是完整记录的语义，必填字段须提供，允许后补的字段留 null 或默认值，update 不采用局部 PATCH 语义。`revision/publish_status/created_at/updated_at` 由发布服务管理，不靠输入推进版本。每条事实可用附加字段 `source_ids:[source_id]`，也可引用已有或同批新增的 `fact_evidence`；来源必须存在或同批新建。source 本身不嵌套引用来源，fact_evidence 自带 source_id，目录项可沿用目标的来源。发布自动建立缺少的来源关联和目录项，不将 unverified 改成 verified。
 
+园内普通餐饮设施的人均参考价用 `price_rule` 的 `object_type: facility` 指向现有 `place_facilities.facility_id`，单位为 `person`。不导入餐秀套票为设施人均。候选费用明细用 `in_park_dining` 保留人均范围、设施及价格规则 ID，预计金额取上限乘人数。无可用人均仍为未知。清明上河园样例资料包在 `data/v2-patches/20261128-in-park-dining/`，复用已发布的孙羊正店携程来源 `src_20261126_dining_ctrip_sunyang`。
+
 `regular_opening_rule` 从 `valid_from` 起适用，`valid_to` 为空时长期有效。`weekdays` 按周一到周日使用 1–7，省略时适用全周。可用 `MM-DD` 表示每年重复的季节区间，时刻采用北京时间。跨午夜用 `closes_next_day` 和 `last_entry_next_day` 表示，整段归属开门日。已发布的逐日规则优先，覆盖当天全部常规时段。
 
 2026-11-26 营业资料整理覆盖目录内全部景点、夜游地点与门店。两份盘点按对象保留来源冲突、分餐段和适用期限。平台常规营业作为参考，只有明确休息或取消才登记关闭。[景点与夜游](../data/v2-patches/20261126-scenic-recurring/audit.json) · [餐饮地点与分店](../data/v2-patches/20261126-vendor-recurring/audit.json)
