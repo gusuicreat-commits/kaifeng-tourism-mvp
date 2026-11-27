@@ -2,6 +2,7 @@ from collections import defaultdict
 from time import monotonic
 
 from ortools.sat.python import cp_model
+from ortools.sat.python.cp_model_helper import ResponseHelper
 
 from .contract import StageResult
 from .meals import daily_vendor_groups, heavy_meal_terms, light_meal_terms
@@ -17,6 +18,36 @@ def conjunction(cp, conditions, name):
     cp.add_bool_and(conditions).only_enforce_if(result)
     cp.add_bool_or([~condition for condition in conditions]).only_enforce_if(~result)
     return result
+
+
+class SavedAssignment:
+    def __init__(self, response):
+        self.response_proto = response
+
+    def value(self, expression):
+        return ResponseHelper.value(self.response_proto, expression)
+
+    def boolean_value(self, literal):
+        return ResponseHelper.boolean_value(self.response_proto, literal)
+
+
+class RepeatWitness(cp_model.CpSolverSolutionCallback):
+    """Keep one complete schedule already visited during the pace search."""
+
+    def __init__(self, stages):
+        super().__init__()
+        self.stages = stages
+        self.prefix = None
+        self.scores = None
+        self.assignment = None
+
+    def on_solution_callback(self):
+        prefix = self.stages.fixed_outcomes(self)
+        scores = self.stages.repeat_values(self)
+        if prefix != self.prefix or scores < self.scores:
+            self.prefix = prefix
+            self.scores = scores
+            self.assignment = SavedAssignment(self.response_proto)
 
 
 def first_ticket_charges(model, uses):
@@ -158,7 +189,6 @@ class Stages:
                              key=lambda row: ranked_key(row, model.problem.play_eat_focus))
         self.ranked_wants = [row for row in self.wanted if row.rank is not None]
         self.unranked_wants = [row for row in self.wanted if row.rank is None]
-        self.short_rank_prefix = len(model.days) == 1 and len(self.wanted) <= 3
         self.supplements = [model.intervals[row.activity_id].present for row in model.problem.activities
                             if row.kind == 'meal' and row.origin == 'system']
         self.ties = [('session_delays', sum(model.session_delays)), ('known_cost', model.cost),
@@ -172,10 +202,10 @@ class Stages:
         self.safety_deadline = self.deadline - self.cleanup_seconds
         rate = POLICY.deterministic_work_per_second if model.dense else POLICY.sparse_work_per_second
         self.work_left = min(20, model.problem.budget.max_seconds) * rate
-        self.repeat_reserve = self.work_left / 5
         self.stage_work = self.work_left
         self.wall_stopped = False
         self.search_bound = None
+        self.repeat_witness = None
         self.active_stage = next(iter(self.report))
         self.first = None
         self.neighborhood = self.seed_neighborhood() if model.dense else []
@@ -232,19 +262,12 @@ class Stages:
             share = weight / (weight + remaining - 1)
             self.stage_work = self.work_left * share
             self.stage_deadline = self.safety_deadline
-        elif self.best is not None and 'heavy_meal_repeats' in self.report:
-            if name == 'pace_cost' or name.startswith('rank:'):
-                if name == 'pace_cost' and self.model.rest_hits:
-                    reserve_share = 0.5 if self.short_rank_prefix else 0.8
-                    self.repeat_reserve = max(self.repeat_reserve, self.work_left * reserve_share)
-                self.stage_work = max(0., self.work_left - self.repeat_reserve)
-            elif name in ('unranked_count', 'afternoon_rest', 'interest_day_coverage',
-                          'heavy_meal_repeats', 'avoid_duplicate_meals', 'light_meal_repeats'):
+        else:
+            # Later layers may share only the work left over by the higher-priority layers.
+            self.stage_work = self.work_left
+            if ('heavy_meal_repeats' in self.report and any(stage.status == 'feasible' for stage in self.report.values())
+                    and name in ('heavy_meal_repeats', 'avoid_duplicate_meals', 'light_meal_repeats')):
                 self.stage_work = self.work_left / 2
-            elif self.model.rest_hits and any(stage.status == 'feasible' for stage in self.report.values()):
-                self.stage_work = self.work_left / 4
-            else:
-                self.stage_work = self.work_left
         self.report[name].budget_seconds = max(0, self.stage_deadline - now)
         return now
 
@@ -262,9 +285,7 @@ class Stages:
         solver = cp_model.CpSolver()
         solver.parameters.num_search_workers = 1
         solver.parameters.stop_after_first_solution = first_solution
-        quick_prefix = (not self.short_rank_prefix and not self.model.dense and self.model.rest_hits and 'heavy_meal_repeats' in self.report
-                        and self.model.meal_hits and self.active_stage in ('meal_count', 'pace_cost'))
-        if quick or (quick_prefix and not conflict_core):
+        if quick:
             solver.parameters.cp_model_probing_level = 0
             solver.parameters.symmetry_level = 0
             solver.parameters.linearization_level = 0
@@ -272,7 +293,14 @@ class Stages:
             solver.parameters.cp_model_presolve = False
         solver.parameters.max_time_in_seconds = max(0, min(deadline, self.safety_deadline) - monotonic())
         solver.parameters.max_deterministic_time = min(self.work_left, self.stage_work if work is None else work)
-        status = solver.solve(model)
+        if (self.active_stage == 'pace_cost' and model is self.cp and not conflict_core and self.meal_guard is not None
+                and self.supplements and 'light_meal_repeats' in self.report and not self.model.timing_hits):
+            witness = RepeatWitness(self)
+            status = solver.solve(model, witness)
+            if witness.assignment is not None:
+                self.repeat_witness = witness.prefix, witness.scores, witness.assignment
+        else:
+            status = solver.solve(model)
         spent = (solver.parameters.max_deterministic_time if status in (cp_model.UNKNOWN, cp_model.MODEL_INVALID)
                  else solver.response_proto.deterministic_time)
         self.work_left = max(0., self.work_left - spent)
@@ -304,8 +332,8 @@ class Stages:
         self.search_bound = None
         quick_tail = (not self.model.dense and hint is not None and assumptions is None and not extra
                       and not conflict_core and 'heavy_meal_repeats' in self.report
-                      and self.active_stage not in ('stated_preferences', 'meal_count', 'pace_cost')
-                      and not self.active_stage.startswith('rank:')
+                      and self.active_stage in ('heavy_meal_repeats', 'avoid_duplicate_meals', 'light_meal_repeats',
+                                                'route_cost', 'session_delays', 'known_cost', 'park_meal_arrivals')
                       and any(stage.status == 'feasible' for stage in self.report.values()))
         self.cp.clear_assumptions()
         for index in [*(self.base + self.fixed if assumptions is None else assumptions), *extra]:
@@ -363,9 +391,6 @@ class Stages:
         present = baseline.boolean_value(selected)
         if present and (self.limit is None or self.pace_proven):
             return True, baseline, None
-        if (interest.rank is None and self.limit is not None and not self.pace_proven
-                and self.report['pace_cost'].status == 'feasible'):
-            return None, baseline, None
         opposite, status = self.run(self.cost if self.limit is not None else 0,
                                     extra=[~selected if present else selected], hint=baseline)
         self.comparison_optimal = status == cp_model.OPTIMAL
@@ -540,38 +565,31 @@ class Stages:
         return status
 
     def wants(self):
-        for offset in range(0, len(self.ranked_wants), 48):
+        offset = 0
+        while offset < len(self.ranked_wants):
             group = self.ranked_wants[offset:offset + 48]
-            if self.limit is None and len(group) > 1 and self.batch_ranked(group):
-                continue
-            if not all(self.choose_ranked(interest) for interest in group):
-                return False
+            certified = self.batch_ranked(group) if self.limit is None and len(group) > 1 else 0
+            offset += certified
+            if certified < len(group):
+                if not self.choose_ranked(group[certified]):
+                    return False
+                offset += 1
         return self.choose_unranked(self.unranked_wants)
 
     def batch_ranked(self, interests):
         """Certify the binary rank prefix, then keep its individual diagnosis guards."""
-        selected = [self.model.selected[row.item_id] for row in interests]
-        started = self.begin(f'rank:{interests[0].item_id}')
-        if started >= self.stage_deadline:
-            return False
-        if not all(self.best.boolean_value(variable) for variable in selected):
-            score = sum((1 << index) * variable for index, variable in enumerate(reversed(selected)))
-            solver, status = self.run(-score, hint=self.best)
-            if status != cp_model.OPTIMAL and not (
-                    status == cp_model.FEASIBLE and solver.value(score) == (1 << len(selected)) - 1):
-                self.report[self.active_stage].seconds += monotonic() - started
-                return False
-            self.best = solver
-        for index, (interest, variable) in enumerate(zip(interests, selected)):
+        upper = (1 << len(interests)) - 1
+        score = sum(1 << bit for bit, row in enumerate(reversed(interests))
+                    if self.best.boolean_value(self.model.selected[row.item_id]))
+        certified = len(interests) - (upper - score).bit_length()
+        for index, interest in enumerate(interests[:certified]):
             name = f'rank:{interest.item_id}'
-            if index:
-                started = self.begin(name)
-            chosen = self.best.boolean_value(variable)
-            if not chosen:
-                self.deferred.append((interest.item_id, variable, self.fixed.copy(), self.ranked.copy()))
-            self.fix_rank(interest, chosen)
-            self.record(name, started, 'optimal', int(chosen))
-        return True
+            started = self.begin(name)
+            if started >= self.stage_deadline:
+                return index
+            self.fix_rank(interest, True)
+            self.record(name, started, 'optimal', 1)
+        return certified
 
     def fix_rank(self, interest, chosen):
         selected = self.model.selected[interest.item_id]
@@ -671,9 +689,50 @@ class Stages:
                 non_system.add(('item', row.satisfies_items[0]) if row.satisfies_items else ('activity', row.activity_id))
         return max(0, self.best.value(self.meals) - len(non_system))
 
+    def fixed_outcomes(self, solution):
+        terms = [*self.model.selected.values(), self.meals, sum(self.model.rest_hits), sum(self.model.covered_days)]
+        return tuple(solution.value(term) for term in terms)
+
+    def repeat_values(self, solution):
+        def both(cp, literals, name):
+            return all(literals)
+
+        heavy = heavy_meal_terms(self.model, self.vendor_groups, both, solution)
+        light = light_meal_terms(self.model, heavy, both, solution)
+        return sum(heavy.values()), solution.value(sum(self.supplements)), sum(light)
+
     def certify_repeat_bounds(self, objectives):
         bounds = (0, self.supplement_lower_bound(), 0)
         started = self.begin(objectives[0][0])
+        if self.wall_stopped:
+            return 0
+        solver = self.best
+        scores = self.repeat_values(solver)
+        if self.repeat_witness is not None:
+            prefix, stored_scores, stored = self.repeat_witness
+            if stored_scores < scores and prefix == self.fixed_outcomes(solver):
+                solver, scores = stored, stored_scores
+        if scores != bounds and self.work_left > 0:
+            found = self.search_repeat_witness(objectives, bounds)
+            if found is not None:
+                solver, scores = found, bounds
+            elif self.work_left > 0 or self.wall_stopped:
+                self.report[objectives[0][0]].seconds += monotonic() - started
+                return 0
+        improved = solver is not self.best
+        self.best = solver
+        for index, ((name, objective), bound, value) in enumerate(zip(objectives, bounds, scores, strict=True)):
+            if value != bound and not improved:
+                if index == 0:
+                    self.report[name].seconds += monotonic() - started
+                return index
+            if index:
+                started = self.begin(name)
+            self.fix(objective == value, name)
+            self.record(name, started, 'optimal' if value == bound else 'feasible', value, value != bound, bound)
+        return len(objectives)
+
+    def search_repeat_witness(self, objectives, bounds):
         trial = self.cp.clone()
         trial.clear_assumptions()
         trial.clear_hints()
@@ -694,16 +753,7 @@ class Stages:
             trial.add_at_most_one(group)
         solver, status = self.search(trial, self.stage_deadline, quick=True,
                                      work=min(2 * self.stage_work, self.work_left / 3))
-        if status not in SOLUTIONS:
-            self.report[objectives[0][0]].seconds += monotonic() - started
-            return False
-        self.best = solver
-        for index, ((name, objective), bound) in enumerate(zip(objectives, bounds, strict=True)):
-            if index:
-                started = self.begin(name)
-            self.fix(objective == bound, name)
-            self.record(name, started, 'optimal', bound)
-        return True
+        return solver if status in SOLUTIONS else None
 
     def route_objective(self):
         ranks = sum((row.meal_pick.rank - 1) * self.model.intervals[row.activity_id].present
@@ -727,8 +777,7 @@ class Stages:
         if ('light_meal_repeats' in self.report and self.supplements and self.meal_guard is not None
                 and any(stage.status == 'feasible' for stage in self.report.values())):
             objectives = list(objectives)
-            if self.certify_repeat_bounds(objectives):
-                objectives = ()
+            objectives = objectives[self.certify_repeat_bounds(objectives):]
         for name, count in objectives:
             if not self.minimize_repeats(name, count):
                 return False
