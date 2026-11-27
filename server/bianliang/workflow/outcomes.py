@@ -284,7 +284,8 @@ def proposal_text(proposal, name):
         description += f"，在同一等级里排第 {change['rank']} 位"
     suffix = {"failed": "你说的情况没有发生，这几项都还没改", "pending": "还需要确认你说的情况，这几项都还没改"}.get(
         proposal["premise_status"], "需要你点击接受")
-    return f"提议：{description}——{suffix}"
+    source = f"。依据你之前说的‘{change['quote']}’。" if payload.get("quote_turn") == "history" else ""
+    return f"提议：{description}——{suffix}{source}"
 
 
 TOOL_NAMES = {"catalog_search": "目录搜索", "catalog_detail": "资料详情", "sessions_on_date": "节目场次",

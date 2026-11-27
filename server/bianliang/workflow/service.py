@@ -108,14 +108,18 @@ def attach_conversation(session, owner, body, conversation):
     return conversation, message, trip
 
 
-def context_for(session, message, body, state, names):
+def recent_messages_for(session, message):
     recent = list(session.scalars(select(Message).where(
         Message.conversation_id == message.conversation_id,
         tuple_(Message.created_at, Message.message_id) < (message.created_at, message.message_id),
     ).order_by(Message.created_at.desc(), Message.message_id.desc()).limit(RECENT_MESSAGE_LIMIT)))
+    return recent[::-1]
+
+
+def context_for(body, state, names, recent_messages):
     return {**summarize(state), "page_context": body.page_context.model_dump() if body.page_context else None,
             "today": str(local_today()), "current_message": body.text,
-            "recent_messages": [{"role": row.role, "content": row.content} for row in reversed(recent)],
+            "recent_messages": [{"role": row.role, "content": row.content} for row in recent_messages],
             "requirement_schema": requirement_hints(),
             "allowed_tools": names}
 
@@ -267,7 +271,8 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
                           stage=state["stage"], waiting_for={}, versions=state["versions"])
         session.add(run)
         session.flush()
-    context = context_for(session, message, body, state, names)
+    recent_messages = recent_messages_for(session, message)
+    context = context_for(body, state, names, recent_messages)
     if clock:
         from zoneinfo import ZoneInfo
         context["today"] = str(clock().astimezone(ZoneInfo("Asia/Shanghai")).date())
@@ -278,7 +283,8 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
 
     outcome = await run_agent(client, context, tool_schemas(names), tools, versions,
         prevalidate=lambda result: prevalidate_result(session, trip, body.text, body.channel, result, context,
-                                                       conversation.conversation_id), **(budgets or {}))
+                                                       conversation.conversation_id, recent_messages=recent_messages),
+        **(budgets or {}))
     turn_id = uuid4()
     trip = prepare_application(session, owner, conversation, trip, state, outcome)
     if outcome.stop_reason == "final":
@@ -289,7 +295,8 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
             previous_timing = previous_interest_question(session, message)
         applied, rejected = apply_result(session, trip, owner, conversation.conversation_id, turn_id,
                                          body.text, body.channel, outcome, grounded_items(context, outcome.tool_calls),
-                                         context=context, now=clock() if clock else None, previous_timing=previous_timing)
+                                         context=context, now=clock() if clock else None, previous_timing=previous_timing,
+                                         recent_messages=recent_messages)
     else:
         applied, rejected = [], list(outcome.rejected)
     latest = read_state(session, conversation.trip_id, owner)

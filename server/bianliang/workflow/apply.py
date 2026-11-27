@@ -147,7 +147,7 @@ def checked_requirement_items(session, field, value):
 
 
 def check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities, *,
-                  now=None, previous_timing=None, replan_answer_index=None):
+                  now=None, previous_timing=None, replan_answer_index=None, recent_messages=()):
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, interests, candidates, budget_questions = [], [], {}, []
@@ -162,9 +162,15 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
             key = (kind, index)
             is_grouped = (kind, originals[kind][index]) in grouped
             target = {"field": change.field} if kind == "requirement_changes" else {}
+            history_source = None
+            quote_rejection = {"kind": kind, "index": index, "reason": "quote_not_in_message", **target}
             if not quoted(change.quote, text):
-                rejected.append({"kind": kind, "index": index, "reason": "quote_not_in_message", **target})
-                continue
+                if kind == "requirement_changes":
+                    history_source = next((row for row in reversed(recent_messages)
+                                           if row.role == "user" and quoted(change.quote, row.content)), None)
+                if history_source is None:
+                    rejected.append(quote_rejection)
+                    continue
             if (kind == "requirement_changes" and change.field == "walking_limit"
                     and outcome.result.replan_request and outcome.result.replan_request.walking == "reduce"):
                 rejected.append({"kind": kind, "index": index, "field": change.field, "reason": "scoped_walking_only"})
@@ -197,6 +203,9 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 draft = group_documents.setdefault(group_id, deepcopy(document)) if group_id else document
                 change, card = resolve_budget(change, text, draft["budget"])
                 if card:
+                    if history_source is not None:
+                        rejected.append(quote_rejection)
+                        continue
                     if card["strength"] is None and document["budget"]["strength"] == "hard":
                         card["strength"] = "hard"
                     budget_questions.append(card)
@@ -205,7 +214,8 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     if change.strength is not None:
                         raise InvalidChange("invalid_strength")
                     previous = effective_value(draft, "day_windows")
-                    windows, inherited = retain_quoted_day_windows(previous, change.value, change.quote, text)
+                    source_text = history_source.content if history_source is not None else text
+                    windows, inherited = retain_quoted_day_windows(previous, change.value, change.quote, source_text)
                     if uses_default(draft, "day_windows"):
                         defaulted_windows = inherited
                     change = change.model_copy(update={"value": windows})
@@ -213,7 +223,9 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 if (change.field == "session_preferences" and adopted["state"] == "value"
                         and not set(adopted["value"]).issubset(identities)):
                     raise InvalidChange("item_not_grounded")
-                if not is_grouped and not relaxation:
+                if history_source is not None:
+                    payload.update(quote_turn="history", message_id=str(history_source.message_id))
+                if not is_grouped and not relaxation and history_source is None:
                     direct.append(raw)
                     document[change.field] = adopted
                     if change.field == "day_windows":
@@ -344,7 +356,7 @@ def conversation_replan_answer(session, trip, question, index, outcome, grouped,
 
 
 def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities, *,
-                 context=None, now=None, previous_timing=None):
+                 context=None, now=None, previous_timing=None, recent_messages=()):
     from bianliang.workflow.replan_questions import pending_replan_answer, resume_replan_question
     from bianliang.workflow.replanning import full_replan
 
@@ -358,7 +370,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
                                        text, channel, rejected) if replan_question is not None else None
     direct, interests, candidates, budget_questions, day_window_defaults = check_changes(
         session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
-        now=now, previous_timing=previous_timing, replan_answer_index=answer_index)
+        now=now, previous_timing=previous_timing, replan_answer_index=answer_index, recent_messages=recent_messages)
     if outcome.result.replan_request:
         from bianliang.workflow.replanning import filter_time_changes
 

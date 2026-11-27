@@ -36,10 +36,10 @@ from bianliang.jobs.worker import Worker
 from bianliang.providers.security import redactor
 from bianliang.requirements import service as requirements
 from bianliang.workspace import schemas, service as workspace
-from bianliang.workflow.models import Conversation, Message
+from bianliang.workflow.models import Conversation, Message, WorkflowRun
 from bianliang.workflow.schemas import SendMessage
 from bianliang.workflow.service import send_message
-from bianliang.workflow.state import read_state
+from bianliang.workflow.state import local_today, read_state
 
 OWNER = "assistant-live-check"
 ROOT = Path(__file__).resolve().parents[3]
@@ -147,7 +147,7 @@ def prepare_case(session, case):
 
 
 def prepare_history(session, trip_id, history):
-    if not history:
+    if history is None:
         return None
     conversation = Conversation(owner_ref=OWNER, trip_id=trip_id)
     session.add(conversation)
@@ -159,12 +159,40 @@ def prepare_history(session, trip_id, history):
     return conversation.conversation_id
 
 
+def resolve_case_dates(value, today):
+    if isinstance(value, str):
+        return re.sub(r"\{today\+([0-9]+)\}",
+                      lambda match: (today + timedelta(days=int(match[1]))).isoformat(), value)
+    if isinstance(value, list):
+        return [resolve_case_dates(entry, today) for entry in value]
+    if isinstance(value, dict):
+        return {resolve_case_dates(key, today): resolve_case_dates(entry, today) for key, entry in value.items()}
+    return value
+
+
 def check_answer(response, expected):
     answer = response["display_text"]
     if response["stop_reason"] != "final" or not answer.strip():
         raise ValueError("answer_check_no_final_text")
-    if expected.get("mentions_any") and not any(term in answer for term in expected["mentions_any"]):
-        raise ValueError("answer_check_missing_reference")
+    applied = response.get("applied", [])
+    blocked_fields = expected.get("no_direct_requirements", [])
+    if any(row["kind"] == "requirement" and ("*" in blocked_fields or row.get("field") in blocked_fields)
+           for row in applied):
+        raise ValueError("answer_check_requirement_saved_directly")
+    new_ids = {row["proposal_id"] for row in applied if row["kind"] == "proposal"}
+    if expected.get("no_proposals") and new_ids:
+        raise ValueError("answer_check_unexpected_proposal")
+    if terms := expected.get("mentions_any"):
+        fields = expected.get("or_history_proposal_for", [])
+        enabled = {button.get("proposal_id") for button in response.get("confirmation_buttons", [])
+                   if button["kind"] == "proposal" and button["enabled"]}
+        mention_text = (response.get("visible_answer") or "") if fields else answer
+        proposed = any(row["proposal_id"] in new_ids & enabled and row["payload"].get("quote_turn") == "history"
+                       and row["payload"]["object"] in fields
+                       and any(term in row["payload"]["change"]["quote"] for term in terms)
+                       for row in response.get("proposals", []))
+        if not any(term in mention_text for term in terms) and not proposed:
+            raise ValueError("answer_check_missing_reference")
     if any(term in answer for term in expected.get("omits", [])):
         raise ValueError("answer_check_unrelated_reference")
 
@@ -208,7 +236,8 @@ def dump_turn(directory, name, index, response, diagnostics):
                "input_stage": diagnostics.get("stage"), "stop_reason": response["stop_reason"],
                **{key: diagnostics.get(key) for key in ("model_calls", "tool_calls", "raw_final_output", "agent_result")},
                "preset": diagnostics.get("preset"),
-               **{key: response.get(key) for key in ("applied", "rejected", "answer", "outcome_lines", "display_text")}}
+               **{key: response.get(key) for key in ("applied", "rejected", "answer", "outcome_lines", "display_text",
+                                                     "proposals", "confirmation_buttons")}}
     return write_dump(directory, name, index, payload)
 
 
@@ -239,14 +268,20 @@ class FinishJobClient:
 
 
 async def run_case(sessions, case, client, *, dump_dir=None):
+    case = resolve_case_dates(case, local_today())
+    finish_job = case.get("finish_job_during_turn")
     with sessions.begin() as session:
         trip_id = prepare_case(session, case)
-        conversation_id = prepare_history(session, trip_id, case.get("history"))
+        conversation_id = prepare_history(session, trip_id, case.get("history", [] if finish_job else None))
+        if finish_job:
+            state = read_state(session, trip_id, OWNER)
+            session.add(WorkflowRun(conversation_id=conversation_id, trip_id=trip_id, stage=state["stage"],
+                                    waiting_for={}, versions=state["versions"]))
     preset = case.get("preset") or {}
     preset_diagnostics = None
     if preset.get("candidate") or preset.get("itinerary"):
         preset_diagnostics = await asyncio.to_thread(prepare_plan, sessions, trip_id, itinerary=bool(preset.get("itinerary")))
-    if case.get("finish_job_during_turn"):
+    if finish_job:
         client = FinishJobClient(client, sessions, trip_id)
     for index, message in enumerate(case["messages"], 1):
         diagnostics = {"preset": preset_diagnostics}

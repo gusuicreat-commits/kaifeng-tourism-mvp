@@ -93,6 +93,103 @@ def test_recent_messages_use_previous_sixteen_in_conversation_order(client, db_s
     assert json.loads(first_turn.calls[0]["messages"][1]["content"])["recent_messages"] == []
 
 
+def conversation_with_quote(session, trip, role, text, *, newer=0):
+    conversation = Conversation(owner_ref=OWNER_REF, trip_id=trip.trip_id)
+    session.add(conversation)
+    session.flush()
+    start = datetime.now(UTC) - timedelta(minutes=1)
+    source = Message(conversation_id=conversation.conversation_id, channel="text", role=role,
+                     content=text, created_at=start)
+    session.add(source)
+    session.add_all(Message(conversation_id=conversation.conversation_id, channel="text", role="user",
+                            content=f"补充消息 {index}", created_at=start + timedelta(seconds=index))
+                    for index in range(1, newer + 1))
+    session.commit()
+    return conversation, source
+
+
+@pytest.mark.parametrize("mixed", [False, True])
+def test_historical_requirement_waits_for_confirmation(client, db_session, mixed):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    conversation, source = conversation_with_quote(db_session, trip, "user", "我妈腿脚 不好。", newer=15)
+    changes = [req("walking_limit", {"max_km": 2}, "腿脚不好", strength="soft")]
+    if mixed:
+        changes.insert(0, req("pace", "relaxed", "轻松点"))
+    result, model = send(client, {"requirement_changes": changes}, trip=trip.trip_id,
+                         conversation=conversation.conversation_id, text="明天怎么安排轻松点？")
+    assert len(model.calls) == 1 and result["rejected"] == []
+    assert [row["field"] for row in result["applied"] if row["kind"] == "requirement"] == (["pace"] if mixed else [])
+    assert current_document(db_session, trip)["walking_limit"]["state"] == "unset"
+    assert trip.requirement_revision == int(mixed)
+    proposal, = result["proposals"]
+    assert proposal["kind"] == "relax_requirement"
+    assert proposal["payload"]["quote_turn"] == "history"
+    assert proposal["payload"]["message_id"] == str(source.message_id)
+    assert proposal["expected_versions"]["requirement_revision"] == int(mixed)
+    assert "提议：将步行上限" in result["display_text"] and "2 公里" in result["display_text"]
+    assert "依据你之前说的‘腿脚不好’" in result["display_text"]
+    assert result["confirmation_buttons"][0]["enabled"]
+    assert accept(client, proposal)["requirement_revision"] == int(mixed) + 1
+    condition = current_document(db_session, trip)["walking_limit"]
+    assert condition["value"] == {"max_km": 2} and condition["strength"] == "soft"
+    assert condition["provenance"] == {"channel": "card", "proposal_id": proposal["proposal_id"]}
+    assert db_session.get(ChangeProposal, UUID(proposal["proposal_id"])).status == "accepted"
+
+
+@pytest.mark.parametrize(("role", "newer"), [("assistant", 0), ("user", 16)])
+def test_history_quote_rejects_assistant_and_outside_window(client, db_session, role, newer):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    conversation, _ = conversation_with_quote(db_session, trip, role, "腿脚不好", newer=newer)
+    result, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 2}, "腿脚不好")]},
+                     trip=trip.trip_id, conversation=conversation.conversation_id, text="怎么安排？")
+    assert result["proposals"] == [] and trip.requirement_revision == 0
+    assert result["rejected"] == [{"kind": "requirement_changes", "index": 0,
+                                   "reason": "quote_not_in_message", "field": "walking_limit"}]
+
+
+def test_current_quote_takes_precedence_over_history(client, db_session):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    conversation, _ = conversation_with_quote(db_session, trip, "user", "步行最多两公里。")
+    result, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 2}, "最多两公里")]},
+                     trip=trip.trip_id, conversation=conversation.conversation_id, text="还是步行最多两公里。")
+    assert result["proposals"] == [] and result["rejected"] == []
+    assert current_document(db_session, trip)["walking_limit"]["value"] == {"max_km": 2}
+
+
+def test_historical_requirement_proposal_expires_on_revision_change(client, db_session):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    conversation, _ = conversation_with_quote(db_session, trip, "user", "腿脚不好")
+    result, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 2}, "腿脚不好")]},
+                     trip=trip.trip_id, conversation=conversation.conversation_id, text="怎么安排？")
+    proposal, = result["proposals"]
+    send(client, {"requirement_changes": [req("party", {"size": 3}, "三个人")]}, trip=trip.trip_id, text="我们三个人。")
+    assert accept(client, proposal, status=409)["detail"] == "proposal_stale"
+    assert current_document(db_session, trip)["walking_limit"]["state"] == "unset"
+
+
+def test_historical_budget_and_interest_do_not_create_cards(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    conversation, _ = conversation_with_quote(db_session, trip, "user", "加进去，预算一千五。")
+    result, _ = send(client, {"requirement_changes": [req("budget", {"amount_minor": 150000}, "预算一千五")],
+                             "interest_changes": [interest(action="remove", quote="加进去")]},
+                     trip=trip.trip_id, conversation=conversation.conversation_id, text="怎么安排？")
+    assert {row["kind"]: row["reason"] for row in result["rejected"]} == {
+        "requirement_changes": "quote_not_in_message", "interest_changes": "quote_not_in_message"}
+    assert result["proposals"] == [] and trip.requirement_revision == 0
+    assert all("budget" not in question["fields"] for question in result["questions"])
+
+
+def test_historical_day_window_only_proposes_the_quoted_edge(client, db_session):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    conversation, _ = conversation_with_quote(db_session, trip, "user", "早上十点出发。")
+    result, _ = send(client, {"requirement_changes": [req("day_windows",
+        {"default": {"start": "10:00", "end": "17:00"}}, "早上十点")]}, trip=trip.trip_id,
+        conversation=conversation.conversation_id, text="怎么安排？")
+    proposal, = result["proposals"]
+    assert proposal["payload"]["to"]["value"]["default"] == {"start": "10:00", "end": "21:30"}
+    assert trip.requirement_revision == 0
+
+
 @pytest.mark.parametrize("initial_trip", [False, True])
 def test_spoken_add_and_remove_write_basket_and_snapshot(client, db_session, planning_catalog, initial_trip):
     db_session.get(CatalogItem, "place:park").title = "万岁山武侠城"

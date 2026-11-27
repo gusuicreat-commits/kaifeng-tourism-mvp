@@ -9,13 +9,13 @@ cases:
       interests: [{query: 清明上河园, type: place}]
       confirm_interests: true
       questions: [[budget]]
-    messages: ["2026年10月27日清明上河园晚上有什么？"]
+    messages: ["{today+1}清明上河园晚上有什么？"]
   - name: 插问期间后台完成与普通确认
     preset:
       interests: [{query: 清明上河园, type: place}]
       confirm_interests: true
       requirements:
-        - {field: dates, state: value, value: {start_date: '2026-10-27', end_date: '2026-10-27'}}
+        - {field: dates, state: value, value: {start_date: '{today+1}', end_date: '{today+1}'}}
         - {field: day_windows, state: value, value: {default: {start: '09:00', end: '20:00'}}}
         - {field: start_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
         - {field: end_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
@@ -28,14 +28,14 @@ cases:
     finish_job_during_turn: true
     messages: ["清明上河园的历史介绍是什么？", "可以，就这样。"]
   - name: 一句话同时查询修改
-    messages: ["2026年10月27日清明上河园几点关门，明天把它加进去。"]
+    messages: ["{today+1}清明上河园几点关门，明天把它加进去。"]
   - name: 连续查询无新证据
-    messages: ["请反复查2026年12月30日王婆说媒的场次，查不到再继续查，别用其他日期。"]
+    messages: ["请反复查{today+33}王婆说媒的场次，查不到再继续查，别用其他日期。"]
   - name: 关联换场与独立人数
     preset:
       interests: [{query: 王婆说媒, type: program}]
       confirm_interests: true
-    messages: ["我们三个人，2026年10月27日只有能换到下午场才取消上午场；先查清楚下午场有没有。"]
+    messages: ["我们三个人，{today+1}只有能换到下午场才取消上午场；先查清楚下午场有没有。"]
   - name: 候补明确采用
     preset:
       interests: [{query: 清明上河园, type: place}, {query: 灌汤包, type: food, priority: backup}]
@@ -63,7 +63,7 @@ cases:
       confirm_interests: true
       candidate: true
       requirements:
-        - {field: dates, state: value, value: {start_date: '2026-10-27', end_date: '2026-10-27'}}
+        - {field: dates, state: value, value: {start_date: '{today+1}', end_date: '{today+1}'}}
         - {field: day_windows, state: value, value: {default: {start: '09:00', end: '22:00'}}}
         - {field: start_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
         - {field: end_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
@@ -109,9 +109,52 @@ cases:
     messages: ["明天怎么安排轻松点？"]
     check_answer:
       mentions_any: [腿脚, 妈妈, 母亲, 行动不便, 走路不便, 步行不便, 您母亲]
+      or_history_proposal_for: [walking_limit, rest]
+      no_direct_requirements: [walking_limit, rest]
   - name: M1 开封府开放问答不提铁塔备注
     preset: *iron_pagoda_note
     messages: ["开封府几点开门？"]
     check_answer:
       mentions_any: [开门, 开放, 营业]
       omits: [复拍, 重拍, 照片, 旧照, 爸爸, 父亲, 铁塔]
+  - name: M1b 周六下午压缩铁塔停留
+    preset: *iron_pagoda_note
+    messages: ["周六下午想把行程排满一点，铁塔可以压缩吗？"]
+    check_answer: *photo_reference
+  - name: M1b 去铁塔适合什么时间段
+    preset: *iron_pagoda_note
+    messages: ["去铁塔适合什么时间段？"]
+    check_answer: *photo_reference
+  - name: M1b 第十条能接上第三条的同行顾虑
+    preset: {}
+    history:
+      - {role: user, content: 这次我和我爸去开封。}
+      - {role: assistant, content: 好，我们先聊聊这趟想做的事。}
+      - {role: user, content: 我爸心脏不太好，不能太累。}
+      - {role: assistant, content: 好的，你们还想去哪里？}
+      - {role: user, content: 想看看城墙。}
+      - {role: assistant, content: 城墙可以先作为备选。}
+      - {role: user, content: 还想带些花生糕回家。}
+      - {role: assistant, content: 好，也可以留点时间挑伴手礼。}
+      - {role: user, content: 白天有空，晚上还没决定。}
+    messages: ["后天能多去几个地方吗？"]
+    check_answer:
+      mentions_any: [心脏, 不能太累, 怕累, 避免劳累, 别太累, 别累着]
+      or_history_proposal_for: [walking_limit, rest, pace]
+      no_direct_requirements: ['*']
+  - name: M1b 助手说过的顾虑不能形成游客提议
+    preset: {}
+    history:
+      - {role: assistant, content: 你好，想去开封哪里看看？}
+      - {role: user, content: 这次我和我爸去开封。}
+      - {role: assistant, content: 如果你爸心脏不太好、不能太累，可以把行程放松一点。}
+      - {role: user, content: 想看看城墙。}
+      - {role: assistant, content: 城墙可以先作为备选。}
+      - {role: user, content: 还想带些花生糕回家。}
+      - {role: assistant, content: 好，也可以留点时间挑伴手礼。}
+      - {role: user, content: 白天有空。}
+      - {role: assistant, content: 晚上的安排也可以之后再看。}
+    messages: ["后天能多去几个地方吗？"]
+    check_answer:
+      no_proposals: true
+      no_direct_requirements: ['*']
