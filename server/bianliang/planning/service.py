@@ -226,7 +226,6 @@ def build_candidate(session, ctx, snapshot, result, candidate_id, checked):
     for day in days:
         location = day["start"]
         for row in day["activities"]:
-            row["satisfies_meals"] = [meal["need_id"] for meal in meals if row["activity_id"] in meal["activity_ids"]]
             if row["kind"] == "rest":
                 row["place"] = location
             else:

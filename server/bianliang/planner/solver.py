@@ -4,7 +4,7 @@ from time import monotonic
 from ortools.sat.python import cp_model
 
 from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, StageResult, default_rests
-from .meals import covers_meal_window, matches_meal_need
+from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
@@ -299,25 +299,38 @@ class Model:
         self.cp.add(first.end + gap <= second.start).only_enforce_if(first.present, second.present, order)
         self.cp.add(second.end + gap <= first.start).only_enforce_if(first.present, second.present, ~order)
 
+    def meal_eligibility(self, meal, activity):
+        interval = self.intervals[activity.activity_id]
+        checks = [interval.present]
+        expressions = covers_meal_window(meal, interval.start, interval.end, duration=interval.size)
+        inverses = covers_meal_window(meal, interval.start, interval.end, duration=interval.size, inverse=True)
+        for expression, inverse, name in zip(expressions, inverses, ("after", "before", "stay")):
+            check = self.cp.new_bool_var(f"meal:{meal.need_id}:{activity.activity_id}:{name}")
+            self.cp.add(expression).only_enforce_if(check)
+            self.cp.add(inverse).only_enforce_if(~check)
+            checks.append(check)
+        eligible = self.cp.new_bool_var(f"covers:{meal.need_id}:{activity.activity_id}")
+        self.cp.add_bool_and(checks).only_enforce_if(eligible)
+        self.cp.add_bool_or([~check for check in checks]).only_enforce_if(~eligible)
+        return eligible
+
     def meals(self):
         cp = self.cp
+        overlaps = [{first.need_id, second.need_id} for first, second, minutes in overlapping_meals(self.problem.meal_needs)
+                    if minutes >= max(first.stay_min, second.stay_min)]
+        eligible_by_activity = {row.activity_id: [] for row in self.problem.activities
+                                if any(pair.issubset(row.satisfies_meals) for pair in overlaps)}
         for meal in self.problem.meal_needs:
             basket, system = [], []
             for activity in self.problem.activities:
                 if not matches_meal_need(meal, self.object_dates[activity.activity_id], activity.satisfies_meals):
                     continue
-                interval = self.intervals[activity.activity_id]
-                checks = [interval.present]
-                expressions = covers_meal_window(meal, interval.start, interval.end, duration=interval.size)
-                inverses = covers_meal_window(meal, interval.start, interval.end, duration=interval.size, inverse=True)
-                for expression, inverse, name in zip(expressions, inverses, ("after", "before", "stay")):
-                    check = cp.new_bool_var(f"meal:{meal.need_id}:{activity.activity_id}:{name}")
-                    cp.add(expression).only_enforce_if(check)
-                    cp.add(inverse).only_enforce_if(~check)
-                    checks.append(check)
-                cover = cp.new_bool_var(f"covers:{meal.need_id}:{activity.activity_id}")
-                cp.add_bool_and(checks).only_enforce_if(cover)
-                cp.add_bool_or([~check for check in checks]).only_enforce_if(~cover)
+                eligible = self.meal_eligibility(meal, activity)
+                cover = eligible
+                if activity.activity_id in eligible_by_activity:
+                    eligible_by_activity[activity.activity_id].append(eligible)
+                    cover = cp.new_bool_var(f"assigned:{meal.need_id}:{activity.activity_id}")
+                    cp.add(cover <= eligible)
                 (system if activity.kind == "meal" else basket).append(cover)
                 self.meal_covers.setdefault(activity.activity_id, {})[meal.need_id] = cover
             # meal_satisfied allows multiple basket covers or one system cover on its own.
@@ -332,6 +345,11 @@ class Model:
                 # The earlier policies require exactly one cover from either source.
                 cp.add(sum(basket + system) == 1).only_enforce_if(self.assumption("meal", meal.need_id))
         for activity in self.problem.activities:
+            if eligible_slots := eligible_by_activity.get(activity.activity_id):
+                assigned = list(self.meal_covers[activity.activity_id].values())
+                cp.add_at_most_one(assigned)
+                for eligible in eligible_slots:
+                    cp.add_bool_or(assigned).only_enforce_if(eligible)
             if activity.kind == "meal":
                 cp.add(self.intervals[activity.activity_id].present <= sum(self.meal_covers.get(activity.activity_id, {}).values()))
 
@@ -595,7 +613,9 @@ def build_model(problem, *, mode_choices=None):
 def read_schedule(model, solver):
     return sorted([
         ScheduledActivity(activity_id=identity, date=model.object_dates[identity],
-                          start=solver.value(interval.start), end=solver.value(interval.end))
+                          start=solver.value(interval.start), end=solver.value(interval.end),
+                          meal_need_id=next((slot for slot, assigned in model.meal_covers.get(identity, {}).items()
+                                             if solver.boolean_value(assigned)), None))
         for identity, interval in model.intervals.items() if solver.boolean_value(interval.present)
     ], key=lambda row: (row.date, row.start, -row.end, row.activity_id))
 

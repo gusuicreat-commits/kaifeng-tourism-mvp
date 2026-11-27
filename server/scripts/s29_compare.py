@@ -21,6 +21,37 @@ SEED = 290028
 FIRST = date(2026, 11, 25)
 CONTROLS = ('relaxed', 'rest', 'free', 'timing', 'budget', 'walk', 'interests', 'activities', 'three-meals',
             'skip-meals', 'short-basket', 'session', 'split', 'overnight', 'threshold', 'unreachable', 'closed')
+OVERLAPS = ((1, 'basket', 1), (1, 'basket', 2), (2, 'system', 1), (2, 'system', 2),
+            (2, 'basket', 1), (2, 'basket', 2), (1, 'system', 1), (1, 'system', 2))
+
+
+def overlap_case(index):
+    count, origin, capacity = OVERLAPS[index]
+    point = dict(loc_id='base', label='Base', place_id=None)
+    days, needs, activities, interests = [], [], [], []
+    for offset in range(count):
+        day = FIRST + timedelta(days=offset)
+        days.append(dict(date=day, start=point, end=point, window_start=720, window_end=900))
+        slots = [f'meal:{day}:{name}' for name in ('lunch', 'dinner')]
+        for number, name in enumerate(('lunch', 'dinner')):
+            start = 720 + 60 * number
+            needs.append(dict(need_id=slots[number], date=day, meal=name, window_start=start,
+                              window_end=start + 120, stay_min=60))
+            identity = f'{day}:{origin}:{number}'
+            basket = origin == 'basket'
+            if basket:
+                interests.append(dict(item_id=identity, item_type='vendor', group='eat', priority='want'))
+            first = 720 if capacity == 2 and number == 0 else 780
+            activities.append(dict(activity_id=identity, date=day, item_id=identity if basket else None,
+                satisfies_items=[identity] if basket else [], satisfies_meals=slots if basket else [slots[number]],
+                origin=origin, kind='food' if basket else 'meal', loc_id='base', earliest_start=first,
+                latest_end=first + 60, duration_min=60, dining=dict(vendor_id='shared')))
+    first = activities[0]
+    activities.extend({**first, 'activity_id': f'closed:{number}', 'earliest_start': 0, 'latest_end': 60}
+                      for number in range(62))
+    return PlannerInput.model_validate(dict(input_snapshot_id=f'overlap:{index}', policy_version=POLICY.policy_version,
+        budget=dict(workers=1, max_seconds=19), day=days[0], days=days, interests=interests, activities=activities,
+        meal_needs=needs, transfers=[], participating_groups=['eat'] if interests else [], pace='more'))
 
 
 def service_windows(day, overnight):
@@ -182,6 +213,19 @@ def compare_input(request):
 
 
 def compare_case(index, control=None):
+    if control == 'overlap':
+        request = overlap_case(index)
+        exact, actual, reference = compare_input(request)
+        days, origin, capacity = OVERLAPS[index]
+        assert not exact
+        for result in (actual, reference):
+            scores = {stage.name: stage.value for stage in result.stage_report}
+            assert scores['meal_count'] == days * capacity
+            assert scores['heavy_meal_repeats'] == (2 * days if capacity == 2 else 0)
+            for day in request.days:
+                slots = [row.meal_need_id for row in result.schedule if row.date == day.date]
+                assert None not in slots and len(set(slots)) == len(slots) == capacity
+        return dict(index=index, control=control, exact=exact, days=days, origin=origin, meals=scores['meal_count'])
     request = make_case(index, control)
     exact, actual, reference = compare_input(request)
     chosen = {row.activity_id for row in actual.schedule or []}
@@ -217,7 +261,8 @@ def main():
                               actual=actual.model_dump(mode='json'), reference=reference.model_dump(mode='json'))))
         return 0
     totals = Counter(inconsistent=0)
-    for index, control in [*((number, None) for number in range(args.count)), *enumerate(CONTROLS, 1000)]:
+    for index, control in [*((number, None) for number in range(args.count)), *enumerate(CONTROLS, 1000),
+                           *((number, 'overlap') for number in range(len(OVERLAPS)))]:
         try:
             row = compare_case(index, control)
         except AssertionError as error:

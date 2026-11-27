@@ -6,7 +6,7 @@ from bianliang.planner.meals import covers_meal_window, matches_meal_need, meal_
 from bianliang.planner.policy import POLICY, POLICY_VERSION, STAGED_POLICY_VERSIONS
 from bianliang.planning.availability import dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts
-from bianliang.planning.meals import MEAL_LABELS, MEAL_OMISSION_TEXT, effective_meals
+from bianliang.planning.meals import MEAL_LABELS, MEAL_OMISSION_TEXT, assigned_meal, effective_meals
 from bianliang.planning.park_durations import ancestor_park
 from bianliang.planning.prepare import diet_issues, in_session_window, session_preference, value
 from bianliang.requirements.fields import budget_categories
@@ -264,13 +264,25 @@ class Review:
                            if gap["reason"] == "no_usable_meal_vendor"}
         meal_options = {(day.date, meal["meal"]): meal for day in self.problem.trip_days
                         for meal in effective_meals(self.document, day.date)}
+        needs = {need.need_id: need for need in self.problem.meal_needs}
+        assigned = {}
+        for row in self.schedule:
+            activity = self.activities.get(row.activity_id)
+            day = (activity.date if activity else None) or self.problem.day.date
+            candidates = activity.satisfies_meals if activity else []
+            slot = assigned_meal(row, candidates, day, needs)
+            if slot is None:
+                continue
+            need = needs.get(slot)
+            if not need or not matches_meal_need(need, day, candidates) or not all(covers_meal_window(need, row.start, row.end)):
+                self.issue("meal_not_authorized", row, need_id=slot)
+                continue
+            assigned[row.activity_id] = slot
         for meal in self.problem.meal_needs:
             basket, system = [], []
             for row in self.schedule:
                 activity = self.activities.get(row.activity_id)
-                if activity is None or not matches_meal_need(
-                    meal, activity.date or self.problem.day.date, activity.satisfies_meals
-                ):
+                if assigned.get(row.activity_id) != meal.need_id:
                     continue
                 detail = self.details[row.activity_id]
                 if activity.kind != "meal" or not activity.parent_activity_id:
@@ -280,8 +292,7 @@ class Review:
                     option = meal_options.get((meal.date, meal.meal), {"meal": meal.meal, "substitutions": []})
                     if activity.kind != "meal" and not matches_meal(vendor, activity.item_id, detail.get("food_id"), option):
                         continue
-                if all(covers_meal_window(meal, row.start, row.end)):
-                    (system if activity.kind == "meal" else basket).append(row.activity_id)
+                (system if activity.kind == "meal" else basket).append(row.activity_id)
             covered = basket + system
             satisfied = meal_satisfied(len(basket), len(system), current)
             if not satisfied and (covered or not current):
@@ -291,6 +302,10 @@ class Review:
             if current and not covered:
                 reason = "meal_no_vendor" if (row["date"], meal.meal) in missing_vendors else (
                     (reasons or {}).get(meal.need_id, "meal_not_fit"))
+                if reason == "meal_not_fit" and any(needs[slot].date == meal.date and slot != meal.need_id
+                        and self.rows[identity].start < meal.window_end and self.rows[identity].end > meal.window_start
+                        for identity, slot in assigned.items()):
+                    reason = "meal_overlap"
                 row.update(reason=reason, reason_text=MEAL_OMISSION_TEXT[reason].format(MEAL_LABELS[meal.meal]))
             result.append(row)
         for row in self.schedule:
