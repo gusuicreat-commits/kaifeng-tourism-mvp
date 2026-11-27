@@ -46,6 +46,8 @@ def dining_repeat_keys(dining):
 
 
 def _repeat_signal(cp, signals, name):
+    if cp is None:
+        return any(signals)
     if any(signal is True for signal in signals):
         return True
     if len(signals) < 2:
@@ -55,8 +57,8 @@ def _repeat_signal(cp, signals, name):
     return conflict
 
 
-def _ranked_conflicts(model, kinds):
-    cp = model.cp
+def _ranked_conflicts(model, kinds, assignment=None):
+    cp = model.cp if assignment is None else None
     occupied = {key for dining in model.problem.occupied_dining for key in dining_repeat_keys(dining)}
     groups = defaultdict(list)
     system_meals = []
@@ -64,6 +66,10 @@ def _ranked_conflicts(model, kinds):
         if row.dining is None or (row.meal_pick is None and row.origin != "basket"):
             continue
         present = model.intervals[row.activity_id].present
+        if assignment is not None:
+            if not assignment.boolean_value(present):
+                continue
+            present = True
         keys = [key for key in dining_repeat_keys(row.dining) if key[0] in kinds]
         for key in keys:
             groups[key].append(present)
@@ -75,6 +81,9 @@ def _ranked_conflicts(model, kinds):
         if key in occupied:
             repeats[key] = True
         elif len(groups[key]) > 1:
+            if cp is None:
+                repeats[key] = True
+                continue
             count = sum(groups[key])
             repeats[key] = signal = cp.new_bool_var(f"dining_repeat:{key}")
             cp.add(count >= 2).only_enforce_if(signal)
@@ -95,10 +104,13 @@ def daily_vendor_groups(model):
     return [rows for rows in groups.values() if len(rows) > 1 and len(set().union(*rows.values())) > 1]
 
 
-def heavy_meal_terms(model, groups, conjunction):
-    cp = model.cp
+def heavy_meal_terms(model, groups, conjunction, assignment=None):
+    cp = model.cp if assignment is None else None
     terms = defaultdict(list)
     for rows in groups:
+        if assignment is not None:
+            rows = {identity: {slot: True for slot, cover in covers.items() if assignment.boolean_value(cover)}
+                    for identity, covers in rows.items()}
         peer_signals = {}
         for identity, covers in rows.items():
             for slot, cover in covers.items():
@@ -109,16 +121,16 @@ def heavy_meal_terms(model, groups, conjunction):
                     peer_signals[key] = _repeat_signal(cp, peers, f"other_meal:{slot}:{identity}")
                 if (other_meal := peer_signals[key]) is not None:
                     terms[identity].append(conjunction(cp, [cover, other_meal], f"same_day_vendor:{slot}:{identity}"))
-    for identity, present, conflict in _ranked_conflicts(model, {"pair"}):
+    for identity, present, conflict in _ranked_conflicts(model, {"pair"}, assignment):
         terms[identity].append(present if conflict is True else conjunction(cp, [present, conflict], f"pair:{identity}"))
     return {identity: _repeat_signal(cp, signals, f"heavy_repeat:{identity}") for identity, signals in terms.items()}
 
 
-def light_meal_terms(model, heavy, conjunction):
+def light_meal_terms(model, heavy, conjunction, assignment=None):
     terms = []
-    for identity, present, conflict in _ranked_conflicts(model, {"dish", "vendor"}):
+    for identity, present, conflict in _ranked_conflicts(model, {"dish", "vendor"}, assignment):
         checks = [present] if conflict is True else [present, conflict]
         if identity in heavy:
-            checks.append(~heavy[identity])
+            checks.append(~heavy[identity] if assignment is None else not heavy[identity])
         terms.append(conjunction(model.cp, checks, f"light_repeat:{identity}") if len(checks) > 1 else present)
     return terms
