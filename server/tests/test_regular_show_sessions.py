@@ -181,3 +181,23 @@ def test_changed_regular_before_confirmation_requires_new_candidate(client, db_s
     db_session.flush()
     error = confirm(client, saved, status=409)
     assert "facts_changed" in str(error)
+
+
+def test_registered_duration_is_not_described_as_published_times(client, db_session, planning_catalog, maintainer):
+    db_session.execute(delete(m.OpeningRule).where(m.OpeningRule.place_id == "park"))
+    planning_catalog.add(m.RegularOpeningRule, regular_rule_id="park-evening", place_id="park", valid_from=DAY,
+                         opens_time=time(9), closes_time=time(22))
+    daily = db_session.scalar(select(m.ShowSession).where(m.ShowSession.program_id == "show1"))
+    previous = DAY - timedelta(days=1)
+    daily.business_date, daily.starts_at, daily.ends_at = previous, at("10:00", previous), at("10:30", previous)
+    publish(client, validate(client, import_records(client, SHOW_KIND, {
+        "format": "review-bundle/v2", "records": [rule(regular_rule_id="timed", duration_min=15)]})))
+    snapshot = prepared(db_session, SELECTION, evening())
+    result, checked = run(snapshot)
+    assert checked == {"confirmable": True, "issues": []}
+    day = candidate_days(snapshot, result.schedule)[0]
+    show = next(row for row in day["activities"] if row["kind"] == "session")
+    assert show["end"] - show["start"] == 15 and show["schedule_basis"] == "regular"
+    assert show["visit_duration"]["basis"] == "session"
+    assert show["visit_duration"]["explanation"] == "按常规场次登记的时长计算，时长仅供参考，出发前核实。"
+    assert "公布" not in show["visit_duration"]["explanation"]

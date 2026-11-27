@@ -101,6 +101,9 @@ class ShowDurations:
             return None
         if row["ends_at"] is not None:
             if window := session_window(self.facts, row, day):
+                if row.get("schedule_basis") == "regular":
+                    return estimate(window[1] - window[0], "session",
+                                    "按常规场次登记的时长计算，时长仅供参考，出发前核实。")
                 return estimate(window[1] - window[0], "session", "按该场次公布的起止时间计算。")
             return None
         if session_start(self.facts, row, day) is None:
