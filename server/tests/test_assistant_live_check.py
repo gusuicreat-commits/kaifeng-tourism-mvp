@@ -25,6 +25,37 @@ from tests.assistant_helpers import req
 from tests.planning_helpers import at, document, enqueue
 
 
+@pytest.mark.parametrize(("case_index", "answer"), list(enumerate([
+    "记得给复拍留一些时间。", "挪掉会错过对照老照片拍摄的机会。", "去铁塔前可以准备好旧照。",
+    "考虑到你妈妈腿脚不好，尽量少走，途中多留休息时间。", "开封府的开放时间还要核对。",
+])))
+def test_memory_live_cases_replay_inputs_with_scripted_model(planning_catalog, planning_sessions, capsys, case_index, answer):
+    planning_catalog.place("pl_wb_000006")
+    cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
+    case = [row for row in cases if row["name"].startswith("M1 ")][case_index]
+    model = ScriptedModelClient([{"intents": [{"kind": "smalltalk"}], "answer": {"text": answer, "basis": "none"}}])
+    asyncio.run(live_check.run_case(planning_sessions, case, model))
+    context = json.loads(model.calls[0]["messages"][1]["content"])
+    assert context["current_message"] == case["messages"][0]
+    if case_index == 3:
+        assert len(context["recent_messages"]) == 11
+        assert context["recent_messages"][1] == {"role": "user", "content": "这趟和我妈一起，她腿脚不好。"}
+        assert all("腿脚" not in row["content"] for row in context["recent_messages"][-5:])
+    else:
+        assert context["basket"][0]["note"] == "想陪爸爸照着老照片复拍"
+    assert "answer_check_passed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("stop_reason", "answer", "check", "failure"), [
+    ("final", "留一个小时。", {"mentions_any": ["复拍"]}, "missing_reference"),
+    ("final", "开放时间待核对。记得复拍。", {"omits": ["复拍"]}, "unrelated_reference"),
+    ("timeout", "想陪爸爸复拍。", {"mentions_any": ["复拍"]}, "no_final_text"),
+])
+def test_live_answer_check_rejects_unmet_expectations(stop_reason, answer, check, failure):
+    with pytest.raises(ValueError, match=f"answer_check_{failure}"):
+        live_check.check_answer({"display_text": answer, "stop_reason": stop_reason}, check)
+
+
 def test_live_dump_preserves_full_output_errors_and_token_details(planning_sessions, tmp_path, monkeypatch):
     secret = "mock-dump-secret"
     monkeypatch.setenv("TOURISM_LLM_API_KEY", secret)

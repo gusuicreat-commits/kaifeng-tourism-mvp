@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 import pytest
@@ -189,17 +189,22 @@ def log_turn(db_session):
     db_session.add(run)
     db_session.flush()
 
-    def add(content, *calls, intent="question", basis="tools", created=DAY + "T10:00:00+08:00"):
+    def add(content, *calls, intent="question", basis="tools", created=DAY + "T10:00:00+08:00", reply=None):
         created_at = datetime.fromisoformat(created)
         message = Message(conversation_id=conversation.conversation_id, role="user", channel="text", content=content,
                           created_at=created_at)
         db_session.add(message)
         db_session.flush()
-        db_session.add(AgentTurn(run_id=run.run_id, message_id=message.message_id, stage=run.stage, allowed_tools=[],
-                                 context_digest={}, tool_calls=list(calls), applied={}, rejected=[], model_name="fixture",
-                                 stop_reason="final", latency_ms=0, usage={}, created_at=created_at,
-                                 result={"answer": {"basis": basis}, "intents": [{"kind": intent}] if intent else []}))
+        turn = AgentTurn(run_id=run.run_id, message_id=message.message_id, stage=run.stage, allowed_tools=[],
+                         context_digest={}, tool_calls=list(calls), applied={}, rejected=[], model_name="fixture",
+                         stop_reason="final", latency_ms=0, usage={}, created_at=created_at,
+                         result={"answer": {"basis": basis}, "intents": [{"kind": intent}] if intent else []})
+        db_session.add(turn)
         db_session.flush()
+        if reply is not None:
+            message.turn_id = turn.turn_id
+            db_session.add(Message(conversation_id=conversation.conversation_id, role="assistant", channel="text",
+                                   content=reply, turn_id=turn.turn_id, created_at=created_at + timedelta(seconds=1)))
 
     return add
 
@@ -331,3 +336,35 @@ def test_no_private_fields_in_weekly_output(db_session, log_turn):
         assert "已隐去" in output
     assert len(result["vague"][0]["examples"][0]["text"]) <= 40
     assert "## 游客问到但查不到（近 7 天）" in text
+
+
+def test_weekly_memory_followups_match_window_boundary_and_pair_reply(db_session, log_turn):
+    start = datetime.fromisoformat(f"{DAY}T10:00:00+08:00")
+
+    def add(role, content, offset):
+        db_session.add(Message(conversation_id=CONVERSATION, role=role, channel="text", content=content,
+                               created_at=start + timedelta(minutes=offset)))
+
+    add("user", "要在铁塔复拍老照片", -7 * 24 * 60)
+    add("user", "我妈腿脚不好", -6 * 24 * 60)
+    for index in range(15):
+        add("assistant" if index % 2 == 0 else "user", f"闲聊消息 {index}", index)
+    log_turn("刚才我说过我妈腿脚不好，能少走吗？手机 13800138000", created=(start + timedelta(minutes=15)).isoformat(),
+             reply="记得，给你改为尽量少走路。联系 test@example.com " + "长" * 40)
+    log_turn("还记得我之前说的“在铁塔复拍老照片”吗？", created=(start + timedelta(minutes=16)).isoformat())
+    add("assistant", "这是独立卡片回执，不是上一条的回答", 17)
+    log_turn("上次说的那个呢？", created=(start + timedelta(minutes=18)).isoformat(), reply="你指哪个地点？")
+    add("user", "还记得吗？这条在报告日，不纳入统计。", 2 * 24 * 60)
+    db_session.flush()
+
+    result = assistant_gaps.analyze(db_session, RouteIndex(Registry()), AS_OF)
+    inside, outside, manual = result["memory_followups"]
+    assert [(row["window"], row["message_count"]) for row in (inside, outside, manual)] == [
+        ("inside", 18), ("outside", 20), ("manual", 22),
+    ]
+    assert "已隐去" in inside["text"] and "已隐去" in inside["answer"]
+    assert len(inside["answer"]) <= 40 and outside["answer"] is None and manual["answer"] == "你指哪个地点？"
+    rendered = assistant_gaps.markdown(result)
+    assert all(phrase in rendered for phrase in ("窗口内", "窗口外", "需人工看", "未存回复"))
+    assert "13800138000" not in rendered and "test@example.com" not in rendered
+    assert assistant_gaps.reference_window('我说过“我妈腿脚不好”', ["我妈腿脚不好", "我妈腿脚不好"]) == "manual"

@@ -350,6 +350,8 @@ A1 按规划前提使用的缺口清单依次补时间和人数、出发与交�
 
 迁移 `0009_assistant` 保存会话、消息、运行状态、只追加的 Agent 轮次及兴趣/条件提议；问题通过 UUID 外键关联会话。`assistant/agent.py` 仅依赖结构化契约、模型客户端和有界只读循环，写入由 `workflow/` 核对后调用 S2–S6 服务。每条消息和返回前都重读业务状态，插问期间任务完成会直接返回最新候选或缺口。
 
+初始模型上下文的 `basket` 读取当前有效素材篮的游客手写备注，空备注省略 `note`，超出 200 字只传前 200 字及省略号。备注不写进兴趣快照、`trip_state` 工具结果或输入审计摘要，素材篮接口继续返回原文。`recent_messages` 是同会话当前消息之前的最近 16 条，按时间正序发送，当前消息单独在 `current_message` 中。D30 的 `scripts.assistant_gaps` 及资料周报附上疑似引用前文的轮次，按该窗口回算位置，两端摘录沿用脱敏。无法唯一定位被引用消息时标为需人工看，不评判回答对错。
+
 以下接口沿用 `X-BL-Owner`，前缀均为 `/api/v2`：
 
 | 方法与路径 | 请求与结果 |
@@ -389,4 +391,4 @@ Claude 配置真实模型后，从 `server/` 执行：
 
 联调命令创建随机后缀临时 PostgreSQL 库、从空库跑迁移，只读复制 `BL_DATABASE_URL` 指定本地库的公共资料；结束删除临时库，不写源库。每个用例可用 `preset.interests[].priority` 设置 must/want/backup，或用 item_id 精确选择目标，用 `preset.requirements` 列表传任意 S3 字段（field/state/value/strength），拒绝项不会被静默忽略。`preset.candidate:true` 在预置提交后通过真实 worker 和独立复核生成可确认候选；`preset.itinerary:true` 再经 S6 确认成正式版本，均只发生在临时库。预置和插问期间的 worker 仅领取目标 job_id，避免前一用例的排队任务占用本次执行。两条 2026-10-27 清明上河园用例固定兴趣及起终点为 `pl_wb_000001`，时间窗 09:00–22:00，游客预置停留 240 分钟，补餐和预算不限、步行；不补造转场或餐饮事实，缺资料或条件仍明确失败。成功及失败 dump 的 preset 都包含候选 review（含 issues）、business_result 和 gaps，失败时另含任务状态和错误。
 
-每条消息打印 `用例名 | stage | stop_reason | applied | rejected | 是否创建任务 | 是否改正式版本 | 展示文本前80字`。`--dump-dir DIR` 为每个用例每轮写一个 JSON，包含输入/返回阶段、停止原因、逐次模型调用耗时与完整 token 用量、工具名/参数/结果状态、原始最终输出、AgentResult、applied、rejected、answer、outcome_lines 和 display_text。预置或联调失败另写第 0 轮 dump，记录具体异常类型、消息及文件/函数/行号；进程环境里的模型及外部适配器密钥会脱敏，用户原话可保留。`--only 名称子串` 无匹配时退出码为 2。12 条公开用例是联调输入，结果仍需 Claude 人工核对并加同义留出用例；软件测试均使用脚本模型及 MockTransport，不表示真实模型或现场验收通过。
+每条消息打印 `用例名 | stage | stop_reason | applied | rejected | 是否创建任务 | 是否改正式版本 | 展示文本前80字`。`--dump-dir DIR` 为每个用例每轮写一个 JSON，包含输入/返回阶段、停止原因、逐次模型调用耗时与完整 token 用量、工具名/参数/结果状态、原始最终输出、AgentResult、applied、rejected、answer、outcome_lines 和 display_text。预置或联调失败另写第 0 轮 dump，记录具体异常类型、消息及文件/函数/行号；进程环境里的模型及外部适配器密钥会脱敏，用户原话可保留。`--only 名称子串` 无匹配时退出码为 2。除原有 12 个公开用例外，M1 新增 5 个用例，可给 `preset.interests` 写备注或用 `history` 预置前文。`check_answer` 检查最后一轮展示文本，满足词项检查时打印 `answer_check_passed`，语义和事实仍需人工核对。软件测试均使用脚本模型及 MockTransport，不表示真实模型或现场验收通过。

@@ -1,19 +1,22 @@
-"""Summarize unresolved visitor questions from a read-only local database snapshot."""
+"""Summarize unresolved visitor questions and history references from a read-only local database snapshot."""
 
 import argparse
 import re
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, time, timedelta
 from functools import cache
+from itertools import groupby
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.orm import aliased
 
 from bianliang.content import repo
 from bianliang.content.models import CatalogItem
 from bianliang.planning.availability import available_prices
 from bianliang.planning.facts import Facts, load_facts
 from bianliang.workflow.models import AgentTurn, Message
+from bianliang.workflow.state import RECENT_MESSAGE_LIMIT
 from scripts.catalog_files import FACT_LABELS, ROUTE_DIR, SHANGHAI, business_date, read_json, readonly, write_json
 from scripts.source_routes import Registry
 
@@ -53,6 +56,11 @@ REASONS = {
     "unresolved": "工具未返回完整结果，未定位到公共资料缺口",
 }
 HEADINGS = {"search_miss": "库里有命中或可复查事实", "data_gap": "资料待补", "vague": "泛问或待定位"}
+RECALL_KEYWORDS = re.compile(r"之前|刚才|前面|上次|我说过|我刚说|还记得|忘了")
+RECALL_QUOTE = re.compile(r'“([^”]+)”|「([^」]+)」|"([^"\n]+)"')
+RECALL_CLAUSE = re.compile(r"我(?:(?:之前|刚才|前面|上次)?说过|(?:刚|刚才|之前|前面|上次)说)"
+                           r"[：:，,\s]*([^，。！？；,!?;\n]+)")
+WINDOW_LABELS = {"inside": "窗口内", "outside": "窗口外", "manual": "需人工看"}
 
 
 def excerpt(value):
@@ -73,6 +81,50 @@ def excerpt(value):
 def core_keyword(query):
     query = " ".join(query.split())
     return CONTEXT_WORDS.sub("", query).strip(" ，、:：")
+
+
+def reference_window(content, prior):
+    quotes = [next(part for part in match.groups() if part is not None) for match in RECALL_QUOTE.finditer(content)]
+    references = quotes or RECALL_CLAUSE.findall(content)
+    if len(references) != 1:
+        return "manual"
+    reference = re.sub(r"\s+", "", references[0]).strip("，。！？；,.!?;")
+    if len(reference) < 4:
+        return "manual"
+    matches = [index for index, previous in enumerate(prior) if reference in re.sub(r"\s+", "", previous)]
+    if len(matches) != 1:
+        return "manual"
+    return "inside" if len(prior) - matches[0] <= RECENT_MESSAGE_LIMIT else "outside"
+
+
+def memory_followups(session, since, until):
+    reply = aliased(Message)
+    reply_text = (select(reply.content)
+                  .where(reply.conversation_id == Message.conversation_id, reply.turn_id == Message.turn_id,
+                         reply.role == "assistant")
+                  .order_by(reply.created_at, reply.message_id).limit(1).scalar_subquery())
+    candidates = session.execute(select(Message.message_id, Message.conversation_id, reply_text)
+        .where(Message.role == "user", Message.created_at >= since, Message.created_at < until,
+               Message.content.op("~")(RECALL_KEYWORDS.pattern))).all()
+    if not candidates:
+        return []
+    answers = {identity: answer for identity, _, answer in candidates}
+    conversation_ids = {conversation_id for _, conversation_id, _ in candidates}
+    history = session.execute(select(Message.conversation_id, Message.message_id, Message.content, Message.created_at)
+        .where(Message.conversation_id.in_(conversation_ids), Message.created_at < until)
+        .order_by(Message.conversation_id, Message.created_at, Message.message_id))
+    results = []
+    for conversation_id, rows in groupby(history, key=lambda row: row.conversation_id):
+        prior = []
+        for _, identity, content, created in rows:
+            if identity in answers:
+                answer = answers[identity]
+                results.append({"date": business_date(created).isoformat(), "conversation_id": str(conversation_id)[:8],
+                                "text": excerpt(content), "message_count": len(prior) + 1,
+                                "window": reference_window(content, prior),
+                                "answer": excerpt(answer) if answer is not None else None})
+            prior.append(content)
+    return results
 
 
 @dataclass(frozen=True)
@@ -177,7 +229,8 @@ def analyze(session, route_index, as_of, *, days=7):
         categories[category].append(group)
     counts = {category: len(rows) for category, rows in categories.items()}
     return {"start": start.isoformat(), "end_exclusive": as_of.isoformat(), "days": days, "turns": turns,
-            "invalid_args": invalid, "questions_without_basis": without_basis, "counts": counts, **categories}
+            "invalid_args": invalid, "questions_without_basis": without_basis, "counts": counts,
+            "memory_followups": memory_followups(session, since, until), **categories}
 
 
 def classify_call(call, content, search, target, fact_available):
@@ -275,6 +328,18 @@ def markdown(report):
         if not groups:
             lines.append("无。")
         lines.append("")
+    followups = report.get("memory_followups", [])
+    lines.extend([f"## 疑似接不上前文（近 {report['days']} 天，{len(followups)} 轮）", "",
+                  f"- 关键词初筛，按当时的消息顺序回算当前消息之前 {RECENT_MESSAGE_LIMIT} 条。"
+                  "会话消息数含本条，不含其回复。仅供人工判断，不代表助手答错。", ""])
+    for row in followups:
+        answer = row["answer"]
+        shown_reply = f"「{safe(answer)}」" if answer else ("未存回复" if answer is None else "空回复")
+        lines.append(f"- {row['date']} 会话 `{row['conversation_id']}`，当时 {row['message_count']} 条消息，"
+                     f"{WINDOW_LABELS[row['window']]}。游客「{safe(row['text'])}」，回答 {shown_reply}。")
+    if not followups:
+        lines.append("无。")
+    lines.append("")
     return "\n".join(lines)
 
 

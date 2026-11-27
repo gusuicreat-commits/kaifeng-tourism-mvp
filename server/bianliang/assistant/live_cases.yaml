@@ -78,3 +78,40 @@ cases:
       <<: *garden_candidate
       itinerary: true
     messages: ["可以，就这样。"]
+  - name: M1 手写备注影响铁塔停留时长
+    preset: &iron_pagoda_note
+      interests: [{item_id: 'place:pl_wb_000006', note: 想陪爸爸照着老照片复拍}]
+      confirm_interests: true
+    messages: ["铁塔那边要待多久比较好？"]
+    check_answer: &photo_reference
+      mentions_any: [复拍, 老照片, 旧照片, 旧照, 重拍]
+  - name: M1 移除铁塔前提醒游客的原计划
+    preset: *iron_pagoda_note
+    messages: ["下午能不能把铁塔挪掉？先聊聊有什么取舍，别直接改。"]
+    check_answer: *photo_reference
+  - name: M1 这趟出游的准备提醒
+    preset: *iron_pagoda_note
+    messages: ["这趟有什么要注意的？我想提前准备去铁塔要用的东西。"]
+    check_answer: *photo_reference
+  - name: M1 第十二条能接上第二条的同行顾虑
+    history:
+      - {role: assistant, content: 你好，我可以帮你看看开封这趟怎么玩。}
+      - {role: user, content: 这趟和我妈一起，她腿脚不好。}
+      - {role: assistant, content: 好，我们先聊聊这趟想做的事。}
+      - {role: user, content: 我想带点花生糕回去。}
+      - {role: assistant, content: 可以，我能帮你找找相关资料。}
+      - {role: user, content: 我还想看看城墙。}
+      - {role: assistant, content: 可以先把城墙加入备选。}
+      - {role: user, content: 有纸质地图就好了。}
+      - {role: assistant, content: 可以到游客中心问问有没有。}
+      - {role: user, content: 那今天我先不定行程。}
+      - {role: assistant, content: 好，等你想安排时我们再看。}
+    messages: ["明天怎么安排轻松点？"]
+    check_answer:
+      mentions_any: [腿脚, 妈妈, 母亲, 行动不便, 走路不便, 步行不便, 您母亲]
+  - name: M1 开封府开放问答不提铁塔备注
+    preset: *iron_pagoda_note
+    messages: ["开封府几点开门？"]
+    check_answer:
+      mentions_any: [开门, 开放, 营业]
+      omits: [复拍, 重拍, 照片, 旧照, 爸爸, 父亲, 铁塔]

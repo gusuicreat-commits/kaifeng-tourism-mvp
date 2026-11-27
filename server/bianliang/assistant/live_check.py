@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 import json
 import os
@@ -35,6 +36,7 @@ from bianliang.jobs.worker import Worker
 from bianliang.providers.security import redactor
 from bianliang.requirements import service as requirements
 from bianliang.workspace import schemas, service as workspace
+from bianliang.workflow.models import Conversation, Message
 from bianliang.workflow.schemas import SendMessage
 from bianliang.workflow.service import send_message
 from bianliang.workflow.state import read_state
@@ -105,7 +107,7 @@ def prepare_case(session, case):
     trip = workspace.create_trip(session, OWNER, "kaifeng")
     for spec in preset.get("interests", []):
         workspace.put_item(session, trip.trip_id, OWNER, selected_item(session, spec), schemas.BasketItemWrite(
-            expected_revision=trip.basket_revision, priority=spec.get("priority", "want")))
+            expected_revision=trip.basket_revision, priority=spec.get("priority", "want"), note=spec.get("note")))
     if preset.get("confirm_interests"):
         workspace.confirm_interests(session, trip.trip_id, OWNER, trip.basket_revision)
     for spec in preset.get("unconfirmed_interests", []):
@@ -121,6 +123,29 @@ def prepare_case(session, case):
     if preset.get("job") and not (preset.get("candidate") or preset.get("itinerary")):
         create_job(session, trip.trip_id, OWNER, CreateJob(kind="initial", idempotency_key=uuid4().hex))
     return trip.trip_id
+
+
+def prepare_history(session, trip_id, history):
+    if not history:
+        return None
+    conversation = Conversation(owner_ref=OWNER, trip_id=trip_id)
+    session.add(conversation)
+    session.flush()
+    start = datetime.now(UTC) - timedelta(seconds=len(history))
+    session.add_all(Message(conversation_id=conversation.conversation_id, role=row["role"], channel="text",
+                            content=row["content"], created_at=start + timedelta(seconds=index))
+                    for index, row in enumerate(history))
+    return conversation.conversation_id
+
+
+def check_answer(response, expected):
+    answer = response["display_text"]
+    if response["stop_reason"] != "final" or not answer.strip():
+        raise ValueError("answer_check_no_final_text")
+    if expected.get("mentions_any") and not any(term in answer for term in expected["mentions_any"]):
+        raise ValueError("answer_check_missing_reference")
+    if any(term in answer for term in expected.get("omits", [])):
+        raise ValueError("answer_check_unrelated_reference")
 
 
 def prepare_plan(sessions, trip_id, *, itinerary=False):
@@ -195,11 +220,11 @@ class FinishJobClient:
 async def run_case(sessions, case, client, *, dump_dir=None):
     with sessions.begin() as session:
         trip_id = prepare_case(session, case)
+        conversation_id = prepare_history(session, trip_id, case.get("history"))
     preset = case.get("preset") or {}
     preset_diagnostics = None
     if preset.get("candidate") or preset.get("itinerary"):
         preset_diagnostics = await asyncio.to_thread(prepare_plan, sessions, trip_id, itinerary=bool(preset.get("itinerary")))
-    conversation_id = None
     if case.get("finish_job_during_turn"):
         client = FinishJobClient(client, sessions, trip_id)
     for index, message in enumerate(case["messages"], 1):
@@ -229,6 +254,9 @@ async def run_case(sessions, case, client, *, dump_dir=None):
                     identity = selected_item(session, expected)
                     if priorities.get(identity) != expected.get("priority"):
                         raise ValueError(f"basket_priority_mismatch: {identity}")
+    if expected_answer := case.get("check_answer"):
+        check_answer(response, expected_answer)
+        print(f"{case['name']} | answer_check_passed")
 
 
 def main():
