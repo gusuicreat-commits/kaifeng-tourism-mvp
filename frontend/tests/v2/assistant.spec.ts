@@ -234,6 +234,26 @@ test('ambiguous budget asks for scope and saves the typed question answer', asyn
   expect(saved.fields.budget.value).toMatchObject({ per: 'group', period: 'trip', mode: 'total' })
 })
 
+test('walking limit without a distance asks with one-tap options', async ({ page }, info) => {
+  await ready(page)
+  const chat = await open(page)
+  await send(page, '我妈腿脚不好，走不了太远')
+  const question = chat.getByTestId('assistant-question')
+  await expect(question).toContainText('每天大概走多少？')
+  const options = question.getByTestId('question-quick-answers').getByRole('button')
+  await expect(options).toHaveText(['2 公里', '3 公里', '5 公里', '不限'])
+  await captureQuestion(question, info, 'walking-limit')
+  expect((await api(page, `/trips/${await tripId(page)}/requirements`)).fields.walking_limit.state).not.toBe('value')
+  const answer = page.waitForRequest((request) => /\/questions\/[^/]+\/answers$/.test(request.url()))
+  await options.filter({ hasText: '3 公里' }).click()
+  expect((await answer).postDataJSON()).toMatchObject({
+    answers: [{ field: 'walking_limit', state: 'value', value: { max_km: 3 }, strength: 'soft' }],
+  })
+  await expect(question.getByText('每天大概走多少？')).toHaveCount(0)
+  const saved = await api(page, `/trips/${await tripId(page)}/requirements`)
+  expect(saved.fields.walking_limit).toMatchObject({ state: 'value', value: { max_km: 3 }, strength: 'soft' })
+})
+
 for (const confirmed of [false, true]) {
   test(`planning cards continue across answers and reload with ${confirmed ? 'confirmed' : 'unconfirmed'} interests`, async ({ page }, info) => {
     await mockEndpoints(page, [station])

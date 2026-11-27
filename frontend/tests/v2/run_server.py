@@ -89,6 +89,10 @@ class TextScriptedModel:
             result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
                 {"field": "walking_limit", "state": "value", "value": {"max_km": 5}, "strength": "hard", "quote": text},
             ]}
+        elif text == "我妈腿脚不好，走不了太远":
+            result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
+                {"field": "walking_limit", "state": "value", "value": {"max_km": 2}, "strength": "hard", "quote": "走不了太远"},
+            ]}
         elif text == "预算三百元":
             result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
                 {"field": "budget", "state": "value", "value": {"amount_minor": 30000, "currency": "CNY"}, "quote": text},
