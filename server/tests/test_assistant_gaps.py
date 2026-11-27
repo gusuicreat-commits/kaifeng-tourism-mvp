@@ -1,14 +1,22 @@
+import json
+from datetime import date, datetime
 from uuid import UUID
 
 import pytest
 from sqlalchemy import func, select
 
+from bianliang.content.models import PriceRule
+from bianliang.content.repo import list_catalog
 from bianliang.requirements.models import Question
 from bianliang.requirements.service import ask_question
 from bianliang.workflow.gaps import next_gap_group
-from bianliang.workflow.models import AgentTurn
+from bianliang.workflow.models import AgentTurn, Conversation, Message, WorkflowRun
 from bianliang.workspace.models import Trip
+from scripts import assistant_gaps
+from scripts.source_routes import Registry, default_route
+from scripts.weekly_freshness import RouteIndex, add_assistant_gaps, markdown, tally
 from tests.assistant_helpers import send
+from tests.planning_helpers import PlanningCatalog
 from tests.s3_helpers import change, patch, requirements
 from tests.test_assistant_workflow import trip_with_interests
 from tests.test_requirements import VALUES
@@ -160,3 +168,166 @@ def test_open_legacy_gap_card_omits_defaulted_fields(client, db_session, s3_trip
     question, = result["questions"]
     assert question["question_id"] == str(existing.question_id) and question["fields"] == TIME[1]
     assert requirements(client, s3_trip)["open_questions"] == [question]
+
+
+AS_OF = date(2026, 11, 27)
+DAY = "2026-11-25"
+CONVERSATION = UUID("01234567-1234-1234-1234-123456789abc")
+
+
+def tool(name, status, arguments=None, reason=None):
+    return {"name": name, "arguments": arguments or {},
+            "result": {"status": status, "gaps": [{"reason": reason}] if reason else []}}
+
+
+@pytest.fixture
+def log_turn(db_session):
+    conversation = Conversation(conversation_id=CONVERSATION, owner_ref="private-owner-ref")
+    db_session.add(conversation)
+    db_session.flush()
+    run = WorkflowRun(conversation_id=conversation.conversation_id, stage="collect", waiting_for={}, versions={})
+    db_session.add(run)
+    db_session.flush()
+
+    def add(content, *calls, intent="question", basis="tools", created=DAY + "T10:00:00+08:00"):
+        created_at = datetime.fromisoformat(created)
+        message = Message(conversation_id=conversation.conversation_id, role="user", channel="text", content=content,
+                          created_at=created_at)
+        db_session.add(message)
+        db_session.flush()
+        db_session.add(AgentTurn(run_id=run.run_id, message_id=message.message_id, stage=run.stage, allowed_tools=[],
+                                 context_digest={}, tool_calls=list(calls), applied={}, rejected=[], model_name="fixture",
+                                 stop_reason="final", latency_ms=0, usage={}, created_at=created_at,
+                                 result={"answer": {"basis": basis}, "intents": [{"kind": intent}] if intent else []}))
+        db_session.flush()
+
+    return add
+
+
+def test_three_categories_and_weekly_todos(db_session, log_turn):
+    catalog = PlanningCatalog(db_session)
+    catalog.vendor("第一楼", catalog.place("寺后街", "restaurant", catalog=False).place_id)
+    catalog.place("清明上河园")
+    catalog.program("大宋·东京梦华", "清明上河园")
+    route = default_route(("program", "大宋·东京梦华", "session"), "https://example.com/show", {}, None, "大宋·东京梦华")
+
+    for kind in ("food", "place"):
+        assert not list_catalog(db_session, kind, "第一楼", 10, 0)["items"]
+    log_turn("第一楼人均多少钱", *(tool("catalog_search", "empty", {"q": "第一楼", "type": kind})
+                             for kind in ("food", "place")))
+    log_turn("晚上想去第一楼", tool("catalog_search", "empty", {"q": "开封 晚上 第一楼", "type": "place"}))
+    sessions = tool("sessions_on_date", "empty", {"item_id": "program:大宋·东京梦华", "date": DAY}, "no_sessions_for_date")
+    log_turn("如果明天晚上有《大宋·东京梦华》就去", sessions, sessions, intent="interest_change")
+    log_turn("东京梦华今晚有场次吗", sessions)
+    log_turn("你推荐一下开封晚上有什么好玩的", *(tool("catalog_search", "empty", {"q": query})
+                                     for query in ("开封 晚上 演出", "开封 夜景", "清明上河园 晚上")), intent=None)
+    log_turn("别家新店在哪里", tool("catalog_search", "empty", {"q": "开封 别家新店"}))
+    log_turn("工具参数错误", tool("catalog_search", "invalid_args", {"q": "无效参数"}))
+
+    result = assistant_gaps.analyze(db_session, RouteIndex(Registry(routes=[route])), AS_OF)
+    assert result["counts"] == {"search_miss": 1, "data_gap": 2, "vague": 1}
+    assert result["invalid_args"] == 1
+    search, = result["search_miss"]
+    assert search["count"] == 2 and [item["item_id"] for item in search["objects"]] == ["vendor:第一楼"]
+    generic, = result["vague"]
+    assert generic["count"] == 1 and generic["examples"][0]["text"] == "你推荐一下开封晚上有什么好玩的"
+    known, = [row for row in result["data_gap"] if row["objects"]]
+    assert known["count"] == 2 and known["route_ids"] == [route.route_id]
+    assert known["evidence"] == [{"reason": "no_sessions_for_date", "fact_type": "session", "date": DAY}]
+    unknown, = [row for row in result["data_gap"] if not row["objects"]]
+    assert unknown["keyword"] == "别家新店" and unknown["route_status"] == "new_source_needed"
+
+    original = {"metric": "existing", "route_ids": []}
+    weekly = {"summary": {"gap_tasks": tally([original])}, "gap_tasks": [original]}
+    add_assistant_gaps(weekly, result)
+    assert weekly["assistant_gaps"] == result and weekly["gap_tasks"][0] == original
+    assert weekly["summary"]["gap_tasks"] == {"total": 3, "existing_route": 1, "new_source_needed": 2}
+    added = [row for row in weekly["gap_tasks"] if row.get("source") == "visitor_question"]
+    assert len(added) == 2
+    assert any(row["object"].get("item_id") == "program:大宋·东京梦华" and row["dates"] == [DAY] for row in added)
+
+
+def test_question_basis_partial_and_current_facts(db_session, log_turn):
+    catalog = PlanningCatalog(db_session)
+    catalog.place("已知园")
+    catalog.place("缺营业园")
+    catalog.opening("已知园", day=date.fromisoformat(DAY))
+    catalog.program("活动甲", "已知园", day=date.fromisoformat(DAY))
+    log_turn("已知园几点开门", basis="none")
+    log_turn("缺营业园几点开门", basis="none")
+    log_turn("晚上可以去缺营业园吗", tool("catalog_detail", "partial",
+                                   {"item_id": "place:缺营业园", "date": DAY}, "no_rule_for_date"))
+    log_turn("活动甲下午有场次吗", tool("sessions_on_date", "empty", {"item_id": "program:活动甲", "date": DAY},
+                                  "no_sessions_in_window"))
+    log_turn("先前没查到活动甲", tool("sessions_on_date", "empty", {"item_id": "program:活动甲", "date": DAY},
+                                "no_sessions_for_date"))
+    log_turn("我目前行程安排怎么样", basis="none")
+    log_turn("谢谢", basis="none", intent="smalltalk")
+    log_turn("已解释", basis="tools")
+
+    result = assistant_gaps.analyze(db_session, RouteIndex(Registry()), AS_OF)
+    assert result["questions_without_basis"] == 3
+    assert result["counts"] == {"search_miss": 2, "data_gap": 1, "vague": 2}
+    missing, = result["data_gap"]
+    assert missing["count"] == 2 and missing["route_status"] == "new_source_needed"
+    assert missing["evidence"] == [{"reason": "no_rule_for_date", "fact_type": "opening", "date": DAY}]
+    assert {row["evidence"][0]["reason"] for row in result["vague"]} == {"no_sessions_in_window", "answer_without_basis"}
+
+
+def test_window_is_local_and_excludes_report_day(db_session, log_turn):
+    routes = RouteIndex(Registry())
+    log_turn("窗口外更早", basis="none", created="2026-11-19T15:59:59+00:00")
+    log_turn("窗口内下界", basis="none", created="2026-11-19T16:00:00+00:00")
+    log_turn("报告日零时", basis="none", created="2026-11-26T16:00:00+00:00")
+    result = assistant_gaps.analyze(db_session, routes, AS_OF)
+    assert (result["start"], result["end_exclusive"], result["turns"]) == ("2026-11-20", "2026-11-27", 1)
+    empty = assistant_gaps.analyze(db_session, routes, AS_OF, days=1)
+    assert empty["turns"] == 0 and empty["counts"] == {"search_miss": 0, "data_gap": 0, "vague": 0}
+    assert "近 1 天" in assistant_gaps.markdown(empty)
+
+
+def test_named_per_capita_question_checks_applicable_rules(db_session, log_turn):
+    catalog = PlanningCatalog(db_session)
+    place = catalog.place("测试街", "restaurant", catalog=False)
+    catalog.vendor("只知单品价", place.place_id)
+    catalog.vendor("人均有据", place.place_id)
+    for identity, unit in (("只知单品价", "serving"), ("人均有据", "person")):
+        catalog.add(PriceRule, price_rule_id="price:" + identity, object_type="vendor", object_id=identity,
+                    audience="general", amount_minor=4000, currency="CNY", unit=unit)
+        log_turn(identity + "人均多少钱", basis="none")
+
+    route = default_route(("vendor", "只知单品价", "per_capita"), "https://example.com/menu", {}, None, "只知单品价")
+    result = assistant_gaps.analyze(db_session, RouteIndex(Registry(routes=[route])), AS_OF)
+    miss, = result["search_miss"]
+    assert miss["objects"][0]["item_id"] == "vendor:人均有据"
+    gap, = result["data_gap"]
+    assert gap["evidence"] == [{"reason": "price_rules_missing", "fact_type": "per_capita", "date": DAY}]
+    assert gap["route_ids"] == [route.route_id]
+
+
+@pytest.mark.parametrize("private", ["13800138000", "+86 138-0013-8000", "41020219900101001X", "123456789012345",
+                                    "test@example.com", "0371-12345678", "https://example.com/user", str(CONVERSATION)])
+def test_redaction_catches_sensitive_spans_crossing_excerpt_limit(private):
+    question = "前" * 37 + " " + private + " 截断后的信息"
+    scrubbed = assistant_gaps.excerpt(question)
+    assert scrubbed == "前" * 35 + "[已隐去]"
+    assert len(scrubbed) <= 40
+
+
+def test_no_private_fields_in_weekly_output(db_session, log_turn):
+    log_turn("手机 13800138000 邮箱 test@example.com " + "长" * 80,
+             tool("catalog_search", "empty", {"q": "13800138000"}))
+    result = assistant_gaps.analyze(db_session, RouteIndex(Registry()), AS_OF)
+    weekly = {"as_of": AS_OF.isoformat(), "through": "2026-12-27", "due_through": "2026-12-11",
+              "summary": dict.fromkeys(("expiry_window", "due_within_14_days", "gap_tasks"), tally([])),
+              "scope": {"catalog": dict.fromkeys(("place", "vendor", "food", "program"), {}), "note": "",
+                        "unmatched_program_ids": []}, "expiries": [], "dates": {}, "gap_tasks": []}
+    add_assistant_gaps(weekly, result)
+    text = markdown(weekly)
+    serialized = json.dumps(weekly, ensure_ascii=False)
+    for output in (text, serialized):
+        assert "13800138000" not in output and "test@example.com" not in output
+        assert str(CONVERSATION) not in output and "01234567" in output and "private-owner-ref" not in output
+        assert "已隐去" in output
+    assert len(result["vague"][0]["examples"][0]["text"]) <= 40
+    assert "## 游客问到但查不到（近 7 天）" in text
