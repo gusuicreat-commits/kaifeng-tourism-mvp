@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from bianliang.planning.availability import available_on, available_supply, has_sources, session_window, sourced_closure
 from bianliang.planning.costs import ticket_candidates, ticket_coverage
 from bianliang.planning.facts import Facts, load_facts
+from scripts import assistant_gaps
 from scripts import catalog_coverage as coverage
 from scripts.catalog_files import FACT_LABELS, ROOT, ROUTE_DIR, SHANGHAI, business_date, canonical, fact_targets, load_rows, read_json, readonly, vendor_locations, write_json
 from scripts.source_routes import Registry, target_key
@@ -219,6 +220,20 @@ def tally(items):
     return {"total": total, "existing_route": routed, "new_source_needed": total - routed}
 
 
+def add_assistant_gaps(report, visitor):
+    report["assistant_gaps"] = visitor
+    for row in visitor["data_gap"]:
+        fact_types = sorted({item["fact_type"] for item in row["evidence"] if item["fact_type"]})
+        dates = sorted({item["date"] for item in row["evidence"] if item["date"]})
+        objects = [{**item, "fact_types": fact_types} for item in row["objects"]]
+        report["gap_tasks"].append({
+            "metric": "visitor_question", "source": "visitor_question", "count": row["count"], "dates": dates,
+            "object": objects[0] if objects else {"type": None, "id": None, "name": row["keyword"], "fact_types": fact_types},
+            "related_objects": objects[1:], "route_ids": row["route_ids"], "route_status": row["route_status"],
+        })
+    report["summary"]["gap_tasks"] = tally(report["gap_tasks"])
+
+
 def weekly_report(facts, entrances, scope, registry, as_of, *, days=30):
     if days < 1:
         raise ValueError("报告至少覆盖一天")
@@ -291,6 +306,8 @@ def markdown(report):
     if not due["total"]:
         lines.append("无。")
     lines.extend(["", "全部到期项、逐日对象编号、候选路线及去重待办见同名 JSON。", ""])
+    if "assistant_gaps" in report:
+        lines.extend(["", assistant_gaps.markdown(report["assistant_gaps"])])
     return "\n".join(lines)
 
 
@@ -298,16 +315,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", default="bianliang_demo")
     parser.add_argument("--as-of", type=date.fromisoformat, default=datetime.now(SHANGHAI).date())
+    parser.add_argument("--days", type=int, default=7, help="Number of days of visitor questions preceding the report date")
     parser.add_argument("--routes", type=Path, default=ROUTE_DIR / "routes.json")
     parser.add_argument("--scope", type=Path, default=ROUTE_DIR / "launch_scope.json")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "out/freshness")
     args = parser.parse_args()
+    if args.days < 1:
+        parser.error("--days must be positive")
     scope = LaunchScope.model_validate(read_json(args.scope))
     registry = Registry.model_validate(read_json(args.routes))
     with readonly(args.database) as session:
         facts = Facts(load_facts(session))
         entrances = load_rows(session, ("place_entrance",))["place_entrance"]
+        visitor = assistant_gaps.analyze(session, RouteIndex(registry), args.as_of, days=args.days)
     report = weekly_report(facts, entrances, scope, registry, args.as_of)
+    add_assistant_gaps(report, visitor)
     stem = args.output_dir / args.as_of.isoformat()
     write_json(stem.with_suffix(".json"), report)
     text = markdown(report)
