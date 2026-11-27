@@ -217,7 +217,8 @@ def persist_turn(session, run, conversation, message, context, outcome, client, 
     if reminders:
         applied["basket_note_reminders"] = reminders
     turn = AgentTurn(turn_id=UUID(turn_id), run_id=run.run_id, message_id=message.message_id, stage=context["stage"],
-                     allowed_tools=context["allowed_tools"], context_digest=jsonable_encoder(digest), tool_calls=audit_calls(outcome.tool_calls),
+                     allowed_tools=context["allowed_tools"], context_digest=jsonable_encoder(digest),
+                     tool_calls=audit_calls(outcome.audited_tool_calls),
                      result=outcome.raw_result, applied=applied, rejected=response["rejected"],
                      stop_reason=outcome.stop_reason, model_name=client.model_name, latency_ms=outcome.latency_ms,
                      model_calls=model_call_audit(outcome.model_calls),
@@ -318,7 +319,7 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     reminders = append_basket_reminders(session, run.run_id, notes, message, outcome, response)
     persist_turn(session, run, conversation, message, context, outcome, client, response, latest, reminders)
     if diagnostics is not None:
-        diagnostics.update(stage=context["stage"], model_calls=outcome.model_calls, tool_calls=outcome.tool_calls,
+        diagnostics.update(stage=context["stage"], model_calls=outcome.model_calls, tool_calls=outcome.audited_tool_calls,
                            raw_final_output=outcome.raw_final_output, agent_result=outcome.result.model_dump(mode="json"),
                            basket_note_reminders=reminders)
     return response

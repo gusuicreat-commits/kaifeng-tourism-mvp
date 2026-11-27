@@ -36,7 +36,8 @@ def scripted_answer(text):
     {"requirement_changes": [req("pace", "relaxed", "轻松点"),
                              req("walking_limit", {"max_km": 2}, "腿脚不好", strength="soft")]},
     scripted_answer("开封府的开放时间还要核对。"), {"intents": [{"kind": "requirement_update"}]},
-    scripted_answer("建议选时间宽松的一段，照着老照片慢慢找机位。"),
+    {"intents": [{"kind": "question"}], "answer": {"text": "建议选时间宽松的一段，照着老照片慢慢找机位。",
+                                                "basis": "tools", "evidence": [0]}},
     {"requirement_changes": [req("walking_limit", {"max_km": 2}, "不能太累", strength="soft")]},
     {"requirement_changes": [req("walking_limit", {"max_km": 2}, "不能太累", strength="soft")]},
 ], [None, None, None, "mixed", None, None, None, "question", "reject"])))
@@ -47,11 +48,20 @@ def test_memory_live_cases_replay_inputs_with_scripted_model(planning_catalog, p
     planning_catalog.session.flush()
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
     case = [row for row in cases if row["name"].startswith(("M1 ", "M1b "))][case_index]
-    model = ScriptedModelClient([output])
+    script = [output]
+    if case["name"] == "M1b 去铁塔适合什么时间段":
+        query = ModelReply(tool_calls=[ToolCall("catalog_detail", {"item_id": "place:pl_wb_000006"})])
+        script = [query, query, output]
+    model = ScriptedModelClient(script)
     asyncio.run(live_check.run_case(planning_sessions, case, model, dump_dir=tmp_path))
     context = json.loads(model.calls[0]["messages"][1]["content"])
     assert context["current_message"] == case["messages"][0]
     dumped = json.loads(next(tmp_path.glob("*.json")).read_text())
+    if case["name"] == "M1b 去铁塔适合什么时间段":
+        assert dumped["stop_reason"] == "final" and len(dumped["tool_calls"]) == 2
+        assert dumped["tool_calls"][0]["result"]["data"]["item_id"] == "place:pl_wb_000006"
+        assert dumped["tool_calls"][1]["status"] == "duplicate_reminded"
+        assert dumped["answer"]["evidence"] == [0] and output["answer"]["text"] in dumped["display_text"]
     if effect:
         assert context["recent_messages"] == case["history"]
         proposal_fields = [row["payload"]["object"] for row in dumped["proposals"]]
@@ -159,6 +169,7 @@ def test_original_live_cases_replay_with_scripted_model(planning_database, tmp_p
             {"requirement_changes": [req("transport_modes", ["transit"], "公交"), req("party", {"size": 2}, "两个人"),
                                      req("budget", {"amount_minor": 150000}, "预算一千五")]}, {}],
         "插问期间后台完成与普通确认": [{}, {}],
+        "连续查询无新证据": [search_catalog(query) for query in ("未知地点一", "未知地点二", "未知地点三")],
         "候补明确采用": [{"interest_changes": [interest("adopt_backup", "food:replay-food", "灌汤包改为必吃",
                                                    priority="must")]}],
         "直接加入保留其他未确认修改": [search_catalog("灌汤包"),
@@ -175,7 +186,8 @@ def test_original_live_cases_replay_with_scripted_model(planning_database, tmp_p
         assert list(dict.fromkeys(contexts)) == live_check.resolve_case_dates(case["messages"], today)
     dumps = [json.loads(path.read_text()) for path in tmp_path.glob("*.json")]
     assert len(old_cases) == 10 and len(dumps) == sum(len(case["messages"]) for case in old_cases)
-    assert all(dump["stop_reason"] == "final" for dump in dumps)
+    assert all(dump["stop_reason"] == ("no_progress" if dump["case_name"] == "连续查询无新证据" else "final")
+               for dump in dumps)
     background = next(dump for dump in dumps if dump["case_name"] == "插问期间后台完成与普通确认" and dump["round"] == 1)
     assert background["input_stage"] == "preparing" and background["stage"] == "candidate"
 

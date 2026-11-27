@@ -383,7 +383,7 @@ F41 起，当前消息中有原话依据、通过校验且不属于前提组的�
 
 `sessions_on_date` 同时接受 program 与 place；可选 `window_start/window_end` 为 HH:MM，按本地开始时间含 start、不含 end 筛选，end 支持 24:00，支持单边窗口。上午为 00:00–12:00，下午为 12:00–18:00，晚上为 18:00–24:00。place 查询包含园内地点，按节目紧凑返回 `{item_id,title,starts:["HH:MM",...],ends_known}`，`ends_known` 表示该组返回场次的结束时间全部已知；附筛选后全部场次的 `period_counts`、`total_sessions`。超过 25 个节目时按最早开始时间返回前 25 个，`truncated:true` 并提示缩小窗口；统计不会随截断丢失。program 保留场次明细。没有指定日场次返回 empty 与最近有场次日期，不换日使用；当天有记录但窗口为空用 `no_sessions_in_window` 区分。开门、关门和最晚入园只用 `catalog_detail(item_id,date)` 的 opening 开放规则回答；缺规则明确该日开放时间待补，不从节目场次推断。非 final 停止使用中文原因及已查工具/对象说明，暂不展示待答卡片文案；final 的问题行使用字段中文名，预算卡片只列缺少的口径。
 
-默认每轮最多 8 次工具调用、累计 40 秒；重复工具参数、连续三次无新数据、版本变化、同一请求重试失败或结果修复超过一次都会停止，已有结果和未完成项随响应返回，非 final 轮次不应用业务变化。S8 适配器承担天气、交通、酒店查询；结果区分空、资料部分缺失、过期和上游失败。`malformed_item` 附 `errors[].loc/type`，不记录校验输入；S3 拒绝另附 `s3_reason`。
+默认每轮共享 8 次工具／修正额度、累计 40 秒。同名同参的首次重复占一格额度，通过 tool 回执引用原调用并提醒模型用已有结果作答，同批新查询照常执行。提醒在审计中记为 `duplicate_reminded`，不写入查询证据、不出现在“已查询”中，也不改变无新数据计数。该轮第二次重复（不限于同一个查询）或连续三次无新数据均以 `no_progress` 停止。版本变化、同一请求重试失败或结果修复超过一次也会停止，已有结果和未完成项随响应返回，非 final 轮次不应用业务变化。S8 适配器承担天气、交通、酒店查询；结果区分空、资料部分缺失、过期和上游失败。`malformed_item` 附 `errors[].loc/type`，不记录校验输入；S3 拒绝另附 `s3_reason`。
 
 语音读取 `DASHSCOPE_API_KEY`、`DASHSCOPE_BASE_URL`（默认 `https://dashscope.aliyuncs.com/api/v1`）。只接受旧语音接口同一组 HTTPS 主机：`dashscope.aliyuncs.com`、`dashscope-intl.aliyuncs.com`，及 `.cn-beijing.maas.aliyuncs.com` / `.ap-southeast-1.maas.aliyuncs.com` 子域；拒绝用户信息、非标准端口和其他路径。
 
