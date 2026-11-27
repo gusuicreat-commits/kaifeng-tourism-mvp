@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from bianliang.content.show_schedule import CONFLICT, CONFLICT_NOTE, sessions_on
 from bianliang.planner.contract import Conflict, PlannerResult
 from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import (
@@ -64,9 +65,14 @@ def day_issue(facts, item, day, window, booking):
             hours = place_hours(facts, park["place_id"], day, window)
             if hours and hours["reason"] != "unknown":
                 return {"reason": hours["reason"], "places": [hours]}
-        sessions = facts.find("session", program_id=item["program_id"])
+        sessions, reason = sessions_on(facts, item["program_id"], day)
+        if reason == "park_closed":
+            return {"reason": "closed", "field": "sessions"}
+        if sessions and all(not row.get("starts_at") and row.get("business_status") == "cancelled" and sourced_closure(facts, "session", row["session_id"], day)
+                            for row in sessions):
+            return {"reason": "session_cancelled", "session_id": sessions[0]["session_id"]}
         if not any(session_start(facts, row, day) is not None for row in sessions if row["business_date"] == str(day)):
-            return {"reason": "unknown", "field": "sessions"}
+            return {"reason": "unknown", "field": "sessions", **({"schedule_gap": CONFLICT, "message": CONFLICT_NOTE} if reason == CONFLICT else {})}
         return None
     if kind == "food":
         vendors = {row["vendor_id"] for row in facts.find("supply", food_id=item["food_id"])
@@ -161,8 +167,9 @@ def apply_opening_issues(snapshot, issues):
             reason = {"sessions": "no_sessions_on_date", "supply": "supply_missing",
                       "commitments": "committed_activity_unavailable"}.get(field, "dated_rule_missing")
             snapshot["gaps"].append({"item_id": issue["item_id"], "object_id": issue["item_id"],
-                                     "object_type": "catalog_item", "field": field, "reason": reason,
-                                     "date": day["date"], "requirement": "blocking", "kind": "facts"})
+                                     "object_type": "catalog_item", "field": field, "reason": day.get("schedule_gap", reason),
+                                     "date": day["date"], "requirement": "blocking", "kind": "facts",
+                                     **({"message": day["message"]} if "message" in day else {})})
     snapshot["planner_input"] = None
     if any(issue["confirmed"] for issue in issues):
         snapshot["business_result"] = "proven_conflict"

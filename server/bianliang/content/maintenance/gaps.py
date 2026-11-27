@@ -13,7 +13,7 @@ def object_name(session: Session, object_type: str, object_id: str) -> str | Non
     row = get_record(session, kind, object_id) if kind in MODELS else None
     if isinstance(row, m.CatalogItem):
         return row.title
-    if isinstance(row, m.ShowSession):
+    if isinstance(row, (m.ShowSession, m.RegularShowSession)):
         row = session.get(m.Program, row.program_id)
     if isinstance(row, m.Vendor):
         row = session.get(m.Place, row.place_id) if row.place_id else None

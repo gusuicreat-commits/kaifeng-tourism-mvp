@@ -1,17 +1,18 @@
 from bianliang.planner.park_time import breakdown, per_move_minutes
 from bianliang.planner.policy import POLICY
+from bianliang.planning.availability import sourced_closure
 from bianliang.planning.facts import usable
 from bianliang.planning.visit_durations import estimate
 
 PARK_TYPES = {"scenic", "night_visit", "large_scenic", "theme_park"}
 
 
-def ancestor_park(facts, place_id):
+def ancestor_park(facts, place_id, *, closed_on=None):
     visited = set()
     while place_id and place_id not in visited:
         visited.add(place_id)
         place = facts.get("place", place_id)
-        if not usable(place):
+        if not usable(place) and (closed_on is None or not sourced_closure(facts, "place", place_id, closed_on)):
             return None
         if place["place_type"] in PARK_TYPES:
             return place

@@ -253,9 +253,15 @@ void initialize().catch((e) => {
           class="v2-list-row"
           data-testid="dated-session"
         >
-          <strong>{{ timeOf(session.starts_at) }} — {{ timeOf(session.ends_at) }}</strong
-          ><span>{{ session.status.validation_status === 'verified' ? '已核实' : '待核实' }}</span
-          ><small v-if="!session.ends_at">结束时间待补</small>
+          <template v-if="session.business_status === 'cancelled' && !session.starts_at">
+            <strong>当日停演</strong>
+          </template>
+          <template v-else>
+            <strong>{{ timeOf(session.starts_at) }}<template v-if="session.ends_at"> — {{ timeOf(session.ends_at) }}</template></strong
+            ><span>{{ session.schedule_basis === 'regular' ? '常规场次' : session.status?.validation_status === 'verified' ? '已核实' : '待核实' }}</span
+            ><small v-if="session.schedule_note" data-testid="regular-show-note">{{ session.schedule_note }}</small
+            ><small v-else-if="!session.ends_at">结束时间待补</small>
+          </template>
         </div>
       </section>
       <section v-if="detail.item_type === 'place' && (refreshingPrograms || error)"

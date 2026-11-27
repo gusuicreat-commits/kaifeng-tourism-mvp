@@ -1,0 +1,41 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "price_rule_id": "price_s34_fac_hist_qingming_fac_005",
+      "object_type": "facility",
+      "object_id": "fac_hist_qingming_fac_005",
+      "audience": "general",
+      "amount_minor": 3000,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "人 均： ¥ 30 (来自用户反馈)",
+      "effective_from": "2026-11-26T00:00:00+08:00",
+      "effective_to": null,
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "planning_note": "平台人均参考。2026-11-26 观察到的东京食坊餐饮区用户反馈，不是单一摊位或套餐价格，来源未给商家有效期。",
+      "source_ids": ["src_20261126_dining_ctrip_dongjing"]
+    },
+    {
+      "price_rule_id": "price_s34_fac_hist_qingming_fac_006",
+      "object_type": "facility",
+      "object_id": "fac_hist_qingming_fac_006",
+      "audience": "general",
+      "amount_minor": 6100,
+      "currency": "CNY",
+      "unit": "person",
+      "raw_text": "人均¥ 61 河南菜",
+      "effective_from": "2026-11-26T00:00:00+08:00",
+      "effective_to": null,
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "planning_note": "平台人均参考。2026-11-26 观察到的孙羊正店人均，不含另售宋宴。来源未给商家有效期，原证据建议 2027-01-24 复核，并非到期。",
+      "source_ids": ["src_20261126_dining_ctrip_sunyang"]
+    }
+  ]
+}

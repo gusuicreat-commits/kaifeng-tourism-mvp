@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from bianliang.itinerary.errors import ItineraryError
 from bianliang.content.models import TicketCoverage
+from bianliang.content.repo import changed_regular_sessions
 from bianliang.content.opening import matches_opening, opening_for_place
 from bianliang.content.maintenance.records import PUBLICATION_LOCK
 from bianliang.itinerary.models import ConfirmationReceipt, ItineraryVersion
@@ -90,7 +91,13 @@ def check_opening_selection(session, frozen, candidate):
 
     schedule = [{**row, "date": row.get("date", day["date"])} for day in candidate.days or [candidate.day]
                 for row in day["activities"]]
-    for row in review_schedule(frozen, schedule):
+    selected = review_schedule(frozen, schedule)
+    for day in {row["date"] for row in selected}:
+        regular = [{**frozen["activity_details"].get(row["activity_id"], {}), "activity_id": row["activity_id"]}
+                   for row in selected if row["date"] == day]
+        if changed := changed_regular_sessions(session, date.fromisoformat(day), regular):
+            raise ItineraryError(409, "facts_changed", activities=changed)
+    for row in selected:
         detail = frozen["activity_details"].get(row["activity_id"], {})
         if not detail.get("opening_rule_id"):
             continue

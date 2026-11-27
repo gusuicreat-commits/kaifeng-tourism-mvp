@@ -10,7 +10,15 @@
   },
   {
    "date": "2026-11-27",
-   "note": "2026-11-27 用户同意：时段偏好挤掉饭时给另一种安排、这顿一定要吃（总纲 5.3，S32）"
+   "note": "2026-11-27 用户同意：园内就餐按园内餐厅人均上限计价（总纲第 6 节，S34）；与 S31 合并后重录"
+  },
+  {
+   "date": "2026-11-27",
+   "note": "2026-11-27 用户同意：常规场次（总纲第 3 节，S35）；与 S31、S34 合并后重录"
+  },
+  {
+   "date": "2026-11-27",
+   "note": "2026-11-27 用户同意：时段偏好挤掉饭时给另一种安排、这顿一定要吃（总纲 5.3，S32）；与 S34、S35 合并后重录"
   }
  ],
  "cases": {
@@ -1586,6 +1594,111 @@
     [
      "known_cost",
      15,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "in_park_price:0": {
+   "conflict": null,
+   "in_park_meals": {
+    "system:meal:2026-11-28:lunch:in_park:visit:place:park:open": {
+     "cost": {
+      "amount_minor": 12200,
+      "covered_by": null,
+      "known": true,
+      "quantity": 2,
+      "reason": null,
+      "unit": "person"
+     },
+     "note": "园内就餐：东京食坊、孙羊正店，园内餐厅人均约 30–61 元（园内餐饮营业时间未收录，以现场为准）"
+    }
+   },
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "visit:place:park:open",
+     "2026-11-28",
+     540,
+     780
+    ],
+    [
+     "system:meal:2026-11-28:lunch:in_park:visit:place:park:open",
+     "2026-11-28",
+     660,
+     720
+    ]
+   ],
+   "stages": [
+    [
+     "meal_count",
+     1,
+     "optimal"
+    ],
+    [
+     "avoid_duplicate_meals",
+     1,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     3000,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     12200,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "in_park_price:1": {
+   "conflict": null,
+   "in_park_meals": {
+    "system:meal:2026-11-28:lunch:in_park:visit:place:park:open": {
+     "cost": {
+      "amount_minor": null,
+      "covered_by": null,
+      "known": false,
+      "quantity": 2,
+      "reason": "in_park_dining_price_missing",
+      "unit": "person"
+     },
+     "note": "园内就餐：东京食坊、孙羊正店（园内餐饮营业时间未收录，以现场为准）"
+    }
+   },
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "visit:place:park:open",
+     "2026-11-28",
+     540,
+     780
+    ],
+    [
+     "system:meal:2026-11-28:lunch:in_park:visit:place:park:open",
+     "2026-11-28",
+     660,
+     720
+    ]
+   ],
+   "stages": [
+    [
+     "meal_count",
+     1,
+     "optimal"
+    ],
+    [
+     "avoid_duplicate_meals",
+     1,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     3000,
      "optimal"
     ]
    ],
@@ -21617,6 +21730,120 @@
     ]
    ],
    "status": "feasible"
+  },
+  "regular_show:1": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "regular:weekly:2026-11-27:1900",
+     "2026-11-27",
+     1140,
+     1170
+    ]
+   ],
+   "stages": [
+    [
+     "pace_cost",
+     60000,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     60000,
+     "optimal"
+    ],
+    [
+     "session_delays",
+     1140,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     0,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "regular_show:2": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "daily",
+     "2026-11-27",
+     1200,
+     1230
+    ]
+   ],
+   "stages": [
+    [
+     "pace_cost",
+     66000,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     66000,
+     "optimal"
+    ],
+    [
+     "session_delays",
+     1200,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     0,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "regular_show:3": {
+   "conflict": [
+    "must:show"
+   ],
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [],
+   "stages": [
+    [
+     "pace_cost",
+     null,
+     "skipped"
+    ],
+    [
+     "route_cost",
+     null,
+     "skipped"
+    ]
+   ],
+   "status": "proven_conflict"
+  },
+  "regular_show:4": {
+   "conflict": [
+    "must:show"
+   ],
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [],
+   "stages": [
+    [
+     "pace_cost",
+     null,
+     "skipped"
+    ],
+    [
+     "route_cost",
+     null,
+     "skipped"
+    ]
+   ],
+   "status": "proven_conflict"
   }
  },
  "rules": {

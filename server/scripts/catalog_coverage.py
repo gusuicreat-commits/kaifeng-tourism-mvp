@@ -6,6 +6,9 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import text
 
+from bianliang.content.show_schedule import CONFLICT, sessions_on
+from bianliang.planning.park_durations import ancestor_park
+from bianliang.planning.show_durations import ShowDurations
 from bianliang.content.opening import SHANGHAI, opening_identity
 from bianliang.db import SessionLocal
 from bianliang.planning.availability import (
@@ -28,6 +31,9 @@ METRIC_KIND = {
     "food_with_supplier": "food",
     "food_with_priced_meal": "food",
     "program_with_session": "program",
+    "program_with_dated_session": "program",
+    "program_with_regular_session": "program",
+    "regular_show_schedule_conflict": "program",
     "free_time_vendor_candidate": "vendor",
 }
 
@@ -107,10 +113,23 @@ def covered_on(facts, catalog, day):
     for item, _, vendor, *_ in catalog_options(facts, {}, day, set(), set(), []):
         if item["item_type"] == "vendor" and vendor["vendor_id"] in covered["vendor_meal_with_price"]:
             covered["free_time_vendor_candidate"].add(vendor["vendor_id"])
-    for row in facts.find("session", business_date=day.isoformat()):
-        if (row["program_id"] in catalog["program"] and usable(facts.get("place", row["stage_place_id"]))
-                and session_window(facts, row, day)):
-            covered["program_with_session"].add(row["program_id"])
+    durations = ShowDurations(facts)
+    for program_id in catalog["program"]:
+        rows, reason = sessions_on(facts, program_id, day)
+        if reason == CONFLICT:
+            covered[CONFLICT].add(program_id)
+        for row in rows:
+            basis = row.get("schedule_basis", "dated")
+            estimate = None
+            stage = facts.get("place", row["stage_place_id"])
+            if basis == "regular":
+                program = facts.get("program", program_id)
+                if not row["stage_place_id"]:
+                    stage = ancestor_park(facts, program["place_id"]) or facts.get("place", program["place_id"])
+                estimate = durations.for_session(program, row, day)
+            if usable(stage) and session_window(facts, row, day, estimated_minutes=estimate and estimate["minutes"]):
+                covered["program_with_session"].add(program_id)
+                covered[f"program_with_{basis}_session"].add(program_id)
     return covered
 
 
@@ -134,6 +153,7 @@ def report(days):
     for day in sorted(set(days)):
         coverage = covered_on(facts, catalog, day)
         summary = {key: len(ids) for key, ids in coverage.items()}
+        summary["programs_with_conflicting_regular_schedules"] = titles("program", coverage[CONFLICT])
         open_unpriced = coverage["place_opening"] - coverage["place_admission"]
         summary["open_places_without_full_estimate"] = titles("place", open_unpriced)
         no_window = catalog["place"].keys() - coverage["place_opening"]

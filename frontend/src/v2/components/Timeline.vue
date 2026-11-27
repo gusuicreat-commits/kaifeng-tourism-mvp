@@ -81,6 +81,7 @@ const affectedLabels: Record<string, string> = {
   skipped: '已跳过，原安排受影响',
   session_time_passed: '场次时间已过',
   session_withdrawn: '这场演出已取消或调整，请重新安排',
+  regular_show_schedule_changed: '常规场次时间有变动，仍按确认时的时间显示，出发前请核实',
   item_withdrawn: '这个地点的资料已下架，请重新安排',
   previous_ran_late: '受前项延误影响',
   time_passed: '计划时间已过',
@@ -124,6 +125,7 @@ function affectedLabel(mark: AffectedActivity) {
             系统安排 · {{ row.meal_pick.list }}第 {{ row.meal_pick.rank }} 名 · {{ row.meal_pick.dish }}<template v-if="row.meal_note"> · {{ row.meal_note }}</template>
           </p>
           <p v-else-if="row.meal_note" class="v2-stop-note">{{ row.meal_note }}</p>
+          <p v-if="row.schedule_note" class="v2-stop-note" data-testid="regular-show-note">{{ row.schedule_note }}</p>
           <component :is="compact && row.kind !== 'session' ? 'details' : 'div'"
             v-if="row.visit_duration" class="v2-stop-duration">
             <summary v-if="compact && row.kind !== 'session'">
@@ -163,7 +165,7 @@ function affectedLabel(mark: AffectedActivity) {
                 <p v-if="child.meal_note" class="v2-muted">{{ child.meal_note }}</p>
                 <small v-if="child.cost?.reason === 'in_park_dining_price_missing'">园内餐饮价格未收录</small>
               </template>
-              <small v-else>{{ child.kind === 'session' ? '园内场次' : '园内景点' }} · 包含在景区游览段中</small>
+              <small v-else>{{ child.kind === 'session' ? '园内场次' : '园内景点' }} · 包含在景区游览段中<template v-if="child.schedule_note"> · {{ child.schedule_note }}</template></small>
               <VisitDuration v-if="child.visit_duration" :estimate="child.visit_duration" :item-id="child.item_id"
                 :kind="child.kind" :adjust="adjustDurations" />
               <span v-if="child.progress" class="v2-progress" data-testid="progress-state">{{

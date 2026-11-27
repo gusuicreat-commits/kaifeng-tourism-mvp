@@ -27,6 +27,8 @@ export interface ParkSession {
   ends_at: string | null
   stage_name: string | null
   estimated_minutes: number | null
+  schedule_basis?: 'dated' | 'regular'
+  schedule_note?: string | null
 }
 export interface ParkProgram {
   item_id: string
@@ -206,6 +208,8 @@ export interface Activity extends Json {
   selected_vendor: Json | null
   meal_pick?: { list: string; rank: number; dish: string } | null
   meal_note?: string | null
+  schedule_basis?: 'dated' | 'regular'
+  schedule_note?: string | null
   item_id?: string | null
   place?: Endpoint | null
   visit_duration?: VisitDuration | null

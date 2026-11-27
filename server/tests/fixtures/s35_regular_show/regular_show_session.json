@@ -1,0 +1,22 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "regular_rule_id": "s35-test-menghua",
+      "program_id": "prg_wb_000009",
+      "source_id": "s35-test-only",
+      "valid_from": "2026-12-03",
+      "valid_to": "2026-12-03",
+      "weekdays": [
+        4
+      ],
+      "starts_time": "19:10",
+      "admission_time": "19:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "active",
+      "planning_note": "S35 合成测试数据，仅用于测试库，日期和时刻不代表实际演出。"
+    }
+  ]
+}

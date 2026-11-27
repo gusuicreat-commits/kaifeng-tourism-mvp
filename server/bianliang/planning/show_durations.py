@@ -117,16 +117,17 @@ def resolve_show_estimates(sessions, entries, dates, rows, client):
     if client is None or not client.model_name:
         return {}
     durations, requests = ShowDurations(Facts(rows)), {}
-    days = {day.isoformat(): day for day in dates}
+    from bianliang.content.show_schedule import sessions_on
+
+    days = list(dates)
     for entry in entries:
         item = rows.get("catalog", {}).get(entry["item_id"])
         if entry["priority"] == "backup" or not usable(item) or item["item_type"] != "program":
             continue
         program_id = item["program_id"]
         program = rows.get("program", {}).get(program_id)
-        if not usable(program) or not any(row["ends_at"] is None and row["business_date"] in days
-                                          and session_start(durations.facts, row, days[row["business_date"]]) is not None
-                                          for row in durations.rows[program_id]):
+        if not usable(program) or not any(row["ends_at"] is None and session_start(durations.facts, row, day) is not None
+                                          for day in days for row in sessions_on(durations.facts, program_id, day)[0]):
             continue
         if durations.evidence(program):
             continue

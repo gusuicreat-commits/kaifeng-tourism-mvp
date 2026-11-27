@@ -1,0 +1,15 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "source_id": "s35-test-only",
+      "name": "S35 合成测试时间表",
+      "source_type": "fixture",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "active",
+      "planning_note": "S35 合成测试数据，仅用于测试库，日期和时刻不代表实际演出。"
+    }
+  ]
+}

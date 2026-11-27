@@ -178,6 +178,9 @@ def resolve_references(
 
 
 def invalid_required(kind: str, row: dict[str, Any]) -> str | None:
+    if kind == "show_session" and row.get("starts_at") is None and (
+            row.get("business_status") != "cancelled" or row.get("ends_at") or row.get("admission_deadline")):
+        return "missing_required_field:starts_at"
     for column in MODELS[kind].__table__.columns:
         if not column.nullable and column.server_default is None and row.get(column.name) is None:
             return f"missing_required_field:{column.name}"

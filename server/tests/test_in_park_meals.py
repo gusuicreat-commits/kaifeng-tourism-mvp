@@ -1,11 +1,14 @@
 from datetime import date
+from time import monotonic
 
 import pytest
 from ortools.sat.python import cp_model
 
 from bianliang.content import models as content
+from bianliang.planner.contract import PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planner.solver import Model
+from bianliang.planning import tradeoffs
 from bianliang.planning.costs import candidate_costs
 from bianliang.planning.facts import load_facts
 from bianliang.planning.prepare import prepare
@@ -194,6 +197,84 @@ def test_in_park_meal_cost_is_separate_from_park_ticket(db_session, planning_cat
         assert cost_rules["remaining_minor"] == 24000
         assert "budget_exceeded" not in {issue["code"] for issue in checked["issues"]}
         assert any(issue["code"] == "budget_incomplete" for issue in checked["issues"])
+
+
+def lunch_at_park(db_session, doc):
+    park = {"place_id": "park", "label": "Park"}
+    document_at_park = {**doc, "meal_authorizations": {"state": "value", "value": {
+        "meals": [{"date": str(DAY), "meal": "lunch"}], "snack_substitutions": []}},
+        "start_point": {"state": "value", "value": park}, "end_point": {"state": "value", "value": park}}
+    return prepare("s34", entries(db_session, [("place:park", "must")]), document_at_park, ["play"], DAY,
+                   load_facts(db_session), FixtureTransferProvider())
+
+
+@pytest.mark.parametrize("second_price", [None, 6100])
+def test_in_park_dining_uses_only_sourced_food_facilities_at_same_park(db_session, planning_catalog, evening_park, second_price):
+    _, doc, _ = evening_park
+    price(planning_catalog, "park-local-low", "facility", "food-a", 3000)
+    if second_price is not None:
+        price(planning_catalog, "park-local-high", "facility", "food-b", second_price)
+    planning_catalog.add(content.PlaceFacility, facility_id="other-food", place_id="restaurant1", name="Outside", category="food")
+    for identity in ("other-food", "hotel", "closed"):
+        price(planning_catalog, f"park-ignore:{identity}", "facility", identity, 90000)
+    price(planning_catalog, "park-expired", "facility", "food-a", 90000).effective_to = at("23:59")
+    price(planning_catalog, "park-group", "facility", "food-a", 90000, unit="group")
+    ticket(planning_catalog, "song-banquet", [], 36800)
+
+    snapshot = lunch_at_park(db_session, doc)
+    result, _ = run(snapshot)
+    days = candidate_days(snapshot, result.schedule)
+    meal, = nested_meals(days[0]["activities"])
+    amount = "30–61" if second_price is not None else "30"
+    assert f"园内餐厅人均约 {amount} 元" in meal["meal_note"]
+    assert "园内餐饮营业时间未收录" in meal["meal_note"]
+    costs = candidate_costs(snapshot, days)
+    item, = [row for row in costs["items"] if row["category"] == "food"]
+    assert item["known"] and item["amount_minor"] == (second_price or 3000) * 2
+    expected_facilities = [{"facility_id": "food-a", "name": "东京食坊", "amount_minor": 3000, "price_rule_id": "park-local-low"}]
+    if second_price is not None:
+        expected_facilities.append({"facility_id": "food-b", "name": "孙羊正店", "amount_minor": 6100,
+                                    "price_rule_id": "park-local-high"})
+    assert item["in_park_dining"] == {"min_per_person_minor": 3000, "max_per_person_minor": second_price or 3000,
+                                      "facilities": expected_facilities}
+    assert item["price_rule_ids"] == [row["price_rule_id"] for row in expected_facilities]
+    assert set(item["price_rule_ids"]) <= snapshot["facts"]["price_rule"].keys()
+
+
+@pytest.mark.parametrize("cap", [6099, 6100])
+def test_in_park_dining_hard_budget_uses_upper_bound(db_session, planning_catalog, evening_park, cap):
+    _, doc, _ = evening_park
+    price(planning_catalog, "low", "facility", "food-a", 3000)
+    price(planning_catalog, "high", "facility", "food-b", 6100)
+    doc["budget"] = {"state": "value", "strength": "hard", "value": {**BUDGET, "per": "person",
+                     "amount_minor": cap, "categories": ["food"]}}
+    snapshot = lunch_at_park(db_session, doc)
+    result, checked = run(snapshot)
+    days = candidate_days(snapshot, result.schedule)
+    assert bool(nested_meals(days[0]["activities"])) == (cap == 6100)
+    assert checked["confirmable"]
+
+
+def test_savings_keeps_upper_bound_for_food_outside_hard_budget(db_session, planning_catalog, evening_park, monkeypatch):
+    _, doc, _ = evening_park
+    price(planning_catalog, "low", "facility", "food-a", 3000)
+    price(planning_catalog, "high", "facility", "food-b", 6100)
+    price(planning_catalog, "park-entry", "place", "park", 2000)
+    doc["budget"] = {"state": "value", "strength": "hard", "value": {**BUDGET, "categories": ["tickets"]}}
+    snapshot = lunch_at_park(db_session, doc)
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    primary, _ = run(snapshot)
+    observed = []
+    money_solution = tradeoffs.money_solution
+
+    def capture(problem, primary, choices, full_rules, **kwargs):
+        result = money_solution(problem, primary, choices, full_rules, **kwargs)
+        observed.extend(row.value for row in result[0].stage_report if row.name == "known_cost")
+        return result
+
+    monkeypatch.setattr(tradeoffs, "money_solution", capture)
+    tradeoffs.find_savings(snapshot, problem, primary, monotonic() + POLICY.max_seconds)
+    assert observed == [16200]
 
 
 @pytest.mark.parametrize(("field", "value"), [("dietary_exclusions", [{"text": "no peanuts"}]),

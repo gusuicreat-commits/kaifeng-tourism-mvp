@@ -47,5 +47,6 @@ def load_show_duration_facts(session: Session) -> ShowDurationFacts:
         "source": fact_rows(session, select(m.Source.source_id, m.Source.publish_status, m.Source.is_demo,
                                           m.Source.business_status, m.Source.effective_from, m.Source.effective_to,
                                           m.Source.planning_status)
-                            .where(m.Source.source_id.in_(evidence.with_only_columns(m.FactEvidence.source_id))), "source_id"),
+                            .where(m.Source.source_id.in_(evidence.with_only_columns(m.FactEvidence.source_id)
+                                   .union(select(m.RegularShowSession.source_id)))), "source_id"),
     })

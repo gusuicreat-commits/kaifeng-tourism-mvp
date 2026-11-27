@@ -13,6 +13,10 @@ function stage(session: ParkSession) {
   return session.stage_name || props.program.stage_name || '舞台待补'
 }
 function timing(session: ParkSession) {
+  const text = clock(session)
+  return session.schedule_basis === 'regular' ? `${text} · 常规场次` : text
+}
+function clock(session: ParkSession) {
   const start = timeOf(session.starts_at)
   if (session.ends_at) {
     const minutes = (Date.parse(session.ends_at) - Date.parse(session.starts_at)) / 60_000
@@ -40,6 +44,8 @@ function timing(session: ParkSession) {
         </ul>
       </details>
       <p v-else-if="first" class="v2-program-times">{{ timing(first) }}</p>
+      <p v-if="program.sessions.some((session) => session.schedule_basis === 'regular')" class="v2-muted"
+        data-testid="regular-show-note">{{ program.sessions.find((session) => session.schedule_note)?.schedule_note || '按常规场次安排，出发前核实' }}</p>
     </div>
     <AddBasketButton v-if="first" :item-id="program.item_id" :priority="priority"
       :accessible-name="program.name" />

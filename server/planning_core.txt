@@ -1,6 +1,7 @@
 # 规划核心文件（总纲 docs/PLANNING_RULES.md 第 0 节）。改动这些文件的提交必须写“规划核心：”说明，并通过核心锁。
 server/bianliang/planner/*
 server/bianliang/content/opening.py
+server/bianliang/content/show_schedule.py
 server/bianliang/requirements/defaults.py
 server/bianliang/planning/prepare.py
 server/bianliang/planning/facts.py

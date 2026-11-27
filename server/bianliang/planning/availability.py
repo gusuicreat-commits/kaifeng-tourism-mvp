@@ -59,8 +59,12 @@ def opening_window(facts, rule, day):
 
 
 def session_start(facts, row, day):
-    if (not available_on(row, day) or row.get("business_date") != day.isoformat()
-            or not has_sources(facts, "session", row["session_id"], day)):
+    if not available_on(row, day) or row.get("business_date") != day.isoformat():
+        return None
+    if row.get("schedule_basis") == "regular":
+        if not available_on(facts.get("source", row["source_id"]), day):
+            return None
+    elif not has_sources(facts, "session", row["session_id"], day):
         return None
     start = dated_minute(row["starts_at"], day)
     if start is None:
