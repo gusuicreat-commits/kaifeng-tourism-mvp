@@ -1,0 +1,284 @@
+{
+  "records": [
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261201",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-01）",
+      "effective_from": "2026-12-01T00:00:00+08:00",
+      "effective_to": "2026-12-01T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:28:54+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_005",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261202",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-02）",
+      "effective_from": "2026-12-02T00:00:00+08:00",
+      "effective_to": "2026-12-02T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:29:15+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_007",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261203",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-03）",
+      "effective_from": "2026-12-03T00:00:00+08:00",
+      "effective_to": "2026-12-03T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:29:37+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_008",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261204",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-04）",
+      "effective_from": "2026-12-04T00:00:00+08:00",
+      "effective_to": "2026-12-04T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:28:11+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_009",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261205",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-05）",
+      "effective_from": "2026-12-05T00:00:00+08:00",
+      "effective_to": "2026-12-05T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:29:58+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_010",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261206",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-06）",
+      "effective_from": "2026-12-06T00:00:00+08:00",
+      "effective_to": "2026-12-06T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:30:19+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_011",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261207",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-07）",
+      "effective_from": "2026-12-07T00:00:00+08:00",
+      "effective_to": "2026-12-07T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:30:41+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_012",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261208",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-08）",
+      "effective_from": "2026-12-08T00:00:00+08:00",
+      "effective_to": "2026-12-08T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:31:02+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_013",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261209",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-09）",
+      "effective_from": "2026-12-09T00:00:00+08:00",
+      "effective_to": "2026-12-09T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:31:24+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_014",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261210",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-10）",
+      "effective_from": "2026-12-10T00:00:00+08:00",
+      "effective_to": "2026-12-10T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:32:49+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_015",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261211",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-11）",
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:33:10+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_016",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261212",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-12）",
+      "effective_from": "2026-12-12T00:00:00+08:00",
+      "effective_to": "2026-12-12T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:33:31+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_017",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261213",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（A区，2026-12-13）",
+      "effective_from": "2026-12-13T00:00:00+08:00",
+      "effective_to": "2026-12-13T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:33:53+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_018",
+        "src_d26_006"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    },
+    {
+      "ticket_product_id": "tkt_d26_djmh_20261227",
+      "place_id": "pl_wb_000001",
+      "validity_days": 3,
+      "name": "《大宋·东京梦华》成人演出票（B区，2026-12-27）",
+      "effective_from": "2026-12-27T00:00:00+08:00",
+      "effective_to": "2026-12-27T23:59:59+08:00",
+      "description": "该日的成人演出票，赠清明上河园日场门票（三日不限次使用）。演出只覆盖指定场次。",
+      "observed_at": "2026-11-27T08:39:13+08:00",
+      "planning_note": "去哪儿指定游玩日返回可订票款，供规划参考；未获景区当日开演确认，以景区正式公示为准。",
+      "source_ids": [
+        "src_d26_019",
+        "src_d26_020"
+      ],
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "is_demo": false
+    }
+  ]
+}
