@@ -337,6 +337,9 @@ void poll()
               <p v-if="report.explanation_facts?.must_min_duration_sum > 0">
                 其中一些必去或必吃的项目合计至少需要 {{ report.explanation_facts.must_min_duration_sum }} 分钟。
               </p>
+              <p v-if="report.explanation_facts?.required_meals?.length" data-testid="required-meals-conflict">
+                你标了“一定要吃”的：{{ report.explanation_facts.required_meals.map((row: Json) => row.text).join('、') }}。可以把其中一顿改回“尽量安排”，或调整其它条件。
+              </p>
               <details v-if="route.query.debug === '1'" open>
                 <summary>冲突核算依据（保留原始数值）</summary>
                 <pre class="v2-facts">{{ JSON.stringify(report.explanation_facts, null, 2) }}</pre>

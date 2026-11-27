@@ -1,0 +1,533 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "10:00",
+      "stage_place_id": "pl_hist_qms_venue_005",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": 15,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。时长 15 分钟（攻略参考）。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000006",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_022"
+      ],
+      "regular_rule_id": "regshow_d29_tjbw_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "17:00",
+      "stage_place_id": "pl_hist_qms_venue_005",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": 15,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。时长 15 分钟（攻略参考）。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000006",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_022"
+      ],
+      "regular_rule_id": "regshow_d29_tjbw_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "10:50",
+      "stage_place_id": "pl_hist_qms_venue_039",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": 30,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。时长 约 30 分钟（攻略参考）。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000005",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_023"
+      ],
+      "regular_rule_id": "regshow_d29_yfgx_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "15:50",
+      "stage_place_id": "pl_hist_qms_venue_039",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": 30,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。时长 约 30 分钟（攻略参考）。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000005",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_023"
+      ],
+      "regular_rule_id": "regshow_d29_yfgx_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "10:55",
+      "stage_place_id": "pl_hist_qms_venue_016",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_hist_qms_program_063",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_wsndj_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "15:40",
+      "stage_place_id": "pl_hist_qms_venue_016",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_hist_qms_program_063",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_wsndj_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "11:45",
+      "stage_place_id": "pl_hist_qms_venue_045",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000004",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_wyzx_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "14:30",
+      "stage_place_id": "pl_hist_qms_venue_045",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000004",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_wyzx_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "15:20",
+      "stage_place_id": "pl_hist_qms_venue_045",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000004",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_wyzx_003",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "12:10",
+      "stage_place_id": "pl_hist_qms_venue_025",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_hist_qms_program_090",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_lsqc_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "11:50",
+      "stage_place_id": "pl_hist_qms_venue_051",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_hist_qms_program_088",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_ymnj_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "14:50",
+      "stage_place_id": "pl_hist_qms_venue_051",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_hist_qms_program_088",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_ymnj_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "21:00",
+      "stage_place_id": "pl_hist_qms_venue_039",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": 30,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。景区具名首演介绍为近 30 分钟，作同剧参考。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_hist_qms_program_150",
+      "source_ids": [
+        "src_d27_001",
+        "src_d27_021"
+      ],
+      "regular_rule_id": "regshow_d29_yczj_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_001",
+      "starts_time": "20:40",
+      "stage_place_id": "pl_hist_qms_venue_005",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000008",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "regular_rule_id": "regshow_d29_ssds_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_006",
+      "starts_time": "09:30",
+      "stage_place_id": "pl_hist_kaifengfu_official_027",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。以景区当天预告为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000021",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "regular_rule_id": "regshow_d29_zma_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_006",
+      "starts_time": "14:00",
+      "stage_place_id": "pl_hist_kaifengfu_official_027",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。以景区当天预告为准。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000029",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "regular_rule_id": "regshow_d29_zzw_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_006",
+      "starts_time": "11:00",
+      "stage_place_id": "pl_hist_kaifengfu_official_028",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。以景区当天预告为准。原图注明须提前到全息剧场门口预约取票，未给出预约截止时间。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000025",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "regular_rule_id": "regshow_d29_zkpc_001",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_006",
+      "starts_time": "14:30",
+      "stage_place_id": "pl_hist_kaifengfu_official_028",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。以景区当天预告为准。原图注明须提前到全息剧场门口预约取票，未给出预约截止时间。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000025",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "regular_rule_id": "regshow_d29_zkpc_002",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    },
+    {
+      "source_id": "src_d27_006",
+      "starts_time": "17:30",
+      "stage_place_id": "pl_hist_kaifengfu_official_028",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "duration_min": null,
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。以景区当天预告为准。原图注明须提前到全息剧场门口预约取票，未给出预约截止时间。",
+      "planning_status": "reference",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-10",
+      "program_id": "prg_wb_000025",
+      "source_ids": [
+        "src_d27_006",
+        "src_d27_007",
+        "src_d27_008"
+      ],
+      "regular_rule_id": "regshow_d29_zkpc_003",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown"
+    }
+  ]
+}

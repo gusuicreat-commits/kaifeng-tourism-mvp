@@ -1,0 +1,1183 @@
+{
+  "schema": "d27-show-evidence/1",
+  "target_start": "2026-11-28",
+  "target_end": "2026-12-27",
+  "recommended": [
+    {
+      "program_id": "prg_wb_000009",
+      "place_id": "pl_wb_000001",
+      "program_name": "大宋·东京梦华",
+      "recommendation": "入选",
+      "reason": "大型水上实景夜演，另售票。",
+      "schedule_text": "以景区公示为准",
+      "schedule_comparison": "无可对照的当季时刻",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>大宋·东京梦华</strong></td>\r\n<td class=\"a\">景龙湖水面</td>\r\n<td>以景区公示为准</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_003",
+          "archive": "qingyuan_winter",
+          "locator": "旧暖冬剧目介绍，不沿用双人促销",
+          "quotes": [
+            "全剧共70分钟"
+          ]
+        },
+        {
+          "source_id": "src_d27_002",
+          "archive": "qingyuan_notice",
+          "locator": "2026 年 11 月 13、14 日历史加场",
+          "quotes": [
+            "19:40",
+            "20:50",
+            "21:10",
+            "22:20"
+          ]
+        },
+        {
+          "source_id": "src_d27_017",
+          "archive": "qingyuan_ticket_list",
+          "locator": "门票价格按座区",
+          "quotes": [
+            "B区:249元",
+            "A区:299元"
+          ]
+        },
+        {
+          "source_id": "src_d27_020",
+          "archive": "qingyuan_prospectus",
+          "locator": "PDF 第 40、42 页（从 1 起计），人工提取普通座段落",
+          "quotes": [],
+          "transcription": "普通座依據位置劃分為A 區及B 區；…普通座門票按分區位置定價為人民幣249元及人民幣299元"
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000006",
+      "place_id": "pl_wb_000001",
+      "program_name": "大宋·东京保卫战",
+      "recommendation": "入选",
+      "reason": "固定水面舞台的大型水战实景剧。",
+      "schedule_text": "10:00,17:20",
+      "schedule_comparison": "不一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>大宋·东京保卫战</strong></td>\r\n<td class=\"a\">九龙桥西南水面</td>\r\n<td>10:00,17:00</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_018",
+          "archive": "qingyuan_service",
+          "locator": "旧版服务页同名剧目行，未标适用日期",
+          "quotes": [
+            "<tr>\r\n<td><b class=\"title\">大宋·东京保卫战</b></td>\r\n<td>九龙桥西南水面</td>\r\n<td>\r\n<div class=\"fontGothamBook\">上午：10:25<BR>\n下午：15:10</div>\r\n</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_022",
+          "archive": "qingyuan_defense_duration",
+          "locator": "行程攻略同名剧目；只取时长",
+          "quotes": [
+            "《东京保卫战》，时长15分钟"
+          ]
+        },
+        {
+          "source_id": "src_d27_019",
+          "archive": "qingyuan_classics",
+          "locator": "旧春节活动正文，票内权益历史参考",
+          "quotes": [
+            "岳飞枪挑小梁王、大宋·东京保卫战、王员外招婿等口碑超好的上百场演出免费观看"
+          ]
+        },
+        {
+          "source_id": "src_d27_004",
+          "archive": "qingyuan_show_adjustments",
+          "locator": "9 月 21 日起临时调整一段",
+          "quotes": [
+            "9月21日起，《大宋·东京保卫战》《大宋·杨门女将》上午场次将临时暂停上演，下午场次不受影响。"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000005",
+      "place_id": "pl_wb_000001",
+      "program_name": "岳飞枪挑小梁王",
+      "recommendation": "入选",
+      "reason": "校场定点历史武戏。",
+      "schedule_text": "10:50,16:10",
+      "schedule_comparison": "不一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>岳飞枪挑小梁王</strong></td>\r\n<td class=\"a\">大宋·校场</td>\r\n<td>10:50,15:50</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_018",
+          "archive": "qingyuan_service",
+          "locator": "旧版服务页同名剧目行，未标适用日期",
+          "quotes": [
+            "<tr>\r\n<td><b class=\"title\">岳飞枪挑小梁王</b></td>\r\n<td>大宋·校场</td>\r\n<td>\r\n<div class=\"fontGothamBook\">上午：11:15<BR>\n下午：16:30</div>\r\n</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_023",
+          "archive": "qingyuan_match_duration",
+          "locator": "行前节目推荐；只取单场时长",
+          "quotes": [
+            "单场约30分钟"
+          ]
+        },
+        {
+          "source_id": "src_d27_019",
+          "archive": "qingyuan_classics",
+          "locator": "旧春节活动正文，票内权益历史参考",
+          "quotes": [
+            "岳飞枪挑小梁王、大宋·东京保卫战、王员外招婿等口碑超好的上百场演出免费观看"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_hist_qms_program_063",
+      "place_id": "pl_wb_000001",
+      "program_name": "《决战汴梁城·五鼠闹东京》实景高空威亚秀",
+      "recommendation": "入选",
+      "reason": "上善门固定实景高空威亚秀。",
+      "schedule_text": "10:55,15:40",
+      "schedule_comparison": "一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>《决战汴梁城·五鼠闹东京》实景高空威亚秀</strong></td>\r\n<td class=\"a\">上善门</td>\r\n<td>10:55,15:40</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000004",
+      "place_id": "pl_wb_000001",
+      "program_name": "王员外招婿",
+      "recommendation": "入选",
+      "reason": "王员外家定点剧情演出，含互动但并非快闪。",
+      "schedule_text": "11:45,15:40,16:50",
+      "schedule_comparison": "不一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>王员外招婿</strong></td>\r\n<td class=\"a\">王员外家</td>\r\n<td>11:45,14:30,15:20</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_018",
+          "archive": "qingyuan_service",
+          "locator": "旧版服务页同名剧目行，未标适用日期",
+          "quotes": [
+            "<tr>\r\n<td><b class=\"title\">王员外招婿</b></td>\r\n<td>王员外家</td>\r\n<td>\r\n<div class=\"fontGothamBook\">上午：10:25<BR>\n下午：14:40 / 17:25</div>\r\n</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_019",
+          "archive": "qingyuan_classics",
+          "locator": "旧春节活动正文，票内权益历史参考",
+          "quotes": [
+            "岳飞枪挑小梁王、大宋·东京保卫战、王员外招婿等口碑超好的上百场演出免费观看"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_hist_qms_program_090",
+      "place_id": "pl_wb_000001",
+      "program_name": "梁山好汉劫囚车",
+      "recommendation": "入选",
+      "reason": "街口定点、有完整劫囚车情节，不是巡游或杂耍。",
+      "schedule_text": "12:10",
+      "schedule_comparison": "一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>梁山好汉劫囚车</strong></td>\r\n<td class=\"a\">东京食坊街口</td>\r\n<td>12:10</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_018",
+          "archive": "qingyuan_service",
+          "locator": "旧版服务页同名剧目行，未标适用日期",
+          "quotes": [
+            "<tr>\r\n<td><b class=\"title\">梁山好汉劫囚车</b></td>\r\n<td>东京食坊街口</td>\r\n<td>\r\n<div class=\"fontGothamBook\">下午：12:10</div>\r\n</td>\r\n</tr>"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_hist_qms_program_088",
+      "place_id": "pl_wb_000001",
+      "program_name": "大宋·杨门女将",
+      "recommendation": "入选",
+      "reason": "主舞台定点宋代历史剧目。",
+      "schedule_text": "11:50,14:50",
+      "schedule_comparison": "一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>大宋·杨门女将</strong></td>\r\n<td class=\"a\">《大宋·东京梦华》主舞台</td>\r\n<td>11:50,14:50</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_004",
+          "archive": "qingyuan_show_adjustments",
+          "locator": "9 月 21 日起临时调整一段",
+          "quotes": [
+            "9月21日起，《大宋·东京保卫战》《大宋·杨门女将》上午场次将临时暂停上演，下午场次不受影响。"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_hist_qms_program_150",
+      "place_id": "pl_wb_000001",
+      "program_name": "岳飞·郾城大捷",
+      "recommendation": "入选",
+      "reason": "校场定点夜间实景剧。",
+      "schedule_text": "21:20",
+      "schedule_comparison": "不一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>岳飞·郾城大捷</strong></td>\r\n<td class=\"a\">大宋·校场</td>\r\n<td>21:00</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_018",
+          "archive": "qingyuan_service",
+          "locator": "旧版服务页同名剧目行，未标适用日期",
+          "quotes": [
+            "<tr>\r\n<td><b class=\"title\">岳飞·郾城大捷</b></td>\r\n<td>大宋·校场</td>\r\n<td>\r\n<div class=\"fontGothamBook\">夜游：21:30</div>\r\n</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_021",
+          "archive": "qingyuan_yancheng_http",
+          "locator": "2024 首演剧目介绍；只取全剧时长",
+          "quotes": [
+            "六幕四场，演出时长近三十分钟！"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000008",
+      "place_id": "pl_wb_000001",
+      "program_name": "打铁花之盛世大宋",
+      "recommendation": "入选",
+      "reason": "固定水面主秀，独立于其他同类铁花项目。",
+      "schedule_text": "21:00",
+      "schedule_comparison": "不一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "展示名称／地点／时间同一行",
+          "quotes": [
+            "<tr>\r\n<td><strong>打铁花之盛世大宋</strong></td>\r\n<td class=\"a\">九龙桥西南水面</td>\r\n<td>20:40</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "节目表页脚",
+          "quotes": [
+            "演艺部 2026年11月27日更新",
+            "如因雨雪天气或其他原因，节目临时更改或停演，以景区当天广播预报为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_018",
+          "archive": "qingyuan_service",
+          "locator": "旧版服务页同名剧目行，未标适用日期",
+          "quotes": [
+            "<tr>\r\n<td><b class=\"title\">打铁花之盛世大宋</b></td>\r\n<td>九龙桥西南水面</td>\r\n<td>\r\n<div class=\"fontGothamBook\">夜游：21:00</div>\r\n</td>\r\n</tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_005",
+          "archive": "winter_original",
+          "locator": "冬季报道但未具体分节目",
+          "quotes": [
+            "打铁花演出也调整了场次，从之前的每天两场增加到三场"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000011",
+      "place_id": "pl_wb_000002",
+      "program_name": "三打祝家庄",
+      "recommendation": "入选",
+      "reason": "官方目录标大型水浒实景剧，约 30 分钟。",
+      "schedule_text": null,
+      "schedule_comparison": "库里没有时刻文本；源亦无可用时刻",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_011",
+          "archive": "wansui_directory",
+          "locator": "data.wssHomeProgram[siteNewsId=42].newsContent",
+          "quotes": [
+            "《三打祝家庄》",
+            "演出时长约30分钟",
+            "门票核销后即可预约"
+          ]
+        },
+        {
+          "source_id": "src_d27_013",
+          "archive": "wansui_poster",
+          "locator": "当日节目单入口",
+          "quotes": [
+            "节目单每日更新"
+          ]
+        },
+        {
+          "source_id": "src_d27_012",
+          "archive": "wansui_guide",
+          "locator": "核心节目段落",
+          "quotes": [
+            "都是万岁山武侠城的核心节目"
+          ]
+        },
+        {
+          "source_id": "src_d27_024",
+          "archive": "wansui_inclusion",
+          "locator": "9 月双节攻略标题；并非官方目标期政策",
+          "quotes": [
+            "打铁花、三打祝家庄预约全免费"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000010",
+      "place_id": "pl_wb_000002",
+      "program_name": "打铁花",
+      "recommendation": "入选",
+      "reason": "官方定点非遗夜秀，政府网站转载报道列核心节目。",
+      "schedule_text": null,
+      "schedule_comparison": "库里没有时刻文本；源亦无可用时刻",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_011",
+          "archive": "wansui_directory",
+          "locator": "data.wssHomeProgram[siteNewsId=39].newsContent",
+          "quotes": [
+            "《打铁花》",
+            "城寨沙场",
+            "具体已官方通知为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_013",
+          "archive": "wansui_poster",
+          "locator": "当日节目单入口",
+          "quotes": [
+            "节目单每日更新"
+          ]
+        },
+        {
+          "source_id": "src_d27_012",
+          "archive": "wansui_guide",
+          "locator": "核心节目段落",
+          "quotes": [
+            "都是万岁山武侠城的核心节目"
+          ]
+        },
+        {
+          "source_id": "src_d27_024",
+          "archive": "wansui_inclusion",
+          "locator": "9 月双节攻略标题；并非官方目标期政策",
+          "quotes": [
+            "打铁花、三打祝家庄预约全免费"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000013",
+      "place_id": "pl_wb_000002",
+      "program_name": "城北枪声",
+      "recommendation": "入选",
+      "reason": "官方定点沉浸式实景剧，约 30 分钟。",
+      "schedule_text": null,
+      "schedule_comparison": "库里没有时刻文本；源亦无可用时刻",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_011",
+          "archive": "wansui_directory",
+          "locator": "data.wssHomeProgram[siteNewsId=40].newsContent",
+          "quotes": [
+            "《城北枪声》",
+            "景区西侧影视街区",
+            "以当日公告为准"
+          ]
+        },
+        {
+          "source_id": "src_d27_013",
+          "archive": "wansui_poster",
+          "locator": "当日节目单入口",
+          "quotes": [
+            "节目单每日更新"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000021",
+      "place_id": "pl_wb_000003",
+      "program_name": "包公断案（铡美案）",
+      "recommendation": "入选",
+      "reason": "大堂定点包公断案主剧。",
+      "schedule_text": "9:30",
+      "schedule_comparison": "一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_006",
+          "archive": "kaifengfu_home",
+          "locator": "首页演出时间／内容／地点",
+          "quotes": [
+            "<tr><td>9:30</td><td>包公断案（铡美案）</td><td>大堂</td></tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_007",
+          "archive": "kaifengfu_schedule",
+          "locator": "2026-10-08 官网发布，原图文件",
+          "quotes": [
+            "17914233842758603.jpg"
+          ]
+        },
+        {
+          "source_id": "src_d27_008",
+          "archive": "kaifengfu_schedule_photo",
+          "locator": "原图同名行；末行注明《闸口盘车案》须提前到全息剧场门口预约取票",
+          "quotes": []
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000029",
+      "place_id": "pl_wb_000003",
+      "program_name": "包公断案（铡赵王）",
+      "recommendation": "入选",
+      "reason": "大堂定点包公断案主剧，与铡美案分开。",
+      "schedule_text": "14:00",
+      "schedule_comparison": "一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_006",
+          "archive": "kaifengfu_home",
+          "locator": "首页演出时间／内容／地点",
+          "quotes": [
+            "<tr><td>14:00</td><td>包公断案（铡赵王）</td><td>大堂</td></tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_007",
+          "archive": "kaifengfu_schedule",
+          "locator": "2026-10-08 官网发布，原图文件",
+          "quotes": [
+            "17914233842758603.jpg"
+          ]
+        },
+        {
+          "source_id": "src_d27_008",
+          "archive": "kaifengfu_schedule_photo",
+          "locator": "原图同名行；末行注明《闸口盘车案》须提前到全息剧场门口预约取票",
+          "quotes": []
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000025",
+      "place_id": "pl_wb_000003",
+      "program_name": "《闸口盘车案》剧场版",
+      "recommendation": "入选",
+      "reason": "全息剧场独立定点剧场版，有单独预约取票提示。",
+      "schedule_text": "11:00",
+      "schedule_comparison": "不一致",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_006",
+          "archive": "kaifengfu_home",
+          "locator": "首页演出时间／内容／地点",
+          "quotes": [
+            "<tr><td>11:00</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>",
+            "<tr><td>14:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>",
+            "<tr><td>17:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>"
+          ]
+        },
+        {
+          "source_id": "src_d27_007",
+          "archive": "kaifengfu_schedule",
+          "locator": "2026-10-08 官网发布，原图文件",
+          "quotes": [
+            "17914233842758603.jpg"
+          ]
+        },
+        {
+          "source_id": "src_d27_008",
+          "archive": "kaifengfu_schedule_photo",
+          "locator": "原图同名行；末行注明《闸口盘车案》须提前到全息剧场门口预约取票",
+          "quotes": []
+        }
+      ]
+    }
+  ],
+  "other_candidates": [
+    {
+      "program_id": "prg_wb_000001",
+      "place_id": "pl_wb_000001",
+      "program_name": "包公迎宾",
+      "recommendation": "不入选",
+      "reason": "迎宾式、非首发主剧。",
+      "schedule_text": "09:00",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_001",
+          "archive": "qingyuan_program",
+          "locator": "包公迎宾表行",
+          "quotes": [
+            "<tr>\r\n<td><strong>包公迎宾</strong></td>\r\n<td class=\"a\">迎宾门外广场</td>\r\n<td>09:00</td>\r\n</tr>"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000007",
+      "place_id": "pl_wb_000001",
+      "program_name": "清明上河园大巡游",
+      "recommendation": "不入选",
+      "reason": "大巡游按首发规则排除。",
+      "schedule_text": "14:00",
+      "validation_status": "unverified",
+      "evidence": []
+    },
+    {
+      "program_id": "prg_wb_000012",
+      "place_id": "pl_wb_000002",
+      "program_name": "王婆说媒",
+      "recommendation": "不入选",
+      "reason": "官方定位即兴相亲互动，时长不固定。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_011",
+          "archive": "wansui_directory",
+          "locator": "siteNewsId=41",
+          "quotes": [
+            "内容为即兴互动",
+            "时长不固定"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_hist_wss_program_83",
+      "place_id": "pl_wb_000002",
+      "program_name": "梁山练兵",
+      "recommendation": "不入选",
+      "reason": "目录只列剧名，缺主秀定位及固定档，先不入选。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_011",
+          "archive": "wansui_directory",
+          "locator": "siteNewsId=83",
+          "quotes": [
+            "梁山练兵"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "program:5d25db4356568caa995f7cebcb7b24e3",
+      "place_id": "pl_wb_000002",
+      "program_name": "穆桂英挂帅",
+      "recommendation": "不入选",
+      "reason": "未查到当季官方排期，另有捧印版本，先不合并。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": []
+    },
+    {
+      "program_id": "prg_wb_000014",
+      "place_id": "pl_wb_000002",
+      "program_name": "江湖音乐节",
+      "recommendation": "不入选",
+      "reason": "12-05 嘉宾活动不是常规演出，缺开演时刻和舞台。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_015",
+          "archive": "wansui_dec05",
+          "locator": "极目新闻援引景区",
+          "quotes": [
+            "许飞"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000022",
+      "place_id": "pl_wb_000003",
+      "program_name": "《闸口盘车案》影院版",
+      "recommendation": "不入选",
+      "reason": "影院版与剧场版区分，首发只推荐剧场版。",
+      "schedule_text": "9:40",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_006",
+          "archive": "kaifengfu_home",
+          "locator": "影院版 3 行",
+          "quotes": [
+            "<tr><td>9:40</td><td>《闸口盘车案》影院版</td><td>全息剧场</td></tr>",
+            "<tr><td>11:55</td><td>《闸口盘车案》影院版</td><td>全息剧场</td></tr>",
+            "<tr><td>16:30</td><td>《闸口盘车案》影院版</td><td>全息剧场</td></tr>"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000031",
+      "place_id": "pl_wb_000003",
+      "program_name": "一座府·天下首府",
+      "recommendation": "不入选",
+      "reason": "夜游章节有 20 分钟历史表，未确认冬季夜游分段运行及购票权益，不作为独立首发。",
+      "schedule_text": "19:20--19:40",
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_006",
+          "archive": "kaifengfu_home",
+          "locator": "一座府同名行",
+          "quotes": [
+            "<tr><td>19:20--19:40</td><td>一座府.天下首府</td><td>大堂</td></tr>"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000032",
+      "place_id": "pl_wb_000004",
+      "program_name": "太祖大典",
+      "recommendation": "不入选",
+      "reason": "已确认属于大型定点实景剧；国庆资料不覆盖冬季，待当季节目表。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_016",
+          "archive": "lt_tieta_guide",
+          "locator": "龙亭章节",
+          "quotes": [
+            "太祖大典"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000036",
+      "place_id": "pl_wb_000004",
+      "program_name": "宫廷迎宾",
+      "recommendation": "不入选",
+      "reason": "未查到当季排期；迎宾节目不进首发。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": []
+    },
+    {
+      "program_id": "prg_wb_000064",
+      "place_id": "pl_wb_000006",
+      "program_name": "纳土归宋",
+      "recommendation": "不入选",
+      "reason": "秋季活动能证明实景剧身份，不证明冬季常演。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_016",
+          "archive": "lt_tieta_guide",
+          "locator": "铁塔章节",
+          "quotes": [
+            "《铁塔匠心》《纳土归宋》"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000065",
+      "place_id": "pl_wb_000006",
+      "program_name": "铁塔匠心",
+      "recommendation": "不入选",
+      "reason": "秋季活动能证明实景剧身份，不证明冬季常演。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_016",
+          "archive": "lt_tieta_guide",
+          "locator": "铁塔章节",
+          "quotes": [
+            "《铁塔匠心》《纳土归宋》"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000068",
+      "place_id": "pl_wb_000010",
+      "program_name": "《古马道》",
+      "recommendation": "不入选",
+      "reason": "影片项目，官网只列放映时间带，不是定点单场开演。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_025",
+          "archive": "citywall_shows",
+          "locator": "《古马道》内容及时间带",
+          "quotes": [
+            "演出内容：《古马道》裸眼3D影片",
+            "演出时间：9:00-21:00"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000069",
+      "place_id": "pl_wb_000010",
+      "program_name": "《微梦大梁门》",
+      "recommendation": "不入选",
+      "reason": "影片项目，官网只列放映时间带，不是定点单场开演。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_025",
+          "archive": "citywall_shows",
+          "locator": "《微梦大梁门》内容及时间带",
+          "quotes": [
+            "演出内容：《微梦大梁门》全沉浸影片",
+            "演出时间：9:15-21:15"
+          ]
+        }
+      ]
+    },
+    {
+      "program_id": "prg_wb_000098",
+      "place_id": "pl_wb_000016",
+      "program_name": "《千回大宋》",
+      "recommendation": "不入选",
+      "reason": "大型室内实景剧；国庆推荐不能证明目标日期仍在演。",
+      "schedule_text": null,
+      "validation_status": "unverified",
+      "evidence": [
+        {
+          "source_id": "src_d27_026",
+          "archive": "songcity_show",
+          "locator": "中原古都线路",
+          "quotes": [
+            "大型室内实景演出《千回大宋》"
+          ]
+        }
+      ]
+    }
+  ],
+  "d26_daily_comparison": [
+    {
+      "business_date": "2026-12-01",
+      "session_id": "show_d26_djmh_20261201_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-01",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-02",
+      "session_id": "show_d26_djmh_20261202_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-02",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-03",
+      "session_id": "show_d26_djmh_20261203_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-03",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-04",
+      "session_id": "show_d26_djmh_20261204_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-04",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-05",
+      "session_id": "show_d26_djmh_20261205_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-05",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-06",
+      "session_id": "show_d26_djmh_20261206_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-06",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-07",
+      "session_id": "show_d26_djmh_20261207_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-07",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-08",
+      "session_id": "show_d26_djmh_20261208_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-08",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-09",
+      "session_id": "show_d26_djmh_20261209_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-09",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-10",
+      "session_id": "show_d26_djmh_20261210_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-10",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-11",
+      "session_id": "show_d26_djmh_20261211_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-11",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-12",
+      "session_id": "show_d26_djmh_20261212_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-12",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-13",
+      "session_id": "show_d26_djmh_20261213_1920",
+      "channel": "去哪儿",
+      "channel_time": "19:20–20:30",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】",
+      "channel_archive": "qunar_full_2026-12-13",
+      "product_id": "3964980987",
+      "zone": "A区",
+      "amount_minor": 28440,
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    },
+    {
+      "business_date": "2026-12-27",
+      "session_id": "show_d26_djmh_20261227_2110",
+      "channel": "去哪儿",
+      "channel_time": "21:10–22:20",
+      "channel_original": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】",
+      "channel_archive": "qunar_full_2026-12-27",
+      "product_id": "4053836633",
+      "zone": "B区",
+      "amount_minor": 24900,
+      "booking_labels": [
+        "可订12月27日"
+      ],
+      "official_original": "以景区公示为准",
+      "official_source_id": "src_d27_001",
+      "official_time": null,
+      "comparison": "不可比：目标日无官方常规时刻",
+      "validation_status": "unverified"
+    }
+  ],
+  "facts": {}
+}
