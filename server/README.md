@@ -304,7 +304,9 @@ cd server
 
 上传支持原始请求体：`Content-Type: text/csv` 或 `application/json`，同时传查询参数 `object_type`，可选 `title`、`source_note`。JSON 是记录数组，或 `{records:[...]}`。多文件用 `multipart/form-data` 的 `files`（单文件也支持 `file`），文件名为对象类型或表名，例如 `places.csv`、`show_session.json`；单类型也可用表单/查询参数 `object_type`。编码为 UTF-8，可带 BOM。CSV 的数组、JSON 对象用 JSON 文本，布尔值用 `true/false`，空单元格或 `null` 保留为空值，数值按对应表字段解析。
 
-支持 `place/program/show_session/opening_rule/regular_opening_rule/food/vendor/food_supply/price_rule/ticket_product/ticket_coverage/place_entrance/catalog_item/source/fact_evidence`。记录字段与表列对应；create/update 都是完整记录的语义，必填字段须提供，允许后补的字段留 null 或默认值，update 不采用局部 PATCH 语义。`revision/publish_status/created_at/updated_at` 由发布服务管理，不靠输入推进版本。每条事实可用附加字段 `source_ids:[source_id]`，也可引用已有或同批新增的 `fact_evidence`；来源必须存在或同批新建。source 本身不嵌套引用来源，fact_evidence 自带 source_id，目录项可沿用目标的来源。发布自动建立缺少的来源关联和目录项，不将 unverified 改成 verified。
+支持 `place/program/show_session/opening_rule/regular_opening_rule/regular_show_session/food/vendor/food_supply/price_rule/ticket_product/ticket_coverage/place_entrance/catalog_item/source/fact_evidence`。记录字段与表列对应；create/update 都是完整记录的语义，必填字段须提供，允许后补的字段留 null 或默认值，update 不采用局部 PATCH 语义。`revision/publish_status/created_at/updated_at` 由发布服务管理，不靠输入推进版本。每条事实可用附加字段 `source_ids:[source_id]`，也可引用已有或同批新增的 `fact_evidence`；来源必须存在或同批新建。source 本身不嵌套引用来源，fact_evidence 自带 source_id，目录项可沿用目标的来源。发布自动建立缺少的来源关联和目录项，不将 unverified 改成 verified。
+
+`regular_show_session` 记录一份来源时间表中的一场，维护契约见[常规场次 schema](../docs/contracts/review-bundle-v2-regular-show.schema.json)。`source_id` 指向发布该时间表的来源，同来源可以登记多个时刻。`starts_time`、`admission_time` 使用北京时间，精确到分钟。星期、有效期及跨年季节与常规营业规则相同。省略 `duration_min` 时沿用节目时长估算链。当天有已发布逐日记录时以逐日为准。整日停演可发布一条 `business_status=cancelled`、三个时刻均空的逐日记录。闭园或来源时间表有冲突时不生成常规场次。可选场次及活动含 `schedule_basis`，常规活动的 `schedule_note` 为“按常规场次安排，出发前核实”。已确认行程保留原时刻，待进行活动在资料变化后可返回 `regular_show_schedule_changed`。
 
 `regular_opening_rule` 从 `valid_from` 起适用，`valid_to` 为空时长期有效。`weekdays` 按周一到周日使用 1–7，省略时适用全周。可用 `MM-DD` 表示每年重复的季节区间，时刻采用北京时间。跨午夜用 `closes_next_day` 和 `last_entry_next_day` 表示，整段归属开门日。已发布的逐日规则优先，覆盖当天全部常规时段。
 

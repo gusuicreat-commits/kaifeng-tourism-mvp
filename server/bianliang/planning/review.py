@@ -1,6 +1,7 @@
 from collections import Counter
 
 from bianliang.content.opening import matches_opening
+from bianliang.content.show_schedule import regular_selection, sessions_on
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
 from bianliang.planner.meals import covers_meal_window, matches_meal_need, meal_satisfied, serves_meal
 from bianliang.planner.policy import POLICY, POLICY_VERSION, STAGED_POLICY_VERSIONS
@@ -75,6 +76,11 @@ class Review:
         detail = self.details[row.activity_id]
         session = self.fact("session", detail.get("session_id"))
         program = self.fact("program", detail.get("program_id"))
+        if detail.get("schedule_basis") == "regular" and program:
+            rows, _ = sessions_on(self.opening_facts, program["program_id"], self.day)
+            session = next((candidate for candidate in rows if candidate["session_id"] == detail["session_id"]
+                            and candidate.get("regular_rule_ids") == detail.get("regular_rule_ids")
+                            and regular_selection(candidate) == detail.get("regular_selection")), None)
         if session is None or session["business_date"] != self.day.isoformat():
             self.issue("session_date", row)
             return
@@ -89,6 +95,8 @@ class Review:
         if preference and self.document["session_preferences"].get("strength") == "hard" and not in_session_window(preference, start):
             self.issue("session_preferences", row, activity.item_id)
         park = ancestor_park(self.opening_facts, program["place_id"]) if program else None
+        if not park and detail.get("schedule_basis") == "regular":
+            park = ancestor_park(self.opening_facts, session["stage_place_id"])
         parent = self.rows.get(activity.parent_activity_id)
         if park:
             if parent is None or self.details[parent.activity_id].get("place_id") != park["place_id"]:

@@ -6,6 +6,7 @@ from bianliang.planner.park_time import breakdown
 from bianliang.planning.lodging import planned_stay
 from bianliang.planning.meals import MEAL_LABELS
 from bianliang.planning.park_durations import park_estimate
+from bianliang.content.show_schedule import SHOW_NOTE
 from bianliang.planning.visit_durations import estimate
 
 def duration_suggestions(snapshot, schedule=None):
@@ -128,6 +129,11 @@ def candidate_days(snapshot, schedule):
             row = {**activity, **scheduled.model_dump(mode="json"), "date": day["date"], "title": detail["title"],
                    "place": snapshot["locations"].get(activity["loc_id"]), "visit_duration": detail.get("visit_duration"),
                    "selected_vendor": detail.get("selected_vendor"), "entry_only": activity["entry_only"]}
+            if activity["kind"] == "session":
+                row.update(session_id=detail["session_id"], schedule_basis=detail.get("schedule_basis", "dated"))
+                if row["schedule_basis"] == "regular":
+                    row.update(schedule_note=SHOW_NOTE, regular_rule_ids=detail["regular_rule_ids"],
+                               regular_selection=detail["regular_selection"], program_id=detail["program_id"])
             row["satisfies_meals"] = [identity for identity in activity["satisfies_meals"] if identity in needs
                                      and needs[identity]["date"] == target_date
                                      and scheduled.start >= needs[identity]["window_start"]

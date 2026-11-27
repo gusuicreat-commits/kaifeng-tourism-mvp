@@ -1,3 +1,4 @@
+from itertools import pairwise
 from collections import Counter, defaultdict
 from datetime import date, datetime, time
 import re
@@ -6,11 +7,12 @@ from zoneinfo import ZoneInfo
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from bianliang.content.maintenance.opening_segments import segment_overlap
+from bianliang.content.maintenance.opening_segments import calendar_days, segment_overlap, validity
 from bianliang.content.maintenance.records import (
     MODELS, canonical, effective_payload, identity, record_diff, record_schema, snapshot,
 )
-from bianliang.content.opening import REGULAR_KIND, regular_times
+from bianliang.content.opening import REGULAR_KIND, regular_matches, regular_times
+from bianliang.content.show_schedule import CONFLICT, SHOW_KIND, timetable_groups
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 UNKNOWN = re.compile(r"unknown|未知|不详|待定|未公布|未提供|待核实|暂无", re.I)
@@ -19,6 +21,7 @@ REFERENCES = {
     "program": {"place_id": "place"},
     "show_session": {"program_id": "program", "stage_place_id": "place"},
     "opening_rule": {"place_id": "place"}, "vendor": {"place_id": "place"},
+    SHOW_KIND: {"program_id": "program", "stage_place_id": "place", "source_id": "source"},
     REGULAR_KIND: {"place_id": "place"},
     "food_supply": {"food_id": "food", "vendor_id": "vendor"},
     "ticket_product": {"place_id": "place"},
@@ -48,11 +51,18 @@ def regular_dates(payload):
                 date.fromisoformat(f"2000-{payload[field]}")
             except ValueError:
                 errors.append(issue("invalid_month_day", field))
-    for field in ("opens_time", "closes_time", "last_entry_time"):
+    show = "starts_time" in payload
+    for field in (("starts_time", "admission_time") if show else ("opens_time", "closes_time", "last_entry_time")):
         if payload[field] is not None:
             clock = time.fromisoformat(payload[field])
             if clock.tzinfo is not None or clock.second or clock.microsecond:
                 errors.append(issue("local_minute_required", field))
+    if show:
+        if payload["duration_min"] is not None and payload["duration_min"] <= 0:
+            errors.append(issue("invalid_duration", "duration_min"))
+        if payload["admission_time"] and payload["admission_time"] > payload["starts_time"]:
+            errors.append(issue("admission_after_activity", "admission_time"))
+        return errors
     start, end, deadline = regular_times(payload, date.fromisoformat(payload["valid_from"]))
     if payload["closed"]:
         if any((start, end, deadline, payload["closes_next_day"], payload["last_entry_next_day"])):
@@ -66,6 +76,23 @@ def regular_dates(payload):
             or (payload["last_entry_next_day"] and deadline is None)):
         errors.append(issue("invalid_last_entry", "last_entry_time"))
     return errors
+
+
+def overlapping_show_schedule(rows):
+    bounds = [(row, *validity(row)) for row in rows]
+    boundaries = sorted({point for _, start, stop in bounds for point in (start, stop)})
+    checked = set()
+    for start, stop in pairwise(boundaries):
+        active = [row for row, lower, upper in bounds if lower <= start < upper]
+        if len(active) < 2:
+            continue
+        for day in calendar_days(start, stop, any(row.get("season_start_md") for row in active)):
+            matching = [row for row in active if regular_matches(row, day)]
+            keys = tuple(sorted(row["regular_rule_id"] for row in matching))
+            if keys not in checked and timetable_groups(matching) is None:
+                return {"business_date": str(day), "rule_ids": list(keys)}
+            checked.add(keys)
+    return None
 
 
 class Validation:
@@ -102,6 +129,11 @@ class Validation:
                     errors.append(issue("invalid_structure", "superseded_by"))
             return errors
         payload = effective_payload(change, current)
+        if change.object_type == SHOW_KIND:
+            for field in ("starts_time", "admission_time"):
+                clock = payload.get(field)
+                if clock is not None and (not isinstance(clock, str) or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9](?::00)?", clock)):
+                    return errors + [issue("local_minute_required", field)]
         try:
             parsed = record_schema(change.object_type).model_validate(payload).model_dump(mode="json")
         except ValidationError as error:
@@ -149,13 +181,15 @@ class Validation:
         lower, upper = payload.get("effective_from"), payload.get("effective_to")
         if lower and upper and datetime.fromisoformat(upper) <= datetime.fromisoformat(lower):
             errors.append(issue("end_must_follow_start", "effective_to"))
-        if kind == REGULAR_KIND:
+        if kind in (REGULAR_KIND, SHOW_KIND):
             return errors + regular_dates(payload)
         if kind not in ("show_session", "opening_rule"):
             return errors
         start_key, end_key = ("starts_at", "ends_at") if kind == "show_session" else ("opens_at", "closes_at")
         day = payload.get("business_date")
         start, end = payload.get(start_key), payload.get(end_key)
+        if kind == "show_session" and not start and (payload["business_status"] != "cancelled" or end or payload.get("admission_deadline")):
+            errors.append(issue("session_start_required", start_key))
         if (kind == "show_session" or start or end) and not day:
             errors.append(issue("business_date_required", "business_date"))
         if start and datetime.fromisoformat(start).astimezone(SHANGHAI).date().isoformat() != day:
@@ -182,6 +216,8 @@ class Validation:
             ids, notes = [payload["source_id"]], [payload.get("note") or ""]
         else:
             ids, notes = list(payload.get("source_ids") or []), []
+            if change.object_type == SHOW_KIND:
+                ids.append(payload["source_id"])
             for evidence in self.effective["fact_evidence"].values():
                 if (canonical(evidence["object_type"]) == change.object_type and evidence["object_id"] == change.object_id
                         and evidence["publish_status"] == "published"):
@@ -237,11 +273,28 @@ class Validation:
     def duplicate_sessions(self, change, payload):
         if change.object_type != "show_session" or change.operation == "withdraw":
             return []
+        if not payload.get("starts_at"):
+            return []
         duplicates = [row["session_id"] for row in self.effective["show_session"].values()
                       if row["session_id"] != change.object_id and row["publish_status"] == "published"
                       and row["program_id"] == payload["program_id"] and row["business_date"] == payload["business_date"]
-                      and datetime.fromisoformat(row["starts_at"]) == datetime.fromisoformat(payload["starts_at"])]
+                      and row.get("starts_at") and datetime.fromisoformat(row["starts_at"]) == datetime.fromisoformat(payload["starts_at"])]
         return [issue("possible_duplicate_session", session_ids=sorted(duplicates))] if duplicates else []
+
+    def validate_show_schedules(self):
+        affected = defaultdict(set)
+        for change in self.changes:
+            if change.object_type == SHOW_KIND:
+                for row in (self.current[SHOW_KIND].get(change.object_id), self.parsed.get(change.change_id)):
+                    if row:
+                        affected[row["program_id"]].add(change.change_id)
+        for program_id, changes in affected.items():
+            rules = [row for row in self.effective[SHOW_KIND].values() if row["program_id"] == program_id
+                     and row["publish_status"] == "published" and row["business_status"] not in ("superseded", "cancelled", "closed")]
+            conflict = overlapping_show_schedule(rules)
+            if conflict:
+                for change_id in changes:
+                    self.results[change_id]["errors"].append(issue(CONFLICT, program_id=program_id, **conflict))
 
     def validate_segments(self):
         affected = defaultdict(set)
@@ -295,6 +348,7 @@ class Validation:
                         result["errors"].append(issue("duplicate_evidence"))
         if not any(result["errors"] for result in self.results.values()):
             self.validate_segments()
+            self.validate_show_schedules()
         for change in self.changes:
             change.validation = self.results[change.change_id]
         self.change_set.status = "draft" if any(result["errors"] for result in self.results.values()) else "validated"

@@ -13,6 +13,7 @@ from bianliang.content import models as m
 
 MODELS = {
     "place": m.Place, "program": m.Program, "show_session": m.ShowSession, "opening_rule": m.OpeningRule,
+    "regular_show_session": m.RegularShowSession,
     "regular_opening_rule": m.RegularOpeningRule,
     "food": m.Food, "vendor": m.Vendor, "food_supply": m.FoodSupply, "price_rule": m.PriceRule,
     "ticket_product": m.TicketProduct, "ticket_coverage": m.TicketCoverage, "place_entrance": m.PlaceEntrance,

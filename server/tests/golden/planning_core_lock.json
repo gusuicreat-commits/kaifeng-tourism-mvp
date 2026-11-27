@@ -3,6 +3,10 @@
   {
    "date": "2026-11-27",
    "note": "2026-11-27 首次录制：主线 f7b6cc5 的现行规则（总纲 v1.0 + S29/S30），用户要求锁住规划核心"
+  },
+  {
+   "date": "2026-11-27",
+   "note": "2026-11-27 用户同意：常规场次（总纲第 3 节，S35）"
   }
  ],
  "cases": {
@@ -21110,6 +21114,120 @@
     ]
    ],
    "status": "feasible"
+  },
+  "regular_show:1": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "regular:weekly:2026-11-27:1900",
+     "2026-11-27",
+     1140,
+     1170
+    ]
+   ],
+   "stages": [
+    [
+     "pace_cost",
+     60000,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     60000,
+     "optimal"
+    ],
+    [
+     "session_delays",
+     1140,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     0,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "regular_show:2": {
+   "conflict": null,
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [
+    [
+     "daily",
+     "2026-11-27",
+     1200,
+     1230
+    ]
+   ],
+   "stages": [
+    [
+     "pace_cost",
+     66000,
+     "optimal"
+    ],
+    [
+     "route_cost",
+     66000,
+     "optimal"
+    ],
+    [
+     "session_delays",
+     1200,
+     "optimal"
+    ],
+    [
+     "known_cost",
+     0,
+     "optimal"
+    ]
+   ],
+   "status": "feasible"
+  },
+  "regular_show:3": {
+   "conflict": [
+    "must:show"
+   ],
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [],
+   "stages": [
+    [
+     "pace_cost",
+     null,
+     "skipped"
+    ],
+    [
+     "route_cost",
+     null,
+     "skipped"
+    ]
+   ],
+   "status": "proven_conflict"
+  },
+  "regular_show:4": {
+   "conflict": [
+    "must:show"
+   ],
+   "interest_reasons": {},
+   "meal_reasons": {},
+   "schedule": [],
+   "stages": [
+    [
+     "pace_cost",
+     null,
+     "skipped"
+    ],
+    [
+     "route_cost",
+     null,
+     "skipped"
+    ]
+   ],
+   "status": "proven_conflict"
   }
  },
  "rules": {

@@ -150,7 +150,7 @@ class ReadTools:
             data = repo.get_catalog_item(session, identity, day)
             gaps = []
             if item.item_type == "program" and not data["sessions"]["items"]:
-                gaps.append({"reason": "no_sessions_for_date", "date": str(day)})
+                gaps.append({"reason": data["sessions"]["availability"], "date": str(day)})
             if item.item_type == "place" and not data["opening"]["items"]:
                 gaps.append({"reason": "no_rule_for_date", "date": str(day)})
             return result("partial" if gaps else "ok", data, sources=data.get("sources", []), scope={"date": str(day)}, gaps=gaps)

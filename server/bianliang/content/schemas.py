@@ -148,6 +148,8 @@ class CatalogLink(BaseModel):
 
 
 class ParkSession(BaseModel):
+    schedule_basis: Literal["dated", "regular"]
+    schedule_note: str | None = None
     session_id: str
     business_date: Date
     starts_at: datetime
@@ -167,11 +169,13 @@ class ProgramBrief(FactRef):
 
 
 class SessionView(FactView):
+    schedule_basis: Literal["dated", "regular"]
+    schedule_note: str | None = None
     session_id: str
     program_id: str
     stage_place_id: str | None
     business_date: Date
-    starts_at: datetime
+    starts_at: datetime | None
     ends_at: datetime | None
     admission_deadline: datetime | None
 
@@ -179,7 +183,7 @@ class SessionView(FactView):
 class SessionsView(BaseModel):
     date: Date
     items: list[SessionView]
-    availability: Literal["listed", "no_sessions_for_date"]
+    availability: Literal["listed", "no_sessions_for_date", "no_sessions_in_window", "regular_show_schedule_conflict", "park_closed"]
     nearest_known_dates: list[Date]
 
 

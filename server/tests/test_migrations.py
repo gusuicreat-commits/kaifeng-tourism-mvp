@@ -26,7 +26,7 @@ from tests.planning_helpers import PlanningCatalog, enqueue
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0022_candidate_variants (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0023_regular_shows (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -35,6 +35,8 @@ def test_migration_round_trip_from_empty_database(database_factory):
             progress = next(column for column in inspect(engine).get_columns("planning_jobs") if column["name"] == "progress")
             assert str(progress["type"]) == "JSONB" and progress["nullable"]
             run_command(["-m", "alembic", "check"], url)
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "regular_show_sessions" not in inspect(engine).get_table_names()
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "variant" not in {column["name"] for column in inspect(engine).get_columns("candidate_plans")}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
@@ -49,7 +51,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0022_candidate_variants"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0023_regular_shows"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1
@@ -78,7 +80,7 @@ def test_candidate_variants_preserve_legacy_rows_and_block_lossy_downgrade(datab
                 job = enqueue(session, [("place:park", "must")])
                 refs = {"trip": job.trip_id, "job": job.job_id, "snapshot": job.input_snapshot_id}
                 session.execute(text(legacy_insert.format(columns="", values="")), {**refs, "id": legacy_id})
-            run_command(["-m", "alembic", "upgrade", "head"], url)
+            run_command(["-m", "alembic", "upgrade", "0022_candidate_variants"], url)
             with engine.connect() as conn:
                 row = conn.execute(text("SELECT variant, day, tradeoff_options, transfer_overrides FROM candidate_plans WHERE candidate_id=:id"),
                                    {"id": legacy_id}).one()
@@ -89,7 +91,7 @@ def test_candidate_variants_preserve_legacy_rows_and_block_lossy_downgrade(datab
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             with engine.connect() as conn:
                 assert conn.scalar(text("SELECT day FROM candidate_plans WHERE candidate_id=:id"), {"id": legacy_id}) == {"legacy": True}
-            run_command(["-m", "alembic", "upgrade", "head"], url)
+            run_command(["-m", "alembic", "upgrade", "0022_candidate_variants"], url)
             with engine.begin() as conn:
                 insert_variant = text(legacy_insert.format(columns=", variant", values=", :variant"))
                 conn.execute(insert_variant, {**refs, "id": uuid4(), "variant": "money"})

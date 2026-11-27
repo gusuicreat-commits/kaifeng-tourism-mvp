@@ -17,6 +17,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from bianliang.content.show_schedule import SHOW_KIND, sessions_on
+from bianliang.planner.contract import PlannerInput
+from bianliang.planning.availability import session_window
+from bianliang.planning.facts import Facts
 from bianliang.planner import money  # noqa: E402
 from bianliang.planner.policy import MEAL_SUGGESTIONS, PACE_LIMIT, POLICY, POLICY_VERSION  # noqa: E402
 from bianliang.planner.solver import solve  # noqa: E402
@@ -66,6 +70,35 @@ def money_choices(problem):
     return choices
 
 
+def regular_show_case(number):
+    day = date(2026, 11, 27)
+    rule = dict(regular_rule_id="weekly", program_id="show", valid_from=str(day), weekdays=[5],
+                starts_time="19:00", duration_min=30, source_id="source", stage_place_id="park")
+    daily = dict(session_id="daily", program_id="show", business_date=str(day),
+                 starts_at=f"{day}T20:00:00+08:00", ends_at=f"{day}T20:30:00+08:00")
+    if number == 3:
+        daily.update(business_status="cancelled", starts_at=None, ends_at=None)
+    closure = dict(rule_id="closure", place_id="park", business_date=str(day), closed=True)
+    facts = Facts({SHOW_KIND: {"weekly": rule}, "program": {"show": {"place_id": "park"}},
+                   "place": {"park": {"place_id": "park", "name": "Park", "place_type": "scenic"}},
+                   "opening_rule": {"closure": closure} if number == 4 else {},
+                   "session": {"daily": daily} if number in (2, 3) else {}, "source": {"source": {}},
+                   "evidence": {key: dict(object_type=kind, object_id=key, source_id="source")
+                                for key, kind in (("daily", "session"), ("closure", "opening_rule"))}})
+    point = dict(loc_id="park", place_id="park", label="Park")
+    activities = []
+    for row in sessions_on(facts, "show", day)[0]:
+        if window := session_window(facts, row, day):
+            start, end = window
+            activities.append(dict(activity_id=row["session_id"], kind="session", item_id="show", origin="basket",
+                                   satisfies_items=["show"], loc_id="park", earliest_start=start, latest_end=end,
+                                   fixed_start=start, fixed_end=end, duration_min=end-start))
+    return PlannerInput(input_snapshot_id=f"regular_show:{number}", policy_version=POLICY_VERSION,
+                        day=dict(date=day, start=point, end=point, window_start=540, window_end=1320),
+                        interests=[dict(item_id="show", item_type="program", group="play", priority="must")],
+                        activities=activities, transfers=[], participating_groups=["play"], budget=dict(workers=1, max_seconds=19))
+
+
 def cases():
     for index in range(PLAIN_CASES):
         yield f"plain:{index}", make_case(index), False
@@ -73,6 +106,8 @@ def cases():
         yield f"control:{control}", make_case(1000 + offset, control), False
     for index in MONEY_CASES:
         yield f"money:{index}", make_case(index), True
+    for number in range(1, 5):
+        yield f"regular_show:{number}", regular_show_case(number), False
 
 
 def run_case(problem, with_money):
