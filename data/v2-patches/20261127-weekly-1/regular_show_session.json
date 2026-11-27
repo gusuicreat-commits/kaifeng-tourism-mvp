@@ -1,0 +1,262 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_wsndj_001",
+      "payload": {
+        "program_id": "prg_hist_qms_program_063",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_wsndj_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_wsndj_002",
+      "payload": {
+        "program_id": "prg_hist_qms_program_063",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_wsndj_002"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_ymnj_001",
+      "payload": {
+        "program_id": "prg_hist_qms_program_088",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_ymnj_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_ymnj_002",
+      "payload": {
+        "program_id": "prg_hist_qms_program_088",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_ymnj_002"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_lsqc_001",
+      "payload": {
+        "program_id": "prg_hist_qms_program_090",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_lsqc_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_yczj_001",
+      "payload": {
+        "program_id": "prg_hist_qms_program_150",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_yczj_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_wyzx_001",
+      "payload": {
+        "program_id": "prg_wb_000004",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_wyzx_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_wyzx_002",
+      "payload": {
+        "program_id": "prg_wb_000004",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_wyzx_002"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_wyzx_003",
+      "payload": {
+        "program_id": "prg_wb_000004",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_wyzx_003"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_yfgx_001",
+      "payload": {
+        "program_id": "prg_wb_000005",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_yfgx_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_yfgx_002",
+      "payload": {
+        "program_id": "prg_wb_000005",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_yfgx_002"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_tjbw_001",
+      "payload": {
+        "program_id": "prg_wb_000006",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_tjbw_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_tjbw_002",
+      "payload": {
+        "program_id": "prg_wb_000006",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_tjbw_002"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_ssds_001",
+      "payload": {
+        "program_id": "prg_wb_000008",
+        "observed_at": "2026-11-27T21:00:01+0800",
+        "source_ids": [
+          "src_d31_001"
+        ],
+        "regular_rule_id": "regshow_d29_ssds_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_zma_001",
+      "payload": {
+        "program_id": "prg_wb_000021",
+        "observed_at": "2026-11-27T21:00:23+0800",
+        "source_ids": [
+          "src_d31_002",
+          "src_d31_003",
+          "src_d31_004"
+        ],
+        "regular_rule_id": "regshow_d29_zma_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_zkpc_001",
+      "payload": {
+        "program_id": "prg_wb_000025",
+        "observed_at": "2026-11-27T21:00:23+0800",
+        "source_ids": [
+          "src_d31_002",
+          "src_d31_003",
+          "src_d31_004"
+        ],
+        "regular_rule_id": "regshow_d29_zkpc_001"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_zkpc_002",
+      "payload": {
+        "program_id": "prg_wb_000025",
+        "observed_at": "2026-11-27T21:00:23+0800",
+        "source_ids": [
+          "src_d31_002",
+          "src_d31_003",
+          "src_d31_004"
+        ],
+        "regular_rule_id": "regshow_d29_zkpc_002"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_zkpc_003",
+      "payload": {
+        "program_id": "prg_wb_000025",
+        "observed_at": "2026-11-27T21:00:23+0800",
+        "source_ids": [
+          "src_d31_002",
+          "src_d31_003",
+          "src_d31_004"
+        ],
+        "regular_rule_id": "regshow_d29_zkpc_003"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d29_zzw_001",
+      "payload": {
+        "program_id": "prg_wb_000029",
+        "observed_at": "2026-11-27T21:00:23+0800",
+        "source_ids": [
+          "src_d31_002",
+          "src_d31_003",
+          "src_d31_004"
+        ],
+        "regular_rule_id": "regshow_d29_zzw_001"
+      }
+    }
+  ]
+}

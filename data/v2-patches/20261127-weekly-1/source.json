@@ -1,0 +1,61 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "name": "清明上河园演艺部官网节目表复查",
+      "source_type": "official",
+      "publisher": "清明上河园",
+      "locator": "节目表 <tr> 的剧名、舞台和开演时间，页脚 2026-11-27 版。",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php",
+      "collected_at": "2026-11-27T21:00:01+0800",
+      "observed_at": "2026-11-27T21:00:01+0800",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "source_id": "src_d31_001"
+    },
+    {
+      "name": "开封府官网首页节目表复查",
+      "source_type": "official",
+      "publisher": "开封府",
+      "locator": "首页演出节目单表格，对照同站链接的原图与预约提示。",
+      "url": "http://www.kaifengfu.cn/",
+      "collected_at": "2026-11-27T21:00:23+0800",
+      "observed_at": "2026-11-27T21:00:23+0800",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "source_id": "src_d31_002"
+    },
+    {
+      "name": "开封府节目表公告复查",
+      "source_type": "official",
+      "publisher": "开封府",
+      "locator": "2026-10-08 公告的原图链接，非本轮新发布的公告。",
+      "url": "http://www.kaifengfu.cn/news/view.asp?id=486",
+      "collected_at": "2026-11-27T21:00:44+0800",
+      "observed_at": "2026-11-27T21:00:44+0800",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "source_id": "src_d31_003"
+    },
+    {
+      "name": "开封府节目表公告原图复查",
+      "source_type": "official",
+      "publisher": "开封府",
+      "locator": "原图左列、右列同名剧目及页脚预约提示。",
+      "url": "http://www.kaifengfu.cn/uploads/image/20261008/17914233842758603.jpg",
+      "collected_at": "2026-11-27T21:01:05+0800",
+      "observed_at": "2026-11-27T21:01:05+0800",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only",
+      "source_id": "src_d31_004"
+    }
+  ]
+}

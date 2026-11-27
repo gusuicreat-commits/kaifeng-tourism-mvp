@@ -1,0 +1,627 @@
+{
+  "captures": {
+    "qingyuan_reader": {
+      "started_at": "2026-11-27T20:59:24+0800",
+      "http_status": 0,
+      "observed_at": "2026-11-27T20:59:25+0800",
+      "url": "https://r.jina.ai/https://www.qmsyun.com/Mobile_page/o_program.php",
+      "detail": "SSL_ERROR_SYSCALL；改读已定位的官方原页"
+    },
+    "qingyuan_program": {
+      "started_at": "2026-11-27T21:00:01+0800",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:00:01+0800",
+      "path": "raw/d1ce11a6f3ce-qingyuan_program.html.gz",
+      "response_sha256": "446c22ad59b36febcdb25e140deab00f9a6085cfc4255551c18a40feeb822b8a"
+    },
+    "kaifengfu_home": {
+      "started_at": "2026-11-27T21:00:22+0800",
+      "url": "http://www.kaifengfu.cn/",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:00:23+0800",
+      "path": "raw/29d1e6504e61-kaifengfu_home.html.gz",
+      "response_sha256": "67e98e359ff68f2bbafec78c3821ff3de180a8045678073beca8683a9258be60"
+    },
+    "kaifengfu_notice": {
+      "started_at": "2026-11-27T21:00:44+0800",
+      "url": "http://www.kaifengfu.cn/news/view.asp?id=486",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:00:44+0800",
+      "path": "raw/b028328eed58-kaifengfu_notice.html.gz",
+      "response_sha256": "28e84aa94d42cc9828feb545fc7e3e24a269d85f58fa2f69184d5cae85cd9688"
+    },
+    "kaifengfu_photo": {
+      "started_at": "2026-11-27T21:01:05+0800",
+      "url": "http://www.kaifengfu.cn/uploads/image/20261008/17914233842758603.jpg",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:01:05+0800",
+      "path": "raw/2b351a8dde43-kaifengfu_photo.jpg.gz",
+      "response_sha256": "d733418f770083a64abb2466bac455472b4d3263d041f4a46aa7cac409fa66a7"
+    },
+    "wansui_home": {
+      "started_at": "2026-11-27T21:01:26+0800",
+      "url": "https://www.dasongwuxiacheng.com/",
+      "http_status": 302,
+      "observed_at": "2026-11-27T21:01:26+0800",
+      "redirect_path": "/website/pc/index.html"
+    },
+    "dongjing_notice": {
+      "started_at": "2026-11-27T21:01:47+0800",
+      "url": "https://www.qmsyun.com/Mobile_page/o_newsinfo.php?softid=4109",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:01:48+0800",
+      "path": "raw/29c50a56258e-dongjing_notice.html.gz",
+      "response_sha256": "cbf8f64dd8fddb389ca6257893baec05036e8c6f4ff923b5072ed5146b702430"
+    },
+    "longting": {
+      "started_at": "2026-11-27T21:02:09+0800",
+      "url": "https://www.kfltjq.com/sys-nd/16.html",
+      "http_status": 0,
+      "observed_at": "2026-11-27T21:02:09+0800",
+      "detail": "TLS 自签名证书，未关闭证书校验；改用已登记的 HTTP 原页"
+    },
+    "aisijia": {
+      "started_at": "2026-11-27T21:02:30+0800",
+      "url": "https://you.ctrip.com/sight/kaifeng165/5712510.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:02:32+0800",
+      "path": "raw/1f135e41fb53-aisijia.html.gz",
+      "response_sha256": "1de4961c649b727f529ed49097e6b62276fd1791fcf8339dff65e68bcf5caddd"
+    },
+    "louzhonglou": {
+      "started_at": "2026-11-27T21:02:53+0800",
+      "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/7578897.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:02:55+0800",
+      "path": "raw/966f4fe4655f-louzhonglou.html.gz",
+      "response_sha256": "3bc819c71e7d306e2cbed9ea92897b12f9fe18c98cfd3f5dd6df998ef91d8103"
+    },
+    "search_wansui": {
+      "started_at": "2026-11-27T21:03:50+0800",
+      "exit_code": 1,
+      "observed_at": "2026-11-27T21:03:53+0800",
+      "detail": "Agent Reach CLI 运行后写本地状态失败；后续复用其只读 Exa 后端"
+    },
+    "exa_wansui": {
+      "started_at": "2026-11-27T21:05:38+0800",
+      "query": "2026年11月下旬 12月 万岁山武侠城 冬季 官方演出时间表 节目单 三打祝家庄 城北枪声 打铁花 开封文旅",
+      "exit_code": 0,
+      "observed_at": "2026-11-27T21:05:43+0800",
+      "path": "raw/1ee43adcb795-exa_wansui.json.gz",
+      "response_sha256": "2359f8f04e375ec028f2a3fe76e1306d6e236383143d031c6de0f3984091c590"
+    },
+    "wansui_directory": {
+      "started_at": "2026-11-27T21:06:04+0800",
+      "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssHomeProgram&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:06:04+0800",
+      "path": "raw/0d05f0cbda8f-wansui_directory.json.gz",
+      "response_sha256": "af12b1a970b84f02bdb05f3fe025e5b73d6dbed45d897d0efe8d5c53b1abb526"
+    },
+    "wansui_index": {
+      "started_at": "2026-11-27T21:06:25+0800",
+      "url": "https://www.dasongwuxiacheng.com/website/pc/index.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:06:25+0800",
+      "path": "raw/82e490009fec-wansui_index.html.gz",
+      "response_sha256": "6d5cc352a067ae7e9b25bf76f4560f3cc97c2a9118181b615e7fa6292b6e2ff1"
+    },
+    "exa_dongjing": {
+      "started_at": "2026-11-27T21:06:46+0800",
+      "query": "清明上河园 2026年12月 大宋东京梦华 冬季 演出时间 景区公告 排期 开封文旅 2026年11月27日",
+      "exit_code": 0,
+      "observed_at": "2026-11-27T21:06:49+0800",
+      "path": "raw/d32535162d07-exa_dongjing.json.gz",
+      "response_sha256": "35072ed6237d3ab8abae41cb99789e2c75664b0a0ea27a395168e4f6b21e23be"
+    },
+    "longting_qunar": {
+      "started_at": "2026-11-27T21:07:10+0800",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=3960171034&orderId=&page=sight_detail",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:07:10+0800",
+      "path": "raw/b249cdc7cd39-longting_qunar.json.gz",
+      "response_sha256": "bb9dcea4aa19cef5475c6c29cfcf20bf973da15d469aac7aea84cb4958bff668"
+    },
+    "yunuo_county": {
+      "started_at": "2026-11-27T21:07:31+0800",
+      "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:07:31+0800",
+      "path": "raw/781dfcedbc09-yunuo_county.html.gz",
+      "response_sha256": "fd324d4a793ba89f14fc531c6acc7c2ba05c383dfd2183f9f9af579fed35db58"
+    },
+    "yudian_moa": {
+      "started_at": "2026-11-27T21:07:52+0800",
+      "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:07:53+0800",
+      "path": "raw/4eb38ee72ed7-yudian_moa.html.gz",
+      "response_sha256": "a1d33ef4b92254ba1440593a476944e136975be2a9118ccdaa017dc2dfd1e5d8"
+    },
+    "longting_http": {
+      "started_at": "2026-11-27T21:08:14+0800",
+      "url": "http://www.kfltjq.com/sys-nd/16.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:08:14+0800",
+      "path": "raw/01c63174d0f5-longting_http.html.gz",
+      "response_sha256": "01c63174d0f511ed6e6e2a56537d28daed31f5903777f2a225d0feb2e733793c"
+    },
+    "exa_rural": {
+      "started_at": "2026-11-27T21:08:35+0800",
+      "query": "开封 余店乡村旅游度假区 余店民俗文化村 开放时间 通许 雨诺生态园 北孙营村 田园 开放时间 游客入口",
+      "exit_code": 0,
+      "observed_at": "2026-11-27T21:08:39+0800",
+      "path": "raw/4785853ff8bc-exa_rural.json.gz",
+      "response_sha256": "10cacd8298c0bfbcc258d41b81473f491db99534f6dba0f2f43852044de6ad02"
+    },
+    "exa_prices": {
+      "started_at": "2026-11-27T21:09:00+0800",
+      "query": "开封 爱思嘉农业嘉年华 汴地牧歌 2026年11月 门票 成人 龙亭 11月29日 30日 门票 菊展",
+      "exit_code": 0,
+      "observed_at": "2026-11-27T21:09:05+0800",
+      "path": "raw/bc848b89494e-exa_prices.json.gz",
+      "response_sha256": "51bb6bf6dc300a86d50e03e10f6f6f06e5f38f32b71e7db3795f2370d82de764"
+    },
+    "exa_lou": {
+      "started_at": "2026-11-27T21:09:26+0800",
+      "query": "开封 楼中楼酒店 汴梁小宋城店 2026年11月 恢复营业 暂停营业 人均 同一分店",
+      "exit_code": 1,
+      "observed_at": "2026-11-27T21:09:32+0800",
+      "detail": "Exa TLS EOF；采用已定位的携程和大众点评公开路线，不重试同请求"
+    },
+    "qingyuan_news": {
+      "started_at": "2026-11-27T21:10:07+0800",
+      "url": "https://www.qmsyun.com/Mobile_page/o_news.php",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:10:07+0800",
+      "path": "raw/465a7922361e-qingyuan_news.html.gz",
+      "response_sha256": "dce402f4ccdb76d8303c1224f3afe21cec081e88cfefc5a8c34a3f92497c348c"
+    },
+    "wansui_bendibao": {
+      "started_at": "2026-11-27T21:10:28+0800",
+      "url": "http://kf.bendibao.com/tour/202438/17881.shtm",
+      "http_status": 301,
+      "observed_at": "2026-11-27T21:10:29+0800",
+      "redirect_path": "kf.bendibao.com/tour/202438/17881.shtm",
+      "path": "raw/8f0829582825-wansui_bendibao.html.gz",
+      "response_sha256": "87a9323ac85ce28867d5d7ce590c8f29b8d1a999961fca71bb33adef48683691"
+    },
+    "exa_wansui_social": {
+      "started_at": "2026-11-27T21:10:50+0800",
+      "query": "(site:mp.weixin.qq.com OR site:douyin.com OR site:wgl.kaifeng.gov.cn) 万岁山武侠城 2026年11月下旬 12月 演出节目单 三打祝家庄 打铁花 城北枪声",
+      "exit_code": 0,
+      "observed_at": "2026-11-27T21:10:51+0800",
+      "path": "raw/f5c645a96f6f-exa_wansui_social.json.gz",
+      "response_sha256": "cb5e4ab725823d4489cc3ce5fc2ab7e198f97281554a5a0e9daeb570b6cca1f2"
+    },
+    "aisijia_gov": {
+      "started_at": "2026-11-27T21:11:12+0800",
+      "url": "http://www.kfsfq.gov.cn/cxythsfq/ly/pc/content/content_1874704907328372736.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:11:13+0800",
+      "path": "raw/a2aa3e5d34b6-aisijia_gov.html.gz",
+      "response_sha256": "6054f5728413bb25763eebe7032ae548bba08e1b4210a5f2dce0c69eaef294b0"
+    },
+    "yudian_tour": {
+      "started_at": "2026-11-27T21:11:34+0800",
+      "url": "https://kf.bendibao.com/tour/2022929/10413.shtm",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:11:34+0800",
+      "path": "raw/b70ebbc046a6-yudian_tour.html.gz",
+      "response_sha256": "efd9abe69929536c106e847aec6c6547e4eb5ee7953833dfb5e23a3df39443d7"
+    },
+    "yunuo_map": {
+      "started_at": "2026-11-27T21:11:55+0800",
+      "url": "https://www.amap.com/search?query=%E9%80%9A%E8%AE%B8%E9%9B%A8%E8%AF%BA%E7%94%9F%E6%80%81%E5%9B%AD",
+      "http_status": 302,
+      "observed_at": "2026-11-27T21:11:55+0800",
+      "redirect_path": "www.amap.com/__amap_cookie_probe/search",
+      "path": "raw/d80aba4fd7cd-yunuo_map.html.gz",
+      "response_sha256": "92e416b816dfa86a8b0cdd96ebda08268919cd3ce275f4ece99d0b6a9aa090a0"
+    },
+    "lou_dianping": {
+      "started_at": "2026-11-27T21:12:16+0800",
+      "url": "https://m.dianping.com/shopinfo/H5bi9t6iNetqVE8D?msource=Appshare2021&utm_source=shop_share&shoptype=10&shopcategoryid=1080&cityid=161&isoversea=0",
+      "http_status": 302,
+      "observed_at": "2026-11-27T21:12:16+0800",
+      "redirect_path": "/shopinfo/login-redirect",
+      "path": "raw/bb87a7b369cc-lou_dianping.html.gz",
+      "response_sha256": "b0ee315f4ac6af09d05f9e6f23ffb606f3b4fec1ba897bd4315592d2a2979876"
+    },
+    "wansui_bendibao_https": {
+      "started_at": "2026-11-27T21:13:23+0800",
+      "url": "https://kf.bendibao.com/tour/202438/17881.shtm",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:13:24+0800",
+      "path": "raw/21092b7bc2ce-wansui_bendibao_https.html.gz",
+      "response_sha256": "af3c4f257d52ece76ef68fe2ca6be5bae7b87c8c2d34fa2b15d37cd2fbad389b"
+    },
+    "wansui_wgl": {
+      "started_at": "2026-11-27T21:13:45+0800",
+      "url": "https://wgl.kaifeng.gov.cn/kfswhgdhlyj/swgljtpxw/pc/content/content_1924283811915186176.html",
+      "http_status": 200,
+      "observed_at": "2026-11-27T21:13:46+0800",
+      "path": "raw/854f6a1fa148-wansui_wgl.html.gz",
+      "response_sha256": "dad0a8bdf86445639e93ea1f9593b9962a2662fbc9c3a22602c62ccdba6e49dd"
+    }
+  },
+  "unbound_attempts": [
+    {
+      "url": "https://www.moa.gov.cn/ztzl/xnl2021/202107/t20210709_6371404.htm",
+      "path": "raw/4eb38ee72ed7-yudian_moa.html.gz",
+      "observed_at": "2026-11-27T21:07:53+0800",
+      "object_type": "place",
+      "object_id": "yudian",
+      "fact_type": "opening",
+      "error": "未取得营业时段",
+      "finding": "农业农村部介绍确认余店村，未取得营业时段。"
+    },
+    {
+      "url": "https://www.txzf.gov.cn/kfstxxwz/c00977/pc/content/content_2000851046809071616.html",
+      "path": "raw/781dfcedbc09-yunuo_county.html.gz",
+      "observed_at": "2026-11-27T21:07:31+0800",
+      "object_type": "place",
+      "object_id": "yunuo",
+      "fact_type": "opening",
+      "error": "未取得营业时段",
+      "finding": "通许县政府确认北孙营村北，未取得营业时段。"
+    },
+    {
+      "url": "https://www.amap.com/search?query=%E9%80%9A%E8%AE%B8%E9%9B%A8%E8%AF%BA%E7%94%9F%E6%80%81%E5%9B%AD",
+      "path": "raw/d80aba4fd7cd-yunuo_map.html.gz",
+      "observed_at": "2026-11-27T21:11:55+0800",
+      "object_type": "place",
+      "object_id": "yunuo",
+      "fact_type": "coordinates",
+      "error": "capture_failed",
+      "finding": "HTTP 302 指向访问探测，未跟进，无游客入口坐标。"
+    }
+  ],
+  "published_field_evidence": [
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wsndj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_063",
+        "name": "《决战汴梁城·五鼠闹东京》实景高空威亚秀"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 321 行起节目行：《决战汴梁城·五鼠闹东京》实景高空威亚秀，上善门，10:55。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wsndj_002",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_063",
+        "name": "《决战汴梁城·五鼠闹东京》实景高空威亚秀"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 321 行起节目行：《决战汴梁城·五鼠闹东京》实景高空威亚秀，上善门，15:40。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ymnj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088",
+        "name": "大宋·杨门女将"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 456 行起节目行：大宋·杨门女将，《大宋·东京梦华》主舞台，11:50。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ymnj_002",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088",
+        "name": "大宋·杨门女将"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 456 行起节目行：大宋·杨门女将，《大宋·东京梦华》主舞台，14:50。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_lsqc_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_090",
+        "name": "梁山好汉劫囚车"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 466 行起节目行：梁山好汉劫囚车，东京食坊街口，12:10。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yczj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_150",
+        "name": "岳飞·郾城大捷"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 741 行起节目行：岳飞·郾城大捷，大宋·校场，21:00。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004",
+        "name": "王员外招婿"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 436 行起节目行：王员外招婿，王员外家，11:45。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004",
+        "name": "王员外招婿"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 436 行起节目行：王员外招婿，王员外家，14:30。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_003",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004",
+        "name": "王员外招婿"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 436 行起节目行：王员外招婿，王员外家，15:20。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yfgx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005",
+        "name": "岳飞枪挑小梁王"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 311 行起节目行：岳飞枪挑小梁王，大宋·校场，10:50。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yfgx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005",
+        "name": "岳飞枪挑小梁王"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 311 行起节目行：岳飞枪挑小梁王，大宋·校场，15:50。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_tjbw_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006",
+        "name": "大宋·东京保卫战"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 186 行起节目行：大宋·东京保卫战，九龙桥西南水面，10:00。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_tjbw_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006",
+        "name": "大宋·东京保卫战"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 186 行起节目行：大宋·东京保卫战，九龙桥西南水面，17:00。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ssds_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000008",
+        "name": "打铁花之盛世大宋"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_001"
+      ],
+      "paths": [
+        "raw/d1ce11a6f3ce-qingyuan_program.html.gz"
+      ],
+      "note": "qingyuan_program HTML 的第 731 行起节目行：打铁花之盛世大宋，九龙桥西南水面，20:40。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zma_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000021",
+        "name": "包公断案（铡美案）"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_002",
+        "src_d31_003",
+        "src_d31_004"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_photo.jpg.gz",
+        "raw/b028328eed58-kaifengfu_notice.html.gz"
+      ],
+      "note": "kaifengfu_home HTML 的第 315 行起节目行：包公断案（铡美案），大堂，09:30。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025",
+        "name": "《闸口盘车案》剧场版"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_002",
+        "src_d31_003",
+        "src_d31_004"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_photo.jpg.gz",
+        "raw/b028328eed58-kaifengfu_notice.html.gz"
+      ],
+      "note": "kaifengfu_home HTML 的第 319 行起节目行：《闸口盘车案》剧场版，全息剧场，11:00。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025",
+        "name": "《闸口盘车案》剧场版"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_002",
+        "src_d31_003",
+        "src_d31_004"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_photo.jpg.gz",
+        "raw/b028328eed58-kaifengfu_notice.html.gz"
+      ],
+      "note": "kaifengfu_home HTML 的第 325 行起节目行：《闸口盘车案》剧场版，全息剧场，14:30。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_003",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025",
+        "name": "《闸口盘车案》剧场版"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_002",
+        "src_d31_003",
+        "src_d31_004"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_photo.jpg.gz",
+        "raw/b028328eed58-kaifengfu_notice.html.gz"
+      ],
+      "note": "kaifengfu_home HTML 的第 348 行起节目行：《闸口盘车案》剧场版，全息剧场，17:30。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zzw_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000029",
+        "name": "包公断案（铡赵王）"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d31_002",
+        "src_d31_003",
+        "src_d31_004"
+      ],
+      "paths": [
+        "raw/29d1e6504e61-kaifengfu_home.html.gz",
+        "raw/2b351a8dde43-kaifengfu_photo.jpg.gz",
+        "raw/b028328eed58-kaifengfu_notice.html.gz"
+      ],
+      "note": "kaifengfu_home HTML 的第 324 行起节目行：包公断案（铡赵王），大堂，14:00。2026-11-27 复查与 D29 一致，14 个自然日仍到 2026-12-10，只更新观测时间并追加原文来源。舞台、时长、星期和有效期沿用原记录。"
+    }
+  ],
+  "no_business_fields_changed": true
+}
