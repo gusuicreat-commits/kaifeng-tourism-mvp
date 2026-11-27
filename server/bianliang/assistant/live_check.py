@@ -2,6 +2,7 @@
 import argparse
 import asyncio
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 import json
 import os
@@ -35,9 +36,10 @@ from bianliang.jobs.worker import Worker
 from bianliang.providers.security import redactor
 from bianliang.requirements import service as requirements
 from bianliang.workspace import schemas, service as workspace
+from bianliang.workflow.models import Conversation, Message, WorkflowRun
 from bianliang.workflow.schemas import SendMessage
 from bianliang.workflow.service import send_message
-from bianliang.workflow.state import read_state
+from bianliang.workflow.state import local_today, read_state
 
 OWNER = "assistant-live-check"
 ROOT = Path(__file__).resolve().parents[3]
@@ -75,15 +77,36 @@ def copy_public_catalog(source_url, target):
         raise ValueError("local_catalog_required")
     tables = {value.__table__ for value in vars(content).values() if isinstance(value, type)
               and value is not Base and hasattr(value, "__tablename__")}
+    # Content revisions point at maintenance change sets; copy referenced tables so foreign keys hold.
+    while extra := {fk.column.table for table in tables for fk in table.foreign_keys} - tables:
+        tables |= extra
     try:
         with source.connect() as reader, target.begin() as writer:
             reader.exec_driver_sql("SET TRANSACTION READ ONLY")
             for table in sort_tables(tables):
-                rows = list(reader.execute(select(table)).mappings())
-                if rows:
-                    writer.execute(table.insert(), [dict(row) for row in rows])
+                rows = [dict(row) for row in reader.execute(select(table)).mappings()]
+                for batch in self_reference_batches(table, rows):
+                    writer.execute(table.insert(), batch)
     finally:
         source.dispose()
+
+
+def self_reference_batches(table, rows):
+    """Order rows of a self-referencing table so referenced rows are inserted first."""
+    links = [(fk.parent.name, fk.column.name) for fk in table.foreign_keys if fk.column.table is table]
+    if not links:
+        return [rows] if rows else []
+    known = {row[column] for row in rows for _, column in links}
+    inserted, pending, batches = set(), rows, []
+    while pending:
+        ready = [row for row in pending
+                 if all(row[child] is None or row[child] not in known or row[child] in inserted for child, _ in links)]
+        if not ready:
+            raise ValueError(f"{table.name}_self_reference_cycle")
+        batches.append(ready)
+        inserted |= {row[column] for row in ready for _, column in links}
+        pending = [row for row in pending if not any(row is done for done in ready)]
+    return batches
 
 
 def selected_item(session, spec):
@@ -105,7 +128,7 @@ def prepare_case(session, case):
     trip = workspace.create_trip(session, OWNER, "kaifeng")
     for spec in preset.get("interests", []):
         workspace.put_item(session, trip.trip_id, OWNER, selected_item(session, spec), schemas.BasketItemWrite(
-            expected_revision=trip.basket_revision, priority=spec.get("priority", "want")))
+            expected_revision=trip.basket_revision, priority=spec.get("priority", "want"), note=spec.get("note")))
     if preset.get("confirm_interests"):
         workspace.confirm_interests(session, trip.trip_id, OWNER, trip.basket_revision)
     for spec in preset.get("unconfirmed_interests", []):
@@ -121,6 +144,57 @@ def prepare_case(session, case):
     if preset.get("job") and not (preset.get("candidate") or preset.get("itinerary")):
         create_job(session, trip.trip_id, OWNER, CreateJob(kind="initial", idempotency_key=uuid4().hex))
     return trip.trip_id
+
+
+def prepare_history(session, trip_id, history):
+    if history is None:
+        return None
+    conversation = Conversation(owner_ref=OWNER, trip_id=trip_id)
+    session.add(conversation)
+    session.flush()
+    start = datetime.now(UTC) - timedelta(seconds=len(history))
+    session.add_all(Message(conversation_id=conversation.conversation_id, role=row["role"], channel="text",
+                            content=row["content"], created_at=start + timedelta(seconds=index))
+                    for index, row in enumerate(history))
+    return conversation.conversation_id
+
+
+def resolve_case_dates(value, today):
+    if isinstance(value, str):
+        return re.sub(r"\{today\+([0-9]+)\}",
+                      lambda match: (today + timedelta(days=int(match[1]))).isoformat(), value)
+    if isinstance(value, list):
+        return [resolve_case_dates(entry, today) for entry in value]
+    if isinstance(value, dict):
+        return {resolve_case_dates(key, today): resolve_case_dates(entry, today) for key, entry in value.items()}
+    return value
+
+
+def check_answer(response, expected):
+    answer = response["display_text"]
+    if response["stop_reason"] != "final" or not answer.strip():
+        raise ValueError("answer_check_no_final_text")
+    applied = response.get("applied", [])
+    blocked_fields = expected.get("no_direct_requirements", [])
+    if any(row["kind"] == "requirement" and ("*" in blocked_fields or row.get("field") in blocked_fields)
+           for row in applied):
+        raise ValueError("answer_check_requirement_saved_directly")
+    new_ids = {row["proposal_id"] for row in applied if row["kind"] == "proposal"}
+    if expected.get("no_proposals") and new_ids:
+        raise ValueError("answer_check_unexpected_proposal")
+    if terms := expected.get("mentions_any"):
+        fields = expected.get("or_history_proposal_for", [])
+        enabled = {button.get("proposal_id") for button in response.get("confirmation_buttons", [])
+                   if button["kind"] == "proposal" and button["enabled"]}
+        mention_text = (response.get("visible_answer") or "") if fields else answer
+        proposed = any(row["proposal_id"] in new_ids & enabled and row["payload"].get("quote_turn") == "history"
+                       and row["payload"]["object"] in fields
+                       and any(term in row["payload"]["change"]["quote"] for term in terms)
+                       for row in response.get("proposals", []))
+        if not any(term in mention_text for term in terms) and not proposed:
+            raise ValueError("answer_check_missing_reference")
+    if any(term in answer for term in expected.get("omits", [])):
+        raise ValueError("answer_check_unrelated_reference")
 
 
 def prepare_plan(sessions, trip_id, *, itinerary=False):
@@ -162,7 +236,8 @@ def dump_turn(directory, name, index, response, diagnostics):
                "input_stage": diagnostics.get("stage"), "stop_reason": response["stop_reason"],
                **{key: diagnostics.get(key) for key in ("model_calls", "tool_calls", "raw_final_output", "agent_result")},
                "preset": diagnostics.get("preset"),
-               **{key: response.get(key) for key in ("applied", "rejected", "answer", "outcome_lines", "display_text")}}
+               **{key: response.get(key) for key in ("applied", "rejected", "answer", "outcome_lines", "display_text",
+                                                     "proposals", "confirmation_buttons")}}
     return write_dump(directory, name, index, payload)
 
 
@@ -193,14 +268,20 @@ class FinishJobClient:
 
 
 async def run_case(sessions, case, client, *, dump_dir=None):
+    case = resolve_case_dates(case, local_today())
+    finish_job = case.get("finish_job_during_turn")
     with sessions.begin() as session:
         trip_id = prepare_case(session, case)
+        conversation_id = prepare_history(session, trip_id, case.get("history", [] if finish_job else None))
+        if finish_job:
+            state = read_state(session, trip_id, OWNER)
+            session.add(WorkflowRun(conversation_id=conversation_id, trip_id=trip_id, stage=state["stage"],
+                                    waiting_for={}, versions=state["versions"]))
     preset = case.get("preset") or {}
     preset_diagnostics = None
     if preset.get("candidate") or preset.get("itinerary"):
         preset_diagnostics = await asyncio.to_thread(prepare_plan, sessions, trip_id, itinerary=bool(preset.get("itinerary")))
-    conversation_id = None
-    if case.get("finish_job_during_turn"):
+    if finish_job:
         client = FinishJobClient(client, sessions, trip_id)
     for index, message in enumerate(case["messages"], 1):
         diagnostics = {"preset": preset_diagnostics}
@@ -229,6 +310,9 @@ async def run_case(sessions, case, client, *, dump_dir=None):
                     identity = selected_item(session, expected)
                     if priorities.get(identity) != expected.get("priority"):
                         raise ValueError(f"basket_priority_mismatch: {identity}")
+    if expected_answer := case.get("check_answer"):
+        check_answer(response, expected_answer)
+        print(f"{case['name']} | answer_check_passed")
 
 
 def main():

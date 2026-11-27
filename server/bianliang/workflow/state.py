@@ -17,18 +17,25 @@ from bianliang.workspace.service import get_trip, needs_interest_confirmation
 
 BASE_TOOLS = ("catalog_search", "catalog_detail", "sessions_on_date", "food_suppliers", "weather", "route_estimate", "hotel_search")
 ACTIVITY_FIELDS = ("activity_id", "date", "item_id", "satisfies_items", "title", "kind", "start", "end", "place")
+RECENT_MESSAGE_LIMIT = 16
+BASKET_NOTE_LIMIT = 200
 
 
 def activity_summary(day):
     return [{key: row.get(key) for key in ACTIVITY_FIELDS} for row in day["activities"]]
 
 
-def basket_summary(session, trip_id):
+def basket_summary(session, trip_id, *, include_notes=False):
     rows = session.execute(select(BasketItem, CatalogItem.title).join(CatalogItem).where(
         BasketItem.trip_id == trip_id, BasketItem.removed_at.is_(None)
     ).order_by(BasketItem.added_revision, BasketItem.item_id))
-    return [{"item_id": row.item_id, "title": title, "priority": row.priority, "rank": row.rank}
-            for row, title in rows]
+    items = []
+    for row, title in rows:
+        item = {"item_id": row.item_id, "title": title, "priority": row.priority, "rank": row.rank}
+        if include_notes and row.note and row.note.strip():
+            item["note"] = row.note[:BASKET_NOTE_LIMIT] + "…" if len(row.note) > BASKET_NOTE_LIMIT else row.note
+        items.append(item)
+    return items
 
 
 def version_refs(trip):
@@ -47,7 +54,7 @@ def proposal_versions(trip):
     return {key: refs[key] for key in ("basket_revision", "interest_snapshot_id", "requirement_revision")}
 
 
-def read_state(session, trip_id, owner):
+def read_state(session, trip_id, owner, *, include_basket_notes=False):
     if trip_id is None:
         return {"stage": "browse", "versions": {}, "trip": None, "questions": [], "job": None, "candidate": None}
     trip = get_trip(session, trip_id, owner)
@@ -77,7 +84,7 @@ def read_state(session, trip_id, owner):
     version = session.get(ItineraryVersion, trip.current_itinerary_version_id) if trip.current_itinerary_version_id else None
     progress = jsonable_encoder(progress_by_activity(events_for_trip(session, trip_id)))
     return {"stage": stage, "versions": version_refs(trip), "trip": {"trip_id": str(trip_id), "lifecycle": trip.lifecycle},
-            "basket": basket_summary(session, trip_id),
+            "basket": basket_summary(session, trip_id, include_notes=include_basket_notes),
             "interest_snapshot": {"snapshot_id": str(snapshot.snapshot_id), "entries": snapshot.entries,
                                   "needs_confirmation": needs_interest_confirmation(trip, snapshot)} if snapshot else None,
             "requirements": requirements, "questions": requirements["open_questions"], "job": job,

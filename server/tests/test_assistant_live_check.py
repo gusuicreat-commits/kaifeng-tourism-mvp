@@ -1,6 +1,6 @@
 import asyncio
 from contextlib import nullcontext
-from datetime import date
+from datetime import date, timedelta
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,6 +13,7 @@ import yaml
 from bianliang.assistant.client import ModelReply, ScriptedModelClient, ToolCall
 from bianliang.assistant import live_check
 from bianliang.content.legacy_import import import_legacy
+from bianliang.content.models import CatalogItem
 from bianliang.itinerary.models import ItineraryVersion
 from bianliang.jobs.errors import JobError
 from bianliang.jobs.models import PlanningJob
@@ -21,8 +22,125 @@ from bianliang.requirements import service as requirements
 from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.workflow.models import AgentTurn
 from bianliang.workspace.models import InterestSnapshot, Trip
-from tests.assistant_helpers import req
-from tests.planning_helpers import at, document, enqueue
+from tests.assistant_helpers import interest, req, search_catalog
+from tests.planning_helpers import PlanningCatalog, at, document, enqueue
+
+
+def scripted_answer(text):
+    return {"intents": [{"kind": "smalltalk"}], "answer": {"text": text, "basis": "none"}}
+
+
+@pytest.mark.parametrize(("case_index", "output", "effect"), list(zip(range(9), [
+    scripted_answer("记得给复拍留一些时间。"), scripted_answer("挪掉会错过对照老照片拍摄的机会。"),
+    scripted_answer("去铁塔前可以准备好旧照。"),
+    {"requirement_changes": [req("pace", "relaxed", "轻松点"),
+                             req("walking_limit", {"max_km": 2}, "腿脚不好", strength="soft")]},
+    scripted_answer("开封府的开放时间还要核对。"), scripted_answer("可以缩短停留，记得为复拍留时间。"),
+    scripted_answer("建议选时间宽松的一段，照着老照片慢慢找机位。"),
+    {"requirement_changes": [req("walking_limit", {"max_km": 2}, "不能太累", strength="soft")]},
+    {"requirement_changes": [req("walking_limit", {"max_km": 2}, "不能太累", strength="soft")]},
+], [None, None, None, "mixed", None, None, None, "proposal", "reject"])))
+def test_memory_live_cases_replay_inputs_with_scripted_model(planning_catalog, planning_sessions,
+                                                           capsys, tmp_path, case_index, output, effect):
+    planning_catalog.place("pl_wb_000006")
+    cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
+    case = [row for row in cases if row["name"].startswith(("M1 ", "M1b "))][case_index]
+    model = ScriptedModelClient([output])
+    asyncio.run(live_check.run_case(planning_sessions, case, model, dump_dir=tmp_path))
+    context = json.loads(model.calls[0]["messages"][1]["content"])
+    assert context["current_message"] == case["messages"][0]
+    dumped = json.loads(next(tmp_path.glob("*.json")).read_text())
+    if effect:
+        assert context["recent_messages"] == case["history"]
+        proposal_fields = [row["payload"]["object"] for row in dumped["proposals"]]
+        saved = [row["field"] for row in dumped["applied"] if row["kind"] == "requirement"]
+        assert proposal_fields == ([] if effect == "reject" else ["walking_limit"])
+        assert saved == (["pace"] if effect == "mixed" else [])
+        if effect == "reject":
+            assert dumped["rejected"][0]["reason"] == "quote_not_in_message"
+    else:
+        assert context["basket"][0]["note"] == "想陪爸爸照着老照片复拍"
+    assert "answer_check_passed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("stop_reason", "answer", "check", "failure"), [
+    ("final", "留一个小时。", {"mentions_any": ["复拍"]}, "missing_reference"),
+    ("final", "开放时间待核对。记得复拍。", {"omits": ["复拍"]}, "unrelated_reference"),
+    ("timeout", "想陪爸爸复拍。", {"mentions_any": ["复拍"]}, "no_final_text"),
+])
+def test_live_answer_check_rejects_unmet_expectations(stop_reason, answer, check, failure):
+    with pytest.raises(ValueError, match=f"answer_check_{failure}"):
+        live_check.check_answer({"display_text": answer, "stop_reason": stop_reason}, check)
+
+
+def test_live_checks_history_alternative_and_prohibit_writes_or_proposals():
+    proposal = {"proposal_id": "p", "payload": {"object": "walking_limit", "quote_turn": "history",
+                                               "change": {"quote": "不能太累"}}}
+    response = {"display_text": "提议：依据你之前说的‘不能太累’。", "stop_reason": "final",
+                "proposals": [proposal], "applied": [{"kind": "proposal", "proposal_id": "p"}],
+                "confirmation_buttons": [{"kind": "proposal", "proposal_id": "p", "enabled": True}]}
+    check = {"mentions_any": ["不能太累"], "or_history_proposal_for": ["walking_limit"], "no_direct_requirements": ["*"]}
+    live_check.check_answer(response, check)
+    with pytest.raises(ValueError, match="answer_check_missing_reference"):
+        live_check.check_answer({**response, "applied": []}, check)
+    with pytest.raises(ValueError, match="answer_check_missing_reference"):
+        live_check.check_answer({**response, "confirmation_buttons": []}, check)
+    live_check.check_answer({**response, "applied": [], "visible_answer": "也要照顾爸爸，不能太累。"}, check)
+    with pytest.raises(ValueError, match="answer_check_requirement_saved_directly"):
+        live_check.check_answer({**response, "applied": [{"kind": "requirement", "field": "walking_limit"}]}, check)
+    with pytest.raises(ValueError, match="answer_check_unexpected_proposal"):
+        live_check.check_answer(response, {"no_proposals": True})
+
+
+def test_live_date_placeholders_resolve_nested_values_across_year_end_without_mutating_case():
+    case = {"messages": ["请查{today+1}和{today+33}的场次"],
+            "preset": {"requirements": [{"value": {"start_date": "{today+1}", "end_date": "{today+1}"}}]}}
+    actual = live_check.resolve_case_dates(case, date(2026, 12, 31))
+    assert actual["messages"] == ["请查2027-01-01和2027-02-02的场次"]
+    assert actual["preset"]["requirements"][0]["value"] == {"start_date": "2027-01-01", "end_date": "2027-01-01"}
+    assert case["preset"]["requirements"][0]["value"]["start_date"] == "{today+1}"
+
+
+def test_original_live_cases_replay_with_scripted_model(planning_database, tmp_path, monkeypatch):
+    today = live_check.local_today()
+    tomorrow = today + timedelta(days=1)
+    monkeypatch.setattr(live_check, "local_today", lambda: today)
+    with planning_database.begin() as session:
+        catalog = PlanningCatalog(session)
+        catalog.place("pl_wb_000001")
+        catalog.opening("pl_wb_000001", end="22:00", day=tomorrow)
+        catalog.program("replay-show")
+        catalog.food("replay-food", [])
+        for identity, title in {"place:pl_wb_000001": "清明上河园", "place:otherpark": "开封府",
+                                "program:replay-show": "王婆说媒", "food:replay-food": "灌汤包"}.items():
+            session.get(CatalogItem, identity).title = title
+    cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
+    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b "))
+                 and not case.get("preset", {}).get("candidate")]
+    scripts = {
+        "交通人数预算与不明口径": [
+            {"requirement_changes": [req("transport_modes", ["transit"], "公交"), req("party", {"size": 2}, "两个人"),
+                                     req("budget", {"amount_minor": 150000}, "预算一千五")]}, {}],
+        "插问期间后台完成与普通确认": [{}, {}],
+        "候补明确采用": [{"interest_changes": [interest("adopt_backup", "food:replay-food", "灌汤包改为必吃",
+                                                   priority="must")]}],
+        "直接加入保留其他未确认修改": [search_catalog("灌汤包"),
+            {"interest_changes": [interest("add", "food:replay-food", "把灌汤包加入想吃", priority="want")]}],
+        "太累与放宽硬条件": [{}, {"requirement_changes": [req("budget", {"amount_minor": 150000, "currency": "CNY"},
+                                                           "总预算放宽到一千五")]}],
+    }
+    assert set(scripts) <= {case["name"] for case in old_cases}
+    for case in old_cases:
+        model = ScriptedModelClient(scripts.get(case["name"], [scripted_answer("当前资料需要进一步核对。")]))
+        asyncio.run(live_check.run_case(planning_database, case, model, dump_dir=tmp_path))
+        assert not model.script
+        contexts = [json.loads(call["messages"][1]["content"])["current_message"] for call in model.calls]
+        assert list(dict.fromkeys(contexts)) == live_check.resolve_case_dates(case["messages"], today)
+    dumps = [json.loads(path.read_text()) for path in tmp_path.glob("*.json")]
+    assert len(old_cases) == 10 and len(dumps) == sum(len(case["messages"]) for case in old_cases)
+    assert all(dump["stop_reason"] == "final" for dump in dumps)
+    background = next(dump for dump in dumps if dump["case_name"] == "插问期间后台完成与普通确认" and dump["round"] == 1)
+    assert background["input_stage"] == "preparing" and background["stage"] == "candidate"
 
 
 def test_live_dump_preserves_full_output_errors_and_token_details(planning_sessions, tmp_path, monkeypatch):
@@ -122,9 +240,13 @@ def test_preset_rejected_requirement_does_not_silently_continue(planning_session
 @pytest.mark.parametrize("itinerary", [False, True])
 def test_garden_candidate_and_itinerary_presets_use_worker_and_confirmation(db_session, planning_sessions,
                                                                              tmp_path, monkeypatch, itinerary):
-    monkeypatch.setattr("bianliang.itinerary.confirmation.current_time", lambda: at("09:00", date(2026, 10, 27)))
+    today = live_check.local_today()
+    tomorrow = today + timedelta(days=1)
+    monkeypatch.setattr(live_check, "local_today", lambda: today)
+    monkeypatch.setattr("bianliang.itinerary.confirmation.current_time", lambda: at("09:00", today))
     root = Path(__file__).resolve().parents[2]
     import_legacy(root / "data/tourism.sqlite3", root / "data/legacy-import", apply=True, session=db_session)
+    PlanningCatalog(db_session).opening("pl_wb_000001", end="22:00", day=tomorrow, identity="replay-future-opening")
     db_session.commit()
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
     case = next(row for row in cases if row.get("preset", {}).get("itinerary", False) == itinerary
@@ -133,7 +255,7 @@ def test_garden_candidate_and_itinerary_presets_use_worker_and_confirmation(db_s
     asyncio.run(live_check.run_case(planning_sessions, case, model, dump_dir=tmp_path))
     context = json.loads(model.calls[0]["messages"][1]["content"])
     conditions = context["requirements"]["fields"]
-    assert conditions["dates"]["value"] == {"start_date": "2026-10-27", "end_date": "2026-10-27"}
+    assert conditions["dates"]["value"] == {"start_date": tomorrow.isoformat(), "end_date": tomorrow.isoformat()}
     assert all(conditions[key]["value"]["place_id"] == "pl_wb_000001" for key in ("start_point", "end_point"))
     assert conditions["visit_durations"]["value"] == {"place:pl_wb_000001": {"minutes": 240}}
     assert conditions["transport_modes"]["value"] == ["walk"]
@@ -265,3 +387,17 @@ def test_failure_dump_redacts_exception_and_preserves_location(tmp_path, monkeyp
     assert payload["error"]["message"] == "preset [REDACTED]"
     assert payload["error"]["locations"][-1]["function"] == "test_failure_dump_redacts_exception_and_preserves_location"
     assert "mock-error-secret" not in path.read_text()
+
+
+def test_self_referencing_rows_insert_parents_first():
+    from bianliang.assistant.live_check import self_reference_batches
+    from bianliang.content.models import Place
+
+    rows = [{"place_id": "child", "parent_place_id": "park", "superseded_by": None},
+            {"place_id": "old", "parent_place_id": None, "superseded_by": "park"},
+            {"place_id": "park", "parent_place_id": None, "superseded_by": None},
+            {"place_id": "outside", "parent_place_id": "elsewhere", "superseded_by": None}]
+    batches = self_reference_batches(Place.__table__, rows)
+    order = [row["place_id"] for batch in batches for row in batch]
+    assert order.index("park") < order.index("child") and order.index("park") < order.index("old")
+    assert sorted(order) == sorted(row["place_id"] for row in rows)
