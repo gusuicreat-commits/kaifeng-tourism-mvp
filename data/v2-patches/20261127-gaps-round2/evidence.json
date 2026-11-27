@@ -1,0 +1,1411 @@
+{
+  "facts": {
+    "price_d26_xingshengde": [
+      {
+        "source_id": "src_d26_001",
+        "archive": "xingsheng_ctrip",
+        "quote": "\"averagePrice\":29"
+      },
+      {
+        "source_id": "src_d26_001",
+        "archive": "xingsheng_ctrip",
+        "quote": "相国寺街道中山路北段84号"
+      },
+      {
+        "source_id": "src_d26_001",
+        "archive": "xingsheng_ctrip",
+        "quote": "兴盛德花生老店(中山路店)"
+      }
+    ],
+    "price_d26_yishengzhai": [
+      {
+        "source_id": "src_d26_002",
+        "archive": "yisheng_amap_1126",
+        "quote": "\"cost\":\"26.00\""
+      },
+      {
+        "source_id": "src_d26_002",
+        "archive": "yisheng_amap_1126",
+        "quote": "南羊小区1号楼1层西侧"
+      },
+      {
+        "source_id": "src_d26_003",
+        "archive": "yisheng_official",
+        "quote": "南羊小区<span lang=\"EN-US\">1</span>号楼<span lang=\"EN-US\">1</span>层西头"
+      }
+    ],
+    "price_d26_longting_1129": [
+      {
+        "source_id": "src_d26_004",
+        "archive": "longting_qunar",
+        "quote": "11月27日至11月29日"
+      },
+      {
+        "source_id": "src_d26_004",
+        "archive": "longting_qunar",
+        "quote": "龙亭景区日场门票成人票-标准价"
+      },
+      {
+        "source_id": "src_d26_004",
+        "archive": "longting_qunar",
+        "quote": "\"qunarPrice\":\"45\""
+      }
+    ],
+    "show_d26_djmh_20261201_1920": [
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "\"useDate\":\"2026-12-01\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261201": [
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "\"useDate\":\"2026-12-01\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261201|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261201|session|show_d26_djmh_20261201_1920": [
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261201": [
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "\"useDate\":\"2026-12-01\""
+      },
+      {
+        "source_id": "src_d26_005",
+        "archive": "qunar_full_2026-12-01",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261202_1920": [
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "\"useDate\":\"2026-12-02\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261202": [
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "\"useDate\":\"2026-12-02\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261202|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261202|session|show_d26_djmh_20261202_1920": [
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261202": [
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "\"useDate\":\"2026-12-02\""
+      },
+      {
+        "source_id": "src_d26_007",
+        "archive": "qunar_full_2026-12-02",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261203_1920": [
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "\"useDate\":\"2026-12-03\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261203": [
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "\"useDate\":\"2026-12-03\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261203|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261203|session|show_d26_djmh_20261203_1920": [
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261203": [
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "\"useDate\":\"2026-12-03\""
+      },
+      {
+        "source_id": "src_d26_008",
+        "archive": "qunar_full_2026-12-03",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261204_1920": [
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "\"useDate\":\"2026-12-04\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261204": [
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "\"useDate\":\"2026-12-04\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261204|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261204|session|show_d26_djmh_20261204_1920": [
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261204": [
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "\"useDate\":\"2026-12-04\""
+      },
+      {
+        "source_id": "src_d26_009",
+        "archive": "qunar_full_2026-12-04",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261205_1920": [
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "\"useDate\":\"2026-12-05\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261205": [
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "\"useDate\":\"2026-12-05\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261205|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261205|session|show_d26_djmh_20261205_1920": [
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261205": [
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "\"useDate\":\"2026-12-05\""
+      },
+      {
+        "source_id": "src_d26_010",
+        "archive": "qunar_full_2026-12-05",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261206_1920": [
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "\"useDate\":\"2026-12-06\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261206": [
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "\"useDate\":\"2026-12-06\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261206|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261206|session|show_d26_djmh_20261206_1920": [
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261206": [
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "\"useDate\":\"2026-12-06\""
+      },
+      {
+        "source_id": "src_d26_011",
+        "archive": "qunar_full_2026-12-06",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261207_1920": [
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "\"useDate\":\"2026-12-07\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261207": [
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "\"useDate\":\"2026-12-07\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261207|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261207|session|show_d26_djmh_20261207_1920": [
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261207": [
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "\"useDate\":\"2026-12-07\""
+      },
+      {
+        "source_id": "src_d26_012",
+        "archive": "qunar_full_2026-12-07",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261208_1920": [
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "\"useDate\":\"2026-12-08\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261208": [
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "\"useDate\":\"2026-12-08\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261208|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261208|session|show_d26_djmh_20261208_1920": [
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261208": [
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "\"useDate\":\"2026-12-08\""
+      },
+      {
+        "source_id": "src_d26_013",
+        "archive": "qunar_full_2026-12-08",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261209_1920": [
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "\"useDate\":\"2026-12-09\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261209": [
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "\"useDate\":\"2026-12-09\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261209|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261209|session|show_d26_djmh_20261209_1920": [
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261209": [
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "\"useDate\":\"2026-12-09\""
+      },
+      {
+        "source_id": "src_d26_014",
+        "archive": "qunar_full_2026-12-09",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261210_1920": [
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "\"useDate\":\"2026-12-10\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261210": [
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "\"useDate\":\"2026-12-10\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261210|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261210|session|show_d26_djmh_20261210_1920": [
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261210": [
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "\"useDate\":\"2026-12-10\""
+      },
+      {
+        "source_id": "src_d26_015",
+        "archive": "qunar_full_2026-12-10",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261211_1920": [
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "\"useDate\":\"2026-12-11\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261211": [
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "\"useDate\":\"2026-12-11\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261211|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261211|session|show_d26_djmh_20261211_1920": [
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261211": [
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "\"useDate\":\"2026-12-11\""
+      },
+      {
+        "source_id": "src_d26_016",
+        "archive": "qunar_full_2026-12-11",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261212_1920": [
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "\"useDate\":\"2026-12-12\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261212": [
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "\"useDate\":\"2026-12-12\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261212|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261212|session|show_d26_djmh_20261212_1920": [
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261212": [
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "\"useDate\":\"2026-12-12\""
+      },
+      {
+        "source_id": "src_d26_017",
+        "archive": "qunar_full_2026-12-12",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261213_1920": [
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "\"useDate\":\"2026-12-13\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261213": [
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "\"useDate\":\"2026-12-13\""
+      },
+      {
+        "source_id": "src_d26_006",
+        "archive": "qunar_djmh_a_1920_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261213|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "tkt_d26_djmh_20261213|session|show_d26_djmh_20261213_1920": [
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    ],
+    "price_d26_djmh_20261213": [
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      },
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "\"useDate\":\"2026-12-13\""
+      },
+      {
+        "source_id": "src_d26_018",
+        "archive": "qunar_full_2026-12-13",
+        "quote": "\"qunarPrice\":284.4"
+      }
+    ],
+    "show_d26_djmh_20261227_2110": [
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】"
+      },
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "\"useDate\":\"2026-12-27\""
+      },
+      {
+        "source_id": "src_d26_020",
+        "archive": "qunar_djmh_b_2110_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】"
+      }
+    ],
+    "tkt_d26_djmh_20261227": [
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】"
+      },
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "\"useDate\":\"2026-12-27\""
+      },
+      {
+        "source_id": "src_d26_020",
+        "archive": "qunar_djmh_b_2110_detail",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】"
+      }
+    ],
+    "tkt_d26_djmh_20261227|place|pl_wb_000001": [
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】"
+      }
+    ],
+    "tkt_d26_djmh_20261227|session|show_d26_djmh_20261227_2110": [
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】"
+      }
+    ],
+    "price_d26_djmh_20261227": [
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】"
+      },
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "\"useDate\":\"2026-12-27\""
+      },
+      {
+        "source_id": "src_d26_019",
+        "archive": "qunar_full_2026-12-27",
+        "quote": "\"qunarPrice\":249"
+      }
+    ]
+  },
+  "show_dates": {
+    "2026-11-29": {
+      "status": "conflict",
+      "archives": [
+        "qunar_1129_p2",
+        "qunar_1129_p3",
+        "qunar_1129_p4",
+        "qunar_1129_p5",
+        "qunar_full_2026-11-29"
+      ],
+      "total": 23,
+      "returned": 23,
+      "listed_windows": [
+        "19:40–20:50",
+        "20:00–21:10"
+      ],
+      "booking_labels": [
+        "17:55前可订今日,预订成功5分钟后可用",
+        "18:00前可订明日",
+        "23:59前可订明日",
+        "可订11月29日",
+        "可订今日"
+      ],
+      "overnight_not_imported": []
+    },
+    "2026-11-30": {
+      "status": "conflict",
+      "archives": [
+        "qunar_full_2026-11-30"
+      ],
+      "total": 5,
+      "returned": 5,
+      "listed_windows": [
+        "19:20–20:30",
+        "20:00–21:10"
+      ],
+      "booking_labels": [
+        "可订11月29日",
+        "可订11月30日"
+      ],
+      "overnight_not_imported": []
+    },
+    "2026-12-01": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-01"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261201_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-01",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-02": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-02"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261202_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-02",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-03": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-03"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261203_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-03",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-04": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-04"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261204_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-04",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-05": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-05"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261205_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-05",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-06": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-06"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261206_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-06",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-07": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-07"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261207_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-07",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-08": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-08"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261208_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-08",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-09": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-09"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261209_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-09",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-10": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-10"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261210_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-10",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-11": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-11"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261211_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-11",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-12": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-12"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261212_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-12",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-13": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_full_2026-12-13"
+      ],
+      "total": 2,
+      "returned": 2,
+      "listed_windows": [
+        "19:20–20:30"
+      ],
+      "booking_labels": [
+        "可订11月30日"
+      ],
+      "overnight_not_imported": [],
+      "amount_minor": 28440,
+      "zone": "A区",
+      "session_id": "show_d26_djmh_20261213_1920",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-13",
+        "product_id": "3964980987",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-A区-19:20-20:30场【19:20-20:30场 A区】"
+      }
+    },
+    "2026-12-14": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-14"
+      ]
+    },
+    "2026-12-15": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-15"
+      ]
+    },
+    "2026-12-16": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-16"
+      ]
+    },
+    "2026-12-17": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-17"
+      ]
+    },
+    "2026-12-18": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-18"
+      ]
+    },
+    "2026-12-19": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-19"
+      ]
+    },
+    "2026-12-20": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-20"
+      ]
+    },
+    "2026-12-21": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-21"
+      ]
+    },
+    "2026-12-22": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-22"
+      ]
+    },
+    "2026-12-23": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-23"
+      ]
+    },
+    "2026-12-24": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-24"
+      ]
+    },
+    "2026-12-25": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-25"
+      ]
+    },
+    "2026-12-26": {
+      "status": "channel_no_sale",
+      "archives": [
+        "qunar_full_2026-12-26"
+      ]
+    },
+    "2026-12-27": {
+      "status": "imported_reference",
+      "archives": [
+        "qunar_1227_p2",
+        "qunar_full_2026-12-27"
+      ],
+      "total": 7,
+      "returned": 7,
+      "listed_windows": [
+        "21:10–22:20"
+      ],
+      "booking_labels": [
+        "可订12月27日"
+      ],
+      "overnight_not_imported": [
+        "23:00–次日00:10"
+      ],
+      "amount_minor": 24900,
+      "zone": "B区",
+      "session_id": "show_d26_djmh_20261227_2110",
+      "selected_offer": {
+        "archive": "qunar_full_2026-12-27",
+        "product_id": "4053836633",
+        "ticket_name": "清明上河园《大宋东京梦华》演出票(赠清明上河园日场门票(三日不限次使用)）成人票-B区-21:10-22:20场【21:10-22:20场 B区】"
+      }
+    }
+  }
+}
