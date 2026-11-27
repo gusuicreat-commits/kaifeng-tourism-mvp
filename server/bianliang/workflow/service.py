@@ -15,10 +15,11 @@ from bianliang.assistant.tools import ReadTools, tool_schemas
 from bianliang.requirements.service import empty_document, missing_fields
 from bianliang.workspace.service import create_trip, get_trip
 from bianliang.workflow.apply import apply_result
+from bianliang.workflow.basket_notes import active_notes, reminders_for
 from bianliang.workflow.gaps import next_gap_group, requests_planning
 from bianliang.workflow.grounding import grounded_items
 from bianliang.workflow.models import AgentTurn, Conversation, Message, WorkflowRun
-from bianliang.workflow.outcomes import nothing_changed_line, outcome_lines, stopped_text
+from bianliang.workflow.outcomes import basket_note_line, nothing_changed_line, outcome_lines, receipt_text, stopped_text
 from bianliang.workflow.proposals import open_proposals
 from bianliang.workflow.prevalidate import prevalidate_result
 from bianliang.workflow.requirement_hints import requirement_hints
@@ -144,10 +145,9 @@ def message_response(session, conversation, message, turn_id, latest, proposals,
                           final=outcome.stop_reason == "final", intents=outcome.result.intents, text=message.content)
     if not visible_answer and not lines and not proposals and outcome.stop_reason == "final":
         lines.append(nothing_changed_line(outcome.result.intents))
-    display = "\n\n".join(part for part in ((answer or {}).get("text", ""), "\n".join(row["text"] for row in lines)) if part)
     return jsonable_encoder({"conversation_id": conversation.conversation_id, "message_id": message.message_id,
         "trip_id": conversation.trip_id, "stage": latest["stage"], "answer": answer,
-        "visible_answer": visible_answer, "outcome_lines": lines, "display_text": display,
+        "visible_answer": visible_answer, "outcome_lines": lines, "display_text": receipt_text(visible_answer, lines),
         "applied": applied, "rejected": rejected, "proposals": proposals, "questions": latest["questions"],
         "job": latest["job"], "candidate": latest["candidate"],
         "itinerary_version_id": latest["versions"].get("itinerary_version_id"),
@@ -155,6 +155,15 @@ def message_response(session, conversation, message, turn_id, latest, proposals,
                    "latest_job_status": latest["job"]["status"] if latest["job"] else None},
         "confirmation_buttons": confirmation_buttons(conversation.trip_id, latest, proposals),
         "stop_reason": outcome.stop_reason, "turn_id": turn_id, "versions": latest["versions"]})
+
+
+def append_basket_reminders(session, run_id, notes, message, outcome, response):
+    reminders = reminders_for(session, run_id, notes, message.content, outcome, visible_answer_text(response))
+    if reminders:
+        lines = response["outcome_lines"]
+        lines.extend(basket_note_line(row["title"], row["note"]) for row in reminders)
+        response["display_text"] = receipt_text(visible_answer_text(response), lines)
+    return [{key: row[key] for key in ("item_id", "note_digest", "reasons")} for row in reminders]
 
 
 def waiting_refs(state, proposals):
@@ -196,7 +205,7 @@ def model_call_audit(calls):
             for call in calls]
 
 
-def persist_turn(session, run, conversation, message, context, outcome, client, response, latest):
+def persist_turn(session, run, conversation, message, context, outcome, client, response, latest, reminders):
     run.trip_id, run.stage, run.versions = conversation.trip_id, latest["stage"], latest["versions"]
     run.waiting_for = waiting_refs(latest, response["proposals"])
     run.updated_at = conversation.updated_at = datetime.now(UTC)
@@ -204,9 +213,12 @@ def persist_turn(session, run, conversation, message, context, outcome, client, 
     digest = dict(context)
     if "basket" in digest:
         digest["basket"] = [{key: value for key, value in item.items() if key != "note"} for item in digest["basket"]]
+    applied = {"effects": response["applied"], "response": response}
+    if reminders:
+        applied["basket_note_reminders"] = reminders
     turn = AgentTurn(turn_id=UUID(turn_id), run_id=run.run_id, message_id=message.message_id, stage=context["stage"],
                      allowed_tools=context["allowed_tools"], context_digest=jsonable_encoder(digest), tool_calls=audit_calls(outcome.tool_calls),
-                     result=outcome.raw_result, applied={"effects": response["applied"], "response": response}, rejected=response["rejected"],
+                     result=outcome.raw_result, applied=applied, rejected=response["rejected"],
                      stop_reason=outcome.stop_reason, model_name=client.model_name, latency_ms=outcome.latency_ms,
                      model_calls=model_call_audit(outcome.model_calls),
                      usage={**outcome.usage, **({"corrections": outcome.corrections} if outcome.corrections else {})})
@@ -287,6 +299,7 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
         **(budgets or {}))
     turn_id = uuid4()
     trip = prepare_application(session, owner, conversation, trip, state, outcome)
+    notes = active_notes(session, trip.trip_id if trip else None)
     if outcome.stop_reason == "final":
         from bianliang.workflow.interest_timing import has_timing_reference
 
@@ -302,10 +315,12 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     latest = read_state(session, conversation.trip_id, owner)
     proposals = open_proposals(session, conversation.trip_id)
     response = message_response(session, conversation, message, turn_id, latest, proposals, outcome, applied, rejected)
-    persist_turn(session, run, conversation, message, context, outcome, client, response, latest)
+    reminders = append_basket_reminders(session, run.run_id, notes, message, outcome, response)
+    persist_turn(session, run, conversation, message, context, outcome, client, response, latest, reminders)
     if diagnostics is not None:
         diagnostics.update(stage=context["stage"], model_calls=outcome.model_calls, tool_calls=outcome.tool_calls,
-                           raw_final_output=outcome.raw_final_output, agent_result=outcome.result.model_dump(mode="json"))
+                           raw_final_output=outcome.raw_final_output, agent_result=outcome.result.model_dump(mode="json"),
+                           basket_note_reminders=reminders)
     return response
 
 

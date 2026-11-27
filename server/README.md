@@ -352,6 +352,8 @@ A1 按规划前提使用的缺口清单依次补时间和人数、出发与交�
 
 初始模型上下文的 `basket` 读取当前有效素材篮的游客手写备注，空备注省略 `note`，超出 200 字只传前 200 字及省略号。备注不写进兴趣快照、`trip_state` 工具结果或输入审计摘要，素材篮接口继续返回原文。`recent_messages` 是同会话当前消息之前的最近 16 条，按时间正序发送，当前消息单独在 `current_message` 中。D30 的 `scripts.assistant_gaps` 及资料周报附上疑似引用前文的轮次，按该窗口回算位置，两端摘录沿用脱敏。无法唯一定位被引用消息时标为需人工看，不评判回答对错。
 
+M1c 在应用本轮修改前取当前有效素材篮的备注。模型输出（兴趣对象、对象键条件、关联组前提）、本轮工具的 `item_id`、当前消息中的目录名称任一命中时，工作流可在 `outcome_lines` 末尾附加提示，同步计入 `display_text`，不改变业务写入。可见回答已有关键片段时不再附加，同会话已附加过的对象和原备注不再附加，每轮最多两条，按素材篮顺序。`agent_turns.applied.basket_note_reminders` 记录实际附加的对象、原因与备注指纹，不另外保存一份原文。
+
 条件修改的原话优先核对当前消息。仅命中上述窗口内的游客原话时，合规的 `requirement_changes` 进入待接受提议，不直接保存。提议沿用 `relax_requirement` 的条件确认路径，`payload.quote_turn="history"` 和 `payload.message_id` 标记最近一条命中的游客消息，回执展示引用片段。接受时沿用版本检查。同一轮有当前原话支持的普通条件仍可直接保存。助手消息、窗口外消息不作依据，兴趣变更、预算口径卡片、对话重排请求和重排卡片作答、覆盖例外都不使用历史引用。
 
 以下接口沿用 `X-BL-Owner`，前缀均为 `/api/v2`：
@@ -393,4 +395,4 @@ Claude 配置真实模型后，从 `server/` 执行：
 
 联调命令创建随机后缀临时 PostgreSQL 库、从空库跑迁移，只读复制 `BL_DATABASE_URL` 指定本地库的公共资料；结束删除临时库，不写源库。每个用例可用 `preset.interests[].priority` 设置 must/want/backup，或用 item_id 精确选择目标，用 `preset.requirements` 列表传任意 S3 字段（field/state/value/strength），拒绝项不会被静默忽略。`preset.candidate:true` 在预置提交后通过真实 worker 和独立复核生成可确认候选；`preset.itinerary:true` 再经 S6 确认成正式版本，均只发生在临时库。预置和插问期间的 worker 仅领取目标 job_id，避免前一用例的排队任务占用本次执行。每个用例开始时按上海日期把 `{today+N}` 展开为 ISO 日期，消息和预置使用相同基准。两条清明上河园候选用例预置为明天，固定兴趣及起终点为 `pl_wb_000001`，时间窗 09:00–22:00，游客预置停留 240 分钟，补餐和预算不限、步行；不补造转场或餐饮事实，缺资料或条件仍明确失败。成功及失败 dump 的 preset 都包含候选 review（含 issues）、business_result 和 gaps，失败时另含任务状态和错误。
 
-每条消息打印 `用例名 | stage | stop_reason | applied | rejected | 是否创建任务 | 是否改正式版本 | 展示文本前80字`。`--dump-dir DIR` 为每个用例每轮写一个 JSON，包含输入/返回阶段、停止原因、逐次模型调用耗时与完整 token 用量、工具名/参数/结果状态、原始最终输出、AgentResult、applied、rejected、answer、outcome_lines、display_text、proposals 和 confirmation_buttons。预置或联调失败另写第 0 轮 dump，记录具体异常类型、消息及文件/函数/行号；进程环境里的模型及外部适配器密钥会脱敏，用户原话可保留。`--only 名称子串` 无匹配时退出码为 2。除原有 12 个公开用例外，M1 和 M1b 分别新增 5 个和 4 个用例，可给 `preset.interests` 写备注或用 `history` 预置前文。`check_answer` 检查最后一轮展示文本及实际效果，可允许相关的当轮历史提议替代回答中的顾虑词项，也可禁用直接保存指定条件或生成提议。通过时打印 `answer_check_passed`，语义和事实仍需人工核对。软件测试均使用脚本模型及 MockTransport，不表示真实模型或现场验收通过。
+每条消息打印 `用例名 | stage | stop_reason | applied | rejected | 是否创建任务 | 是否改正式版本 | 展示文本前80字`。`--dump-dir DIR` 为每个用例每轮写一个 JSON，包含输入/返回阶段、停止原因、逐次模型调用耗时与完整 token 用量、工具名/参数/结果状态、原始最终输出、AgentResult、applied、rejected、answer、outcome_lines、display_text、proposals、confirmation_buttons 和 basket_note_reminders。预置或联调失败另写第 0 轮 dump，记录具体异常类型、消息及文件/函数/行号；进程环境里的模型及外部适配器密钥会脱敏，用户原话可保留。`--only 名称子串` 无匹配时退出码为 2。除原有 12 个公开用例外，M1 和 M1b 分别新增 5 个和 4 个用例，可给 `preset.interests` 写备注或用 `history` 预置前文。备注用例的 `check_visible_text` 检查最后一轮 `display_text`，包含工作流附加的提醒。其他用例的 `check_answer` 也可核对业务效果，允许相关的当轮历史提议替代回答中的顾虑词项，或禁用直接保存指定条件及生成提议。通过时打印 `answer_check_passed`，语义和事实仍需人工核对。软件测试均使用脚本模型及 MockTransport，不表示真实模型或现场验收通过。

@@ -235,6 +235,7 @@ def dump_turn(directory, name, index, response, diagnostics):
     payload = {"case_name": name, "round": index, "stage": response["stage"],
                "input_stage": diagnostics.get("stage"), "stop_reason": response["stop_reason"],
                **{key: diagnostics.get(key) for key in ("model_calls", "tool_calls", "raw_final_output", "agent_result")},
+               "basket_note_reminders": diagnostics.get("basket_note_reminders", []),
                "preset": diagnostics.get("preset"),
                **{key: response.get(key) for key in ("applied", "rejected", "answer", "outcome_lines", "display_text",
                                                      "proposals", "confirmation_buttons")}}
@@ -310,7 +311,7 @@ async def run_case(sessions, case, client, *, dump_dir=None):
                     identity = selected_item(session, expected)
                     if priorities.get(identity) != expected.get("priority"):
                         raise ValueError(f"basket_priority_mismatch: {identity}")
-    if expected_answer := case.get("check_answer"):
+    if expected_answer := case.get("check_visible_text", case.get("check_answer")):
         check_answer(response, expected_answer)
         print(f"{case['name']} | answer_check_passed")
 
