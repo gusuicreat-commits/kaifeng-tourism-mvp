@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from bianliang.content.api import router as content_router
+from bianliang.arrange.api import router as arrange_router
 from bianliang.accounts.api import router as account_router
 from bianliang.accounts.config import AccountSettings
 from bianliang.accounts.mail import create_mailer
@@ -53,7 +54,7 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Bianliang API", version="2.0", lifespan=lifespan)
-    for router in (content_router, workspace_router, requirements_router, expenses_router, jobs_router,
+    for router in (content_router, workspace_router, arrange_router, requirements_router, expenses_router, jobs_router,
                    planning_router, providers_router, trip_providers_router, itinerary_router, maintenance_router,
                    assistant_router, speech_router, lodging_router, maps_router, account_router, trip_list_router):
         app.include_router(router)

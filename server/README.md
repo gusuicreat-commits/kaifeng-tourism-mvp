@@ -122,6 +122,21 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 
 事实缺口只提供内部函数，位于 `bianliang.workspace.fact_gaps`：`record_gap(session, trip_id, *, object_type, object_id, field, reason, requirement, job_ref=None, input_ref=None, target_date=None)`、`resolve_gap(session, trip_id, gap_id, *, status="resolved", resolution=None)`、`list_open_gaps(session, trip_id)`。resolve 状态只接受 resolved/not_applicable；没有解决依据时保留空值。服务只 flush，由调用方提交或回滚事务；不会改素材版本、启动规划或创建正式行程。
 
+## 帮我安排（SM1）
+
+「帮我安排」与「自己细选」共用同一个 `trip_id`、素材篮、条件修订、兴趣快照和首次规划任务。入口位于 `/api/v2/trips/{trip_id}/arrange`。接口沿用行程的归属检查、Cookie 和 CSRF 约定，响应带 `Cache-Control: private, no-store`。
+
+| 方法和后缀 | 调用约定 |
+| --- | --- |
+| `GET /card` | 读取已有条件、待确认的素材变化、建议和采纳预览。`ready` 时可直接提交。`needs_input` 时以 `can_submit` 判断条件和素材是否足够。 |
+| `POST /card/preview` | 用 `base_inputs` 传上一张卡的 `inputs`，用 `inputs` 传本次修改。响应为重算后的整张卡。只改一端钟点时保留卡上的另一端。多日的 `dates` 指整趟范围，`date` 选择要修改的那一天。 |
+| `POST /alternatives` | 同样传入当前输入，再传要换的 `item_id`。最多返回五项。把选中项的 `set_id` 和 `replacements` 传给预览接口，游客看过更新后的整组再提交。 |
+| `POST /submit` | 传最终卡的 `card_id`、完整 `inputs` 和客户端生成的 UUID `submission_id`。返回 `job`、`added_items`、`requirement_revision`。丢包重试保留这三个请求字段。`409 arrange_card_stale` 的 `card` 供重新核对。 |
+
+前三个接口只读。首次采纳在一个事务中保存游客接受的条件和推荐，确认兴趣，调用 `jobs.service.create_job(kind="initial")` 并登记幂等收据。`ready` 直通只创建或复用任务并登记收据。详细模式读素材条目的 `source` 即可区分手选 `user` 和推荐 `assistant_recommended`；推荐按 `want` 接在已有素材之后。正式行程仍经原候选确认流程保存。
+
+`arrange/starter_sets.json` 维护 11 组人工初稿。每次按日期、完整往返、营业和入园时限、演出场次与停留时长筛选，缺营业或必要路段估算时跳过对应组合。起点至首站、相邻项目和末站至终点每段均加 10 分钟，同地点也留余量。恰好在时限抵达可推荐。`focus` 支持 `none`、`show`、`food`。全无可推荐组合时返回 `recommendation: null`、原因及可预览的换日或延时参数。共用引擎负责整趟求解、分组覆盖和冲突处理。
+
 ## 条件、问题卡片与费用（S3）
 
 归属由服务端 Cookie 提供。其他归属的旅行返回 `trip_not_found`，其他归属的问题返回 `question_not_found`。所有入口位于 `/api/v2`：

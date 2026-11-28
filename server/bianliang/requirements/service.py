@@ -116,7 +116,7 @@ def get_revision(session: Session, trip: Trip, revision_no: int) -> RequirementR
     return revision
 
 
-def _parse_change(raw: Any, question: Question | None, proposal_id: UUID | None = None) -> schemas.FieldChange:
+def _parse_change(raw: Any, question: Question | None, proposal_id: UUID | None = None, *, arrange_card=False) -> schemas.FieldChange:
     if not isinstance(raw, dict):
         raise InvalidChange("invalid_change")
     field = raw.get("field")
@@ -137,7 +137,7 @@ def _parse_change(raw: Any, question: Question | None, proposal_id: UUID | None 
     if (question is not None and "walking_limit_quote" in question.card
             and change.field == "walking_limit" and change.state == "value"):
         change.strength = "soft"
-    if question is None and proposal_id is None and change.provenance.channel == "card":
+    if question is None and proposal_id is None and change.provenance.channel == "card" and not arrange_card:
         raise InvalidChange("card_channel_reserved")
     if question is None and change.provenance.question_id is not None:
         raise InvalidChange("invalid_provenance")
@@ -227,8 +227,8 @@ def _last_changes(changes: list[Any]) -> list[tuple[int, Any]]:
             if not isinstance(raw, dict) or not isinstance(raw.get("field"), str) or last[raw["field"]] == index]
 
 
-def preview_change(session: Session, trip: Trip, raw: Any, document: dict[str, Any]):
-    change = _parse_change(raw, None)
+def preview_change(session: Session, trip: Trip, raw: Any, document: dict[str, Any], *, arrange_card=False):
+    change = _parse_change(raw, None, arrange_card=arrange_card)
     return change, _field_value(session, trip, change, document)
 
 
@@ -251,7 +251,7 @@ def apply_changes(
     session: Session, trip: Trip, expected_revision: int, changes: list[Any], *, question: Question | None = None,
     proposal_id: UUID | None = None,
     proposal_ids: frozenset[UUID] = frozenset(),
-    defer_adjustment=False, now=None,
+    defer_adjustment=False, now=None, arrange_card=False,
 ) -> schemas.PatchResult:
     if expected_revision != trip.requirement_revision:
         raise WorkspaceError(409, "revision_conflict", current_revision=trip.requirement_revision)
@@ -265,7 +265,7 @@ def apply_changes(
             raw_id = raw.get("provenance", {}).get("proposal_id") if isinstance(raw, dict) and isinstance(raw.get("provenance"), dict) else None
             if isinstance(raw_id, str) and any(str(identity) == raw_id for identity in proposal_ids):
                 approved_id = UUID(raw_id)
-            change = _parse_change(raw, question, approved_id)
+            change = _parse_change(raw, question, approved_id, arrange_card=arrange_card)
             adopted = _field_value(session, trip, change, document)
             previous = document[change.field]
             if all(previous[key] == adopted[key] for key in ("state", "value", "strength")):
