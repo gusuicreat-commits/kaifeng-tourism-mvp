@@ -36,6 +36,7 @@ from bianliang.jobs.worker import Worker
 from bianliang.providers.security import redactor
 from bianliang.requirements import service as requirements
 from bianliang.workspace import schemas, service as workspace
+from bianliang.workspace.traveler_notes import ADD_KIND, REMOVE_KIND, notes_for
 from bianliang.workflow.models import Conversation, Message, WorkflowRun
 from bianliang.workflow.schemas import SendMessage
 from bianliang.workflow.service import send_message
@@ -184,6 +185,14 @@ def check_answer(response, expected, *, conditions=None):
     for field in expected.get("question_fields", []):
         if field not in open_fields:
             raise ValueError(f"answer_check_missing_question: {field}")
+    if open_fields.intersection(expected.get("no_question_fields", [])):
+        raise ValueError("answer_check_unexpected_question")
+    for field, kind in (("traveler_notes_added", ADD_KIND), ("traveler_notes_removed", REMOVE_KIND)):
+        if field in expected and sum(row["kind"] == kind for row in applied) != expected[field]:
+            raise ValueError(f"answer_check_unexpected_effect_count: {kind}")
+    if terms := expected.get("visible_mentions_any"):
+        if not any(term in (response.get("visible_answer") or "") for term in terms):
+            raise ValueError("answer_check_missing_visible_reference")
     saved_fields = {row["field"] for row in applied if row["kind"] == "requirement"}
     for field, values in expected.get("direct_requirements", {}).items():
         if field not in saved_fields:
@@ -254,6 +263,7 @@ def dump_turn(directory, name, index, response, diagnostics):
                "basket_note_reminders": diagnostics.get("basket_note_reminders", []),
                "preset": diagnostics.get("preset"),
                "checked_requirements": diagnostics.get("checked_requirements"),
+               "traveler_note_count": diagnostics.get("traveler_note_count"),
                **{key: response.get(key) for key in ("applied", "rejected", "answer", "outcome_lines", "display_text",
                                                      "proposals", "questions", "confirmation_buttons")}}
     return write_dump(directory, name, index, payload)
@@ -303,7 +313,12 @@ async def run_case(sessions, case, client, *, dump_dir=None):
     if finish_job:
         client = FinishJobClient(client, sessions, trip_id)
     for index, message in enumerate(case["messages"], 1):
+        if index in case.get("new_conversation_before_turns", []):
+            if trip_id is None:
+                raise ValueError("new_conversation_requires_existing_trip")
+            conversation_id = None
         diagnostics = {"preset": preset_diagnostics}
+        turn_checks = case.get("check_turns", {}).get(index, {})
         with sessions.begin() as session:
             trip = workspace.get_trip(session, trip_id, OWNER) if trip_id else None
             previous = trip.current_itinerary_version_id if trip else None
@@ -311,12 +326,20 @@ async def run_case(sessions, case, client, *, dump_dir=None):
                 trip_id=trip_id, event_id=uuid4().hex, text=message), client, diagnostics=diagnostics)
             trip_id = UUID(response["trip_id"]) if response["trip_id"] else None
             conversation_id = UUID(response["conversation_id"])
-            checked_fields = expected_answer.get("direct_requirements", {})
-            if checked_fields and trip_id and index == len(case["messages"]):
+            checked_fields = set(turn_checks.get("direct_requirements", {}))
+            if index == len(case["messages"]):
+                checked_fields.update(expected_answer.get("direct_requirements", {}))
+            if checked_fields and trip_id:
                 document = requirements.current_document(session, workspace.get_trip(session, trip_id, OWNER))
                 diagnostics["checked_requirements"] = {field: document[field] for field in checked_fields}
+            if "traveler_note_count" in turn_checks:
+                diagnostics["traveler_note_count"] = len(notes_for(session, trip_id)) if trip_id else 0
         if dump_dir is not None:
             dump_turn(dump_dir, case["name"], index, response, diagnostics)
+        if turn_checks:
+            if "traveler_note_count" in turn_checks and diagnostics["traveler_note_count"] != turn_checks["traveler_note_count"]:
+                raise ValueError(f"answer_check_unexpected_traveler_note_count: turn {index}")
+            check_answer(response, turn_checks, conditions=diagnostics.get("checked_requirements"))
         effects = ",".join(row["kind"] for row in response["applied"]) or "-"
         rejected = ",".join(row.get("reason", row.get("detail", "unknown")) for row in response["rejected"]) or "-"
         created = any(row.get("created") for row in response["applied"] if row["kind"] == "job")

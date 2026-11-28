@@ -381,12 +381,17 @@ M1c 在应用本轮修改前取当前有效素材篮的备注。模型输出（�
 
 M2 的步行上限在保存或生成历史提议前核对游客原话。没有明确的数字加距离单位时（步数不算），不保存数值也不生成提议，复用 S3 问题卡给出 2 / 3 / 5 公里和不限，有同字段待答卡时沿用。卡片回执引用顾虑，作答有值按 `soft` 保存，不限保存为 `state="unlimited"`（无数值、无强度）。游客直接说出距离时，有明确硬性表达才采用 `hard`，否则采用 `soft`。同轮节奏仍独立处理，途中按日期少走路的 `replan_request.walking="reduce"` 不变。
 
+TN1 的同行情况按行程保存，独立于条件和规划版本。小汴梁每轮收到该行程当前的 `{note_id,text}`，不受最近消息窗口影响，也不带 `quote`。新增和删除只用当前消息的原话核对，先删后加，逐条拒绝，不影响其他变更。每轮最多新增 3 条，每趟最多 20 条。回执用 `traveler_note_added` / `traveler_note_removed`（含 `note_id`、`note_text`、`text`）及 `traveler_note_not_applied`（含 `reason`、`text`）。删除标签不改写历史对话，但后续上下文不再含该标签。删除行程和注销预览都返回 `traveler_note_count`。
+
 以下接口使用当前账号或试排游客身份，前缀均为 `/api/v2`：
 
 | 方法与路径 | 请求与结果 |
 | --- | --- |
 | `POST /assistant/messages` | `{conversation_id?,trip_id?,event_id,text,channel:"text"\|"voice",page_context?:{route,item_id?,date?}}`；返回回答、实际效果、拒绝原因、当前问题/提议、任务/候选、正式指针、续接状态与确认按钮。相同会话的 `event_id` 重放原结果；尚无会话 ID 的初始事件按 owner/event 去重。已有会话不能改绑另一旅行。 |
 | `GET /assistant/conversations/{id}` | 消息列表及按最新业务状态读取的 run。 |
+| `GET /trips/{trip_id}/traveler-notes` | 返回该行程当前的同行情况数组，按创建顺序排列。 |
+| `POST /trips/{trip_id}/traveler-notes` | `{text}`，成功 `201` 返回记录，`source="manual"`，`quote` 和 `source_message_id` 为 `null`。重复或满 20 条为 `409 traveler_note_duplicate` / `traveler_note_limit`，正文不合法为 `422`。 |
+| `DELETE /trips/{trip_id}/traveler-notes/{note_id}` | 成功 `204`，无此行程为 `404 trip_not_found`，行程内无此条为 `404 traveler_note_not_found`。 |
 | `POST /trips/{trip_id}/proposals/{proposal_id}/confirm` | `{idempotency_key,expected_basket_revision,expected_interest_snapshot_id,expected_requirement_revision}`；版本不符为 `409 proposal_stale`，组前提不成立/未明为 `409 premise_not_satisfied`。接受兴趣只生成上一快照加已接受差异的新快照；其他素材修改仍待确认。 |
 | `POST /speech/transcriptions` | multipart `file`；16 kHz、单声道、16 位 PCM WAV，最长 60 秒、最大 2 MiB；只返回 `{text}`，不调用 Workflow、不写业务表。未配置为 `503 speech_not_configured`。 |
 

@@ -23,6 +23,7 @@ from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
 from bianliang.workflow.time_quotes import retain_quoted_day_windows
 from bianliang.workflow.walking_limit import resolve_walking_limit
+from bianliang.workflow.traveler_notes import apply_traveler_notes
 
 CHANGE_KINDS = ("requirement_changes", "interest_changes")
 
@@ -385,14 +386,18 @@ def conversation_replan_answer(session, trip, question, index, outcome, grouped,
 
 
 def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, outcome, identities, *,
-                 context=None, now=None, previous_timing=None, recent_messages=()):
+                 message_id, context=None, now=None, previous_timing=None, recent_messages=()):
     from bianliang.workflow.replan_questions import pending_replan_answer, resume_replan_question
     from bianliang.workflow.replanning import full_replan
 
     applied, rejected = [], list(outcome.rejected)
+    if trip is not None:
+        trip = get_trip(session, trip.trip_id, owner, lock=True)
+    additions = list(zip(original_indexes(outcome, "traveler_notes"), outcome.result.traveler_notes)) if outcome.result.traveler_notes else []
+    removals = list(zip(original_indexes(outcome, "traveler_note_removals"), outcome.result.traveler_note_removals)) if outcome.result.traveler_note_removals else []
+    apply_traveler_notes(session, trip, text, message_id, additions, removals, context or {}, applied, rejected)
     if trip is None:
         return applied, rejected
-    trip = get_trip(session, trip.trip_id, owner, lock=True)
     grouped, groups, originals = group_layout(outcome, rejected)
     replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, outcome.result) or (None, None)
     answer = conversation_replan_answer(session, trip, replan_question, answer_index, outcome, grouped, originals,

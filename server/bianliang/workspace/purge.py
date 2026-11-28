@@ -15,7 +15,7 @@ from bianliang.workflow.models import AgentTurn, ChangeProposal, Conversation, M
 from bianliang.workflow.state import version_refs
 from bianliang.workspace.coverage_models import CoverageException
 from bianliang.workspace.lodging_models import OvernightChoice, TripCommitment
-from bianliang.workspace.models import BasketItem, FactGap, InterestSnapshot, Trip
+from bianliang.workspace.models import BasketItem, FactGap, InterestSnapshot, TravelerNote, Trip
 
 
 def fingerprint(value):
@@ -32,6 +32,7 @@ def deletion_preview(session, trip):
     counts = {name: count(session, model, model.trip_id == identity) for name, model in (
         ('route_count', ItineraryVersion), ('candidate_count', CandidatePlan), ('expense_count', ExpenseRecord),
         ('progress_count', ProgressEvent), ('private_query_count', ProviderSnapshot), ('job_count', PlanningJob),
+        ('traveler_note_count', TravelerNote),
     )}
     counts['message_count'] = count(session, Message, Message.conversation_id.in_(conversations))
     counts['personal_point_count'] = session.scalar(text('''SELECT count(*) FROM (
@@ -63,7 +64,7 @@ def purge_trip(session, trip):
     trip.current_itinerary_version_id = trip.current_interest_snapshot_id = None
     session.flush()
     session.execute(text("SELECT set_config('bianliang.purge_trip', pg_current_xact_id()::text || '/' || :trip, true)"), {'trip': str(identity)})
-    for model in (Question, ChangeProposal, ConfirmationReceipt, ProgressEvent, OvernightChoice, TripCommitment,
+    for model in (TravelerNote, Question, ChangeProposal, ConfirmationReceipt, ProgressEvent, OvernightChoice, TripCommitment,
                   CoverageException, FactGap, ExpenseRecord, ItineraryVersion, CandidatePlan, ConflictReport):
         session.execute(delete(model).where(model.trip_id == identity))
     purge_conversations(session, select(Conversation.conversation_id).where(Conversation.trip_id == identity))

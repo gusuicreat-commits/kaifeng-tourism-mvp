@@ -94,9 +94,15 @@ export type OutcomeKind =
   | 'next_step'
   | 'not_applied'
   | 'confirmation_required'
+  | 'traveler_note_added'
+  | 'traveler_note_removed'
+  | 'traveler_note_not_applied'
 export interface OutcomeLine {
   kind: OutcomeKind
   text: string
+  note_id?: string
+  note_text?: string
+  reason?: string
   action?: 'confirm_interests' | 'generate_plan' | 'view_basket' | null
 }
 export interface QuestionAnswer extends Requirements {

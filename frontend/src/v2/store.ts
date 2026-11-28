@@ -46,6 +46,13 @@ export interface TripDeletionPreview {
   personal_point_count: number
   private_query_count: number
   job_count: number
+  traveler_note_count?: number
+}
+export interface TravelerNote {
+  note_id: string
+  text: string
+  source: 'chat' | 'manual'
+  created_at: string
 }
 export interface AccountDeletionPreview {
   trip_count: number
@@ -108,6 +115,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     questions: [] as Question[],
     answerRejections: [] as Json[],
     dismissedProposals: [] as string[],
+    // 已删除的同行情况：聊天回执里对应的“删除”按钮据此变成“已删除”。
+    removedTravelerNotes: [] as string[],
     assistantSending: false,
     assistantError: '',
     assistantRetry: null as AssistantSubmission | null,
@@ -681,6 +690,20 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     await request(`/trips/${id}?${new URLSearchParams({ expected_version: expectedVersion })}`, 'DELETE')
     if (id === tripId) forgetTrip()
   }
+  async function listTravelerNotes(): Promise<TravelerNote[]> {
+    if (!tripId) return []
+    const response = await request<{ notes: TravelerNote[] } | TravelerNote[]>(`/trips/${tripId}/traveler-notes`)
+    return Array.isArray(response) ? response : response.notes
+  }
+  async function addTravelerNote(text: string): Promise<TravelerNote> {
+    await ensureTrip()
+    return request<TravelerNote>(`/trips/${tripId}/traveler-notes`, 'POST', { text })
+  }
+  async function deleteTravelerNote(noteId: string) {
+    if (!tripId) return
+    await request(`/trips/${tripId}/traveler-notes/${noteId}`, 'DELETE')
+    state.removedTravelerNotes.push(noteId)
+  }
   async function accountDeletionPreview(currentPassword: string) {
     return request<AccountDeletionPreview>('/auth/me/deletion-preview', 'POST', { current_password: currentPassword })
   }
@@ -736,6 +759,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     newTrip,
     tripDeletionPreview,
     deleteTrip,
+    listTravelerNotes,
+    addTravelerNote,
+    deleteTravelerNote,
     accountDeletionPreview,
     deleteAccount,
     loadConversation,

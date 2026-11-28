@@ -14,7 +14,7 @@ from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningJob
 from bianliang.planning.models import ConflictReport
 from bianliang.providers.models import ProviderSnapshot
-from bianliang.workspace.models import Trip
+from bianliang.workspace.models import TravelerNote, Trip
 from bianliang.workspace.purge import purge_trip
 from tests.assistant_helpers import send
 from tests.itinerary_helpers import active_candidate, confirmed_candidate, post_event, s6_candidate
@@ -51,7 +51,9 @@ def test_full_trip_and_scoped_database_guards(client, db_session, active_candida
     stale = preview(client, identity)['expected_version']
     post_event(client, candidate)
     expense(client, {'trip_id': str(identity)})
-    conversation, _ = send(client, trip=identity, result={'intents': [{'kind': 'smalltalk'}]})
+    conversation, _ = send(client, trip=identity, text='同行想拍照',
+                           result={'traveler_notes': [{'text': '想拍照', 'quote': '想拍照'}]})
+    assert client.post(f'{BASE}/{other}/traveler-notes', headers=OWNER, json={'text': '喜欢拍花'}).status_code == 201
     public, private = snapshot(None), snapshot(identity)
     db_session.add_all([public, private, ConflictReport(trip_id=identity, job_id=candidate.job_id,
         input_snapshot_id=candidate.input_snapshot_id, involved={}, constraints=[], explanation_facts={}, scope='day',
@@ -61,6 +63,7 @@ def test_full_trip_and_scoped_database_guards(client, db_session, active_candida
     info = preview(client, identity)
     assert [info[key] for key in ('route_count', 'progress_count', 'expense_count', 'message_count',
                                   'personal_point_count', 'private_query_count')] == [1, 1, 1, 2, 2, 1]
+    assert info['traveler_note_count'] == 1
     version = info['expected_version']
     assert remove(client, identity, version, {'X-BL-Owner': 'other'}).status_code == 404
     for table in GUARDS:
@@ -90,6 +93,7 @@ def test_full_trip_and_scoped_database_guards(client, db_session, active_candida
     for table in (*GUARDS, 'messages', 'workflow_runs', 'conversations', 'planning_jobs', 'basket_items'):
         assert db_session.scalar(text(f'SELECT count(*) FROM {table}')) == int(table == 'provider_snapshots'), table
     assert db_session.scalar(select(ProviderSnapshot.snapshot_id)) == public.snapshot_id
+    assert list(db_session.scalars(select(TravelerNote.text))) == ['喜欢拍花']
 
 
 def test_running_worker_cannot_checkpoint_or_publish_after_deletion(planning_database):
@@ -146,10 +150,14 @@ def test_inactive_guest_removes_only_stale_owner(planning_database):
         session.flush()
         owners = [f'guest:{guest.guest_id}' for guest in identities]
         for owner in owners:
-            session.add_all([Trip(owner_ref=owner), AssistantUsage(owner_ref=owner, usage_date=now.date(), turns=2)])
+            trip = Trip(owner_ref=owner)
+            session.add_all([trip, AssistantUsage(owner_ref=owner, usage_date=now.date(), turns=2)])
+            session.flush()
+            session.add(TravelerNote(trip_id=trip.trip_id, text=f'备注{owner[-5:]}', source='manual'))
         session.add(AssistantUsage(owner_ref=f'guest:{uuid4()}', usage_date=(now - timedelta(days=10)).date(), turns=1))
     assert purge_inactive_guests(sessions, 7, now=now) == 1
     assert purge_inactive_guests(sessions, 7, now=now) == 0
     with sessions() as session:
         assert list(session.scalars(select(Trip.owner_ref))) == list(session.scalars(select(AssistantUsage.owner_ref))) == owners[1:]
         assert list(session.scalars(select(GuestIdentity.guest_id))) == [identities[1].guest_id]
+        assert list(session.scalars(select(TravelerNote.text))) == [f'备注{owners[1][-5:]}']

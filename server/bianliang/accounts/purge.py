@@ -3,12 +3,12 @@ import secrets
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from sqlalchemy import Text, cast, delete, literal, select
+from sqlalchemy import Text, cast, delete, func, literal, select
 
 from bianliang.accounts.identity import active_account, cookie_hash
 from bianliang.accounts.models import AccountSession, AssistantUsage, EmailToken, GuestIdentity
 from bianliang.accounts.security import digest, matches_password
-from bianliang.workspace.models import Trip
+from bianliang.workspace.models import TravelerNote, Trip
 from bianliang.workspace.purge import fingerprint, purge_owner_data
 
 
@@ -28,12 +28,15 @@ def preview_account(session, request, config, password, limiter):
     limiter.check('delete_account', 'email', account.email, 8)
     if not matches_password(account.password_hash, password.get_secret_value()):
         raise HTTPException(401, 'invalid_credentials')
-    trips = trip_set(session, f'acct:{account.account_id}')
+    owner = f'acct:{account.account_id}'
+    trips = trip_set(session, owner)
+    note_count = session.scalar(select(func.count()).select_from(TravelerNote).join(Trip).where(Trip.owner_ref == owner))
     token = secrets.token_urlsafe(32)
     active.deletion_token_hash = digest(token)
     active.deletion_trip_digest = fingerprint(trips)
     active.deletion_expires_at = datetime.now(UTC) + timedelta(minutes=5)
-    return {'trip_count': len(trips), 'confirmation_token': token, 'expires_at': active.deletion_expires_at}
+    return {'trip_count': len(trips), 'traveler_note_count': note_count,
+            'confirmation_token': token, 'expires_at': active.deletion_expires_at}
 
 
 def delete_account(session, request, config, token, mailer):

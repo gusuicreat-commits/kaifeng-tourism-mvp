@@ -3,6 +3,7 @@ from bianliang.requirements.defaults import DEFAULT_VALUES, TRANSPORT_LABELS, wi
 from bianliang.requirements.fields import budget_categories
 from bianliang.workflow.budget import BUDGET_PARTS
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, planning_next_step
+from bianliang.workspace.traveler_notes import ADD_KIND, NOTE_EFFECTS, NOTE_FIELDS
 from datetime import date
 import re
 
@@ -11,6 +12,15 @@ MEALS = {"breakfast": "早餐", "lunch": "午餐", "dinner": "晚餐"}
 CATEGORIES = {"tickets": "门票", "food": "餐饮", "local_transport": "市内交通", "lodging": "住宿",
               "shopping": "购物", "other": "其他"}
 UNKNOWN_ITEM_NAME = "未找到的目标"
+NOTE_REJECTION_TEXT = {
+    "traveler_note_duplicate": "这条同行情况已经记过了。",
+    "traveler_note_limit": "一趟行程最多记 20 条同行情况，删掉不需要的再添加。",
+    "traveler_note_turn_limit": "这条消息最多记 3 条同行情况，其余的可以下一条再说。",
+    "traveler_note_not_found": "没有找到要删除的同行情况。",
+    "invalid_traveler_note_text": "同行情况需要是 1 到 40 字的简短说明。",
+    "traveler_note_quote_too_long": "同行情况引用的原话太长，最多 120 字。",
+    "quote_not_in_message": "这条消息里没有找到同行情况对应的原话。",
+}
 
 
 def basket_note_line(title, note):
@@ -335,7 +345,11 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
     lines = []
     fields = (latest.get("requirements") or {}).get("fields", {})
     for row in applied:
-        if row["kind"] == "requirement":
+        if row["kind"] in NOTE_EFFECTS:
+            prefix = "已记下：" if row["kind"] == ADD_KIND else "已不再记："
+            lines.append({"kind": row["kind"], "note_id": row["note_id"], "note_text": row["note_text"],
+                          "text": prefix + row["note_text"]})
+        elif row["kind"] == "requirement":
             lines.append({"kind": "saved", "text": "已保存的条件：" + field_text(row["field"], fields[row["field"]], name)})
             lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
                          for entry in row.get("defaulted_windows", []))
@@ -373,7 +387,15 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         lines.append({"kind": "question", "text": prefix + labels + ("（" + " / ".join(options) + "）" if options else "")})
     lines.extend({"kind": "question", "text": "请澄清：" + entry.text} for entry in clarifications if final)
     explicit_agreement = bool(re.fullmatch(r"\s*(?:(?:好的?|行|嗯|可以)[，,\s]*)?(?:确认(?:这个方案)?|同意|就这样(?:吧)?|可以|好的?)[。！!\s]*", text))
+    shown_note_issues = set()
     for row in rejected:
+        if row.get("kind") in NOTE_FIELDS:
+            reason = row["reason"]
+            if reason not in shown_note_issues:
+                lines.append({"kind": "traveler_note_not_applied", "reason": reason,
+                              "text": NOTE_REJECTION_TEXT.get(reason, "这条同行情况没有记下或删除。")})
+                shown_note_issues.add(reason)
+            continue
         if defaults := row.get("defaulted_windows"):
             lines.extend({"kind": "not_applied", "text": defaulted_window_text(entry)} for entry in defaults)
             continue

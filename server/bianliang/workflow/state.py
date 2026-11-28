@@ -14,6 +14,7 @@ from bianliang.planning.api import get_candidate
 from bianliang.requirements.service import requirements_view
 from bianliang.workspace.models import BasketItem, InterestSnapshot
 from bianliang.workspace.service import get_trip, needs_interest_confirmation
+from bianliang.workspace.traveler_notes import notes_for
 
 BASE_TOOLS = ("catalog_search", "catalog_detail", "sessions_on_date", "food_suppliers", "weather", "route_estimate", "hotel_search")
 ACTIVITY_FIELDS = ("activity_id", "date", "item_id", "satisfies_items", "title", "kind", "start", "end", "place")
@@ -54,9 +55,10 @@ def proposal_versions(trip):
     return {key: refs[key] for key in ("basket_revision", "interest_snapshot_id", "requirement_revision")}
 
 
-def read_state(session, trip_id, owner, *, include_basket_notes=False):
+def read_state(session, trip_id, owner, *, include_basket_notes=False, include_traveler_notes=False):
     if trip_id is None:
-        return {"stage": "browse", "versions": {}, "trip": None, "questions": [], "job": None, "candidate": None}
+        return {"stage": "browse", "versions": {}, "trip": None, "questions": [], "job": None, "candidate": None,
+                **({"traveler_notes": []} if include_traveler_notes else {})}
     trip = get_trip(session, trip_id, owner)
     snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
     requirements = requirements_view(session, trip).model_dump(mode="json")
@@ -83,7 +85,12 @@ def read_state(session, trip_id, owner, *, include_basket_notes=False):
         stage = "interest"
     version = session.get(ItineraryVersion, trip.current_itinerary_version_id) if trip.current_itinerary_version_id else None
     progress = jsonable_encoder(progress_by_activity(events_for_trip(session, trip_id)))
+    private_context = {}
+    if include_traveler_notes:
+        private_context["traveler_notes"] = [{"note_id": str(note.note_id), "text": note.text}
+                                             for note in notes_for(session, trip_id)]
     return {"stage": stage, "versions": version_refs(trip), "trip": {"trip_id": str(trip_id), "lifecycle": trip.lifecycle},
+            **private_context,
             "basket": basket_summary(session, trip_id, include_notes=include_basket_notes),
             "interest_snapshot": {"snapshot_id": str(snapshot.snapshot_id), "entries": snapshot.entries,
                                   "needs_confirmation": needs_interest_confirmation(trip, snapshot)} if snapshot else None,

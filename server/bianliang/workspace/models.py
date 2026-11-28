@@ -10,6 +10,24 @@ from bianliang.content.models import Timestamps
 from bianliang.db import Base
 
 
+class TravelerNote(Base):
+    __tablename__ = "traveler_notes"
+    __table_args__ = (
+        CheckConstraint("char_length(btrim(text)) > 0 AND char_length(text) <= 40", name="ck_traveler_note_text"),
+        CheckConstraint("(source = 'manual' AND quote IS NULL AND source_message_id IS NULL) OR "
+                        "(source = 'chat' AND quote IS NOT NULL AND char_length(quote) BETWEEN 1 AND 120 "
+                        "AND source_message_id IS NOT NULL)", name="ck_traveler_note_source"),
+    )
+
+    note_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    trip_id: Mapped[UUID] = mapped_column(ForeignKey("trips.trip_id"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+    quote: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    source_message_id: Mapped[UUID | None] = mapped_column(ForeignKey("messages.message_id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.clock_timestamp())
+
+
 class Trip(Timestamps, Base):
     __tablename__ = "trips"
     __table_args__ = (

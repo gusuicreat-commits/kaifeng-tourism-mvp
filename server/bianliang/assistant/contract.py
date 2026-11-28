@@ -113,6 +113,16 @@ class CoverageExceptionRequest(Contract):
     quote: str = Field(min_length=1)
 
 
+class TravelerNoteInput(Contract):
+    text: str
+    quote: str
+
+
+class TravelerNoteRemoval(Contract):
+    note_id: str
+    quote: str
+
+
 class AgentResult(Contract):
     intents: list[Intent] = Field(default_factory=list)
     answer: Answer | None = None
@@ -124,10 +134,13 @@ class AgentResult(Contract):
     planning_request: bool = False
     replan_request: ReplanRequest | None = None
     coverage_exception: CoverageExceptionRequest | None = None
+    traveler_notes: list[TravelerNoteInput] = Field(default_factory=list)
+    traveler_note_removals: list[TravelerNoteRemoval] = Field(default_factory=list)
 
 
 ITEM_TYPES = {"intents": Intent, "requirement_changes": RequirementChange, "interest_changes": InterestChange,
-              "groups": Group, "questions": QuestionRequest, "clarifications": Clarification}
+              "groups": Group, "questions": QuestionRequest, "clarifications": Clarification,
+              "traveler_notes": TravelerNoteInput, "traveler_note_removals": TravelerNoteRemoval}
 
 
 def extract_json_object(text: str) -> dict:
@@ -242,6 +255,10 @@ def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentRes
         values = cleaned.get(name, [])
         indexes[name] = {}
         if not isinstance(values, list):
+            if model in (TravelerNoteInput, TravelerNoteRemoval):
+                cleaned[name] = []
+                if values is not None:
+                    rejected.append({"kind": name, "reason": "malformed_list"})
             continue
         cleaned[name] = []
         for index, item in enumerate(values):
