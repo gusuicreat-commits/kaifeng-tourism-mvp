@@ -43,3 +43,13 @@
   .v2-arrange-echo { padding: 14px 18px; }
   .v2-arrange-inline input { max-width: none; flex: 1; font-size: 16px; }
 }
+
+.v2-arrange-focus-miss {
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed #d5cbb8;
+  color: #6f6656;
+  font-size: 13px;
+  line-height: 1.5;
+}

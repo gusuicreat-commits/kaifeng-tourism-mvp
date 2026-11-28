@@ -169,6 +169,16 @@ export function adoptionSummary(card: ArrangeCard, now = new Date()): string {
   return parts.join(' · ')
 }
 
+// 选了“看演出 / 吃点特色”，但这个时段排得下的组合里没有演出或吃饭时，后端会退回普通推荐；页面要说一声。
+export function focusMissedHint(card: ArrangeCard): string {
+  const focus = card.inputs.focus
+  const items = card.recommendation?.items
+  if (!items || !focus || focus === 'none') return ''
+  const want = focus === 'food' ? 'food' : 'show'
+  if (items.some((item) => itemKind(item) === want)) return ''
+  return `这个时段排不下${focus === 'food' ? '吃饭' : '看演出'}的组合，先推荐了下面这组；换个时间或延长一点再试。`
+}
+
 // 提交前页面自己能看出的缺口；其余以后端 can_submit 为准。
 export function missingHint(card: ArrangeCard): string {
   if (card.state === 'ready') return ''

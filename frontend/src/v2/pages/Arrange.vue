@@ -8,7 +8,7 @@ import { travel } from '../store'
 import { ApiError } from '../client'
 import {
   DURATION_LABELS, FOCUS_LABELS, PARTY_CHOICES, adoptionSummary, arrangeApi, changeText, durationOf, echoRows, itemKind,
-  dayLabel, missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
+  dayLabel, focusMissedHint, missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
   type ArrangeAlternative, type ArrangeCard, type ArrangeDuration, type ArrangeInputs, type ArrangeItem,
 } from '../arrange'
 import type { CatalogItem, Endpoint } from '../types'
@@ -331,6 +331,7 @@ async function submit() {
 
           <div class="v2-arrange-group" :aria-busy="busy">
             <h3><Sparkles :size="15" aria-hidden="true" />{{ card.recommendation?.title || '小汴梁推荐' }}</h3>
+            <p v-if="focusMissedHint(card)" class="v2-arrange-focus-miss" role="note">{{ focusMissedHint(card) }}</p>
             <p v-if="card.recommendation?.reason" class="v2-muted">{{ card.recommendation.reason }}</p>
             <p v-if="!card.recommendation" class="v2-arrange-empty">{{ card.notes.find((note) => note.includes('没有能核对')) || '这个时段没有排得下的推荐，换个时间或延长一点试试。' }}</p>
             <template v-else>

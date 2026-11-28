@@ -161,3 +161,16 @@ test('late at night, picking another day starts at 09:00 instead of the current 
   await page.waitForTimeout(300)
   expect(previews.length).toBe(sent)
 })
+
+test('a focus the time slot cannot fit says so above the fallback recommendation', async ({ page }) => {
+  await ready(page)
+  // 选了“吃点特色”，但推荐回来的组合里没有吃饭的地方。
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, focus: 'food' }, items: [A, C] }) }))
+  await page.goto('/trip/arrange')
+  await expect(page.getByRole('note')).toHaveText('这个时段排不下吃饭的组合，先推荐了下面这组；换个时间或延长一点再试。')
+  await page.unroute('**/arrange/card')
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, focus: 'food' } }) }))
+  await page.reload()
+  await expect(page.getByTestId('arrange-recommended')).toHaveCount(3)
+  await expect(page.locator('.v2-arrange-focus-miss')).toHaveCount(0)
+})
