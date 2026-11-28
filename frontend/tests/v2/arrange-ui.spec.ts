@@ -1,29 +1,34 @@
 import { mkdir } from 'node:fs/promises'
 import { expect, test, type Page, type Route } from '@playwright/test'
 
-// 省力模式页面（SM2）：后端 SM1 未合并前，用拦截的卡片接口验证页面交互；SM1 合并后另有真实后端用例。
+// 省力模式页面（SM2）：测试后端离线、查不到路程，推荐必然为空；推荐列表、换一项、方向这些显示用拦截的卡片验证。
+// 字段形状照 SM1 报告里的真实响应。
 const ITEM = (item_id: string, title: string, reason: string, group: 'play' | 'eat' = 'play') =>
-  ({ item_id, title, group, item_type: group === 'eat' ? 'food' : 'place', cover: null, reason, source: 'assistant_recommended' })
-const A = ITEM('a', '龙亭景区', '宋代宫城旧址，湖景开阔')
-const B = ITEM('b', '天波杨府', '杨家将故事，步行 8 分钟')
-const C = ITEM('c', '鼓楼小吃', '晚饭前尝一口灌汤包', 'eat')
-const D = ITEM('d', '万岁山武侠城', '园内演出多，适合两人')
+  ({ item_id, title, group, source: 'assistant_recommended', reason })
+const A = ITEM('place:a', '山陕甘会馆', '先看会馆')
+const B = ITEM('vendor:b', '李记四味菜馆', '再到四味菜馆歇脚', 'eat')
+const C = ITEM('place:c', '书店街夜市', '最后走书店街')
+const D = ITEM('vendor:d', '第一楼', '灌汤包老店', 'eat')
+const POINT = { place_id: 'pa', label: '山陕甘会馆', coordinate_system: 'gcj02', source: 'catalog' }
 
-function card(over: Record<string, unknown> = {}) {
-  const inputs = { when: 'now', duration: 'half_day', start_choice: 'first_stop', end_choice: 'same_as_start', arrive_by: null,
-    party_size: null, budget_choice: 'no_hard_budget', focus: 'none', replaced: [], ...(over.inputs as object) }
-  const items = (over.items as unknown[]) ?? [A, B, C]
+function card(over: Record<string, any> = {}) {
+  const items = over.items ?? [A, B, C]
   return {
-    card_id: (over.card_id as string) ?? 'card-1', state: over.state ?? 'needs_input', inputs,
-    window_label: '今天 15:15–19:15', window_note: null, echo: over.echo ?? [], missing: ['party'],
-    manual_items: over.manual_items ?? [], pending_changes: [],
-    recommendation: over.recommendation === null ? null : { set_id: 's1', title: '龙亭片区半天', reason: '同一片区，少走路', items },
-    recommendation_note: over.recommendation_note ?? null,
-    adoption_preview: { added: items, confirmed: [] },
+    card_id: over.card_id ?? '20261129090000.' + 'a'.repeat(32) + '.' + 'b'.repeat(32),
+    state: over.state ?? 'needs_input',
+    inputs: { date: '2026-11-29', start: '15:15', end: '19:15', ...(over.inputs ?? {}) },
+    known: over.known ?? {}, date: '2026-11-29', window: { start: '15:15', end: '19:15' },
+    start_point: POINT, start_label: '请自行到达第一站', end_point: POINT, end_label: '回到起点',
+    basket: over.basket ?? [], pending_changes: [],
+    recommendation: over.recommendation === null ? null
+      : { set_id: 'guild-food', title: '会馆、四味菜与书店街', reason: '先逛会馆，再吃饭，最后走书店街。', items, finish_by: '18:40' },
+    adoption_preview: { add_items: over.recommendation === null ? [] : items, confirm_changes: [], conditions: {} },
+    notes: over.notes ?? ['暂不设硬预算，显示费用估算。'], suggested_edits: [], can_submit: over.can_submit ?? true,
   }
 }
 
 async function ready(page: Page) {
+  await page.clock.install({ time: new Date('2026-11-29T09:00:00+08:00') })
   await page.addInitScript(() => {
     if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
   })
@@ -31,7 +36,7 @@ async function ready(page: Page) {
 }
 test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }) })
 
-test('home offers both ways in; arrange card adopts a party size, swaps one stop and submits once', async ({ page }, info) => {
+test('arrange card: pick party, swap one stop, change focus, submit the card inputs as shown', async ({ page }, info) => {
   await ready(page)
   const previews: any[] = []
   const submits: any[] = []
@@ -39,39 +44,44 @@ test('home offers both ways in; arrange card adopts a party size, swaps one stop
   await page.route('**/arrange/card/preview', async (route: Route) => {
     const body = route.request().postDataJSON()
     previews.push(body)
-    const swapped = body.inputs.replaced.length ? [A, D, C] : [A, B, C]
-    await route.fulfill({ json: card({ inputs: body.inputs, items: swapped }) })
+    const inputs = { ...body.base_inputs, ...body.inputs }
+    const items = inputs.replacements?.['vendor:b'] === 'vendor:d' ? [A, D, C] : [A, B, C]
+    await route.fulfill({ json: card({ inputs, items }) })
   })
-  await page.route('**/arrange/alternatives', (route) => route.fulfill({ json: { items: [D] } }))
+  await page.route('**/arrange/alternatives', (route) => route.fulfill({ json: { item_id: 'vendor:b',
+    alternatives: [{ ...D, set_id: 'guild-food', replacements: { 'vendor:b': 'vendor:d' }, finish_by: '18:50' }] } }))
   await page.route('**/arrange/submit', async (route) => {
     submits.push(route.request().postDataJSON())
-    await route.fulfill({ json: { job: { job_id: '00000000-0000-4000-8000-000000000001' } } })
+    await route.fulfill({ json: { job: { job_id: '00000000-0000-4000-8000-000000000001' }, added_items: [], requirement_revision: 2 } })
   })
   await page.route('**/planning-jobs/00000000-0000-4000-8000-000000000001', (route) => route.fulfill({ status: 404, json: { detail: 'job_not_found' } }))
 
-  await page.goto('/')
-  await expect(page.getByRole('link', { name: '自己细选' }).first()).toHaveAttribute('href', '/basket')
-  await page.getByRole('link', { name: /帮我安排/ }).first().click()
-  await expect(page).toHaveURL(/\/trip\/arrange$/)
-  await expect(page.getByRole('heading', { level: 1, name: '帮我安排' })).toBeVisible()
-
+  await page.goto('/trip/arrange')
+  await expect(page.getByTestId('arrange-window')).toHaveText('今天 15:15–19:15')
   const recs = page.getByTestId('arrange-recommended')
   await expect(recs).toHaveCount(3)
   await expect(recs.first()).toContainText('第一站 · 请自行到达')
+  await expect(page.getByText('按这组走，约 18:40 回到终点。')).toBeVisible()
   const go = page.getByRole('button', { name: '用这些生成行程' })
   await expect(go).toBeDisabled()
   await expect(page.getByRole('region', { name: '生成行程' })).toContainText('选一下几个人去')
 
   await page.getByRole('radiogroup', { name: '几个人去' }).getByText('2 人').click()
   await expect.poll(() => previews.length).toBe(1)
-  expect(previews[0].inputs.party_size).toBe(2)
+  expect(previews[0]).toEqual({ base_inputs: card().inputs, inputs: { party_size: 2 } })
   await expect(go).toBeEnabled()
+  await expect(page.getByRole('region', { name: '生成行程' })).toContainText('加入 3 个推荐 · 2 人 · 今天 15:15–19:15')
 
-  await page.getByRole('button', { name: '换掉天波杨府' }).click()
-  await page.getByRole('button', { name: /万岁山武侠城/ }).click()
+  await page.getByRole('button', { name: '换掉李记四味菜馆' }).click()
+  await page.getByRole('button', { name: /第一楼/ }).click()
   await expect.poll(() => previews.length).toBe(2)
-  expect(previews[1].inputs.replaced).toEqual([{ item_id: 'b', with_item_id: 'd' }])
-  await expect(recs.nth(1)).toContainText('万岁山武侠城')
+  expect(previews[1].inputs).toEqual({ set_id: 'guild-food', replacements: { 'vendor:b': 'vendor:d' } })
+  expect(previews[1].base_inputs.party_size).toBe(2)
+  await expect(recs.nth(1)).toContainText('第一楼')
+
+  await page.getByRole('radiogroup', { name: '推荐方向' }).getByRole('radio', { name: '看演出' }).click()
+  await expect.poll(() => previews.length).toBe(3)
+  expect(previews[2].inputs).toEqual({ focus: 'show' })
 
   const width = await page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollWidth])
   expect(width[1]).toBe(width[0])
@@ -81,39 +91,43 @@ test('home offers both ways in; arrange card adopts a party size, swaps one stop
   await go.click()
   await expect(page).toHaveURL(/\/trip\/jobs\/00000000-0000-4000-8000-000000000001$/)
   expect(submits).toHaveLength(1)
-  expect(submits[0]).toMatchObject({ card_id: 'card-1', inputs: { party_size: 2 } })
+  expect(submits[0].card_id).toBe(card().card_id)
+  expect(submits[0].inputs).toMatchObject({ party_size: 2, focus: 'show' })
   expect(submits[0].submission_id).toMatch(/^[0-9a-f-]{36}$/)
 })
 
-test('a stale card is replaced and explained; ready trips go straight to generation', async ({ page }) => {
+test('choosing a start point, then going back to the first stop, drops it from the next preview', async ({ page }) => {
   await ready(page)
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2,
+    start_point: { label: '开封北站', coordinate_system: 'gcj02', source: 'catalog', place_id: 'north' } } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  await page.goto('/trip/arrange')
+  await page.getByRole('radiogroup', { name: '起点' }).getByText('从第一站开始').click()
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].base_inputs.start_point).toBeUndefined()
+})
+
+test('no feasible recommendation shows the reason; a stale submit refreshes the card', async ({ page }) => {
+  await ready(page)
+  const note = '这个时段没有能核对完整往返的组合，可以换日期、延长时间，或进入自己细选。'
   let stale = true
   await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2 } }) }))
   await page.route('**/arrange/submit', async (route) => {
-    if (stale) {
-      stale = false
-      await route.fulfill({ status: 409, json: { detail: 'arrange_card_stale', card: card({ card_id: 'card-2', inputs: { party_size: 3 } }) } })
-    } else await route.fulfill({ json: { job: { job_id: '00000000-0000-4000-8000-000000000002' } } })
+    if (!stale) return route.fulfill({ json: { job: { job_id: '00000000-0000-4000-8000-000000000002' }, added_items: [], requirement_revision: 1 } })
+    stale = false
+    await route.fulfill({ status: 409, json: { detail: 'arrange_card_stale',
+      card: card({ recommendation: null, notes: [note], can_submit: false, inputs: { party_size: 3 } }) } })
   })
   await page.goto('/trip/arrange')
   await page.getByRole('button', { name: '用这些生成行程' }).click()
   await expect(page.getByRole('status').filter({ hasText: '卡片已刷新' })).toBeVisible()
   await expect(page.getByRole('radiogroup', { name: '几个人去' }).getByRole('radio', { name: '3 人' })).toBeChecked()
-  await expect(page).toHaveURL(/\/trip\/arrange$/)
-
-  await page.unroute('**/arrange/card')
-  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ state: 'ready', echo: [
-    { field: 'dates', label: '日期', text: '12 月 5 日–6 日' }, { field: 'party', label: '人数', text: '2 人' }] }) }))
-  await page.reload()
-  await expect(page.getByRole('heading', { name: '条件都齐了' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '直接生成行程' })).toBeEnabled()
-})
-
-test('no feasible recommendation says why instead of showing an empty list', async ({ page }) => {
-  await ready(page)
-  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ recommendation: null,
-    recommendation_note: '今天这个时段大部分景点已停止入园，可以换个时间，或进入自己细选' }) }))
-  await page.goto('/trip/arrange')
-  await expect(page.getByText('大部分景点已停止入园')).toBeVisible()
+  await expect(page.locator('.v2-arrange-empty')).toHaveText(note)
   await expect(page.getByTestId('arrange-recommended')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '用这些生成行程' })).toBeDisabled()
 })

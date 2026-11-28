@@ -1,59 +1,70 @@
-// 省力模式「帮我安排」（SM2）：卡片数据与接口。字段按 SM1 约定，后端定稿后在这里对齐，页面不直接拼接口。
-import type { Endpoint, Media } from './types'
+// 省力模式「帮我安排」（SM2）：卡片数据与接口，字段对齐 SM1 后端（server/bianliang/arrange）。
+import type { Endpoint } from './types'
 
-export type ArrangeDuration = '2h' | 'half_day' | 'custom'
 export type ArrangeFocus = 'none' | 'show' | 'food'
+export type ArrangeDuration = '2h' | 'half_day' | 'custom'
 
+// 后端 Inputs：预览时传「上一张卡的 inputs」作 base，再传本次改动；提交时原样带回卡上的 inputs。
 export interface ArrangeInputs {
-  when: 'now' | 'date'
-  date?: string | null
-  duration: ArrangeDuration
-  start_time?: string | null
-  end_time?: string | null
-  start_choice: 'first_stop' | 'point'
-  start_point?: Endpoint | null
-  end_choice: 'same_as_start' | 'point'
-  end_point?: Endpoint | null
-  arrive_by?: string | null
-  party_size?: number | null
-  budget_choice: 'keep' | 'no_hard_budget' | 'custom'
-  budget_amount?: number | null
-  focus: ArrangeFocus
-  replaced: { item_id: string; with_item_id: string }[]
+  date?: string
+  dates?: { start_date: string; end_date: string }
+  departure?: 'now' | 'specified'
+  duration?: '2h' | 'half_day' | 'day' | 'custom'
+  start?: string
+  end?: string
+  arrive_by?: string
+  start_point?: Endpoint
+  end_point?: Endpoint
+  party_size?: number
+  budget?: 'unlimited' | ArrangeBudget
+  focus?: ArrangeFocus
+  set_id?: string
+  replacements?: Record<string, string>
+}
+export interface ArrangeBudget {
+  amount_minor: number; currency: 'CNY'; per: 'person' | 'group'; period: 'day' | 'trip'; mode: 'total' | 'remaining'
 }
 
 export interface ArrangeItem {
   item_id: string
   title: string
   group: 'play' | 'eat'
-  item_type?: string
-  cover?: Media | null
+  source?: 'user' | 'assistant_recommended'
   reason?: string | null
-  source: 'user' | 'assistant_recommended'
-  priority?: 'must' | 'want' | 'backup' | null
+  priority?: 'must' | 'want' | 'backup'
+  rank?: number | null
 }
-
-export interface ArrangeEcho { field: string; label: string; text: string }
+export interface ArrangeAlternative extends ArrangeItem {
+  set_id: string
+  replacements: Record<string, string>
+  finish_by?: string
+}
+export interface KnownField { state: string; value: any; strength?: string | null; source_label?: string }
+export interface PendingChange { action: 'add' | 'update' | 'remove'; before: ArrangeItem | null; after: ArrangeItem | null }
 
 export interface ArrangeCard {
   card_id: string
   state: 'ready' | 'needs_input'
   inputs: ArrangeInputs
-  window_label?: string | null
-  window_note?: string | null
-  echo: ArrangeEcho[]
-  missing: string[]
-  manual_items: ArrangeItem[]
-  pending_changes: string[]
-  recommendation: { set_id: string; title: string; reason?: string | null; items: ArrangeItem[] } | null
-  recommendation_note?: string | null
-  adoption_preview: { added: ArrangeItem[]; confirmed: string[] }
+  known: Record<string, KnownField>
+  date: string
+  window: { start: string; end: string }
+  start_point: Endpoint | null
+  start_label: string | null
+  end_point: Endpoint | null
+  end_label: string | null
+  basket: ArrangeItem[]
+  pending_changes: PendingChange[]
+  recommendation: { set_id: string; title: string; reason?: string | null; items: ArrangeItem[]; finish_by?: string } | null
+  adoption_preview: { add_items: ArrangeItem[]; confirm_changes: PendingChange[]; conditions: Record<string, KnownField> }
+  notes: string[]
+  suggested_edits: ArrangeInputs[]
+  can_submit: boolean
 }
-
 export interface ArrangeSubmitResult {
   job: { job_id: string; status?: string }
-  added_items?: ArrangeItem[]
-  requirement_revision?: number
+  added_items: ArrangeItem[]
+  requirement_revision: number
 }
 
 type Request = <T>(path: string, method?: string, body?: unknown) => Promise<T>
@@ -62,12 +73,13 @@ export function arrangeApi(request: Request, tripId: string) {
   const base = `/trips/${tripId}/arrange`
   return {
     card: () => request<ArrangeCard>(`${base}/card`),
-    preview: (cardId: string, inputs: ArrangeInputs) =>
-      request<ArrangeCard>(`${base}/card/preview`, 'POST', { card_id: cardId, inputs }),
-    alternatives: (cardId: string, inputs: ArrangeInputs, itemId: string) =>
-      request<{ items: ArrangeItem[] }>(`${base}/alternatives`, 'POST', { card_id: cardId, inputs, item_id: itemId }),
-    submit: (cardId: string, submissionId: string, inputs: ArrangeInputs) =>
-      request<ArrangeSubmitResult>(`${base}/submit`, 'POST', { card_id: cardId, submission_id: submissionId, inputs }),
+    preview: (baseInputs: ArrangeInputs, inputs: ArrangeInputs) =>
+      request<ArrangeCard>(`${base}/card/preview`, 'POST', { base_inputs: baseInputs, inputs }),
+    alternatives: (baseInputs: ArrangeInputs, itemId: string) =>
+      request<{ item_id: string; alternatives: ArrangeAlternative[] }>(`${base}/alternatives`, 'POST',
+        { base_inputs: baseInputs, inputs: {}, item_id: itemId }),
+    submit: (card: ArrangeCard, submissionId: string) =>
+      request<ArrangeSubmitResult>(`${base}/submit`, 'POST', { card_id: card.card_id, submission_id: submissionId, inputs: card.inputs }),
   }
 }
 
@@ -75,27 +87,94 @@ export const PARTY_CHOICES = [1, 2, 3] as const
 export const DURATION_LABELS: Record<ArrangeDuration, string> = { '2h': '2 小时', half_day: '半天', custom: '自选' }
 export const FOCUS_LABELS: Record<ArrangeFocus, string> = { none: '小汴梁推荐', show: '看演出', food: '吃点特色' }
 
-// 底栏一句话：会加入几个推荐、按几人、什么时段。
-export function adoptionSummary(card: ArrangeCard): string {
-  if (card.state === 'ready') return '条件都齐了，可以直接生成'
-  const parts: string[] = []
-  const added = card.adoption_preview.added.length
-  if (added) parts.push(`加入 ${added} 个推荐`)
-  if (card.inputs.party_size) parts.push(`${card.inputs.party_size} 人`)
-  if (card.window_label) parts.push(card.window_label)
-  return parts.join(' · ') || '先选时间和人数'
+export function itemKind(item: ArrangeItem): string {
+  const prefix = item.item_id.split(':')[0]
+  return prefix === 'vendor' || item.group === 'eat' ? 'food' : prefix === 'program' ? 'show' : 'place'
 }
 
-// 提交前还缺什么（只看页面上能补的几项），给按钮旁的提示。
-export function missingHint(inputs: ArrangeInputs): string {
-  if (inputs.when === 'date' && !inputs.date) return '选一个日期'
-  if (inputs.duration === 'custom' && (!inputs.start_time || !inputs.end_time)) return '填上开始和结束时间'
-  if (inputs.duration === 'custom' && inputs.start_time && inputs.end_time && inputs.start_time >= inputs.end_time)
-    return '结束时间要晚于开始时间'
-  if (!inputs.party_size || inputs.party_size < 1 || inputs.party_size > 20) return '选一下几个人去'
-  if (inputs.start_choice === 'point' && !inputs.start_point?.label) return '选一个起点'
-  if (inputs.end_choice === 'point' && !inputs.end_point?.label) return '选一个终点'
-  if (inputs.budget_choice === 'custom' && !(Number(inputs.budget_amount) > 0)) return '填一个预算金额'
+function shanghaiToday(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+}
+export function dayLabel(date: string, now = new Date()): string {
+  const today = shanghaiToday(now)
+  const tomorrow = shanghaiToday(new Date(now.getTime() + 86400000))
+  if (date === today) return '今天'
+  if (date === tomorrow) return '明天'
+  const [, month, day] = date.split('-').map(Number)
+  return `${month} 月 ${day} 日`
+}
+export function windowLabel(card: ArrangeCard, now = new Date()): string {
+  return `${dayLabel(card.date, now)} ${card.window.start}–${card.window.end}`
+}
+
+// 页面上能看出的“选了哪个时长”：卡片回显里有 duration 就用它，否则按起止差推断。
+export function durationOf(card: ArrangeCard): ArrangeDuration {
+  const chosen = card.inputs.duration
+  if (chosen === '2h' || chosen === 'half_day' || chosen === 'custom') return chosen
+  const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5))
+  const span = minutes(card.window.end) - minutes(card.window.start)
+  return span === 120 ? '2h' : span === 240 ? 'half_day' : 'custom'
+}
+
+export function partyKnown(card: ArrangeCard): boolean {
+  return card.known.party?.state === 'value' || card.inputs.party_size != null
+}
+export function partySize(card: ArrangeCard): number | null {
+  return card.inputs.party_size ?? (card.known.party?.state === 'value' ? card.known.party.value?.size ?? null : null)
+}
+
+// 回显“沿用你之前填的”：只列游客真正填过、卡片上没再单独问的几项。
+const ECHO_LABELS: Record<string, string> = {
+  pace: '节奏', walking_limit: '步行', dietary_exclusions: '忌口', spiciness: '辣度', transport_modes: '交通方式',
+  budget: '预算', meal_authorizations: '用餐',
+}
+export function echoRows(card: ArrangeCard): { field: string; label: string; text: string }[] {
+  return Object.entries(card.known)
+    .filter(([field, row]) => ECHO_LABELS[field] && row.state !== 'unset')
+    .map(([field, row]) => ({ field, label: ECHO_LABELS[field], text: describe(field, row) }))
+}
+function describe(field: string, row: KnownField): string {
+  if (row.state === 'unlimited') return '不限'
+  const value = row.value
+  if (field === 'budget' && value?.amount_minor)
+    return `${value.per === 'person' ? '每人' : '全体'}${value.period === 'day' ? '每天' : '全程'} ${value.amount_minor / 100} 元${row.strength === 'soft' ? '（尽量）' : ''}`
+  if (field === 'transport_modes' && Array.isArray(value)) {
+    const names: Record<string, string> = { walk: '步行', transit: '公交地铁', taxi: '打车', drive: '自驾', bike: '骑行' }
+    return value.map((mode: string) => names[mode] ?? mode).join('、')
+  }
+  if (field === 'pace' && typeof value === 'string') return ({ relaxed: '轻松', balanced: '适中', more: '多安排' } as Record<string, string>)[value] ?? value
+  if (field === 'walking_limit' && value?.max_km) return `每天不超过 ${value.max_km} 公里`
+  if (field === 'spiciness' && value?.max) return ({ none: '不吃辣', mild: '微辣', hot: '能吃辣' } as Record<string, string>)[value.max] ?? '已填写'
+  if (field === 'meal_authorizations') return value?.meals?.length ? `安排 ${value.meals.length} 顿` : '不安排正餐'
+  if (Array.isArray(value)) return value.map((entry) => (typeof entry === 'string' ? entry : entry?.text ?? entry?.label ?? '')).filter(Boolean).join('、') || '已填写'
+  return '已填写'
+}
+
+export function changeText(change: PendingChange): string {
+  const title = change.after?.title ?? change.before?.title ?? '一个项目'
+  if (change.action === 'add') return `新加入：${title}`
+  if (change.action === 'remove') return `已移出：${title}`
+  return `调整了：${title}`
+}
+
+// 底栏一句话。
+export function adoptionSummary(card: ArrangeCard, now = new Date()): string {
+  if (card.state === 'ready') return '条件都齐了，可以直接生成'
+  const parts: string[] = []
+  const added = card.adoption_preview.add_items.length
+  if (added) parts.push(`加入 ${added} 个推荐`)
+  const size = partySize(card)
+  if (size && partyKnown(card)) parts.push(`${size} 人`)
+  parts.push(windowLabel(card, now))
+  return parts.join(' · ')
+}
+
+// 提交前页面自己能看出的缺口；其余以后端 can_submit 为准。
+export function missingHint(card: ArrangeCard): string {
+  if (card.state === 'ready') return ''
+  if (!partyKnown(card)) return '选一下几个人去'
+  if (!card.recommendation && !card.basket.some((item) => item.priority !== 'backup')) return '这个时段还没有排得下的地方'
+  if (!card.can_submit) return '还有条件没填好'
   return ''
 }
 

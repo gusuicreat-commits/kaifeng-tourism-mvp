@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, RefreshCw, Shuffle, Sparkles } from 'lucide-vue-next'
 import Cover from '../components/Cover.vue'
@@ -7,36 +7,54 @@ import EndpointInput from '../components/EndpointInput.vue'
 import { travel } from '../store'
 import { ApiError } from '../client'
 import {
-  DURATION_LABELS, FOCUS_LABELS, PARTY_CHOICES, adoptionSummary, arrangeApi, missingHint, submissionIdFor,
-  type ArrangeCard, type ArrangeInputs, type ArrangeItem,
+  DURATION_LABELS, FOCUS_LABELS, PARTY_CHOICES, adoptionSummary, arrangeApi, changeText, durationOf, echoRows, itemKind,
+  missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
+  type ArrangeAlternative, type ArrangeCard, type ArrangeDuration, type ArrangeInputs, type ArrangeItem,
 } from '../arrange'
-import type { CatalogItem } from '../types'
+import type { CatalogItem, Endpoint } from '../types'
 
 const router = useRouter()
 const card = ref<ArrangeCard | null>(null)
-const inputs = ref<ArrangeInputs | null>(null)
 const loadError = ref('')
 const notice = ref('')
 const error = ref('')
-const previewing = ref(false)
+const busy = ref(false)
 const submitting = ref(false)
 const places = ref<CatalogItem[]>([])
+// 只在页面上的选择：自选时长、更多人数、赶时间、选起终点、自定预算，先展开输入框，填好再发预览。
+const customDuration = ref(false)
 const moreParty = ref(false)
 const arriveByOn = ref(false)
-const swapping = ref<{ item_id: string; options: ArrangeItem[] | null } | null>(null)
-let previewTimer: ReturnType<typeof setTimeout> | undefined
+const pickStart = ref(false)
+const pickEnd = ref(false)
+const customBudget = ref(false)
+const draftDate = ref('')
+const draftArrive = ref('18:00')
+const draftBudget = ref<number | null>(null)
+const swapping = ref<{ item_id: string; options: ArrangeAlternative[] | null } | null>(null)
 let previewSeq = 0
 
 const api = computed(() => (travel.state.trip ? arrangeApi(travel.request, travel.state.trip.trip_id) : null))
-const hint = computed(() => (inputs.value && card.value?.state !== 'ready' ? missingHint(inputs.value) : ''))
+const hint = computed(() => (card.value ? missingHint(card.value) : ''))
 const summary = computed(() => (card.value ? adoptionSummary(card.value) : ''))
-const recommended = computed(() => card.value?.recommendation?.items ?? [])
+const duration = computed<ArrangeDuration>(() => (customDuration.value ? 'custom' : card.value ? durationOf(card.value) : 'half_day'))
+const departure = computed(() => (card.value?.inputs.departure === 'specified' ? 'specified' : 'now'))
+const party = computed(() => (card.value && partyKnown(card.value) ? partySize(card.value) : null))
+const budgetChoice = computed(() => {
+  const budget = card.value?.inputs.budget
+  if (customBudget.value || (budget && budget !== 'unlimited')) return 'custom'
+  if (budget === 'unlimited' || card.value?.known.budget?.state !== 'value') return 'none'
+  return 'keep'
+})
+const echo = computed(() => (card.value ? echoRows(card.value).filter((row) => row.field !== 'budget') : []))
+const userItems = computed(() => card.value?.basket.filter((item) => item.priority !== 'backup') ?? [])
 
 function adopt(next: ArrangeCard) {
   card.value = next
-  inputs.value = structuredClone(next.inputs)
-  moreParty.value = (next.inputs.party_size ?? 0) > PARTY_CHOICES.length
+  moreParty.value = (partySize(next) ?? 0) > PARTY_CHOICES.length
   arriveByOn.value = Boolean(next.inputs.arrive_by)
+  if (next.inputs.arrive_by) draftArrive.value = next.inputs.arrive_by
+  draftDate.value = next.date
 }
 
 async function load() {
@@ -53,88 +71,120 @@ void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
   .then((data) => { places.value = data.items })
   .catch(() => undefined)
 
-// 游客在卡上改了东西：稍等片刻再让后端重算推荐，期间按钮先停用，避免拿旧推荐提交。
-function changed() {
-  if (!card.value || !inputs.value) return
+// 改一项就让后端按“上一张卡的输入 + 这次改动”重算；drop 撤掉上一张卡里的某个选择（如改回“从第一站开始”）。
+async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
+  if (!card.value || !api.value) return
+  const base = { ...card.value.inputs }
+  for (const key of drop) delete base[key]
   error.value = ''
+  notice.value = ''
   swapping.value = null
-  previewing.value = true
-  clearTimeout(previewTimer)
-  previewTimer = setTimeout(runPreview, 350)
-}
-async function runPreview() {
-  if (!card.value || !inputs.value || !api.value) return
-  if (hint.value) { previewing.value = false; return }
+  busy.value = true
   const seq = ++previewSeq
   try {
-    const next = await api.value.preview(card.value.card_id, inputs.value)
-    if (seq !== previewSeq) return
-    card.value = next
+    const next = await api.value.preview(base, change)
+    if (seq === previewSeq) adopt(next)
   } catch (problem) {
-    if (seq !== previewSeq) return
-    handleError(problem)
+    if (seq === previewSeq) handleError(problem)
   } finally {
-    if (seq === previewSeq) previewing.value = false
+    if (seq === previewSeq) busy.value = false
   }
 }
-onBeforeUnmount(() => clearTimeout(previewTimer))
+onBeforeUnmount(() => { previewSeq++ })
 
+const ERRORS: Record<string, string> = {
+  invalid_arrange_window: '结束时间要晚于开始时间',
+  arrive_by_requires_endpoint: '先选一下要回到哪里',
+  arrange_day_outside_trip: '这一天不在这趟行程的日期里',
+  arrange_inputs_incomplete: '还有条件没填好，请再核对一下',
+  invalid_arrange_input: '这一项填得不对，请再看一下',
+  not_in_arrange_recommendation: '推荐已经变了，请在新的推荐里再换',
+}
 function handleError(problem: unknown) {
-  if (problem instanceof ApiError && problem.code === 'arrange_card_stale' && problem.data?.card) {
-    adopt(problem.data.card as unknown as ArrangeCard)
+  if (problem instanceof ApiError && problem.data?.card) adopt(problem.data.card as unknown as ArrangeCard)
+  if (problem instanceof ApiError && problem.code === 'arrange_card_stale') {
     notice.value = '这趟行程刚有变化，卡片已刷新，请再核对一下'
     return
   }
-  error.value = problem instanceof Error ? problem.message : '操作未完成，请稍后再试'
+  error.value = problem instanceof ApiError && ERRORS[problem.code]
+    ? ERRORS[problem.code]
+    : problem instanceof Error ? problem.message : '操作未完成，请稍后再试'
 }
 
+function setDeparture(value: 'now' | 'specified') {
+  if (value === 'now') void edit({ departure: 'now' })
+  else void edit({ departure: 'specified', date: draftDate.value || card.value!.date })
+}
+function setDuration(value: ArrangeDuration) {
+  customDuration.value = value === 'custom'
+  if (value !== 'custom') void edit({ duration: value })
+}
 function setParty(size: number | null) {
-  if (!inputs.value) return
   moreParty.value = size === null
-  inputs.value.party_size = size ?? Math.max(4, inputs.value.party_size ?? 4)
-  changed()
+  if (size !== null) void edit({ party_size: size })
 }
-function setFocus(focus: ArrangeInputs['focus']) {
-  if (!inputs.value || inputs.value.focus === focus) return
-  inputs.value.focus = focus
-  inputs.value.replaced = []
-  changed()
+function setPartyCount(event: Event) {
+  const count = Math.round(Number((event.target as HTMLInputElement).value))
+  if (count >= 1) void edit({ party_size: Math.min(20, count) })
 }
-watch(arriveByOn, (on) => {
-  if (!inputs.value || on === Boolean(inputs.value.arrive_by)) return
-  inputs.value.arrive_by = on ? (inputs.value.end_time || '18:00') : null
-  if (on) inputs.value.end_choice = 'point'
-  changed()
-})
+function setArriveBy(event: Event) {
+  const on = (event.target as HTMLInputElement).checked
+  arriveByOn.value = on
+  if (!on && card.value?.inputs.arrive_by) void edit({}, ['arrive_by', 'end_point'])
+}
+function setArriveTime() {
+  if (card.value?.inputs.end_point && draftArrive.value) void edit({ arrive_by: draftArrive.value, end_point: card.value.inputs.end_point })
+}
+function setArrivePoint(point: Endpoint) {
+  void edit({ arrive_by: draftArrive.value || '18:00', end_point: point })
+}
+function setStart(choice: 'first_stop' | 'point') {
+  pickStart.value = choice === 'point'
+  if (choice === 'first_stop' && card.value?.inputs.start_point) void edit({}, ['start_point'])
+}
+function setEnd(choice: 'same' | 'point') {
+  pickEnd.value = choice === 'point'
+  if (choice === 'same' && card.value?.inputs.end_point) void edit({}, ['end_point'])
+}
+function setBudget(choice: 'keep' | 'none' | 'custom') {
+  customBudget.value = choice === 'custom'
+  if (choice === 'none') void edit({ budget: 'unlimited' })
+  if (choice === 'keep') void edit({}, ['budget'])
+}
+function saveBudget() {
+  const yuan = Number(draftBudget.value)
+  if (yuan > 0) void edit({ budget: { amount_minor: Math.round(yuan * 100), currency: 'CNY', per: 'person', period: 'trip', mode: 'total' } })
+}
+function setFocus(focus: 'none' | 'show' | 'food') {
+  if ((card.value?.inputs.focus ?? 'none') !== focus) void edit({ focus })
+}
+function clockOf(event: Event) {
+  return (event.target as HTMLInputElement).value
+}
 
 async function openSwap(item: ArrangeItem) {
-  if (!card.value || !inputs.value || !api.value) return
+  if (!card.value || !api.value) return
   if (swapping.value?.item_id === item.item_id) { swapping.value = null; return }
   swapping.value = { item_id: item.item_id, options: null }
   try {
-    const { items } = await api.value.alternatives(card.value.card_id, inputs.value, item.item_id)
-    if (swapping.value?.item_id === item.item_id) swapping.value.options = items
+    const { alternatives } = await api.value.alternatives(card.value.inputs, item.item_id)
+    if (swapping.value?.item_id === item.item_id) swapping.value.options = alternatives
   } catch (problem) {
     swapping.value = null
     handleError(problem)
   }
 }
-function swap(item: ArrangeItem, replacement: ArrangeItem) {
-  if (!inputs.value) return
-  const replaced = inputs.value.replaced.filter((row) => row.with_item_id !== item.item_id && row.item_id !== item.item_id)
-  // 换过一次再换：记“原推荐 → 新的”，不记中间那一项。
-  const original = inputs.value.replaced.find((row) => row.with_item_id === item.item_id)?.item_id ?? item.item_id
-  inputs.value.replaced = [...replaced, { item_id: original, with_item_id: replacement.item_id }]
-  changed()
+function swap(option: ArrangeAlternative) {
+  void edit({ set_id: option.set_id, replacements: option.replacements })
 }
 
 async function submit() {
-  if (!card.value || !inputs.value || !api.value || hint.value || previewing.value || submitting.value) return
+  if (!card.value || !api.value || hint.value || busy.value || submitting.value) return
   submitting.value = true
   error.value = ''
   notice.value = ''
   try {
-    const result = await api.value.submit(card.value.card_id, submissionIdFor(card.value.card_id), inputs.value)
+    const result = await api.value.submit(card.value, submissionIdFor(card.value.card_id))
     await travel.refresh({ includeCandidate: false }).catch(() => undefined)
     await router.push(`/trip/jobs/${result.job.job_id}`)
   } catch (problem) {
@@ -155,7 +205,7 @@ async function submit() {
     </header>
 
     <p v-if="loadError" class="v2-error" role="alert">{{ loadError }} <button class="text-link" type="button" @click="load">重试</button></p>
-    <p v-else-if="!card || !inputs" class="v2-muted">正在准备卡片……</p>
+    <p v-else-if="!card" class="v2-muted">正在准备卡片……</p>
 
     <template v-else-if="card.state === 'ready'">
       <section class="v2-req-section" aria-labelledby="v2-arrange-ready">
@@ -164,7 +214,13 @@ async function submit() {
           <div><h2 id="v2-arrange-ready">条件都齐了</h2><p>这趟行程想玩想吃的和出行条件都已确认，可以直接生成。</p></div>
         </div>
         <div class="v2-req-card v2-arrange-echo">
-          <dl><template v-for="row in card.echo" :key="row.field"><dt>{{ row.label }}</dt><dd>{{ row.text }}</dd></template></dl>
+          <dl>
+            <dt>时间</dt><dd>{{ windowLabel(card) }}</dd>
+            <template v-if="party"><dt>人数</dt><dd>{{ party }} 人</dd></template>
+            <template v-if="card.start_point"><dt>起点</dt><dd>{{ card.start_point.label }}</dd></template>
+            <template v-if="userItems.length"><dt>想去想吃</dt><dd>{{ userItems.map((item) => item.title).join('、') }}</dd></template>
+            <template v-for="row in echo" :key="row.field"><dt>{{ row.label }}</dt><dd>{{ row.text }}</dd></template>
+          </dl>
         </div>
       </section>
     </template>
@@ -176,38 +232,37 @@ async function submit() {
       <section class="v2-req-section" aria-labelledby="v2-arrange-time">
         <div class="v2-req-section-head">
           <span class="v2-req-numeral" aria-hidden="true">一</span>
-          <div><h2 id="v2-arrange-time">什么时候</h2><p v-if="card.window_label">{{ card.window_label }}</p></div>
+          <div><h2 id="v2-arrange-time">什么时候</h2><p data-testid="arrange-window">{{ windowLabel(card) }}</p></div>
         </div>
         <div class="v2-req-card">
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>出发</h2></div>
             <div class="v2-segment" role="radiogroup" aria-label="什么时候出发">
-              <label><input v-model="inputs.when" type="radio" value="now" @change="changed" />现在出发</label>
-              <label><input v-model="inputs.when" type="radio" value="date" @change="changed" />指定日期</label>
+              <label><input type="radio" name="arrange-departure" :checked="departure === 'now'" :disabled="busy" @change="setDeparture('now')" />现在出发</label>
+              <label><input type="radio" name="arrange-departure" :checked="departure === 'specified'" :disabled="busy" @change="setDeparture('specified')" />指定日期</label>
             </div>
-            <label v-if="inputs.when === 'date'" class="v2-arrange-inline">日期
-              <input v-model="inputs.date" type="date" aria-label="出游日期" @change="changed" /></label>
+            <label v-if="departure === 'specified'" class="v2-arrange-inline">日期
+              <input v-model="draftDate" type="date" aria-label="出游日期" @change="draftDate && edit({ departure: 'specified', date: draftDate })" /></label>
           </div>
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>玩多久</h2></div>
             <div class="v2-segment" role="radiogroup" aria-label="玩多久">
               <label v-for="(label, value) in DURATION_LABELS" :key="value">
-                <input v-model="inputs.duration" type="radio" :value="value" @change="changed" />{{ label }}</label>
+                <input type="radio" name="arrange-duration" :checked="duration === value" :disabled="busy" @change="setDuration(value)" />{{ label }}</label>
             </div>
-            <div v-if="inputs.duration === 'custom' || inputs.when === 'date'" class="v2-arrange-times">
-              <label>开始<input v-model="inputs.start_time" type="time" aria-label="开始时间" @change="changed" /></label>
-              <label v-if="inputs.duration === 'custom'">结束<input v-model="inputs.end_time" type="time" aria-label="结束时间" @change="changed" /></label>
+            <div class="v2-arrange-times">
+              <label>开始<input type="time" :value="card.window.start" aria-label="开始时间" @change="edit({ start: clockOf($event) })" /></label>
+              <label v-if="duration === 'custom'">结束<input type="time" :value="card.window.end" aria-label="结束时间" @change="edit({ end: clockOf($event) })" /></label>
             </div>
-            <p v-if="card.window_note" class="v2-muted">{{ card.window_note }}</p>
           </div>
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>赶时间回去</h2></div>
-            <label class="v2-check"><input v-model="arriveByOn" type="checkbox" />要在某个时间前回到某地（比如赶火车）</label>
+            <label class="v2-check"><input type="checkbox" :checked="arriveByOn" @change="setArriveBy" />要在某个时间前回到某地（比如赶火车）</label>
             <template v-if="arriveByOn">
-              <label class="v2-arrange-inline">最晚几点到<input v-model="inputs.arrive_by" type="time" aria-label="最晚到达时间" @change="changed" /></label>
+              <label class="v2-arrange-inline">最晚几点到<input v-model="draftArrive" type="time" aria-label="最晚到达时间" @change="setArriveTime" /></label>
               <p class="v2-muted">坐火车的话，填你最晚要几点到车站，不是开车时间。</p>
-              <EndpointInput name="end_point" :model-value="inputs.end_point" :places="places" :start-point="inputs.start_point"
-                @update:model-value="inputs.end_point = $event; changed()" />
+              <EndpointInput name="end_point" :model-value="card.inputs.arrive_by ? card.end_point : null" :places="places"
+                :start-point="card.start_point" @update:model-value="setArrivePoint" />
             </template>
           </div>
         </div>
@@ -224,11 +279,11 @@ async function submit() {
             <div class="v2-field-heading"><h2>人数</h2></div>
             <div class="v2-segment" role="radiogroup" aria-label="几个人去">
               <label v-for="size in PARTY_CHOICES" :key="size">
-                <input type="radio" name="arrange-party" :checked="!moreParty && inputs.party_size === size" @change="setParty(size)" />{{ size }} 人</label>
-              <label><input type="radio" name="arrange-party" :checked="moreParty" @change="setParty(null)" />更多</label>
+                <input type="radio" name="arrange-party" :checked="!moreParty && party === size" :disabled="busy" @change="setParty(size)" />{{ size }} 人</label>
+              <label><input type="radio" name="arrange-party" :checked="moreParty" :disabled="busy" @change="setParty(null)" />更多</label>
             </div>
             <label v-if="moreParty" class="v2-arrange-inline">实际人数
-              <input v-model.number="inputs.party_size" type="number" min="1" max="20" aria-label="实际人数" @change="changed" /></label>
+              <input type="number" min="4" max="20" :value="party && party > 3 ? party : ''" aria-label="实际人数" @change="setPartyCount" /></label>
           </div>
         </div>
       </section>
@@ -241,45 +296,48 @@ async function submit() {
         </div>
         <div class="v2-req-card v2-arrange-where">
           <div class="v2-arrange-focus" role="radiogroup" aria-label="推荐方向">
-            <button v-for="(label, value) in FOCUS_LABELS" :key="value" type="button" role="radio"
-              :aria-checked="inputs.focus === value" @click="setFocus(value)">{{ label }}</button>
+            <button v-for="(label, value) in FOCUS_LABELS" :key="value" type="button" role="radio" :disabled="busy"
+              :aria-checked="(card.inputs.focus ?? 'none') === value" @click="setFocus(value)">{{ label }}</button>
           </div>
 
-          <div v-if="card.manual_items.length" class="v2-arrange-group">
+          <div v-if="userItems.length" class="v2-arrange-group">
             <h3>你选的</h3>
             <ul class="v2-arrange-items">
-              <li v-for="item in card.manual_items" :key="item.item_id" data-testid="arrange-manual">
-                <div class="v2-arrange-thumb"><Cover :media="item.cover" :title="item.title" :type="item.item_type || (item.group === 'eat' ? 'food' : 'place')" /></div>
+              <li v-for="item in userItems" :key="item.item_id" data-testid="arrange-manual">
+                <div class="v2-arrange-thumb"><Cover :media="null" :title="item.title" :type="itemKind(item)" /></div>
                 <div><strong>{{ item.title }}</strong><small>{{ item.priority === 'must' ? (item.group === 'eat' ? '必吃' : '必去') : item.group === 'eat' ? '想吃' : '想去' }}</small></div>
               </li>
             </ul>
           </div>
-          <ul v-if="card.pending_changes.length" class="v2-arrange-pending">
-            <li v-for="text in card.pending_changes" :key="text">{{ text }}</li>
+          <ul v-if="card.pending_changes.length" class="v2-arrange-pending" aria-label="提交时一并确认">
+            <li v-for="change in card.pending_changes" :key="(change.after ?? change.before)?.item_id">{{ changeText(change) }}</li>
           </ul>
 
-          <div class="v2-arrange-group" :aria-busy="previewing">
+          <div class="v2-arrange-group" :aria-busy="busy">
             <h3><Sparkles :size="15" aria-hidden="true" />{{ card.recommendation?.title || '小汴梁推荐' }}</h3>
             <p v-if="card.recommendation?.reason" class="v2-muted">{{ card.recommendation.reason }}</p>
-            <p v-if="!card.recommendation" class="v2-arrange-empty">{{ card.recommendation_note || '这个时段没有排得下的推荐，换个时间或延长一点试试。' }}</p>
-            <ol v-else class="v2-arrange-items">
-              <li v-for="(item, index) in recommended" :key="item.item_id" data-testid="arrange-recommended">
-                <div class="v2-arrange-thumb"><Cover :media="item.cover" :title="item.title" :type="item.item_type || (item.group === 'eat' ? 'food' : 'place')" /></div>
-                <div>
-                  <strong>{{ item.title }}</strong>
-                  <small>{{ index === 0 && inputs.start_choice === 'first_stop' ? '第一站 · 请自行到达' : item.group === 'eat' ? '想吃' : '想去' }}</small>
-                  <p v-if="item.reason">{{ item.reason }}</p>
-                </div>
-                <button type="button" class="button v2-arrange-swap" :aria-expanded="swapping?.item_id === item.item_id"
-                  :aria-label="`换掉${item.title}`" :disabled="previewing" @click="openSwap(item)"><Shuffle :size="14" aria-hidden="true" />换一个</button>
-                <div v-if="swapping?.item_id === item.item_id" class="v2-arrange-options">
-                  <p v-if="swapping.options === null" class="v2-muted">正在找排得下的替换……</p>
-                  <p v-else-if="!swapping.options.length" class="v2-muted">这个时段没有能替换它、又排得下的地方。</p>
-                  <button v-for="option in swapping.options ?? []" :key="option.item_id" type="button" class="v2-arrange-option"
-                    @click="swap(item, option)"><strong>{{ option.title }}</strong><small v-if="option.reason">{{ option.reason }}</small></button>
-                </div>
-              </li>
-            </ol>
+            <p v-if="!card.recommendation" class="v2-arrange-empty">{{ card.notes.find((note) => note.includes('没有能核对')) || '这个时段没有排得下的推荐，换个时间或延长一点试试。' }}</p>
+            <template v-else>
+              <ol class="v2-arrange-items">
+                <li v-for="(item, index) in card.recommendation.items" :key="item.item_id" data-testid="arrange-recommended">
+                  <div class="v2-arrange-thumb"><Cover :media="null" :title="item.title" :type="itemKind(item)" /></div>
+                  <div>
+                    <strong>{{ item.title }}</strong>
+                    <small>{{ index === 0 && card.start_label === '请自行到达第一站' ? '第一站 · 请自行到达' : item.group === 'eat' ? '想吃' : '想去' }}</small>
+                    <p v-if="item.reason && item.reason !== card.recommendation.reason">{{ item.reason }}</p>
+                  </div>
+                  <button type="button" class="button v2-arrange-swap" :aria-expanded="swapping?.item_id === item.item_id"
+                    :aria-label="`换掉${item.title}`" :disabled="busy" @click="openSwap(item)"><Shuffle :size="14" aria-hidden="true" />换一个</button>
+                  <div v-if="swapping?.item_id === item.item_id" class="v2-arrange-options">
+                    <p v-if="swapping.options === null" class="v2-muted">正在找排得下的替换……</p>
+                    <p v-else-if="!swapping.options.length" class="v2-muted">这个时段没有能替换它、又排得下的地方。</p>
+                    <button v-for="option in swapping.options ?? []" :key="option.item_id" type="button" class="v2-arrange-option"
+                      @click="swap(option)"><strong>{{ option.title }}</strong><small v-if="option.finish_by">约 {{ option.finish_by }} 回到终点</small></button>
+                  </div>
+                </li>
+              </ol>
+              <p v-if="card.recommendation.finish_by" class="v2-muted v2-arrange-finish">按这组走，约 {{ card.recommendation.finish_by }} 回到终点。</p>
+            </template>
           </div>
         </div>
       </section>
@@ -293,22 +351,28 @@ async function submit() {
         <div class="v2-req-card">
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>起点</h2></div>
-            <div class="v2-segment" role="radiogroup" aria-label="起点">
-              <label><input v-model="inputs.start_choice" type="radio" value="first_stop" @change="changed" />从第一站开始</label>
-              <label><input v-model="inputs.start_choice" type="radio" value="point" @change="changed" />选一个起点</label>
-            </div>
-            <p v-if="inputs.start_choice === 'first_stop'" class="v2-muted">时间和费用从第一站入口算起，到第一站的路需要你自己安排。</p>
-            <EndpointInput v-else name="start_point" :model-value="inputs.start_point" :places="places"
-              @update:model-value="inputs.start_point = $event; changed()" />
+            <p v-if="card.known.start_point && !card.inputs.start_point" class="v2-muted">沿用你之前填的：{{ card.start_point?.label }}</p>
+            <template v-else>
+              <div class="v2-segment" role="radiogroup" aria-label="起点">
+                <label><input type="radio" name="arrange-start" :checked="!pickStart && !card.inputs.start_point" :disabled="busy" @change="setStart('first_stop')" />从第一站开始</label>
+                <label><input type="radio" name="arrange-start" :checked="pickStart || Boolean(card.inputs.start_point)" :disabled="busy" @change="setStart('point')" />选一个起点</label>
+              </div>
+              <p v-if="!pickStart && !card.inputs.start_point" class="v2-muted">时间和费用从{{ card.start_point?.label || '第一站' }}入口算起，到第一站的路需要你自己安排。</p>
+              <EndpointInput v-else name="start_point" :model-value="card.inputs.start_point ?? null" :places="places"
+                @update:model-value="edit({ start_point: $event })" />
+            </template>
           </div>
           <div v-if="!arriveByOn" class="v2-field-row">
             <div class="v2-field-heading"><h2>终点</h2></div>
-            <div class="v2-segment" role="radiogroup" aria-label="终点">
-              <label><input v-model="inputs.end_choice" type="radio" value="same_as_start" @change="changed" />回到起点</label>
-              <label><input v-model="inputs.end_choice" type="radio" value="point" @change="changed" />另选终点</label>
-            </div>
-            <EndpointInput v-if="inputs.end_choice === 'point'" name="end_point" :model-value="inputs.end_point" :places="places"
-              :start-point="inputs.start_point" @update:model-value="inputs.end_point = $event; changed()" />
+            <p v-if="card.known.end_point && !card.inputs.end_point" class="v2-muted">沿用你之前填的：{{ card.end_point?.label }}</p>
+            <template v-else>
+              <div class="v2-segment" role="radiogroup" aria-label="终点">
+                <label><input type="radio" name="arrange-end" :checked="!pickEnd && !card.inputs.end_point" :disabled="busy" @change="setEnd('same')" />回到起点</label>
+                <label><input type="radio" name="arrange-end" :checked="pickEnd || Boolean(card.inputs.end_point)" :disabled="busy" @change="setEnd('point')" />另选终点</label>
+              </div>
+              <EndpointInput v-if="pickEnd || card.inputs.end_point" name="end_point" :model-value="card.inputs.end_point ?? null" :places="places"
+                :start-point="card.start_point" @update:model-value="edit({ end_point: $event })" />
+            </template>
           </div>
         </div>
       </section>
@@ -323,32 +387,37 @@ async function submit() {
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>上限</h2></div>
             <div class="v2-segment" role="radiogroup" aria-label="预算">
-              <label v-if="card.echo.some((row) => row.field === 'budget')"><input v-model="inputs.budget_choice" type="radio" value="keep" @change="changed" />沿用已设的</label>
-              <label><input v-model="inputs.budget_choice" type="radio" value="no_hard_budget" @change="changed" />暂不设上限</label>
-              <label><input v-model="inputs.budget_choice" type="radio" value="custom" @change="changed" />设一个上限</label>
+              <label v-if="card.known.budget?.state === 'value'"><input type="radio" name="arrange-budget" :checked="budgetChoice === 'keep'" :disabled="busy" @change="setBudget('keep')" />沿用已设的</label>
+              <label><input type="radio" name="arrange-budget" :checked="budgetChoice === 'none'" :disabled="busy" @change="setBudget('none')" />暂不设上限</label>
+              <label><input type="radio" name="arrange-budget" :checked="budgetChoice === 'custom'" :disabled="busy" @change="setBudget('custom')" />设一个上限</label>
             </div>
-            <p v-if="inputs.budget_choice === 'no_hard_budget'" class="v2-muted">行程里照样会显示费用估算。</p>
-            <p v-else-if="inputs.budget_choice === 'keep'" class="v2-muted">{{ card.echo.find((row) => row.field === 'budget')?.text }}</p>
+            <p v-if="budgetChoice === 'none'" class="v2-muted">行程里照样会显示费用估算。</p>
+            <p v-else-if="budgetChoice === 'keep'" class="v2-muted">{{ echoRows(card).find((row) => row.field === 'budget')?.text }}</p>
             <label v-else class="v2-arrange-inline">每人全程（元）
-              <input v-model.number="inputs.budget_amount" type="number" min="1" step="1" aria-label="每人预算" @change="changed" /></label>
+              <input v-model.number="draftBudget" type="number" min="1" step="1" aria-label="每人预算" @change="saveBudget" /></label>
           </div>
         </div>
       </section>
 
-      <section v-if="card.echo.length" class="v2-arrange-known" aria-label="沿用你之前填的">
-        <h3>沿用你之前填的</h3>
-        <dl><template v-for="row in card.echo" :key="row.field"><dt>{{ row.label }}</dt><dd>{{ row.text }}</dd></template></dl>
+      <section v-if="echo.length || card.notes.length" class="v2-arrange-known" aria-label="沿用与说明">
+        <template v-if="echo.length">
+          <h3>沿用你之前填的</h3>
+          <dl><template v-for="row in echo" :key="row.field"><dt>{{ row.label }}</dt><dd>{{ row.text }}</dd></template></dl>
+        </template>
+        <ul v-if="card.notes.length" class="v2-arrange-notes">
+          <li v-for="note in card.notes" :key="note">{{ note }}</li>
+        </ul>
       </section>
     </template>
 
-    <div v-if="card && inputs" class="v2-req-bar" role="region" aria-label="生成行程">
+    <div v-if="card" class="v2-req-bar" role="region" aria-label="生成行程">
       <div class="v2-req-bar-inner">
-        <p class="v2-req-bar-status" :class="{ 'is-pending': hint || previewing }" aria-live="polite">
-          <span>{{ previewing ? '正在按新条件核对推荐……' : hint || summary }}</span>
+        <p class="v2-req-bar-status" :class="{ 'is-pending': hint || busy }" aria-live="polite">
+          <span>{{ busy ? '正在按新条件核对推荐……' : hint || summary }}</span>
           <span v-if="error" class="v2-error" role="alert">{{ error }}</span>
         </p>
         <div class="v2-req-bar-actions">
-          <button class="button primary" type="button" :disabled="Boolean(hint) || previewing || submitting" @click="submit">
+          <button class="button primary" type="button" :disabled="Boolean(hint) || busy || submitting" @click="submit">
             <RefreshCw v-if="submitting" :size="15" class="spin" aria-hidden="true" />
             {{ card.state === 'ready' ? '直接生成行程' : '用这些生成行程' }}
           </button>
