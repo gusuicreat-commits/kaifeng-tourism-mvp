@@ -308,7 +308,7 @@ test('real imported data: browse, confirm interests, plan, preview, confirm once
   await screenshot(page, info, 'me')
   const before = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
   await page.getByRole('button', { name: '新建一趟' }).click()
-  await expect(page.getByRole('status')).toContainText('已新建一趟行程')
+  await expect(page.getByRole('status').filter({ hasText: '已新建一趟行程' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).toMatch(/^[\da-f-]{36}$/)
   expect(await page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBe(before)
   expect(oldRequests).toEqual([])

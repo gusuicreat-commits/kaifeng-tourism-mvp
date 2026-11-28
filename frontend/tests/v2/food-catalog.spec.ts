@@ -20,7 +20,8 @@ test('food discovery links both ways and saves the selected dish or shop', async
   await expect(tabs.getByRole('button', { name: '门店', exact: true })).toHaveCount(0)
   await expect(page.getByRole('region', { name: '门店', exact: true })).toHaveCount(0)
   const foodRail = page.getByRole('region', { name: '美食', exact: true })
-  await expect(foodRail.getByRole('link', { name: new RegExp(name) })).toContainText('2 家店有售')
+  // The home rail leads with illustrated dishes; the fixture dish is checked in the full food grid below.
+  await expect(foodRail.getByRole('link').filter({ hasText: /\d+ 家店有售/ }).first()).toBeVisible()
   await foodRail.getByRole('button', { name: '查看全部美食' }).click()
   await expect(page.getByRole('link', { name: new RegExp(name) })).toContainText('2 家店有售')
   await expect(page.getByText('F8 未补门店', { exact: true })).toHaveCount(0)
