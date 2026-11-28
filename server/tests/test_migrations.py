@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from bianliang.config import Settings
 from bianliang.accounts import models as account_models
+from bianliang.arrange import models as arrange_models
 from bianliang.content import models as content_models  # noqa: F401
 from bianliang.content.maintenance import models as maintenance_models  # noqa: F401
 from bianliang.db import Base
@@ -24,11 +25,30 @@ from bianliang.workspace import lodging_models  # noqa: F401
 from bianliang.workspace import coverage_models  # noqa: F401
 from tests.conftest import run_command
 from tests.planning_helpers import PlanningCatalog, enqueue
+from tests.test_workspace import OWNER
+
+
+def legacy_planning_job(session):
+    PlanningCatalog(session).seed()
+    trip = workspace_models.Trip(owner_ref=OWNER['X-BL-Owner'], basket_revision=1)
+    session.add(trip)
+    session.flush()
+    session.execute(text("""INSERT INTO basket_items (basket_item_id,trip_id,item_id,interest_group,
+        priority,added_revision,updated_revision) VALUES (:id,:trip,'place:park','play','must',1,1)"""),
+                    {'id': uuid4(), 'trip': trip.trip_id})
+    snapshot = workspace_models.InterestSnapshot(trip_id=trip.trip_id, basket_revision=1, participating_groups=['play'],
+        entries=[{'item_id': 'place:park', 'interest_group': 'play', 'item_type': 'place', 'priority': 'must',
+                  'rank': None, 'expression': {}, 'title': 'park'}])
+    session.add(snapshot)
+    session.flush()
+    trip.current_interest_snapshot_id = snapshot.snapshot_id
+    session.flush()
+    return enqueue(session, [], trip_id=trip.trip_id)
 
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0025_private_purge (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0027_basket_item_source (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -37,6 +57,8 @@ def test_migration_round_trip_from_empty_database(database_factory):
             progress = next(column for column in inspect(engine).get_columns("planning_jobs") if column["name"] == "progress")
             assert str(progress["type"]) == "JSONB" and progress["nullable"]
             run_command(["-m", "alembic", "check"], url)
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert 'source' not in {column['name'] for column in inspect(engine).get_columns('basket_items')}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert 'trip_id' not in {column['name'] for column in inspect(engine).get_columns('provider_snapshots')}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
@@ -58,7 +80,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0025_private_purge"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0027_basket_item_source"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1
@@ -77,8 +99,7 @@ def test_old_picker_cache_preserves_public_and_attributable_rows(database_factor
         try:
             public, private, unknown = (uuid4() for _ in range(3))
             with Session(engine) as session, session.begin():
-                PlanningCatalog(session).seed()
-                job = enqueue(session, [('place:park', 'must')])
+                job = legacy_planning_job(session)
                 trip_id = job.trip_id
                 session.execute(text("UPDATE places SET longitude=114, latitude=34, coordinate_system='gcj02' WHERE place_id='park'"))
                 for identity, location in ((public, '114.000000,34.000000'), (private, '113.000000,33.000000'),
@@ -90,6 +111,7 @@ def test_old_picker_cache_preserves_public_and_attributable_rows(database_factor
                                 {'id': job.input_snapshot_id, 'facts': json.dumps({'snapshot_id': str(private)})})
             run_command(['-m', 'alembic', 'upgrade', 'head'], url)
             with engine.connect() as conn:
+                assert conn.scalar(text("SELECT source FROM basket_items WHERE trip_id=:trip"), {'trip': trip_id}) == 'user'
                 assert dict(conn.execute(text('SELECT snapshot_id,trip_id FROM provider_snapshots')).all()) == {public: None, private: trip_id}
         finally:
             engine.dispose()
@@ -108,8 +130,7 @@ def test_candidate_variants_preserve_legacy_rows_and_block_lossy_downgrade(datab
                 VALUES (:id, :trip, :job, :snapshot, 'confirmable', jsonb_build_object('legacy', true), '[]',
                         '{{}}', '[]', '{{}}', '[]', jsonb_build_object('confirmable', true), 'old', 'old', '1', 'optimal', 0{values})"""
             with Session(engine) as session, session.begin():
-                PlanningCatalog(session).seed()
-                job = enqueue(session, [("place:park", "must")])
+                job = legacy_planning_job(session)
                 refs = {"trip": job.trip_id, "job": job.job_id, "snapshot": job.input_snapshot_id}
                 session.execute(text(legacy_insert.format(columns="", values="")), {**refs, "id": legacy_id})
             run_command(["-m", "alembic", "upgrade", "0022_candidate_variants"], url)
