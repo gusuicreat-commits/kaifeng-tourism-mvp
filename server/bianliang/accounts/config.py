@@ -1,5 +1,10 @@
+from dataclasses import dataclass, field
+from email.errors import HeaderParseError
+from email.headerregistry import Address
+import math
 import os
 from pathlib import Path
+import re
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -10,6 +15,83 @@ from bianliang.config import enabled
 
 def header_mixed() -> bool:
     return os.getenv("BL_TEST_OWNER_HEADER", "").strip().lower() == "mixed"
+
+
+class MailConfigurationError(ValueError):
+    pass
+
+
+def mailbox_address(value: str) -> Address:
+    if len(value) > 254 or re.search(r"[\x00-\x1f\x7f]", value):
+        raise ValueError("invalid mailbox address")
+    try:
+        address = Address(addr_spec=value)
+    except HeaderParseError:
+        raise ValueError("invalid mailbox address") from None
+    label = r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+    if (not address.username or address.addr_spec != value
+            or not re.fullmatch(rf"{label}(?:\.{label})+", address.domain.encode("idna").decode("ascii"))):
+        raise ValueError("invalid mailbox address")
+    return address
+
+
+def mail_backend(environment: str) -> Literal["outbox", "smtp"]:
+    backend = os.getenv("BL_MAIL_BACKEND", "outbox")
+    if environment == "production" and backend != "smtp":
+        raise MailConfigurationError("BL_MAIL_BACKEND must be smtp when BL_AUTH_ENV=production")
+    if backend not in {"outbox", "smtp"}:
+        raise MailConfigurationError("BL_MAIL_BACKEND must be outbox or smtp")
+    return backend
+
+
+@dataclass(frozen=True)
+class SMTPSettings:
+    host: str
+    port: int
+    security: Literal["ssl", "starttls"]
+    username: str
+    password: str = field(repr=False)
+    sender: Address
+    timeout: float
+
+    @classmethod
+    def from_env(cls):
+        required = {name: os.getenv(name, "") for name in (
+            "BL_SMTP_HOST", "BL_SMTP_USERNAME", "BL_SMTP_PASSWORD", "BL_MAIL_FROM",
+        )}
+        missing = [name for name, value in required.items() if not value.strip()]
+        if missing:
+            raise MailConfigurationError(f"Missing SMTP configuration: {', '.join(missing)}")
+
+        security = os.getenv("BL_SMTP_SECURITY", "ssl")
+        if security not in {"ssl", "starttls"}:
+            raise MailConfigurationError("BL_SMTP_SECURITY must be ssl or starttls")
+        try:
+            port = int(os.getenv("BL_SMTP_PORT", "465"))
+            if not 1 <= port <= 65535:
+                raise ValueError
+        except ValueError:
+            raise MailConfigurationError("BL_SMTP_PORT must be an integer between 1 and 65535") from None
+        try:
+            timeout = float(os.getenv("BL_SMTP_TIMEOUT", "10"))
+            if not math.isfinite(timeout) or timeout <= 0:
+                raise ValueError
+        except ValueError:
+            raise MailConfigurationError("BL_SMTP_TIMEOUT must be a finite positive number of seconds") from None
+        try:
+            mailbox = mailbox_address(required["BL_MAIL_FROM"])
+        except ValueError:
+            raise MailConfigurationError("BL_MAIL_FROM must be a single valid email address") from None
+        try:
+            name = os.getenv("BL_MAIL_FROM_NAME", "汴梁游记")
+            if re.search(r"[\x00-\x1f\x7f]", name):
+                raise ValueError
+            sender = Address(display_name=name, username=mailbox.username, domain=mailbox.domain)
+        except ValueError:
+            raise MailConfigurationError("BL_MAIL_FROM_NAME must not contain control characters") from None
+
+        return cls(required["BL_SMTP_HOST"].strip(), port, security, required["BL_SMTP_USERNAME"].strip(),
+                   required["BL_SMTP_PASSWORD"], sender, timeout)
 
 
 class AccountSettings(BaseModel):

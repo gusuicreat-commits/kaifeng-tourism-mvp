@@ -209,7 +209,7 @@ def test_password_change_and_reset(browser, tmp_path, db_session):
         assert login(browser, password=reset["new_password"]) == result
 
 
-def test_csrf_and_production_identity(browser, monkeypatch, db_session):
+def test_csrf_and_production_identity(browser, monkeypatch, db_session, smtp_environment):
     monkeypatch.setenv("BL_AUTH_ENV", "production")
     monkeypatch.setenv("BL_TEST_OWNER_HEADER", "1")
     monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://testserver")
@@ -370,7 +370,7 @@ def test_quota_day_changes_at_beijing_midnight():
     assert beijing_today(midnight) == date(2026, 11, 28)
 
 
-def test_mixed_test_header_mode_keeps_legacy_and_cookie_paths_apart(client, monkeypatch):
+def test_mixed_test_header_mode_keeps_legacy_and_cookie_paths_apart(client, monkeypatch, smtp_environment):
     """浏览器端到端测试用的 mixed：带 X-BL-Owner 走旧测试身份，不带的走真实游客 Cookie；正式环境两者都不认头。"""
     monkeypatch.setenv("BL_AUTH_ENV", "development")
     monkeypatch.setenv("BL_TEST_OWNER_HEADER", "mixed")

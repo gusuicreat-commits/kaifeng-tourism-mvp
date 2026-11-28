@@ -29,6 +29,7 @@ def confirmation_clock(monkeypatch):
 @pytest.fixture(autouse=True)
 def offline_provider_defaults(monkeypatch):
     monkeypatch.setenv("BL_AUTH_ENV", "test")
+    monkeypatch.setenv("BL_MAIL_BACKEND", "outbox")
     monkeypatch.setenv("BL_TEST_OWNER_HEADER", "1")
     for name in ("AMAP_WEB_SERVICE_KEY", "QWEATHER_API_KEY", "FLYAI_API_KEY", "FLYAI_CLI_PATH",
                  "TOURISM_LLM_BASE_URL", "TOURISM_LLM_API_KEY", "TOURISM_LLM_MODEL"):
@@ -40,6 +41,22 @@ def offline_provider_defaults(monkeypatch):
         raise AssertionError("Provider tests require httpx.MockTransport")
 
     monkeypatch.setattr("httpx.HTTPTransport.handle_request", reject_network)
+    monkeypatch.setattr("smtplib.SMTP_SSL", reject_network)
+    monkeypatch.setattr("smtplib.SMTP", reject_network)
+
+
+@pytest.fixture
+def smtp_environment(monkeypatch):
+    for name, value in {
+        "BL_MAIL_BACKEND": "smtp",
+        "BL_SMTP_HOST": "smtp.example.test",
+        "BL_SMTP_USERNAME": "sender@example.test",
+        "BL_SMTP_PASSWORD": "test-only-smtp-credential",
+        "BL_MAIL_FROM": "sender@example.test",
+    }.items():
+        monkeypatch.setenv(name, value)
+    for name in ("BL_SMTP_PORT", "BL_SMTP_SECURITY", "BL_MAIL_FROM_NAME", "BL_SMTP_TIMEOUT"):
+        monkeypatch.delenv(name, raising=False)
 
 
 def run_command(args, database_url, **kwargs):

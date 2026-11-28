@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI
@@ -10,6 +11,8 @@ from sqlalchemy.orm import Session
 
 from bianliang.content.api import router as content_router
 from bianliang.accounts.api import router as account_router
+from bianliang.accounts.config import AccountSettings
+from bianliang.accounts.mail import create_mailer
 from bianliang.accounts.quota import DailyLimitExceeded
 from bianliang.content.maintenance.api import router as maintenance_router, maintenance_error_handler
 from bianliang.content.maintenance.errors import MaintenanceError
@@ -42,8 +45,14 @@ def health(session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
     return {"status": "ok", "database": "ok"}
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    create_mailer(AccountSettings())
+    yield
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Bianliang API", version="2.0")
+    app = FastAPI(title="Bianliang API", version="2.0", lifespan=lifespan)
     for router in (content_router, workspace_router, requirements_router, expenses_router, jobs_router,
                    planning_router, providers_router, trip_providers_router, itinerary_router, maintenance_router,
                    assistant_router, speech_router, lodging_router, maps_router, account_router, trip_list_router):
