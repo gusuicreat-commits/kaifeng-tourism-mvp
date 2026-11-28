@@ -18,7 +18,7 @@ cd server
 # 明确写入目标库：单事务、按主键重复导入
 ../.venv/bin/python -m bianliang.content.legacy_import --sqlite ../data/tourism.sqlite3 --frontend-data ../data/legacy-import --apply --report /tmp/bianliang-import.json
 
-../.venv/bin/python -m uvicorn bianliang.main:app --port 8027
+BL_AUTH_ENV=development ../.venv/bin/python -m uvicorn bianliang.main:app --port 8027
 ../.venv/bin/python -m pytest -q -p no:cacheprovider
 ```
 
@@ -56,13 +56,41 @@ AC1 通过服务端 Cookie 识别账号与试排游客。公共目录无需身�
 
 ### 账号与会话（AC1）
 
-- `POST /api/v2/auth/register` 接收 `email`、`password`、`agreed:true` 和 `agreement_version`。`resend-verification` 与 `forgot-password` 接收 `email`。三个入口均返回 202 `{"status":"accepted"}`。开发邮件存入仓库根目录 `.runtime/outbox/`，可用 `BL_MAIL_OUTBOX` 改目录。
+- `POST /api/v2/auth/register` 接收 `email`、`password`、`agreed:true` 和 `agreement_version`。`resend-verification` 与 `forgot-password` 接收 `email`。三个入口均返回 202 `{"status":"accepted"}`，邮箱匹配结果和发信故障都不改变此响应。
 - 前端从邮件页面 `/auth/verify-email#token=…` 或 `/auth/reset-password#token=…` 读取片段，再 POST 到同名 `/api/v2/auth/…` 接口。验证提交 `token`，重设提交 `token` 和 `new_password`，成功均返回 204。验证链接 24 小时有效，重设链接 30 分钟有效。同用途重发后使用新链接。
 - `POST /api/v2/auth/login` 接收 `email`、`password`，验证成功返回 `{account_id,email}`。`GET /api/v2/auth/me` 返回同一结构或 `null`。`POST /api/v2/auth/logout` 本机退出。`change-password` 接收 `current_password`、`new_password`，保留本机会话。两者成功均返回 204，客户端应直接处理空响应。邮件重设使所有会话失效。
 - 私人接口使用同源请求和浏览器 Cookie。写请求（含注册、登录）发送 `X-BL-CSRF: 1`。浏览器发送的 `Origin` 须匹配 `BL_PUBLIC_BASE_URL`（前端源，含非默认端口）。生产为 `BL_AUTH_ENV=production`（默认），使用 HTTPS 和 `__Host-bl_session`、`__Host-bl_guest`。本地 HTTP 开发设 `BL_AUTH_ENV=development`，使用 `bl_session`、`bl_guest`。全部 Cookie 为 HttpOnly、SameSite=Lax。`BL_SESSION_DAYS` 默认 30。
 - `GET /api/v2/me/trips` 返回按更新时间倒序的行程摘要数组，`GET /api/v2/me/trips/current` 返回最近更新的未结束行程或 `null`。两者均限当前身份。结束使用现有 `/trips/{trip_id}/lifecycle`。
 - 小汴梁每个北京时间自然日默认允许每个游客 6 条、每个账号 40 条新消息（`BL_GUEST_DAILY_TURNS`、`BL_ACCOUNT_DAILY_TURNS`）。同一事件重放返回原回执。超额返回 429，`detail` 为 `assistant_daily_limit`，`message` 为中文提示。
 - 旧自动化使用 `BL_AUTH_ENV=test BL_TEST_OWNER_HEADER=1` 显式启用 `X-BL-Owner`。该模式仅在没有身份 Cookie 时接收测试身份，`acct:` 和 `guest:` 为保留前缀。生产忽略该头。回归见[账号与身份测试](tests/test_accounts.py)。
+
+#### 账号邮件（AC3）
+
+| 环境变量 | 用法 |
+| --- | --- |
+| `BL_MAIL_BACKEND` | `outbox` 或 `smtp`。开发和测试默认 `outbox`。`BL_AUTH_ENV=production` 必须显式设为 `smtp`。 |
+| `BL_SMTP_HOST` | SMTP 主机名，`smtp` 模式必填。 |
+| `BL_SMTP_PORT` | SMTP 端口，默认 `465`。使用 `starttls` 时按服务商配置相应端口。 |
+| `BL_SMTP_SECURITY` | `ssl`（默认，连接即加密）或 `starttls`（先升级 TLS 再认证）。两种都校验服务端证书和主机名。 |
+| `BL_SMTP_USERNAME` | SMTP 用户名，`smtp` 模式必填，通常是完整发件邮箱地址。 |
+| `BL_SMTP_PASSWORD` | SMTP 授权码或独立 SMTP 密码，`smtp` 模式必填。 |
+| `BL_MAIL_FROM` | 单个发件邮箱地址，`smtp` 模式必填，通常与 SMTP 用户名相同。 |
+| `BL_MAIL_FROM_NAME` | 发件人显示名，默认 `汴梁游记`。 |
+| `BL_SMTP_TIMEOUT` | 单次套接字操作超时秒数，默认 `10`，须大于零。 |
+
+| 服务商 | 主机 | 端口 | 加密 | 凭据 |
+| --- | --- | --- | --- | --- |
+| QQ 邮箱 | `smtp.qq.com` | `465` | `ssl` | 启用 SMTP，用户名填完整 QQ 邮箱，密码填生成的 SMTP 授权码。 |
+| 网易 163 邮箱 | `smtp.163.com` | `465` | `ssl` | 启用 SMTP，用户名填完整 `@163.com` 地址，密码填客户端授权码。 |
+| 阿里云邮件推送 | `smtpdm.aliyun.com`（中国站常用，其他地域用控制台给出的主机） | `465` | `ssl` | 用户名和发件地址填控制台配置的发信地址，密码填为该地址设置的 SMTP 密码。 |
+
+SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分开。启动时校验发信配置。在 `server/` 下用已配置的进程环境运行 `../.venv/bin/python -m bianliang.accounts.mail_check --to recipient@example.com`。命令发送一封自检邮件，SMTP 接受后打印“已发送”，失败时给出分类并返回非零退出码。
+
+验证和重设邮件提供中文纯文本与 HTML，两版链接都从 `BL_PUBLIC_BASE_URL` 构造。演示可设为 `http://127.0.0.1:5178`，这种链接只有运行演示前端的本机能打开。部署时填写用户可访问的前端 HTTPS 源。令牌保存在 URL 片段，前端按原有方式兑换。
+
+令牌提交成功且 HTTP 响应发送后，由处理请求的 API 进程在线程池发信。每个 API worker 独立执行自己的后台任务；任务在内存中，进程退出可能丢失尚未完成的发信。连接失败和临时 SMTP 4xx 最多重试两次，间隔 1 秒、2 秒。认证失败、证书错误及永久 SMTP 5xx 直接结束。最终失败日志仅记录用途、分类和可用的 SMTP 状态码。
+
+`outbox` 继续在 `.runtime/outbox/` 写入含 `to`、`subject`、`body`、`link` 的 JSON，可用 `BL_MAIL_OUTBOX` 改目录。账号注销清理该收件人的开发信箱文件。SMTP 模式只向邮件服务器发信，注销时无法撤回已发出的邮件。回归见[SMTP 与发信时序测试](tests/test_account_mail.py)。
 
 ### 删除行程与账号（AC2）
 

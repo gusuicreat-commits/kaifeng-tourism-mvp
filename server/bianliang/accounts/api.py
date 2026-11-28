@@ -2,12 +2,15 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from bianliang.accounts import schemas, service
 from bianliang.accounts import purge
 from bianliang.accounts.identity import Config, Database, check_csrf, clear_cookie, touch_session
-from bianliang.accounts.mail import DevelopmentMailbox, Mailer
+from bianliang.accounts.mail import DevelopmentMailbox, Mailer, create_mailer, deliver_mail, log_mail_failure
 from bianliang.accounts.models import Account
 from bianliang.accounts.security import RateLimiter
 from bianliang.workspace.api import transaction
@@ -20,7 +23,7 @@ router = APIRouter(prefix="/api/v2/auth", tags=["account"], dependencies=[Depend
 
 
 def get_mailer(config: Config) -> Mailer:
-    return DevelopmentMailbox(config.outbox)
+    return create_mailer(config)
 
 
 @lru_cache(maxsize=1)
@@ -38,19 +41,44 @@ def throttle(request, limiter, action, email=None):
         limiter.check(action, "email", email, 8)
 
 
+def deliver_outbox(session: Session, mailer: DevelopmentMailbox, delivery: service.IssuedLink) -> None:
+    try:
+        with transaction(session):
+            active = session.scalar(select(Account.account_id).where(
+                Account.account_id == delivery.account_id).with_for_update())
+            if active is not None:
+                mailer.send(delivery.mail)
+    except (OSError, SQLAlchemyError) as error:
+        log_mail_failure(delivery.mail, error)
+
+
+def schedule_link(background: BackgroundTasks, session: Session, mailer: Mailer,
+                  delivery: service.IssuedLink | None) -> None:
+    if delivery is None:
+        return
+    if isinstance(mailer, DevelopmentMailbox):
+        background.add_task(deliver_outbox, session, mailer, delivery)
+    else:
+        background.add_task(deliver_mail, mailer, delivery.mail)
+
+
 @router.post("/register", status_code=202, response_model=schemas.Accepted)
-def register(body: schemas.Registration, request: Request, session: Database, config: Config, mail: Mail, limits: Limits):
+def register(body: schemas.Registration, request: Request, session: Database, config: Config,
+             mail: Mail, limits: Limits, background: BackgroundTasks):
     throttle(request, limits, "register", body.email)
     with transaction(session):
-        service.register(session, body, config, mail)
+        delivery = service.register(session, body, config)
+    schedule_link(background, session, mail, delivery)
     return {"status": "accepted"}
 
 
 @router.post("/resend-verification", status_code=202, response_model=schemas.Accepted)
-def resend(body: schemas.EmailAddress, request: Request, session: Database, config: Config, mail: Mail, limits: Limits):
+def resend(body: schemas.EmailAddress, request: Request, session: Database, config: Config,
+           mail: Mail, limits: Limits, background: BackgroundTasks):
     throttle(request, limits, "resend", body.email)
     with transaction(session):
-        service.request_link(session, body.email, "verify", config, mail)
+        delivery = service.request_link(session, body.email, "verify", config)
+    schedule_link(background, session, mail, delivery)
     return {"status": "accepted"}
 
 
@@ -62,10 +90,12 @@ def verify_email(body: schemas.Redeem, request: Request, session: Database, limi
 
 
 @router.post("/forgot-password", status_code=202, response_model=schemas.Accepted)
-def forgot(body: schemas.EmailAddress, request: Request, session: Database, config: Config, mail: Mail, limits: Limits):
+def forgot(body: schemas.EmailAddress, request: Request, session: Database, config: Config,
+           mail: Mail, limits: Limits, background: BackgroundTasks):
     throttle(request, limits, "forgot", body.email)
     with transaction(session):
-        service.request_link(session, body.email, "reset", config, mail)
+        delivery = service.request_link(session, body.email, "reset", config)
+    schedule_link(background, session, mail, delivery)
     return {"status": "accepted"}
 
 

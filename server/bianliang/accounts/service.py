@@ -1,18 +1,26 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 import secrets
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from bianliang.accounts.identity import claim_guest, cookie_hash, set_cookie
-from bianliang.accounts.mail import Mailer
+from bianliang.accounts.mail import AccountMail, LinkPurpose
 from bianliang.accounts.models import Account, AccountSession, EmailToken
 from bianliang.accounts.security import digest, matches_password, password_hash
 
 
-def issue_link(session, account, purpose, config, mailer: Mailer):
+@dataclass(frozen=True, repr=False)
+class IssuedLink:
+    account_id: UUID
+    mail: AccountMail
+
+
+def issue_link(session, account, purpose: LinkPurpose, config) -> IssuedLink:
     verify = purpose == "verify"
     token = secrets.token_urlsafe(32)
     session.execute(delete(EmailToken).where(EmailToken.account_id == account.account_id, EmailToken.purpose == purpose))
@@ -20,23 +28,23 @@ def issue_link(session, account, purpose, config, mailer: Mailer):
                            expires_at=datetime.now(UTC) + timedelta(minutes=1440 if verify else 30)))
     session.flush()
     page = "verify-email" if verify else "reset-password"
-    subject = "验证汴梁游记注册邮箱" if verify else "重设汴梁游记密码"
-    body = "请在 24 小时内打开链接，确认注册邮箱。" if verify else "请在 30 分钟内打开链接，设置新密码。"
-    mailer.send(account.email, subject, body, f"{config.origin}/auth/{page}#token={token}")
+    return IssuedLink(account.account_id, AccountMail(account.email, purpose, f"{config.origin}/auth/{page}#token={token}"))
 
 
-def register(session, body, config, mailer):
+def register(session, body, config) -> IssuedLink | None:
     account = session.scalar(insert(Account).values(
         email=body.email, password_hash=password_hash(body.password.get_secret_value()), agreement_version=body.agreement_version,
     ).on_conflict_do_nothing(index_elements=[Account.email]).returning(Account))
     if account:
-        issue_link(session, account, "verify", config, mailer)
+        return issue_link(session, account, "verify", config)
+    return None
 
 
-def request_link(session, email, purpose, config, mailer):
+def request_link(session, email, purpose: LinkPurpose, config) -> IssuedLink | None:
     account = session.scalar(select(Account).where(Account.email == email).with_for_update())
     if account and ((account.verified_at is None) == (purpose == "verify")):
-        issue_link(session, account, purpose, config, mailer)
+        return issue_link(session, account, purpose, config)
+    return None
 
 
 def redeem(session, token, purpose, limiter):
