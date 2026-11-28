@@ -8,7 +8,7 @@ import { travel } from '../store'
 import { ApiError } from '../client'
 import {
   DURATION_LABELS, FOCUS_LABELS, PARTY_CHOICES, adoptionSummary, arrangeApi, changeText, durationOf, echoRows, itemKind,
-  missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
+  dayLabel, missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
   type ArrangeAlternative, type ArrangeCard, type ArrangeDuration, type ArrangeInputs, type ArrangeItem,
 } from '../arrange'
 import type { CatalogItem, Endpoint } from '../types'
@@ -113,7 +113,7 @@ function handleError(problem: unknown) {
 
 function setDeparture(value: 'now' | 'specified') {
   if (value === 'now') void edit({ departure: 'now' })
-  else void edit({ departure: 'specified', date: draftDate.value || card.value!.date })
+  else pickDate(draftDate.value || card.value!.date)
 }
 function setDuration(value: ArrangeDuration) {
   customDuration.value = value === 'custom'
@@ -138,7 +138,7 @@ function setArriveTime() {
 function setArrivePoint(point: Endpoint) {
   void edit({ arrive_by: draftArrive.value || '18:00', end_point: point })
 }
-function setStart(choice: 'first_stop' | 'point') {
+function setStartChoice(choice: 'first_stop' | 'point') {
   pickStart.value = choice === 'point'
   if (choice === 'first_stop' && card.value?.inputs.start_point) void edit({}, ['start_point'])
 }
@@ -157,6 +157,22 @@ function saveBudget() {
 }
 function setFocus(focus: 'none' | 'show' | 'food') {
   if ((card.value?.inputs.focus ?? 'none') !== focus) void edit({ focus })
+}
+// “现在出发”的开始时间是按此刻算的（深夜会是 00:30）；游客没自己改过开始时间、也没有填过每日时间时，
+// 换到别的日期就从上午 9 点开始。
+const startTouched = ref(false)
+function pickDate(date: string) {
+  const c = card.value!
+  const fresh = !startTouched.value && (c.known.day_windows?.state ?? 'unset') === 'unset' && dayLabel(date) !== '今天'
+  void edit(fresh ? { departure: 'specified', date, start: '09:00', ...(duration.value === 'custom' ? {} : { duration: duration.value }) }
+    : { departure: 'specified', date })
+}
+// 选了 2 小时 / 半天时，改开始时间要连同时长一起发，结束时间跟着重算；只有“自选”才保留原来的结束时间。
+function setStart(start: string) {
+  // 等预览时输入框会按旧卡片重绘，再触发一次 change 就是旧值；和卡上一样的值不再发。
+  if (!start || start === card.value?.window.start) return
+  startTouched.value = true
+  void edit(duration.value === 'custom' ? { start } : { start, duration: duration.value })
 }
 function clockOf(event: Event) {
   return (event.target as HTMLInputElement).value
@@ -242,7 +258,7 @@ async function submit() {
               <label><input type="radio" name="arrange-departure" :checked="departure === 'specified'" :disabled="busy" @change="setDeparture('specified')" />指定日期</label>
             </div>
             <label v-if="departure === 'specified'" class="v2-arrange-inline">日期
-              <input v-model="draftDate" type="date" aria-label="出游日期" @change="draftDate && edit({ departure: 'specified', date: draftDate })" /></label>
+              <input v-model="draftDate" type="date" aria-label="出游日期" @change="draftDate && pickDate(draftDate)" /></label>
           </div>
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>玩多久</h2></div>
@@ -251,7 +267,7 @@ async function submit() {
                 <input type="radio" name="arrange-duration" :checked="duration === value" :disabled="busy" @change="setDuration(value)" />{{ label }}</label>
             </div>
             <div class="v2-arrange-times">
-              <label>开始<input type="time" :value="card.window.start" aria-label="开始时间" @change="edit({ start: clockOf($event) })" /></label>
+              <label>开始<input type="time" :value="card.window.start" aria-label="开始时间" @change="setStart(clockOf($event))" /></label>
               <label v-if="duration === 'custom'">结束<input type="time" :value="card.window.end" aria-label="结束时间" @change="edit({ end: clockOf($event) })" /></label>
             </div>
           </div>
@@ -354,8 +370,8 @@ async function submit() {
             <p v-if="card.known.start_point && !card.inputs.start_point" class="v2-muted">沿用你之前填的：{{ card.start_point?.label }}</p>
             <template v-else>
               <div class="v2-segment" role="radiogroup" aria-label="起点">
-                <label><input type="radio" name="arrange-start" :checked="!pickStart && !card.inputs.start_point" :disabled="busy" @change="setStart('first_stop')" />从第一站开始</label>
-                <label><input type="radio" name="arrange-start" :checked="pickStart || Boolean(card.inputs.start_point)" :disabled="busy" @change="setStart('point')" />选一个起点</label>
+                <label><input type="radio" name="arrange-start" :checked="!pickStart && !card.inputs.start_point" :disabled="busy" @change="setStartChoice('first_stop')" />从第一站开始</label>
+                <label><input type="radio" name="arrange-start" :checked="pickStart || Boolean(card.inputs.start_point)" :disabled="busy" @change="setStartChoice('point')" />选一个起点</label>
               </div>
               <p v-if="!pickStart && !card.inputs.start_point" class="v2-muted">时间和费用从{{ card.start_point?.label || '第一站' }}入口算起，到第一站的路需要你自己安排。</p>
               <EndpointInput v-else name="start_point" :model-value="card.inputs.start_point ?? null" :places="places"

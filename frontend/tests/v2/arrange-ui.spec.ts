@@ -131,3 +131,33 @@ test('no feasible recommendation shows the reason; a stale submit refreshes the 
   await expect(page.getByTestId('arrange-recommended')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '用这些生成行程' })).toBeDisabled()
 })
+
+test('late at night, picking another day starts at 09:00 instead of the current clock', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-29T00:20:00+08:00') })
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
+  const previews: any[] = []
+  const night = (inputs: Record<string, any>) => ({ ...card({ inputs }), window: { start: inputs.start ?? '00:30', end: inputs.end ?? '02:30' }, date: inputs.date ?? '2026-11-29' })
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: night({ date: '2026-11-29', start: '00:30', end: '02:30' }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    const inputs = { ...body.base_inputs, ...body.inputs }
+    if (body.inputs.start) inputs.end = `${String(Number(body.inputs.start.slice(0, 2)) + 2).padStart(2, '0')}${body.inputs.start.slice(2)}`
+    await route.fulfill({ json: night(inputs) })
+  })
+  await page.goto('/trip/arrange')
+  await page.getByRole('radiogroup', { name: '什么时候出发' }).getByText('指定日期').click()
+  await page.getByLabel('出游日期').fill('2026-12-05')
+  await page.getByLabel('出游日期').dispatchEvent('change')
+  await expect(page.getByTestId('arrange-window')).toHaveText('12 月 5 日 09:00–11:00')
+  expect(previews.at(-1).inputs).toEqual({ departure: 'specified', date: '2026-12-05', start: '09:00', duration: '2h' })
+  // 再把开始时间填成卡上已有的值，不应再发一次预览。
+  const sent = previews.length
+  await page.getByLabel('开始时间').fill('09:00')
+  await page.getByLabel('开始时间').dispatchEvent('change')
+  await page.waitForTimeout(300)
+  expect(previews.length).toBe(sent)
+})
