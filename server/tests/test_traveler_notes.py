@@ -186,3 +186,20 @@ def test_manual_writes_use_origin_and_csrf(client, monkeypatch):
         assert client.post(path(trip), headers=headers, json={"text": "想看演出"}).json() == {"detail": "csrf_failed"}
         assert client.delete(f"{path(trip)}/{stored['note_id']}", headers=headers).status_code == 403
     assert client.get(path(trip)).json() == [stored]
+
+
+def test_model_side_note_slips_are_dropped_without_a_visible_line():
+    from bianliang.workflow.outcomes import NOTE_REJECTION_TEXT, SILENT_NOTE_ISSUES
+    # 原话对不上 / 文字超长是小汴梁自己写错，游客无从处理；只有游客能处理的原因才显示。
+    assert {"quote_not_in_message", "invalid_traveler_note_text", "traveler_note_quote_too_long"} == SILENT_NOTE_ISSUES
+    assert "traveler_note_limit" not in SILENT_NOTE_ISSUES and "traveler_note_limit" in NOTE_REJECTION_TEXT
+
+
+def test_crowd_preferences_with_nothing_to_avoid_is_saved_as_unlimited():
+    from bianliang.assistant.contract import RequirementChange
+    change = RequirementChange(field="crowd_preferences", state="value", strength="soft",
+                               value={"avoid_crowds": False, "avoid_queues": False}, quote="设成不限")
+    assert (change.state, change.value, change.strength) == ("unlimited", None, None)
+    kept = RequirementChange(field="crowd_preferences", state="value", strength="soft",
+                             value={"avoid_crowds": True, "avoid_queues": False}, quote="避开人多")
+    assert kept.state == "value"

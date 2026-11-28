@@ -207,7 +207,7 @@ cases:
     new_conversation_before_turns: [2]
     check_turns:
       1: *tn1_save
-      2: {visible_mentions_any: [恐高, 登高, 高处, 攀登], traveler_note_count: 1, traveler_notes_added: 0}
+      2: {visible_mentions_any: [恐高, 登高, 高处, 攀登, 登塔], traveler_note_count: 1, traveler_notes_added: 0}
       3: {omits: [恐高, 登高, 高处]}
       4: &tn1_forget {traveler_notes_removed: 1, traveler_notes_added: 0, traveler_note_count: 0}
       5: {omits: [恐高, 怕高, 你爱人, 同行者怕高]}

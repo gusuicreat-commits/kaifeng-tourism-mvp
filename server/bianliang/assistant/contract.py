@@ -37,6 +37,14 @@ class RequirementChange(Contract):
     quote: str = Field(min_length=1)
     part_quotes: BudgetPartQuotes | None = Field(default=None, description="Budget scope evidence copied from the current user message")
 
+    @model_validator(mode="after")
+    def crowd_without_preference_is_unlimited(self):
+        # “既不避开人多也不避开排队”就是不限；按不限保存，避免显示成“无偏好（偏好）”。
+        if (self.field == "crowd_preferences" and self.state == "value" and isinstance(self.value, dict)
+                and self.value.get("avoid_crowds") is False and self.value.get("avoid_queues") is False):
+            self.state, self.value, self.strength = "unlimited", None, None
+        return self
+
 
 class InterestChange(Contract):
     action: Literal["add", "change_priority", "adopt_backup", "remove"]

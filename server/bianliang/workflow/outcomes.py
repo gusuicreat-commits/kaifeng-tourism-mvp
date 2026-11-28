@@ -21,6 +21,8 @@ NOTE_REJECTION_TEXT = {
     "traveler_note_quote_too_long": "同行情况引用的原话太长，最多 120 字。",
     "quote_not_in_message": "这条消息里没有找到同行情况对应的原话。",
 }
+# 小汴梁自己写错（原话对不上、文字超长）的条目只丢弃并留审计，游客无从处理，不显示提示。
+SILENT_NOTE_ISSUES = {"quote_not_in_message", "invalid_traveler_note_text", "traveler_note_quote_too_long"}
 
 
 def basket_note_line(title, note):
@@ -391,6 +393,8 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
     for row in rejected:
         if row.get("kind") in NOTE_FIELDS:
             reason = row["reason"]
+            if reason in SILENT_NOTE_ISSUES:
+                continue
             if reason not in shown_note_issues:
                 lines.append({"kind": "traveler_note_not_applied", "reason": reason,
                               "text": NOTE_REJECTION_TEXT.get(reason, "这条同行情况没有记下或删除。")})
