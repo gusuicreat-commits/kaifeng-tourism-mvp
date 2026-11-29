@@ -187,3 +187,16 @@ test('a trip deletion previews what goes and closing the account signs out every
   await expect(page.getByTestId('account-summary')).toContainText(email)
   await expect(page.getByText('还没有行程', { exact: false })).toBeVisible()
 })
+
+test('when registration is closed both entries are hidden and the register page says so; login stays', async ({ page }) => {
+  await page.route('**/api/v2/auth/options', (route) => route.fulfill({ json: { registration_open: false } }))
+  await page.goto('/me')
+  await expect(page.getByRole('link', { name: '登录' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '注册' })).toHaveCount(0)
+  await page.goto('/login')
+  await expect(page.getByRole('button', { name: '忘记密码' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '没有账号？注册' })).toHaveCount(0)
+  await page.goto('/login?mode=register')
+  await expect(page.getByTestId('registration-closed')).toContainText('暂不开放注册')
+  await expect(page.locator('form.v2-account-form')).toHaveCount(0)
+})

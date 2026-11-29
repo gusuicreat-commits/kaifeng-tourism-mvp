@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { travel } from '../store'
 
@@ -16,6 +16,8 @@ const agreed = ref(false)
 const sent = ref<'' | 'register' | 'forgot' | 'resend'>('')
 const error = ref('')
 const busy = ref(false)
+const closed = computed(() => mode.value === 'register' && !travel.state.registrationOpen)
+onMounted(() => void travel.loadAuthOptions())
 watch(mode, () => {
   sent.value = ''
   error.value = ''
@@ -90,6 +92,9 @@ const titles: Record<Mode, string> = { login: '登录', register: '注册账号'
       <p v-if="mode === 'login'" class="v2-muted">
         登录后，这台设备上试排的行程会保存到你的账号里，换设备也能接着看。
       </p>
+      <p v-else-if="closed" class="v2-notice" role="status" data-testid="registration-closed">
+        暂不开放注册。已有账号可以直接登录；不登录也能先逛、先试排行程。
+      </p>
       <p v-else-if="mode === 'register'" class="v2-muted">
         用邮箱注册。注册后要去邮箱点一下验证链接，才能登录。
       </p>
@@ -110,7 +115,7 @@ const titles: Record<Mode, string> = { login: '登录', register: '注册账号'
         </div>
       </div>
 
-      <form v-else class="v2-account-form" novalidate @submit.prevent="submit">
+      <form v-else-if="!closed" class="v2-account-form" novalidate @submit.prevent="submit">
         <label>邮箱
           <input v-model="email" type="email" name="email" autocomplete="email" inputmode="email" required
             maxlength="254" placeholder="name@example.com" />
@@ -139,7 +144,7 @@ const titles: Record<Mode, string> = { login: '登录', register: '注册账号'
 
       <nav class="v2-account-switch" aria-label="账号操作">
         <template v-if="mode === 'login'">
-          <button type="button" @click="to('register')">没有账号？注册</button>
+          <button v-if="travel.state.registrationOpen" type="button" @click="to('register')">没有账号？注册</button>
           <button type="button" @click="to('forgot')">忘记密码</button>
           <button type="button" :disabled="busy || !email.trim()" @click="resend">没收到验证邮件？重发</button>
         </template>

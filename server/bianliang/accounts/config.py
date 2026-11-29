@@ -107,6 +107,8 @@ class AccountSettings(BaseModel):
     guest_retention_days: int = Field(default_factory=lambda: int(os.getenv("BL_GUEST_RETENTION_DAYS", "30")), gt=0, validate_default=True)
     guest_turns: int = Field(default_factory=lambda: int(os.getenv("BL_GUEST_DAILY_TURNS", "6")), ge=0, validate_default=True)
     account_turns: int = Field(default_factory=lambda: int(os.getenv("BL_ACCOUNT_DAILY_TURNS", "40")), ge=0, validate_default=True)
+    # BL_REGISTRATION=closed 时关闭注册（已有账号照常登录，游客照常使用）。
+    registration_open: bool = Field(default_factory=lambda: os.getenv("BL_REGISTRATION", "open").strip().lower() != "closed")
 
     @field_validator("origin")
     @classmethod

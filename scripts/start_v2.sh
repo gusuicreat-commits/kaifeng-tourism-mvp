@@ -32,6 +32,8 @@ fi
   export BL_DATABASE_URL="${BL_DATABASE_URL:-postgresql+psycopg://bianliang@127.0.0.1:5433/bianliang_demo}"
   # 账号：本机演示走 HTTP，用 development（Cookie 不带 Secure）；防跨站只认下面这个前端地址，请从它打开。
   export BL_AUTH_ENV="${BL_AUTH_ENV:-development}"
+  # 演示环境默认关闭注册（用户 11-29 要求）；要开放时启动前设 BL_REGISTRATION=open。
+  export BL_REGISTRATION="${BL_REGISTRATION:-closed}"
   # 局域网分享：BL_LAN_HOST=本机局域网 IP 时前端对局域网开放（后端仍只听本机，经前端代理），
   # 防跨站与邮件链接都改用这个地址，本机也请从它打开。不设时与原来一样只在本机可用。
   lan_host="${BL_LAN_HOST:-}"

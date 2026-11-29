@@ -405,3 +405,14 @@ def test_development_origin_treats_localhost_and_loopback_alike(monkeypatch):
     monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://bianliang.example")
     config = AccountSettings()
     assert config.origin_allowed("https://bianliang.example") and not config.origin_allowed("https://localhost")
+
+
+def test_registration_can_be_closed_while_login_keeps_working(browser, db_session, tmp_path, monkeypatch):
+    verified(browser, tmp_path)
+    assert browser.get(AUTH + "/options").json() == {"registration_open": True}
+    monkeypatch.setenv("BL_REGISTRATION", "closed")
+    assert browser.get(AUTH + "/options").json() == {"registration_open": False}
+    response = browser.post(AUTH + "/register", json=CREDENTIALS | CONSENT | {"email": "someone-else@example.com"})
+    assert response.status_code == 403 and response.json()["detail"] == "registration_closed"
+    assert db_session.scalar(select(func.count()).select_from(Account)) == 1
+    assert login(browser)["email"] == CREDENTIALS["email"]

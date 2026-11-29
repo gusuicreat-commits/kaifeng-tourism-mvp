@@ -93,6 +93,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     owner: testOwner || 'guest',
     account: null as Account | null,
     accountChecked: false,
+    /** 服务端是否开放注册；关闭时隐藏注册入口。 */
+    registrationOpen: false,
     trip: null as Trip | null,
     requirements: null as Requirements | null,
     snapshot: null as Snapshot | null,
@@ -622,6 +624,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       if (state.account) await bootOnce()
     }
   }
+  async function loadAuthOptions() {
+    const options = await request<{ registration_open: boolean }>('/auth/options').catch(() => null)
+    state.registrationOpen = Boolean(options?.registration_open)
+  }
   async function register(email: string, password: string) {
     await request('/auth/register', 'POST', {
       email, password, agreed: true, agreement_version: AGREEMENT_VERSION,
@@ -726,6 +732,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     boot,
     loadAccount,
     register,
+    loadAuthOptions,
     resendVerification,
     verifyEmail,
     login,
