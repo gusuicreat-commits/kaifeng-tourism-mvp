@@ -37,7 +37,8 @@ class LoopOutcome:
 
 # 格式修复时提醒保留已经写给游客的内容（常见失误：既要回答又要提问时把回答丢了）。
 FORMAT_REPAIR_TEXT = ("输出不符合 AgentResult 契约，请修复为一个 JSON 对象，不调用工具。"
-                      "上一条里已经写给游客的回答内容（含结合同行情况的说明）放进 answer.text，不要因为同时要提问就丢掉；要问的条件放进 questions。")
+                      "把你刚才这次输出里写给游客的回答放进 answer.text（不要换成聊天记录里更早的回答），"
+                      "不要因为同时要提问就丢掉；要问的条件放进 questions。")
 
 def validation_errors(error):
     if not isinstance(error, ValidationError):
