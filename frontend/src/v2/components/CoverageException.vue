@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { uuid } from '../uuid'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { travel } from '../store'
@@ -20,7 +21,7 @@ const keys = new Map<string, string>()
 async function accept(offer: Json) {
   const currentSnapshotId = snapshotId.value
   if (!currentSnapshotId || !props.current) return
-  if (!keys.has(offer.group)) keys.set(offer.group, crypto.randomUUID())
+  if (!keys.has(offer.group)) keys.set(offer.group, uuid())
   await travel.request(`/trips/${props.tripId}/coverage-exceptions`, 'POST', {
     group: offer.group,
     interest_snapshot_id: currentSnapshotId,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { uuid } from '../uuid'
 import { flyKite, kiteOrigin, pressSeal, type KiteOrigin } from '../effects'
 import { computed, onServerPrefetch, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -16,7 +17,7 @@ const route = useRoute(),
   id = String(route.params.id),
   path = route.path
 // VisitorApp keys the view by route path, so a different candidate has its own receipt key and inputs.
-const key = crypto.randomUUID(),
+const key = uuid(),
   loaded = ref(false),
   confirmation = ref<{ base: string | null; progress: number; lodgingRevision?: number; trial: boolean }>(),
   submitting = ref(false)

@@ -1,3 +1,4 @@
+import { uuid } from './uuid'
 import { reactive } from 'vue'
 import { ApiError, createClient } from './client'
 import { LOCATION_MAX_AGE, locationUsable, type MapLocation } from './mapLocation'
@@ -249,7 +250,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     state.notice = result.rejected.length ? saved + (result.adjustment?.text || '') : result.adjustment?.text || saved
     return result
   }
-  async function startJob(retryId?: string, key = crypto.randomUUID()) {
+  async function startJob(retryId?: string, key = uuid()) {
     await ensureTrip()
     if (!retryId && state.trip?.latest_adjustment) return loadJob(state.trip.latest_adjustment.job_id)
     const result = retryId
@@ -383,7 +384,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   async function lifecycle(action: 'start' | 'finish') {
     await request(`/trips/${tripId}/lifecycle`, 'POST', {
       action,
-      idempotency_key: crypto.randomUUID(),
+      idempotency_key: uuid(),
     })
     await refresh()
   }
@@ -406,7 +407,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       kind,
       occurred_at: now.toISOString(),
       expected_progress_version: state.itinerary!.progress_version,
-      idempotency_key: crypto.randomUUID(),
+      idempotency_key: uuid(),
       provenance: { channel: 'card' },
       ...(location ? { location } : {}),
       ...extra,
@@ -460,7 +461,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function sendAssistant(input: AssistantSubmission) {
     if (state.busy || state.assistantSending || !input.text.trim()) return
-    const { event_id: eventId = crypto.randomUUID(), ...message } = input
+    const { event_id: eventId = uuid(), ...message } = input
     state.assistantSending = state.busy = true
     state.assistantError = ''
     state.assistantRetry = null
@@ -515,7 +516,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       `/trips/${tripId}/proposals/${id}/confirm`,
       'POST',
       {
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: uuid(),
         expected_basket_revision: state.trip!.basket_revision,
         expected_interest_snapshot_id: state.trip!.current_interest_snapshot?.snapshot_id || null,
         expected_requirement_revision: state.requirements!.revision,

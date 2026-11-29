@@ -1,5 +1,6 @@
 // 省力模式「帮我安排」（SM2）：卡片数据与接口，字段对齐 SM1 后端（server/bianliang/arrange）。
 import type { Endpoint } from './types'
+import { uuid } from './uuid'
 
 export type ArrangeFocus = 'none' | 'show' | 'food'
 export type ArrangeDuration = '2h' | 'half_day' | 'custom'
@@ -193,6 +194,6 @@ export function missingHint(card: ArrangeCard): string {
 const submissions = new Map<string, string>()
 export function submissionIdFor(cardId: string): string {
   let id = submissions.get(cardId)
-  if (!id) submissions.set(cardId, (id = crypto.randomUUID()))
+  if (!id) submissions.set(cardId, (id = uuid()))
   return id
 }
