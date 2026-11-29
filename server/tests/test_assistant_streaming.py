@@ -402,3 +402,12 @@ def test_latency_report_hourly_percentiles_exclude_missing_first_token(db_sessio
                      "total_ms": {"p50": 300, "p90": 6460, "p95": pytest.approx(7230), "p99": pytest.approx(7846)}}
     assert second["hour_utc"] == "2026-11-18T11:00:00Z" and second["first_token_ms"] is None
     assert second["calls"] == second["budget_cuts"] == 1 and second["timeouts"] == 0
+
+
+@pytest.mark.parametrize(("raw", "expected"), [(None, 8), ("20", 20.0), ("90", 30), ("0", 1), ("快", 8)])
+def test_first_token_timeout_is_configurable_but_bounded(monkeypatch, raw, expected):
+    if raw is None:
+        monkeypatch.delenv("TOURISM_LLM_FIRST_TOKEN_TIMEOUT", raising=False)
+    else:
+        monkeypatch.setenv("TOURISM_LLM_FIRST_TOKEN_TIMEOUT", raw)
+    assert OpenAICompatibleClient(base_url="http://x", api_key="k", model="m").first_token_timeout == expected
