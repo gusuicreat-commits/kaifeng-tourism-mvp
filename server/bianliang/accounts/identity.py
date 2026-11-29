@@ -92,7 +92,11 @@ def get_purge_owner(request: Request, response: Response, session: Database, con
     yield from resolve_owner(request, response, session, config, exclusive=True)
 
 
-def resolve_owner(request, response, session, config, *, exclusive=False):
+def get_existing_owner(request: Request, response: Response, session: Database, config: Config) -> Iterator[str]:
+    yield from resolve_owner(request, response, session, config, read_only=True)
+
+
+def resolve_owner(request, response, session, config, *, exclusive=False, read_only=False):
     response.headers["Cache-Control"] = "private, no-store"
     if config.legacy_header and not any(config.cookie_name(kind) in request.cookies for kind in ("guest", "session")) \
             and not (config.test_header_mixed and "X-BL-Owner" not in request.headers):
@@ -104,6 +108,20 @@ def resolve_owner(request, response, session, config, *, exclusive=False):
         yield owner
         return
     check_csrf(request, config)
+    if read_only:
+        now = datetime.now(UTC)
+        account = session.scalar(select(AccountSession.account_id).where(
+            AccountSession.token_hash == cookie_hash(request, config, "session"), AccountSession.expires_at > now))
+        if account:
+            yield f"acct:{account}"
+            return
+        guest = session.scalar(select(GuestIdentity.guest_id).where(
+            GuestIdentity.token_hash == cookie_hash(request, config, "guest"), GuestIdentity.expires_at > now,
+            GuestIdentity.last_used_at > now - timedelta(days=config.guest_retention_days)))
+        if guest is None:
+            raise HTTPException(404, "trip_not_found")
+        yield f"guest:{guest}"
+        return
     try:
         account = active_account(session, request, config, exclusive=exclusive)
         if account:

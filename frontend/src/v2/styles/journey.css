@@ -53,3 +53,7 @@
  .map-mode-tabs a,.map-mode-tabs button{display:flex;align-items:center;justify-content:center}
  .app-shell .site-header nav a{font-size:12px}
 }
+
+/* 首页两个入口：帮我安排（主）+ 自己细选 */
+.home-banner-action{display:flex;gap:10px;flex-wrap:wrap}
+.home-banner-action .home-banner-secondary{background:#fff9edd9;color:#7a6446;font-weight:400}

@@ -133,12 +133,22 @@ class ScriptedModelClient:
         return value if isinstance(value, ModelReply) else ModelReply(final=value)
 
 
+def first_token_timeout():
+    try:
+        seconds = float(os.environ.get("TOURISM_LLM_FIRST_TOKEN_TIMEOUT", FIRST_TOKEN_TIMEOUT_SECONDS))
+    except ValueError:
+        return FIRST_TOKEN_TIMEOUT_SECONDS
+    return min(max(seconds, 1), 30)
+
+
 class OpenAICompatibleClient:
     def __init__(self, *, base_url=None, api_key=None, model=None, transport=None, thinking=None):
         self.base_url = (base_url if base_url is not None else os.environ.get("TOURISM_LLM_BASE_URL", "")).rstrip("/")
         self._key = api_key if api_key is not None else os.environ.get("TOURISM_LLM_API_KEY", "")
         self.model_name = model if model is not None else os.environ.get("TOURISM_LLM_MODEL", "")
         self.thinking = (thinking if thinking is not None else os.environ.get("TOURISM_LLM_THINKING", "off")).strip().lower()
+        # 首字等待默认 8 秒（百炼）；经中转站等较慢的接口时可用环境变量放宽，最多 30 秒。
+        self.first_token_timeout = first_token_timeout()
         self.transport = transport
         self._http = None
         protect_http_logs(self._key)
@@ -176,7 +186,7 @@ class OpenAICompatibleClient:
         trace = _active_trace.get()
         loop = asyncio.get_running_loop()
         state = trace if trace is not None else ModelCallTrace(loop.time, loop.time())
-        idle = asyncio.timeout(FIRST_TOKEN_TIMEOUT_SECONDS)
+        idle = asyncio.timeout(self.first_token_timeout)
         try:
             async with idle, self.session() as client:
                 payload = self._payload(messages, tools, json_object, max_output_tokens)

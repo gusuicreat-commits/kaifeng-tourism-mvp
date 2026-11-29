@@ -16,6 +16,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   traveler_note_duplicate: '这条同行情况已经记过了',
   traveler_note_limit: '一趟行程最多记 20 条同行情况，删掉不需要的再添加',
   traveler_note_not_found: '这条同行情况已经删除了',
+  arrange_card_stale: '这趟行程刚有变化，卡片已刷新，请再核对一下',
   catalog_item_not_found: '这条资料暂不可用',
   revision_conflict: '内容已在别处更新，已刷新',
   lodging_revision_conflict: '住宿已在别处更新，已刷新，请重新确认',

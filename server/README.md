@@ -18,7 +18,7 @@ cd server
 # 明确写入目标库：单事务、按主键重复导入
 ../.venv/bin/python -m bianliang.content.legacy_import --sqlite ../data/tourism.sqlite3 --frontend-data ../data/legacy-import --apply --report /tmp/bianliang-import.json
 
-../.venv/bin/python -m uvicorn bianliang.main:app --port 8027
+BL_AUTH_ENV=development ../.venv/bin/python -m uvicorn bianliang.main:app --port 8027
 ../.venv/bin/python -m pytest -q -p no:cacheprovider
 ```
 
@@ -56,13 +56,41 @@ AC1 通过服务端 Cookie 识别账号与试排游客。公共目录无需身�
 
 ### 账号与会话（AC1）
 
-- `POST /api/v2/auth/register` 接收 `email`、`password`、`agreed:true` 和 `agreement_version`。`resend-verification` 与 `forgot-password` 接收 `email`。三个入口均返回 202 `{"status":"accepted"}`。开发邮件存入仓库根目录 `.runtime/outbox/`，可用 `BL_MAIL_OUTBOX` 改目录。
+- `POST /api/v2/auth/register` 接收 `email`、`password`、`agreed:true` 和 `agreement_version`。`resend-verification` 与 `forgot-password` 接收 `email`。三个入口均返回 202 `{"status":"accepted"}`，邮箱匹配结果和发信故障都不改变此响应。
 - 前端从邮件页面 `/auth/verify-email#token=…` 或 `/auth/reset-password#token=…` 读取片段，再 POST 到同名 `/api/v2/auth/…` 接口。验证提交 `token`，重设提交 `token` 和 `new_password`，成功均返回 204。验证链接 24 小时有效，重设链接 30 分钟有效。同用途重发后使用新链接。
 - `POST /api/v2/auth/login` 接收 `email`、`password`，验证成功返回 `{account_id,email}`。`GET /api/v2/auth/me` 返回同一结构或 `null`。`POST /api/v2/auth/logout` 本机退出。`change-password` 接收 `current_password`、`new_password`，保留本机会话。两者成功均返回 204，客户端应直接处理空响应。邮件重设使所有会话失效。
 - 私人接口使用同源请求和浏览器 Cookie。写请求（含注册、登录）发送 `X-BL-CSRF: 1`。浏览器发送的 `Origin` 须匹配 `BL_PUBLIC_BASE_URL`（前端源，含非默认端口）。生产为 `BL_AUTH_ENV=production`（默认），使用 HTTPS 和 `__Host-bl_session`、`__Host-bl_guest`。本地 HTTP 开发设 `BL_AUTH_ENV=development`，使用 `bl_session`、`bl_guest`。全部 Cookie 为 HttpOnly、SameSite=Lax。`BL_SESSION_DAYS` 默认 30。
 - `GET /api/v2/me/trips` 返回按更新时间倒序的行程摘要数组，`GET /api/v2/me/trips/current` 返回最近更新的未结束行程或 `null`。两者均限当前身份。结束使用现有 `/trips/{trip_id}/lifecycle`。
 - 小汴梁每个北京时间自然日默认允许每个游客 6 条、每个账号 40 条新消息（`BL_GUEST_DAILY_TURNS`、`BL_ACCOUNT_DAILY_TURNS`）。同一事件重放返回原回执。超额返回 429，`detail` 为 `assistant_daily_limit`，`message` 为中文提示。
 - 旧自动化使用 `BL_AUTH_ENV=test BL_TEST_OWNER_HEADER=1` 显式启用 `X-BL-Owner`。该模式仅在没有身份 Cookie 时接收测试身份，`acct:` 和 `guest:` 为保留前缀。生产忽略该头。回归见[账号与身份测试](tests/test_accounts.py)。
+
+#### 账号邮件（AC3）
+
+| 环境变量 | 用法 |
+| --- | --- |
+| `BL_MAIL_BACKEND` | `outbox` 或 `smtp`。开发和测试默认 `outbox`。`BL_AUTH_ENV=production` 必须显式设为 `smtp`。 |
+| `BL_SMTP_HOST` | SMTP 主机名，`smtp` 模式必填。 |
+| `BL_SMTP_PORT` | SMTP 端口，默认 `465`。使用 `starttls` 时按服务商配置相应端口。 |
+| `BL_SMTP_SECURITY` | `ssl`（默认，连接即加密）或 `starttls`（先升级 TLS 再认证）。两种都校验服务端证书和主机名。 |
+| `BL_SMTP_USERNAME` | SMTP 用户名，`smtp` 模式必填，通常是完整发件邮箱地址。 |
+| `BL_SMTP_PASSWORD` | SMTP 授权码或独立 SMTP 密码，`smtp` 模式必填。 |
+| `BL_MAIL_FROM` | 单个发件邮箱地址，`smtp` 模式必填，通常与 SMTP 用户名相同。 |
+| `BL_MAIL_FROM_NAME` | 发件人显示名，默认 `汴梁游记`。 |
+| `BL_SMTP_TIMEOUT` | 单次套接字操作超时秒数，默认 `10`，须大于零。 |
+
+| 服务商 | 主机 | 端口 | 加密 | 凭据 |
+| --- | --- | --- | --- | --- |
+| QQ 邮箱 | `smtp.qq.com` | `465` | `ssl` | 启用 SMTP，用户名填完整 QQ 邮箱，密码填生成的 SMTP 授权码。 |
+| 网易 163 邮箱 | `smtp.163.com` | `465` | `ssl` | 启用 SMTP，用户名填完整 `@163.com` 地址，密码填客户端授权码。 |
+| 阿里云邮件推送 | `smtpdm.aliyun.com`（中国站常用，其他地域用控制台给出的主机） | `465` | `ssl` | 用户名和发件地址填控制台配置的发信地址，密码填为该地址设置的 SMTP 密码。 |
+
+SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分开。启动时校验发信配置。在 `server/` 下用已配置的进程环境运行 `../.venv/bin/python -m bianliang.accounts.mail_check --to recipient@example.com`。命令发送一封自检邮件，SMTP 接受后打印“已发送”，失败时给出分类并返回非零退出码。
+
+验证和重设邮件提供中文纯文本与 HTML，两版链接都从 `BL_PUBLIC_BASE_URL` 构造。演示可设为 `http://127.0.0.1:5178`，这种链接只有运行演示前端的本机能打开。部署时填写用户可访问的前端 HTTPS 源。令牌保存在 URL 片段，前端按原有方式兑换。
+
+令牌提交成功且 HTTP 响应发送后，由处理请求的 API 进程在线程池发信。每个 API worker 独立执行自己的后台任务；任务在内存中，进程退出可能丢失尚未完成的发信。连接失败和临时 SMTP 4xx 最多重试两次，间隔 1 秒、2 秒。认证失败、证书错误及永久 SMTP 5xx 直接结束。最终失败日志仅记录用途、分类和可用的 SMTP 状态码。
+
+`outbox` 继续在 `.runtime/outbox/` 写入含 `to`、`subject`、`body`、`link` 的 JSON，可用 `BL_MAIL_OUTBOX` 改目录。账号注销清理该收件人的开发信箱文件。SMTP 模式只向邮件服务器发信，注销时无法撤回已发出的邮件。回归见[SMTP 与发信时序测试](tests/test_account_mail.py)。
 
 ### 删除行程与账号（AC2）
 
@@ -93,6 +121,21 @@ AC1 通过服务端 Cookie 识别账号与试排游客。公共目录无需身�
 素材写入及兴趣确认在同一事务内锁定旅行行并校验 expected_revision。冲突返回 `409 {"detail":"revision_conflict","current_revision":n}`。仅含候补或空篮不能确认；快照仍保存候补，但只有含 must/want 的组列入 participating_groups。确认兴趣不生成行程，后续改素材也不改历史快照。迁移 `0002_workspace` 用数据库触发器禁止更新、删除兴趣快照。
 
 事实缺口只提供内部函数，位于 `bianliang.workspace.fact_gaps`：`record_gap(session, trip_id, *, object_type, object_id, field, reason, requirement, job_ref=None, input_ref=None, target_date=None)`、`resolve_gap(session, trip_id, gap_id, *, status="resolved", resolution=None)`、`list_open_gaps(session, trip_id)`。resolve 状态只接受 resolved/not_applicable；没有解决依据时保留空值。服务只 flush，由调用方提交或回滚事务；不会改素材版本、启动规划或创建正式行程。
+
+## 帮我安排（SM1）
+
+「帮我安排」与「自己细选」共用同一个 `trip_id`、素材篮、条件修订、兴趣快照和首次规划任务。入口位于 `/api/v2/trips/{trip_id}/arrange`。接口沿用行程的归属检查、Cookie 和 CSRF 约定，响应带 `Cache-Control: private, no-store`。
+
+| 方法和后缀 | 调用约定 |
+| --- | --- |
+| `GET /card` | 读取已有条件、待确认的素材变化、建议和采纳预览。`ready` 时可直接提交。`needs_input` 时以 `can_submit` 判断条件和素材是否足够。 |
+| `POST /card/preview` | 用 `base_inputs` 传上一张卡的 `inputs`，用 `inputs` 传本次修改。响应为重算后的整张卡。只改一端钟点时保留卡上的另一端。多日的 `dates` 指整趟范围，`date` 选择要修改的那一天。 |
+| `POST /alternatives` | 同样传入当前输入，再传要换的 `item_id`。最多返回五项。把选中项的 `set_id` 和 `replacements` 传给预览接口，游客看过更新后的整组再提交。 |
+| `POST /submit` | 传最终卡的 `card_id`、完整 `inputs` 和客户端生成的 UUID `submission_id`。返回 `job`、`added_items`、`requirement_revision`。丢包重试保留这三个请求字段。`409 arrange_card_stale` 的 `card` 供重新核对。 |
+
+前三个接口只读。首次采纳在一个事务中保存游客接受的条件和推荐，确认兴趣，调用 `jobs.service.create_job(kind="initial")` 并登记幂等收据。`ready` 直通只创建或复用任务并登记收据。详细模式读素材条目的 `source` 即可区分手选 `user` 和推荐 `assistant_recommended`；推荐按 `want` 接在已有素材之后。正式行程仍经原候选确认流程保存。
+
+`arrange/starter_sets.json` 维护 11 组人工初稿。每次按日期、完整往返、营业和入园时限、演出场次与停留时长筛选，缺营业或必要路段估算时跳过对应组合。起点至首站、相邻项目和末站至终点每段均加 10 分钟，同地点也留余量。恰好在时限抵达可推荐。`focus` 支持 `none`、`show`、`food`。全无可推荐组合时返回 `recommendation: null`、原因及可预览的换日或延时参数。共用引擎负责整趟求解、分组覆盖和冲突处理。
 
 ## 条件、问题卡片与费用（S3）
 

@@ -1,0 +1,327 @@
+from collections import Counter
+from datetime import timedelta
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+
+from bianliang.accounts.models import GuestIdentity
+from bianliang.arrange import api
+from bianliang.arrange.catalog import STARTERS, Starter, starter_sets
+from bianliang.arrange.models import ArrangeReceipt
+from bianliang.content.models import OpeningRule, Place, ShowSession
+from bianliang.jobs.errors import JobError
+from bianliang.jobs.models import PlanningJob
+from bianliang.main import app
+from bianliang.planning.transfers import Estimate, FixtureTransferProvider, Gap
+from bianliang.requirements.models import RequirementRevision
+from bianliang.workspace.models import BasketItem, InterestSnapshot
+from tests.planning_helpers import DAY, PlanningCatalog, at
+from tests.s3_helpers import BUDGET, change, patch, requirements
+from tests.test_workspace import OWNER, confirm, create_trip, put_item, read_trip
+
+
+def group(key, duration, items, tag="classic", period="daytime"):
+    return Starter(set_id=key, title=key, area="龙亭", duration_class=duration, time_of_day=period, tags=[tag],
+                   items=[{"item_id": item, "group": "eat" if item.startswith("vendor:") else "play"} for item in items],
+                   reason="沿路游览。")
+
+
+PARK = "place:qmg"
+STATION = {"place_id": "station", "label": "开封北站", "coordinate_system": "unknown"}
+SAMPLE = [group("three", "half_day", [PARK, "place:b", "place:c"]), group("short", "2h", [PARK, "place:b"]),
+          group("stage", "half_day", [PARK, "program:show"], "show"),
+          group("food", "half_day", ["place:d", "vendor:shop"], "food", "any"),
+          group("night", "2h", ["place:night"], "night", "evening")]
+
+
+@pytest.fixture
+def arrange(client, db_session):
+    catalog = PlanningCatalog(db_session)
+    for identity in ("qmg", "b", "c", "d", "night", "station", "cafe"):
+        place = catalog.place(identity, "scenic" if identity == "qmg" else "poi")
+        place.suggested_stay_min = 20
+        for day in (DAY, DAY + timedelta(days=1)):
+            if identity == "night":
+                catalog.opening(identity, "17:30", "23:00", day=day)
+            else:
+                catalog.opening(identity, "08:00", "19:00", day=day, last="17:00")
+    catalog.program("show", "qmg", "10:10", "10:40")
+    catalog.vendor("shop", "cafe")
+    db_session.flush()
+    trip = create_trip(client)
+    provider = FixtureTransferProvider(default_minutes=5)
+    app.dependency_overrides.update({starter_sets: lambda: SAMPLE, api.local_now: lambda: at("15:07"),
+                                    api.travel_source: lambda: lambda start: provider})
+    return trip, provider
+
+
+def request(client, trip, action, payload=None, *, status=200, headers=OWNER):
+    path = f"/api/v2/trips/{trip['trip_id']}/arrange/{action}"
+    result = client.get(path, headers=headers) if payload is None else client.post(path, json=payload, headers=headers)
+    assert result.status_code == status, result.text
+    assert result.headers["cache-control"] == "private, no-store"
+    return result.json()
+
+
+def preview(client, trip, **inputs):
+    return request(client, trip, "card/preview", {"inputs": inputs})
+
+
+def submission(card):
+    return {"card_id": card["card_id"], "submission_id": str(uuid4()), "inputs": card["inputs"]}
+
+
+def counts(db_session):
+    return tuple(db_session.scalar(select(func.count()).select_from(model)) for model in
+                 (RequirementRevision, BasketItem, InterestSnapshot, PlanningJob, ArrangeReceipt))
+
+
+def test_empty_half_day_submit_then_lost_response(client, db_session, arrange):
+    trip, _ = arrange
+    tomorrow = str(DAY + timedelta(days=1))
+    card = preview(client, trip, date=tomorrow, duration="half_day")
+    assert counts(db_session) == (0, 0, 0, 0, 0)
+    assert card["window"] == {"start": "09:00", "end": "13:00"}
+    assert card["options"]["party_size"] == [1, 2, 3, "more"]
+    assert card["start_label"] == "请自行到达第一站" and card["recommendation"]["set_id"] == "three"
+    assert all(item["reason"] for item in card["recommendation"]["items"])
+    body = submission(card)
+    first = request(client, trip, "submit", body)
+    assert first == request(client, trip, "submit", body)
+    assert first["job"]["kind"] == "initial" and len(first["added_items"]) == 3
+    assert counts(db_session) == (1, 3, 1, 1, 1)
+    detailed = read_trip(client, trip)
+    assert all(row["source"] == "assistant_recommended" for row in detailed["basket"]["play"]["want"])
+    assert detailed["needs_interest_confirmation"] is False
+    fields = requirements(client, trip)
+    assert fields["missing_key_requirements"] == [] and fields["revision"] == first["requirement_revision"] == 1
+    for name in ("dates", "day_windows", "party", "start_point", "end_point", "budget"):
+        assert fields["fields"][name]["provenance"] == {"channel": "card"}
+    assert fields["fields"]["budget"]["state"] == "unlimited" and fields["fields"]["meal_authorizations"]["state"] == "unset"
+    stale = request(client, trip, "submit", submission(card), status=409)
+    assert stale["detail"] == "arrange_card_stale" and stale["card"]["state"] == "ready"
+    assert counts(db_session) == (1, 3, 1, 1, 1)
+
+
+@pytest.mark.parametrize(("second", "middle", "outbound", "expected", "minutes"), [
+    (45, 10, 15, "too_long", 160), (20, 5, 15, "too_long", 130),
+    (20, 5, 5, None, 120), (20, 5, 6, "too_long", 121),
+])
+def test_station_round_trip_boundary(client, db_session, arrange, second, middle, outbound, expected, minutes):
+    trip, provider = arrange
+    db_session.get(Place, "qmg").suggested_stay_min = 45
+    db_session.get(Place, "b").suggested_stay_min = second
+    db_session.get(OpeningRule, f"open:b:{DAY}").last_entry_at = at("18:00")
+    provider.estimates.update({pair: Estimate(duration, "walk", {}) for pair, duration in [
+        (("place:station", PARK), outbound), ((PARK, "place:b"), middle), (("place:b", "place:station"), 15)]})
+    card = preview(client, trip, date=str(DAY), start="16:00", arrive_by="18:00", party_size=2,
+                   start_point=STATION, end_point=STATION, set_id="short")
+    assert card["window"] == {"start": "16:00", "end": "18:00"} and card["start_point"] == card["end_point"]
+    assert card["start_point"]["place_id"] == "station" and "按 2 人、成人票估算。" in card["notes"]
+    assert 45 + second + middle + outbound + 15 + 30 == minutes
+    if expected:
+        assert card["recommendation"] is None and card["rejected_sets"]["short"] == expected
+    else:
+        assert card["recommendation"]["finish_by"] == "18:00"
+
+
+def test_replace_one_adopt_and_add_original_in_detailed_mode(client, arrange):
+    trip, _ = arrange
+    card = preview(client, trip, date=str(DAY), duration="half_day")
+    options = request(client, trip, "alternatives", {"inputs": card["inputs"], "item_id": "place:b"})["alternatives"]
+    assert 1 <= len(options) <= 5
+    for item in options:
+        selected = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {
+            "set_id": item["set_id"], "replacements": item["replacements"]}})
+        assert selected["recommendation"]["items"][1]["item_id"] == item["item_id"]
+    replacement = next(row for row in options if row["item_id"] == "place:d")
+    changed = preview(client, trip, **card["inputs"], set_id="three", replacements=replacement["replacements"])
+    back = request(client, trip, "alternatives", {"inputs": changed["inputs"], "item_id": "place:d"})["alternatives"]
+    assert "place:b" in [row["item_id"] for row in back]
+    result = request(client, trip, "submit", submission(changed))
+    assert [row["item_id"] for row in result["added_items"]] == [PARK, "place:d", "place:c"]
+    detailed = put_item(client, read_trip(client, trip), "place:b")
+    assert detailed["basket"]["play"]["want"][-1]["source"] == "user"
+
+
+def test_preserve_manual_and_reject_stale_card(client, db_session, arrange):
+    trip, _ = arrange
+    first = preview(client, trip, date=str(DAY), duration="half_day")
+    manual = put_item(client, trip, PARK, priority="must", rank=3)
+    before = counts(db_session)
+    stale = request(client, trip, "submit", submission(first), status=409)
+    assert stale["detail"] == "arrange_card_stale" and counts(db_session) == before
+    assert stale["card"]["pending_changes"][0]["after"]["priority"] == "must"
+    card = preview(client, trip, date=str(DAY), duration="half_day")
+    assert PARK in [row["item_id"] for row in card["recommendation"]["items"]]
+    result = request(client, trip, "submit", submission(card))
+    assert PARK not in [row["item_id"] for row in result["added_items"]]
+    assert read_trip(client, trip)["basket"]["play"]["must"] == manual["basket"]["play"]["must"]
+
+
+def test_ready_multiday_booked_hotel_only_creates_initial_job(client, db_session, arrange):
+    trip, _ = arrange
+    confirm(client, put_item(client, trip, PARK, priority="must"))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": str(DAY + timedelta(days=1))}),
+                         change("start_point", STATION), change("end_point", STATION), change("party", {"size": 2}),
+                         change("budget", BUDGET, strength="hard")])
+    hotel = client.put(f"/api/v2/trips/{trip['trip_id']}/overnights/{DAY}", headers=OWNER, json={
+        "expected_lodging_revision": 0, "kind": "user_booked", "place": STATION, "provenance": {"channel": "card"}})
+    assert hotel.status_code == 200, hotel.text
+    before = read_trip(client, trip)
+    card = request(client, trip, "card")
+    assert card["state"] == "ready" and card["recommendation"] is None and card["pending_fields"] == []
+    assert card["known"]["budget"]["strength"] == "hard" and card["lodging"][0]["booked"]
+    base = counts(db_session)
+    request(client, trip, "submit", submission(card))
+    assert counts(db_session) == (*base[:3], 1, 1)
+    after = read_trip(client, trip)
+    for field in ("requirements", "basket_revision", "overnights", "current_interest_snapshot"):
+        assert before[field] == after[field]
+    assert request(client, trip, "submit", submission(card), status=409)["card"]["state"] == "ready"
+
+
+def test_now_round_cap_evening_and_closed_day(client, db_session, arrange):
+    trip, _ = arrange
+    assert request(client, trip, "card")["window"] == {"start": "15:15", "end": "17:15"}
+    app.dependency_overrides[api.local_now] = lambda: at("21:40")
+    night = preview(client, trip, departure="now", duration="half_day")
+    assert night["window"] == {"start": "21:45", "end": "23:00"} and any("截到" in note for note in night["notes"])
+    evening = preview(client, trip, date=str(DAY), start="17:30", end="19:30")
+    assert evening["recommendation"]["set_id"] == "night"
+    db_session.get(OpeningRule, f"open:night:{DAY}").business_status = "closed"
+    closed = preview(client, trip, date=str(DAY), start="17:30", end="19:30")
+    assert closed["recommendation"] is None and closed["rejected_sets"]["night"] == "closed"
+    assert closed["suggested_edits"] and not closed["can_submit"]
+
+
+def test_focus_no_session_and_partial_windows(client, arrange):
+    trip, _ = arrange
+    card = preview(client, trip, date=str(DAY), duration="half_day", focus="show")
+    assert card["recommendation"]["set_id"] == "stage"
+    assert preview(client, trip, date=str(DAY), duration="half_day", focus="food")["recommendation"]["set_id"] == "food"
+    for edit, expected in [({"start": "10:00"}, {"start": "10:00", "end": "13:00"}),
+                           ({"end": "12:30"}, {"start": "09:00", "end": "12:30"})]:
+        revised = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": edit})
+        assert revised["window"] == expected
+    missed = preview(client, trip, date=str(DAY), start="12:00", end="16:00", set_id="stage")
+    assert missed["recommendation"] is None and missed["rejected_sets"]["stage"] == "no_session"
+
+
+def test_missing_route_and_atomic_job_failure(client, db_session, arrange, monkeypatch):
+    trip, provider = arrange
+    provider.estimates[PARK, "place:b"] = Gap("fixture_missing")
+    missing = preview(client, trip, date=str(DAY), set_id="short")
+    assert missing["recommendation"] is None and missing["rejected_sets"]["short"] == "missing_route"
+    provider.estimates.clear()
+    card = preview(client, trip, date=str(DAY), set_id="short")
+    def fail(*args, **kwargs):
+        raise JobError(409, "planning_job_active")
+    monkeypatch.setattr(api.jobs, "create_job", fail)
+    request(client, trip, "submit", submission(card), status=409)
+    assert counts(db_session) == (0, 0, 0, 0, 0)
+    for action, body in [("card", None), ("card/preview", {}), ("alternatives", {"item_id": PARK}), ("submit", submission(card))]:
+        request(client, trip, action, body, status=404, headers={"X-BL-Owner": "other"})
+
+
+def test_curated_catalog_coverage():
+    classes = Counter(row.duration_class for row in STARTERS)
+    assert set(classes) == {"2h", "half_day", "day"} and min(classes.values()) >= 3
+    assert sum(row.time_of_day == "evening" for row in STARTERS) >= 2
+    assert sum("show" in row.tags and any(item.item_id.startswith("program:") for item in row.items) for row in STARTERS) >= 2
+    assert sum("food" in row.tags and any(item.group == "eat" for item in row.items) for row in STARTERS) >= 3
+    assert len({row.set_id for row in STARTERS}) == len(STARTERS)
+
+
+def test_multiday_explicit_dates_and_anchored_departure(client, arrange):
+    trip, _ = arrange
+    tomorrow = DAY + timedelta(days=1)
+    card = preview(client, trip, dates={"start_date": str(DAY), "end_date": str(tomorrow)})
+    assert card["window"] == {"start": "09:00", "end": "21:30"}
+    returning = preview(client, trip, dates=card["inputs"]["dates"], arrive_by="18:00", end_point=STATION)
+    assert returning["date"] == str(tomorrow) and returning["window"]["end"] == "18:00"
+    now = preview(client, trip, departure="now", duration="half_day")
+    app.dependency_overrides[api.local_now] = lambda: at("08:15", tomorrow)
+    edited = request(client, trip, "card/preview", {"base_inputs": now["inputs"], "inputs": {"party_size": 3}})
+    assert edited["date"] == str(DAY) and edited["window"] == now["window"]
+
+
+def test_first_replacement_moves_endpoints_and_rechecks_on_time_edit(client, arrange):
+    trip, _ = arrange
+    changed = preview(client, trip, date=str(DAY), duration="half_day", set_id="three", replacements={PARK: "place:d"})
+    assert changed["start_point"] == changed["end_point"] and changed["start_point"]["place_id"] == "d"
+    evening = request(client, trip, "card/preview", {"base_inputs": changed["inputs"], "inputs": {"start": "17:30", "end": "19:30"}})
+    assert evening["recommendation"]["set_id"] == "night" and evening["start_point"]["place_id"] == "night"
+    assert [item["item_id"] for item in request(client, trip, "submit", submission(evening))["added_items"]] == ["place:night"]
+
+
+def test_pending_removal_and_demotion_confirmed_together(client, db_session, arrange):
+    trip, _ = arrange
+    trip = put_item(client, put_item(client, trip, PARK, priority="must"), "place:b")
+    confirm(client, trip)
+    trip = put_item(client, trip, PARK, priority="want", rank=1)
+    assert client.delete(f"/api/v2/trips/{trip['trip_id']}/basket/items/place:b", headers=OWNER,
+                         params={"expected_revision": trip["basket_revision"]}).status_code == 200
+    card = preview(client, trip, date=str(DAY), duration="half_day")
+    assert {row["action"] for row in card["adoption_preview"]["confirm_changes"]} == {"update", "remove"}
+    result = request(client, trip, "submit", submission(card))
+    assert not {"place:b", PARK}.intersection(item["item_id"] for item in result["added_items"])
+    after = read_trip(client, trip)
+    assert after["needs_interest_confirmation"] is False
+    manual = after["basket"]["play"]["want"][0]
+    assert (manual["item_id"], manual["rank"], manual["source"]) == (PARK, 1, "user")
+    with pytest.raises(IntegrityError), db_session.begin_nested():
+        db_session.scalar(select(BasketItem).where(BasketItem.item_id == PARK)).source = "unknown"
+        db_session.flush()
+
+
+def test_guest_cookie_csrf_and_readonly_identity(client, db_session, arrange, monkeypatch):
+    monkeypatch.setenv("BL_TEST_OWNER_HEADER", "0")
+    csrf = {"X-BL-CSRF": "1"}
+    guest_trip = create_trip(client, headers=csrf)
+    before = db_session.scalar(select(GuestIdentity.last_used_at))
+    card = request(client, guest_trip, "card", headers={})
+    for action, body in [("card/preview", {}), ("alternatives", {"item_id": PARK}), ("submit", submission(card))]:
+        assert request(client, guest_trip, action, body, status=403, headers={})["detail"] == "csrf_failed"
+    assert request(client, guest_trip, "card/preview", {}, status=403, headers={**csrf, "Origin": "https://other.example"})["detail"] == "csrf_failed"
+    request(client, guest_trip, "card/preview", {}, headers=csrf)
+    assert db_session.scalar(select(GuestIdentity.last_used_at)) == before
+    assert request(client, arrange[0], "card", status=404, headers={})["detail"] == "trip_not_found"
+
+
+def test_changed_dates_require_explicit_meal_adoption(client, arrange):
+    trip, _ = arrange
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": str(DAY)}),
+                         change("meal_authorizations", {"meals": [{"date": str(DAY), "meal": "lunch", "required": True}]})])
+    card = preview(client, trip, date=str(DAY + timedelta(days=1)))
+    suggestion = next(row["suggestion"]["value"] for row in card["pending_fields"] if row["field"] == "meal_authorizations")
+    assert suggestion == {"meals": [], "snack_substitutions": []} and not card["can_submit"]
+    updated = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"meal_authorizations": suggestion}})
+    request(client, trip, "submit", submission(updated))
+    assert requirements(client, trip)["fields"]["meal_authorizations"]["value"] == suggestion
+
+
+def test_in_park_moves_follow_the_planner_instead_of_routing(client, db_session):
+    # 舞台在园内另一处、查不到园内路线：与主引擎一致，园内不查路线，项目之间按每次换场时间。
+    catalog = PlanningCatalog(db_session)
+    catalog.place("qmg", "scenic").suggested_stay_min = 20
+    catalog.opening("qmg", "08:00", "19:00", last="17:00")
+    catalog.place("stage_east", "poi", parent="qmg", catalog=False)
+    catalog.place("stage_west", "poi", parent="qmg", catalog=False)
+    catalog.program("east", "stage_east", "10:10", "10:40")
+    catalog.program("west", "stage_west", "11:00", "11:30")
+    db_session.flush()
+    trip = create_trip(client)
+    provider = FixtureTransferProvider()  # 任何一段路线都查不到
+    sets = [group("inner", "half_day", [PARK, "program:east", "program:west"], "show")]
+    app.dependency_overrides.update({starter_sets: lambda: sets, api.local_now: lambda: at("08:30"),
+                                    api.travel_source: lambda: lambda start: provider})
+    try:
+        card = preview(client, trip, date=str(DAY), start="09:00", duration="half_day", set_id="inner")
+    finally:
+        for key in (starter_sets, api.local_now, api.travel_source):
+            app.dependency_overrides.pop(key, None)
+    assert card["recommendation"] and card["recommendation"]["set_id"] == "inner", (card["rejected_sets"], card["notes"])
+    assert provider.calls == []

@@ -54,7 +54,7 @@ def _active_items(session: Session, trip_id: UUID):
     ).all()
 
 
-def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body: schemas.BasketItemWrite) -> Trip:
+def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body: schemas.BasketItemWrite, *, source="user") -> Trip:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     _check_revision(trip, body.expected_revision)
     item = _active_item(session, trip_id, item_id)
@@ -71,7 +71,7 @@ def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body
             raise WorkspaceError(422, "catalog_item_unavailable")
         item = BasketItem(
             trip_id=trip_id, item_id=item_id, interest_group=ITEM_GROUPS[catalog.item_type],
-            priority=body.priority, rank=body.rank, note=body.note, expression=expression,
+            priority=body.priority, rank=body.rank, note=body.note, expression=expression, source=source,
             added_revision=next_revision, updated_revision=next_revision,
         )
         session.add(item)
@@ -155,6 +155,7 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     basket = {group: {priority: [] for priority in ("must", "want", "backup")} for group in GROUPS}
     for item, catalog in _active_items(session, trip.trip_id):
         basket[item.interest_group][item.priority].append({
+            "source": item.source,
             "item_id": item.item_id, "item_type": catalog.item_type, "title": catalog.title,
             "priority": item.priority, "priority_label": PRIORITY_LABELS[item.interest_group][item.priority],
             "rank": item.rank, "note": item.note, "expression": item.expression,
