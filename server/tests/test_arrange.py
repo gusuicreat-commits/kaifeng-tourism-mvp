@@ -349,3 +349,16 @@ def test_next_set_skips_seen_sets_until_none_left_and_resets_on_new_window(clien
     fresh = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"start": "10:00"}})
     assert "skip_sets" not in fresh["inputs"] or fresh["inputs"]["skip_sets"] == []
     assert fresh["recommendation"]
+
+
+def test_sets_are_offered_only_in_windows_at_least_their_duration_class(client, arrange):
+    # 半天的组合不硬塞进两小时（全天同理）：会挤掉正餐或休息，主干会删项。
+    trip, _ = arrange
+    short = preview(client, trip, date=str(DAY), start="09:00", duration="2h")
+    assert short["recommendation"]["set_id"] == "short"
+    for key in ("three", "stage", "food"):
+        assert short["rejected_sets"].get(key, "set_longer_than_window") == "set_longer_than_window"
+    picked = preview(client, trip, date=str(DAY), start="09:00", duration="2h", set_id="three")
+    assert picked["recommendation"] is None and picked["rejected_sets"]["three"] == "set_longer_than_window"
+    half = preview(client, trip, date=str(DAY), start="09:00", duration="half_day")
+    assert half["recommendation"]["set_id"] == "three"
