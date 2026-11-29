@@ -1,5 +1,6 @@
 import asyncio
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import json
@@ -118,6 +119,9 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
         status = "output_cap" if trace.output_capped else "ok"
         if failure:
             status = failure.status
+            code = failure.args[0] if failure.args else None
+            # 只记我们自己定义的错误码（model_xxx），不记可能带私密内容的原始错误信息。
+            model_record["error_code"] = code if isinstance(code, str) and re.fullmatch(r"model_[a-z_]{1,40}", code) else None
         model_record.update(status="budget_cut" if cut else status,
                             latency_ms=max(0, int((clock() - tick) * 1000)), first_token_ms=trace.first_token_ms,
                             streaming=trace.streaming, http_status=trace.http_status, request_id=trace.request_id,
