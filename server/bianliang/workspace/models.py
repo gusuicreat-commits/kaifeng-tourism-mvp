@@ -46,6 +46,7 @@ class Trip(Timestamps, Base):
 class BasketItem(Timestamps, Base):
     __tablename__ = "basket_items"
     __table_args__ = (
+        CheckConstraint("source IN ('user', 'assistant_recommended')", name="ck_basket_source"),
         CheckConstraint("interest_group IN ('play', 'eat')", name="ck_basket_interest_group"),
         CheckConstraint("priority IN ('must', 'want', 'backup')", name="ck_basket_priority"),
         CheckConstraint("rank IS NULL OR rank >= 1", name="ck_basket_rank"),
@@ -59,6 +60,7 @@ class BasketItem(Timestamps, Base):
     )
 
     basket_item_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    source: Mapped[str] = mapped_column(Text, default="user", server_default="user")
     trip_id: Mapped[UUID] = mapped_column(ForeignKey("trips.trip_id"))
     item_id: Mapped[str] = mapped_column(ForeignKey("catalog_items.item_id"), index=True)
     interest_group: Mapped[str] = mapped_column(Text)

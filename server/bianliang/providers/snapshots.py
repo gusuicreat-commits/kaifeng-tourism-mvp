@@ -20,12 +20,13 @@ def utc_now():
 
 
 class SnapshotStore:
-    def __init__(self, sessions=None, *, session: Session | None = None, now: Callable = utc_now, trip_id=None, persist=True):
+    def __init__(self, sessions=None, *, session: Session | None = None, now: Callable = utc_now, trip_id=None, persist=True, read_cache=False):
         if sessions is None and session is None:
             raise ValueError("snapshot_session_required")
         self.sessions, self.session, self.now = sessions, session, now
         self.trip_id = trip_id
         self.persist = persist
+        self.read_cache = read_cache
 
     @contextmanager
     def transaction(self):
@@ -57,7 +58,7 @@ class SnapshotStore:
         params = redactor.clean(params)
         cache_inputs = params if cache_params is None else redactor.clean(cache_params)
         cache_key = sha256(json.dumps(cache_inputs, sort_keys=True, ensure_ascii=True, allow_nan=False).encode()).hexdigest()
-        cached = self.latest(provider, capability, cache_key) if configured and persist else None
+        cached = self.latest(provider, capability, cache_key) if configured and (persist or self.read_cache) else None
         if cached:
             return self.result(cached, source, True)
         outcome = fetch() if configured else failure("not_configured", "not_configured")

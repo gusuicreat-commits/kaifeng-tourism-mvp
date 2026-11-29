@@ -129,6 +129,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
         lodging_revision_conflict: '住宿已在别处更新，已刷新，请重新确认',
         expense_revision_conflict: '费用已在别处更新，已刷新，请重新确认',
         premise_not_satisfied: '',
+        arrange_card_stale: '',
       }
       state.notice = notices[error.code] ?? '内容已在别处更新，已刷新'
       if (error.data.kind === 'version_conflict') state.error = '版本已变化，请重新预览'

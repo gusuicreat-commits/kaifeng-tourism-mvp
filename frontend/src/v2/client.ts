@@ -13,6 +13,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   deletion_preview_changed: '内容刚有变化，请重新核对要删除的内容',
   deletion_confirmation_required: '确认已过期，请重新输入密码',
   trip_not_found: '没有找到这次旅行，请重新开始',
+  arrange_card_stale: '这趟行程刚有变化，卡片已刷新，请再核对一下',
   catalog_item_not_found: '这条资料暂不可用',
   revision_conflict: '内容已在别处更新，已刷新',
   lodging_revision_conflict: '住宿已在别处更新，已刷新，请重新确认',

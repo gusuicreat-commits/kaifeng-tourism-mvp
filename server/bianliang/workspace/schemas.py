@@ -55,6 +55,7 @@ class ConfirmInterests(RequestBody):
 
 
 class BasketItemView(BaseModel):
+    source: Literal["user", "assistant_recommended"]
     item_id: str
     item_type: ItemType
     title: str

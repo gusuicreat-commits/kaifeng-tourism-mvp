@@ -94,9 +94,10 @@ void load()
     <section v-if="isHome" class="home-banner">
       <img src="/images/scenics/bianliang.jpg" alt="汴梁城市主题画" />
       <div class="home-banner-action">
-        <RouterLink class="button primary" to="/basket"
-          ><CalendarDays :size="17" aria-hidden="true" />规划我的开封之旅 <ArrowUpRight :size="17"
+        <RouterLink class="button primary" to="/trip/arrange"
+          ><CalendarDays :size="17" aria-hidden="true" />帮我安排 <ArrowUpRight :size="17"
         /></RouterLink>
+        <RouterLink class="button home-banner-secondary" to="/basket">自己细选</RouterLink>
       </div>
     </section>
     <div class="v2-heading" :class="{ 'v2-home-heading': isHome }">

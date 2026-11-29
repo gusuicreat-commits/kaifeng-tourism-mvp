@@ -7,6 +7,7 @@ import './styles/details.css'
 import './v2.css'
 import './styles/itinerary.css'
 import './styles/requirements.css'
+import './styles/arrange.css'
 import './styles/effects.css'
 import './styles/account.css'
 
@@ -23,6 +24,7 @@ const router = createRouter({
       component: () => import('./pages/LegacyRedirect.vue'),
     })),
     { path: '/basket', component: () => import('./pages/Basket.vue') },
+    { path: '/trip/arrange', component: () => import('./pages/Arrange.vue') },
     { path: '/trip/requirements', component: () => import('./pages/Requirements.vue') },
     { path: '/trip/jobs/:job_id', component: () => import('./pages/Job.vue') },
     { path: '/trip/candidates/:id', component: () => import('./pages/Candidate.vue') },
