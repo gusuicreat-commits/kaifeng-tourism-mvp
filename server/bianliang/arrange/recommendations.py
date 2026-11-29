@@ -1,6 +1,8 @@
 from bianliang.arrange.feasibility import Feasibility, as_endpoint
 from bianliang.requirements.errors import RequirementError
 
+EVENING = 17 * 60
+
 
 class Recommendations:
     def __init__(self, starters, document, day, rows, provider, excluded, bookings):
@@ -27,7 +29,7 @@ class Recommendations:
     def rank(self, starter, inputs):
         preferred = self.window_class()
         size = ("2h", "half_day", "day").index(starter.duration_class)
-        period = "evening" if self.checker.start >= 17 * 60 else "daytime"
+        period = "evening" if self.checker.start >= EVENING else "daytime"
         local = len({self.areas[item.item_id] for item in starter.items}) == 1
         return (starter.time_of_day not in ("any", period), inputs.focus != "none" and inputs.focus not in starter.tags,
                 preferred == 0 and not local, abs(size - preferred))
@@ -36,6 +38,10 @@ class Recommendations:
         # 组合按自己的时长分类推荐：全天的组合不硬塞进半天，半天的不塞进两小时（硬塞会挤掉正餐或休息）。
         if ("2h", "half_day", "day").index(starter.duration_class) > self.window_class():
             return None, "set_longer_than_window"
+        # 同理按自己标注的时段：白天的组合不进 17 点后开始的时段（会挤掉晚饭），晚上的组合不进 17 点前就结束的时段。
+        if ((starter.time_of_day == "daytime" and self.checker.start >= EVENING)
+                or (starter.time_of_day == "evening" and self.checker.end <= EVENING)):
+            return None, "set_outside_time_of_day"
         if any(item.item_id in self.excluded for item in items):
             return None, "excluded_interest"
         fit, reason = self.checker.check(items)

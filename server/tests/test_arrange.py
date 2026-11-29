@@ -362,3 +362,14 @@ def test_sets_are_offered_only_in_windows_at_least_their_duration_class(client, 
     assert picked["recommendation"] is None and picked["rejected_sets"]["three"] == "set_longer_than_window"
     half = preview(client, trip, date=str(DAY), start="09:00", duration="half_day")
     assert half["recommendation"]["set_id"] == "three"
+
+
+def test_sets_follow_their_time_of_day(client, arrange):
+    # 白天的组合不进傍晚开始的时段（会挤掉晚饭），晚上的组合不进白天就结束的时段。
+    trip, _ = arrange
+    evening = preview(client, trip, date=str(DAY), start="17:30", duration="2h")
+    assert evening["recommendation"]["set_id"] == "night"
+    assert preview(client, trip, date=str(DAY), start="17:30", duration="2h", set_id="short")["rejected_sets"] == {
+        "short": "set_outside_time_of_day"}
+    assert preview(client, trip, date=str(DAY), start="09:00", duration="2h", set_id="night")["rejected_sets"] == {
+        "night": "set_outside_time_of_day"}
