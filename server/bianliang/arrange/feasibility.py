@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from bianliang.planner.contract import Location
+from bianliang.planner.park_time import per_move_minutes
 from bianliang.planning.facts import usable
 from bianliang.planning.meals import clock_minute
 from bianliang.planning.opening_checks import day_issue
@@ -51,11 +52,7 @@ class Feasibility:
 
         def walk(position, previous, minute, occupied, latest_entry):
             if position == len(options) or not any(row.parent_activity_id for row in options[position]):
-                exit_leg = self.travel(previous, gate)
-                if exit_leg is None:
-                    failures.add("missing_route")
-                    return
-                exit_minutes = exit_leg - TRANSFER_MARGIN
+                exit_minutes = 0
                 if park.park_duration_fixed:
                     entry = max(entered, minute + exit_minutes - park.duration_min)
                     if entry > latest_entry or occupied + exit_minutes > park.duration_min:
@@ -71,10 +68,8 @@ class Feasibility:
                 if child.parent_activity_id != park.activity_id:
                     continue
                 location = prep.locations[child.loc_id]
-                leg = self.travel(previous, location)
-                if leg is None:
-                    failures.add("missing_route")
-                    continue
+                # 园内移动与主引擎一致：不查路线，进园后第一项、最后一项到出园不加时间，项目之间按每次换场时间。
+                leg = 0 if previous.loc_id == gate.loc_id else per_move_minutes()
                 arrive = minute + leg
                 starts = child.fixed_start if child.fixed_start is not None else max(arrive, child.earliest_start)
                 ends = starts + child.duration_min
