@@ -131,7 +131,8 @@ def submit(body: Submit, factory: Factory):
             raise RequirementError(409, "arrange_card_stale", card=card.view)
         if not card.view["can_submit"]:
             raise RequirementError(422, "arrange_inputs_incomplete", card=card.view)
-        added = [{**row, "priority": "want", "rank": None} for row in card.view["adoption_preview"]["add_items"]]
+        # 游客采纳的是“这一组”，推荐前已核对时段放得下，记为必去/必吃，生成时不再按节奏上限删减（用户 11-29 定）。
+        added = [{**row, "priority": "must", "rank": None} for row in card.view["adoption_preview"]["add_items"]]
         if card.view["state"] != "ready":
             if card.conditions.changes:
                 patch = requirements.apply_changes(session, trip, trip.requirement_revision, card.conditions.changes,
@@ -140,7 +141,7 @@ def submit(body: Submit, factory: Factory):
                     raise RequirementError(422, "arrange_inputs_incomplete")
             for item in added:
                 workspace.put_item(session, trip.trip_id, factory.owner, item["item_id"], BasketItemWrite(
-                    expected_revision=trip.basket_revision, priority="want"), source="assistant_recommended")
+                    expected_revision=trip.basket_revision, priority="must"), source="assistant_recommended")
             workspace.confirm_interests(session, trip.trip_id, factory.owner, trip.basket_revision)
         key = sha256(f"{body.card_id}/{body.submission_id}".encode()).hexdigest()
         job, _ = jobs.create_job(session, trip.trip_id, factory.owner, CreateJob(kind="initial", idempotency_key=f"arrange:{key}"))

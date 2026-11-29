@@ -368,7 +368,7 @@ async function submit() {
                   <div class="v2-arrange-thumb"><Cover :media="null" :title="item.title" :type="itemKind(item)" /></div>
                   <div>
                     <strong>{{ item.title }}</strong>
-                    <small>{{ index === 0 && card.start_label === '请自行到达第一站' ? '第一站 · 请自行到达' : item.group === 'eat' ? '想吃' : '想去' }}</small>
+                    <small>{{ index === 0 && card.start_label === '请自行到达第一站' ? '第一站 · 请自行到达' : item.group === 'eat' ? '必吃' : '必去' }}</small>
                     <p v-if="item.reason && item.reason !== card.recommendation.reason">{{ item.reason }}</p>
                   </div>
                   <button type="button" class="button v2-arrange-swap" :aria-expanded="swapping?.item_id === item.item_id"

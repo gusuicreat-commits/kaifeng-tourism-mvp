@@ -93,7 +93,10 @@ def test_empty_half_day_submit_then_lost_response(client, db_session, arrange):
     assert first["job"]["kind"] == "initial" and len(first["added_items"]) == 3
     assert counts(db_session) == (1, 3, 1, 1, 1)
     detailed = read_trip(client, trip)
-    assert all(row["source"] == "assistant_recommended" for row in detailed["basket"]["play"]["want"])
+    # 采纳的推荐记为必去（用户 11-29 定），来源是小汴梁推荐。
+    adopted = detailed["basket"]["play"]["must"]
+    assert len(adopted) == 3 and all(row["source"] == "assistant_recommended" for row in adopted)
+    assert detailed["basket"]["play"]["want"] == []
     assert detailed["needs_interest_confirmation"] is False
     fields = requirements(client, trip)
     assert fields["missing_key_requirements"] == [] and fields["revision"] == first["requirement_revision"] == 1
@@ -158,7 +161,9 @@ def test_preserve_manual_and_reject_stale_card(client, db_session, arrange):
     assert PARK in [row["item_id"] for row in card["recommendation"]["items"]]
     result = request(client, trip, "submit", submission(card))
     assert PARK not in [row["item_id"] for row in result["added_items"]]
-    assert read_trip(client, trip)["basket"]["play"]["must"] == manual["basket"]["play"]["must"]
+    kept = {row["item_id"]: row for row in read_trip(client, trip)["basket"]["play"]["must"]}
+    assert kept[PARK] == next(row for row in manual["basket"]["play"]["must"] if row["item_id"] == PARK)
+    assert all(kept[row["item_id"]]["source"] == "assistant_recommended" for row in result["added_items"])
 
 
 def test_ready_multiday_booked_hotel_only_creates_initial_job(client, db_session, arrange):

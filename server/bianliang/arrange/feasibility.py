@@ -87,7 +87,7 @@ class Feasibility:
         yield from walk(index, gate, entered, 0, park.last_entry if park.last_entry is not None else park.latest_end)
 
     def check(self, items):
-        entries = [{"item_id": item.item_id, "interest_group": item.group, "priority": "want"} for item in items]
+        entries = [{"item_id": item.item_id, "interest_group": item.group, "priority": "must"} for item in items]
         prep = Preparation("arrange", entries, self.document, [], self.day, self.rows, self.provider)
         assigned = value(self.document, "day_assignments", {})
         for entry in entries:
