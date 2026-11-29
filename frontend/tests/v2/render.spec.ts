@@ -597,6 +597,27 @@ test('cost card shows when the multi-day ticket starts', async () => {
   expect(html).toContain('已含在多日票中（11-28 起有效）')
 })
 
+test('cost card marks vendor-average estimates and dishes already counted in the same meal', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const html = await renderToString(createSSRApp(component, {
+    activities: [{ activity_id: 'soup', title: '三狠汤' }, { activity_id: 'tea', title: '杏仁茶' }],
+    costs: {
+      items: [
+        { activity_id: 'soup', category: 'food', date: '2026-11-30', unit: 'person', quantity: 3, known: true,
+          amount_minor: 19500, price_basis: 'vendor_average' },
+        { activity_id: 'tea', category: 'food', date: '2026-11-30', unit: 'person', quantity: 3, known: true,
+          amount_minor: 0, reason: 'included_in_vendor_meal', shared_with: 'soup' },
+      ],
+      known_total_minor: 19500, unknown_count: 0, by_category: {},
+    },
+  }))
+  const text = html.replace(/<[^>]*>/g, '')
+  expect(text).toContain('餐饮 · 三狠汤¥195.00')
+  expect(text).toContain('按店家人均估算，不是这道菜的价格，以实际消费为准')
+  expect(text).toContain('餐饮 · 杏仁茶¥0.00')
+  expect(text).toContain('和上一项在同一家店连着吃，已算在店家人均里')
+})
+
 test('cost card explains why an in-park meal price is unknown', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
   const html = await renderToString(createSSRApp(component, {

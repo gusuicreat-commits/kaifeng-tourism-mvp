@@ -405,10 +405,46 @@ def transfer_cost(estimate, party):
     return {"amount_minor": cost["amount_minor"] * quantity, "unit": cost["unit"], "quantity": quantity, "known": True}
 
 
+VENDOR_AVERAGE = "vendor_average"
+INCLUDED_IN_VENDOR_MEAL = "included_in_vendor_meal"
+VENDOR_MEAL_GAP_MINUTES = 30
+
+
+def share_vendor_meals(snapshot, days, items):
+    """店家价格是平台人均参考（一顿饭的人均），不是单品价：同一天在同一家店连着吃的几样只收一次人均。
+
+    只看按天排好的顺序：中间没有别的项目、前后相隔不超过 30 分钟才算同一顿；第一项照常按人均计价，
+    后面几项记 0 并注明已含在同店人均里。用户 2026-11-29 同意（第一楼三狠汤、杏仁茶各收一次人均）。
+    """
+    by_id = {row["activity_id"]: row for row in items if row.get("activity_id")}
+    for day in days:
+        meal = None
+        for row in day["activities"]:
+            if row["kind"] in ("rest", "unknown"):
+                continue
+            cost = by_id.get(row["activity_id"])
+            vendor = snapshot["activity_details"].get(row["activity_id"], {}).get("vendor_id")
+            if not vendor or cost is None or cost["category"] != "food" or is_in_park_meal(row):
+                meal = None
+                continue
+            if cost["known"] and cost.get("unit") == "person":
+                cost["price_basis"] = VENDOR_AVERAGE
+            gap = (row["start"] - meal["end"]) if meal and isinstance(row.get("start"), int) and isinstance(meal["end"], int) else 0
+            if meal and meal["vendor"] == vendor and gap <= VENDOR_MEAL_GAP_MINUTES:
+                cost.update(amount_minor=0, known=True, reason=INCLUDED_IN_VENDOR_MEAL, shared_with=meal["activity_id"])
+                cost.pop("price_rule_ids", None)
+                cost.pop("price_basis", None)
+                meal["end"] = row.get("end")
+                continue
+            meal = ({"vendor": vendor, "end": row.get("end"), "activity_id": row["activity_id"]}
+                    if cost.get("price_basis") == VENDOR_AVERAGE else None)
+    return items
+
+
 def cost_items(snapshot, days):
     party = snapshot["document"]["party"]["value"]
     activities = [row for day in days for row in day["activities"] if row["kind"] != "rest" and row["kind"] != "unknown"]
-    items = activity_costs(snapshot, activities)
+    items = share_vendor_meals(snapshot, days, activity_costs(snapshot, activities))
     for day in days:
         for index, leg in enumerate(day["transfers"]):
             items.append({"transfer": f"{day['date']}:{index}", "date": day["date"], "category": "local_transport",
