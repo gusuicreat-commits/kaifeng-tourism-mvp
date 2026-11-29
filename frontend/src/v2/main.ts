@@ -43,4 +43,15 @@ const router = createRouter({
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
+// 演示环境每次重启会重新打包、文件名会变：之前打开的页面再点链接时，旧的页面文件已不存在，跳转会静默失败。
+// 这种情况直接整页打开目标地址（拿到新版本）；30 秒内只做一次，避免真的加载不了时反复刷新。
+router.onError((error, to) => {
+  if (!/dynamically imported module|Importing a module script failed|Failed to load module script/i.test(String(error?.message))) return
+  try {
+    const last = Number(sessionStorage.getItem('bl-v2-chunk-reload') || 0)
+    if (Date.now() - last < 30000) return
+    sessionStorage.setItem('bl-v2-chunk-reload', String(Date.now()))
+  } catch { /* 存储不可用时照样刷新一次 */ }
+  window.location.assign(to.fullPath)
+})
 createApp(App).use(router).mount('#app')
