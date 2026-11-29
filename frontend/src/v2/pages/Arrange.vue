@@ -72,10 +72,14 @@ void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
   .catch(() => undefined)
 
 // 改一项就让后端按“上一张卡的输入 + 这次改动”重算；drop 撤掉上一张卡里的某个选择（如改回“从第一站开始”）。
+// 预览返回前游客可能接着改（真实路程核对要一两秒）。后一次修改要叠在“游客最后想要的条件”上，
+// 不能从还没刷新的旧卡片出发，否则刚选的时长、日期会被旧值冲掉；只采用最后一次请求的结果。
+let intended: ArrangeInputs | null = null
 async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
   if (!card.value || !api.value) return
-  const base = { ...card.value.inputs }
+  const base = { ...(busy.value && intended ? intended : card.value.inputs) }
   for (const key of drop) delete base[key]
+  intended = { ...base, ...change }
   error.value = ''
   notice.value = ''
   swapping.value = null
@@ -114,6 +118,12 @@ function handleError(problem: unknown) {
 function setDeparture(value: 'now' | 'specified') {
   if (value === 'now') void edit({ departure: 'now' })
   else pickDate(draftDate.value || card.value!.date)
+}
+// 时长以游客最后选的为准（预览在途时卡片还是旧的）。
+function chosenDuration(): ArrangeDuration {
+  if (customDuration.value) return 'custom'
+  const pending = busy.value ? intended?.duration : undefined
+  return pending === '2h' || pending === 'half_day' ? pending : duration.value
 }
 function setDuration(value: ArrangeDuration) {
   customDuration.value = value === 'custom'
@@ -173,15 +183,18 @@ const startTouched = ref(false)
 function pickDate(date: string) {
   const c = card.value!
   const fresh = !startTouched.value && (c.known.day_windows?.state ?? 'unset') === 'unset' && dayLabel(date) !== '今天'
-  void edit(fresh ? { departure: 'specified', date, start: '09:00', ...(duration.value === 'custom' ? {} : { duration: duration.value }) }
+  const length = chosenDuration()
+  void edit(fresh ? { departure: 'specified', date, start: '09:00', ...(length === 'custom' ? {} : { duration: length }) }
     : { departure: 'specified', date })
 }
 // 选了 2 小时 / 半天时，改开始时间要连同时长一起发，结束时间跟着重算；只有“自选”才保留原来的结束时间。
 function setStart(start: string) {
   // 等预览时输入框会按旧卡片重绘，再触发一次 change 就是旧值；和卡上一样的值不再发。
-  if (!start || start === card.value?.window.start) return
+  const current = busy.value && intended?.start ? intended.start : card.value?.window.start
+  if (!start || start === current) return
   startTouched.value = true
-  void edit(duration.value === 'custom' ? { start } : { start, duration: duration.value })
+  const length = chosenDuration()
+  void edit(length === 'custom' ? { start } : { start, duration: length })
 }
 function clockOf(event: Event) {
   return (event.target as HTMLInputElement).value
