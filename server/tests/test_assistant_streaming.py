@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from bianliang.assistant.agent import run_agent
 from bianliang.assistant.client import ModelError, OpenAICompatibleClient, ToolCall
-from bianliang.assistant.loop import FORMAT_REPAIR_TEXT
+from bianliang.assistant.loop import FORMAT_REPAIR_TEXT, TRUNCATED_TEXT
 from bianliang.planning.show_durations import show_model_batch
 from bianliang.planning.visit_durations import model_batch
 from bianliang.workflow.models import AgentTurn, Message, WorkflowRun
@@ -211,7 +211,7 @@ def test_local_output_cap_closes_stream_and_repairs_within_15_seconds(db_session
     assert [call["max_tokens"] for call in calls] == [600, 600]
     assert "tools" in calls[0] and "tools" not in calls[1]
     assert calls[1]["response_format"] == {"type": "json_object"}
-    assert calls[1]["messages"][-1]["content"] == FORMAT_REPAIR_TEXT
+    assert calls[1]["messages"][-1]["content"] == FORMAT_REPAIR_TEXT + TRUNCATED_TEXT
     assert sum(row["output_caps"] for row in hourly_latency(db_session.connection())) == 1
 
 

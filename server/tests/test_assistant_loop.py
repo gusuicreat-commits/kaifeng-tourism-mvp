@@ -65,8 +65,11 @@ def test_duplicate_reminder_does_not_advance_or_reset_stagnation():
         return result("empty")
 
     outcome = loop([call(q="first"), call(q="second"), call(q="first"), call(q="third"), {}], execute=empty)
-    assert outcome.stop_reason == "no_progress"
-    assert len(outcome.model_calls) == 4 and len(outcome.tool_calls) == 3
+    # 第三次查空即判定无进展，随后给一次不带工具的收尾，模型据已有结果作答。
+    assert len(outcome.tool_calls) == 3 and outcome.corrections[-1]["finalize"] == "no_progress"
+    finalize = outcome.model_calls[4]
+    assert (finalize["purpose"], finalize["tools_enabled"], finalize["repair"]) == ("finalize", False, False)
+    assert outcome.stop_reason == "final" and len(outcome.model_calls) == 5
 
 
 def test_tool_budget_records_completed_queries():
@@ -74,16 +77,42 @@ def test_tool_budget_records_completed_queries():
     assert outcome.stop_reason == "tool_budget" and len(outcome.tool_calls) == 8
 
 
-@pytest.mark.parametrize(("limit", "tail", "statuses"), [
-    (1, {}, ["ok"]),
-    (2, call(q="塔"), ["ok", "duplicate_reminded"]),
-    (2, "invalid JSON", ["ok", "duplicate_reminded"]),
+@pytest.mark.parametrize(("limit", "tail", "statuses", "stop", "calls", "finalized"), [
+    (1, {}, ["ok"], "final", 3, True),
+    (2, call(q="塔"), ["ok", "duplicate_reminded"], "final", 4, True),
+    (2, "invalid JSON", ["ok", "duplicate_reminded"], "tool_budget", 3, False),
 ])
-def test_duplicate_reminder_shares_tool_and_correction_budget(limit, tail, statuses):
+def test_duplicate_reminder_shares_tool_and_correction_budget(limit, tail, statuses, stop, calls, finalized):
+    # 查询次数用完后给一次收尾；格式修复仍占同一预算，用完就停。
     outcome = loop([call(q="园"), call(q="园"), tail, {}], max_tool_calls=limit)
-    assert outcome.stop_reason == "tool_budget" and len(outcome.model_calls) == limit + 1
+    assert outcome.stop_reason == stop and len(outcome.model_calls) == calls
     assert [row["status"] for row in outcome.audited_tool_calls] == statuses
-    assert len(outcome.tool_calls) == 1 and outcome.corrections == []
+    assert len(outcome.tool_calls) == 1
+    assert outcome.corrections == ([{"finalize": "tool_budget", "after_model_call": calls - 2}] if finalized else [])
+
+
+def test_finalize_answers_from_existing_results_without_tools():
+    async def empty(name, args):
+        return result("empty")
+    seen = []
+
+    def answer(messages, tools):
+        seen.append((tools, messages[-1]))
+        return {"intents": [{"kind": "question"}], "answer": {"text": "资料里暂时没有。", "basis": "none", "evidence": []}}
+
+    outcome = loop([call(q="a"), call(q="b"), call(q="c"), answer], execute=empty)
+    assert outcome.stop_reason == "final" and outcome.result.answer.text == "资料里暂时没有。"
+    tools, last = seen[0]
+    assert tools == [] and last["role"] == "system" and "不能再调用工具" in last["content"]
+
+
+@pytest.mark.parametrize("tail,stop", [(call(q="d"), "no_progress"), (ModelError("down"), "no_progress"),
+                                       ("invalid JSON", "no_progress")])
+def test_failed_finalize_falls_back_to_original_stop(tail, stop):
+    async def empty(name, args):
+        return result("empty")
+    outcome = loop([call(q="a"), call(q="b"), call(q="c"), tail], execute=empty)
+    assert outcome.stop_reason == stop and len(outcome.model_calls) == 4 and len(outcome.tool_calls) == 3
 
 
 def test_model_retries_once_and_records_usage():
