@@ -100,7 +100,9 @@ class Card:
             cond.notes.append(f"按 {party['size']} 人、成人票估算。")
         state = "ready" if direct and not cond.changes else "needs_input"
         actions = []
-        if not direct and not offer:
+        if not direct and not offer and inputs.skip_sets and not inputs.set_id:
+            cond.notes.append("这个时段能排下的组合都看过了，可以从头再看，或换日期、延长时间。")
+        elif not direct and not offer:
             cond.notes.append("这个时段没有能核对完整往返的组合，可以换日期、延长时间，或进入自己细选。")
             actions.append({"date": str(cond.day + timedelta(days=1)), "departure": "specified"})
             if cond.window["end"] < "23:00":

@@ -53,3 +53,32 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
+.v2-arrange-rec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.v2-arrange-rec-head h3 {
+  margin: 0;
+  min-width: 0;
+}
+.v2-arrange-next {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid #d5cbb8;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.v2-arrange-next:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

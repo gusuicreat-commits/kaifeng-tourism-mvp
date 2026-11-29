@@ -46,7 +46,9 @@ class Recommendations:
     def choose(self, inputs):
         if inputs.replacements and not inputs.set_id:
             raise RequirementError(422, "arrange_set_required")
-        candidates = [starter for starter in self.starters if not inputs.set_id or starter.set_id == inputs.set_id]
+        skipped = set() if inputs.set_id else set(inputs.skip_sets)
+        candidates = [starter for starter in self.starters if (not inputs.set_id or starter.set_id == inputs.set_id)
+                      and starter.set_id not in skipped]
         if inputs.set_id and not candidates:
             raise RequirementError(422, "unknown_arrange_set")
         rejected = {}

@@ -325,3 +325,22 @@ def test_in_park_moves_follow_the_planner_instead_of_routing(client, db_session)
             app.dependency_overrides.pop(key, None)
     assert card["recommendation"] and card["recommendation"]["set_id"] == "inner", (card["rejected_sets"], card["notes"])
     assert provider.calls == []
+
+
+def test_next_set_skips_seen_sets_until_none_left_and_resets_on_new_window(client, arrange):
+    trip, _ = arrange
+    card = preview(client, trip, date=str(DAY), duration="half_day")
+    first = card["recommendation"]["set_id"]
+    seen = [first]
+    while True:
+        card = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"skip_sets": seen}})
+        if not card["recommendation"]:
+            break
+        assert card["recommendation"]["set_id"] not in seen
+        seen.append(card["recommendation"]["set_id"])
+    assert len(seen) >= 2
+    assert "这个时段能排下的组合都看过了，可以从头再看，或换日期、延长时间。" in card["notes"]
+    # 换时间后从头推荐，不再带着跳过列表。
+    fresh = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"start": "10:00"}})
+    assert "skip_sets" not in fresh["inputs"] or fresh["inputs"]["skip_sets"] == []
+    assert fresh["recommendation"]

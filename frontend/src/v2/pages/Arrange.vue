@@ -158,6 +158,15 @@ function saveBudget() {
 function setFocus(focus: 'none' | 'show' | 'food') {
   if ((card.value?.inputs.focus ?? 'none') !== focus) void edit({ focus })
 }
+// 换一组：把当前这组加进跳过列表，后端推荐下一组排得下的；都看过后可从头再看。
+function nextSet() {
+  const c = card.value
+  if (!c?.recommendation) return
+  void edit({ skip_sets: [...(c.inputs.skip_sets ?? []), c.recommendation.set_id] })
+}
+function restartSets() {
+  void edit({ skip_sets: [] })
+}
 // “现在出发”的开始时间是按此刻算的（深夜会是 00:30）；游客没自己改过开始时间、也没有填过每日时间时，
 // 换到别的日期就从上午 9 点开始。
 const startTouched = ref(false)
@@ -330,10 +339,16 @@ async function submit() {
           </ul>
 
           <div class="v2-arrange-group" :aria-busy="busy">
-            <h3><Sparkles :size="15" aria-hidden="true" />{{ card.recommendation?.title || '小汴梁推荐' }}</h3>
+            <div class="v2-arrange-rec-head">
+              <h3><Sparkles :size="15" aria-hidden="true" />{{ card.recommendation?.title || '小汴梁推荐' }}</h3>
+              <button v-if="card.recommendation" type="button" class="v2-arrange-next" :disabled="busy" @click="nextSet">
+                <RefreshCw :size="14" aria-hidden="true" />换一组</button>
+              <button v-else-if="card.inputs.skip_sets?.length" type="button" class="v2-arrange-next" :disabled="busy" @click="restartSets">
+                <RefreshCw :size="14" aria-hidden="true" />从头再看</button>
+            </div>
             <p v-if="focusMissedHint(card)" class="v2-arrange-focus-miss" role="note">{{ focusMissedHint(card) }}</p>
             <p v-if="card.recommendation?.reason" class="v2-muted">{{ card.recommendation.reason }}</p>
-            <p v-if="!card.recommendation" class="v2-arrange-empty">{{ card.notes.find((note) => note.includes('没有能核对')) || '这个时段没有排得下的推荐，换个时间或延长一点试试。' }}</p>
+            <p v-if="!card.recommendation" class="v2-arrange-empty">{{ card.notes.find((note) => note.includes('没有能核对') || note.includes('都看过了')) || '这个时段没有排得下的推荐，换个时间或延长一点试试。' }}</p>
             <template v-else>
               <ol class="v2-arrange-items">
                 <li v-for="(item, index) in card.recommendation.items" :key="item.item_id" data-testid="arrange-recommended">
