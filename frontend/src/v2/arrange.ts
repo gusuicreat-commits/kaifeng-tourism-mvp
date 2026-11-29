@@ -20,6 +20,7 @@ export interface ArrangeInputs {
   focus?: ArrangeFocus
   set_id?: string
   replacements?: Record<string, string>
+  skip_sets?: string[]
 }
 export interface ArrangeBudget {
   amount_minor: number; currency: 'CNY'; per: 'person' | 'group'; period: 'day' | 'trip'; mode: 'total' | 'remaining'

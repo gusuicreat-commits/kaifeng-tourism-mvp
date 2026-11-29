@@ -1,4 +1,6 @@
 import asyncio
+import os
+import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import json
@@ -40,6 +42,12 @@ FORMAT_REPAIR_TEXT = ("输出不符合 AgentResult 契约，请修复为一个 J
                       "把你刚才这次输出里写给游客的回答放进 answer.text（不要换成聊天记录里更早的回答），"
                       "不要因为同时要提问就丢掉；要问的条件放进 questions。")
 
+
+def retry_after_tools():
+    """默认只在第一次调用、还没查工具时重试（A3）。走不稳定的中转接口时可打开：查过工具后也允许每轮再重试一次。"""
+    return os.environ.get("TOURISM_LLM_RETRY_AFTER_TOOLS", "").strip().lower() in ("1", "true", "on")
+
+
 def validation_errors(error):
     if not isinstance(error, ValidationError):
         return [{"loc": [], "type": "json_invalid"}]
@@ -53,6 +61,7 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                      user_text=None):
     start, outcome = clock(), LoopOutcome()
     seen_calls, seen_data, stagnant, repairs, failures = {}, set(), 0, 0, 0
+    retried_after_tools = False
     query_nudged, prevalidated, duplicate_reminded, correction_cost = False, False, False, 0
     request_marker = {}
     format_mode = False
@@ -116,6 +125,9 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
         status = "output_cap" if trace.output_capped else "ok"
         if failure:
             status = failure.status
+            code = failure.args[0] if failure.args else None
+            # 只记我们自己定义的错误码（model_xxx），不记可能带私密内容的原始错误信息。
+            model_record["error_code"] = code if isinstance(code, str) and re.fullmatch(r"model_[a-z_]{1,40}", code) else None
         model_record.update(status="budget_cut" if cut else status,
                             latency_ms=max(0, int((clock() - tick) * 1000)), first_token_ms=trace.first_token_ms,
                             streaming=trace.streaming, http_status=trace.http_status, request_id=trace.request_id,
@@ -128,8 +140,9 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
             if cut:
                 return stop("time_budget")
             failures += 1
-            if (index == 0 and failures == 1 and failure.unresponsive and not outcome.tool_calls
-                    and remaining >= RETRY_MIN_REMAINING_SECONDS):
+            if (failures == 1 and failure.unresponsive and remaining >= RETRY_MIN_REMAINING_SECONDS
+                    and ((index == 0 and not outcome.tool_calls) or (retry_after_tools() and not retried_after_tools))):
+                retried_after_tools = retried_after_tools or bool(outcome.tool_calls)
                 continue
             return stop("model_unresponsive" if failure.unresponsive else "model_error")
         failures = 0

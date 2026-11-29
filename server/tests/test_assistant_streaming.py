@@ -411,4 +411,12 @@ def test_first_token_timeout_is_configurable_but_bounded(monkeypatch, raw, expec
         monkeypatch.delenv("TOURISM_LLM_FIRST_TOKEN_TIMEOUT", raising=False)
     else:
         monkeypatch.setenv("TOURISM_LLM_FIRST_TOKEN_TIMEOUT", raw)
-    assert OpenAICompatibleClient(base_url="http://x", api_key="k", model="m").first_token_timeout == expected
+    assert OpenAICompatibleClient(base_url="http://x", api_key="first-token-timeout-test-key", model="m").first_token_timeout == expected
+
+
+def test_retry_after_tools_is_opt_in(db_session, planning_catalog, monkeypatch):
+    monkeypatch.setenv("TOURISM_LLM_RETRY_AFTER_TOOLS", "on")
+    client, calls = provider(tool_stream(), text_stream(delay=9), text_stream())
+    response, stored = virtual_run(turn(db_session, client))
+    assert len(calls) == 3 and [row["retry"] for row in stored.model_calls] == [False, False, True]
+    assert [row["status"] for row in stored.model_calls][:2] == ["ok", "first_token_timeout"]

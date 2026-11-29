@@ -33,6 +33,8 @@ class Inputs(RequestBody):
     focus: Literal["none", "show", "food"] = "none"
     set_id: str | None = None
     replacements: dict[str, str] = Field(default_factory=dict, max_length=5)
+    # “换一组”：已看过、要跳过的起步组合。改日期、时间、时长或方向后重新从头推荐。
+    skip_sets: list[str] = Field(default_factory=list, max_length=40)
 
 
 class Preview(RequestBody):
@@ -51,9 +53,12 @@ class Preview(RequestBody):
             base["departure"] = "specified"
         if "dates" in edits:
             base.pop("date", None)
-        if "focus" in edits or "set_id" in edits:
+        if "focus" in edits or "set_id" in edits or "skip_sets" in edits:
             base.pop("set_id", None)
             base.pop("replacements", None)
+        if "skip_sets" not in edits and any(name in edits for name in
+                                             ("date", "dates", "departure", "duration", "start", "end", "arrive_by", "focus")):
+            base.pop("skip_sets", None)
         if "end" in edits:
             base.pop("arrive_by", None)
         return Inputs.model_validate({**base, **edits})

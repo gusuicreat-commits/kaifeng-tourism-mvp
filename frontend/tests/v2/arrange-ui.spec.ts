@@ -174,3 +174,26 @@ test('a focus the time slot cannot fit says so above the fallback recommendation
   await expect(page.getByTestId('arrange-recommended')).toHaveCount(3)
   await expect(page.locator('.v2-arrange-focus-miss')).toHaveCount(0)
 })
+
+test('next set skips the shown set; after all are seen, start over clears the skips', async ({ page }) => {
+  await ready(page)
+  const seen = '这个时段能排下的组合都看过了，可以从头再看，或换日期、延长时间。'
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2 } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    const inputs = { ...body.base_inputs, ...body.inputs }
+    const empty = (inputs.skip_sets ?? []).length > 0
+    await route.fulfill({ json: empty ? card({ inputs, recommendation: null, notes: [seen], can_submit: false }) : card({ inputs }) })
+  })
+  await page.goto('/trip/arrange')
+  await page.getByRole('button', { name: '换一组' }).click()
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].inputs).toEqual({ skip_sets: ['guild-food'] })
+  await expect(page.locator('.v2-arrange-empty')).toHaveText(seen)
+  await page.getByRole('button', { name: '从头再看' }).click()
+  await expect.poll(() => previews.length).toBe(2)
+  expect(previews[1].inputs).toEqual({ skip_sets: [] })
+  await expect(page.getByTestId('arrange-recommended')).toHaveCount(3)
+})
