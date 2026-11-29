@@ -1,4 +1,5 @@
 import asyncio
+import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import json
@@ -35,6 +36,11 @@ class LoopOutcome:
         return [row for row in self.audited_tool_calls if row["status"] != DUPLICATE_REMINDER]
 
 
+
+def retry_after_tools():
+    """默认只在第一次调用、还没查工具时重试（A3）。走不稳定的中转接口时可打开：查过工具后也允许每轮再重试一次。"""
+    return os.environ.get("TOURISM_LLM_RETRY_AFTER_TOOLS", "").strip().lower() in ("1", "true", "on")
+
 def validation_errors(error):
     if not isinstance(error, ValidationError):
         return [{"loc": [], "type": "json_invalid"}]
@@ -48,6 +54,7 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                      user_text=None):
     start, outcome = clock(), LoopOutcome()
     seen_calls, seen_data, stagnant, repairs, failures = {}, set(), 0, 0, 0
+    retried_after_tools = False
     query_nudged, prevalidated, duplicate_reminded, correction_cost = False, False, False, 0
     request_marker = {}
     format_mode = False
@@ -123,8 +130,9 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
             if cut:
                 return stop("time_budget")
             failures += 1
-            if (index == 0 and failures == 1 and failure.unresponsive and not outcome.tool_calls
-                    and remaining >= RETRY_MIN_REMAINING_SECONDS):
+            if (failures == 1 and failure.unresponsive and remaining >= RETRY_MIN_REMAINING_SECONDS
+                    and ((index == 0 and not outcome.tool_calls) or (retry_after_tools() and not retried_after_tools))):
+                retried_after_tools = retried_after_tools or bool(outcome.tool_calls)
                 continue
             return stop("model_unresponsive" if failure.unresponsive else "model_error")
         failures = 0
