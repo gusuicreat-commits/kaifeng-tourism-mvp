@@ -123,10 +123,25 @@ def recent_messages_for(session, message):
     return recent[::-1]
 
 
+def removed_notes_in(recent_messages, active):
+    """最近这些消息里记下或删掉过、现在已不在这趟行程里的同行情况（聊天里说“忘掉”或在页面上删除）。
+    文字只取自这些消息本来就带着的回执，不另外保存；消息滑出最近窗口后自然不再出现。"""
+    active_ids = {row["note_id"] for row in active or []}
+    removed = {}
+    for row in recent_messages:
+        for line in getattr(row, "outcome_lines", None) or []:
+            if (isinstance(line, dict) and line.get("kind") in NOTE_EFFECTS and line.get("note_text")
+                    and line.get("note_id") not in active_ids):
+                removed.setdefault(line["note_id"], line["note_text"])
+    return list(removed.values())
+
+
 def context_for(body, state, names, recent_messages):
+    removed = removed_notes_in(recent_messages, state.get("traveler_notes"))
     return {**summarize(state), "page_context": body.page_context.model_dump() if body.page_context else None,
             "today": str(local_today()), "current_message": body.text,
             "recent_messages": [{"role": row.role, "content": row.content} for row in recent_messages],
+            **({"removed_traveler_notes": removed} if removed else {}),
             "requirement_schema": requirement_hints(),
             "allowed_tools": names}
 
@@ -218,6 +233,7 @@ def persist_turn(session, run, conversation, message, context, outcome, client, 
     turn_id = response["turn_id"]
     digest = dict(context)
     digest.pop("traveler_notes", None)
+    digest.pop("removed_traveler_notes", None)
     note_input = note_input_present(context, outcome)
     private = note_input or recent_note_input(session, recent_messages)
     if note_input:

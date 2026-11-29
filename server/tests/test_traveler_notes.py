@@ -203,3 +203,43 @@ def test_crowd_preferences_with_nothing_to_avoid_is_saved_as_unlimited():
     kept = RequirementChange(field="crowd_preferences", state="value", strength="soft",
                              value={"avoid_crowds": True, "avoid_queues": False}, quote="避开人多")
     assert kept.state == "value"
+
+
+def test_removed_notes_reach_the_next_turn_only_as_void_items_and_stay_out_of_audit(client, db_session):
+    label, other = "女儿希望穿汉服留影", "同行有老人"
+    first, _ = send(client, {"traveler_notes": [note(label, "女儿想穿汉服拍照"), note(other, "同行有老人")]},
+                    text="女儿想穿汉服拍照，同行有老人")
+    trip, conversation = first["trip_id"], first["conversation_id"]
+    notes = {row["text"]: row["note_id"] for row in get_notes(client, trip)}
+    _, model = send(client, {}, trip=trip, conversation=conversation, text="上午怎么安排？")
+    assert "removed_traveler_notes" not in context(model)
+
+    # 聊天里说“忘掉”：下一轮上下文带上作废条目，仍有效的不在其中。
+    forget, _ = send(client, {"traveler_note_removals": [{"note_id": notes[label], "quote": "汉服的事忘掉吧"}]},
+                     trip=trip, conversation=conversation, text="汉服的事忘掉吧")
+    response, model = send(client, {}, trip=trip, conversation=conversation, text="上午怎么安排？")
+    prompt = context(model)
+    assert prompt["removed_traveler_notes"] == [label]
+    assert [row["text"] for row in prompt["traveler_notes"]] == [other]
+    turn = db_session.get(AgentTurn, UUID(response["turn_id"]))
+    assert "removed_traveler_notes" not in turn.context_digest
+    assert label not in json.dumps(turn.context_digest, ensure_ascii=False)
+
+    # 在页面上删掉的（聊天里只有“已记下”回执）也算作废。
+    assert client.delete(f"{path(trip)}/{notes[other]}", headers=OWNER).status_code in (200, 204)
+    _, model = send(client, {}, trip=trip, conversation=conversation, text="下午呢？")
+    assert sorted(context(model)["removed_traveler_notes"]) == sorted([label, other])
+
+
+def test_removed_notes_fall_out_with_the_recent_message_window(client, db_session):
+    label = "同行爱人恐高"
+    first, _ = send(client, {"traveler_notes": [note(label, "爱人恐高")]}, text="爱人恐高")
+    trip, conversation = first["trip_id"], UUID(first["conversation_id"])
+    note_id = get_notes(client, trip)[0]["note_id"]
+    send(client, {"traveler_note_removals": [{"note_id": note_id, "quote": "恐高那条删了"}]},
+         trip=trip, conversation=conversation, text="恐高那条删了")
+    db_session.add_all(Message(conversation_id=conversation, role="user", channel="text", content=f"新消息{index}")
+                       for index in range(18))
+    db_session.commit()
+    _, model = send(client, {}, trip=trip, conversation=conversation)
+    assert "removed_traveler_notes" not in context(model)
