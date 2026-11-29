@@ -277,21 +277,6 @@ def test_pending_removal_and_demotion_confirmed_together(client, db_session, arr
         db_session.flush()
 
 
-def test_distinct_stage_requires_travel_in_both_directions(client, db_session, arrange):
-    trip, provider = arrange
-    PlanningCatalog(db_session).place("stage1", "stage", "qmg", catalog=False)
-    session = db_session.scalar(select(ShowSession))
-    session.stage_place_id = "stage1"
-    edits = {"date": str(DAY), "start": "09:50", "end": "12:00", "set_id": "stage"}
-    provider.estimates[PARK, "place:stage1"] = Estimate(6, "walk", {})
-    assert preview(client, trip, **edits)["rejected_sets"]["stage"] == "no_session"
-    edits["start"] = "09:30"
-    provider.estimates["place:stage1", PARK] = Gap("fixture_missing")
-    assert preview(client, trip, **edits)["rejected_sets"]["stage"] == "missing_route"
-    provider.estimates.clear()
-    assert preview(client, trip, **edits)["recommendation"]["set_id"] == "stage"
-
-
 def test_guest_cookie_csrf_and_readonly_identity(client, db_session, arrange, monkeypatch):
     monkeypatch.setenv("BL_TEST_OWNER_HEADER", "0")
     csrf = {"X-BL-CSRF": "1"}
@@ -316,3 +301,27 @@ def test_changed_dates_require_explicit_meal_adoption(client, arrange):
     updated = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"meal_authorizations": suggestion}})
     request(client, trip, "submit", submission(updated))
     assert requirements(client, trip)["fields"]["meal_authorizations"]["value"] == suggestion
+
+
+def test_in_park_moves_follow_the_planner_instead_of_routing(client, db_session):
+    # 舞台在园内另一处、查不到园内路线：与主引擎一致，园内不查路线，项目之间按每次换场时间。
+    catalog = PlanningCatalog(db_session)
+    catalog.place("qmg", "scenic").suggested_stay_min = 20
+    catalog.opening("qmg", "08:00", "19:00", last="17:00")
+    catalog.place("stage_east", "poi", parent="qmg", catalog=False)
+    catalog.place("stage_west", "poi", parent="qmg", catalog=False)
+    catalog.program("east", "stage_east", "10:10", "10:40")
+    catalog.program("west", "stage_west", "11:00", "11:30")
+    db_session.flush()
+    trip = create_trip(client)
+    provider = FixtureTransferProvider()  # 任何一段路线都查不到
+    sets = [group("inner", "half_day", [PARK, "program:east", "program:west"], "show")]
+    app.dependency_overrides.update({starter_sets: lambda: sets, api.local_now: lambda: at("08:30"),
+                                    api.travel_source: lambda: lambda start: provider})
+    try:
+        card = preview(client, trip, date=str(DAY), start="09:00", duration="half_day", set_id="inner")
+    finally:
+        for key in (starter_sets, api.local_now, api.travel_source):
+            app.dependency_overrides.pop(key, None)
+    assert card["recommendation"] and card["recommendation"]["set_id"] == "inner", (card["rejected_sets"], card["notes"])
+    assert provider.calls == []
