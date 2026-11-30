@@ -62,6 +62,20 @@ def departure(client, trip_id):
                 text="第二天我们想十点再出发", trip=trip_id)[0]
 
 
+def test_existing_interest_timing_queues_adjustment_of_confirmed_trip(client, planning_sessions, confirmed_trip):
+    old, version = confirmed_trip
+    text = "第二天晚上去清园"
+    response, _ = send(client, {"intents": [{"kind": "interest_change"}],
+        "interest_changes": [interest("add", "place:otherpark", text, priority=None)]}, text=text, trip=old.trip_id)
+    saved, adjustment = response["applied"]
+    assert saved["priority"] == "must" and saved["timing"] == {
+        "date": str(SECOND), "date_label": "第二天", "start": "18:00", "end": "22:00", "time_label": "晚上"}
+    assert adjustment["kind"] == "adjustment" and adjustment["job_id"] == response["job"]["job_id"]
+    queued(planning_sessions, adjustment["job_id"], [SECOND])
+    assert response["itinerary_version_id"] == str(version.itinerary_version_id)
+    assert "已记下：「清园」安排在第二天晚上（18:00–22:00），排方案时会尽量照办" in response["display_text"]
+
+
 def test_second_day_auto_replan_and_explicit_retry_keep_scope(client, planning_sessions, confirmed_trip):
     old, version = confirmed_trip
     response = departure(client, old.trip_id)

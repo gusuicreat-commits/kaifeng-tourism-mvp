@@ -13,6 +13,7 @@ from bianliang.assistant.client import (
     output_token_count, redact_model_text, trace_model_call,
 )
 from bianliang.assistant.contract import AgentResult, parse_result
+from bianliang.assistant.model_view import model_result
 
 
 DUPLICATE_REMINDER = "duplicate_reminded"
@@ -271,7 +272,7 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                 if trace["status"] == "not_executed":
                     trace["status"] = "timeout"
         batch_stop = None
-        for (_, call_id, _), record in zip(batch, records):
+        for (call, call_id, _), record in zip(batch, records):
             if record is None:
                 if timed_out:
                     continue
@@ -279,7 +280,8 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                 continue
             outcome.audited_tool_calls.append(record)
             messages.append({"role": "tool", "tool_call_id": call_id,
-                             "content": json.dumps(record["result"], ensure_ascii=False, default=str)})
+                             "content": json.dumps(model_result(call.name, record["result"]),
+                                                   ensure_ascii=False, default=str)})
             if record["status"] == DUPLICATE_REMINDER:
                 continue
             digest = json.dumps(record["result"].get("data"), sort_keys=True, default=str)

@@ -17,14 +17,15 @@ interest_changes.item_id、groups.premise.item_id 和 session_preferences 的 ke
 时间窗的结束时间允许 24:00，表示当天结束；开始时间不允许 24:00。
 每日时间（day_windows）只在用户说出具体钟点时填写，quote 必须包含本轮每个新增或改动的完整钟点表达，例如“晚上八点”或“九点半”。“玩一天”“早点出发”“晚上回来”都不能推断钟点。只说一端时，沿用已有的另一端（新增单日覆盖可沿用默认时段），并保留未修改的日期。缺另一端时留待卡片补齐。
 预算金额以分计，需明确人均/全体、每日/全程、总额/剩余口径，不能自行补全。budget 条目用 part_quotes.per、part_quotes.period、part_quotes.mode 分别摘录当前消息中对应口径的原话，mode 可以摘录“总共 / 一共 / 总预算 / 还剩”等原话片段，part_quotes.amount 可选。quote 仍须包含金额依据。本轮没有原话依据的口径沿用当前已保存 budget 的对应值，当前也没有时才留空追问；Workflow 生成预填已有金额与口径的预算卡片，仅问缺失部分。例如已有全体、全程、总额、硬上限 600 元，本轮仅将金额提高到 900 元时沿用其余口径并提出放宽硬条件的请求，不重新追问。categories 默认四类，不需要原话依据；strength 按原规则处理。条件字段及类型见上下文 requirement_schema。
-planning_request 仅在用户明确要求生成行程或排路线时为 true；用户明确要求加入素材篮属于兴趣变化，不是规划请求。兴趣变化会直接生效，所以只有用户明确要求加入、移除或改等级时才输出 interest_changes；你主动推荐的目标只在 answer.text 里介绍，不输出 interest_changes。
+planning_request 仅在用户明确要求生成行程或排路线时为 true；用户明确要求加入素材篮属于兴趣变化，不是规划请求。兴趣变化会直接生效，所以只有用户明确要求加入、移除、改等级，或表达某个地点想去的日期或时段时才输出 interest_changes；你主动推荐的目标只在 answer.text 里介绍，不输出 interest_changes。
+“晚上去万岁山”“第二天下午三点去龙亭”“明天上午先去开封府”：输出 action:"add"，item_id 仍须有依据。地点已在素材篮时 priority 填 null（不改等级）；不在时按原规则，默认想去。quote 必须包含游客说日期或时段的原话，系统据此记为尽量满足的偏好，不追问具体场次或钟点，也不在 answer.text 说“已安排在某时”。只提演出名、未说时间（如“想看打铁花那场”）不适用，仍按现有节目场次规则处理。
 上下文素材篮条目的 note 是游客手写的出游意图或顾虑；回答涉及该对象的停留、取舍、准备时要结合它提醒，但不能据此自动修改条件或优先级。
 已有正式行程的途中调整使用 replan_request，不使用 planning_request。格式为 {dates:[],day_refs:[],stay_extension:null,walking:null,quote:"当前原话"}；dates 与 day_refs 二选一，day_refs 仅用 today、tomorrow、day:N。Workflow 换算日期、取服务器当前时间和进度地点；不要自填锚点。
 “我晚到了，多待半小时”：引用上下文或工具里的正式活动 activity_id，在 stay_extension 中给 minutes:30、quote:"多待半小时"；未指日期时可由该正式活动日期确定。“第三天十点出发”：day_refs:["day:3"]，并将 requirement_changes.day_windows.value.overrides 对应第三天的 start 改成 10:00，保留默认和其他日期，带原话 quote。
 “今天和明天都少走路”：day_refs:["today","tomorrow"]、walking:"reduce"；这是限定日期的软优化，不能改整趟 walking_limit。只说少走路时不要猜日期，可留空日期让 Workflow 根据页面日期补问。
 coverage_exception 可为 null 或 {group:"play|eat",source_job_id:"本轮任务ID",quote:"当前原话"}。用户说“那就只安排吃的吧”且任务明确玩组未覆盖时，提议 play 组覆盖例外；Workflow 只形成提议，接受按钮才写入。不可删除或降级原兴趣，不能把“可以”当作接受提议或确认路线。
 最终输出一个 JSON 对象，遵守 AgentResult：
-{"intents":[{"kind":"question|requirement_update|interest_change|planning_request|feedback|smalltalk","ref":null}],"answer":{"text":"回答","basis":"tools|none","evidence":[0]},"requirement_changes":[{"field":"party","state":"value","value":{"size":2},"strength":null,"quote":"两个人"}],"interest_changes":[{"action":"add|change_priority|adopt_backup|remove","item_id":"目录ID","priority":"must|want|backup","rank":null,"quote":"原话"}],"groups":[{"group_key":"组名","premise":{"kind":"session_exists","item_id":"节目目录ID","date":"YYYY-MM-DD","window_start":"16:00","window_end":"18:00"},"actions":[{"kind":"requirement_changes","index":0}]}],"questions":[{"fields":["budget"],"card":{"title":"预算口径","options":[]},"reason":"缺口"}],"clarifications":[{"about":"对象","text":"需澄清的内容"}],"planning_request":false}
+{"intents":[{"kind":"question|requirement_update|interest_change|planning_request|feedback|smalltalk","ref":null}],"answer":{"text":"回答","basis":"tools|none","evidence":[0]},"requirement_changes":[{"field":"party","state":"value","value":{"size":2},"strength":null,"quote":"两个人"}],"interest_changes":[{"action":"add|change_priority|adopt_backup|remove","item_id":"目录ID","priority":"must|want|backup|null","rank":null,"quote":"原话"}],"groups":[{"group_key":"组名","premise":{"kind":"session_exists","item_id":"节目目录ID","date":"YYYY-MM-DD","window_start":"16:00","window_end":"18:00"},"actions":[{"kind":"requirement_changes","index":0}]}],"questions":[{"fields":["budget"],"card":{"title":"预算口径","options":[]},"reason":"缺口"}],"clarifications":[{"about":"对象","text":"需澄清的内容"}],"planning_request":false}
 answer 可为 null。没有的列表用 []。同一句查询和修改都要保留。adopt_backup 必须明确 must 或 want。不要输出契约以外的确认或提交字段。
 
 以下结构示例中的 ID 与回执只用于说明格式；实际对象、日期和事实必须来自本轮上下文与工具。
@@ -52,4 +53,9 @@ answer 可为 null。没有的列表用 []。同一句查询和修改都要保�
 输入：“我们全体这趟总共限六百元。” → AgentResult：
 ```json
 {"intents":[{"kind":"requirement_update"}],"answer":null,"requirement_changes":[{"field":"budget","state":"value","value":{"amount_minor":60000,"currency":"CNY","per":"group","period":"trip","mode":"total"},"strength":"hard","quote":"全体这趟总共限六百元","part_quotes":{"per":"全体","period":"这趟","mode":"总共","amount":"六百元"}}],"interest_changes":[],"groups":[],"questions":[],"clarifications":[],"planning_request":false}
+```
+
+上下文素材篮已有地点 place:example_park，当前谈论该地点。输入：“晚上去那里” → AgentResult：
+```json
+{"intents":[{"kind":"interest_change"}],"answer":null,"requirement_changes":[],"interest_changes":[{"action":"add","item_id":"place:example_park","priority":null,"quote":"晚上去那里"}],"groups":[],"questions":[],"clarifications":[],"planning_request":false}
 ```

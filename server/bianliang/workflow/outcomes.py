@@ -169,11 +169,28 @@ def priority_text(priority, item_id):
     return {"must": "必吃" if eating else "必去", "want": "想吃" if eating else "想去", "backup": "候补"}[priority]
 
 
+def interest_timing_text(timing):
+    start, end, label = (timing.get(key) for key in ("start", "end", "time_label"))
+    when = timing.get("date_label") or ""
+    if start and end:
+        window = f"{start}–{end}"
+        return when + (f"{label}（{window}）" if label and not re.fullmatch(r"\d{2}:\d{2}", label) else window)
+    return when + (f"{start} 左右" if start else "")
+
+
 def saved_interest_text(row, name):
     title = f"「{name(row['item_id'])}」"
     if row["action"] == "remove":
         return f"已从素材篮移除{title}"
     priority = priority_text(row["priority"], row["item_id"])
+    if row.get("timing") and (when := interest_timing_text(row["timing"])):
+        previous_priority = row["previous_priority"]
+        if previous_priority == row["priority"]:
+            text = f"已记下：{title}安排在{when}"
+        else:
+            verb = "改为" if previous_priority else "加入"
+            text = f"已把{title}{verb}{priority}，安排在{when}"
+        return f"{text}，排方案时会尽量照办"
     if row["action"] == "add":
         text = f"{title}已经在{priority}里了" if row["already_present"] else f"已把{title}加入{priority}"
     else:

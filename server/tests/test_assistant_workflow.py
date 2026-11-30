@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from bianliang.assistant.client import ModelReply, ToolCall
 from bianliang.content.models import CatalogItem
-from bianliang.jobs.models import PlanningJob
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.requirements.models import Question, RequirementRevision
 from bianliang.requirements.service import ask_question, current_document
 from bianliang.workflow.models import AgentTurn, ChangeProposal, Conversation, Message
@@ -17,7 +17,7 @@ from bianliang.workspace import schemas, service as workspace
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
 from tests.assistant_helpers import accept, interest, req, search_catalog, send
-from tests.planning_helpers import enqueue, worker
+from tests.planning_helpers import document, enqueue, worker
 from tests.s3_helpers import change, patch
 from tests.test_requirements import VALUES
 from tests.test_workspace import OWNER
@@ -609,6 +609,137 @@ def test_planning_prerequisites_and_idempotent_active_job(client, db_session, pl
     db_session.commit()
     result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip.trip_id)
     assert result["applied"][0] == {"kind": "job", "job_id": str(job.job_id), "created": False}
+
+
+EVENING = {"start": "18:00", "end": "22:00", "time_label": "晚上"}
+
+
+def timed_interest(text, *, priority=None, planning_request=False, rank=None):
+    return {"intents": [{"kind": "interest_change"}], "answer": None,
+            "interest_changes": [interest("add", "place:otherpark", text, priority=priority, rank=rank)],
+            "clarifications": [], "planning_request": planning_request}
+
+
+@pytest.mark.parametrize(("priority", "stored_priority", "stored_rank", "receipt"), [
+    (None, "must", 3, "已记下：「万岁山武侠城」安排在晚上（18:00–22:00）"),
+    ("want", "want", None, "已把「万岁山武侠城」改为想去，安排在晚上（18:00–22:00）"),
+])
+def test_existing_interest_saves_soft_timing_without_planning_a_first_candidate(
+        client, db_session, planning_catalog, priority, stored_priority, stored_rank, receipt):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    db_session.get(CatalogItem, "place:otherpark").title = "万岁山武侠城"
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:otherpark",
+                       schemas.BasketItemWrite(expected_revision=0, priority="must", rank=3))
+    db_session.commit()
+    text = "晚上去万岁山"
+    response, _ = send(client, timed_interest(text, priority=priority), text=text, trip=trip.trip_id)
+    row, = response["applied"]
+    assert row["already_present"] is (priority is None)
+    snapshot = db_session.get(InterestSnapshot, UUID(response["versions"]["interest_snapshot_id"]))
+    entry, = snapshot.entries
+    assert (entry["priority"], entry["rank"], entry["expression"]["timing"]) == (stored_priority, stored_rank, EVENING)
+    assert row["timing"] == EVENING
+    assert response["outcome_lines"] == [{"kind": "saved", "action": "view_basket",
+                                          "text": f"{receipt}，排方案时会尽量照办"}]
+    assert response["answer"] is None and response["job"] is None
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)) == 0
+
+
+@pytest.fixture
+def initial_timing_candidate(db_session, planning_sessions):
+    job = enqueue(db_session, [("place:otherpark", "must", 3)], document(
+        day_windows={"default": {"start": "09:00", "end": "21:30"}, "overrides": {}}))
+    db_session.commit()
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    db_session.refresh(job)
+    assert job.status == "succeeded" and job.result_ref.get("candidate_id")
+    return job
+
+
+@pytest.mark.parametrize("planning_request", [False, True], ids=["automatic", "also-explicit"])
+def test_timing_refreshes_an_unconfirmed_candidate_once(
+        client, db_session, planning_sessions, initial_timing_candidate, planning_request):
+    old_job = initial_timing_candidate
+    trip = db_session.get(Trip, old_job.trip_id)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:park", schemas.BasketItemWrite(
+        expected_revision=trip.basket_revision, priority="backup"))
+    db_session.commit()
+    text = "晚上去那里"
+    response, _ = send(client, timed_interest(text, planning_request=planning_request), text=text, trip=trip.trip_id)
+    interest_row, job_row = response["applied"]
+    assert interest_row["timing"] == EVENING
+    assert job_row == {"kind": "job", "job_id": response["job"]["job_id"], "created": True}
+    assert response["itinerary_version_id"] is None and not response["rejected"]
+    assert "开始为你安排行程，完成后就能预览。" in response["display_text"]
+    new_job = db_session.get(PlanningJob, UUID(job_row["job_id"]))
+    assert new_job.kind == "initial" and new_job.idempotency_key == response["turn_id"]
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)) == 2
+    inputs = db_session.get(PlanningInputSnapshot, new_job.input_snapshot_id)
+    snapshot = db_session.get(InterestSnapshot, inputs.interest_snapshot_id)
+    assert not snapshot.is_partial and {row["item_id"] for row in snapshot.entries} == {"place:otherpark", "place:park"}
+    assert next(row for row in snapshot.entries if row["item_id"] == "place:otherpark")["expression"]["timing"] == EVENING
+    assert worker(planning_sessions).run_once(job_id=new_job.job_id)
+    from tests.test_replan_s10 import saved_candidate
+
+    candidate = saved_candidate(planning_sessions, new_job)
+    assert candidate and any(row["item_id"] == "place:otherpark" and 18 * 60 <= row["start"] < 22 * 60
+                             for row in candidate.days[0]["activities"])
+    repeat = "就晚上去那里"
+    response, _ = send(client, timed_interest(repeat), text=repeat, trip=trip.trip_id)
+    assert not response["applied"] and response["candidate"]["candidate_id"] == str(candidate.candidate_id)
+    assert response["versions"]["interest_snapshot_id"] == str(snapshot.snapshot_id)
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)) == 2
+
+
+def test_timing_is_saved_when_candidate_refresh_lacks_prerequisites(client, db_session, initial_timing_candidate):
+    trip_id = initial_timing_candidate.trip_id
+    patch(client, {"trip_id": trip_id}, [change("start_point", state="unset")])
+    text = "下午3点去那里"
+    response, _ = send(client, timed_interest(text), text=text, trip=trip_id)
+    row, = response["applied"]
+    assert row["timing"] == {"start": "15:00", "time_label": "15:00"}
+    snapshot = db_session.get(InterestSnapshot, UUID(response["versions"]["interest_snapshot_id"]))
+    assert snapshot.entries[0]["expression"]["timing"] == row["timing"]
+    assert response["rejected"] == [{"kind": "planning_request", "detail": "planning_prerequisites_failed",
+        "reasons": [{"code": "missing_key_requirements", "fields": ["start_point"]}]}]
+    assert "安排在15:00 左右，排方案时会尽量照办" in response["display_text"]
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip_id)) == 1
+
+
+def test_priority_without_timing_does_not_refresh_a_candidate(client, db_session, initial_timing_candidate):
+    trip_id = initial_timing_candidate.trip_id
+    text = "那里改为想去"
+    response, _ = send(client, {"interest_changes": [interest("change_priority", "place:otherpark", text, priority="want")]},
+                       text=text, trip=trip_id)
+    row, = response["applied"]
+    assert row["priority"] == "want" and "timing" not in row
+    assert response["display_text"] == "已把「otherpark」改为想去"
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip_id)) == 1
+
+
+def test_existing_null_priority_add_without_timing_is_not_a_write(client, db_session, initial_timing_candidate):
+    trip = db_session.get(Trip, initial_timing_candidate.trip_id)
+    before = trip.basket_revision, trip.current_interest_snapshot_id
+    text = "改天去那里"
+    response, _ = send(client, timed_interest(text, rank=1), text=text, trip=trip.trip_id)
+    assert not response["applied"] and not response["rejected"]
+    assert response["versions"]["basket_revision"] == before[0]
+    assert response["versions"]["interest_snapshot_id"] == str(before[1])
+    assert [row["kind"] for row in response["outcome_lines"]] == ["not_applied"]
+    assert "已经在" not in response["display_text"]
+
+
+def test_new_timed_interest_defaults_to_want_and_does_not_apply_malformed_priority(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    text = "晚上去另一座园子"
+    raw = timed_interest(text)
+    raw["interest_changes"].insert(0, interest("add", "place:park", text, priority="必去"))
+    response, _ = send(client, script=[search_catalog("otherpark"), raw, raw], text=text, trip=trip.trip_id)
+    row, = response["applied"]
+    assert row["item_id"] == "place:otherpark" and row["priority"] == "want" and row["timing"] == EVENING
+    assert any(rejected["reason"] == "malformed_item" for rejected in response["rejected"])
+    assert "已把「otherpark」加入想去，安排在晚上（18:00–22:00），排方案时会尽量照办" in response["display_text"]
+    assert response["job"] is None
 
 
 def test_other_unconfirmed_note_remains_pending(client, db_session, planning_catalog):

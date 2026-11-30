@@ -14,7 +14,9 @@ from bianliang.requirements import service as requirements
 from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.workflow import service as workflow
 from bianliang.workflow.models import ChangeProposal, Message
-from bianliang.workflow.outcomes import FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, outcome_lines, proposal_text
+from bianliang.workflow.outcomes import (
+    FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, interest_timing_text, outcome_lines, proposal_text,
+)
 from bianliang.workspace.models import Trip
 from tests.assistant_helpers import interest, req, send
 from tests.itinerary_helpers import confirm, s6_candidate
@@ -279,12 +281,26 @@ def test_conflict_adjustment_lines_resolve_catalog_program_titles(db_session, pl
     ]
 
 
+@pytest.mark.parametrize(("timing", "text"), [
+    ({"date": "2026-12-01", "date_label": "12月1日"}, "12月1日"),
+    ({"start": "15:00", "time_label": "15:00"}, "15:00 左右"),
+    ({"start": "15:00", "end": "16:00", "time_label": "15:00"}, "15:00–16:00"),
+    ({"date_label": "第二天", "start": "08:00", "end": "12:00", "time_label": "上午"}, "第二天上午（08:00–12:00）"),
+])
+def test_interest_timing_text(timing, text):
+    assert interest_timing_text(timing) == text
+
+
 def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 5
-    parsed = [parse_result(json.loads(example))[0] for example in examples]
+    assert len(examples) == 6
+    parsed = []
+    for example in examples:
+        result, rejected, _ = parse_result(json.loads(example))
+        assert not rejected
+        parsed.append(result)
     assert parsed[0].intents[0].kind == "feedback" and parsed[0].questions and parsed[0].answer is None
     assert parsed[1].requirement_changes and parsed[1].answer is None
     assert parsed[2].groups[0].actions[0].kind == "requirement_changes"
@@ -292,6 +308,9 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     assert {intent.kind for intent in parsed[3].intents} == {"question", "requirement_update"}
     assert parsed[4].requirement_changes[0].part_quotes.model_dump() == {
         "per": "全体", "period": "这趟", "mode": "总共", "amount": "六百元"}
+    timing, = parsed[5].interest_changes
+    assert timing.action == "add" and timing.item_id == "place:example_park" and timing.priority is None
+    assert timing.quote == "晚上去那里" and not parsed[5].clarifications and not parsed[5].planning_request
     cases = yaml.safe_load(path.parent.parent.joinpath("live_cases.yaml").read_text())["cases"]
     for case in cases:
         assert all(message not in prompt for message in case["messages"])
