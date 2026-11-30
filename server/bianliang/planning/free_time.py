@@ -3,11 +3,12 @@ from datetime import date
 
 from sqlalchemy import select
 
+from bianliang.content.diet import DishDiet
 from bianliang.content.opening import REGULAR_NOTE
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import MEAL_SUGGESTIONS
 from bianliang.planning.availability import available_on, available_supply, opening_window
-from bianliang.planning.facts import Facts, load_facts
+from bianliang.planning.facts import Facts
 from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import effective_meals
 from bianliang.planning.park_durations import ancestor_park
@@ -70,10 +71,8 @@ def food_matches(document, item, vendor):
                   or (item["item_type"] == "food" and document["spiciness"].get("strength") == "hard")):
         return False
     tags = {tag.strip().casefold() for tag in vendor.get("taste_tags", [])}
-    exclusions = {tag.strip().casefold() for row in value(document, "dietary_exclusions", [])
-                  for tag in (row.get("tag"), row["text"]) if tag}
     tastes = {tag.strip().casefold() for tag in value(document, "taste_preferences", [])}
-    return not tags & exclusions and (not tastes or bool(tags & tastes))
+    return not tastes or bool(tags & tastes)
 
 
 def meal_intervals(document, day, vendor):
@@ -85,6 +84,7 @@ def meal_intervals(document, day, vendor):
 
 
 def catalog_options(facts, document, day, excluded, occupied, occupied_dining):
+    diet = DishDiet(document)
     vendors = {row["vendor_id"] for row in occupied_dining}
     dishes = {row["dish_id"] for row in occupied_dining if row.get("dish_id")}
     for item in facts.rows["catalog"].values():
@@ -97,6 +97,8 @@ def catalog_options(facts, document, day, excluded, occupied, occupied_dining):
                     and place["place_id"] not in occupied and not ancestor_park(facts, place.get("parent_place_id"))):
                 yield item, place, None, None, place_estimate(place, {}), False
         elif kind in {"food", "vendor"}:
+            if diet.excludes(facts.diet_labels(item.get("food_id"))):
+                continue
             if kind == "food" and (not available_on(facts.get("food", item["food_id"]), day)
                                    or dish_identity(item["food_id"], item["title"]) in dishes):
                 continue
@@ -209,7 +211,7 @@ def annotate_days(session, days, snapshot, input_snapshot):
         with session.begin_nested():
             if any(free_periods(day, windows[day["date"]]) for day in days_with_windows):
                 excluded = set(session.scalars(select(BasketItem.item_id).where(BasketItem.trip_id == input_snapshot.trip_id)))
-                facts = Facts(load_facts(session))
+                facts = Facts(snapshot["available_facts"] if "available_facts" in snapshot else snapshot["facts"])
                 for item_id in tuple(excluded):
                     item = facts.get("catalog", item_id)
                     if item and item["item_type"] == "vendor":

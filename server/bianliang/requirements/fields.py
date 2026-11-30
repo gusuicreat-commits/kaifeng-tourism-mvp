@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, RootModel, model_validator
 from pydantic_core import PydanticCustomError
 
+from bianliang.content.diet import DietKey, exclusion_keys
 from bianliang.planner.meals import MealName
 
 BudgetCategory = Literal["tickets", "food", "local_transport", "lodging", "shopping", "other"]
@@ -163,6 +164,14 @@ class TastePreferences(RootModel[list[Annotated[str, Field(max_length=40)]]]):
 class DietaryExclusion(ValueModel):
     text: str
     tag: str | None = None
+    excludes: list[DietKey] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_keys(cls, entry):
+        if isinstance(entry, dict):
+            return {**entry, "excludes": list(exclusion_keys(entry))}
+        return entry
 
 
 class DietaryExclusions(RootModel[list[DietaryExclusion]]):

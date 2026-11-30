@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import Field, ValidationError, model_validator
 
+from bianliang.content.diet import DishDiet
+from bianliang.planning.facts import Facts
 from bianliang.itinerary.progress import in_progress_window, local_minute
 from bianliang.jobs.errors import JobError
 from bianliang.planning.identity import (
@@ -242,6 +244,10 @@ def protect_and_rename(snapshot, context):
     original = [row for day in base_days(context) for row in day["activities"]]
     details = context["base_preparation"]["activity_details"]
     used_sessions = {details.get(row["activity_id"], {}).get("session_id") for row in history if row["kind"] == "session"}
+    diet = DishDiet(snapshot.get("document", {}))
+    facts = Facts(snapshot.get("facts", {}))
+    original = [row for row in original if not ((row.get("dining") or row["kind"] in ("meal", "food"))
+                and diet.excludes(facts.diet_labels(details.get(row["activity_id"], {}).get("food_id"))))]
     snapshot["activities"] = [row for row in snapshot["activities"]
                               if snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]
     mapping = previous_activity_ids(snapshot["activities"], snapshot["activity_details"], original,

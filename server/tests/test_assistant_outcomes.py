@@ -295,7 +295,7 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 8
+    assert len(examples) == 16
     parsed = []
     for example in examples:
         result, rejected, _ = parse_result(json.loads(example))
@@ -316,6 +316,10 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     windows, = parsed[7].requirement_changes
     assert windows.field == "day_windows" and windows.value == {"overrides": {"2026-10-28": {"end": "18:00"}}}
     cases = yaml.safe_load(path.parent.parent.joinpath("live_cases.yaml").read_text())["cases"]
+    for result in parsed[8:]:
+        change, = result.requirement_changes
+        entry, = FIELD_REGISTRY[change.field].value_model.model_validate(change.value).root
+        assert change.field == "dietary_exclusions" and entry.excludes and change.strength in ("hard", "soft")
     for case in cases:
         assert all(message not in prompt for message in case["messages"])
     assert all(word not in "".join(examples) for word in ("太累", "灌汤包", "王婆说媒", "一千五"))

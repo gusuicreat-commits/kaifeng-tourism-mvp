@@ -208,7 +208,7 @@ def omission_text(snapshot, entry, detail, pace_note=None):
 def build_candidate(session, ctx, snapshot, result, candidate_id, checked, pace_notes=None):
     outcomes = interest_outcomes(snapshot, result, pace_notes)
     selected = {row["item_id"] for row in outcomes if row["status"] == "scheduled"}
-    coverage = {group: {"participating": group in snapshot["participating_groups"],
+    coverage = {group: {"participating": group in snapshot["planner_input"]["participating_groups"],
                         "covered_items": [entry["item_id"] for entry in snapshot["entries"]
                                           if entry["interest_group"] == group and entry["item_id"] in selected
                                           and entry["priority"] != "backup"]} for group in ("play", "eat")}

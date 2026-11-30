@@ -28,9 +28,10 @@ _ACTION = "|".join(_ACTIONS)
 _AFTER_CLOCK = re.compile(rf"\s*({_ACTION})")
 _BEFORE_CLOCK = re.compile(rf"({_ACTION})(?:时间)?\s*(?:改[为到成]|是|为|在|到|:)\s*$")
 _FREE_PERIODS = {"上午": ("start", "12:00"), "下午": ("end", "12:00"), "晚上": ("end", "18:00")}
-_UNSCHEDULED_ACTIONS = ("不用安排", "不安排")
+_UNSCHEDULED_ACTIONS = ("不用安排", "不用再安排", "不安排")
 _FREE_ACTIONS = ("空出来", "自由活动", *_UNSCHEDULED_ACTIONS, "自己逛")
-_FREE_PERIOD = re.compile(rf"(?P<period>{'|'.join(_FREE_PERIODS)})(?P<action>{'|'.join(_FREE_ACTIONS)})")
+_FREE_PERIOD = re.compile(rf"(?P<period>{'|'.join(_FREE_PERIODS)})(?:(?!上午|下午|晚上|不|别|没)[^\W_]){{0,6}}?"
+                          rf"(?P<action>{'|'.join(_FREE_ACTIONS)})")
 _FREE_END = re.compile(r"[了吧啦]*(?=$|[，。；！？、,;!?])")
 _DURATION_NUMBER = rf"(?:[0-9]+|{_NUMBER})"
 _DURATION = re.compile(
@@ -47,6 +48,23 @@ def _number(text: str) -> int:
         tens, units = text.split("十")
         return 10 * _DIGITS.get(tens, 1) + _DIGITS.get(units, 0)
     return _DIGITS[text]
+
+
+def quoted_party(value, message):
+    if not isinstance(value, dict) or not isinstance(value.get("breakdown"), dict):
+        return value
+    names = {"adult": "成年人|成人|大人", "child": "儿童|小孩子|小孩|孩子|小朋友|娃",
+             "senior": "老年人|老人|长者", "student": "学生|大学生"}
+    text = normalize("NFKC", "".join(message.split()))
+    for group, count in value["breakdown"].items():
+        if count is None or group not in names:
+            continue
+        number_first = rf"(?<![\d{_NONZERO}十百])({_NUMBER}|俩)(?:个|名|位)?(?:{names[group]})"
+        role_first = rf"(?:{names[group]})[:：]?({_NUMBER}|俩)(?:个|名|位|人)?(?=$|[，。；、,;和与])"
+        mentions = re.findall(number_first, text) + re.findall(role_first, text)
+        if not any((2 if mention == "俩" else _number(mention)) == count for mention in mentions):
+            return {key: entry for key, entry in value.items() if key != "breakdown"}
+    return value
 
 
 def _clock_value(match: re.Match[str], *, period: str | None = None) -> str | None:

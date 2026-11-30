@@ -232,6 +232,27 @@
           ],
           "default": null,
           "title": "Tag"
+        },
+        "excludes": {
+          "items": {
+            "enum": [
+              "pork",
+              "beef",
+              "lamb",
+              "poultry",
+              "other_meat",
+              "fish",
+              "seafood",
+              "egg",
+              "dairy",
+              "peanut_nut",
+              "wheat",
+              "animal_fat_broth"
+            ],
+            "type": "string"
+          },
+          "title": "Excludes",
+          "type": "array"
         }
       },
       "required": [

@@ -73,6 +73,7 @@ function moveTab(event: KeyboardEvent, index: number) {
         :affected="affected" :adjust-durations="adjustDurations" :compact="itineraryView" :next-stop-id="nextStopId">
         <template #default="{ activity }"><slot :activity="activity" /></template>
       </Timeline>
+      <p v-for="note in selected.diet_notes" :key="note" class="v2-notice">{{ note }}</p>
       <div v-if="omittedMeals.length" class="v2-notice" data-testid="omitted-meals">
         <strong>未安排的餐次：</strong>
         <ul>

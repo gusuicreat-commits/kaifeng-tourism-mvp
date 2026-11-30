@@ -1,5 +1,7 @@
 from datetime import date
 
+from bianliang.content.diet import DishDiet
+from bianliang.planning.facts import Facts
 from bianliang.planner.contract import DiningIdentity, MealNeed, ScheduledActivity, is_in_park_meal_row
 from bianliang.planner.meals import dining_repeat_keys
 from bianliang.planner.park_time import breakdown
@@ -103,6 +105,8 @@ def _daily_meal_notes(rows, needs, seen, previous_days, day):
 
 
 def candidate_days(snapshot, schedule):
+    diet = DishDiet(snapshot.get("document", {}))
+    facts = Facts(snapshot.get("facts", {}))
     activities = {row["activity_id"]: row for row in snapshot["activities"]}
     rests = {row["rest_id"]: row for row in snapshot["planner_input"]["rests"]}
     days = snapshot["planner_input"].get("days") or [snapshot["planner_input"]["day"]]
@@ -150,6 +154,12 @@ def candidate_days(snapshot, schedule):
             row["satisfies_meals"] = [slot] if slot in needs else []
             rows.append(row)
         _daily_meal_notes(rows, needs, seen, previous_days, day["date"])
+        dining = [row for row in rows if row.get("dining") or row["kind"] in ("meal", "food")]
+        for row in dining:
+            detail = snapshot["activity_details"][row["activity_id"]]
+            notes = diet.dish_notes(facts.diet_labels(detail.get("food_id"))) + diet.general_notes
+            if notes:
+                row["meal_note"] = "；".join(filter(None, [row.get("meal_note"), *notes]))
         for row in rows:
             detail = snapshot["activity_details"].get(row["activity_id"], {})
             duration = row.get("visit_duration")
@@ -177,5 +187,6 @@ def candidate_days(snapshot, schedule):
         if location != destination:
             legs.append({"from_activity_id": previous, "to_activity_id": None, "estimate": transfers.get((location, destination))})
         result.append({"date": day["date"], "activities": rows, "transfers": legs, "start": day["start"], "end": day["end"],
+                       **({"diet_notes": diet.general_notes} if diet.general_notes and not dining else {}),
                        **({"overnight": stays[day["date"]]} if day["date"] in stays else {})})
     return result

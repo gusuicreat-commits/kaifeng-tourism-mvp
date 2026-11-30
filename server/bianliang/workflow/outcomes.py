@@ -1,3 +1,4 @@
+from bianliang.content.diet import ALLERGY_NOTE
 from bianliang.content.models import CatalogItem
 from bianliang.requirements.defaults import DEFAULT_VALUES, TRANSPORT_LABELS, window_for_day
 from bianliang.requirements.fields import budget_categories
@@ -367,6 +368,8 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             saved = (free_periods_text(fields[field]["value"], row["free_periods"]) if row.get("free_periods")
                      else field_text(field, fields[field], name))
             lines.append({"kind": "saved", "text": "已保存的条件：" + saved})
+            if field == "dietary_exclusions" and any(entry.get("tag") == "allergy" for entry in fields[field].get("value") or []):
+                lines.append({"kind": "saved", "text": ALLERGY_NOTE})
             lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
                          for entry in row.get("defaulted_windows", []))
         elif row["kind"] == "interest":

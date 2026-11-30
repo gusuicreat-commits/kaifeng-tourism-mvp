@@ -13,7 +13,7 @@ from bianliang.planning.meals import explicit_meals
 from bianliang.requirements import service as requirements
 from bianliang.requirements.defaults import DEFAULT_VALUES, effective_value, uses_default, window_for_day
 from bianliang.requirements.errors import InvalidChange, RequirementError
-from bianliang.requirements.fields import FIELD_REGISTRY, budget_categories
+from bianliang.requirements.fields import DietaryExclusion, FIELD_REGISTRY, budget_categories
 from bianliang.requirements.models import Question
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.models import BasketItem, InterestSnapshot
@@ -25,7 +25,7 @@ from bianliang.workflow.interests import apply_interest_changes, merged_timing
 from bianliang.workflow.interest_timing import interest_timing
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
-from bianliang.workflow.time_quotes import quoted_free_periods, retain_quoted_day_windows, retain_quoted_rest
+from bianliang.workflow.time_quotes import quoted_free_periods, quoted_party, retain_quoted_day_windows, retain_quoted_rest
 from bianliang.workflow.walking_limit import resolve_walking_limit
 
 CHANGE_KINDS = ("requirement_changes", "interest_changes")
@@ -51,7 +51,8 @@ def relaxes(previous, change):
     if change.field == "walking_limit":
         return new["max_km"] > old["max_km"]
     if change.field == "dietary_exclusions":
-        return any(entry not in new for entry in old)
+        normalized = [DietaryExclusion.model_validate(entry) for entry in new]
+        return any(DietaryExclusion.model_validate(entry) not in normalized for entry in old)
     if change.field == "spiciness":
         return ["none", "mild", "hot"].index(new["max"]) > ["none", "mild", "hot"].index(old["max"])
     if change.field == "session_preferences":
@@ -135,7 +136,8 @@ def group_layout(outcome, rejected):
 
 def checked_requirement(session, trip, change, channel, document):
     previous = document.get(change.field)
-    if previous and previous["strength"] == "hard" and change.state == "value" and change.strength is None:
+    if change.state == "value" and change.strength is None and (
+            change.field == "dietary_exclusions" or previous and previous["strength"] == "hard"):
         change = change.model_copy(update={"strength": "hard"})
     raw = raw_requirement(change, channel)
     parsed, adopted = requirements.preview_change(session, trip, raw, document)
@@ -219,6 +221,8 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 group_id = membership.get(key)
                 draft = group_documents.setdefault(group_id, deepcopy(document)) if group_id else document
                 source_text = history_source.content if history_source is not None else text
+                if change.field == "party" and change.state == "value":
+                    change = change.model_copy(update={"value": quoted_party(change.value, source_text)})
                 change, card = resolve_walking_limit(change, source_text)
                 if card:
                     question_cards.append(("walking_limit", card))

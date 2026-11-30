@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from bianliang.content.opening import opening_identity
 from bianliang.planner.contract import Activity, MealNeed
-from bianliang.planner.meals import covers_meal_window, serves_meal
+from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply
 from bianliang.planning.costs import in_park_dining_cost
@@ -77,9 +77,18 @@ def basket_dish_ids(entries, catalog):
             if (item := catalog.get(entry["item_id"])) and item["item_type"] == "food"}
 
 
+def basket_visit_fits_meal(meal, opens, closes, last, duration_min, *, basis, estimated_meal):
+    if basis == "meal_default" and estimated_meal != meal["meal"]:
+        return False
+    start = max(opens, meal["start"])
+    return (meal["stay_min"] <= duration_min <= min(closes, meal["end"]) - start
+            and (last is None or start <= last))
+
+
 def _available_ranked_candidates(preparation, meal, *, value, diet_issues):
     anchors = _meal_anchors(preparation, value)
     candidates = {}
+    diet_excluded = False
     spicy = likes_spicy(value(preparation.document, "taste_preferences", []))
     no_spice = (preparation.document.get("spiciness", {}).get("strength") == "hard"
                 and value(preparation.document, "spiciness", {}).get("max") == "none")
@@ -100,15 +109,18 @@ def _available_ranked_candidates(preparation, meal, *, value, diet_issues):
             option = _ranked_vendor(preparation, vendor_id, meal, diet_issues)
             if not option:
                 continue
+            if preparation.diet.excludes(preparation.facts.diet_labels(dish.food_id)):
+                diet_excluded = True
+                continue
             place, rules = option
             point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
             distance = min((distance_m(point, anchor) for anchor in anchors), default=0) if point else float("inf")
             candidates[key] = (rank, distance, vendor_id, place, rules, list_name, dish, supply)
-    return candidates
+    return candidates, diet_excluded
 
 
 def _ranked_candidates(preparation, meal, *, value, diet_issues, basket_dishes, occupied_dishes):
-    candidates = _available_ranked_candidates(preparation, meal, value=value, diet_issues=diet_issues)
+    candidates, diet_excluded = _available_ranked_candidates(preparation, meal, value=value, diet_issues=diet_issues)
     by_dish, best_by_vendor = defaultdict(list), {}
     for key, candidate in candidates.items():
         vendor_id, dish_id = key
@@ -142,7 +154,7 @@ def _ranked_candidates(preparation, meal, *, value, diet_issues, basket_dishes, 
                   "另按店取最近的三家榜单店，优先配排名最高的篮外菜，无篮外菜则配最高排名菜。"
                   "按店菜组合去重，不足六家不同店按距离补店，直到六家或用尽。",
     })
-    return [candidates[key] for key in kept]
+    return [candidates[key] for key in kept], diet_excluded
 
 
 def _in_park_meal_note(names, cost):
@@ -158,7 +170,7 @@ def _in_park_meal_note(names, cost):
 
 def _in_park_meals(preparation, need, diet_issues):
     if diet_issues(preparation.document, {}):
-        return
+        return False
     for place_id, parks in preparation.parks.items():
         facilities = sorted(
             (row for row in preparation.facts.find("facility", place_id=place_id) if usable(row)
@@ -181,6 +193,8 @@ def _in_park_meals(preparation, need, diet_issues):
             end = min(need.window_end, park.latest_end)
             if end - start < need.stay_min:
                 continue
+            if preparation.diet.excludes(None):
+                return True
             preparation.add(Activity(
                 activity_id=in_park_meal_id(need.need_id, park.activity_id), kind="meal", item_id=None,
                 satisfies_items=[], satisfies_meals=[need.need_id], loc_id=park.loc_id,
@@ -189,6 +203,7 @@ def _in_park_meals(preparation, need, diet_issues):
                 cost={"reason": "in_park_dining_price_missing"},
                 meal_note=_in_park_meal_note(names, cost),
             ), title=MEAL_LABELS[need.meal], place_id=place_id, **detail)
+    return False
 
 
 def add_meal_candidates(preparation: Preparation, *, value, diet_issues, basket_dishes, occupied_dishes):
@@ -204,17 +219,13 @@ def add_meal_candidates(preparation: Preparation, *, value, diet_issues, basket_
         for activity in preparation.activities:
             detail = preparation.details[activity.activity_id]
             vendor = preparation.facts.get("vendor", detail.get("vendor_id"))
-            start = max(activity.earliest_start, need.window_start)
-            end = start + activity.duration_min
-            if (vendor and activity.origin == "basket" and all(covers_meal_window(need, start, end))
-                    and ((detail.get("visit_duration") or {}).get("basis") != "meal_default"
-                         or detail.get("estimated_meal") == meal["meal"])
-                    and end <= activity.latest_end
-                    and (activity.last_entry is None or start <= activity.last_entry)
-                    and matches_meal(vendor, activity.item_id, detail.get("food_id"), meal)):
+            if (vendor and activity.origin == "basket" and matches_meal(vendor, activity.item_id, detail.get("food_id"), meal)
+                    and basket_visit_fits_meal(meal, activity.earliest_start, activity.latest_end, activity.last_entry,
+                                              activity.duration_min, basis=(detail.get("visit_duration") or {}).get("basis"),
+                                              estimated_meal=detail.get("estimated_meal"))):
                 activity.satisfies_meals.append(need_id)
-        candidates = _ranked_candidates(preparation, meal, value=value, diet_issues=diet_issues,
-                                        basket_dishes=basket_dishes, occupied_dishes=occupied_dishes)
+        candidates, ranked_excluded = _ranked_candidates(preparation, meal, value=value, diet_issues=diet_issues,
+                                                         basket_dishes=basket_dishes, occupied_dishes=occupied_dishes)
         for rank, _, vendor_id, place, rules, list_name, dish, supply in candidates:
             dish_id = dish_identity(dish.food_id, dish.name)
             for rule, opens, closes, last in rules:
@@ -232,6 +243,10 @@ def add_meal_candidates(preparation: Preparation, *, value, diet_issues, basket_
                 ), title=place["name"], place_id=place["place_id"], vendor_id=vendor_id, food_id=dish.food_id,
                     supply_id=supply["supply_id"] if supply else None, **opening_identity(rule),
                     selected_vendor={"vendor_id": vendor_id, "place_id": place["place_id"], "title": place["name"]})
-        _in_park_meals(preparation, need, diet_issues)
+        park_excluded = _in_park_meals(preparation, need, diet_issues)
         if not any(need_id in a.satisfies_meals for a in preparation.activities):
-            preparation.gap("meal_vendor", "no_usable_meal_vendor", blocking=False, meal=meal["meal"])
+            diet_gap = ranked_excluded or park_excluded or need.meal in preparation.diet_rejected_basket_meals
+            if diet_gap:
+                need.required = False
+            preparation.gap("meal_vendor", "diet_no_verified_dish" if diet_gap else "no_usable_meal_vendor",
+                            blocking=False, meal=meal["meal"])

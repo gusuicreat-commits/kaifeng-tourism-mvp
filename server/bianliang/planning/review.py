@@ -1,5 +1,6 @@
 from collections import Counter
 
+from bianliang.content.diet import DishDiet
 from bianliang.content.opening import matches_opening
 from bianliang.content.show_schedule import regular_selection, sessions_on
 from bianliang.planner.contract import PlannerInput, ScheduledActivity
@@ -21,6 +22,7 @@ class Review:
         self.facts = snapshot["facts"]
         self.opening_facts = Facts(self.facts)
         self.document = snapshot["document"]
+        self.diet = DishDiet(self.document)
         self.activities = {a.activity_id: a for a in self.problem.activities}
         self.details = snapshot["activity_details"]
         self.rests = {rest.rest_id: rest for rest in self.problem.rests}
@@ -148,6 +150,8 @@ class Review:
         selected.update(self.snapshot.get("covered_items", []))
         for entry in self.snapshot["entries"]:
             count = selected[entry["item_id"]]
+            if self.snapshot.get("outcomes", {}).get(entry["item_id"], {}).get("reason") == "excluded_by_diet" and not count:
+                continue
             if entry["priority"] == "must" and count == 0:
                 self.issue("must_not_scheduled", item_id=entry["item_id"])
             if entry["priority"] == "backup" and count:
@@ -159,7 +163,10 @@ class Review:
             self.issue("no_participating_interests")
         if groups != set(self.snapshot["participating_groups"]):
             self.issue("participating_groups_mismatch")
-        exceptions = self.snapshot.get("coverage_exceptions", [])
+        eligible_entries = [entry for entry in self.snapshot["entries"] if
+                            self.snapshot.get("outcomes", {}).get(entry["item_id"], {}).get("reason") != "excluded_by_diet"]
+        groups = {entry["interest_group"] for entry in eligible_entries if entry["priority"] in ("must", "want")}
+        exceptions = [row for row in self.snapshot.get("coverage_exceptions", []) if row["group"] in self.problem.participating_groups]
         if [row.model_dump() for row in self.problem.coverage_exceptions] != exceptions:
             self.issue("coverage_exceptions_mismatch")
         exempt = {row["group"] for row in exceptions if row["status"] == "active"
@@ -248,6 +255,9 @@ class Review:
 
     def check_diet(self, row, activity):
         vendor_id = self.details[row.activity_id].get("vendor_id")
+        if vendor_id or activity.kind in ("meal", "food"):
+            if self.diet.excludes(self.opening_facts.diet_labels(self.details[row.activity_id].get("food_id"))):
+                self.issue("excluded_by_diet", row)
         if not vendor_id:
             return
         vendor = self.fact("vendor", vendor_id)
@@ -268,8 +278,8 @@ class Review:
         from bianliang.planning.visit_durations import matches_meal
 
         current = self.problem.policy_version in STAGED_POLICY_VERSIONS
-        missing_vendors = {(gap["date"], gap.get("meal")) for gap in self.snapshot.get("gaps", [])
-                           if gap["reason"] == "no_usable_meal_vendor"}
+        missing_vendors = {(gap["date"], gap.get("meal")): ("meal_no_vendor" if gap["reason"] == "no_usable_meal_vendor" else gap["reason"])
+                           for gap in self.snapshot.get("gaps", []) if gap["reason"] in ("no_usable_meal_vendor", "diet_no_verified_dish")}
         meal_options = {(day.date, meal["meal"]): meal for day in self.problem.trip_days
                         for meal in effective_meals(self.document, day.date)}
         needs = {need.need_id: need for need in self.problem.meal_needs}
@@ -308,8 +318,7 @@ class Review:
             row = {"need_id": meal.need_id, "date": meal.date.isoformat(), "meal": meal.meal,
                    "activity_ids": covered, "satisfied": satisfied}
             if current and not covered:
-                reason = "meal_no_vendor" if (row["date"], meal.meal) in missing_vendors else (
-                    (reasons or {}).get(meal.need_id, "meal_not_fit"))
+                reason = missing_vendors.get((row["date"], meal.meal)) or (reasons or {}).get(meal.need_id, "meal_not_fit")
                 if reason == "meal_not_fit" and any(needs[slot].date == meal.date and slot != meal.need_id
                         and self.rows[identity].start < meal.window_end and self.rows[identity].end > meal.window_start
                         for identity, slot in assigned.items()):

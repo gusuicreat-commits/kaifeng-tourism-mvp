@@ -166,16 +166,19 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     snapshot["business_result"] = status
     snapshot["needs"] = [row for row in snapshot["gaps"] if row["kind"] == "user_info"]
     if status is None:
+        excluded = {item for item, outcome in snapshot["outcomes"].items() if outcome["reason"] == "excluded_by_diet"}
+        eligible_groups = {row["interest_group"] for row in augmented if row["item_id"] not in excluded and row["priority"] != "backup"}
+        filtered_groups = [group for group in groups if group in eligible_groups] if excluded else groups
         interests = [Interest(item_id=entry["item_id"], item_type=facts.get("catalog", {}).get(entry["item_id"], {}).get(
                               "item_type", entry["item_id"].split(":")[0]),
                               group=entry["interest_group"], priority=entry["priority"], rank=entry.get("rank"),
-                              timing=planner_timing(entry, document)) for entry in augmented]
+                              timing=planner_timing(entry, document)) for entry in augmented if entry["item_id"] not in excluded]
         snapshot["planner_input"] = PlannerInput(
             input_snapshot_id=snapshot_id, policy_version=POLICY.policy_version,
             budget={"max_seconds": POLICY.max_seconds, "workers": POLICY.workers},
             day=snapshot["days"][0], days=snapshot["days"], interests=interests,
             activities=snapshot["activities"], transfers=snapshot["transfers"],
-            rests=snapshot["rests"], meal_needs=snapshot["meal_needs"], participating_groups=groups,
+            rests=snapshot["rests"], meal_needs=snapshot["meal_needs"], participating_groups=filtered_groups,
             occupied_dining=occupied,
             pace=value(document, "pace", "balanced"), play_eat_focus=value(document, "play_eat_focus", "balanced"),
             required_options=required_options, scoped_dates=bool(replan and replan["scope"].get("input_changes")),

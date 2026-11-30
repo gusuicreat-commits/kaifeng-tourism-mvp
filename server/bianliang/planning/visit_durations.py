@@ -67,7 +67,8 @@ def meal_estimate(meal):
 
 def matches_meal(vendor, item_id, food_id, meal):
     return serves_meal(vendor.get("meal_periods", []), meal["meal"]) and (
-        food_id is None or item_id in meal["substitutions"] or ranked_food(meal["meal"], food_id))
+        food_id is None or (item_id or "").startswith("vendor:") or item_id in meal["substitutions"]
+        or ranked_food(meal["meal"], food_id))
 
 
 def model_context(facts, place, dates):

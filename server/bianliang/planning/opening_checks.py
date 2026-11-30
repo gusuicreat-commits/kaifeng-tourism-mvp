@@ -2,6 +2,7 @@
 
 from datetime import date
 
+from bianliang.content.diet import DishDiet
 from bianliang.content.show_schedule import CONFLICT, CONFLICT_NOTE, sessions_on
 from bianliang.planner.contract import Conflict, PlannerResult
 from bianliang.planner.policy import POLICY
@@ -122,6 +123,7 @@ def check_openings(entries, document, rows, lodging, replan, *, priority="must")
                for day in dates}
     assigned = value(document, "day_assignments", {})
     facts = Facts(rows)
+    diet = DishDiet(document)
     bookings = [b for b in lodging.get("commitments", []) if b["kind"] in ("booked_session", "booked_activity")
                 and date.fromisoformat(b["date"]) in dates]
     booked = {b["item_id"] for b in bookings}
@@ -132,6 +134,8 @@ def check_openings(entries, document, rows, lodging, replan, *, priority="must")
     for item_id, booking in targets:
         item = facts.get("catalog", item_id)
         if item_id in covered or not usable(item):
+            continue
+        if item["item_type"] == "food" and diet.excludes(facts.diet_labels(item["food_id"])):
             continue
         failures = []
         for day, window in windows.items():

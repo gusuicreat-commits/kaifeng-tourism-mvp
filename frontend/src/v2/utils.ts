@@ -115,6 +115,9 @@ export const FIELD_LABELS: Record<string, string> = {
   transfer: '交通资料',
   location: '地点资料',
   diet_unverified: '这家店是否符合你的忌口还不确定',
+  excluded_by_diet: '有安排的菜不符合你的忌口',
+  diet_no_verified_dish: '因忌口没有确认合适的店，请自选',
+  outside_opening_hours: '开放时间不合适，本次未安排',
   group_coverage: '玩和吃都至少安排一项',
   price: '价格',
   overnights: '住宿',
@@ -204,6 +207,8 @@ export function requirementLink(field: string) {
   return `/trip/requirements#${field}`
 }
 export const OUTCOME_LABELS: Record<string, string> = {
+  excluded_by_diet: '因忌口未安排',
+  diet_no_verified_dish: '因忌口没有确认合适的店，请自选',
   outside_opening_hours: '开放时间不合适，本次未安排',
   scheduled: '已安排',
   backup_not_used: '候补，这次没有排入',

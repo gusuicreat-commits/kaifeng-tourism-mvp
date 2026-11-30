@@ -725,7 +725,7 @@ def test_priority_without_timing_refreshes_a_candidate(client, db_session, initi
     ("pace", "relaxed", "走慢点别排太满，帮我排", "soft", True),
     ("walking_limit", {"max_km": 3}, "每天最多走3公里", "hard", False),
     ("visit_durations", {"place:otherpark": {"minutes": 180}}, "那座园子给三个小时", None, False),
-    ("dietary_exclusions", [{"text": "羊肉过敏", "tag": "allergy"}], "我对羊肉过敏", "hard", False),
+    ("dietary_exclusions", [{"text": "羊肉过敏", "tag": "allergy", "excludes": ["lamb"]}], "我对羊肉过敏", "hard", False),
     ("transport_modes", ["transit", "walk"], "只坐公交和走路", None, False),
     ("free_days", [str(DAY)], "当天不用安排了", "soft", False),
 ])
@@ -852,6 +852,8 @@ def test_rest_saves_only_windows_supported_by_the_message(client, db_session, te
     ("第二天下午空出来自由活动", "2026-12-02", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
     ("明天上午不用安排", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
     ("12月2日晚上自己逛", "2026-12-02", "end", "18:00", {"start": "09:00", "end": "18:00"}, "之后"),
+    ("12月1日晚上我们自己逛", "2026-12-01", "end", "18:00", {"start": "09:00", "end": "18:00"}, "之后"),
+    ("12月1日下午就不用再安排了", "2026-12-01", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
     ("第一天上午自由活动", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
     ("后天下午不安排", "2026-12-02", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
 ])

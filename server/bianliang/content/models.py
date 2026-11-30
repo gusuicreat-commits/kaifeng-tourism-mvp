@@ -192,6 +192,8 @@ class RegularShowSession(FactColumns, Base):
 class Food(FactColumns, Base):
     __tablename__ = "foods"
 
+    diet_labels: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
     food_id: Mapped[str] = mapped_column(Text, primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     aliases: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")

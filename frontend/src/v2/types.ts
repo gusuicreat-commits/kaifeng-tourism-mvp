@@ -284,6 +284,7 @@ export interface PlannedStay extends Overnight {
   alternatives?: PlannedStay[]
 }
 export interface PlanDay {
+  diet_notes?: string[]
   date: string
   activities: Activity[]
   transfers?: Transfer[] | null

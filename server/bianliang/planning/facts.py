@@ -64,6 +64,9 @@ class Facts:
         return [self.get(kind, identity) for identity, row in self.rows.get(kind, {}).items()
                 if all(row.get(field) == value for field, value in filters.items())]
 
+    def diet_labels(self, food_id):
+        return (self.get("food", food_id) or {}).get("diet_labels")
+
     @cached_property
     def price_rules_by_target(self):
         targets = defaultdict(list)
