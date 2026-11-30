@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   CalendarDays, ChevronLeft, CircleArrowRight, CircleCheck, CircleSlash, Compass, History, Info,
-  MessageCircleQuestion, RefreshCw, SlidersHorizontal, Stamp, X,
+  MessageCircleQuestion, RefreshCw, SlidersHorizontal, Sparkles, Stamp, X,
 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import BasketAccess from './BasketAccess.vue'
@@ -12,6 +12,7 @@ import QuestionCard from './QuestionCard.vue'
 import { JOB_LABELS, OUTCOME_STYLES, messageBody, previewId, proposalDescription } from '../assistant'
 import { ApiError, errorMessage } from '../client'
 import { fieldLabel } from '../utils'
+import { arrangePrefill, type ArrangeInputs } from '../arrange'
 import { travel } from '../store'
 import type { AssistantInput, ChatMessage, OutcomeKind, OutcomeLine, Proposal } from '../types'
 const props = defineProps<{ fullPage?: boolean }>()
@@ -28,7 +29,7 @@ function syncViewport() {
 }
 const OUTCOME_ICONS: Record<OutcomeKind, typeof Info> = {
   saved: CircleCheck, replanning: RefreshCw, proposal: Stamp, question: MessageCircleQuestion,
-  next_step: CircleArrowRight, not_applied: CircleSlash, confirmation_required: Info,
+  next_step: CircleArrowRight, not_applied: CircleSlash, confirmation_required: Info, arrange_card: Sparkles,
 }
 const mood = computed(() => travel.state.assistantSending || composerMood.value === 'processing'
   ? 'thinking' : composerMood.value)
@@ -75,6 +76,12 @@ function linesOf(message: ChatMessage): (OutcomeLine & { past?: boolean })[] {
 }
 const candidateId = computed(() => previewId(response.value))
 const job = computed(() => (response.value?.job ? travel.state.job : null))
+const arrangeCard = computed(() => response.value?.applied?.find((row) => row.kind === 'arrange_card') as
+  { inputs: ArrangeInputs } | undefined)
+function openArrange() {
+  arrangePrefill.inputs = arrangeCard.value?.inputs ?? null
+  if (!props.fullPage) emit('close')
+}
 async function scroll(questionId?: string) {
   await nextTick()
   const panel = transcript.value
@@ -256,6 +263,9 @@ onBeforeUnmount(() => window.visualViewport?.removeEventListener('resize', syncV
             @click="!fullPage && emit('close')"
             >去预览方案 →</RouterLink
           >
+        </p>
+        <p v-if="arrangeCard" class="v2-chat-card" data-testid="assistant-arrange">
+          <RouterLink class="button primary" to="/trip/arrange" @click="openArrange">打开「帮我安排」卡 →</RouterLink>
         </p>
         <p v-if="job" class="v2-chat-card" data-testid="assistant-job">
           任务{{ JOB_LABELS[job.status] || '状态待更新' }} ·

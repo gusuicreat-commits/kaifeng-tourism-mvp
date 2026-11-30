@@ -120,9 +120,9 @@ class Conditions:
         if is_now and (not has_windows or inputs.departure == "now"):
             start = min(1380, (now.hour * 60 + now.minute + bool(now.second or now.microsecond) + 14) // 15 * 15)
         keep_window = has_windows or ready or dates["start_date"] != dates["end_date"]
-        end = clock_minute(previous["end"]) if keep_window else start + 120
         if inputs.start:
             start = clock_minute(inputs.start)
+        end = clock_minute(previous["end"]) if keep_window else start + 120
         if inputs.duration in ("2h", "half_day", "day"):
             end = start + {"2h": 120, "half_day": 240, "day": 720}[inputs.duration]
         if inputs.end or inputs.arrive_by:

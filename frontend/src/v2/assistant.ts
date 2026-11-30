@@ -14,6 +14,7 @@ export const OUTCOME_STYLES: Record<OutcomeKind, { label: string; className: str
   next_step: { label: '下一步', className: 'v2-outcome-question' },
   not_applied: { label: '未采用', className: 'v2-outcome-not-applied' },
   confirmation_required: { label: '提示', className: 'v2-outcome-hint' },
+  arrange_card: { label: '帮我安排', className: 'v2-outcome-question' },
 }
 export const JOB_LABELS: Record<string, string> = {
   queued: '排队中',

@@ -9,7 +9,7 @@ import { ApiError } from '../client'
 import {
   DURATION_LABELS, FOCUS_LABELS, PARTY_CHOICES, adoptionSummary, arrangeApi, changeText, durationOf, echoRows, itemKind,
   dayLabel, focusMissedHint, missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
-  type ArrangeAlternative, type ArrangeCard, type ArrangeDuration, type ArrangeInputs, type ArrangeItem,
+  arrangePrefill, type ArrangeAlternative, type ArrangeCard, type ArrangeDuration, type ArrangeInputs, type ArrangeItem,
 } from '../arrange'
 import type { CatalogItem, Endpoint } from '../types'
 
@@ -61,7 +61,9 @@ async function load() {
   loadError.value = ''
   try {
     await travel.ensureTrip()
-    adopt(await api.value!.card())
+    const prefill = arrangePrefill.inputs
+    arrangePrefill.inputs = null
+    adopt(await (prefill && Object.keys(prefill).length ? api.value!.preview(prefill, {}) : api.value!.card()))
   } catch (problem) {
     loadError.value = problem instanceof Error ? problem.message : '暂时打不开，请稍后再试'
   }

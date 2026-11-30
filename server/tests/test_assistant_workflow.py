@@ -304,10 +304,11 @@ def test_three_clear_conditions_and_date_applied_in_one_revision(client, db_sess
     assert not result["rejected"]
 
 
-def test_unspoken_window_stays_unset_and_triggers_first_card(client, db_session):
+def test_unspoken_window_stays_unset_and_triggers_first_card(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
     result, _ = send(client, {"requirement_changes": [
         req("day_windows", {"default": {"start": "09:00", "end": "18:00"}}, "玩一天"),
-    ], "planning_request": True}, text="下周六玩一天，帮我排个行程")
+    ], "planning_request": True}, text="下周六玩一天，帮我排个行程", trip=trip.trip_id)
     trip = db_session.get(Trip, UUID(result["trip_id"]))
     assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
     assert trip.requirement_revision == 0
@@ -327,10 +328,11 @@ def test_unspoken_window_stays_unset_and_triggers_first_card(client, db_session)
     ("早上九点结束", {"end": "09:00"}, None,
      "结束时间等于默认出发时间 09:00，请告诉我几点出发。"),
 ])
-def test_one_spoken_edge_uses_the_default_for_the_other_edge(client, db_session, quote, window, expected, notice):
+def test_one_spoken_edge_uses_the_default_for_the_other_edge(client, db_session, planning_catalog, quote, window, expected, notice):
+    trip = trip_with_interests(db_session)
     result, model = send(client, {"intents": [{"kind": "planning_request"}], "requirement_changes": [
         req("day_windows", {"default": window}, quote),
-    ]}, text=f"{quote}，帮我排一下")
+    ]}, text=f"{quote}，帮我排一下", trip=trip.trip_id)
     trip = db_session.get(Trip, UUID(result["trip_id"]))
     saved = current_document(db_session, trip)["day_windows"]
     if expected is None:

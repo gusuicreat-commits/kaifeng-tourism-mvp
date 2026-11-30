@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from sqlalchemy import select
 
+from bianliang.arrange.conversation import arrange_card_if_eligible
 from bianliang.content.models import CatalogItem
 from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.errors import JobError
@@ -399,6 +400,11 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
                 applied.append({"kind": "question", "question_id": str(question.question_id)})
         except RequirementError as error:
             rejected.append({"kind": "question", "reason": error.body["detail"], "s3_reason": error.body["detail"]})
+    if result.arrange_request or planning_requested:
+        card = arrange_card_if_eligible(session, trip, result.arrange_request, text, now=now)
+        if card is not None:
+            applied.append(card)
+            return
     if collect_gaps and ask_for_gaps:
         missing = requirements.missing_fields(requirements.current_document(session, trip))
         question, created = ensure_gap_question(session, trip, conversation_id, missing)

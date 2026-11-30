@@ -20,7 +20,7 @@ from tests.planning_helpers import PlanningCatalog
 from tests.s3_helpers import change, patch, requirements
 from tests.test_assistant_workflow import trip_with_interests
 from tests.test_requirements import VALUES
-from tests.test_workspace import OWNER
+from tests.test_workspace import OWNER, create_trip, put_item
 
 TIME = ("先定时间和人数", ["dates", "party"])
 TRANSPORT = ("从哪出发、到哪结束", ["start_point", "end_point"])
@@ -52,11 +52,17 @@ def answer(client, question_id, revision, fields, *, values=VALUES):
     return response.json()
 
 
+@pytest.fixture
+def detailed_trip(client, planning_catalog):
+    return put_item(client, create_trip(client), "place:park", priority="want")
+
+
 @pytest.mark.parametrize("confirmed", [False, True])
 def test_answered_conversation_cards_continue_without_model_and_restore_next_step(client, db_session, planning_catalog, confirmed):
-    trip = trip_with_interests(db_session) if confirmed else None
+    trip_id = (trip_with_interests(db_session).trip_id if confirmed else
+               put_item(client, create_trip(client), "place:park", priority="want")["trip_id"])
     result, model = send(client, {"intents": [{"kind": "planning_request"}]}, text="帮我安排",
-                         trip=trip.trip_id if trip else None)
+                         trip=trip_id)
     calls = len(model.calls)
     assert result["job"] is None
     assert {row["kind"] for row in result["outcome_lines"]} == {"question", "next_step"}
@@ -102,8 +108,8 @@ def test_model_key_question_is_replaced_but_feedback_card_is_kept(client, db_ses
     assert turn.context_digest["next_gap_group"] == TIME[1]
 
 
-def test_existing_covering_card_is_reused_and_partial_answer_does_not_advance(client, db_session, s3_trip):
-    trip_id = UUID(s3_trip["trip_id"])
+def test_existing_covering_card_is_reused_and_partial_answer_does_not_advance(client, db_session, detailed_trip):
+    trip_id = UUID(detailed_trip["trip_id"])
     existing = ask_question(db_session, trip_id, [*TIME[1], "pace"], {"title": "已有的卡片"})
     db_session.commit()
     result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip_id)
@@ -112,13 +118,13 @@ def test_existing_covering_card_is_reused_and_partial_answer_does_not_advance(cl
     assert db_session.scalar(select(func.count()).select_from(Question)) == 1
     assert not any(row["kind"] == "not_applied" for row in result["outcome_lines"])
 
-    other = patch(client, s3_trip, [change(field, VALUES[field]) for field in TIME[1] + ["pace"]])
-    assert requirements(client, s3_trip)["open_questions"] == []
+    other = patch(client, detailed_trip, [change(field, VALUES[field]) for field in TIME[1] + ["pace"]])
+    assert requirements(client, detailed_trip)["open_questions"] == []
     result, _ = send(client, {"planning_request": True}, text="继续规划", conversation=result["conversation_id"])
     question, = result["questions"]
     receipt = answer(client, question["question_id"], other["revision"], ["start_point"])
     assert receipt["next_question"] is None and receipt["next_step"] is None
-    assert requirements(client, s3_trip)["open_questions"][0]["question_id"] == question["question_id"]
+    assert requirements(client, detailed_trip)["open_questions"][0]["question_id"] == question["question_id"]
 
 
 def test_condition_page_and_non_conversation_card_do_not_start_followups(client, db_session, s3_trip):
@@ -143,13 +149,13 @@ def test_in_progress_conversation_card_does_not_resume_predeparture_questions(cl
     assert requirements(client, s3_trip)["open_questions"] == []
 
 
-def test_stale_meals_are_asked_and_stale_day_windows_remain_flagged(client, s3_trip):
-    patch(client, s3_trip, [change(field, VALUES[field]) for field in [*ALL_FIELDS, "day_windows", "meal_authorizations"]])
+def test_stale_meals_are_asked_and_stale_day_windows_remain_flagged(client, detailed_trip):
+    patch(client, detailed_trip, [change(field, VALUES[field]) for field in [*ALL_FIELDS, "day_windows", "meal_authorizations"]])
     new_dates = {"start_date": "2026-11-19", "end_date": "2026-11-19"}
-    current = patch(client, s3_trip, [change("dates", new_dates)])
+    current = patch(client, detailed_trip, [change("dates", new_dates)])
     assert current["missing_key_requirements"] == ["meal_authorizations"]
     assert {row["field"] for row in current["needs_recheck"]} == {"day_windows", "meal_authorizations"}
-    result, _ = send(client, {"planning_request": True}, text="帮我安排", trip=s3_trip["trip_id"])
+    result, _ = send(client, {"planning_request": True}, text="帮我安排", trip=detailed_trip["trip_id"])
     first, = result["questions"]
     assert first["fields"] == ["meal_authorizations"]
     receipt = answer(client, first["question_id"], current["revision"], ["meal_authorizations"],
@@ -158,8 +164,8 @@ def test_stale_meals_are_asked_and_stale_day_windows_remain_flagged(client, s3_t
     assert receipt["needs_recheck"] == [{"field": "day_windows", "reason": "outside_dates"}]
 
 
-def test_open_legacy_gap_card_omits_defaulted_fields(client, db_session, s3_trip):
-    trip_id = UUID(s3_trip["trip_id"])
+def test_open_legacy_gap_card_omits_defaulted_fields(client, db_session, detailed_trip):
+    trip_id = UUID(detailed_trip["trip_id"])
     existing = ask_question(db_session, trip_id, ["dates", "day_windows", "party"],
                             {"title": TIME[0], "purpose": "requirement_gap"})
     ask_question(db_session, trip_id, ["transport_modes"], {"purpose": "requirement_gap"})
@@ -167,7 +173,7 @@ def test_open_legacy_gap_card_omits_defaulted_fields(client, db_session, s3_trip
     result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip_id)
     question, = result["questions"]
     assert question["question_id"] == str(existing.question_id) and question["fields"] == TIME[1]
-    assert requirements(client, s3_trip)["open_questions"] == [question]
+    assert requirements(client, detailed_trip)["open_questions"] == [question]
 
 
 AS_OF = date(2026, 11, 27)

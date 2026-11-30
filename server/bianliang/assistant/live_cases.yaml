@@ -183,3 +183,59 @@ cases:
     check_answer:
       direct_requirements:
         walking_limit: {state: value, value: {max_km: 3}, strength: soft}
+  - name: SM4 空篮明天下午
+    preset: {}
+    messages: ["帮我安排明天下午"]
+    check_answer:
+      arrange_inputs: &tomorrow_afternoon {date: '{today+1}', departure: specified, duration: half_day, start: '13:00'}
+      mentions_any: ["下午（半天）"]
+      omits: ["请补充："]
+  - name: SM4 两人半天
+    preset: {}
+    messages: ["我们俩明天下午想在开封逛半天"]
+    check_answer:
+      arrange_inputs: *tomorrow_afternoon
+      mentions_any: ["下午（半天）"]
+      direct_requirements: {party: {state: value, value: {size: 2, breakdown: null}}}
+  - name: SM4 马上出发两小时
+    preset: {}
+    messages: ["现在出发，玩两个小时"]
+    check_answer: {arrange_inputs: {departure: now, duration: 2h}, mentions_any: ["现在出发 · 两小时"]}
+  - name: SM4 指定日历日期
+    preset: {}
+    messages: ["帮我排一下12月1日的行程"]
+    check_answer: {arrange_inputs: {departure: specified}, mentions_any: ["12月1日。核对后点"]}
+  - name: SM4 无时间线索
+    preset: {}
+    messages: ["随便帮我安排点好玩的"]
+    check_answer: {arrange_inputs: {}, mentions_any: ["先在「帮我安排」卡上选好时间"]}
+  - name: SM4 出发和返程钟点
+    preset: {}
+    messages: ["下午三点出发，六点前回来，帮我排排"]
+    check_answer: {arrange_inputs: {start: '15:00', end: '18:00'}, mentions_any: ["15:00 出发 · 18:00 结束"]}
+  - name: SM4 只问关门时间
+    preset: {}
+    messages: ["清明上河园几点关门"]
+    check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"], no_direct_requirements: ["*"]}
+  - name: SM4 点名想去万岁山
+    preset: {}
+    messages: ["明天下午想去万岁山"]
+    check_basket: [{query: 万岁山, type: place, priority: want}]
+    check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"]}
+  - name: SM4 只记人数
+    preset: {}
+    messages: ["我们两个人"]
+    check_answer:
+      arrange_inputs: null
+      omits: ["「帮我安排」卡"]
+      direct_requirements: {party: {state: value, value: {size: 2, breakdown: null}}}
+  - name: SM4 素材篮已有目标
+    preset:
+      interests: [{query: 清明上河园, type: place, priority: want}]
+      confirm_interests: true
+    messages: ["帮我安排一下"]
+    check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"], question_fields: [dates, party]}
+  - name: SM4 只说今天好累
+    preset: {}
+    messages: ["今天好累"]
+    check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"], no_direct_requirements: ["*"]}

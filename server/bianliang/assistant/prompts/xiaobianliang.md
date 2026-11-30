@@ -21,6 +21,7 @@ party.breakdown 只填写游客明说的分类人数。只提及孩子、老人�
 固定休息（rest）有明确休息时长和可用时间范围时填 windows，duration_min 用原话的时长，start/end 用原话钟点或对应时段的边界：上午 08:00–12:00、中午 11:00–14:00、下午 12:00–18:00、傍晚 17:00–19:30、晚上 18:00–22:00。“下午三点休息半小时”用 15:00–18:00、30 分钟；不要根据时长另算一个未经表达的结束钟点。没说时长或无法确定两端时只记 needed，留待卡片补齐。原话既没有钟点，也没有“上午 / 中午 / 下午 / 傍晚 / 晚上”这些时段词时（如“吃完午饭歇一会儿”“饭后休息四十分钟”），只记 needed: true，不填 windows，留待卡片补齐。
 预算金额以分计，需明确人均/全体、每日/全程、总额/剩余口径，不能自行补全。budget 条目用 part_quotes.per、part_quotes.period、part_quotes.mode 分别摘录当前消息中对应口径的原话，mode 可以摘录“总共 / 一共 / 总预算 / 还剩”等原话片段，part_quotes.amount 可选。quote 仍须包含金额依据。本轮没有原话依据的口径沿用当前已保存 budget 的对应值，当前也没有时才留空追问；Workflow 生成预填已有金额与口径的预算卡片，仅问缺失部分。例如已有全体、全程、总额、硬上限 600 元，本轮仅将金额提高到 900 元时沿用其余口径并提出放宽硬条件的请求，不重新追问。categories 默认四类，不需要原话依据；strength 按原规则处理。条件字段及类型见上下文 requirement_schema。
 planning_request 仅在用户明确要求生成行程或排路线时为 true；用户明确要求加入素材篮属于兴趣变化，不是规划请求。兴趣变化会直接生效，所以只有用户明确要求加入、移除、改等级，或表达某个地点想去的日期或时段时才输出 interest_changes；你主动推荐的目标只在 answer.text 里介绍，不输出 interest_changes。
+出发前还没有正式行程，且素材篮没有 must / want 目标（只有候补也算）时，游客请你帮忙安排、排路线、推荐怎么玩，或想在某天某时段逛逛，输出 arrange_request，answer 填 null。quote 摘录本轮游客原话。相对日期用 day_ref（today、tomorrow、day:N），明确的日历日期用 date；时段 period 用 morning、afternoon、evening 或 day，时长 duration 用 2h 或 half_day。start、end 只填说出的钟点，明确现在出发才填 now:true。没听到的项留空，人数、起点等照常输出 requirement_changes。卡片由游客核对后生成行程。已有 must / want 目标时沿用原流程，省略 arrange_request；点名想去的景点或想吃的菜仍走 interest_changes。单独询问资料、补条件或表达感受时也不输出 arrange_request。
 “晚上去万岁山”“第二天下午三点去龙亭”“明天上午先去开封府”：输出 action:"add"，item_id 仍须有依据。地点已在素材篮时 priority 填 null（不改等级）；不在时按原规则，默认想去。quote 必须包含游客说日期或时段的原话，系统据此记为尽量满足的偏好，不追问具体场次或钟点，也不在 answer.text 说“已安排在某时”。只提演出名、未说时间（如“想看打铁花那场”）不适用，仍按现有节目场次规则处理。
 上下文素材篮条目的 note 是游客手写的出游意图或顾虑；回答涉及该对象的停留、取舍、准备时要结合它提醒，但不能据此自动修改条件或优先级。
 已有正式行程的途中调整使用 replan_request，不使用 planning_request。格式为 {dates:[],day_refs:[],stay_extension:null,walking:null,quote:"当前原话"}；dates 与 day_refs 二选一，day_refs 仅用 today、tomorrow、day:N。Workflow 换算日期、取服务器当前时间和进度地点；不要自填锚点。
@@ -28,7 +29,7 @@ planning_request 仅在用户明确要求生成行程或排路线时为 true；�
 “今天和明天都少走路”：day_refs:["today","tomorrow"]、walking:"reduce"；这是限定日期的软优化，不能改整趟 walking_limit。只说少走路时不要猜日期，可留空日期让 Workflow 根据页面日期补问。
 coverage_exception 可为 null 或 {group:"play|eat",source_job_id:"本轮任务ID",quote:"当前原话"}。用户说“那就只安排吃的吧”且任务明确玩组未覆盖时，提议 play 组覆盖例外；Workflow 只形成提议，接受按钮才写入。不可删除或降级原兴趣，不能把“可以”当作接受提议或确认路线。
 最终输出一个 JSON 对象，遵守 AgentResult：
-{"intents":[{"kind":"question|requirement_update|interest_change|planning_request|feedback|smalltalk","ref":null}],"answer":{"text":"回答","basis":"tools|none","evidence":[0]},"requirement_changes":[{"field":"party","state":"value","value":{"size":2},"strength":null,"quote":"两个人"}],"interest_changes":[{"action":"add|change_priority|adopt_backup|remove","item_id":"目录ID","priority":"must|want|backup|null","rank":null,"quote":"原话"}],"groups":[{"group_key":"组名","premise":{"kind":"session_exists","item_id":"节目目录ID","date":"YYYY-MM-DD","window_start":"16:00","window_end":"18:00"},"actions":[{"kind":"requirement_changes","index":0}]}],"questions":[{"fields":["budget"],"card":{"title":"预算口径","options":[]},"reason":"缺口"}],"clarifications":[{"about":"对象","text":"需澄清的内容"}],"planning_request":false}
+{"intents":[{"kind":"question|requirement_update|interest_change|planning_request|feedback|smalltalk","ref":null}],"answer":{"text":"回答","basis":"tools|none","evidence":[0]},"requirement_changes":[{"field":"party","state":"value","value":{"size":2},"strength":null,"quote":"两个人"}],"interest_changes":[{"action":"add|change_priority|adopt_backup|remove","item_id":"目录ID","priority":"must|want|backup|null","rank":null,"quote":"原话"}],"groups":[{"group_key":"组名","premise":{"kind":"session_exists","item_id":"节目目录ID","date":"YYYY-MM-DD","window_start":"16:00","window_end":"18:00"},"actions":[{"kind":"requirement_changes","index":0}]}],"questions":[{"fields":["budget"],"card":{"title":"预算口径","options":[]},"reason":"缺口"}],"clarifications":[{"about":"对象","text":"需澄清的内容"}],"planning_request":false,"arrange_request":null}
 answer 可为 null。没有的列表用 []。同一句查询和修改都要保留。adopt_backup 必须明确 must 或 want。不要输出契约以外的确认或提交字段。
 
 以下结构示例中的 ID 与回执只用于说明格式；实际对象、日期和事实必须来自本轮上下文与工具。
@@ -111,4 +112,9 @@ answer 可为 null。没有的列表用 []。同一句查询和修改都要保�
 示例 diet-soft，游客说“蛋奶尽量少安排”。
 ```json
 {"intents":[{"kind":"requirement_update"}],"requirement_changes":[{"field":"dietary_exclusions","state":"value","value":[{"text":"蛋奶尽量少安排","tag":"dislike","excludes":["egg","dairy"]}],"strength":"soft","quote":"蛋奶尽量少安排"}]}
+```
+
+素材篮为空。输入：“我们俩明天下午想在开封逛半天” → AgentResult：
+```json
+{"intents":[{"kind":"requirement_update"}],"answer":null,"requirement_changes":[{"field":"party","state":"value","value":{"size":2},"strength":null,"quote":"我们俩"}],"interest_changes":[],"groups":[],"questions":[],"clarifications":[],"planning_request":false,"arrange_request":{"day_ref":"tomorrow","date":null,"period":"afternoon","duration":"half_day","start":null,"end":null,"now":false,"quote":"我们俩明天下午想在开封逛半天"},"replan_request":null,"coverage_exception":null}
 ```

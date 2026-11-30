@@ -126,6 +126,8 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 
 「帮我安排」与「自己细选」共用同一个 `trip_id`、素材篮、条件修订、兴趣快照和首次规划任务。入口位于 `/api/v2/trips/{trip_id}/arrange`。接口沿用行程的归属检查、Cookie 和 CSRF 约定，响应带 `Cache-Control: private, no-store`。
 
+出发前还没有正式行程、素材篮也没有必去或想去目标时，对话要求安排会返回一张待核对的卡。`POST /api/v2/assistant/messages` 响应的 `applied[]` 中，`kind: "arrange_card"` 的条目包含可传给 `/card/preview` 的 `inputs`（作为 `base_inputs`）及中文预填摘要 `heard`。人数和起点从已保存的条件读取。游客核对后点「用这些生成行程」，由 `/submit` 创建任务。
+
 | 方法和后缀 | 调用约定 |
 | --- | --- |
 | `GET /card` | 读取已有条件、待确认的素材变化、建议和采纳预览。`ready` 时可直接提交。`needs_input` 时以 `can_submit` 判断条件和素材是否足够。 |

@@ -120,10 +120,8 @@ def test_basis_none_and_intent_control_text_visibility(client, kind, clarificati
     response, _ = send(client, {"intents": [{"kind": kind}], "answer": {"text": "请说明你的想法。", "basis": "none"},
                                 "clarifications": clarifications})
     if kind == "planning_request":
-        assert [row["detail"] for row in response["rejected"]] == ["planning_prerequisites_failed"]
-        assert [row["kind"] for row in response["outcome_lines"]] == ["question", "next_step"]
-    else:
-        assert not response["rejected"]
+        assert [row["kind"] for row in response["outcome_lines"]] == ["arrange_card"]
+    assert not response["rejected"]
     assert ("请说明你的想法。" in response["display_text"]) == shown
     assert bool(response["answer"]) == shown
     assert response["visible_answer"] == ("请说明你的想法。" if shown else None)
@@ -295,7 +293,7 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 16
+    assert len(examples) == 17
     parsed = []
     for example in examples:
         result, rejected, _ = parse_result(json.loads(example))
@@ -316,12 +314,18 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     windows, = parsed[7].requirement_changes
     assert windows.field == "day_windows" and windows.value == {"overrides": {"2026-10-28": {"end": "18:00"}}}
     cases = yaml.safe_load(path.parent.parent.joinpath("live_cases.yaml").read_text())["cases"]
-    for result in parsed[8:]:
+    for result in parsed[8:-1]:
         change, = result.requirement_changes
         entry, = FIELD_REGISTRY[change.field].value_model.model_validate(change.value).root
         assert change.field == "dietary_exclusions" and entry.excludes and change.strength in ("hard", "soft")
+    arrange = parsed[-1]
+    assert arrange.arrange_request.day_ref == "tomorrow" and arrange.requirement_changes[0].value == {"size": 2}
     for case in cases:
-        assert all(message not in prompt for message in case["messages"])
+        for message in case["messages"]:
+            if case["name"] == "SM4 两人半天":
+                assert message == arrange.arrange_request.quote
+            else:
+                assert message not in prompt
     assert all(word not in "".join(examples) for word in ("太累", "灌汤包", "王婆说媒", "一千五"))
 
 

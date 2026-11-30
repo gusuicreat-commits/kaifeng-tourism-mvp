@@ -94,6 +94,7 @@ export type OutcomeKind =
   | 'next_step'
   | 'not_applied'
   | 'confirmation_required'
+  | 'arrange_card'
 export interface OutcomeLine {
   kind: OutcomeKind
   text: string
@@ -133,6 +134,7 @@ export interface AssistantResponse {
   confirmation_buttons: { kind: string; candidate_id?: string }[]
   job: Job | null
   candidate: Candidate | null
+  applied?: Json[]
   resume: { pending_question_ids: string[]; latest_job_status: string | null }
   stop_reason: string
 }

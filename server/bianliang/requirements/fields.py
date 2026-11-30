@@ -1,12 +1,11 @@
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, RootModel, model_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 from pydantic_core import PydanticCustomError
 
+from bianliang.calendar_types import CalendarDate, ClockTime, EndTime
 from bianliang.content.diet import DietKey, exclusion_keys
 from bianliang.planner.meals import MealName
 
@@ -21,19 +20,6 @@ def budget_categories(categories: Iterable[ExpenseCategory] | None = None) -> li
 
 PositiveInt = Annotated[int, Field(strict=True, gt=0)]
 NonnegativeInt = Annotated[int, Field(strict=True, ge=0)]
-ClockTime = Annotated[str, Field(strict=True, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
-EndTime = Annotated[str, Field(strict=True, pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")]
-
-
-def date_only(value: Any) -> date:
-    if type(value) is date:
-        return value
-    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-        raise ValueError("Expected an ISO calendar date")
-    return date.fromisoformat(value)
-
-
-CalendarDate = Annotated[date, BeforeValidator(date_only)]
 
 
 class ValueModel(BaseModel):

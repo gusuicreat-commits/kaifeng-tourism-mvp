@@ -71,6 +71,9 @@ export interface ArrangeSubmitResult {
 
 type Request = <T>(path: string, method?: string, body?: unknown) => Promise<T>
 
+// 对话里小汴梁预填的「帮我安排」输入：点卡片时放进来，简单模式页打开时用一次就清掉。
+export const arrangePrefill: { inputs: ArrangeInputs | null } = { inputs: null }
+
 export function arrangeApi(request: Request, tripId: string) {
   const base = `/trips/${tripId}/arrange`
   return {

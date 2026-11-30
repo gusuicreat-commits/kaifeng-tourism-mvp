@@ -84,7 +84,8 @@ def _clock_value(match: re.Match[str], *, period: str | None = None) -> str | No
     return f"{hour:02d}:{minute:02d}"
 
 
-def clock_times_in_quote(quote: str, message: str | None = None, *, free_period: dict[str, str] | None = None) -> dict[str, set[str]]:
+def clock_times_in_quote(quote: str, message: str | None = None, *, free_period: dict[str, str] | None = None,
+                         arrange_return: bool = False) -> dict[str, set[str]]:
     quote = normalize("NFKC", "".join(quote.split()))
     text = normalize("NFKC", "".join(message.split())) if message is not None else quote
     quote_spans = [occurrence.span() for occurrence in re.finditer(re.escape(quote), text)]
@@ -95,10 +96,17 @@ def clock_times_in_quote(quote: str, message: str | None = None, *, free_period:
     for index, match in enumerate(matches):
         if not any(start <= match.start() and match.end() <= end for start, end in quote_spans):
             continue
-        clock = _clock_value(match)
+        deadline = arrange_return and re.match(r"(?:以?前)?(?:回来|返回|结束)", text[match.end():])
+        period = match["period"]
+        if deadline and match["spoken_hour"] and not period and index:
+            previous = matches[index - 1]
+            if (re.fullmatch(r"(?:出发|开始)[,，、]?", text[previous.end():match.start()])
+                    and any(start <= previous.start() and match.end() <= end for start, end in quote_spans)):
+                period = previous["period"]
+        clock = _clock_value(match, period=period)
         if clock is None:
             continue
-        if index and _RANGE.fullmatch(text[matches[index - 1].end():match.start()]):
+        if deadline or index and _RANGE.fullmatch(text[matches[index - 1].end():match.start()]):
             times["end"].add(clock)
         elif index + 1 < len(matches) and _RANGE.fullmatch(text[match.end():matches[index + 1].start()]):
             times["start"].add(clock)

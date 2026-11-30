@@ -111,7 +111,9 @@ test('replanning shares saved styling and confirmation hints are weak; links onl
     '下一步',
     '未采用',
     '提示',
+    '帮我安排',
   ])
+  expect(OUTCOME_STYLES.arrange_card.className).toBe(OUTCOME_STYLES.question.className)
   expect(new Set(Object.values(OUTCOME_STYLES).map((style) => style.className)).size).toBe(5)
   expect(OUTCOME_STYLES.replanning.className).toBe(OUTCOME_STYLES.saved.className)
   expect(OUTCOME_STYLES.next_step.className).toBe(OUTCOME_STYLES.question.className)

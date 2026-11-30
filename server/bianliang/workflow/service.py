@@ -140,6 +140,9 @@ def confirmation_buttons(trip_id, latest, proposals):
 
 
 def message_response(session, conversation, message, turn_id, latest, proposals, outcome, applied, rejected):
+    if any(row["kind"] == "arrange_card" for row in applied):
+        latest = {**latest, "questions": [row for row in latest["questions"]
+                                          if row["card"].get("purpose") != "requirement_gap"]}
     answer = answer_for(session, outcome, rejected, changed=bool(applied or proposals))
     visible_answer = answer["text"] if answer else None
     lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
@@ -240,7 +243,8 @@ def prepare_application(session, owner, conversation, trip, state, outcome):
         if version_refs(trip) != state["versions"]:
             outcome.stop_reason = "version_changed"
     elif (outcome.result.interest_changes or outcome.result.requirement_changes or outcome.result.questions
-          or requests_planning(outcome.result) or outcome.result.replan_request or outcome.result.coverage_exception):
+          or requests_planning(outcome.result) or outcome.result.arrange_request
+          or outcome.result.replan_request or outcome.result.coverage_exception):
         trip = create_trip(session, owner, "kaifeng")
         conversation.trip_id = trip.trip_id
     return trip

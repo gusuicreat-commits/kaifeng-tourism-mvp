@@ -1,0 +1,182 @@
+from datetime import date, datetime
+from uuid import UUID
+
+import pytest
+from sqlalchemy import func, select
+
+from bianliang.arrange import api
+from bianliang.arrange.conversation import time_inputs
+from bianliang.assistant.contract import parse_result
+from bianliang.jobs.models import PlanningJob
+from bianliang.main import app
+from bianliang.requirements.models import Question
+from bianliang.workflow.replanning import local_time
+from bianliang.workspace import service as workspace
+from bianliang.workspace.models import Trip
+from tests.assistant_helpers import req, send
+from tests.itinerary_helpers import lifecycle
+from tests.planning_helpers import enqueue
+from tests.s3_helpers import change, patch, requirements
+from tests.test_assistant_workflow import trip_with_interests
+from tests.test_replan_s10 import formal
+from tests.test_workspace import OWNER, create_trip, put_item
+
+
+@pytest.fixture
+def shanghai_clock(monkeypatch):
+    instant = datetime.fromisoformat("2026-11-29T23:15:00+00:00")
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: instant)
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: local_time(instant).date())
+    app.dependency_overrides[api.local_now] = lambda: local_time(instant)
+
+
+def arrange_message(client, text, *, trip=None, **fields):
+    result, model = send(client, {"arrange_request": {"quote": text, **fields}}, text=text, trip=trip)
+    assert result["stop_reason"] == "final" and not result["rejected"] and len(model.calls) == 1
+    return result
+
+
+def preview(client, result, inputs):
+    response = client.post(f"/api/v2/trips/{result['trip_id']}/arrange/card/preview", headers=OWNER,
+                           json={"base_inputs": inputs})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_arrange_from_browse_with_party_replay_and_preview(client, db_session, shanghai_clock):
+    text = "我们俩明天下午想在开封逛半天"
+    payload = {"arrange_request": {"day_ref": "tomorrow", "period": "afternoon", "duration": "half_day", "quote": text},
+               "requirement_changes": [req("party", {"size": 2}, "我们俩")]}
+    result, _ = send(client, payload, text=text, event="arrange-once")
+    saved, card = result["applied"]
+    assert saved == {"kind": "requirement", "field": "party", "revision": 1}
+    assert card == {"kind": "arrange_card", "inputs": {"date": "2026-12-01", "departure": "specified",
+                    "duration": "half_day", "start": "13:00"}, "heard": ["12月1日", "下午（半天）"]}
+    assert result["outcome_lines"][-1] == {"kind": "arrange_card", "text":
+        "我按你说的填好了「帮我安排」卡：12月1日 · 下午（半天）。核对后点「用这些生成行程」。"}
+    assert result["job"] is None and result["questions"] == result["rejected"] == []
+    repeat, model = send(client, payload, text=text, conversation=result["conversation_id"], event="arrange-once")
+    assert repeat == result and not model.calls
+    view = preview(client, result, card["inputs"])
+    assert view["date"] == "2026-12-01" and view["window"] == {"start": "13:00", "end": "17:00"}
+    assert view["known"]["party"]["value"]["size"] == 2
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 0
+    assert db_session.scalar(select(func.count()).select_from(Question)) == 0
+    assert db_session.get(Trip, UUID(result["trip_id"])).requirement_revision == 1
+
+
+@pytest.mark.parametrize("trigger", [{"planning_request": True}, {"intents": [{"kind": "planning_request"}]},
+                                     {"arrange_request": {}}])
+def test_no_prefill_still_opens_card_without_a_trip(client, trigger):
+    result, _ = send(client, trigger, text="帮我排")
+    assert result["trip_id"] and result["applied"] == [{"kind": "arrange_card", "inputs": {}, "heard": []}]
+    assert result["job"] is None and result["questions"] == result["rejected"] == []
+    assert result["display_text"] == "先在「帮我安排」卡上选好时间，小汴梁会推荐一组玩和吃的。"
+
+
+@pytest.mark.parametrize(("text", "fields", "expected"), [
+    ("明天帮我排", {"day_ref": "tomorrow", "period": "evening", "start": "15:00", "end": "18:00"},
+     {"date": "2026-12-01", "departure": "specified"}),
+    ("我们下午走", {"day_ref": "tomorrow", "date": "2026-12-30", "period": "afternoon", "now": True},
+     {"duration": "half_day", "start": "13:00"}),
+    ("安排吧", {"quote": "明天下午安排吧", "day_ref": "tomorrow", "period": "afternoon"}, {}),
+    ("现在走，玩两个钟头", {"now": True, "duration": "2h"}, {"departure": "now", "duration": "2h"}),
+    ("玩十二小时", {"duration": "2h"}, {}),
+    ("早上逛两小时", {"period": "morning", "duration": "2h"}, {"start": "09:00", "duration": "2h"}),
+    ("今天晚上逛逛", {"day_ref": "today", "period": "evening"},
+     {"departure": "specified", "date": "2026-11-30", "start": "18:00", "end": "21:30", "duration": "custom"}),
+    ("12月1日逛一天", {"date": "2026-12-01", "period": "day"},
+     {"date": "2026-12-01", "departure": "specified", "duration": "day"}),
+    ("1月1日玩", {"date": "2027-01-01"}, {"date": "2027-01-01", "departure": "specified"}),
+    ("后天去逛逛", {"date": "2026-12-02"}, {"date": "2026-12-02", "departure": "specified"}),
+    ("12月1日玩", {"date": "2028-12-01"}, {}),
+    ("下午三点出发，六点前回来，帮我排排", {"start": "15:00", "end": "18:00"},
+     {"start": "15:00", "end": "18:00", "duration": "custom"}),
+    ("明天十五点出发", {"day_ref": "tomorrow", "start": "15:00"},
+     {"date": "2026-12-01", "departure": "specified", "start": "15:00"}),
+    ("明天18:00出发，16:00结束", {"day_ref": "tomorrow", "start": "18:00", "end": "16:00"},
+     {"date": "2026-12-01", "departure": "specified"}),
+    ("明天上午", {"day_ref": "tomorrow", "period": "morning", "start": 900, "end": [], "now": "yes",
+                 "duration": "4h", "date": "2026-02-30", "unknown_field": True},
+     {"date": "2026-12-01", "departure": "specified", "duration": "half_day", "start": "09:00"}),
+])
+def test_individually_ground_and_preview_fields(client, shanghai_clock, text, fields, expected):
+    result = arrange_message(client, text, **fields)
+    card, = result["applied"]
+    assert card["inputs"] == expected
+    assert card["kind"] == "arrange_card" and bool(card["heard"]) == bool(expected)
+    view = preview(client, result, card["inputs"])
+    if "start" in expected:
+        assert view["window"]["start"] == expected["start"]
+    if "end" in expected:
+        assert view["window"]["end"] == expected["end"]
+
+
+def test_trip_day_and_outside_multiday_span(client, shanghai_clock):
+    trip = create_trip(client)
+    patch(client, trip, [change("dates", {"start_date": "2026-12-05", "end_date": "2026-12-07"})])
+    result = arrange_message(client, "第二天玩", trip=trip["trip_id"], day_ref="day:2")
+    assert result["applied"][0]["inputs"] == {"date": "2026-12-06", "departure": "specified"}
+    result = arrange_message(client, "明天下午逛逛", trip=trip["trip_id"], day_ref="tomorrow", period="afternoon")
+    assert result["applied"][0] == {"kind": "arrange_card", "heard": [], "inputs": {}}
+
+
+def test_backup_and_old_gap_do_not_interrupt_arrange_turn(client, planning_catalog):
+    trip = put_item(client, create_trip(client), "place:park", priority="backup")
+    first, _ = send(client, {"requirement_changes": [req("party", {"size": 2}, "两个人")]},
+                    trip=trip["trip_id"], text="两个人")
+    assert first["questions"]
+    result = arrange_message(client, "帮我排", trip=trip["trip_id"])
+    assert [row["kind"] for row in result["outcome_lines"]] == ["arrange_card"]
+    assert result["questions"] == [] and requirements(client, trip)["open_questions"] == first["questions"]
+
+
+def test_wanted_target_ignores_arrange_request_and_keeps_planning_path(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    job = enqueue(db_session, [], trip_id=trip.trip_id)
+    db_session.commit()
+    for planning in (False, True):
+        rows = []
+        for extra in ({}, {"arrange_request": {"quote": "帮我排"}}):
+            result, _ = send(client, {"planning_request": planning, **extra}, text="帮我排", trip=trip.trip_id)
+            rows.append((result["applied"], result["rejected"], result["job"], result["outcome_lines"]))
+        assert rows[0] == rows[1]
+        assert rows[0][0] == ([{"kind": "job", "job_id": str(job.job_id), "created": False}] if planning else [])
+        assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 1
+
+
+@pytest.mark.parametrize("started", [False, True])
+def test_formal_itinerary_with_empty_basket_ignores_request(client, planning_sessions, started):
+    candidate, _ = formal(planning_sessions)
+    if started:
+        lifecycle(client, candidate.trip_id, "start")
+    with planning_sessions.begin() as session:
+        trip = session.get(Trip, candidate.trip_id)
+        for target in ("place:park", "vendor:vendor1"):
+            workspace.remove_item(session, trip.trip_id, OWNER["X-BL-Owner"], target, trip.basket_revision)
+    original, _ = send(client, {}, text="帮我安排", trip=candidate.trip_id)
+    result = arrange_message(client, "帮我安排", trip=candidate.trip_id)
+    assert result["applied"] == original["applied"] == []
+    assert result["job"] == original["job"] and result["outcome_lines"] == original["outcome_lines"]
+
+
+def test_old_and_partially_malformed_contract():
+    assert parse_result({"planning_request": True})[0].arrange_request is None
+    result, rejected, _ = parse_result({"arrange_request": {"date": "2026-12-01", "day_ref": "yesterday",
+                                         "start": "noon", "quote": ["别猜"]}, "planning_request": True})
+    assert result.planning_request and not rejected
+    assert result.arrange_request.date == date(2026, 12, 1)
+    assert result.arrange_request.start is result.arrange_request.day_ref is result.arrange_request.quote is None
+
+
+@pytest.mark.parametrize(("text", "fields", "inputs", "heard"), [
+    ("下午三点出发，06:00前回来", {"start": "15:00", "end": "18:00"},
+     {"start": "15:00"}, ["15:00 出发"]),
+    ("现在出发，打算玩一天", {"now": True, "period": "day"},
+     {"departure": "now", "duration": "day"}, ["现在出发", "一天"]),
+    ("不玩全天，只逛两个小时", {"period": "day", "duration": "2h"},
+     {"duration": "2h"}, ["两小时"]),
+])
+def test_only_adopted_clock_and_duration_are_reported(text, fields, inputs, heard):
+    request = parse_result({"arrange_request": {"quote": text, **fields}})[0].arrange_request
+    assert time_inputs(request, text, text) == (inputs, heard)

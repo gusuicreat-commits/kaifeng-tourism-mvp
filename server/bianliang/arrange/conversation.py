@@ -1,0 +1,128 @@
+import re
+from datetime import timedelta
+from unicodedata import normalize
+
+from pydantic import ValidationError
+from sqlalchemy import select
+
+from bianliang.arrange.inputs import Conditions, Preview
+from bianliang.requirements.errors import RequirementError
+from bianliang.requirements.service import current_document
+from bianliang.workflow.budget import quoted
+from bianliang.workflow.gaps import BEFORE_DEPARTURE
+from bianliang.workflow.interest_timing import DATE_REF, PERIODS, date_references
+from bianliang.workflow.replanning import local_time
+from bianliang.workflow.time_quotes import _number, clock_times_in_quote, quoted_durations
+from bianliang.workspace.models import BasketItem
+
+
+PERIOD_WORDS = {"morning": ("早上", "上午"), "afternoon": ("下午",),
+                "evening": ("傍晚", "晚上", "夜里", "夜宵"), "day": ("一天", "全天", "整天", "一整天")}
+PERIOD_INPUTS = {"morning": ("half_day", "09:00"), "afternoon": ("half_day", "13:00"),
+                 "evening": ("custom", "18:00"), "day": ("day", None)}
+DURATION_LABELS = {"half_day": "半天", "2h": "两小时"}
+
+
+def grounded_date(request, quote, span, today):
+    upcoming = {"start_date": str(today), "end_date": str(today + timedelta(days=366))}
+    absolute = str(request.date) if request.date else None
+    for match in DATE_REF.finditer(quote):
+        token = match[0]
+        if match["relative"]:
+            day = next(iter(date_references(token, upcoming, today)))
+            if {"today": "今天", "tomorrow": "明天"}.get(request.day_ref) == token or absolute == day:
+                return day
+        elif match["ordinal"]:
+            if request.day_ref == f"day:{_number(match['ordinal'])}":
+                if dates := date_references(token, span, today):
+                    return next(iter(dates))
+        elif absolute:
+            if match["iso"] == absolute:
+                return absolute
+            if match["day"]:
+                year = re.search(r"(\d{4})年$", quote[:match.start()])
+                if year:
+                    if int(year[1]) != request.date.year:
+                        continue
+                    dates = date_references(token, {"start_date": absolute, "end_date": absolute}, today)
+                else:
+                    dates = date_references(token, span, today) or date_references(token, upcoming, today)
+                if absolute == next(iter(dates), None):
+                    return absolute
+    return None
+
+
+def time_inputs(request, quote, message):
+    inputs, heard = {}, []
+    now = request.now and any(term in quote for term in ("现在", "马上", "这就"))
+    if now:
+        inputs["departure"] = "now"
+        heard.append("现在出发")
+    period_text = DATE_REF.sub("", quote)
+    word = next((word for word in PERIOD_WORDS.get(request.period, ()) if word in period_text
+                 and (request.period == "day" or word in PERIODS)), None)
+    if word:
+        duration, start = PERIOD_INPUTS[request.period]
+        inputs["duration"] = duration
+        if start and not now:
+            inputs["start"] = start
+        if request.period == "evening":
+            inputs["end"] = "21:30"
+    if request.duration == "2h" and 120 in quoted_durations(quote.replace("钟头", "小时")):
+        inputs["duration"] = "2h"
+        inputs.pop("end", None)
+    if request.duration == "half_day" and "半天" in quote:
+        inputs["duration"] = "half_day"
+        inputs.pop("end", None)
+    times = clock_times_in_quote(quote, message, arrange_return=True)
+    start = request.start if not now and request.start in times["start"] else None
+    end = request.end if request.end in times["end"] else None
+    if start:
+        inputs["start"] = start
+    if end:
+        inputs.update(end=end, duration="custom")
+    duration = inputs.get("duration")
+    duration_label = DURATION_LABELS.get(duration)
+    if request.period == "day" and duration == "day":
+        heard.append(word)
+    elif word and not now and request.period != "day":
+        heard.append(f"{word}（{duration_label}）" if duration_label else word)
+    elif duration_label:
+        heard.append(duration_label)
+    if start:
+        heard.append(f"{start} 出发")
+    if end:
+        heard.append(f"{end} 结束")
+    return inputs, heard
+
+
+def arrange_card_if_eligible(session, trip, request, message, *, now):
+    if trip.lifecycle not in BEFORE_DEPARTURE or trip.current_itinerary_version_id is not None:
+        return None
+    target = select(BasketItem.item_id).where(BasketItem.trip_id == trip.trip_id, BasketItem.removed_at.is_(None),
+                                              BasketItem.priority.in_(("must", "want"))).limit(1)
+    if session.scalar(target) is not None:
+        return None
+    card = {"kind": "arrange_card", "inputs": {}, "heard": []}
+    if not request or not quoted(request.quote, message):
+        return card
+    quote = normalize("NFKC", "".join(request.quote.split()))
+    now = local_time(now)
+    document = current_document(session, trip)
+    inputs, heard = time_inputs(request, quote, message)
+    date_inputs, date_heard = {}, []
+    if inputs.get("departure") != "now":
+        day = grounded_date(request, quote, document["dates"]["value"], now.date())
+        if day:
+            date_inputs = {"date": day, "departure": "specified"}
+            date_heard = [f"{int(day[5:7])}月{int(day[8:])}日"]
+    for values, labels in ((date_inputs | inputs, date_heard + heard), (date_inputs, date_heard)):
+        if not values:
+            break
+        try:
+            merged = Preview(base_inputs=values).merged()
+            Conditions(session, trip, document).prepare(merged, now)
+        except (ValidationError, RequirementError):
+            continue
+        return {**card, "inputs": values, "heard": labels}
+    return card

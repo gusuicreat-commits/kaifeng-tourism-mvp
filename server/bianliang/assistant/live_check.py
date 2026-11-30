@@ -175,6 +175,15 @@ def check_answer(response, expected, *, conditions=None):
     if response["stop_reason"] != "final" or not answer.strip():
         raise ValueError("answer_check_no_final_text")
     applied = response.get("applied", [])
+    if "arrange_inputs" in expected:
+        cards = [row["inputs"] for row in applied if row["kind"] == "arrange_card"]
+        wanted = expected["arrange_inputs"]
+        if wanted is None:
+            if cards:
+                raise ValueError("answer_check_unexpected_arrange_card")
+        elif (len(cards) != 1 or (not wanted and cards[0])
+              or any(cards[0].get(key) != value for key, value in wanted.items())):
+            raise ValueError("answer_check_arrange_inputs_mismatch")
     blocked_fields = expected.get("no_direct_requirements", [])
     if any(row["kind"] == "requirement" and ("*" in blocked_fields or row.get("field") in blocked_fields)
            for row in applied):

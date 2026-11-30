@@ -4,6 +4,7 @@ from datetime import date
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from bianliang.calendar_types import CalendarDate, ClockTime, EndTime
 from bianliang.planner.contract import StayExtension
 
 
@@ -113,6 +114,27 @@ class CoverageExceptionRequest(Contract):
     quote: str = Field(min_length=1)
 
 
+class ArrangeRequest(Contract):
+    model_config = ConfigDict(extra="ignore")
+
+    day_ref: Annotated[str, Field(pattern=r"^(today|tomorrow|day:[1-3])$")] | None = None
+    date: CalendarDate | None = None
+    period: Literal["morning", "afternoon", "evening", "day"] | None = None
+    duration: Literal["2h", "half_day"] | None = None
+    start: ClockTime | None = None
+    end: EndTime | None = None
+    now: bool | None = False
+    quote: str | None = None
+
+    @field_validator("*", mode="wrap")
+    @classmethod
+    def keep_valid_fields(cls, value, handler):
+        try:
+            return handler(value)
+        except ValidationError:
+            return None
+
+
 class AgentResult(Contract):
     intents: list[Intent] = Field(default_factory=list)
     answer: Answer | None = None
@@ -122,8 +144,14 @@ class AgentResult(Contract):
     questions: list[QuestionRequest] = Field(default_factory=list)
     clarifications: list[Clarification] = Field(default_factory=list)
     planning_request: bool = False
+    arrange_request: ArrangeRequest | None = None
     replan_request: ReplanRequest | None = None
     coverage_exception: CoverageExceptionRequest | None = None
+
+    @field_validator("arrange_request", mode="before")
+    @classmethod
+    def optional_arrange_object(cls, value):
+        return value if isinstance(value, (dict, ArrangeRequest)) else None
 
 
 ITEM_TYPES = {"intents": Intent, "requirement_changes": RequirementChange, "interest_changes": InterestChange,
