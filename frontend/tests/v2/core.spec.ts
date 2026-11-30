@@ -283,6 +283,8 @@ test('cover fallback resolves illustration names within their own category', () 
     for (const [title, file] of Object.entries(files)) {
       expect(fallbackCover(type, ` ${title} `)).toBe(`/images/${file}.jpg`)
       expect(existsSync(new URL(`../../public/images/${file}.jpg`, import.meta.url))).toBe(true)
+      // 卡片用缩略图；新增插画后要跑 scripts/make_thumbs.sh。
+      expect(existsSync(new URL(`../../public/images/thumbs/${file}.webp`, import.meta.url))).toBe(true)
     }
   }
   expect(fallbackCover('food', '清明上河园')).toBeNull()

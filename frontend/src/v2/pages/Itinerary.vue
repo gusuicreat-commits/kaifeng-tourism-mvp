@@ -133,7 +133,7 @@ void load().catch((error) => {
         </RouterLink>
       </div>
       <button type="button" class="v2-trip-assistant" @click="$emit('open-assistant')">
-        <img src="/images/assistant/xiaobianliang-character.png" alt="" />
+        <img src="/images/assistant/xiaobianliang-character-small.webp" alt="" />
         <span><small>小汴梁</small><strong>让小汴梁安排行程</strong></span>
         <ArrowRight :size="20" aria-hidden="true" />
       </button>

@@ -84,7 +84,7 @@ test('home rails and detail sections retain directory and dated program navigati
   await expect(scenicRail.getByRole('article')).toHaveCount(12)
   for (const [title, file] of [['清明上河园', 'qingming'], ['万岁山武侠城', 'wansui']]) {
     const cover = scenicRail.getByRole('img', { name: title, exact: true })
-    await expect(cover).toHaveAttribute('src', `/images/scenics/${file}.jpg`)
+    await expect(cover).toHaveAttribute('src', `/images/thumbs/scenics/${file}.webp`)
     await expect(cover).toHaveAttribute('loading', 'eager')
     await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
   }

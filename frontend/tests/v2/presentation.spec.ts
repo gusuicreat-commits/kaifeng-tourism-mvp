@@ -33,6 +33,19 @@ test('mobile home fills the content width and the assistant remains reachable wi
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
+test('card covers load small thumbnails and fall back to the original when a thumbnail is missing', async ({ page }) => {
+  await page.route('**/images/thumbs/scenics/qingming.webp', (route) => route.fulfill({ status: 404, body: '' }))
+  await page.goto('/')
+  const rail = page.getByRole('region', { name: '游览景点' })
+  const thumb = rail.getByRole('img', { name: '万岁山武侠城', exact: true })
+  await expect(thumb).toHaveAttribute('src', '/images/thumbs/scenics/wansui.webp')
+  await expect.poll(() => thumb.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  const original = rail.getByRole('img', { name: '清明上河园', exact: true })
+  await expect(original).toHaveAttribute('src', '/images/scenics/qingming.jpg')
+  await expect.poll(() => original.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 test('covers use HTTPS media, real-data illustrations and type placeholders', async ({ page }) => {
   const demoFoods: CatalogItem[] = JSON.parse(await readFile(new URL('./fixtures/demo-catalog-foods.json', import.meta.url), 'utf8'))
   const source = 'https://media.example.test/scenic.jpg'
@@ -67,9 +80,9 @@ test('covers use HTTPS media, real-data illustrations and type placeholders', as
     .toBe(true)
   await expect(photoCard.locator('.v2-cover-placeholder')).toHaveCount(0)
   for (const [title, path] of [
-    ['炒凉粉', '/images/foods/chaoliangfen.jpg'],
-    ['小笼灌汤包子', '/images/foods/xiaolongbao.jpg'],
-    ['开封府', '/images/scenics/kaifengfu.jpg'],
+    ['炒凉粉', '/images/thumbs/foods/chaoliangfen.webp'],
+    ['小笼灌汤包子', '/images/thumbs/foods/xiaolongbao.webp'],
+    ['开封府', '/images/thumbs/scenics/kaifengfu.webp'],
   ]) {
     const illustration = page.getByRole('img', { name: title, exact: true })
     await expect(illustration).toHaveAttribute('src', path)

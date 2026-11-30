@@ -828,7 +828,7 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
     title: '清明上河园', type: 'place',
     media: { path: 'https://www.qingmings.com/images/index_q_02_2.jpg', kind: 'image', usage_scope: '不公开，仅供校内演示' },
   }))
-  expect(card).toContain('src="/images/scenics/qingming.jpg"')
+  expect(card).toContain('src="/images/thumbs/scenics/qingming.webp"')
   expect(card).not.toContain('仅校内演示')
   const photoOnly = await renderToString(createSSRApp(component, {
     title: '没有插画的景区', type: 'place',
@@ -924,7 +924,7 @@ test('catalog cards use local illustrations for demo foods without a cover', asy
   const files = ['chaoliangfen', 'xiaolongbao']
   for (const [index, item] of demoFoods.entries()) {
     const html = await renderToString(createSSRApp(component, { item }).use(router))
-    expect(html).toContain(`src="/images/foods/${files[index]}.jpg"`)
+    expect(html).toContain(`src="/images/thumbs/foods/${files[index]}.webp"`)
     expect(html).toContain(`alt="${item.title}"`)
     expect(html).toContain('loading="lazy"')
     expect(html).not.toContain('v2-cover-placeholder')
@@ -942,7 +942,7 @@ test('assistant portrait is decorative and the floating entry keeps its accessib
   await router.push('/guide')
   const html = await renderToString(createSSRApp(component).use(router))
   expect(html).toContain('aria-label="问小汴梁"')
-  expect(html).toContain('<img src="/images/assistant/xiaobianliang-character.png" alt="">')
+  expect(html).toContain('<img src="/images/assistant/xiaobianliang-character-small.webp" alt="">')
   const map = await render('Guide', '/guide')
   expect(map).toContain('<h1>此行地图</h1>')
   expect(map).not.toContain('>问小汴梁</a>')

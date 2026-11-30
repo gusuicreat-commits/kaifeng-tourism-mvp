@@ -98,7 +98,7 @@ function reconnect() {
       :aria-expanded="assistantOpen"
       @click="openAssistant"
     >
-      <img src="/images/assistant/xiaobianliang-character.png" alt="" />
+      <img src="/images/assistant/xiaobianliang-character-small.webp" alt="" />
       <span aria-hidden="true">小汴梁</span>
     </button>
     <aside
