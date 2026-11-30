@@ -87,8 +87,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "may_contain",
    "wheat": "unknown",
    "animal_fat_broth": "unknown"
@@ -101,8 +101,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
    "wheat": "none",
    "animal_fat_broth": "none"
@@ -134,7 +134,7 @@
     "quote": "这家是开封老牌清真饭店了。"
    }
   ],
-  "note": "中兴楼平台名是炒红薯泥，但本轮不把两个数据库 ID 合并。猪肉可按对应清真店排除，牛羊荤油并未被清真身份排除。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 开封杞县传统做法，非目录同店；[4] 菜谱旁证，摘自一款配方，不是目录门店配料表；[5] 汴京路 43 号同店食客说明；与同平台菜单不重复计算。"
+  "note": "中兴楼平台名是炒红薯泥，但本轮不把两个数据库 ID 合并。猪肉可按对应清真店排除，牛羊荤油并未被清真身份排除。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 开封杞县传统做法，非目录同店；[4] 菜谱旁证，摘自一款配方，不是目录门店配料表；[5] 汴京路 43 号同店食客说明；与同平台菜单不重复计算。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000001": {
   "name": "灌汤包",
@@ -146,9 +146,9 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "may_contain",
-   "egg": "unknown",
-   "dairy": "unknown",
-   "peanut_nut": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "absent",
    "wheat": "contains",
    "animal_fat_broth": "may_contain"
   },
@@ -160,9 +160,9 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "evidence",
-   "egg": "none",
-   "dairy": "none",
-   "peanut_nut": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
    "wheat": "evidence",
    "animal_fat_broth": "evidence"
   },
@@ -188,7 +188,7 @@
     "quote": "虾仁包子 […] 蟹黄汤包 […] 羊肉包子、素三鲜包子"
    }
   ],
-  "note": "若后续把该 ID 定义为传统猪肉款，pork 应改为 contains；羊肉、虾蟹等另拆确切菜单规格。不要以菜单独列的素馅证明无荤汤。 证据范围按 sources 顺序为 [1] 目录同品牌，第一楼西湖店厨师长介绍；[2] 开封传统沿革，有高汤的肉馅做法，骨种未指明；[3] 目录同店，平台菜单；[4] 目录品牌，其他馅料是独立菜单项；不是经典猪肉汤包的配料。"
+  "note": "若后续把该 ID 定义为传统猪肉款，pork 应改为 contains；羊肉、虾蟹等另拆确切菜单规格。不要以菜单独列的素馅证明无荤汤。 证据范围按 sources 顺序为 [1] 目录同品牌，第一楼西湖店厨师长介绍；[2] 开封传统沿革，有高汤的肉馅做法，骨种未指明；[3] 目录同店，平台菜单；[4] 目录品牌，其他馅料是独立菜单项；不是经典猪肉汤包的配料。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000002": {
   "name": "鲤鱼焙面",
@@ -201,7 +201,7 @@
    "fish": "contains",
    "seafood": "absent",
    "egg": "unknown",
-   "dairy": "unknown",
+   "dairy": "absent",
    "peanut_nut": "may_contain",
    "wheat": "contains",
    "animal_fat_broth": "unknown"
@@ -215,7 +215,7 @@
    "fish": "evidence",
    "seafood": "common_sense",
    "egg": "none",
-   "dairy": "none",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
    "wheat": "evidence",
    "animal_fat_broth": "none"
@@ -237,7 +237,7 @@
     "quote": "黄河鲤鱼 […] 白面粉 […] 添人花生油"
    }
   ],
-  "note": "花生的线索是炸油，不是花生碎；淡水鲤鱼不计作 seafood。菜谱不代表中兴楼、第一楼等所有门店用同种油。 证据范围按 sources 顺序为 [1] 目录同店，平台介绍；[2] 地方制作介绍；[3] 著作菜谱；“添人”是页面文字。"
+  "note": "花生的线索是炸油，不是花生碎；淡水鲤鱼不计作 seafood。菜谱不代表中兴楼、第一楼等所有门店用同种油。 证据范围按 sources 顺序为 [1] 目录同店，平台介绍；[2] 地方制作介绍；[3] 著作菜谱；“添人”是页面文字。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000003": {
   "name": "桶子鸡",
@@ -249,9 +249,9 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
-   "peanut_nut": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "absent",
    "wheat": "unknown",
    "animal_fat_broth": "contains"
   },
@@ -263,9 +263,9 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
-   "peanut_nut": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
    "wheat": "none",
    "animal_fat_broth": "evidence"
   },
@@ -281,7 +281,7 @@
     "quote": "下锅卤制时，采用陈年老汤，根据鸡子大小、老嫩分别排列"
    }
   ],
-  "note": "鸡脂与卤汤骨种不是一回事；不要从马豫兴的品牌工艺推定所有目录门店的清真状态或卤料。 证据范围按 sources 顺序为 [1] 目录同品牌，传统工艺；[2] 目录描述所引同品类品牌，不在本菜 13 家供应门店中。"
+  "note": "鸡脂与卤汤骨种不是一回事；不要从马豫兴的品牌工艺推定所有目录门店的清真状态或卤料。 证据范围按 sources 顺序为 [1] 目录同品牌，传统工艺；[2] 目录描述所引同品类品牌，不在本菜 13 家供应门店中。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000004": {
   "name": "炒凉粉",
@@ -293,8 +293,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "may_contain",
    "wheat": "unknown",
    "animal_fat_broth": "may_contain"
@@ -307,8 +307,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
    "wheat": "none",
    "animal_fat_broth": "evidence"
@@ -330,7 +330,7 @@
     "quote": "放在平底锅里用猪油炒"
    }
   ],
-  "note": "猪油仅记荤油，不等于猪肉或肉末。未找到对应门店的肉末证据；不能用红薯底料排除豆酱、小麦或用油风险。 证据范围按 sources 顺序为 [1] 开封通行做法；[2] 采访开封小虎炒凉粉，非目录门店；[3] 西司夜市绿豆凉粉摊个人见闻，非目录门店，低权重。"
+  "note": "猪油仅记荤油，不等于猪肉或肉末。未找到对应门店的肉末证据；不能用红薯底料排除豆酱、小麦或用油风险。 证据范围按 sources 顺序为 [1] 开封通行做法；[2] 采访开封小虎炒凉粉，非目录门店；[3] 西司夜市绿豆凉粉摊个人见闻，非目录门店，低权重。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000005": {
   "name": "杏仁茶",
@@ -342,7 +342,7 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
+   "egg": "absent",
    "dairy": "unknown",
    "peanut_nut": "contains",
    "wheat": "unknown",
@@ -356,7 +356,7 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
+   "egg": "common_sense",
    "dairy": "none",
    "peanut_nut": "evidence",
    "wheat": "none",
@@ -379,7 +379,7 @@
     "quote": "配料更有鲜杏仁、葡萄干、芝麻、花生"
    }
   ],
-  "note": "芝麻按需求并在该键、与花生和杏仁分述。没有找到目录门店加牛奶或奶粉的证据，也不能把水冲版推成所有门店不含奶。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封夜市配料，非目录同店；[3] 开封通行做法，独立旁证。"
+  "note": "芝麻按需求并在该键、与花生和杏仁分述。没有找到目录门店加牛奶或奶粉的证据，也不能把水冲版推成所有门店不含奶。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封夜市配料，非目录同店；[3] 开封通行做法，独立旁证。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000006": {
   "name": "花生糕",
@@ -391,10 +391,10 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "contains",
-   "wheat": "unknown",
+   "wheat": "absent",
    "animal_fat_broth": "unknown"
   },
   "basis": {
@@ -405,10 +405,10 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
-   "wheat": "none",
+   "wheat": "common_sense",
    "animal_fat_broth": "none"
   },
   "sources": [
@@ -428,7 +428,7 @@
     "quote": "选用上等品质的花生原料"
    }
   ],
-  "note": "同品牌另有芝麻夹心糕，不据此断言这个“传统花生糕”SKU含芝麻；麦芽糖一词也不能单独证明含小麦。请核实当前同店包装。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 同品牌商品陈列，不是标签配料表；[3] 目录外百年白记的花生糕工艺，仅作传统主料旁证。"
+  "note": "同品牌另有芝麻夹心糕，不据此断言这个“传统花生糕”SKU含芝麻；麦芽糖一词也不能单独证明含小麦。请核实当前同店包装。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 同品牌商品陈列，不是标签配料表；[3] 目录外百年白记的花生糕工艺，仅作传统主料旁证。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000007": {
   "name": "羊肉炕馍",
@@ -440,8 +440,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "unknown",
    "wheat": "contains",
    "animal_fat_broth": "contains"
@@ -454,8 +454,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "none",
    "wheat": "evidence",
    "animal_fat_broth": "evidence"
@@ -482,7 +482,7 @@
     "quote": "烹制时使用羊油或羊蹄油"
    }
   ],
-  "note": "羊油是传统正向证据，但邢家和楼中楼的具体用油均未取得配方。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封夜市传统做法；[3] 开封羊肉炕馍面皮做法；[4] 传统做法，不能据此认定两家目录店为清真。"
+  "note": "羊油是传统正向证据，但邢家和楼中楼的具体用油均未取得配方。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封夜市传统做法；[3] 开封羊肉炕馍面皮做法；[4] 传统做法，不能据此认定两家目录店为清真。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000008": {
   "name": "锅贴",
@@ -495,7 +495,7 @@
    "fish": "absent",
    "seafood": "may_contain",
    "egg": "may_contain",
-   "dairy": "unknown",
+   "dairy": "absent",
    "peanut_nut": "may_contain",
    "wheat": "contains",
    "animal_fat_broth": "unknown"
@@ -509,7 +509,7 @@
    "fish": "common_sense",
    "seafood": "evidence",
    "egg": "evidence",
-   "dairy": "none",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
    "wheat": "evidence",
    "animal_fat_broth": "none"
@@ -536,7 +536,7 @@
     "quote": "锅贴"
    }
   ],
-  "note": "未见目录门店同款牛肉锅贴的可信证据；不能用其他城市菜谱或同店酱牛肉判牛肉馅。“原油”未指明油种，不据此判猪油或肉骨汤。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封锅贴资料，鸡蛋见报道版本；[3] 传统工艺，非目录逐店配方；[4] 目录同店，菜名不证明馅料。"
+  "note": "未见目录门店同款牛肉锅贴的可信证据；不能用其他城市菜谱或同店酱牛肉判牛肉馅。“原油”未指明油种，不据此判猪油或肉骨汤。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封锅贴资料，鸡蛋见报道版本；[3] 传统工艺，非目录逐店配方；[4] 目录同店，菜名不证明馅料。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000009": {
   "name": "三狠汤",
@@ -549,8 +549,8 @@
    "fish": "absent",
    "seafood": "may_contain",
    "egg": "may_contain",
-   "dairy": "unknown",
-   "peanut_nut": "unknown",
+   "dairy": "absent",
+   "peanut_nut": "absent",
    "wheat": "unknown",
    "animal_fat_broth": "unknown"
   },
@@ -563,8 +563,8 @@
    "fish": "common_sense",
    "seafood": "evidence",
    "egg": "evidence",
-   "dairy": "none",
-   "peanut_nut": "none",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
    "wheat": "none",
    "animal_fat_broth": "none"
   },
@@ -600,7 +600,7 @@
     "quote": "豆腐丝，火腿丝 […] 再淋鸡蛋"
    }
   ],
-  "note": "中兴楼的供应版本可按清真店口径排除猪肉，菜品横跨多店的 pork 仍未查到。含火腿的一篇家用做法未注明肉种，不能以此认定猪肉；高汤骨种也未核实。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 稻香居段的历史成品介绍，本菜目录未关联稻香居；直开超时，使用公开索引正文片段；[4] 目录外阿庄的版本；[5] 开封另店食评；[6] 家用配方示例；火腿未注明肉种，不能独证猪肉。"
+  "note": "中兴楼的供应版本可按清真店口径排除猪肉，菜品横跨多店的 pork 仍未查到。含火腿的一篇家用做法未注明肉种，不能以此认定猪肉；高汤骨种也未核实。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 稻香居段的历史成品介绍，本菜目录未关联稻香居；直开超时，使用公开索引正文片段；[4] 目录外阿庄的版本；[5] 开封另店食评；[6] 家用配方示例；火腿未注明肉种，不能独证猪肉。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000010": {
   "name": "黄焖鱼",
@@ -613,8 +613,8 @@
    "fish": "contains",
    "seafood": "absent",
    "egg": "may_contain",
-   "dairy": "unknown",
-   "peanut_nut": "unknown",
+   "dairy": "absent",
+   "peanut_nut": "absent",
    "wheat": "contains",
    "animal_fat_broth": "unknown"
   },
@@ -627,8 +627,8 @@
    "fish": "evidence",
    "seafood": "common_sense",
    "egg": "evidence",
-   "dairy": "none",
-   "peanut_nut": "none",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
    "wheat": "evidence",
    "animal_fat_broth": "none"
   },
@@ -654,7 +654,7 @@
     "quote": "里面有炸小鱼、小虾、丸子和茄子"
    }
   ],
-  "note": "[4] 有虾的是目录外另列的“黄焖鱼四宝”，不把它当普通黄焖鱼的配方，虾类仍待门店核对。老汤不明是否含肉骨，不能从“老汤”一词断言荤汤。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 目录外张二黄焖鱼的油炸做法；[3] 开封夜市挂糊示范，不是目录逐店说明；[4] 目录外，点评的是“传统黄焖鱼四宝”衍生款。"
+  "note": "[4] 有虾的是目录外另列的“黄焖鱼四宝”，不把它当普通黄焖鱼的配方，虾类仍待门店核对。老汤不明是否含肉骨，不能从“老汤”一词断言荤汤。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 目录外张二黄焖鱼的油炸做法；[3] 开封夜市挂糊示范，不是目录逐店说明；[4] 目录外，点评的是“传统黄焖鱼四宝”衍生款。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000011": {
   "name": "朱仙镇豆干丝",
@@ -666,8 +666,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "unknown",
    "wheat": "unknown",
    "animal_fat_broth": "unknown"
@@ -680,8 +680,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "none",
    "wheat": "none",
    "animal_fat_broth": "none"
@@ -703,7 +703,7 @@
     "quote": "以当地优质大豆，古井泉水为底料"
    }
   ],
-  "note": "黄豆不是任务指定的花生或坚果。无成菜用油、卤汁、调味、混料或排除项证明，12 键均保留未知。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 原料豆干，不是黄家成菜配方；[3] 传统原料豆腐干，不是目录店拌料。"
+  "note": "黄豆不是任务指定的花生或坚果。无成菜用油、卤汁、调味、混料或排除项证明，12 键均保留未知。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 原料豆干，不是黄家成菜配方；[3] 传统原料豆腐干，不是目录店拌料。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000012": {
   "name": "炸八块",
@@ -716,7 +716,7 @@
    "fish": "absent",
    "seafood": "absent",
    "egg": "may_contain",
-   "dairy": "unknown",
+   "dairy": "absent",
    "peanut_nut": "may_contain",
    "wheat": "may_contain",
    "animal_fat_broth": "unknown"
@@ -730,7 +730,7 @@
    "fish": "common_sense",
    "seafood": "common_sense",
    "egg": "evidence",
-   "dairy": "none",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
    "wheat": "evidence",
    "animal_fat_broth": "none"
@@ -757,7 +757,7 @@
     "quote": "以鸡为原材料的传统名菜——炸八块 […] 再用特制的香料和面粉"
    }
   ],
-  "note": "“淀粉”不自动算面粉。不要把这档配方直接写到中兴楼“炸八件”的 ID。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封厨师示范的炸八块，非逐店出品；[3] 传统与改良版本对比，及一款配方；[4] 开封名菜介绍，所述为面粉版本。"
+  "note": "“淀粉”不自动算面粉。不要把这档配方直接写到中兴楼“炸八件”的 ID。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封厨师示范的炸八块，非逐店出品；[3] 传统与改良版本对比，及一款配方；[4] 开封名菜介绍，所述为面粉版本。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000013": {
   "name": "炸八件",
@@ -770,7 +770,7 @@
    "fish": "absent",
    "seafood": "absent",
    "egg": "unknown",
-   "dairy": "unknown",
+   "dairy": "absent",
    "peanut_nut": "unknown",
    "wheat": "unknown",
    "animal_fat_broth": "unknown"
@@ -784,7 +784,7 @@
    "fish": "common_sense",
    "seafood": "common_sense",
    "egg": "none",
-   "dairy": "none",
+   "dairy": "common_sense",
    "peanut_nut": "none",
    "wheat": "none",
    "animal_fat_broth": "none"
@@ -811,7 +811,7 @@
     "quote": "这家是开封老牌清真饭店了。"
    }
   ],
-  "note": "同店“炸八件／炸八块”的叫法有交叉，但未证实同一道。未查到该 SKU 的鸡蛋、面粉或花生配方。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 推荐中兴楼汴京路店，转述同店图片/食评但文中菜名写“炸八块”；不作原始独立食评计数；[4] 汴京路 43 号同店食客说明；与同平台菜单不重复计算。"
+  "note": "同店“炸八件／炸八块”的叫法有交叉，但未证实同一道。未查到该 SKU 的鸡蛋、面粉或花生配方。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 推荐中兴楼汴京路店，转述同店图片/食评但文中菜名写“炸八块”；不作原始独立食评计数；[4] 汴京路 43 号同店食客说明；与同平台菜单不重复计算。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000014": {
   "name": "炒红薯泥",
@@ -823,8 +823,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "may_contain",
    "wheat": "unknown",
    "animal_fat_broth": "unknown"
@@ -837,8 +837,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
    "wheat": "none",
    "animal_fat_broth": "none"
@@ -860,7 +860,7 @@
     "quote": "葵花籽，芝麻，香油，蜂蜜，花生"
    }
   ],
-  "note": "公开开封传统做法指向香油，不支持“传统用猪油”。有植物油版本并不足以证明所有目录门店均无荤油；本 ID 不继承中兴楼清真信息。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封杞县传统做法，非目录同店；[3] 菜谱旁证，摘自一款配方，不是目录门店配料表。"
+  "note": "公开开封传统做法指向香油，不支持“传统用猪油”。有植物油版本并不足以证明所有目录门店均无荤油；本 ID 不继承中兴楼清真信息。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封杞县传统做法，非目录同店；[3] 菜谱旁证，摘自一款配方，不是目录门店配料表。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000015": {
   "name": "胡辣汤",
@@ -872,8 +872,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "unknown",
    "wheat": "contains",
    "animal_fat_broth": "may_contain"
@@ -886,8 +886,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "none",
    "wheat": "evidence",
    "animal_fat_broth": "evidence"
@@ -919,7 +919,7 @@
     "quote": "每天都要熬制羊骨、牛骨老汤"
    }
   ],
-  "note": "清真只针对李小记，不外推至张记。未找到两家菜单对应款含花生的可用证据；外地胡辣汤的花生配方不直接迁移。 证据范围按 sources 顺序为 [1] 目录同店，点评称的牛肉面筋版本；[2] 目录同店，菜名证明存在牛肉和素版本；同一平台不另计独立来源；[3] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[4] 目录同店，公开榜单描述，非商家配方；[5] 开封另一胡辣汤制作者，不是张记或李小记二店声明。"
+  "note": "清真只针对李小记，不外推至张记。未找到两家菜单对应款含花生的可用证据；外地胡辣汤的花生配方不直接迁移。 证据范围按 sources 顺序为 [1] 目录同店，点评称的牛肉面筋版本；[2] 目录同店，菜名证明存在牛肉和素版本；同一平台不另计独立来源；[3] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[4] 目录同店，公开榜单描述，非商家配方；[5] 开封另一胡辣汤制作者，不是张记或李小记二店声明。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000016": {
   "name": "羊双肠",
@@ -931,8 +931,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "unknown",
    "wheat": "unknown",
    "animal_fat_broth": "contains"
@@ -945,8 +945,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "none",
    "wheat": "none",
    "animal_fat_broth": "evidence"
@@ -968,7 +968,7 @@
     "quote": "西门郑家的羊双肠，还可以加一些很猎奇的部位。"
    }
   ],
-  "note": "不把可另配的泡饼算入汤碗；同店是否用羊骨、加羊油或拼其他骨汤，留待门店确认。 证据范围按 sources 顺序为 [1] 目录同店食客点评；[2] 开封传统羊双肠工艺；[3] 报道指向目录店与可加羊杂，非汤配方。"
+  "note": "不把可另配的泡饼算入汤碗；同店是否用羊骨、加羊油或拼其他骨汤，留待门店确认。 证据范围按 sources 顺序为 [1] 目录同店食客点评；[2] 开封传统羊双肠工艺；[3] 报道指向目录店与可加羊杂，非汤配方。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000017": {
   "name": "五香豆沫",
@@ -980,8 +980,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "contains",
    "wheat": "unknown",
    "animal_fat_broth": "unknown"
@@ -994,8 +994,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
    "wheat": "none",
    "animal_fat_broth": "none"
@@ -1017,7 +1017,7 @@
     "quote": "黄豆瓣、粉条、花生、豆腐、青菜和熟芝麻"
    }
   ],
-  "note": "不把外地安阳海带豆沫配方套成李记版。目录有两条关系指向同一李记门店，已去重。 证据范围按 sources 顺序为 [1] 目录同店是起草单位；登记项不是标准全文；[2] 开封传统工艺；[3] 独立开封汤食介绍。"
+  "note": "不把外地安阳海带豆沫配方套成李记版。目录有两条关系指向同一李记门店，已去重。 证据范围按 sources 顺序为 [1] 目录同店是起草单位；登记项不是标准全文；[2] 开封传统工艺；[3] 独立开封汤食介绍。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000018": {
   "name": "驴肉汤",
@@ -1029,9 +1029,9 @@
    "other_meat": "contains",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
-   "peanut_nut": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "absent",
    "wheat": "unknown",
    "animal_fat_broth": "contains"
   },
@@ -1043,9 +1043,9 @@
    "other_meat": "evidence",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
-   "peanut_nut": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
    "wheat": "none",
    "animal_fat_broth": "evidence"
   },
@@ -1061,7 +1061,7 @@
     "quote": "开封的驴肉汤配饼丝，也同样是地方名片。"
    }
   ],
-  "note": "饼丝按另配处理，不标作汤本体含小麦；未查到汤是否混用其他骨种。 证据范围按 sources 顺序为 [1] 目录同店平台描述；[2] 报道条目为化三驴肉汤总店，独立来源。"
+  "note": "饼丝按另配处理，不标作汤本体含小麦；未查到汤是否混用其他骨种。 证据范围按 sources 顺序为 [1] 目录同店平台描述；[2] 报道条目为化三驴肉汤总店，独立来源。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000019": {
   "name": "麻辣花生",
@@ -1073,10 +1073,10 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "contains",
-   "wheat": "unknown",
+   "wheat": "absent",
    "animal_fat_broth": "unknown"
   },
   "basis": {
@@ -1087,10 +1087,10 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "evidence",
-   "wheat": "none",
+   "wheat": "common_sense",
    "animal_fat_broth": "none"
   },
   "sources": [
@@ -1110,7 +1110,7 @@
     "quote": "这个麻辣花生的配料有花生仁、植物油、辣椒、麻椒、花椒、食用盐、白砂糖、味精。"
    }
   ],
-  "note": "当前门店供应批次和包装未锁定，外部包装转述不作其他 11 项的排除声明。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 同品牌报道，采访品牌负责人；[3] 实物配料转述，直营与经销包装可能不同。"
+  "note": "当前门店供应批次和包装未锁定，外部包装转述不作其他 11 项的排除声明。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 同品牌报道，采访品牌负责人；[3] 实物配料转述，直营与经销包装可能不同。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000020": {
   "name": "汴京果木烤鸭",
@@ -1122,9 +1122,9 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
-   "peanut_nut": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "absent",
    "wheat": "contains",
    "animal_fat_broth": "unknown"
   },
@@ -1136,9 +1136,9 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
-   "peanut_nut": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
    "wheat": "evidence",
    "animal_fat_broth": "none"
   },
@@ -1159,7 +1159,7 @@
     "quote": "别处的荷叶饼大多轻薄如纸，开封这里的饼却厚实得多 […] 卷上两三片鸭肉便极其顶饱"
    }
   ],
-  "note": "面饼及酱按常规随菜出品标注，面粉／酱料配方与不配饼版本须门店确认。鸭肉自带油脂不等于另加荤油或骨汤。 证据范围按 sources 顺序为 [1] 目录同店，餐点与食客点单点评；[2] 同品牌另一目录分店，同一平台只计一来源；[3] 梅利果木烤鸭实吃记录，独立旁证，不代替各分店配方。"
+  "note": "面饼及酱按常规随菜出品标注，面粉／酱料配方与不配饼版本须门店确认。鸭肉自带油脂不等于另加荤油或骨汤。 证据范围按 sources 顺序为 [1] 目录同店，餐点与食客点单点评；[2] 同品牌另一目录分店，同一平台只计一来源；[3] 梅利果木烤鸭实吃记录，独立旁证，不代替各分店配方。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000021": {
   "name": "四味菜",
@@ -1172,8 +1172,8 @@
    "fish": "absent",
    "seafood": "absent",
    "egg": "unknown",
-   "dairy": "unknown",
-   "peanut_nut": "unknown",
+   "dairy": "absent",
+   "peanut_nut": "absent",
    "wheat": "contains",
    "animal_fat_broth": "contains"
   },
@@ -1186,8 +1186,8 @@
    "fish": "common_sense",
    "seafood": "common_sense",
    "egg": "none",
-   "dairy": "none",
-   "peanut_nut": "none",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
    "wheat": "evidence",
    "animal_fat_broth": "evidence"
   },
@@ -1213,7 +1213,7 @@
     "quote": "羊肉汤底，加上黄花菜、丸子、皮肚、牛肉粒"
    }
   ],
-  "note": "菜名和门店地址已对上，未将地方配方写成李记固定“四样”。先向李记确认牛肉或羊肉、皮肚是否猪皮、丸子肉种与粘结料、羊骨汤及面筋是否每份都有。未核清真身份，不判猪肉不含。 证据范围按 sources 顺序为 [1] 北书店街 59 号目录同店；菜单菜名及 2026-09-29 食客点评；[2] 开封通行四味，文中也推荐李记；配方段不是李记后厨声明；[3] 目录同店的公共榜单文案，非菜单配方；[4] 目录同店的另一份二手说法，皮肚来源未说明。"
+  "note": "菜名和门店地址已对上，未将地方配方写成李记固定“四样”。先向李记确认牛肉或羊肉、皮肚是否猪皮、丸子肉种与粘结料、羊骨汤及面筋是否每份都有。未核清真身份，不判猪肉不含。 证据范围按 sources 顺序为 [1] 北书店街 59 号目录同店；菜单菜名及 2026-09-29 食客点评；[2] 开封通行四味，文中也推荐李记；配方段不是李记后厨声明；[3] 目录同店的公共榜单文案，非菜单配方；[4] 目录同店的另一份二手说法，皮肚来源未说明。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000022": {
   "name": "羊肉胡辣汤",
@@ -1225,8 +1225,8 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "unknown",
    "wheat": "contains",
    "animal_fat_broth": "contains"
@@ -1239,8 +1239,8 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "none",
    "wheat": "evidence",
    "animal_fat_broth": "evidence"
@@ -1272,7 +1272,7 @@
     "quote": "李小记羊肉胡辣汤制作技艺"
    }
   ],
-  "note": "未找到李小记对应菜加花生的公开证据，不能用别的胡辣汤流派替代。建议再核实手洗面筋、增稠粉和是否加芝麻油。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 目录同店，公开榜单描述，非商家配方；[3] 开封羊肉胡辣汤做法，非李小记同店；[4] 开封优质胡辣汤工艺，非李小记配方；[5] 同店非遗项目，认菜不认配方。"
+  "note": "未找到李小记对应菜加花生的公开证据，不能用别的胡辣汤流派替代。建议再核实手洗面筋、增稠粉和是否加芝麻油。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 目录同店，公开榜单描述，非商家配方；[3] 开封羊肉胡辣汤做法，非李小记同店；[4] 开封优质胡辣汤工艺，非李小记配方；[5] 同店非遗项目，认菜不认配方。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000023": {
   "name": "玉米糁",
@@ -1284,10 +1284,10 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "unknown",
-   "wheat": "unknown",
+   "wheat": "absent",
    "animal_fat_broth": "unknown"
   },
   "basis": {
@@ -1298,10 +1298,10 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "none",
-   "wheat": "none",
+   "wheat": "common_sense",
    "animal_fat_broth": "none"
   },
   "sources": [
@@ -1316,7 +1316,7 @@
     "quote": "添加红薯、洋芋或者各种豆类演变出一些花样"
    }
   ],
-  "note": "未查到本店加花生的证据。“豆类”不是花生的直接证据，玉米为主也不证明排除混料。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 河南通行吃法，仅解释玉米糁可有加料，不是同店证据。"
+  "note": "未查到本店加花生的证据。“豆类”不是花生的直接证据，玉米为主也不证明排除混料。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 河南通行吃法，仅解释玉米糁可有加料，不是同店证据。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000024": {
   "name": "鸡蛋布袋",
@@ -1329,7 +1329,7 @@
    "fish": "absent",
    "seafood": "absent",
    "egg": "contains",
-   "dairy": "unknown",
+   "dairy": "absent",
    "peanut_nut": "unknown",
    "wheat": "contains",
    "animal_fat_broth": "unknown"
@@ -1343,7 +1343,7 @@
    "fish": "common_sense",
    "seafood": "common_sense",
    "egg": "evidence",
-   "dairy": "none",
+   "dairy": "common_sense",
    "peanut_nut": "none",
    "wheat": "evidence",
    "animal_fat_broth": "none"
@@ -1365,7 +1365,7 @@
     "quote": "它主要由面粉和鸡蛋做成。"
    }
   ],
-  "note": "有些异地家用版本用牛奶或猪油，未见李小记同店证据。它的炸油、和面液体和是否共锅仍待确认。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 开封食法，非李小记现行配方；[3] 外地同名做法，仅佐证面粉和鸡蛋。"
+  "note": "有些异地家用版本用牛奶或猪油，未见李小记同店证据。它的炸油、和面液体和是否共锅仍待确认。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 开封食法，非李小记现行配方；[3] 外地同名做法，仅佐证面粉和鸡蛋。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000025": {
   "name": "宫廷豌豆糕",
@@ -1377,10 +1377,10 @@
    "other_meat": "absent",
    "fish": "absent",
    "seafood": "absent",
-   "egg": "unknown",
-   "dairy": "unknown",
+   "egg": "absent",
+   "dairy": "absent",
    "peanut_nut": "unknown",
-   "wheat": "unknown",
+   "wheat": "absent",
    "animal_fat_broth": "unknown"
   },
   "basis": {
@@ -1391,10 +1391,10 @@
    "other_meat": "common_sense",
    "fish": "common_sense",
    "seafood": "common_sense",
-   "egg": "none",
-   "dairy": "none",
+   "egg": "common_sense",
+   "dairy": "common_sense",
    "peanut_nut": "none",
-   "wheat": "none",
+   "wheat": "common_sense",
    "animal_fat_broth": "none"
   },
   "sources": [
@@ -1404,7 +1404,7 @@
     "quote": "宫廷豌豆糕"
    }
   ],
-  "note": "未把北京豌豆黄、梅利“一品碗豆糕”或中兴楼桂花豌豆糕当第一楼配方。十二项均无充分排除或纳入证据。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单。"
+  "note": "未把北京豌豆黄、梅利“一品碗豆糕”或中兴楼桂花豌豆糕当第一楼配方。十二项均无充分排除或纳入证据。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  },
  "food_wb_000026": {
   "name": "开封传统米线",
@@ -1417,7 +1417,7 @@
    "fish": "absent",
    "seafood": "absent",
    "egg": "contains",
-   "dairy": "unknown",
+   "dairy": "absent",
    "peanut_nut": "unknown",
    "wheat": "unknown",
    "animal_fat_broth": "may_contain"
@@ -1431,7 +1431,7 @@
    "fish": "common_sense",
    "seafood": "common_sense",
    "egg": "evidence",
-   "dairy": "none",
+   "dairy": "common_sense",
    "peanut_nut": "none",
    "wheat": "none",
    "animal_fat_broth": "evidence"
@@ -1463,6 +1463,6 @@
     "quote": "榨菜，豆腐丝，香菇，鸡丁～ […] 最后在喝口高汤"
    }
   ],
-  "note": "先确认产品的 seafood 是否包括海藻，若只指动物性海鲜，田记该键应改 unknown。麻油可能指麻椒油或芝麻油，未认定芝麻；没有证据支持猪肉。鸡骨汤线索不是店方确认。 证据范围按 sources 顺序为 [1] 目录同店，图片分类标签；不据此认定所有米线一律同配；[2] 目录同店，三胜街田记米线成品记述；[3] 目录同店榜单说明；是历史榜单，不代表现供；[4] 介绍开封鸡丁米线通用做法，文内另列三胜街田记，未提供店方配方；[5] 三胜街田记同店食客记录；未说明高汤的原料。 海带不计入海鲜（用户 2026-11-30 定）。"
+  "note": "先确认产品的 seafood 是否包括海藻，若只指动物性海鲜，田记该键应改 unknown。麻油可能指麻椒油或芝麻油，未认定芝麻；没有证据支持猪肉。鸡骨汤线索不是店方确认。 证据范围按 sources 顺序为 [1] 目录同店，图片分类标签；不据此认定所有米线一律同配；[2] 目录同店，三胜街田记米线成品记述；[3] 目录同店榜单说明；是历史榜单，不代表现供；[4] 介绍开封鸡丁米线通用做法，文内另列三胜街田记，未提供店方配方；[5] 三胜街田记同店食客记录；未说明高汤的原料。 海带不计入海鲜（用户 2026-11-30 定）。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
  }
 }

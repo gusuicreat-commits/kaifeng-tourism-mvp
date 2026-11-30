@@ -56,6 +56,49 @@ def test_dish_exclusions_against_all_labels(key, expected):
     assert {row['name'] for row in json.loads(DATA.read_text()).values() if diet.excludes(row)} == expected
 
 
+def test_peanut_allergy_allows_only_the_seven_labeled_dishes():
+    diet = DishDiet({'dietary_exclusions': condition('allergy', ['peanut_nut'], phrase='花生过敏')})
+    assert {row['name'] for row in json.loads(DATA.read_text()).values() if not diet.excludes(row)} == {
+        '灌汤包', '桶子鸡', '三狠汤', '黄焖鱼', '驴肉汤', '汴京果木烤鸭', '四味菜'}
+
+
+@pytest.mark.parametrize('food_id,ranked', [(DUMPLINGS, True), ('food_wb_000003', False), (DUCK, False)])
+def test_peanut_allergy_meal_shows_frozen_basis_and_unknown_oil(db_session, planning_catalog, food_id, ranked):
+    selected = [('place:park', 'must')]
+    if not ranked:
+        planning_catalog.food(food_id, ['vendor1'])
+        selected.append((f'food:{food_id}', 'must'))
+    import_diet_labels(db_session)
+    doc = document(meal_authorizations=lunch(), dietary_exclusions=condition('allergy', ['peanut_nut'], phrase='花生过敏'))
+    snapshot = prepared(db_session, selected, doc)
+    labels = snapshot['facts']['food'][food_id]['diet_labels']
+    assert labels['tags']['peanut_nut'] == 'absent' and labels['basis']['peanut_nut'] == 'common_sense'
+    result, checked = run(snapshot)
+    assert checked['confirmable']
+    meal, = [row for row in candidate_days(snapshot, result.schedule)[0]['activities']
+             if row['satisfies_meals'] == [f'meal:{DAY}:lunch']]
+    assert meal['dining']['dish_id'] == food_id
+    note = meal['meal_note']
+    assert note.count('花生坚果按常识判断不含，未核实') == 1
+    assert note.count('是否用花生油、芝麻油未查到') == 1
+    assert note.count(ALLERGY_NOTE) == 1 and '\n' not in note
+
+
+@pytest.mark.parametrize('strength,expected', [('hard', ['蛋、花生坚果按常识判断不含，未核实', '是否用花生油、芝麻油未查到']),
+                                             ('soft', ['可能含海鲜，你说过尽量避免'])])
+def test_allergy_dish_notes_group_only_common_sense_absences(strength, expected):
+    exclusions = condition('allergy', ['peanut_nut', 'egg', 'dairy', 'seafood'], strength=strength, phrase='过敏')
+    exclusions['value'] += condition('allergy', ['egg', 'fish'], phrase='也对蛋和鱼过敏')['value']
+    exclusions['value'] += condition('dislike', ['wheat'], phrase='不吃面粉')['value']
+    labels = {'tags': {key: 'absent' for key in ('peanut_nut', 'egg', 'dairy', 'wheat', 'fish')},
+              'basis': {'peanut_nut': 'common_sense', 'egg': 'common_sense', 'dairy': 'evidence', 'wheat': 'common_sense',
+                        'seafood': 'common_sense'}}
+    labels['tags']['seafood'] = 'may_contain'
+    diet = DishDiet({'dietary_exclusions': exclusions})
+    assert diet.dish_notes(labels) == expected
+    assert diet.general_notes == [ALLERGY_NOTE]
+
+
 def test_named_dish_and_empty_required_or_default_meals(db_session, planning_catalog):
     import_diet_labels(db_session)
     for auth in [{'state': 'unset'}, {'meals': [{'date': str(DAY), 'meal': meal, 'required': True} for meal in ('lunch', 'dinner')]}]:
@@ -113,6 +156,7 @@ def test_vegetarian_and_soft_notes_and_independent_frozen_review(db_session, pla
     assert checked['confirmable'] and snapshot['outcomes'][f'food:{DUCK}']['reason'] == 'excluded_by_diet'
     meal, = [row for row in candidate_days(snapshot, result.schedule)[0]['activities'] if row['kind'] == 'meal']
     assert meal['dining']['dish_id'] == YAM and BROTH_NOTE in meal['meal_note']
+    assert '按常识判断不含' not in meal['meal_note']
     snapshot['facts']['food'][YAM]['diet_labels']['tags']['fish'] = 'contains'
     assert 'excluded_by_diet' in {row['code'] for row in review(snapshot, result.schedule)['issues']}
     soft = condition('dislike', ['poultry'], 'soft', '尽量不吃禽肉')
