@@ -43,6 +43,7 @@ export default defineConfig({
     strictPort: true,
     proxy: { '/api/v2': api },
   },
-  // 局域网演示可用 <电脑名>.local 打开（换网络时不变）；Vite 默认只认 IP 和 localhost。
-  preview: { allowedHosts: ['.local'] },
+  // 局域网演示可用 <电脑名>.local 打开（换网络时不变）；临时公网测试走 Cloudflare Quick Tunnel 的随机地址。
+  // Vite 默认只认 IP 和 localhost。
+  preview: { allowedHosts: ['.local', '.trycloudflare.com'] },
 })

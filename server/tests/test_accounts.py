@@ -444,3 +444,22 @@ def test_lan_mode_accepts_private_addresses_on_the_same_port_after_network_chang
         assert settings.origin_allowed(origin), origin
     for origin in ("http://10.16.75.74:5179", "https://10.16.75.74:5178", "http://8.8.8.8:5178", "http://evil.example:5178"):
         assert not settings.origin_allowed(origin), origin
+
+
+def test_tunnel_mode_accepts_only_https_quick_tunnel_hosts_outside_production(monkeypatch):
+    from bianliang.accounts.config import AccountSettings
+
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "http://10.16.75.74:5178")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "lan,tunnel")
+    settings = AccountSettings()
+    assert settings.origin_allowed("https://quiet-river-1234.trycloudflare.com")
+    for origin in ("http://quiet-river-1234.trycloudflare.com", "https://quiet-river-1234.trycloudflare.com:8443",
+                   "https://trycloudflare.com.evil.example", "https://evil-trycloudflare.com"):
+        assert not settings.origin_allowed(origin), origin
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "lan")
+    assert not AccountSettings().origin_allowed("https://quiet-river-1234.trycloudflare.com")
+    monkeypatch.setenv("BL_AUTH_ENV", "production")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://bianliang.example")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "tunnel")
+    assert not AccountSettings().origin_allowed("https://quiet-river-1234.trycloudflare.com")

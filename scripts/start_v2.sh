@@ -45,7 +45,8 @@ fi
     [[ -n "$lan_host" ]] || { print -u2 -- "没找到局域网 IP，请确认已连上 Wi-Fi 或热点"; exit 1; }
     lan_name="${(L)$(scutil --get LocalHostName 2>/dev/null || true)}"
     # 换网络后 IP 会变：放行同端口的内网 IP 与 .local（仅 HTTP 演示），服务不用重启，换成新地址打开即可。
-    export BL_EXTRA_ORIGINS="${BL_EXTRA_ORIGINS:-lan}"
+    # tunnel：临时公网测试用 Cloudflare Quick Tunnel（cloudflared tunnel --url http://localhost:5178）时放行它的 https 地址。
+  export BL_EXTRA_ORIGINS="${BL_EXTRA_ORIGINS:-lan,tunnel}"
   fi
   # 局域网分享用打包后的前端（vite preview，同样代理 /api/v2）：开发模式要逐个下载几十个未压缩的源文件，走校园网很卡。
   # 改了前端要重启（重新打包）才生效。

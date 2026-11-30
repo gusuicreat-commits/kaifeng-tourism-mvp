@@ -110,6 +110,13 @@ def lan_origin(origin, configured):
     return address.is_private and not address.is_loopback
 
 
+def tunnel_origin(origin):
+    """临时公网测试（Cloudflare Quick Tunnel）：地址每次随机，只认 https 的 *.trycloudflare.com，不用重启。"""
+    theirs = urlsplit(origin.lower())
+    return (theirs.scheme == "https" and theirs.port is None and bool(theirs.hostname)
+            and theirs.hostname.endswith(".trycloudflare.com"))
+
+
 class AccountSettings(BaseModel):
     environment: Literal["production", "development", "test"] = Field(
         default_factory=lambda: os.getenv("BL_AUTH_ENV", "production"), validate_default=True)
@@ -149,6 +156,8 @@ class AccountSettings(BaseModel):
         if origin.rstrip("/").lower() in self.extra_origins:
             return True
         if "lan" in self.extra_origins and lan_origin(origin, self.origin):
+            return True
+        if "tunnel" in self.extra_origins and tunnel_origin(origin):
             return True
         loopback = {"localhost", "127.0.0.1"}
         mine, theirs = urlsplit(self.origin), urlsplit(origin)
