@@ -1,0 +1,793 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bianliang v2 requirement values",
+  "type": "object",
+  "properties": {
+    "dates": {
+      "$ref": "#/$defs/Dates"
+    },
+    "day_windows": {
+      "$ref": "#/$defs/DayWindows"
+    },
+    "start_point": {
+      "$ref": "#/$defs/Endpoint"
+    },
+    "end_point": {
+      "$ref": "#/$defs/Endpoint"
+    },
+    "party": {
+      "$ref": "#/$defs/Party"
+    },
+    "transport_modes": {
+      "$ref": "#/$defs/TransportModes"
+    },
+    "pace": {
+      "$ref": "#/$defs/Pace"
+    },
+    "walking_limit": {
+      "$ref": "#/$defs/WalkingLimit"
+    },
+    "rest": {
+      "$ref": "#/$defs/Rest"
+    },
+    "free_days": {
+      "$ref": "#/$defs/FreeDays"
+    },
+    "play_eat_focus": {
+      "$ref": "#/$defs/PlayEatFocus"
+    },
+    "spiciness": {
+      "$ref": "#/$defs/Spiciness"
+    },
+    "taste_preferences": {
+      "$ref": "#/$defs/TastePreferences"
+    },
+    "dietary_exclusions": {
+      "$ref": "#/$defs/DietaryExclusions"
+    },
+    "meal_authorizations": {
+      "$ref": "#/$defs/MealAuthorizations"
+    },
+    "budget": {
+      "$ref": "#/$defs/Budget"
+    },
+    "crowd_preferences": {
+      "$ref": "#/$defs/CrowdPreferences"
+    },
+    "visit_durations": {
+      "$ref": "#/$defs/VisitDurations"
+    },
+    "entry_authorizations": {
+      "$ref": "#/$defs/EntryAuthorizations"
+    },
+    "session_preferences": {
+      "$ref": "#/$defs/SessionPreferences"
+    },
+    "day_assignments": {
+      "$ref": "#/$defs/DayAssignments"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Budget": {
+      "additionalProperties": false,
+      "properties": {
+        "amount_minor": {
+          "exclusiveMinimum": 0,
+          "title": "Amount Minor",
+          "type": "integer"
+        },
+        "currency": {
+          "const": "CNY",
+          "title": "Currency",
+          "type": "string"
+        },
+        "per": {
+          "enum": [
+            "person",
+            "group"
+          ],
+          "title": "Per",
+          "type": "string"
+        },
+        "period": {
+          "enum": [
+            "day",
+            "trip"
+          ],
+          "title": "Period",
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "total",
+            "remaining"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "categories": {
+          "items": {
+            "enum": [
+              "tickets",
+              "food",
+              "local_transport",
+              "lodging",
+              "shopping",
+              "other"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Categories",
+          "type": "array"
+        },
+        "baseline_expense_revision": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Expense Revision"
+        }
+      },
+      "required": [
+        "amount_minor",
+        "currency",
+        "per",
+        "period",
+        "mode"
+      ],
+      "title": "Budget",
+      "type": "object"
+    },
+    "CrowdPreferences": {
+      "additionalProperties": false,
+      "properties": {
+        "avoid_crowds": {
+          "default": false,
+          "title": "Avoid Crowds",
+          "type": "boolean"
+        },
+        "avoid_queues": {
+          "default": false,
+          "title": "Avoid Queues",
+          "type": "boolean"
+        }
+      },
+      "title": "CrowdPreferences",
+      "type": "object"
+    },
+    "Dates": {
+      "additionalProperties": false,
+      "properties": {
+        "start_date": {
+          "format": "date",
+          "title": "Start Date",
+          "type": "string"
+        },
+        "end_date": {
+          "format": "date",
+          "title": "End Date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date"
+      ],
+      "title": "Dates",
+      "type": "object"
+    },
+    "DayAssignments": {
+      "additionalProperties": {
+        "format": "date",
+        "type": "string"
+      },
+      "title": "DayAssignments",
+      "type": "object"
+    },
+    "DayWindows": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/TimeWindow"
+        },
+        "overrides": {
+          "additionalProperties": {
+            "$ref": "#/$defs/TimeWindow"
+          },
+          "propertyNames": {
+            "format": "date"
+          },
+          "title": "Overrides",
+          "type": "object"
+        }
+      },
+      "required": [
+        "default"
+      ],
+      "title": "DayWindows",
+      "type": "object"
+    },
+    "DietaryExclusion": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "tag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tag"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "DietaryExclusion",
+      "type": "object"
+    },
+    "DietaryExclusions": {
+      "items": {
+        "$ref": "#/$defs/DietaryExclusion"
+      },
+      "maxItems": 20,
+      "title": "DietaryExclusions",
+      "type": "array"
+    },
+    "Endpoint": {
+      "additionalProperties": false,
+      "properties": {
+        "place_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Place Id"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "lat": {
+          "anyOf": [
+            {
+              "maximum": 90,
+              "minimum": -90,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lat"
+        },
+        "lon": {
+          "anyOf": [
+            {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lon"
+        },
+        "coordinate_system": {
+          "enum": [
+            "gcj02",
+            "wgs84",
+            "unknown"
+          ],
+          "title": "Coordinate System",
+          "type": "string"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Address"
+        },
+        "poi_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Poi Id"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "enum": [
+                "catalog",
+                "amap_poi",
+                "map_pick"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        }
+      },
+      "required": [
+        "label",
+        "coordinate_system"
+      ],
+      "title": "Endpoint",
+      "type": "object"
+    },
+    "EntryAuthorization": {
+      "additionalProperties": false,
+      "properties": {
+        "place_id": {
+          "title": "Place Id",
+          "type": "string"
+        },
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "for_item_id": {
+          "title": "For Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "place_id",
+        "date",
+        "for_item_id"
+      ],
+      "title": "EntryAuthorization",
+      "type": "object"
+    },
+    "EntryAuthorizations": {
+      "items": {
+        "$ref": "#/$defs/EntryAuthorization"
+      },
+      "title": "EntryAuthorizations",
+      "type": "array"
+    },
+    "FreeDays": {
+      "items": {
+        "format": "date",
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "FreeDays",
+      "type": "array"
+    },
+    "Meal": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "meal": {
+          "enum": [
+            "breakfast",
+            "lunch",
+            "dinner"
+          ],
+          "title": "Meal",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimeWindow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "stay_min": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stay Min"
+        }
+      },
+      "required": [
+        "date",
+        "meal"
+      ],
+      "title": "Meal",
+      "type": "object"
+    },
+    "MealAuthorizations": {
+      "additionalProperties": false,
+      "properties": {
+        "meals": {
+          "items": {
+            "$ref": "#/$defs/Meal"
+          },
+          "title": "Meals",
+          "type": "array"
+        },
+        "snack_substitutions": {
+          "items": {
+            "$ref": "#/$defs/SnackSubstitution"
+          },
+          "title": "Snack Substitutions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "meals"
+      ],
+      "title": "MealAuthorizations",
+      "type": "object"
+    },
+    "Pace": {
+      "enum": [
+        "more",
+        "balanced",
+        "relaxed"
+      ],
+      "title": "Pace",
+      "type": "string"
+    },
+    "Party": {
+      "additionalProperties": false,
+      "properties": {
+        "size": {
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Size",
+          "type": "integer"
+        },
+        "breakdown": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartyBreakdown"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "size"
+      ],
+      "title": "Party",
+      "type": "object"
+    },
+    "PartyBreakdown": {
+      "additionalProperties": false,
+      "properties": {
+        "adult": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Adult"
+        },
+        "child": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Child"
+        },
+        "senior": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Senior"
+        },
+        "student": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Student"
+        }
+      },
+      "title": "PartyBreakdown",
+      "type": "object"
+    },
+    "PlayEatFocus": {
+      "enum": [
+        "play",
+        "eat",
+        "balanced"
+      ],
+      "title": "PlayEatFocus",
+      "type": "string"
+    },
+    "Rest": {
+      "additionalProperties": false,
+      "properties": {
+        "needed": {
+          "title": "Needed",
+          "type": "boolean"
+        },
+        "windows": {
+          "items": {
+            "$ref": "#/$defs/RestWindow"
+          },
+          "title": "Windows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "needed"
+      ],
+      "title": "Rest",
+      "type": "object"
+    },
+    "RestWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "pattern": "^(?:(?:[01]\\d|2[0-3]):[0-5]\\d|24:00)$",
+          "title": "End",
+          "type": "string"
+        },
+        "duration_min": {
+          "exclusiveMinimum": 0,
+          "title": "Duration Min",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "duration_min"
+      ],
+      "title": "RestWindow",
+      "type": "object"
+    },
+    "SessionPreference": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Date"
+        },
+        "window": {
+          "$ref": "#/$defs/TimeWindow"
+        }
+      },
+      "required": [
+        "window"
+      ],
+      "title": "SessionPreference",
+      "type": "object"
+    },
+    "SessionPreferences": {
+      "additionalProperties": {
+        "$ref": "#/$defs/SessionPreference"
+      },
+      "title": "SessionPreferences",
+      "type": "object"
+    },
+    "SnackSubstitution": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "meal": {
+          "enum": [
+            "breakfast",
+            "lunch",
+            "dinner"
+          ],
+          "title": "Meal",
+          "type": "string"
+        },
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "meal",
+        "item_id"
+      ],
+      "title": "SnackSubstitution",
+      "type": "object"
+    },
+    "Spiciness": {
+      "additionalProperties": false,
+      "properties": {
+        "max": {
+          "enum": [
+            "none",
+            "mild",
+            "hot"
+          ],
+          "title": "Max",
+          "type": "string"
+        }
+      },
+      "required": [
+        "max"
+      ],
+      "title": "Spiciness",
+      "type": "object"
+    },
+    "TastePreferences": {
+      "items": {
+        "maxLength": 40,
+        "type": "string"
+      },
+      "maxItems": 20,
+      "title": "TastePreferences",
+      "type": "array"
+    },
+    "TimeWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+          "title": "Start",
+          "type": "string"
+        },
+        "end": {
+          "pattern": "^(?:(?:[01]\\d|2[0-3]):[0-5]\\d|24:00)$",
+          "title": "End",
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "TimeWindow",
+      "type": "object"
+    },
+    "TransportModes": {
+      "items": {
+        "enum": [
+          "walk",
+          "transit",
+          "taxi",
+          "drive",
+          "bike"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "TransportModes",
+      "type": "array"
+    },
+    "VisitDuration": {
+      "additionalProperties": false,
+      "properties": {
+        "minutes": {
+          "maximum": 600,
+          "minimum": 10,
+          "title": "Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "minutes"
+      ],
+      "title": "VisitDuration",
+      "type": "object"
+    },
+    "VisitDurations": {
+      "additionalProperties": {
+        "$ref": "#/$defs/VisitDuration"
+      },
+      "title": "VisitDurations",
+      "type": "object"
+    },
+    "WalkingLimit": {
+      "additionalProperties": false,
+      "properties": {
+        "max_km": {
+          "exclusiveMinimum": 0,
+          "title": "Max Km",
+          "type": "number"
+        }
+      },
+      "required": [
+        "max_km"
+      ],
+      "title": "WalkingLimit",
+      "type": "object"
+    }
+  }
+}

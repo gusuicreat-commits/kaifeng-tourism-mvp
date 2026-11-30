@@ -164,6 +164,16 @@ def field_text(field, condition, name=lambda item: item):
     return f"{label}：{brief}"
 
 
+def free_periods_text(value, free_periods):
+    parts = ["默认 " + window_text(value["default"])]
+    for day, window in value["overrides"].items():
+        edges = free_periods.get(day, [])
+        label = proposal_day_text(day) if edges else day
+        suffix = "".join("，之前自由活动" if edge == "start" else "，之后自由活动" for edge in sorted(edges, reverse=True))
+        parts.append(f"{label} {window_text(window)}{suffix}")
+    return "每日时间：" + "；".join(parts)
+
+
 def priority_text(priority, item_id):
     eating = item_id.startswith(("food:", "vendor:"))
     return {"must": "必吃" if eating else "必去", "want": "想吃" if eating else "想去", "backup": "候补"}[priority]
@@ -353,7 +363,10 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
     fields = (latest.get("requirements") or {}).get("fields", {})
     for row in applied:
         if row["kind"] == "requirement":
-            lines.append({"kind": "saved", "text": "已保存的条件：" + field_text(row["field"], fields[row["field"]], name)})
+            field = row["field"]
+            saved = (free_periods_text(fields[field]["value"], row["free_periods"]) if row.get("free_periods")
+                     else field_text(field, fields[field], name))
+            lines.append({"kind": "saved", "text": "已保存的条件：" + saved})
             lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
                          for entry in row.get("defaulted_windows", []))
         elif row["kind"] == "interest":
@@ -391,6 +404,11 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
     lines.extend({"kind": "question", "text": "请澄清：" + entry.text} for entry in clarifications if final)
     explicit_agreement = bool(re.fullmatch(r"\s*(?:(?:好的?|行|嗯|可以)[，,\s]*)?(?:确认(?:这个方案)?|同意|就这样(?:吧)?|可以|好的?)[。！!\s]*", text))
     for row in rejected:
+        if row.get("kind") == "auto_replan":
+            continue
+        if row.get("kind") == "rest_window":
+            lines.append({"kind": "not_applied", "text": "休息时段未采用：原话里没有这个时间。"})
+            continue
         if defaults := row.get("defaulted_windows"):
             lines.extend({"kind": "not_applied", "text": defaulted_window_text(entry)} for entry in defaults)
             continue

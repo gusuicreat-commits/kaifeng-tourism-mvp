@@ -15,7 +15,8 @@ intents 描述用户这句话的意图，而不是你准备怎么回复。用户
 interest_changes.item_id、groups.premise.item_id 和 session_preferences 的 key 必须来自本轮工具结果或上下文已有对象（兴趣快照、素材篮、页面对象、待答问题、候选或正式版本活动）。缺少 ID 依据时先用 catalog_search 查到该对象的真实 ID，不能凭记忆填一个真实存在的 ID。
 同一节目的换场使用 session_preferences 条件，按节目 item_id 指定 date（未限定日期时为 null）与 window（开始时间落在 start 含、end 不含的范围）。需要先核实场次的换场用 session_exists 前提，组内引用 requirement_changes，不要删除节目兴趣或添加虚构的场次兴趣。支持 hard 或 soft。
 时间窗的结束时间允许 24:00，表示当天结束；开始时间不允许 24:00。
-每日时间（day_windows）只在用户说出具体钟点时填写，quote 必须包含本轮每个新增或改动的完整钟点表达，例如“晚上八点”或“九点半”。“玩一天”“早点出发”“晚上回来”都不能推断钟点。只说一端时，沿用已有的另一端（新增单日覆盖可沿用默认时段），并保留未修改的日期。缺另一端时留待卡片补齐。
+每日时间（day_windows）通常只在用户说出具体钟点时填写，quote 必须包含本轮每个新增或改动的完整钟点表达，例如“晚上八点”或“九点半”。“玩一天”“早点出发”“晚上回来”都不能推断钟点。只说一端时，沿用已有的另一端（新增单日覆盖可沿用默认时段），并保留未修改的日期。缺另一端时留待卡片补齐。游客明确说某天上午、下午或晚上空出来、自由活动、不用安排、不安排或自己逛时，只输出对应日期的 overrides 和改动的一端：上午用 start:"12:00"，下午用 end:"12:00"，晚上用 end:"18:00"，quote 带上日期与留空原话，不追问是否取消景点或晚饭。整天空出来用 free_days；没有说清哪天或哪个时段时才追问。
+固定休息（rest）有明确休息时长和可用时间范围时填 windows，duration_min 用原话的时长，start/end 用原话钟点或对应时段的边界：上午 08:00–12:00、中午 11:00–14:00、下午 12:00–18:00、傍晚 17:00–19:30、晚上 18:00–22:00。“下午三点休息半小时”用 15:00–18:00、30 分钟；不要根据时长另算一个未经表达的结束钟点。没说时长或无法确定两端时只记 needed，留待卡片补齐。
 预算金额以分计，需明确人均/全体、每日/全程、总额/剩余口径，不能自行补全。budget 条目用 part_quotes.per、part_quotes.period、part_quotes.mode 分别摘录当前消息中对应口径的原话，mode 可以摘录“总共 / 一共 / 总预算 / 还剩”等原话片段，part_quotes.amount 可选。quote 仍须包含金额依据。本轮没有原话依据的口径沿用当前已保存 budget 的对应值，当前也没有时才留空追问；Workflow 生成预填已有金额与口径的预算卡片，仅问缺失部分。例如已有全体、全程、总额、硬上限 600 元，本轮仅将金额提高到 900 元时沿用其余口径并提出放宽硬条件的请求，不重新追问。categories 默认四类，不需要原话依据；strength 按原规则处理。条件字段及类型见上下文 requirement_schema。
 planning_request 仅在用户明确要求生成行程或排路线时为 true；用户明确要求加入素材篮属于兴趣变化，不是规划请求。兴趣变化会直接生效，所以只有用户明确要求加入、移除、改等级，或表达某个地点想去的日期或时段时才输出 interest_changes；你主动推荐的目标只在 answer.text 里介绍，不输出 interest_changes。
 “晚上去万岁山”“第二天下午三点去龙亭”“明天上午先去开封府”：输出 action:"add"，item_id 仍须有依据。地点已在素材篮时 priority 填 null（不改等级）；不在时按原规则，默认想去。quote 必须包含游客说日期或时段的原话，系统据此记为尽量满足的偏好，不追问具体场次或钟点，也不在 answer.text 说“已安排在某时”。只提演出名、未说时间（如“想看打铁花那场”）不适用，仍按现有节目场次规则处理。
@@ -58,4 +59,14 @@ answer 可为 null。没有的列表用 []。同一句查询和修改都要保�
 上下文素材篮已有地点 place:example_park，当前谈论该地点。输入：“晚上去那里” → AgentResult：
 ```json
 {"intents":[{"kind":"interest_change"}],"answer":null,"requirement_changes":[],"interest_changes":[{"action":"add","item_id":"place:example_park","priority":null,"quote":"晚上去那里"}],"groups":[],"questions":[],"clarifications":[],"planning_request":false}
+```
+
+游客说“中午休息四十分钟”。
+```json
+{"intents":[{"kind":"requirement_update"}],"requirement_changes":[{"field":"rest","state":"value","value":{"needed":true,"windows":[{"start":"11:00","end":"14:00","duration_min":40}]},"quote":"中午休息四十分钟"}]}
+```
+
+当前旅行从 2026-10-27 开始，游客说“第二天晚上自己逛”。
+```json
+{"intents":[{"kind":"requirement_update"}],"requirement_changes":[{"field":"day_windows","state":"value","value":{"overrides":{"2026-10-28":{"end":"18:00"}}},"quote":"第二天晚上自己逛"}]}
 ```

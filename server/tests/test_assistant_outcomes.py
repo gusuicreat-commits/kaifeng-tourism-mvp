@@ -49,7 +49,7 @@ def test_non_value_condition_with_content_explains_rejection():
 
 
 def test_saved_lines_cover_all_fields_using_actual_saved_values(client, db_session, imported_data):
-    text = "平时09:00到18:00，11月18日10:00到17:00，全体全程总额八百元，每天走三公里左右"
+    text = "平时09:00到18:00，11月18日10:00到17:00，全体全程总额八百元，每天走三公里左右，13:00到14:00之间休息半小时"
     changes = [req(field, value, text, **({"part_quotes": {"per": "全体", "period": "全程", "mode": "总额"}}
                                         if field == "budget" else {})) for field, value in VALUES.items()]
     response, _ = send(client, {"intents": [{"kind": "requirement_update"}], "requirement_changes": changes}, text=text)
@@ -295,7 +295,7 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 6
+    assert len(examples) == 8
     parsed = []
     for example in examples:
         result, rejected, _ = parse_result(json.loads(example))
@@ -311,6 +311,10 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     timing, = parsed[5].interest_changes
     assert timing.action == "add" and timing.item_id == "place:example_park" and timing.priority is None
     assert timing.quote == "晚上去那里" and not parsed[5].clarifications and not parsed[5].planning_request
+    rest, = parsed[6].requirement_changes
+    assert rest.field == "rest" and rest.value["windows"][0]["duration_min"] == 40
+    windows, = parsed[7].requirement_changes
+    assert windows.field == "day_windows" and windows.value == {"overrides": {"2026-10-28": {"end": "18:00"}}}
     cases = yaml.safe_load(path.parent.parent.joinpath("live_cases.yaml").read_text())["cases"]
     for case in cases:
         assert all(message not in prompt for message in case["messages"])

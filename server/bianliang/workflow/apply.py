@@ -1,4 +1,5 @@
 from copy import deepcopy
+from datetime import date
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -24,7 +25,7 @@ from bianliang.workflow.interests import apply_interest_changes, merged_timing
 from bianliang.workflow.interest_timing import interest_timing
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
-from bianliang.workflow.time_quotes import retain_quoted_day_windows
+from bianliang.workflow.time_quotes import quoted_free_periods, retain_quoted_day_windows, retain_quoted_rest
 from bianliang.workflow.walking_limit import resolve_walking_limit
 
 CHANGE_KINDS = ("requirement_changes", "interest_changes")
@@ -87,7 +88,7 @@ def interest_diff(session, trip, change):
     payload = {"change": diff, "object": change.item_id, "from": before,
                "to": None if change.action == "remove" else {"priority": diff["priority"], "rank": diff["rank"]}}
     already_present = change.action == "add" and active is not None and active.priority == diff["priority"]
-    return payload, already_present
+    return payload, already_present, active_entry
 
 
 def unchanged_timing(before, timing):
@@ -160,11 +161,13 @@ def checked_requirement_items(session, field, value):
 
 
 def check_changes(session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities, *,
-                  now=None, previous_timing=None, replan_answer_index=None, recent_messages=()):
+                  now=None, today=None, previous_timing=None, replan_answer_index=None, recent_messages=()):
+    from bianliang.workflow.replanning import local_time
+
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, interests, candidates, question_cards = [], [], {}, []
-    day_window_defaults = []
+    day_window_receipt = {}
     for kind in CHANGE_KINDS:
         ordered = list(enumerate(getattr(outcome.result, kind)))
         if kind == "requirement_changes":
@@ -189,15 +192,14 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 rejected.append({"kind": kind, "index": index, "field": change.field, "reason": "scoped_walking_only"})
                 continue
             defaulted_windows = []
+            free_periods = {}
             try:
                 if kind == "interest_changes":
                     proposal_kind = {"add": "add_interest", "remove": "remove_interest"}.get(change.action, change.action)
-                    payload, already_present = interest_diff(session, trip, change)
+                    payload, already_present, active_entry = interest_diff(session, trip, change)
                     if change.item_id not in identities:
                         raise InvalidChange("item_not_grounded")
                     if change.action != "remove":
-                        from bianliang.workflow.replanning import local_time
-
                         dates = requirements.dates_value(document)
                         timing = interest_timing(text, change.quote, dates, local_time(now).date())
                         if timing:
@@ -212,7 +214,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     if is_grouped:
                         candidates[key] = (proposal_kind, payload)
                     else:
-                        interests.append((payload, already_present))
+                        interests.append((payload, already_present, active_entry))
                     continue
                 group_id = membership.get(key)
                 draft = group_documents.setdefault(group_id, deepcopy(document)) if group_id else document
@@ -234,10 +236,23 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     if change.strength is not None:
                         raise InvalidChange("invalid_strength")
                     previous = effective_value(draft, "day_windows")
-                    windows, inherited = retain_quoted_day_windows(previous, change.value, change.quote, source_text)
+                    reference_day = local_time(history_source.created_at).date() if history_source is not None else today
+                    boundaries = quoted_free_periods(change.quote, source_text,
+                        span=requirements.dates_value(draft), today=reference_day or local_time(now).date())
+                    windows, inherited = retain_quoted_day_windows(previous, change.value, change.quote, source_text,
+                                                                   free_periods=boundaries)
+                    overrides = change.value.get("overrides", {})
+                    for day, edges in boundaries.items():
+                        if adopted := [edge for edge, clock in edges.items() if overrides.get(day, {}).get(edge) == clock]:
+                            free_periods[day] = adopted
                     if uses_default(draft, "day_windows"):
                         defaulted_windows = inherited
                     change = change.model_copy(update={"value": windows})
+                if change.field == "rest" and change.state == "value":
+                    rest, dropped = retain_quoted_rest(change.value, change.quote if history_source is not None else text)
+                    if dropped:
+                        rejected.append({"kind": "rest_window", "reason": "rest_time_not_in_quote", "index": index})
+                    change = change.model_copy(update={"value": rest})
                 raw, adopted, payload, relaxation = checked_requirement(session, trip, change, channel, draft)
                 if (change.field == "session_preferences" and adopted["state"] == "value"
                         and not set(adopted["value"]).issubset(identities)):
@@ -248,7 +263,10 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     direct.append(raw)
                     document[change.field] = adopted
                     if change.field == "day_windows":
-                        day_window_defaults = defaulted_windows
+                        day_window_receipt = {
+                            "defaulted_windows": [row for row in defaulted_windows if row["date"] not in free_periods],
+                            "free_periods": free_periods,
+                        }
                 else:
                     candidates[key] = ("relax_requirement", payload)
                     if group_id:
@@ -267,7 +285,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 rejected.append(rejection)
             except (KeyError, TypeError, ValueError):
                 rejected.append({"kind": kind, "index": index, "reason": "invalid_value", **target})
-    return direct, interests, candidates, question_cards, day_window_defaults
+    return direct, interests, candidates, question_cards, day_window_receipt
 
 
 def save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities):
@@ -356,7 +374,7 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
     planning_requested = requests_planning(result)
     key_fields = {field for field, spec in FIELD_REGISTRY.items() if spec.key}
     collect_gaps = trip.lifecycle in BEFORE_DEPARTURE
-    ask_for_gaps = planning_requested or any(
+    ask_for_gaps = planning_requested or refresh_candidate or any(
         row["kind"] == "requirement" and row["field"] in key_fields for row in applied)
     for request in result.questions:
         fields = [field for field in request.fields if field not in DEFAULT_VALUES]
@@ -393,13 +411,14 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
                          context or {}, [], applied, rejected, now=now, requirements_before=requirements_before,
                          interests_before=interests_before)
     elif refresh_candidate or result.planning_request or (collect_gaps and planning_requested):
+        failure_kind = "planning_request" if planning_requested else "auto_replan"
         try:
             job, created = create_initial_job(session, trip, owner, turn_id, refresh_candidate=refresh_candidate)
             applied.append({"kind": "job", "job_id": str(job.job_id), "created": created})
         except JobError as error:
-            rejected.append({"kind": "planning_request", **error.body})
+            rejected.append({"kind": failure_kind, **error.body})
         except WorkspaceError as error:
-            rejected.append({"kind": "planning_request", "detail": error.detail})
+            rejected.append({"kind": failure_kind, "detail": error.detail})
 
 
 def record_adjustment(adjustment, applied, rejected):
@@ -413,18 +432,24 @@ def record_adjustment(adjustment, applied, rejected):
 def record_interests(interests, snapshot, applied):
     saved = {entry["item_id"]: entry for entry in snapshot.entries}
     timed_items = set()
-    for payload, already_present in interests:
+    changed = False
+    for payload, already_present, active_entry in interests:
         change = payload["change"]
         receipt = {"kind": "interest", **{key: change[key] for key in ("action", "item_id", "priority", "rank")},
                    "already_present": already_present}
         previous = payload["from"] or {}
         entry = saved.get(change["item_id"])
+        if entry is None or active_entry is None:
+            changed |= entry is not active_entry
+        else:
+            changed |= (entry["priority"], entry["rank"], preference(entry)) != (
+                active_entry["priority"], active_entry["rank"], preference(active_entry))
         if ("timing" in change and entry and change["item_id"] not in timed_items
                 and preference(previous) != preference(entry)):
             receipt.update(timing=entry["expression"]["timing"], previous_priority=previous.get("priority"))
             timed_items.add(change["item_id"])
         applied.append(receipt)
-    return bool(timed_items)
+    return changed
 
 
 def conversation_replan_answer(session, trip, question, index, outcome, grouped, originals, text, channel, rejected):
@@ -457,9 +482,10 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, outcome.result) or (None, None)
     answer = conversation_replan_answer(session, trip, replan_question, answer_index, outcome, grouped, originals,
                                        text, channel, rejected) if replan_question is not None else None
-    direct, interests, candidates, question_cards, day_window_defaults = check_changes(
+    direct, interests, candidates, question_cards, day_window_receipt = check_changes(
         session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
-        now=now, previous_timing=previous_timing, replan_answer_index=answer_index, recent_messages=recent_messages)
+        now=now, today=date.fromisoformat(context["today"]) if context and context.get("today") else None,
+        previous_timing=previous_timing, replan_answer_index=answer_index, recent_messages=recent_messages)
     if outcome.result.replan_request:
         from bianliang.workflow.replanning import filter_time_changes
 
@@ -470,6 +496,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
                                 and requests_planning(outcome.result) and full_replan(text))
     defer_interest_adjustment = scoped_replan or full_interest_replan
     defer_adjustment = defer_interest_adjustment or bool(interests)
+    requirements_changed = False
     if direct:
         try:
             previous = requirements.current_document(session, trip) if defer_adjustment else None
@@ -478,10 +505,11 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
                                                defer_adjustment=defer_adjustment, now=now)
             if revision != patch.revision:
                 before = previous
+                requirements_changed = True
             for row in patch.applied:
                 saved = {"kind": "requirement", "field": row["field"], "revision": patch.revision}
-                if row["field"] == "day_windows" and day_window_defaults:
-                    saved["defaulted_windows"] = day_window_defaults
+                if row["field"] == "day_windows":
+                    saved.update({key: value for key, value in day_window_receipt.items() if value})
                 applied.append(saved)
             record_adjustment(patch.adjustment, applied, rejected)
             rejected.extend({**row, "s3_reason": row["reason"]} for row in patch.rejected)
@@ -489,14 +517,14 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
             rejected.extend({**row, "s3_reason": row["reason"]}
                             for row in error.body.get("rejected", [{"reason": error.body["detail"]}]))
     interests_before = None
-    timing_changed = False
+    interests_changed = False
     if interests:
         if defer_interest_adjustment and trip.current_interest_snapshot_id:
             interests_before = session.get(InterestSnapshot, trip.current_interest_snapshot_id)
-        snapshot, adjustment = apply_interest_changes(session, trip, owner, [payload for payload, _ in interests],
+        snapshot, adjustment = apply_interest_changes(session, trip, owner, [payload for payload, _, _ in interests],
                                                       channel=channel, requirements_before=before, now=now,
                                                       defer_adjustment=defer_interest_adjustment)
-        timing_changed = record_interests(interests, snapshot, applied)
+        interests_changed = record_interests(interests, snapshot, applied)
         record_adjustment(adjustment, applied, rejected)
     save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities)
     apply_condition_questions(session, trip, conversation_id, question_cards, applied)
@@ -531,7 +559,8 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
                                      text=text, context=context, now=now,
                                      requirements_before=before if full_interest_replan else None,
                                      interests_before=interests_before if full_interest_replan else None,
-                                     refresh_candidate=timing_changed and has_initial_candidate(session, trip))
+                                     refresh_candidate=(requirements_changed or interests_changed)
+                                     and has_initial_candidate(session, trip))
     if defer_interest_adjustment and (before is not None or interests_before is not None) and not any(
             row["kind"] == "replan" for row in applied):
         from bianliang.planning.input_adjustments import queue_adjustment

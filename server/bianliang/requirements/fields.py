@@ -139,7 +139,7 @@ class RestWindow(TimeWindow):
 
 class Rest(ValueModel):
     needed: Annotated[bool, Field(strict=True)]
-    windows: list[RestWindow]
+    windows: list[RestWindow] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def check_windows(self):
@@ -223,8 +223,8 @@ class Budget(ValueModel):
 
 
 class CrowdPreferences(ValueModel):
-    avoid_crowds: Annotated[bool, Field(strict=True)]
-    avoid_queues: Annotated[bool, Field(strict=True)]
+    avoid_crowds: Annotated[bool, Field(strict=True)] = False
+    avoid_queues: Annotated[bool, Field(strict=True)] = False
 
 
 class VisitDuration(ValueModel):

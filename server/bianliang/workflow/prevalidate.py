@@ -1,3 +1,5 @@
+from datetime import date
+
 from bianliang.workflow.apply import check_changes, group_layout, original_indexes
 from bianliang.workflow.grounding import grounded_items
 from bianliang.workflow.proposals import premise_status
@@ -14,9 +16,10 @@ def prevalidate_result(session, trip, text, channel, outcome, context, conversat
         checked = []
         answer = pending_replan_answer(session, trip, conversation_id, outcome.result) if trip is not None else None
         check_changes(session, preview_trip, text, channel, outcome, grouped, groups, originals, checked, identities,
+                      today=date.fromisoformat(context["today"]) if context.get("today") else None,
                       replan_answer_index=answer[1] if answer else None, recent_messages=recent_messages)
         for row in checked:
-            if row["reason"] == "quote_not_in_message" or row.get("defaulted_windows"):
+            if row["reason"] == "quote_not_in_message" or row.get("defaulted_windows") or row["kind"] == "rest_window":
                 continue
             row["index"] = originals[row["kind"]][row["index"]]
             issues.append(row)

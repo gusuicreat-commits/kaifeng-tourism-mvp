@@ -76,6 +76,17 @@ def test_existing_interest_timing_queues_adjustment_of_confirmed_trip(client, pl
     assert "已记下：「清园」安排在第二天晚上（18:00–22:00），排方案时会尽量照办" in response["display_text"]
 
 
+def test_spoken_walking_limit_queues_adjustment_of_confirmed_trip(client, planning_sessions, confirmed_trip):
+    old, version = confirmed_trip
+    text = "每天最多走3公里"
+    response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 3}, text, strength="hard")]},
+                       text=text, trip=old.trip_id)
+    saved, adjustment = response["applied"]
+    assert saved["field"] == "walking_limit" and adjustment["kind"] == "adjustment"
+    queued(planning_sessions, adjustment["job_id"], [FIRST, SECOND])
+    assert response["itinerary_version_id"] == str(version.itinerary_version_id)
+
+
 def test_second_day_auto_replan_and_explicit_retry_keep_scope(client, planning_sessions, confirmed_trip):
     old, version = confirmed_trip
     response = departure(client, old.trip_id)
