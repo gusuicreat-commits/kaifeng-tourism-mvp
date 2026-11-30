@@ -416,3 +416,31 @@ def test_registration_can_be_closed_while_login_keeps_working(browser, db_sessio
     assert response.status_code == 403 and response.json()["detail"] == "registration_closed"
     assert db_session.scalar(select(func.count()).select_from(Account)) == 1
     assert login(browser)["email"] == CREDENTIALS["email"]
+
+
+def test_extra_lan_origin_is_accepted_only_over_http(monkeypatch):
+    from bianliang.accounts.config import AccountSettings
+
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "http://172.20.10.10:5178")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "http://My-Mac.local:5178, ")
+    settings = AccountSettings()
+    assert settings.origin_allowed("http://172.20.10.10:5178") and settings.origin_allowed("http://my-mac.local:5178")
+    assert not settings.origin_allowed("http://other.local:5178")
+    monkeypatch.setenv("BL_AUTH_ENV", "production")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://bianliang.example")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "https://my-mac.local:5178")
+    assert not AccountSettings().origin_allowed("https://my-mac.local:5178")
+
+
+def test_lan_mode_accepts_private_addresses_on_the_same_port_after_network_changes(monkeypatch):
+    from bianliang.accounts.config import AccountSettings
+
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "http://172.20.10.10:5178")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "lan")
+    settings = AccountSettings()
+    for origin in ("http://10.16.75.74:5178", "http://192.168.1.8:5178", "http://MacBook.local:5178"):
+        assert settings.origin_allowed(origin), origin
+    for origin in ("http://10.16.75.74:5179", "https://10.16.75.74:5178", "http://8.8.8.8:5178", "http://evil.example:5178"):
+        assert not settings.origin_allowed(origin), origin

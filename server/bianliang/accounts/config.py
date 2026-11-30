@@ -94,6 +94,22 @@ class SMTPSettings:
                    required["BL_SMTP_PASSWORD"], sender, timeout)
 
 
+def lan_origin(origin, configured):
+    """局域网演示（仅 HTTP）：换了网络 IP 会变，同端口的内网 IP 或 .local 都视为本机前端，不用重启。"""
+    import ipaddress
+
+    theirs, mine = urlsplit(origin.lower()), urlsplit(configured.lower())
+    if theirs.scheme != "http" or theirs.port != mine.port or not theirs.hostname:
+        return False
+    if theirs.hostname.endswith(".local"):
+        return True
+    try:
+        address = ipaddress.ip_address(theirs.hostname)
+    except ValueError:
+        return False
+    return address.is_private and not address.is_loopback
+
+
 class AccountSettings(BaseModel):
     environment: Literal["production", "development", "test"] = Field(
         default_factory=lambda: os.getenv("BL_AUTH_ENV", "production"), validate_default=True)
@@ -108,6 +124,9 @@ class AccountSettings(BaseModel):
     guest_turns: int = Field(default_factory=lambda: int(os.getenv("BL_GUEST_DAILY_TURNS", "6")), ge=0, validate_default=True)
     account_turns: int = Field(default_factory=lambda: int(os.getenv("BL_ACCOUNT_DAILY_TURNS", "40")), ge=0, validate_default=True)
     # BL_REGISTRATION=closed 时关闭注册（已有账号照常登录，游客照常使用）。
+    # 本机开发 / 局域网演示时另外放行的前端源（逗号分隔），如 http://电脑名.local:5178；HTTPS 正式环境不生效。
+    extra_origins: tuple[str, ...] = Field(default_factory=lambda: tuple(
+        item.strip().rstrip("/").lower() for item in os.getenv("BL_EXTRA_ORIGINS", "").split(",") if item.strip()))
     registration_open: bool = Field(default_factory=lambda: os.getenv("BL_REGISTRATION", "open").strip().lower() != "closed")
 
     @field_validator("origin")
@@ -127,6 +146,10 @@ class AccountSettings(BaseModel):
             return True
         if self.secure:
             return False
+        if origin.rstrip("/").lower() in self.extra_origins:
+            return True
+        if "lan" in self.extra_origins and lan_origin(origin, self.origin):
+            return True
         loopback = {"localhost", "127.0.0.1"}
         mine, theirs = urlsplit(self.origin), urlsplit(origin)
         return (mine.hostname in loopback and theirs.hostname in loopback
