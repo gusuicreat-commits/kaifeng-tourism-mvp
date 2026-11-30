@@ -831,6 +831,10 @@ def test_partial_crowd_preference_and_explicit_page_patch(client, db_session):
     ("上午歇四十分钟", [{"start": "08:00", "end": "12:00", "duration_min": 40}], 1),
     ("中午歇一会儿", [{"start": "11:00", "end": "14:00", "duration_min": 60}], 0),
     ("想在中午休息", None, 0),
+    ("吃完午饭歇四十分钟", [{"start": "11:00", "end": "14:00", "duration_min": 40}], 0),
+    ("吃完午饭歇四十分钟", None, 0),
+    ("吃完午饭歇一会儿", None, 0),
+    ("饭后休息四十分钟", None, 0),
 ])
 def test_rest_saves_only_windows_supported_by_the_message(client, db_session, text, windows, expected):
     value = {"needed": True} if windows is None else {"needed": True, "windows": windows}
