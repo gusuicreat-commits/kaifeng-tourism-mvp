@@ -84,14 +84,22 @@ export function mediaCoverPath(media?: Media | null): string | null {
   return path && /^(https?:\/\/|\/(?!\/))/i.test(path) ? path : null
 }
 
+// 首页“游览景点”先展示游客最熟悉的景点（用户 2026-11-30 要求，名单按知名度排序，可直接调整）。
+export const FEATURED_PLACES = [
+  '清明上河园', '万岁山武侠城', '开封府', '龙亭景区', '大相国寺', '铁塔景区',
+  '包公祠', '鼓楼夜市', '天波杨府', '开封城墙', '书店街夜市', '中国翰园碑林',
+]
+const featuredRank = new Map(FEATURED_PLACES.map((title, index) => [title, index]))
+
 export function selectRailItems(items: readonly CatalogItem[], limit: number): CatalogItem[] {
   return items
     .map((item) => ({
       item,
+      featured: item.item_type === 'place' ? featuredRank.get(item.title.trim()) ?? Infinity : Infinity,
       // Cards draw the illustration first, so illustrated items lead the rail and keep its look uniform.
       priority: fallbackCover(item.item_type, item.title) ? 0 : mediaCoverPath(item.cover) ? 1 : 2,
     }))
-    .sort((first, second) => first.priority - second.priority)
+    .sort((first, second) => (first.featured - second.featured || first.priority - second.priority))
     .slice(0, limit)
     .map(({ item }) => item)
 }

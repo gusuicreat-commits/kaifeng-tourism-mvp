@@ -316,8 +316,9 @@ test('rail selection ranks local illustrations before photo covers and preserves
     place('万岁山武侠城', '/images/scenics/wansui.jpg'),
     place('未画插画的景点', 'https://example.test/photo.jpg'),
   ])
+  // 知名景点按名单顺序在前，其余仍是插画优先。
   expect(selectRailItems(items, 12).map((item) => item.title)).toEqual([
-    '爱思嘉·农业嘉年华', '开封府', '皇宋大观', '清明上河园', '铁塔景区', '万岁山武侠城', '未画插画的景点',
+    '清明上河园', '万岁山武侠城', '开封府', '铁塔景区', '爱思嘉·农业嘉年华', '皇宋大观', '未画插画的景点',
     ...items.slice(3, 8).map((item) => item.title),
   ])
   expect(items[0].title).toBe('爱思嘉·农业嘉年华')
