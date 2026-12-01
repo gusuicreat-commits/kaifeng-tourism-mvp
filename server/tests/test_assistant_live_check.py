@@ -301,6 +301,18 @@ def test_preset_rejected_requirement_does_not_silently_continue(planning_session
     assert not model.calls
 
 
+def test_overnight_preset_uses_declared_boundary(planning_sessions):
+    from bianliang.workspace.lodging import choices
+
+    preset = {"requirements": [{"field": "dates", "state": "value", "value": {
+        "start_date": "2026-11-17", "end_date": "2026-11-18"}}], "overnights": {
+        "2026-11-17": {"place_id": "start", "label": "Hotel", "coordinate_system": "unknown"}}}
+    with planning_sessions.begin() as session:
+        trip_id = live_check.prepare_case(session, {"preset": preset})
+        boundary, = choices(session, trip_id)
+        assert str(boundary.night_date) == "2026-11-17" and boundary.place["place_id"] == "start"
+
+
 @pytest.mark.parametrize("itinerary", [False, True])
 def test_garden_candidate_and_itinerary_presets_use_worker_and_confirmation(db_session, planning_sessions,
                                                                              tmp_path, monkeypatch, itinerary):

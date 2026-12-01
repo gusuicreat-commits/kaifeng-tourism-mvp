@@ -2,7 +2,7 @@
 import argparse
 import asyncio
 from contextlib import contextmanager
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 import json
 import os
@@ -36,6 +36,8 @@ from bianliang.jobs.worker import Worker
 from bianliang.providers.security import redactor
 from bianliang.requirements import service as requirements
 from bianliang.workspace import schemas, service as workspace
+from bianliang.workspace.lodging import put_overnight
+from bianliang.workspace.lodging_schemas import OvernightWrite
 from bianliang.workflow.models import Conversation, Message, WorkflowRun
 from bianliang.workflow.schemas import SendMessage
 from bianliang.workflow.service import send_message
@@ -139,6 +141,10 @@ def prepare_case(session, case):
         patched = requirements.apply_changes(session, trip, trip.requirement_revision, changes)
         if patched.rejected:
             raise ValueError("preset_requirements_rejected")
+    for night, place in preset.get("overnights", {}).items():
+        put_overnight(session, trip.trip_id, OWNER, date.fromisoformat(night), OvernightWrite(
+            expected_lodging_revision=trip.lodging_revision, kind="custom_location", place=place,
+            provenance={"channel": "card"}))
     for fields in preset.get("questions", []):
         requirements.ask_question(session, trip.trip_id, fields, {"title": "请补充条件"})
     if preset.get("job") and not (preset.get("candidate") or preset.get("itinerary")):

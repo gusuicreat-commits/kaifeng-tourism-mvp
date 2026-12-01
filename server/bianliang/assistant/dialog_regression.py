@@ -11,7 +11,7 @@ import yaml
 
 CASES = Path(__file__).with_name("dialog_regression.yaml")
 CATEGORIES = {"A": "问资料", "B": "说条件", "T": "时段词", "C": "兴趣", "D": "要求安排", "E": "途中调整",
-              "F": "感受反馈", "G": "闲聊身份", "M": "一句多意"}
+              "F": "感受反馈", "G": "闲聊身份", "M": "一句多意", "J": "方案微调"}
 
 
 def last_rounds(directory):
@@ -68,6 +68,8 @@ def problems(row, expect):
         found.append("没发起规划")
     if expect.get("replan") and not result.get("replan_request"):
         found.append("没输出途中调整")
+    if expect.get("queued") and not any(item.get("job_id") for item in applied if item["kind"] in ("job", "adjustment")):
+        found.append("微调后没有规划任务")
     if expect.get("no_replan") and result.get("replan_request"):
         found.append("没有正式行程却输出了途中调整")
     if action := expect.get("interest"):

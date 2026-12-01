@@ -142,3 +142,40 @@ cases:
      expect: {tools: some, saved: [party], text_has: ["09:00", "9:00", "九点", "9点"]}}
   - {name: M2 忌口加问清真店, cat: M, preset: {}, messages: ["我们吃清真，鼓楼附近有清真馆子吗"],
      expect: {tools: some, saved: [dietary_exclusions]}}
+
+  # ---------- J 方案微调 ----------
+  - {name: J1 撤下清园, cat: J, preset: *itinerary, messages: ["这趟清明上河园就划掉吧"],
+     expect: {interest: remove, queued: true, card: false}}
+  - {name: J2 放弃游园, cat: J, preset: *itinerary, messages: ["我决定跳过清明上河园，把这站从想去里拿掉"],
+     expect: {interest: remove, queued: true, card: false}}
+  - name: J3 换到次日
+    cat: J
+    preset: &two_day_candidate
+      <<: *itinerary
+      itinerary: false
+      candidate: true
+      overnights:
+        '{today+1}': {place_id: pl_wb_000001, label: 联调自选过夜衔接点, coordinate_system: unknown}
+      requirements:
+        - {field: dates, state: value, value: {start_date: '{today+1}', end_date: '{today+2}'}}
+        - {field: day_windows, state: value, value: {default: {start: '09:00', end: '22:00'}}}
+        - {field: start_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+        - {field: end_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+        - {field: party, state: value, value: {size: 2}}
+        - {field: transport_modes, state: value, value: [walk]}
+        - {field: visit_durations, state: value, value: {'place:pl_wb_000001': {minutes: 240}}}
+        - {field: day_assignments, state: value, value: {'place:pl_wb_000001': '{today+1}'}}
+        - {field: meal_authorizations, state: unlimited}
+        - {field: budget, state: unlimited}
+    messages: ["头一天先不逛清明上河园，挪到第二天吧"]
+    expect: {saved: [day_assignments], queued: true, card: false}
+  - {name: J4 换个游园日, cat: J, preset: *two_day_candidate, messages: ["把清明上河园这项调到{today+2}那天"],
+     expect: {saved: [day_assignments], queued: true, card: false}}
+  - {name: J5 延长游园, cat: J, preset: *itinerary, messages: ["给清明上河园再匀出四十分钟慢慢看"],
+     expect: {saved: [visit_durations], queued: true, card: false}}
+  - {name: J6 缩短游园, cat: J, preset: *itinerary, messages: ["清明上河园这站压缩到两个半小时就够啦"],
+     expect: {saved: [visit_durations], queued: true, card: false}}
+  - {name: J7 晚上游园, cat: J, preset: *itinerary, messages: ["清明上河园留到晚上逛，我想看灯"],
+     expect: {interest: add, queued: true, text_has: [晚上], card: false}}
+  - {name: J8 上午游园, cat: J, preset: *itinerary, messages: ["清明上河园我想换到上午去转转"],
+     expect: {interest: add, queued: true, text_has: [上午], card: false}}

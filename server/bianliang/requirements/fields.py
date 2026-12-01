@@ -222,8 +222,11 @@ class CrowdPreferences(ValueModel):
     avoid_queues: Annotated[bool, Field(strict=True)] = False
 
 
+VisitMinutes = Annotated[int, Field(strict=True, ge=10, le=600)]
+
+
 class VisitDuration(ValueModel):
-    minutes: Annotated[int, Field(strict=True, ge=10, le=600)]
+    minutes: VisitMinutes
 
 
 class VisitDurations(RootModel[dict[str, VisitDuration]]):

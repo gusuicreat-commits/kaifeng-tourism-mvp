@@ -742,7 +742,8 @@ def test_saved_condition_refreshes_a_candidate_once(client, db_session, initial_
     job = db_session.get(PlanningJob, UUID(effect["job_id"]))
     assert job.kind == "initial" and job.idempotency_key == response["turn_id"]
     inputs = db_session.get(PlanningInputSnapshot, job.input_snapshot_id)
-    assert inputs.requirement_document[field]["value"] == value
+    expected = {**document()[field]["value"], **value} if field == "visit_durations" else value
+    assert inputs.requirement_document[field]["value"] == expected
     assert "开始为你安排行程" in response["display_text"]
     assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip_id)) == 2
 

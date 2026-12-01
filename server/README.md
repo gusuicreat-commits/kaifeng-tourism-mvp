@@ -298,6 +298,10 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 
 ## 对话重排与覆盖例外（S13）
 
+方案页用 `POST /api/v2/trips/{trip_id}/adjustments` 调整素材篮中的一站，沿用旅行鉴权和 CSRF。`remove` 只传 `item_id` 和 `expected_revision`，`period` 另传 `morning`、`afternoon` 或 `evening`，可附行程内 `date`。这两项的 `expected_revision` 取 `basket_revision`。`move_day` 传目标 `date`，`duration` 传停留总分钟数 `minutes`（10–600），这两项取 `requirement_revision`。版本过期返回 409 和 `current_revision`。
+
+例如 `{"op":"duration","item_id":"place:park","minutes":90,"expected_revision":4}` 返回 `{"applied":"已把龙亭的停留时长改为90分钟，正在重新安排。","job_id":"cf02a7e0-e6a1-4179-a35a-45fd60276a7f"}`（示意）。预览阶段生成整份新候选，正式行程只重排受影响的剩余日期，改时段按软偏好处理。删站同时清理该站的挪天和时长条件。若删光预览的参与目标或今天仍缺当前位置，回执说明下一步，未建任务时 `job_id` 为 `null`。[页面与对话对照用例](tests/test_stop_adjustments.py)
+
 AgentResult 的 `replan_request` 支持 `dates` 或 `day_refs`（`today` / `tomorrow` / `day:N`）、`stay_extension` 和 `walking="reduce"`，均须当前原话依据。Workflow 按上海时区与旅行日期换算范围，以服务器时钟和进行中活动地点、最新进度位置确定今天的锚点；缺位置只发问题卡。卡片回答只补重排范围或锚点，不覆盖旅行日期或总起点。时间修改须先保存所选日期的 `day_windows.overrides`，再按 turn_id 幂等创建任务。`stay_extensions` 冻结在任务输入 `context.replan`；少走路只优化所选日期，距离未知时保留未知，公里数变化见 `candidate.diff.walking_change`。
 
 `POST /api/v2/trips/{id}/coverage-exceptions` 接受 `{group, interest_snapshot_id, source_job_id, idempotency_key, provenance}`。来源任务须明确报告该组未覆盖，兴趣快照须为当前版本；仍有 must 时返回 `422 must_items_remain` 和 `blocking_must_items`。成功只记录例外，不启动任务；相同键返回原记录。任务冻结 active 且匹配当前兴趣的例外，独立复核只跳过对应组的最低覆盖，所有 must 仍须满足。兴趣变动后旧例外不再适用；覆盖修订变化会使旧任务、候选和确认请求失效。

@@ -293,7 +293,7 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 14
+    assert len(examples) == 16
     parsed = []
     for example in examples:
         result, rejected, _ = parse_result(json.loads(example))
@@ -327,12 +327,15 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
         "vegetarian": {"pork", "beef", "lamb", "poultry", "other_meat", "fish", "seafood", "animal_fat_broth"},
         "allergy": {"seafood"},
     }
-    for result, (tag, keys) in zip(parsed[10:-2], expected_diets.items(), strict=True):
+    for result, (tag, keys) in zip(parsed[10:12], expected_diets.items(), strict=True):
         change, = result.requirement_changes
         entry, = FIELD_REGISTRY[change.field].value_model.model_validate(change.value).root
         assert change.field == "dietary_exclusions" and change.strength == "hard"
         assert entry.tag == tag and set(entry.excludes) == set(change.value[0]["excludes"]) == keys
-    arrange = parsed[-2]
+    move, duration = (result.requirement_changes[0] for result in parsed[-2:])
+    assert move.field == "day_assignments" and move.value == {"place:example_gallery": "2026-10-28"}
+    assert duration.field == "visit_durations" and duration.value == {"place:example_gallery": {"minutes": 120}}
+    arrange = parsed[12]
     assert arrange.arrange_request.day_ref == "tomorrow" and arrange.requirement_changes[0].value == {"size": 2}
     for case in cases:
         for message in case["messages"]:

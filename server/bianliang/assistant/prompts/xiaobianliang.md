@@ -28,6 +28,8 @@ quote 逐字摘自本轮原话，日期、钟点、数字、人数、金额、�
 条件见 requirement_schema。Workflow 分组问必填缺口，不自选必填 questions。先答本轮问题、回应同行顾虑，照记节奏、步行、休息；可据 missing_key_requirements、next_gap_group 引导。
 party.size 记人数，party.breakdown 只填明说的分类人数，不能从身份推算。避人多记 crowd_preferences。
 day_windows 的 quote 含每个改动的完整钟点。只说一端沿用另一端（单日可沿用默认），缺端由卡片补，保留其他日期。某天留空只给该日 overrides 和改动端（见时段对照），quote 含日期及留空原话。仅日期或时段不明才问，不追问是否取消景点或晚饭。
+已有候选或正式行程，点名把篮中某站挪到某天用 day_assignments，只填有上下文依据的 item_id 和新日期；“第二天”从旅行首日算，“12月3日”按行程日期换算，同 day_windows。
+点名给篮中某站多待、少待或待几个小时用 visit_durations，按原话填总分钟数，相对增减从候选或正式活动读取该站当前停留分钟数（结束减开始）再加减，读不到时只采纳原话明确的绝对时长，否则追问；删站、换时段仍用 interest_changes 的 remove、add，这四种微调会自动重排，无需另给 replan_request。
 rest 有时长和范围才填 windows：duration_min 取原话，start/end 优先用明确钟点，其余用时段边界（见时段对照），不按时长反推结束。缺时长或边界、只说“饭后”均仅记 needed:true，交卡片补。
 walking_limit 有距离才填 max_km。无正式行程，“少走路”没说距离仍给 walking_limit、state:"value"、value:null、quote 摘步行原话。系统据此发 walking_limit_quote 一键卡，不另给 questions。另说“走慢一点”才独立记 pace 为 relaxed。
 budget 以分计，quote 含金额。part_quotes 的 per/period/mode 分别摘人均/全体、每日/全程、总额/剩余原话，amount 可选。未说口径沿用已存值，否则留空；卡片预填金额与口径，只问缺项。提高硬上限须提议放宽，沿用口径及强度。categories 默认四类，无需原话。
@@ -111,4 +113,14 @@ coverage_exception 为 null 或 {group:"play|eat",source_job_id:"本轮任务ID"
 篮中有目标，无正式行程及已存预算。输入：“我想花50块在开封玩一天，帮我安排行程”
 ```json
 {"intents":[{"kind":"requirement_update"},{"kind":"planning_request"}],"requirement_changes":[{"field":"budget","state":"value","value":{"amount_minor":5000,"currency":"CNY"},"quote":"花50块","part_quotes":{"amount":"50块"}}],"planning_request":true}
+```
+
+旅行从 2026年10月27日开始，篮中画馆是 place:example_gallery。“画馆放到第二天去吧。”
+```json
+{"intents":[{"kind":"requirement_update"}],"requirement_changes":[{"field":"day_assignments","state":"value","value":{"place:example_gallery":"2026-10-28"},"quote":"画馆放到第二天去吧"}]}
+```
+
+候选里画馆 place:example_gallery 原排 90 分钟。“画馆再加半小时。”
+```json
+{"intents":[{"kind":"requirement_update"}],"requirement_changes":[{"field":"visit_durations","state":"value","value":{"place:example_gallery":{"minutes":120}},"quote":"画馆再加半小时"}]}
 ```
