@@ -236,7 +236,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     state.snapshot = result.snapshot
     state.notice = '此行兴趣点已确认'
   }
-  async function saveRequirements(changes: Json[]) {
+  async function saveRequirements(changes: Json[], removePendingFreePeriods: string[] = []) {
     await ensureTrip()
     const result = await request<Requirements & { applied: Json[]; rejected: Json[] }>(
       `/trips/${tripId}/requirements`,
@@ -244,12 +244,15 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       {
         expected_revision: state.requirements!.revision,
         changes,
+        ...(removePendingFreePeriods.length ? { remove_pending_free_periods: removePendingFreePeriods } : {}),
       },
     )
     state.requirements = result
     await refresh()
-    const saved = result.rejected.length ? '部分条件已保存，请检查标注的项目。' : '出行条件已保存'
-    state.notice = result.rejected.length ? saved + (result.adjustment?.text || '') : result.adjustment?.text || saved
+    const saved = result.rejected.length ? '部分条件已保存，请检查标注的项目。'
+      : removePendingFreePeriods.length ? '已删除待生效的时间' : '出行条件已保存'
+    state.notice = [result.rejected.length ? saved : '', result.adjustment?.text, ...(result.free_period_notices || [])]
+      .filter(Boolean).join(' ') || saved
     return result
   }
   async function startJob(retryId?: string, key = uuid()) {
@@ -514,7 +517,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function acceptProposal(id: string) {
     await ensureTrip()
-    const result = await request<{ accepted_proposal_ids: string[]; adjustment?: Requirements['adjustment'] }>(
+    const result = await request<{ accepted_proposal_ids: string[]; adjustment?: Requirements['adjustment']; free_period_notices?: string[] }>(
       `/trips/${tripId}/proposals/${id}/confirm`,
       'POST',
       {
@@ -531,7 +534,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       }
     }
     await refresh()
-    state.notice = result.adjustment?.text || '提议已接受，旅行内容已更新'
+    state.notice = [result.adjustment?.text, ...(result.free_period_notices || [])].filter(Boolean).join(' ') || '提议已接受，旅行内容已更新'
   }
   async function answerQuestion(id: string, answers: Json[]) {
     state.answerRejections = []
@@ -557,8 +560,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
           visible_answer: null, outcome_lines: [next_step] })
     }
     await refresh()
-    state.notice = result.rejected.length ? '部分条件已保存，请检查未采用原因。' + (result.adjustment?.text || '')
-      : result.adjustment?.text || '出行条件已保存'
+    state.notice = [result.rejected.length ? '部分条件已保存，请检查未采用原因。' : '', result.adjustment?.text,
+      ...(result.free_period_notices || [])].filter(Boolean).join(' ') || '出行条件已保存'
     return result
   }
   async function transcribe(audio: Blob) {

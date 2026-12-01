@@ -63,6 +63,11 @@ class TextScriptedModel:
                 {"field": "party", "state": "value", "value": {"size": 2}, "quote": "两个人"},
                 {"field": "transport_modes", "state": "value", "value": ["transit"], "quote": "公交"},
             ]}
+        elif text == "2031年11月20日下午自己逛":
+            result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
+                {"field": "day_windows", "state": "value", "quote": text,
+                 "value": {"overrides": {"2031-11-20": {"end": "12:00"}}}},
+            ]}
         elif text == "第二天我们想十点再出发":
             result = {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
                 {"field": "day_windows", "state": "value", "quote": "十点再出发",

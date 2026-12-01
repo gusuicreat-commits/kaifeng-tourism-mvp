@@ -77,9 +77,15 @@ void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
 // 预览返回前游客可能接着改（真实路程核对要一两秒）。后一次修改要叠在“游客最后想要的条件”上，
 // 不能从还没刷新的旧卡片出发，否则刚选的时长、日期会被旧值冲掉；只采用最后一次请求的结果。
 let intended: ArrangeInputs | null = null
+function hasPendingPeriod(date: string) {
+  return travel.state.requirements?.pending_free_periods?.some((entry) => entry.date === date)
+}
 async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
   if (!card.value || !api.value) return
   const base = { ...(busy.value && intended ? intended : card.value.inputs) }
+  if (change.date && hasPendingPeriod(change.date) &&
+      (change.date !== base.date || (change.departure === 'specified' && base.departure !== 'specified')))
+    drop = [...drop, 'start', 'end', 'duration', 'arrive_by']
   for (const key of drop) delete base[key]
   intended = { ...base, ...change }
   error.value = ''
@@ -184,7 +190,8 @@ function restartSets() {
 const startTouched = ref(false)
 function pickDate(date: string) {
   const c = card.value!
-  const fresh = !startTouched.value && (c.known.day_windows?.state ?? 'unset') === 'unset' && dayLabel(date) !== '今天'
+  const fresh = !hasPendingPeriod(date) && !startTouched.value &&
+    (c.known.day_windows?.state ?? 'unset') === 'unset' && dayLabel(date) !== '今天'
   const length = chosenDuration()
   void edit(fresh ? { departure: 'specified', date, start: '09:00', ...(length === 'custom' ? {} : { duration: length }) }
     : { departure: 'specified', date })
@@ -226,6 +233,7 @@ async function submit() {
   try {
     const result = await api.value.submit(card.value, submissionIdFor(card.value.card_id))
     await travel.refresh({ includeCandidate: false }).catch(() => undefined)
+    if (result.free_period_notices?.length) travel.state.notice = result.free_period_notices.join(' ')
     await router.push(`/trip/jobs/${result.job.job_id}`)
   } catch (problem) {
     handleError(problem)

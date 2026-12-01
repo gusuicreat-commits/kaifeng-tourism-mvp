@@ -7,8 +7,8 @@ from pydantic import Field
 
 from bianliang.planning.meals import clock_minute
 from bianliang.planning.prepare import value
-from bianliang.requirements import fields, service
-from bianliang.requirements.defaults import daily_window, effective_value
+from bianliang.requirements import fields, pending_periods, service
+from bianliang.requirements.defaults import effective_value, window_for_day
 from bianliang.requirements.errors import InvalidChange, RequirementError
 from bianliang.time_words import DURATION_MINUTES
 from bianliang.workspace.schemas import RequestBody
@@ -113,8 +113,13 @@ class Conditions:
             dates = {"start_date": day, "end_date": day}
             self.set("dates", dates)
         windows = effective_value(self.document, "day_windows")
-        previous = daily_window(self.document, day)
-        has_windows = self.previous["day_windows"]["state"] == "value"
+        pending = (service.pending_free_periods(service.current_revision(self.session, self.trip))
+                   if service.dates_value(self.previous) is None else {})
+        card_windows, adopted, _ = pending_periods.resolve(self.document, pending) if pending else (windows, [], [])
+        if adopted:
+            self.document["day_windows"] = {**self.document["day_windows"], "state": "value", "value": card_windows}
+        previous = window_for_day(card_windows, day)
+        has_windows = self.previous["day_windows"]["state"] == "value" or bool(adopted)
         is_now = inputs.departure == "now" or (not value(self.previous, "dates") and not inputs.dates
                                                 and not inputs.date and inputs.departure != "specified")
         start = clock_minute(previous["start"])
@@ -138,7 +143,12 @@ class Conditions:
             raise RequirementError(422, "invalid_arrange_window")
         if self.valid_window and (not keep_window or previous != self.window or service.outside_dates(windows["overrides"], dates)):
             overrides = {key: val for key, val in windows["overrides"].items() if dates["start_date"] <= key <= dates["end_date"]}
-            self.set("day_windows", {"default": windows["default"], "overrides": {**overrides, day: self.window}})
+            if not adopted or not keep_window or previous != self.window:
+                overrides[day] = self.window
+            self.set("day_windows", {"default": windows["default"], "overrides": overrides})
+            if adopted:
+                updated, _, _ = pending_periods.resolve(self.document, pending, overrides)
+                self.document["day_windows"] = {**self.document["day_windows"], "value": updated}
         for name in ("start_point", "end_point", "transport_modes", "meal_authorizations"):
             if (field := getattr(inputs, name)) is not None:
                 self.set(name, field.model_dump(mode="json"))

@@ -108,9 +108,9 @@ class WrittenInputs:
     rejected: list = field(default_factory=list)
 
 
-def save_plan_inputs(session, trip, owner, changes, interests, *, channel, defer=False, now=None):
+def save_plan_inputs(session, trip, owner, changes, interests, *, channel, defer=False, now=None, pending=None):
     saved = WrittenInputs()
-    if not (changes or interests):
+    if not (changes or interests or pending):
         return saved
     document = requirements.current_document(session, trip)
     previous = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
@@ -122,11 +122,12 @@ def save_plan_inputs(session, trip, owner, changes, interests, *, channel, defer
     removals = {key: edit["quote"] for key, edit in last_edits.items() if edit["action"] == "remove"}
     if removals and (channel == "card" or trip.current_itinerary_version_id or has_initial_candidate(session, trip)):
         writes = remove_stop_values(document, changes, removals, channel)
-    if writes:
+    if writes or pending:
         revision = trip.requirement_revision
         try:
             saved.patch = requirements.apply_changes(session, trip, revision, writes, defer_adjustment=True,
-                                                     arrange_card=channel == "card", now=now)
+                                                     arrange_card=channel == "card", now=now,
+                                                     defer_free_periods=pending or None)
             saved.rejected = saved.patch.rejected
             if changes and saved.patch.revision != revision:
                 saved.requirements_before = document

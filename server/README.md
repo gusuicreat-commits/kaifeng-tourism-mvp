@@ -147,14 +147,16 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 
 | 方法与路径 | 请求与用途 |
 | --- | --- |
-| `GET /trips/{trip_id}/requirements` | 全部注册字段、当前修订、八项关键条件缺口、open 问题及待复查字段 |
+| `GET /trips/{trip_id}/requirements` | 全部注册字段、当前修订、关键条件缺口、open 问题、待复查字段和 `pending_free_periods` |
 | `GET /trips/{trip_id}/requirements/revisions/{revision_no}` | 不可变修订全文，包含 document、changes 和 rejected |
-| `PATCH /trips/{trip_id}/requirements` | `{expected_revision, changes:[{field,state,value?,strength?,provenance:{channel,quote?}}]}` |
+| `PATCH /trips/{trip_id}/requirements` | `{expected_revision, changes:[{field,state,value?,strength?,provenance:{channel,quote?}}], remove_pending_free_periods?:[日期]}` |
 | `GET /trips/{trip_id}/questions?status=open` | `{questions:[…]}`；也可查询 answered/superseded/cancelled |
 | `POST /questions/{question_id}/answers` | `{expected_revision, answers:[{field,state,value?,strength?}]}`；服务端写 card 依据 |
 | `POST /trips/{trip_id}/expenses` | `{expected_expense_revision,kind,amount_minor,currency,category,…,provenance}`；返回记录、费用版本和预算汇总 |
 | `GET /trips/{trip_id}/expenses` | 全部追加记录，按费用版本递增；payment 另附更正后金额、累计退款与净已付 |
 | `GET /trips/{trip_id}/budget-summary` | 当前预算口径、累计已付、范围外费用、尚欠、剩余额和未知项 |
+
+没填日期时，仅将对话中通过原话核对且日期唯一的单日留空记为待生效。待生效状态随条件修订保存，但不算已填每日时间、不进入引擎条件。对话、PATCH、问题卡和「帮我安排」统一在保存日期时处理，范围内回填当时的完整时段，同日新写入的时间优先，范围外不采用。日期保存结果用 `free_period_notices` 说明采用或越界未采用。删除可用空的 `changes` 加 `remove_pending_free_periods`，仍检查 `expected_revision`。
 
 条件注册表为 `bianliang.requirements.fields.FIELD_REGISTRY`，每项用 Pydantic 模型校验。三态为 unset（未设置）、unlimited（明确不限）和 value；前六项关键条件不允许 unlimited。`meal_authorizations.state=unlimited` 表示“一顿都不用系统安排”，不表示任意授权补餐。人数没有明细时 `breakdown=null`，不推断成人票；“轻松”只写 pace。固定软偏好在 value 状态保存 `strength=soft`，其他无强度字段及所有 unset/unlimited 状态的强度为 null；可硬可软的字段可明确给 hard/soft，未表达时保持 null。
 
