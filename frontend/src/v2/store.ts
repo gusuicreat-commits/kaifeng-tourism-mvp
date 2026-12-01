@@ -22,6 +22,8 @@ import type {
   Trip,
 } from './types'
 
+export type StopAdjustOp = 'remove' | 'move_day' | 'duration' | 'period'
+
 type AssistantSubmission = AssistantInput & { event_id?: string }
 export interface Account {
   account_id: string
@@ -224,6 +226,18 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
             expected_revision: state.trip!.basket_revision,
           })
     state.notice = '素材篮已更新'
+  }
+  async function adjustStop(body: { op: StopAdjustOp; item_id: string; date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' }) {
+    await ensureTrip()
+    if (!state.requirements) await refresh({ includeCandidate: false })
+    const expected = body.op === 'remove' || body.op === 'period' ? state.trip!.basket_revision : state.requirements!.revision
+    const result = await request<{ applied: string; job_id: string | null }>(`/trips/${tripId}/adjustments`, 'POST', {
+      ...body,
+      expected_revision: expected,
+    })
+    await refresh({ includeCandidate: false })
+    state.notice = result.applied
+    return result
   }
   async function confirmInterests() {
     await ensureTrip()
@@ -711,6 +725,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     ensureTrip,
     run,
     basketWrite,
+    adjustStop,
     confirmInterests,
     saveRequirements,
     hotelOptions,

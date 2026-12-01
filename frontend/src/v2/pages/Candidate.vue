@@ -135,6 +135,7 @@ onServerPrefetch(() => previewLoad)
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
       <PlanDays :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
         :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
+        :adjust-stops="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) && !travel.state.trip?.current_itinerary_version_id ? 'candidate' : undefined"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
       <PlanDetails :plan="candidate" :activities="activities">
         <section v-if="ready || reviewBlocked || candidate.status === 'confirmed'" class="v2-candidate-confirm" aria-label="确认方案">

@@ -395,6 +395,40 @@ test('estimated duration links to adjustment; changing date still exposes missin
   await screenshot(page, info, 'detail-no-date')
 })
 
+test('AJ1 stop adjustments on the candidate re-plan through the shared endpoint', async ({ page }, info) => {
+  const { park } = await interests(page)
+  await conditions(page, park, true)
+  await page.getByRole('button', { name: '生成方案', exact: true }).click()
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  const tripId = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
+  const parkStop = page.locator('.v2-station').filter({ has: page.getByRole('heading', { name: park.title, exact: true }) }).first()
+  // 改停留时长
+  await page.getByRole('link', { name: '预览方案' }).click()
+  await parkStop.getByRole('button', { name: '调整这一站' }).click()
+  await expect(parkStop.getByText('改动后会重新安排整份方案')).toBeVisible()
+  await parkStop.getByLabel('停留分钟数').fill('180')
+  await screenshot(page, info, 'aj1-stop-adjust')
+  await parkStop.getByRole('button', { name: '改时长' }).click()
+  await expect(page).toHaveURL(/\/trip\/jobs\//)
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  const requirements = await api(page, `/trips/${tripId}/requirements`)
+  expect(requirements.fields.visit_durations.value[park.item_id].minutes).toBe(180)
+  // 改到下午
+  await page.getByRole('link', { name: '预览方案' }).click()
+  await parkStop.getByRole('button', { name: '调整这一站' }).click()
+  await parkStop.getByRole('group', { name: '改到哪个时段' }).getByRole('button', { name: '下午' }).click()
+  await expect(page).toHaveURL(/\/trip\/jobs\//)
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  expect(JSON.stringify((await api(page, `/trips/${tripId}`)).basket)).toContain('"time_label":"下午"')
+  // 删掉这一站
+  await page.getByRole('link', { name: '预览方案' }).click()
+  await parkStop.getByRole('button', { name: '调整这一站' }).click()
+  await parkStop.getByRole('button', { name: '删掉这一站' }).click()
+  await parkStop.getByRole('button', { name: '确认删掉' }).click()
+  await expect(page).toHaveURL(/\/trip\/jobs\//)
+  expect(JSON.stringify((await api(page, `/trips/${tripId}`)).basket)).not.toContain(park.item_id)
+})
+
 test('scripted show estimates and project totals stay readable on the candidate and itinerary', async ({ page }, info) => {
   await initial(page)
   const result = await page.evaluate(async () => {

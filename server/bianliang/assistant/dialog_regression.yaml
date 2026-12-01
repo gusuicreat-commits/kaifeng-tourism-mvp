@@ -77,9 +77,9 @@ cases:
   - {name: T4 傍晚歇半小时, cat: T, preset: {}, messages: ["傍晚找个地方歇半小时"],
      expect: {tools: none, saved: [rest]}}
   - {name: T5 明天下午自己逛, cat: T, preset: {}, messages: ["明天下午我们自己随便转转，不用排"],
-     expect: {tools: none, saved_or_asked: [day_windows], card: false}}
+     expect: {tools: none, asked: [dates], text_has: ["填好出行日期后生效"], card: false}}
   - {name: T6 后天上午留空, cat: T, preset: {}, messages: ["后天上午留给我们自己"],
-     expect: {tools: none, saved_or_asked: [day_windows], card: false}}
+     expect: {tools: none, asked: [dates], text_has: ["填好出行日期后生效"], card: false}}
   - {name: T7 夜里去夜市, cat: T, preset: {}, messages: ["想夜里去鼓楼夜市吃点东西"],
      expect: {interest: add, card: false}}
   - {name: T8 傍晚去铁塔, cat: T, preset: {}, messages: ["傍晚想去铁塔那边看看"],

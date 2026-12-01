@@ -116,6 +116,7 @@ void load().catch((error) => {
         :affected="itinerary.affected"
         :adjust-durations="!!current && itinerary.lifecycle !== 'finished'"
         :add-suggestions="!!current && itinerary.lifecycle !== 'finished'"
+        :adjust-stops="current && itinerary.lifecycle !== 'finished' ? 'itinerary' : undefined"
       >
         <template #default="{ activity }">
           <ProgressActions :activity="activity" :enabled="!!current && itinerary!.lifecycle === 'in_progress'" />

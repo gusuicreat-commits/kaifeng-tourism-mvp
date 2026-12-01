@@ -9,7 +9,7 @@ import { tripMapStops } from '../tripMap'
 import { weatherText } from '../tripDetails'
 import type { AffectedActivity, PlanDay, PlanMeal, Weather, WeatherAssumption } from '../types'
 const props = defineProps<{ days: PlanDay[]; weather?: Weather[]; lodgingRevision?: number;
-  affected?: AffectedActivity[]; meals?: PlanMeal[]; adjustDurations?: boolean; addSuggestions?: boolean;
+  affected?: AffectedActivity[]; meals?: PlanMeal[]; adjustDurations?: boolean; addSuggestions?: boolean; adjustStops?: 'candidate' | 'itinerary';
   weatherNotes?: WeatherAssumption[]; initialDate?: string; itineraryView?: boolean }>()
 const mealLabels = { breakfast: '早饭', lunch: '午饭', dinner: '晚饭' }
 const activeDate = ref('')
@@ -70,7 +70,8 @@ function moveTab(event: KeyboardEvent, index: number) {
         </template>
       </TripMap>
       <Timeline :activities="selected.activities" :transfers="selected.transfers" :start="selected.start" :end="selected.end"
-        :affected="affected" :adjust-durations="adjustDurations" :compact="itineraryView" :next-stop-id="nextStopId">
+        :affected="affected" :adjust-durations="adjustDurations" :compact="itineraryView" :next-stop-id="nextStopId"
+        :adjust-stops="adjustStops" :dates="days.map((day) => day.date)">
         <template #default="{ activity }"><slot :activity="activity" /></template>
       </Timeline>
       <p v-for="note in selected.diet_notes" :key="note" class="v2-notice">{{ note }}</p>
