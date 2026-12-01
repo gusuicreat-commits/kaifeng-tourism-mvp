@@ -283,7 +283,7 @@ def test_many_conditions_quote_validation_and_item_tolerance(client, db_session)
     assert {r["reason"] for r in result["rejected"]} >= {"malformed_item", "quote_not_in_message"}
     questions = {tuple(question["fields"]): question["card"] for question in result["questions"]}
     assert set(questions) == {("budget",), ("dates",)}
-    assert questions[("budget",)]["missing_parts"] == ["per", "period", "mode"]
+    assert questions[("budget",)]["missing_parts"] == ["per", "period"]
     assert questions[("dates",)]["title"] == "先定时间和人数"
     assert trip.requirement_revision == 1
 

@@ -61,6 +61,10 @@ def problems(row, expect):
             found.append(f"没追问 {field}")
     if (fields := expect.get("asked_any")) and not set(fields) & asked:
         found.append(f"没追问 {fields} 中任一项")
+    budget_cards = [item.get("card") or {} for item in row.get("questions") or [] if item.get("fields") == ["budget"]]
+    for part in expect.get("budget_not_asked", []):
+        if any(part in (card.get("missing_parts") or []) for card in budget_cards):
+            found.append(f"预算卡不该问 {part}")
     for field in expect.get("saved_or_asked", []):
         if field not in saved and field not in asked:
             found.append(f"{field} 既没保存也没追问")

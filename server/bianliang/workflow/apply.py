@@ -18,7 +18,8 @@ from bianliang.workspace.models import InterestSnapshot
 from bianliang.workspace.service import active_item, get_trip
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workflow.budget import resolve_budget, quoted
-from bianliang.workflow.gaps import BEFORE_DEPARTURE, covering_question, ensure_gap_question, requests_planning
+from bianliang.workflow.gaps import (BEFORE_DEPARTURE, REPLAN_QUESTION_PURPOSES, covering_question, ensure_gap_question,
+                                     requests_planning)
 from bianliang.workflow.interests import merged_timing
 from bianliang.workflow.stop_adjustments import (
     STOP_FIELDS, create_initial_job, has_initial_candidate, save_plan_inputs, stop_values,
@@ -240,7 +241,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 if card:
                     question_cards.append(("walking_limit", card))
                     continue
-                change, card = resolve_budget(change, text, draft["budget"])
+                change, card = resolve_budget(change, text, draft["budget"], requirements.dates_value(draft))
                 if card:
                     if history_source is not None:
                         rejected.append(quote_rejection)
@@ -360,6 +361,7 @@ def save_proposals(session, trip, turn_id, candidates, grouped, groups, original
 
 
 def apply_condition_questions(session, trip, conversation_id, cards, applied):
+    budget_question = None
     for field, card in cards:
         if field == "walking_limit":
             if any(row["kind"] == "requirement" and row["field"] == field for row in applied):
@@ -376,11 +378,14 @@ def apply_condition_questions(session, trip, conversation_id, cards, applied):
         question.card = card
         question.conversation_ref = conversation_id
         applied.append({"kind": "question", "question_id": str(question.question_id)})
+        if field == "budget":
+            budget_question = question
+    return budget_question
 
 
 def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
                                  *, text, context, now, requirements_before=None, interests_before=None,
-                                 refresh_candidate=False, card_day_windows=()):
+                                 refresh_candidate=False, card_day_windows=(), budget_question=None):
     planning_requested = requests_planning(result)
     key_fields = {field for field, spec in FIELD_REGISTRY.items() if spec.key}
     collect_gaps = trip.lifecycle in BEFORE_DEPARTURE
@@ -417,6 +422,15 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
         if created:
             applied.append({"kind": "question", "question_id": str(question.question_id)})
     if any(row.get("defaulted_windows") for row in rejected):
+        return
+    if budget_question is not None and (planning_requested or refresh_candidate):
+        # 对话理解总纲 v1.4 第 3 节第 3 条：要问预算口径时先不排，答完卡片再排（见 gaps.continue_after_answer）。
+        for question in [budget_question, *requirements.list_questions(session, trip.trip_id)]:
+            if question.status == "open" and question.card.get("purpose") not in REPLAN_QUESTION_PURPOSES:
+                question.card = {**question.card, "then_plan": True}
+        others = set(requirements.missing_fields(requirements.current_document(session, trip))) - {"budget"}
+        applied.append({"kind": "planning_held",
+                        "text": "把上面这些填完就开始安排。" if collect_gaps and others else "答完预算就开始安排。"})
         return
     if planning_requested and trip.current_itinerary_version_id:
         from bianliang.assistant.contract import ReplanRequest
@@ -540,7 +554,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         interests_changed = record_interests(interests, written.snapshot, applied)
     record_adjustment(written.adjustment, applied, rejected)
     save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities)
-    apply_condition_questions(session, trip, conversation_id, question_cards, applied)
+    budget_question = apply_condition_questions(session, trip, conversation_id, question_cards, applied)
     if answer is not None:
         try:
             with session.begin_nested():
@@ -569,6 +583,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     if route_planning:
         apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
                                      text=text, context=context, now=now, card_day_windows=card_day_windows,
+                                     budget_question=budget_question,
                                      requirements_before=before if full_interest_replan else None,
                                      interests_before=interests_before if full_interest_replan else None,
                                      refresh_candidate=(before is not None or interests_changed)

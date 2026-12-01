@@ -196,6 +196,9 @@ onBeforeUnmount(() => window.visualViewport?.removeEventListener('resize', syncV
               <button v-else-if="line.action === 'generate_plan'" class="button primary" type="button"
                 :disabled="disabled" @click="generate">生成方案</button>
             </div>
+            <div v-else-if="line.job_id" class="v2-next-step-action">
+              <RouterLink class="button" :to="`/trip/jobs/${line.job_id}`" @click="!fullPage && emit('close')">查看进度</RouterLink>
+            </div>
           </li>
         </ul>
         <p v-if="message.outcome_lines?.some((line) => line.action === 'view_basket')" class="v2-chat-followup">

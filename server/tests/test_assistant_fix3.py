@@ -218,8 +218,8 @@ def test_budget_scope_needs_current_message_evidence(client, db_session, missing
 
 
 @pytest.mark.parametrize("text,quotes,missing", [
-    ("预算一千五", {}, ["per", "period", "mode"]),
-    ("每人四百块以内", {"per": "每人"}, ["period", "mode"]),
+    ("预算一千五", {}, ["per", "period"]),
+    ("每人四百块以内", {"per": "每人"}, ["period"]),
 ])
 def test_invented_budget_defaults_are_not_saved(client, db_session, text, quotes, missing):
     raw = req("budget", {"amount_minor": 40000 if quotes else 150000, "currency": "CNY", "per": "person" if quotes else "group",

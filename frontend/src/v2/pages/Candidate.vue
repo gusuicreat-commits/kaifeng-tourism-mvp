@@ -8,10 +8,11 @@ import PlanDays from '../components/PlanDays.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import PlanDiff from '../components/PlanDiff.vue'
 import CoverageException from '../components/CoverageException.vue'
+import BudgetOverNotice from '../components/BudgetOverNotice.vue'
 import { travel } from '../store'
 import { planDays, weatherAssumptions } from '../tripDetails'
 import { fieldLabel } from '../utils'
-import type { Job } from '../types'
+import type { Costs, Job } from '../types'
 const route = useRoute(),
   router = useRouter(),
   id = String(route.params.id),
@@ -42,6 +43,7 @@ const confirmable = computed(
 )
 const tradeoffOptions = computed(() => confirmable.value ? candidate.value?.tradeoff_options ?? [] : [])
 const days = computed(() => candidate.value ? planDays(candidate.value) : [])
+const costItems = computed(() => (candidate.value?.costs as Costs | undefined)?.items)
 const weatherNotes = computed(() => weatherAssumptions(candidate.value?.assumptions))
 const severeWeather = computed(() => weatherNotes.value.filter((row) => row.code === 'weather_severe' && row.warning))
 const activities = computed(() => days.value.flatMap((day) => day.activities))
@@ -130,6 +132,8 @@ onServerPrefetch(() => previewLoad)
       <p v-else-if="candidate.status !== 'draft' && candidate.status !== 'confirmable'" class="v2-notice">
         {{ candidate.status === 'confirmed' ? '此方案已确认' : '此方案已被替代' }}
       </p>
+      <BudgetOverNotice v-if="candidate.is_current_input && candidate.status !== 'superseded'"
+        :candidate-id="candidate.candidate_id" :items="costItems" />
       <PlanDiff v-if="candidate.diff && Object.keys(candidate.diff).length" :diff="candidate.diff" />
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />

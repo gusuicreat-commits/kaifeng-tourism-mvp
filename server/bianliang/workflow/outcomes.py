@@ -372,7 +372,7 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
                 lines.append({"kind": "saved", "text": ALLERGY_NOTE})
             lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
                          for entry in row.get("defaulted_windows", []))
-        elif row["kind"] == "free_period_notice":
+        elif row["kind"] in ("free_period_notice", "planning_held"):
             lines.append({"kind": "saved", "text": row["text"]})
         elif row["kind"] == "interest":
             lines.append({"kind": "saved", "text": saved_interest_text(row, name), "action": "view_basket"})

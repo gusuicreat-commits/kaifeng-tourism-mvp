@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_serializer
 
 from bianliang.calendar_types import CalendarDate
 from bianliang.requirements.defaults import DEFAULT_VALUES
@@ -104,6 +104,14 @@ class NextStep(BaseModel):
     kind: Literal["next_step"] = "next_step"
     text: str
     action: Literal["confirm_interests", "generate_plan"] | None = None
+    job_id: UUID | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_missing_job(self, handler):
+        data = handler(self)
+        if data.get("job_id") is None:
+            data.pop("job_id", None)
+        return data
 
 
 class AnswerResult(PatchResult):

@@ -414,5 +414,5 @@ def answer_question(session: Session, question_id: UUID, owner_ref: str, body: s
             result.follow_up_message_id = message.message_id
         return result
     if conversation and question.status == "answered" and trip.lifecycle in BEFORE_DEPARTURE:
-        return continue_after_answer(session, trip, conversation, result)
+        return continue_after_answer(session, trip, conversation, result, question=question, owner_ref=owner_ref)
     return result

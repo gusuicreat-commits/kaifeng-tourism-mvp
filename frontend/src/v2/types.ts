@@ -101,6 +101,7 @@ export interface OutcomeLine {
   kind: OutcomeKind
   text: string
   action?: 'confirm_interests' | 'generate_plan' | 'view_basket' | null
+  job_id?: string | null
 }
 export interface QuestionAnswer extends Requirements {
   applied: Json[]

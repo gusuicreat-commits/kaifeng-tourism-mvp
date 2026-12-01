@@ -6,10 +6,12 @@ import PlanDays from '../components/PlanDays.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
 import NoItinerary from '../components/NoItinerary.vue'
 import PlanDetails from '../components/PlanDetails.vue'
+import BudgetOverNotice from '../components/BudgetOverNotice.vue'
 import ProgressActions from '../components/ProgressActions.vue'
 import { localDate } from '../utils'
 import { travel } from '../store'
 import { planDays, weatherAssumptions } from '../tripDetails'
+import type { Costs } from '../types'
 defineEmits<{ 'open-assistant': [] }>()
 const version = ref(''),
   ready = ref(false)
@@ -105,6 +107,8 @@ void load().catch((error) => {
         <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
         <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
       </section>
+      <BudgetOverNotice v-if="current && itinerary.lifecycle !== 'finished'"
+        :candidate-id="itinerary.source_candidate_id" :items="(itinerary.costs as Costs | undefined)?.items" />
       <PlanDays
         itinerary-view
         :initial-date="current && itinerary.lifecycle === 'in_progress' ? localDate() : undefined"

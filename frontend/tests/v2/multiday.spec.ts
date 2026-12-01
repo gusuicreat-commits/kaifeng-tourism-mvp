@@ -44,6 +44,24 @@ async function generate(page: Page) {
   await expect(page.getByRole('heading', { name: '方案预览' })).toBeVisible()
 }
 
+test('BG1 over-budget preview says at the top that the must-go items alone exceed the budget', async ({ page }, info) => {
+  const travel = await seedPage(page, '2031-11-19', '2031-11-20')
+  await travel.saveOvernight('2031-11-19', lodging)
+  const budget = { amount_minor: 1000, currency: 'CNY', per: 'group', period: 'trip', mode: 'total',
+    categories: ['tickets', 'food', 'local_transport', 'lodging'] }
+  expect((await travel.saveRequirements([fieldChange('budget', { state: 'value', value: budget, strength: 'soft' })])).rejected).toEqual([])
+  await page.goto('/trip/requirements')
+  await generate(page)
+  const notice = page.getByTestId('budget-over')
+  await expect(notice).toContainText(/这份方案(预计超出预算|已知费用已超预算) ¥/)
+  await expect(notice).toContainText('你设的预算共 ¥10.00')
+  await expect(notice).toContainText('光你选的必去、必吃就要约')
+  await expect(notice).toContainText('清明上河园')
+  await expect(notice).toContainText('预算是“尽量不超”')
+  await expect(notice.getByRole('link', { name: '调高预算' })).toHaveAttribute('href', '/trip/requirements#budget')
+  await screenshot(page, info, 'budget-over')
+})
+
 test('R1 adjusts only the second day through chat and confirms the new version', async ({ page }) => {
   const travel = await seedPage(page, '2031-11-19', '2031-11-20')
   await travel.saveOvernight('2031-11-19', lodging)

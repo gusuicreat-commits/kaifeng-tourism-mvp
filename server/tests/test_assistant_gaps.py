@@ -374,3 +374,62 @@ def test_weekly_memory_followups_match_window_boundary_and_pair_reply(db_session
     assert all(phrase in rendered for phrase in ("窗口内", "窗口外", "需人工看", "未存回复"))
     assert "13800138000" not in rendered and "test@example.com" not in rendered
     assert assistant_gaps.reference_window('我说过“我妈腿脚不好”', ["我妈腿脚不好", "我妈腿脚不好"]) == "manual"
+
+
+BUDGET_TEXT = "我想花50块在开封玩一天，帮我安排行程"
+BUDGET_RAW = {"intents": [{"kind": "requirement_update"}, {"kind": "planning_request"}], "planning_request": True,
+              "requirement_changes": [{"field": "budget", "state": "value", "quote": "花50块",
+                                       "value": {"amount_minor": 5000, "currency": "CNY", "period": "day"},
+                                       "part_quotes": {"amount": "50块", "period": "玩一天"}}]}
+
+
+@pytest.mark.parametrize("planning", [True, False])
+def test_budget_scope_card_holds_planning_until_answered(client, db_session, planning_catalog, planning):
+    # 对话理解总纲 v1.4：说了预算又要求安排时先问完预算再排；答完卡片、条件齐了自动开始。
+    trip = trip_with_interests(db_session)
+    ref = {"trip_id": str(trip.trip_id)}
+    patch(client, ref, [change("dates", {"start_date": "2026-11-18", "end_date": "2026-11-18"}),
+                        *(change(field, VALUES[field]) for field in ("party", "start_point", "end_point", "meal_authorizations"))])
+    raw = BUDGET_RAW if planning else {**BUDGET_RAW, "intents": [{"kind": "requirement_update"}], "planning_request": False}
+    result, model = send(client, raw, text=BUDGET_TEXT, trip=trip.trip_id)
+    assert result["job"] is None and not any(row["kind"] == "job" for row in result["applied"])
+    question, = result["questions"]
+    card = question["card"]
+    assert card["missing_parts"] == ["per"] and card["title"] == "预算还要确认：按每人还是所有人"
+    assert card["prefill"]["mode"] == "total" and card["prefill"]["period"] == "day"
+    assert card.get("then_plan", False) is planning
+    assert ("答完预算就开始安排。" in result["display_text"]) is planning
+    calls = len(model.calls)
+    receipt = client.post(f"/api/v2/questions/{question['question_id']}/answers", headers=OWNER, json={
+        "expected_revision": requirements(client, ref)["revision"],
+        "answers": [{"field": "budget", "state": "value", "strength": "soft", "value": {**card["prefill"], "per": "person"}}]})
+    assert receipt.status_code == 200, receipt.text
+    step = receipt.json()["next_step"]
+    assert len(model.calls) == calls
+    if planning:
+        assert step["text"] == "条件齐了，开始为你安排行程，完成后就能预览。" and step.get("action") is None
+        job = client.get(f"/api/v2/planning-jobs/{step['job_id']}", headers=OWNER).json()
+        assert job["trip_id"] == str(trip.trip_id) and job["status"] == "queued"
+    else:
+        assert step == {"kind": "next_step", "text": "条件已经齐了，可以生成方案", "action": "generate_plan"}
+
+
+def test_held_planning_starts_after_the_last_gap_card_in_any_order(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    ref = {"trip_id": str(trip.trip_id)}
+    patch(client, ref, [change(field, VALUES[field]) for field in ("start_point", "end_point", "meal_authorizations")])
+    raw = {**BUDGET_RAW, "requirement_changes": [{**BUDGET_RAW["requirement_changes"][0], "value": {"amount_minor": 5000, "currency": "CNY"},
+                                                  "part_quotes": {"amount": "50块"}}]}
+    result, _ = send(client, raw, text=BUDGET_TEXT, trip=trip.trip_id)
+    assert result["job"] is None and "把上面这些填完就开始安排。" in result["display_text"]
+    cards = {tuple(question["fields"]): question for question in result["questions"]}
+    assert set(cards) == {("budget",), ("dates", "party")}
+    assert all(question["card"]["then_plan"] for question in cards.values())
+    gap = answer(client, cards[("dates", "party")]["question_id"], requirements(client, ref)["revision"], ["dates", "party"],
+                 values={**VALUES, "dates": {"start_date": "2026-11-18", "end_date": "2026-11-18"}})
+    assert gap["next_question"]["question_id"] == cards[("budget",)]["question_id"] and gap["next_step"] is None
+    budget = cards[("budget",)]["card"]
+    receipt = client.post(f"/api/v2/questions/{cards[('budget',)]['question_id']}/answers", headers=OWNER, json={
+        "expected_revision": gap["revision"], "answers": [{"field": "budget", "state": "value", "strength": "soft",
+                                                           "value": {**budget["prefill"], "per": "person", "period": "trip"}}]}).json()
+    assert receipt["next_step"]["job_id"] and receipt["next_step"]["text"].startswith("条件齐了")

@@ -10,6 +10,7 @@
 #   planning: true（模型输出 planning_request）；replan: true（模型输出 replan_request）；no_replan: true
 #   interest: add / remove / change_priority（本轮兴趣变化）；priority: must / want
 #   text_has: 回执或回答里至少出现其中一个词；basis: none / tools
+#   budget_not_asked: 预算卡不该问的口径（per / period / mode；总纲 v1.4 第 7 节）
 _basket: &basket
   interests: [{item_id: 'place:pl_wb_000001', priority: want}]
   confirm_interests: true
@@ -47,7 +48,7 @@ cases:
   - {name: B3 每人每天三百, cat: B, preset: {}, messages: ["吃住玩加起来每人每天三百块以内"],
      expect: {tools: none, saved_or_asked: [budget]}}
   - {name: B4 预算只给金额, cat: B, preset: {}, messages: ["钱的话大概八百吧"],
-     expect: {tools: none, saved_or_asked: [budget]}}
+     expect: {tools: none, saved_or_asked: [budget], budget_not_asked: [mode]}}
   - {name: B5 不吃辣加海鲜过敏, cat: B, preset: {}, messages: ["我爱人不吃辣，我自己吃海鲜会过敏"],
      expect: {tools: none, saved: [dietary_exclusions]}}
   - {name: B6 老人吃斋, cat: B, preset: {}, messages: ["家里老人吃斋，荤的不碰"],
@@ -116,6 +117,12 @@ cases:
      expect: {tools: none, card: false, planning: true, saved: [party]}}
   - {name: D6 有篮腿脚不便重排, cat: D, preset: *basket, messages: ["腿脚不太利索，帮我重新安排一下，路少一点"],
      expect: {tools: none, card: false, no_replan: true, asked: [walking_limit]}}
+  - {name: D8 带三百块排, cat: D, preset: *basket, messages: ["就带了三百块，帮我把行程排一下"],
+     expect: {tools: none, card: false, planning: true, asked: [budget], budget_not_asked: [mode], text_has: ["就开始安排"]}}
+  - {name: D9 每人两百排, cat: D, preset: *basket, messages: ["一共四个人，每人两百以内，帮我安排下"],
+     expect: {tools: none, card: false, planning: true, saved: [party], budget_not_asked: [per, mode]}}
+  - {name: D10 花50块玩一天（提示词示例）, cat: D, preset: *basket, messages: ["我想花50块在开封玩一天，帮我安排行程"],
+     expect: {tools: none, card: false, planning: true, asked: [budget], budget_not_asked: [period, mode], text_has: ["就开始安排"]}}
   - {name: D7 有篮问票加排, cat: D, preset: *basket, messages: ["万岁山门票多少？顺便把行程排出来"],
      expect: {tools: some, card: false, planning: true, text_has: ["元"]}}
 

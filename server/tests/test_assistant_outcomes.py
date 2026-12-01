@@ -390,16 +390,18 @@ def test_prompt_budget_planning_example_prefills_amount_without_lookup(client, d
     result = AgentResult.model_validate_json(example)
     change, = result.requirement_changes
     assert result.planning_request and result.answer is None and result.arrange_request is None
-    assert change.field == "budget" and change.value == {"amount_minor": 5000, "currency": "CNY"}
-    assert change.part_quotes.model_dump(exclude_none=True) == {"amount": "50块"}
+    assert change.field == "budget" and change.value == {"amount_minor": 5000, "currency": "CNY", "period": "day"}
+    assert change.part_quotes.model_dump(exclude_none=True) == {"amount": "50块", "period": "玩一天"}
     trip = trip_with_interests(db_session, [("place:park", "want")])
     response, model = send(client, script=[result.model_dump()], text=text, trip=trip.trip_id)
     assert response["stop_reason"] == "final" and len(model.calls) == 1
     assert not db_session.get(AgentTurn, UUID(response["turn_id"])).tool_calls
-    planning, = response["rejected"]
-    assert planning["kind"] == "planning_request" and planning["detail"] == "planning_prerequisites_failed"
+    # 总纲 v1.4：要问预算口径时先不排；没说“剩”就是总额，只剩“每人还是所有人”要问。
+    assert response["rejected"] == [] and not any(row["kind"] == "job" for row in response["applied"])
+    assert "把上面这些填完就开始安排。" in response["display_text"]
     card = next(row["card"] for row in response["questions"] if row["fields"] == ["budget"])
-    assert card["prefill"]["amount_minor"] == 5000 and card["missing_parts"] == ["per", "period", "mode"]
+    assert card["prefill"]["amount_minor"] == 5000 and card["missing_parts"] == ["per"]
+    assert card["prefill"]["mode"] == "total" and card["prefill"]["period"] == "day" and card["then_plan"] is True
     assert requirements.current_document(db_session, trip)["budget"]["state"] == "unset"
 
 
