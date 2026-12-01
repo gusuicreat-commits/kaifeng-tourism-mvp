@@ -5,19 +5,18 @@ from pydantic import Field, ValidationError
 
 from bianliang.requirements.errors import InvalidChange
 from bianliang.requirements.fields import CalendarDate, ClockTime, EndTime, Rest, ValueModel
-from bianliang.time_words import CLOCK, FREE_PERIODS, NONZERO, NUMBER, REST_CLOCK, REST_WINDOWS, clock_from_match, number
+from bianliang.time_words import FREE_PERIODS, NONZERO, NUMBER, REST_WINDOWS, number
+from bianliang.workflow.budget import quoted
+from bianliang.workflow.interest_timing import DATE_REF, date_references
 
-_RANGE = re.compile(r"\s*(?:到|至|[-–—~～])\s*")
-_ACTIONS = {"出发": "start", "开始": "start", "返回": "end", "回来": "end", "结束": "end"}
-_ACTION = "|".join(_ACTIONS)
-_AFTER_CLOCK = re.compile(rf"\s*({_ACTION})")
-_BEFORE_CLOCK = re.compile(rf"({_ACTION})(?:时间)?\s*(?:改[为到成]|是|为|在|到|:)\s*$")
-_UNSCHEDULED_ACTIONS = ("不用安排", "不用再安排", "不安排")
-_FREE_ACTIONS = ("空出来", "自由活动", *_UNSCHEDULED_ACTIONS, "自己逛")
-_FREE_WORDS = "|".join(FREE_PERIODS)
-_FREE_PERIOD = re.compile(rf"(?P<period>{_FREE_WORDS})(?:(?!{_FREE_WORDS}|不|别|没)[^\W_]){{0,6}}?"
-                          rf"(?P<action>{'|'.join(_FREE_ACTIONS)})")
-_FREE_END = re.compile(r"[了吧啦]*(?=$|[，。；！？、,;!?])")
+_CLOCK_WIDTH = str.maketrans("０１２３４５６７８９：．", "0123456789:.")
+_NUMERALS = f"0-9零〇{NONZERO}十百千万"
+_FRACTIONS = {"半": 30, "一刻": 15, "三刻": 45}
+_SPOKEN_CLOCK = re.compile(
+    rf"(?<![{_NUMERALS}.])(?<![0-9]:)(?P<hour>{NUMBER})"
+    rf"(?::(?P<minute>[0-9]{{2}})|[点时](?:(?P<fraction>半|一刻|三刻)|(?P<minutes>[零〇][{NONZERO}0-9]|{NUMBER})分)?)"
+    rf"(?![{_NUMERALS}:])"
+)
 _DURATION_NUMBER = rf"(?:[0-9]+|{NUMBER})"
 _DURATION = re.compile(
     rf"(?<![0-9零〇{NONZERO}十百千万.])(?:"
@@ -43,58 +42,53 @@ def quoted_party(value, message):
     return value
 
 
-def clock_times_in_quote(quote: str, message: str | None = None, *, free_period: dict[str, str] | None = None,
-                         arrange_return: bool = False) -> dict[str, set[str]]:
-    quote = normalize("NFKC", "".join(quote.split()))
-    text = normalize("NFKC", "".join(message.split())) if message is not None else quote
-    quote_spans = [occurrence.span() for occurrence in re.finditer(re.escape(quote), text)]
-    matches = list(CLOCK.finditer(text))
-    times: dict[str, set[str]] = {"start": set(), "end": set()}
-    for edge, boundary in (free_period or {}).items():
-        times[edge].add(boundary)
-    for index, match in enumerate(matches):
-        if not any(start <= match.start() and match.end() <= end for start, end in quote_spans):
+def spoken_clocks(quote: str, message: str) -> set[tuple[int, int]]:
+    fragment = "".join(quote.split())
+    text = "".join(message.split())
+    if not fragment or fragment not in text:
+        return set()
+    spans = [match.span() for match in re.finditer(re.escape(fragment), text)]
+    clocks = set()
+    for match in _SPOKEN_CLOCK.finditer(text.translate(_CLOCK_WIDTH)):
+        if not any(start <= match.start() and match.end() <= end for start, end in spans):
             continue
-        deadline = arrange_return and re.match(r"(?:以?前)?(?:回来|返回|结束)", text[match.end():])
-        period = match["period"]
-        if deadline and match["spoken_hour"] and not period and index:
-            previous = matches[index - 1]
-            if (re.fullmatch(r"(?:出发|开始)[,，、]?", text[previous.end():match.start()])
-                    and any(start <= previous.start() and match.end() <= end for start, end in quote_spans)):
-                period = previous["period"]
-        clock = clock_from_match(match, period=period)
-        if clock is None:
-            continue
-        if deadline or index and _RANGE.fullmatch(text[matches[index - 1].end():match.start()]):
-            times["end"].add(clock)
-        elif index + 1 < len(matches) and _RANGE.fullmatch(text[match.end():matches[index + 1].start()]):
-            times["start"].add(clock)
-        elif action := _AFTER_CLOCK.match(text, match.end()) or _BEFORE_CLOCK.search(text[:match.start()]):
-            times[_ACTIONS[action[1]]].add(clock)
+        hour = number(match["hour"])
+        if match["fraction"]:
+            minute = _FRACTIONS[match["fraction"]]
         else:
-            times["start"].add(clock)
-            times["end"].add(clock)
-    return times
+            minute = number((match["minute"] or match["minutes"] or "0").lstrip("零〇") or "0")
+        if (hour < 24 and minute < 60) or (hour, minute) == (24, 0):
+            clocks.add((hour % 12, minute))
+    return clocks
+
+
+def clock_grounded(clock: str | None, spoken: set[tuple[int, int]]) -> bool:
+    if clock is None:
+        return False
+    hour, minute = map(int, clock.split(":"))
+    return (hour % 12, minute) in spoken
 
 
 def quoted_free_periods(quote, message, span, today):
-    from bianliang.workflow.interest_timing import DATE_REF, date_references
-
-    fragment = normalize("NFKC", "".join(quote.split()))
-    text = normalize("NFKC", "".join((message if message is not None else quote).split()))
-    spans = [match.span() for match in re.finditer(re.escape(fragment), text)]
+    if not span or not quoted(quote, message):
+        return {}
+    fragment = "".join(quote.split())
+    text = "".join(message.split())
+    references = list(DATE_REF.finditer(text.translate(_CLOCK_WIDTH)))
     periods = {}
-    for reference in DATE_REF.finditer(text):
-        period = _FREE_PERIOD.match(text, reference.end())
-        if not period or not any(start <= period.start() and period.end() <= end for start, end in spans):
-            continue
-        if (period["action"] in _UNSCHEDULED_ACTIONS and not _FREE_END.match(text, period.end())
-                and not text.startswith(_FREE_ACTIONS, period.end())):
-            continue
-        dates = date_references(reference[0], span, today)
-        if len(dates) == 1:
-            edge, boundary = FREE_PERIODS[period["period"]]
-            periods.setdefault(next(iter(dates)), {})[edge] = boundary
+    for occurrence in re.finditer(re.escape(fragment), text):
+        dates_in_quote = [ref for ref in references if ref.end() == occurrence.start()
+                          or occurrence.start() <= ref.start() and ref.end() <= occurrence.end()]
+        for index, reference in enumerate(dates_in_quote):
+            start = reference.end() if index else occurrence.start()
+            end = dates_in_quote[index + 1].start() if index + 1 < len(dates_in_quote) else occurrence.end()
+            day_text = text[start:end]
+            spoken = spoken_clocks(day_text, message)
+            boundaries = {boundary for word, boundary in FREE_PERIODS.items()
+                          if word in day_text and not clock_grounded(boundary[1], spoken)}
+            dates = date_references(reference[0], span, today)
+            if boundaries and len(dates) == 1:
+                periods.setdefault(next(iter(dates)), set()).update(boundaries)
     return periods
 
 
@@ -109,33 +103,19 @@ def quoted_durations(text):
     return durations
 
 
-def rest_clocks(text):
-    clocks = set()
-    previous = None
-    for match in REST_CLOCK.finditer(text):
-        period = match["period"]
-        if not period and previous and _RANGE.fullmatch(text[previous.end():match.start()]):
-            period = previous["period"]
-        if clock := clock_from_match(match, period=period, context="standard"):
-            clocks.add(clock)
-        previous = match
-    return clocks
-
-
-def retain_quoted_rest(proposed, text):
+def retain_quoted_rest(proposed, quote, message=None):
     try:
         proposed = Rest.model_validate(proposed).model_dump(mode="json")
     except ValidationError as error:
         raise InvalidChange("invalid_value") from error
-    text = normalize("NFKC", "".join(text.split()))
-    starts = ends = rest_clocks(text)
-    for period, (start, end) in REST_WINDOWS.items():
-        if period in text:
-            starts = starts | {start}
-            ends = ends | {end}
+    message = quote if message is None else message
+    spoken = spoken_clocks(quote, message)
+    text = normalize("NFKC", "".join(quote.split())) if quoted(quote, message) else ""
+    boundaries = [window for period, window in REST_WINDOWS.items() if period in text]
     durations = quoted_durations(text)
-    windows = [window for window in proposed["windows"] if window["start"] in starts
-               and window["end"] in ends and window["duration_min"] in durations]
+    windows = [window for window in proposed["windows"] if window["duration_min"] in durations
+               and (clock_grounded(window["start"], spoken) or any(window["start"] == start for start, _ in boundaries))
+               and (clock_grounded(window["end"], spoken) or any(window["end"] == end for _, end in boundaries))]
     return {**proposed, "windows": windows}, len(windows) != len(proposed["windows"])
 
 
@@ -154,14 +134,14 @@ def retain_quoted_day_windows(previous, proposed, quote, message=None, *, free_p
         proposed = ProposedDayWindows.model_validate(proposed).model_dump(mode="json", exclude_none=True, exclude_unset=True)
     except ValidationError as error:
         raise InvalidChange("invalid_value") from error
-    times = clock_times_in_quote(quote, message)
+    spoken = spoken_clocks(quote, message if message is not None else quote)
     free_periods = free_periods or {}
     old_default, old_overrides = previous["default"], previous["overrides"]
-    grounded_default = {edge: clock for edge, clock in proposed.get("default", {}).items() if clock in times[edge]}
+    grounded_default = {edge: clock for edge, clock in proposed.get("default", {}).items() if clock_grounded(clock, spoken)}
     grounded_overrides = {}
     for day, window in proposed.get("overrides", {}).items():
-        day_times = clock_times_in_quote(quote, message, free_period=free_periods[day]) if day in free_periods else times
-        grounded_overrides[day] = {edge: clock for edge, clock in window.items() if clock in day_times[edge]}
+        grounded_overrides[day] = {edge: clock for edge, clock in window.items()
+                                   if clock_grounded(clock, spoken) or (edge, clock) in free_periods.get(day, ())}
     if not grounded_default and not any(grounded_overrides.values()):
         raise InvalidChange("time_not_in_quote")
     default = {**old_default, **grounded_default}

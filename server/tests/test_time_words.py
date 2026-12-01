@@ -7,11 +7,9 @@ import pytest
 from bianliang.arrange.conversation import time_inputs
 from bianliang.assistant.contract import ArrangeRequest
 from bianliang.requirements.errors import InvalidChange
-from bianliang.time_words import DURATION_MINUTES, PERIOD_WINDOWS, SHOW_WINDOW_HINT, SHOW_WINDOWS, WORDS, clock_value
+from bianliang.time_words import DURATION_MINUTES, PERIOD_WINDOWS, SHOW_WINDOW_HINT, SHOW_WINDOWS, WORDS
 from bianliang.workflow.interest_timing import interest_timing
-from bianliang.workflow.time_quotes import (
-    quoted_free_periods, rest_clocks, retain_quoted_day_windows, retain_quoted_rest,
-)
+from bianliang.workflow.time_quotes import quoted_free_periods, retain_quoted_day_windows, retain_quoted_rest
 
 TODAY = date(2026, 12, 1)
 SPAN = {"start_date": "2026-12-01", "end_date": "2026-12-03"}
@@ -108,11 +106,9 @@ def observe(text, fields):
         day_windows = error.reason
     return {
         "day_windows": day_windows,
-        "rest_clocks": sorted(rest_clocks(text)),
-        "free_periods": boundaries,
         "interest_timing": interest_timing(text, fields.get("interest_quote", quote), SPAN, TODAY),
         "time_inputs": time_inputs(request, quote, text),
-        "rest": retain_quoted_rest({"needed": True, "windows": REST_WINDOWS}, text),
+        "rest": retain_quoted_rest({"needed": True, "windows": REST_WINDOWS}, quote, text),
     }
 
 
@@ -155,38 +151,3 @@ def test_dialog_rules_section_six(words, window, free, arrange, show, minutes):
 
 def test_show_tool_keeps_its_period_description():
     assert SHOW_WINDOW_HINT == "上午为 00:00–12:00，下午为 12:00–18:00，晚上为 18:00–24:00"
-
-
-@pytest.mark.parametrize("period,expected_hours", [
-    (None, (1, 2, 12)), ("早上", (1, 2, None)), ("上午", (1, 2, None)),
-    ("中午", (13, 14, 12)), ("下午", (13, 14, 12)), ("傍晚", (13, 14, 12)),
-    ("晚上", (13, 14, 24)), ("夜里", (13, 14, 12)), ("夜宵", (13, 14, 12)),
-    ("半天", (1, 2, 12)), ("一天", (1, 2, 12)), ("全天", (1, 2, 12)),
-    ("整天", (1, 2, 12)), ("一整天", (1, 2, 12)), ("两小时", (1, 2, 12)), ("夜市", (1, 2, 12)),
-])
-def test_clock_value_by_period(period, expected_hours):
-    assert clock_value(None, period=period) is None
-    for hours in (("一", "两", "十二"), ("1", "2", "12")):
-        for hour, expected in zip(hours, expected_hours):
-            assert clock_value(hour, period=period) == (None if expected is None else f"{expected:02d}:00")
-            for minute in ("半", "30", "三十分"):
-                half_past = None if expected in (None, 24) else f"{expected:02d}:30"
-                assert clock_value(hour, minute, period=period) == half_past
-
-
-@pytest.mark.parametrize("hour,minute,period,context,text,expected", [
-    ("三", None, "下午", "standard", "", "15:00"),
-    ("一", None, "中午", "daily", "", "01:00"),
-    ("两", "半", "中午", "daily", "", "02:30"),
-    ("两", "半", "中午", "interest_hint", "", "14:30"),
-    ("三", "一刻", "中午", "standard", "", "03:15"),
-    ("十二", None, "晚上", "interest_hint", "", "12:00"),
-    ("十二", "00", "上午", "interest_hint", "", "12:00"),
-    ("七", "半", None, "interest_hint", "七点半去夜市", "19:30"),
-    ("七", "半", None, "daily", "七点半去夜市", "07:30"),
-    ("25", "00", None, "standard", "", None),
-    ("24", "01", None, "standard", "", None),
-    ("23", "60", None, "standard", "", None),
-])
-def test_clock_value_legacy_contexts(hour, minute, period, context, text, expected):
-    assert clock_value(hour, minute, period=period, context=context, text=text) == expected

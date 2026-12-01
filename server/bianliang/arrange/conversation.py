@@ -14,11 +14,12 @@ from bianliang.workflow.budget import quoted
 from bianliang.workflow.gaps import BEFORE_DEPARTURE
 from bianliang.workflow.interest_timing import DATE_REF, date_references
 from bianliang.workflow.replanning import local_time
-from bianliang.workflow.time_quotes import clock_times_in_quote, quoted_durations
+from bianliang.workflow.time_quotes import clock_grounded, quoted_durations, spoken_clocks
 from bianliang.workspace.models import BasketItem
 
 
 def grounded_date(request, quote, span, today):
+    quote = normalize("NFKC", "".join(quote.split()))
     upcoming = {"start_date": str(today), "end_date": str(today + timedelta(days=366))}
     absolute = str(request.date) if request.date else None
     for match in DATE_REF.finditer(quote):
@@ -54,13 +55,15 @@ def quoted_window_times(day_windows, message):
         overrides = change.value.get("overrides", {})
         if not any(window.values()) and len(overrides) == 1:
             window = next(iter(overrides.values()))
-        times = clock_times_in_quote(change.quote, message, arrange_return=True)
-        clocks.update({edge: clock for edge, clock in window.items() if clock in times[edge]})
+        spoken = spoken_clocks(change.quote, message)
+        clocks.update({edge: clock for edge, clock in window.items() if clock_grounded(clock, spoken)})
     return clocks
 
 
 def time_inputs(request, quote, message, *, fallback_times=None):
     inputs, heard = {}, []
+    spoken = spoken_clocks(quote, message)
+    quote = normalize("NFKC", "".join(quote.split())) if quoted(quote, message) else ""
     now = request.now and any(term in quote for term in ("现在", "马上", "这就"))
     if now:
         inputs["departure"] = "now"
@@ -81,10 +84,9 @@ def time_inputs(request, quote, message, *, fallback_times=None):
     if request.duration == "half_day" and DURATION_LABELS["half_day"] in quote:
         inputs["duration"] = "half_day"
         inputs.pop("end", None)
-    times = clock_times_in_quote(quote, message, arrange_return=True)
     fallback_times = fallback_times or {}
-    start = request.start if request.start in times["start"] else None
-    end = request.end if request.end in times["end"] else None
+    start = request.start if clock_grounded(request.start, spoken) else None
+    end = request.end if clock_grounded(request.end, spoken) else None
     if request.start is None:
         start = fallback_times.get("start")
     if request.end is None:
@@ -129,7 +131,7 @@ def arrange_card_if_eligible(session, trip, request, message, *, now, day_window
         return None
     card = {"kind": "arrange_card", "inputs": {}, "heard": []}
     request = request or ArrangeRequest()
-    quote = normalize("NFKC", "".join(request.quote.split())) if quoted(request.quote, message) else ""
+    quote = request.quote if quoted(request.quote, message) else ""
     if not quote and not day_windows:
         return card
     now = local_time(now)

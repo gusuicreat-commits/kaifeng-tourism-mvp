@@ -249,13 +249,13 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                                                                    free_periods=boundaries)
                     overrides = change.value.get("overrides", {})
                     for day, edges in boundaries.items():
-                        if adopted := [edge for edge, clock in edges.items() if overrides.get(day, {}).get(edge) == clock]:
+                        if adopted := [edge for edge, clock in overrides.get(day, {}).items() if (edge, clock) in edges]:
                             free_periods[day] = adopted
                     if uses_default(draft, "day_windows"):
                         defaulted_windows = inherited
                     change = change.model_copy(update={"value": windows})
                 if change.field == "rest" and change.state == "value":
-                    rest, dropped = retain_quoted_rest(change.value, change.quote if history_source is not None else text)
+                    rest, dropped = retain_quoted_rest(change.value, change.quote, source_text)
                     if dropped:
                         rejected.append({"kind": "rest_window", "reason": "rest_time_not_in_quote", "index": index})
                     change = change.model_copy(update={"value": rest})

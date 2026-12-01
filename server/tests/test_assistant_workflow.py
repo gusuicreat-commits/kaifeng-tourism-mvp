@@ -825,7 +825,10 @@ def test_partial_crowd_preference_and_explicit_page_patch(client, db_session):
     ("下午三点休息半小时", [{"start": "15:00", "end": "18:00", "duration_min": 30}], 1),
     ("下午三点到四点之间歇半小时", [{"start": "15:00", "end": "16:00", "duration_min": 30}], 1),
     ("傍晚六点休息半小时", [{"start": "18:00", "end": "19:30", "duration_min": 30},
-                         {"start": "06:00", "end": "19:30", "duration_min": 30}], 1),
+                         {"start": "06:00", "end": "19:30", "duration_min": 30}], 2),
+    ("中午睡一小时", [{"start": "11:00", "end": "14:00", "duration_min": 60}], 1),
+    ("下午三点歇半小时", [{"start": "15:00", "end": "18:00", "duration_min": 30}], 1),
+    ("傍晚五点半歇二十分钟", [{"start": "17:30", "end": "19:30", "duration_min": 20}], 1),
     ("中午一点休息半小时", [{"start": "13:00", "end": "14:00", "duration_min": 30}], 1),
     ("中午歇1小时", [{"start": "15:00", "end": "16:00", "duration_min": 60}], 0),
     ("中午歇30分钟", [{"start": "11:00", "end": "14:00", "duration_min": 30},
@@ -862,6 +865,10 @@ def test_rest_saves_only_windows_supported_by_the_message(client, db_session, te
     ("12月1日下午就不用再安排了", "2026-12-01", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
     ("第一天上午自由活动", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
     ("后天下午不安排", "2026-12-02", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
+    ("明天上午留给我们自己", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
+    ("明天下午自己逛", "2026-12-01", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
+    ("明天想把早上留给家人", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
+    ("第一天下午不安排这座园子", "2026-12-01", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
 ])
 def test_dated_free_period_saves_a_day_override(client, db_session, monkeypatch, text, day, edge, boundary, expected, suffix):
     monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 11, 30))
@@ -878,12 +885,16 @@ def test_dated_free_period_saves_a_day_override(client, db_session, monkeypatch,
     assert f"12月{int(day[-2:])}日 {expected['start']}–{expected['end']}，{suffix}自由活动" in response["display_text"]
 
 
-@pytest.mark.parametrize("text", ["第二天下午空出来", "下午自由活动", "第一天傍晚自由活动", "第一天下午不安排这座园子"])
-def test_free_period_cannot_supply_an_unspoken_date_or_period(client, db_session, text):
+@pytest.mark.parametrize(("text", "end"), [
+    ("第二天下午空出来", "12:00"), ("下午自由活动", "12:00"), ("第一天傍晚自由活动", "12:00"),
+    ("明天晚上", "20:00"), ("第一天上午，第二天下午", "12:00"),
+])
+def test_free_period_cannot_supply_an_unspoken_date_or_period(client, db_session, monkeypatch, text, end):
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 11, 30))
     dates = {"start_date": "2026-12-01", "end_date": "2026-12-02"}
     date_quote = "12月1日到2日"
     response, _ = send(client, {"requirement_changes": [req("dates", dates, date_quote),
-        req("day_windows", {"overrides": {"2026-12-01": {"end": "12:00"}}}, text)]}, text=f"{date_quote}，{text}")
+        req("day_windows", {"overrides": {"2026-12-01": {"end": end}}}, text)]}, text=f"{date_quote}，{text}")
     assert response["rejected"][0]["reason"] == "time_not_in_quote"
     trip = db_session.get(Trip, UUID(response["trip_id"]))
     assert current_document(db_session, trip)["day_windows"]["state"] == "unset"

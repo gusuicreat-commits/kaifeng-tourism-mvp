@@ -294,6 +294,8 @@ def test_old_and_partially_malformed_contract():
 
 @pytest.mark.parametrize(("text", "fields", "inputs", "heard"), [
     ("下午三点出发，06:00前回来", {"start": "15:00", "end": "18:00"},
+     {"start": "15:00", "end": "18:00", "duration": "custom"}, ["15:00 出发", "18:00 结束"]),
+    ("下午三点出发，06:10前回来", {"start": "15:00", "end": "18:00"},
      {"start": "15:00"}, ["15:00 出发"]),
     ("现在出发，打算玩一天", {"now": True, "period": "day"},
      {"departure": "now", "duration": "day"}, ["现在出发", "一天"]),

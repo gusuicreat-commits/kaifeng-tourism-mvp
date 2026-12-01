@@ -557,7 +557,7 @@ def test_scoped_walking_never_overwrites_trip_walking_limit(client, planning_ses
     ({"default": {"start": "10:00", "end": "24:00"}, "overrides": {}}, "今天十点出发", "day_windows_outside_scope"),
     ({"default": {"start": "09:00", "end": "18:00"}, "overrides": {str(DAY): {"start": "19:00", "end": "18:00"}}},
      "今天晚上七点出发", "window_crosses_midnight"),
-    ({"default": {"start": "09:00", "end": "18:00"}, "overrides": {str(DAY): {"start": "09:00", "end": "10:00"}}},
+    ({"default": {"start": "09:00", "end": "18:00"}, "overrides": {str(DAY): {"start": "09:00", "end": "10:30"}}},
      "今天十点出发", "time_not_in_quote"),
 ])
 def test_rejected_time_change_cannot_start_a_replan(client, planning_sessions, windows, quote, reason):
