@@ -293,11 +293,12 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 18
+    assert len(examples) == 14
     parsed = []
     for example in examples:
         result, rejected, _ = parse_result(json.loads(example))
         assert not rejected
+        assert result == AgentResult.model_validate_json(example)
         parsed.append(result)
     assert parsed[0].intents[0].kind == "feedback" and parsed[0].questions and parsed[0].answer is None
     assert parsed[1].requirement_changes and parsed[1].answer is None
@@ -313,11 +314,24 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     assert rest.field == "rest" and rest.value["windows"][0]["duration_min"] == 40
     windows, = parsed[7].requirement_changes
     assert windows.field == "day_windows" and windows.value == {"overrides": {"2026-10-28": {"end": "18:00"}}}
+    scoped = parsed[8]
+    assert not scoped.planning_request and scoped.arrange_request is None
+    assert scoped.replan_request.day_refs == ["today"] and not scoped.replan_request.dates
+    assert scoped.replan_request.stay_extension.model_dump() == {
+        "activity_id": "activity:example_courtyard", "minutes": 30, "quote": "多待半小时"}
+    identity = parsed[9]
+    assert [intent.kind for intent in identity.intents] == ["smalltalk"]
+    assert "小汴梁" in identity.answer.text and identity.answer.basis == "none" and not identity.answer.evidence
     cases = yaml.safe_load(path.parent.parent.joinpath("live_cases.yaml").read_text())["cases"]
-    for result in parsed[8:-2]:
+    expected_diets = {
+        "vegetarian": {"pork", "beef", "lamb", "poultry", "other_meat", "fish", "seafood", "animal_fat_broth"},
+        "allergy": {"seafood"},
+    }
+    for result, (tag, keys) in zip(parsed[10:-2], expected_diets.items(), strict=True):
         change, = result.requirement_changes
         entry, = FIELD_REGISTRY[change.field].value_model.model_validate(change.value).root
-        assert change.field == "dietary_exclusions" and entry.excludes and change.strength in ("hard", "soft")
+        assert change.field == "dietary_exclusions" and change.strength == "hard"
+        assert entry.tag == tag and set(entry.excludes) == set(change.value[0]["excludes"]) == keys
     arrange = parsed[-2]
     assert arrange.arrange_request.day_ref == "tomorrow" and arrange.requirement_changes[0].value == {"size": 2}
     for case in cases:
@@ -329,6 +343,40 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
             else:
                 assert message not in prompt
     assert all(word not in "".join(examples) for word in ("太累", "灌汤包", "王婆说媒", "一千五"))
+
+
+def test_prompt_period_table_matches_dialog_rules():
+    server = Path(__file__).parents[1]
+    rules = (server.parent / "docs/DIALOG_RULES.md").read_text().split("## 6. ", 1)[1].split("## 7. ", 1)[0]
+    prompt = (server / "bianliang/assistant/prompts/xiaobianliang.md").read_text()
+
+    def table_rows(text):
+        return [line.strip("| ").split(" | ") for line in text.splitlines() if line.startswith("| ")]
+
+    header, *rows = table_rows(rules)
+    columns = [header.index(label) for label in ("时段词", "用于“X 去某地 / X 休息”", "用于“X 空出来 / 自己逛”", "查演出场次")]
+    prompt_header, *prompt_rows = table_rows(prompt)
+    assert prompt_header == ["时段词", "去某地 / 休息", "空出来 / 自己逛", "查演出场次"]
+    assert prompt_rows == [[row[index] for index in columns] for row in rows]
+
+
+def test_prompt_walking_example_with_unconfirmed_candidate(client, db_session, s6_candidate):
+    path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
+    text = "节奏放慢些，少走些路，给我重新安排。"
+    section = path.read_text().split(f'“{text}”', 1)[1]
+    example = re.search(r"```json\n(.*?)\n```", section, re.DOTALL).group(1)
+    result = AgentResult.model_validate_json(example)
+    assert result.planning_request and result.arrange_request is None and result.replan_request is None
+    walking, = (change for change in result.requirement_changes if change.field == "walking_limit")
+    assert (walking.state, walking.value, walking.quote) == ("value", None, "少走些路")
+    response, model = send(client, script=[result.model_dump()], text=text, trip=s6_candidate.trip_id)
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
+    assert response["rejected"] == [] and any(row["kind"] == "job" for row in response["applied"])
+    card, = (row["card"] for row in response["questions"] if row["fields"] == ["walking_limit"])
+    assert card["walking_limit_quote"] == walking.quote
+    assert [option["label"] for option in card["options"]] == ["2 公里", "3 公里", "5 公里", "不限"]
+    document = requirements.current_document(db_session, db_session.get(Trip, s6_candidate.trip_id))
+    assert document["walking_limit"]["state"] == "unset" and document["pace"]["value"] == "relaxed"
 
 
 def test_prompt_budget_planning_example_prefills_amount_without_lookup(client, db_session, planning_catalog):
