@@ -246,7 +246,7 @@ test('ambiguous budget asks for scope and saves the typed question answer', asyn
   const chat = await open(page)
   await send(page, '预算三百元')
   const question = chat.getByTestId('assistant-question')
-  await expect(question).toContainText('预算是按总额还是每人、全程还是每天，还需要你确认')
+  await expect(question).toContainText('预算还要确认：按每人还是所有人、全程还是每天')
   await expect(question.getByLabel('预算金额（元）')).toHaveValue('300')
   await question.getByLabel('每人还是所有人').selectOption('group')
   await question.getByLabel('全程还是每天').selectOption('trip')

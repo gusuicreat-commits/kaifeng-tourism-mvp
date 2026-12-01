@@ -101,7 +101,8 @@ test('ambiguous budget becomes a current question; typed card saves the requeste
   expect(response?.questions).toHaveLength(1)
   const question = travel.state.questions[0]
   expect(question.card.prefill.amount_minor).toBe(30000)
-  expect(question.card.missing_parts).toEqual(['per', 'period', 'mode'])
+  expect(question.card.missing_parts).toEqual(['per', 'period'])
+  expect(question.card.prefill.mode).toBe('total')
   const result = await travel.answerQuestion(question.question_id, [
     {
       field: 'budget',
