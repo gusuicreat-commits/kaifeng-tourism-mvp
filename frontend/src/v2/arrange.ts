@@ -64,6 +64,7 @@ export interface ArrangeCard {
   can_submit: boolean
 }
 export interface ArrangeSubmitResult {
+  free_period_notices?: string[]
   job: { job_id: string; status?: string }
   added_items: ArrangeItem[]
   requirement_revision: number

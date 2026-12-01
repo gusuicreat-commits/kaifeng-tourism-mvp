@@ -18,9 +18,9 @@ from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
 from tests.assistant_helpers import accept, interest, req, search_catalog, send
 from tests.planning_helpers import DAY, document, enqueue, worker
-from tests.s3_helpers import change, patch
+from tests.s3_helpers import change, patch, requirements
 from tests.test_requirements import VALUES
-from tests.test_workspace import OWNER
+from tests.test_workspace import OWNER, create_trip
 
 OWNER_REF = OWNER["X-BL-Owner"]
 
@@ -899,13 +899,118 @@ def test_free_period_without_trip_dates_finishes_without_model_repair(
     assert response["stop_reason"] == "final" and len(model.calls) == 1
     trip = db_session.get(Trip, UUID(response["trip_id"]))
     assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
-    assert trip.requirement_revision == 0
+    view = requirements(client, response)
     if asks_for_dates:
+        period = "上午" if edge == "start" else "下午"
+        label = f"12月{int(day[-2:])}日{period}"
+        assert view["revision"] == 1
+        assert view["pending_free_periods"] == [{"date": day, "label": label}]
+        assert f"已记下 {label}自己安排，填好出行日期后生效" in response["display_text"]
         assert [question["fields"] for question in response["questions"]] == [["dates"]]
         assert not response["rejected"]
     else:
+        assert view["revision"] == 0 and view["pending_free_periods"] == []
         assert not response["questions"]
         assert response["rejected"][0]["reason"] == "time_not_in_quote"
+
+
+def defer_tomorrow_afternoon(client, monkeypatch, trip=None):
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 12, 1))
+    text = "明天下午我们自己随便转转，不用排"
+    result, _ = send(client, {"requirement_changes": [req("day_windows", {"overrides": {
+        "2026-12-02": {"end": "12:00"}}}, text)]}, text=text, trip=trip and trip["trip_id"])
+    return result
+
+
+@pytest.mark.parametrize(("start", "end", "applies"), [
+    ("2026-12-01", "2026-12-03", True), ("2026-12-03", "2026-12-03", False),
+])
+def test_patch_dates_resolves_deferred_period_once(client, monkeypatch, start, end, applies):
+    trip = defer_tomorrow_afternoon(client, monkeypatch)
+    patch(client, trip, [change("day_windows", {"default": {"start": "10:00", "end": "20:00"}})])
+    dates = change("dates", {"start_date": start, "end_date": end})
+    saved = patch(client, trip, [dates])
+    window = saved["fields"]["day_windows"]["value"]
+    assert window["default"] == {"start": "10:00", "end": "20:00"}
+    assert window["overrides"] == ({"2026-12-02": {"start": "09:00", "end": "12:00"}} if applies else {})
+    expected = ("按你之前说的，12月2日下午不安排。" if applies else
+                "你之前说的 12月2日下午自己安排不在这次的日期里，没有采用。")
+    assert saved["free_period_notices"] == [expected]
+    assert saved["pending_free_periods"] == requirements(client, trip)["pending_free_periods"] == []
+    assert patch(client, trip, [dates])["free_period_notices"] == []
+
+
+def test_deferred_period_inherits_default_instead_of_stale_override(client, monkeypatch):
+    trip = create_trip(client)
+    day = "2026-12-02"
+    dates = change("dates", {"start_date": day, "end_date": day})
+    patch(client, trip, [dates, change("day_windows", {"default": {"start": "09:00", "end": "20:00"},
+                                                       "overrides": {day: {"start": "10:00", "end": "18:00"}}})])
+    patch(client, trip, [change("dates", state="unset")])
+    defer_tomorrow_afternoon(client, monkeypatch, trip)
+    saved = patch(client, trip, [dates])
+    assert saved["fields"]["day_windows"]["value"]["overrides"][day] == {"start": "09:00", "end": "12:00"}
+
+
+@pytest.mark.parametrize("entry", ["text", "card", "same_turn", "same_day_edit"])
+def test_conversation_and_card_date_saves_resolve_deferred_period(client, monkeypatch, entry):
+    trip = defer_tomorrow_afternoon(client, monkeypatch) if entry != "same_turn" else None
+    date_quote = "12月2日到3日"
+    dates = {"start_date": "2026-12-02", "end_date": "2026-12-03"}
+    expected = {"start": "09:00", "end": "12:00"}
+    if entry == "card":
+        response = client.post(f"/api/v2/questions/{trip['questions'][0]['question_id']}/answers", headers=OWNER,
+                               json={"expected_revision": 1, "answers": [{"field": "dates", "state": "value", "value": dates}]})
+        assert response.status_code == 200, response.text
+        assert response.json()["free_period_notices"] == ["按你之前说的，12月2日下午不安排。"]
+    else:
+        changes, text = [req("dates", dates, date_quote)], date_quote
+        if entry in ("same_turn", "same_day_edit"):
+            time_quote = "2日下午自己逛" if entry == "same_turn" else "2日上午十点到下午五点"
+            if entry == "same_day_edit":
+                expected = {"start": "10:00", "end": "17:00"}
+            override = {"end": "12:00"} if entry == "same_turn" else expected
+            changes.append(req("day_windows", {"overrides": {"2026-12-02": override}}, time_quote))
+            text += "，" + time_quote
+        reply, model = send(client, {"requirement_changes": changes}, text=text, trip=trip["trip_id"] if trip else None)
+        assert not reply["rejected"] and len(model.calls) == 1
+        assert ("按你之前说的，12月2日下午不安排" in reply["display_text"]) == (entry == "text")
+        if entry == "same_turn":
+            assert "填好出行日期后生效" not in reply["display_text"]
+        trip = reply
+    view = requirements(client, trip)
+    assert view["pending_free_periods"] == []
+    assert view["fields"]["day_windows"]["value"]["overrides"] == {"2026-12-02": expected}
+
+
+def test_remove_pending_period_without_saving_dates(client, monkeypatch):
+    trip = defer_tomorrow_afternoon(client, monkeypatch)
+    endpoint = f"/api/v2/trips/{trip['trip_id']}/requirements"
+    revision = client.get(f"{endpoint}/revisions/1", headers=OWNER)
+    assert revision.status_code == 200 and "_free_periods" not in revision.json()["document"]
+    deletion = {"expected_revision": 1, "changes": [], "remove_pending_free_periods": ["2026-12-02"]}
+    assert client.patch(endpoint, headers=OWNER, json={**deletion, "expected_revision": 0}).status_code == 409
+    response = client.patch(endpoint, headers=OWNER, json=deletion)
+    assert response.status_code == 200, response.text
+    assert response.json()["pending_free_periods"] == requirements(client, trip)["pending_free_periods"] == []
+    saved = patch(client, trip, [change("dates", {"start_date": "2026-12-02", "end_date": "2026-12-02"})])
+    assert saved["free_period_notices"] == [] and saved["fields"]["day_windows"]["state"] == "unset"
+
+
+def test_confirmed_date_proposal_reports_deferred_period(client, db_session, monkeypatch):
+    result = defer_tomorrow_afternoon(client, monkeypatch)
+    trip = db_session.get(Trip, UUID(result["trip_id"]))
+    quote = "12月2日到3日"
+    conversation, _ = conversation_with_quote(db_session, trip, "user", quote)
+    dates = {"start_date": "2026-12-02", "end_date": "2026-12-03"}
+    reply, _ = send(client, {"requirement_changes": [req("dates", dates, quote)]}, text="接着说",
+                    trip=trip.trip_id, conversation=conversation.conversation_id)
+    proposal, = reply["proposals"]
+    receipt = accept(client, proposal)
+    assert receipt["free_period_notices"] == ["按你之前说的，12月2日下午不安排。"]
+    view = requirements(client, result)
+    assert view["pending_free_periods"] == []
+    assert view["fields"]["day_windows"]["value"]["overrides"] == {"2026-12-02": {"start": "09:00", "end": "12:00"}}
 
 
 @pytest.mark.parametrize(("text", "end"), [

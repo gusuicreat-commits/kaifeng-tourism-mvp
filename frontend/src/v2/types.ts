@@ -80,6 +80,8 @@ export interface Requirements {
   needs_recheck: { field: string; reason: string }[]
   open_questions?: Question[]
   adjustment?: { text?: string; job_id?: string } | null
+  pending_free_periods?: { date: string; label: string }[]
+  free_period_notices?: string[]
 }
 export interface PageContext {
   route: string
