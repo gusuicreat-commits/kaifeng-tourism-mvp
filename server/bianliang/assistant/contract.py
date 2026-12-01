@@ -275,6 +275,8 @@ def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentRes
         for index, item in enumerate(values):
             if name == "groups" and index in removed_groups:
                 continue
+            if isinstance(item, dict):
+                item = {key: value for key, value in item.items() if value is not None or key in model.model_fields}
             try:
                 parsed = model.model_validate(item)
             except ValidationError as error:

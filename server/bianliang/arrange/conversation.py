@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from bianliang.arrange.inputs import Conditions, Preview
+from bianliang.assistant.contract import ArrangeRequest
 from bianliang.requirements.errors import RequirementError
 from bianliang.requirements.service import current_document
 from bianliang.time_words import ARRANGE_DEFAULTS, DURATION_LABELS, DURATION_MINUTES, WORDS, number
@@ -46,7 +47,19 @@ def grounded_date(request, quote, span, today):
     return None
 
 
-def time_inputs(request, quote, message):
+def quoted_window_times(day_windows, message):
+    clocks = {}
+    for change in day_windows:
+        window = change.value.get("default", {})
+        overrides = change.value.get("overrides", {})
+        if not any(window.values()) and len(overrides) == 1:
+            window = next(iter(overrides.values()))
+        times = clock_times_in_quote(change.quote, message, arrange_return=True)
+        clocks.update({edge: clock for edge, clock in window.items() if clock in times[edge]})
+    return clocks
+
+
+def time_inputs(request, quote, message, *, fallback_times=None):
     inputs, heard = {}, []
     now = request.now and any(term in quote for term in ("现在", "马上", "这就"))
     if now:
@@ -69,8 +82,15 @@ def time_inputs(request, quote, message):
         inputs["duration"] = "half_day"
         inputs.pop("end", None)
     times = clock_times_in_quote(quote, message, arrange_return=True)
-    start = request.start if not now and request.start in times["start"] else None
+    fallback_times = fallback_times or {}
+    start = request.start if request.start in times["start"] else None
     end = request.end if request.end in times["end"] else None
+    if request.start is None:
+        start = fallback_times.get("start")
+    if request.end is None:
+        end = fallback_times.get("end")
+    if now:
+        start = None
     if start:
         inputs["start"] = start
     if end:
@@ -104,23 +124,31 @@ def arrange_eligible(session, trip, *, priority_changes=None):
     return session.scalar(target.limit(1)) is None
 
 
-def arrange_card_if_eligible(session, trip, request, message, *, now):
+def arrange_card_if_eligible(session, trip, request, message, *, now, day_windows=()):
     if not arrange_eligible(session, trip):
         return None
     card = {"kind": "arrange_card", "inputs": {}, "heard": []}
-    if not request or not quoted(request.quote, message):
+    request = request or ArrangeRequest()
+    quote = normalize("NFKC", "".join(request.quote.split())) if quoted(request.quote, message) else ""
+    if not quote and not day_windows:
         return card
-    quote = normalize("NFKC", "".join(request.quote.split()))
     now = local_time(now)
     document = current_document(session, trip)
-    inputs, heard = time_inputs(request, quote, message)
+    explicit = time_inputs(request, quote, message)
+    fallback = quoted_window_times(day_windows, message)
+    choices = [explicit]
+    if fallback:
+        filled = time_inputs(request, quote, message, fallback_times=fallback)
+        if filled != explicit:
+            choices.insert(0, filled)
     date_inputs, date_heard = {}, []
-    if inputs.get("departure") != "now":
+    if explicit[0].get("departure") != "now":
         day = grounded_date(request, quote, document["dates"]["value"], now.date())
         if day:
             date_inputs = {"date": day, "departure": "specified"}
             date_heard = [f"{int(day[5:7])}月{int(day[8:])}日"]
-    for values, labels in ((date_inputs | inputs, date_heard + heard), (date_inputs, date_heard)):
+    for inputs, heard in [*choices, ({}, [])]:
+        values, labels = date_inputs | inputs, date_heard + heard
         if not values:
             break
         try:

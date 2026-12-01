@@ -128,7 +128,7 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 
 出发前还没有正式行程、素材篮也没有必去或想去目标时，对话要求安排会返回一张待核对的卡。`POST /api/v2/assistant/messages` 响应的 `applied[]` 中，`kind: "arrange_card"` 的条目包含可传给 `/card/preview` 的 `inputs`（作为 `base_inputs`）及中文预填摘要 `heard`。人数和起点从已保存的条件读取。游客核对后点「用这些生成行程」，由 `/submit` 创建任务。
 
-是否弹卡按本轮生效后的素材篮判断。弹卡时，对话预填的时间只留在卡上，点「用这些生成行程」时才随卡保存，不提前改整趟旅行的每日时间。人数、起点和日期等其他有效条件仍照常保存。
+是否弹卡按本轮生效后的素材篮判断。弹卡时，对话预填的时间只留在卡上，点「用这些生成行程」时才随卡保存，不提前改整趟旅行的每日时间。若模型把钟点填进本轮被丢弃的每日时间，卡片只用原话能核对的钟点来补缺，不覆盖模型已填的卡片钟点。人数、起点和日期等其他有效条件仍照常保存。
 
 | 方法和后缀 | 调用约定 |
 | --- | --- |
@@ -454,6 +454,8 @@ F41 起，当前消息中有原话依据、通过校验且不属于前提组的�
 模型配置仅从进程环境读取 `TOURISM_LLM_BASE_URL`（OpenAI 兼容 API 根路径，如以 `/v1` 结尾）、`TOURISM_LLM_API_KEY`、`TOURISM_LLM_MODEL`，Workflow 单次调用超时为剩余预算与 20 秒的较小值；超时后剩余至少 15 秒时同一请求重试一次，`model_calls[].retry` 标识重试，并记录 `timeout_seconds`。`TOURISM_LLM_THINKING` 默认 `off`：Qwen 系列发送 `enable_thinking:false`，`kimi-k2.6` 发送 `thinking:{type:"disabled"}`；设置 `on` 时省略这些字段。最终输出允许 JSON 围栏或前后说明文字，仅提取首个完整对象，不修补业务语义；一次修复请求禁用工具并发送 `response_format:{type:"json_object"}`，其他请求不发送此字段。`requirement_schema` 从 S3 字段注册模型生成逐行形状和经过校验的示例。
 
 最终结果在本轮零工具调用、含 question 意图且 answer.basis=none 时，执行层最多提醒一次先查询（`nudge:"query_first"`）；非事实问题可原样再次输出。Workflow 在循环结束前调用不写库的预校验，发现 malformed_item、无效/未发布目标、组引用、S3 字段值或前提问题时，将仅含类别、序号、原因与 loc/S3 reason 的清单反馈一次（`repair:"prevalidate"`），修正时仍可查询；再次不合格的条目按原规则拒绝。提醒、格式修复和预校验修正各占一次调用额度，并共享原有耗时预算；`agent_turns.usage.corrections` 保存触发记录，dump 中的 model_calls 保存对应调用标记。
+
+解析模型输出的列表条目时忽略条目本层值为 `null` 的未知键，其他未知键仍拒绝该条目。
 
 `interest_changes.item_id`、`groups.premise.item_id`、`session_preferences` 的 key 必须有本轮依据：工具返回的数据，或上下文中的兴趣快照、有效素材篮、页面对象、待答问题及候选/正式版本活动；聊天原文和工具参数不作为 ID 依据。缺少依据记为 `item_not_grounded`，在上述修正轮提示先用 `catalog_search` 查询真实 ID；修正后仍无依据的修改或关联组不生成提议、不保存。
 

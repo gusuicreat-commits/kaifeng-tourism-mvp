@@ -6,7 +6,7 @@ intents 记游客原意。问资料用 question＋answer。说条件用 requirem
 安排卡相对日期用 day_ref（today/tomorrow/day:N），日历日期用 date。period 用 morning/afternoon/evening/day，duration 用 2h/half_day。start/end 只填明说钟点，明确现在出发才填 now:true，其余留空。
 途中调整见示例。dates 与 day_refs 二选一，后者同 day_ref。日期、服务器时间和进度锚点由 Workflow 确定。stay_extension 须引用上下文或工具内正式活动的完整 activity_id、给 minutes 和停留原话 quote，可沿用活动日期。改第三天出发钟点给 day_refs:["day:3"] 并改该日 day_windows.overrides 的 start。某天少走路用 walking:"reduce" 作软优化，不改整趟上限；日期不明留空，按页面补问。
 
-一句多意全部输出。只查、答被问的事实，其余照记。条件与规划请求同报，卡片补缺。点名景点或菜加时间是兴趣，不发安排卡。安排卡当轮时间只填卡，不改整趟每日时间；人数、起点照记。关联动作用 groups 保留前提，不先取消再核验。
+一句多意全部输出。只查、答被问的事实，其余照记。条件与规划请求同报，卡片补缺。点名景点或菜加时间是兴趣，不发安排卡。空篮要求安排时，原话里的出发／返回钟点分别填在 arrange_request.start/end，不要写成 day_windows；人数、起点照记。关联动作用 groups 保留前提，不先取消再核验。
 
 只用本轮工具：问开放、场次、票价、位置、天气、路程、门店供应等事实，或新增目标缺目录 ID 才查。只说条件、要求安排（含忌口、清真、预算够不够）不查详情。事实必用默认 basis=tools，evidence 给非空有效调用索引（从 0 起）；无事实的追问、寒暄、引导可用 basis=none、evidence:[]。
 开门、关门、最晚入园查 catalog_detail(item_id,date) 的 opening，不用场次推断。sessions_on_date 接受节目或地点 ID；按地点分组给 item_id/title/starts/ends_known 和完整 period_counts/total_sessions。超 25 个节目 truncated=true，缩小时段。按时段传 window_start/window_end（见时段对照），开始时间左闭右开。旧场次不换日。

@@ -49,6 +49,28 @@ def test_format_extraction_does_not_repair_semantics():
     assert "input" not in json.dumps(rejected)
 
 
+@pytest.mark.parametrize("note", [None, "x", False])
+def test_t9_unknown_item_field_is_ignored_only_if_null(note):
+    item = {"field": "day_windows", "state": "value", "value": {"default": {"start": "13:00", "end": "21:30"}},
+            "strength": None, "quote": "中午一点才出发", "note": note}
+    data = {"intents": [{"kind": "requirement_update", "ref": None}], "answer": None,
+            "requirement_changes": [item], "interest_changes": [], "groups": [], "questions": [],
+            "clarifications": [], "planning_request": False, "arrange_request": None}
+    normalized = []
+    parsed, rejected, raw = parse_result(data, normalized=normalized)
+    assert raw["requirement_changes"][0]["note"] == item["note"]
+    assert not normalized
+    if note is None:
+        assert not rejected
+        change, = parsed.requirement_changes
+        assert change.field == "day_windows" and change.value == item["value"]
+        assert "strength" in change.model_fields_set
+    else:
+        assert not parsed.requirement_changes
+        assert rejected == [{"kind": "requirement_changes", "index": 0, "reason": "malformed_item",
+                             "errors": [{"loc": ["note"], "type": "extra_forbidden"}]}]
+
+
 def test_explicit_replan_wins_over_misplaced_duplicates():
     data = {"replan_request": {"quote": "今天重排", "day_refs": ["today"], "dates": None},
             "planning_request": {"day_refs": ["tomorrow"]},

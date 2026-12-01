@@ -92,6 +92,72 @@ def test_arrange_card_owns_the_turns_times_but_not_party(client, shanghai_clock)
     assert fields["party"]["value"]["size"] == 2
 
 
+@pytest.mark.parametrize("with_target", [False, True])
+def test_d2_day_window_follows_arrange_card(client, planning_catalog, shanghai_clock, with_target):
+    trip = create_trip(client)
+    if with_target:
+        trip = put_item(client, trip, "place:park", priority="want")
+    quote = "十点出门，下午四点前收工"
+    text = f"{quote}，帮我排"
+    window = {"start": "10:00", "end": "16:00"}
+    result, _ = send(client, {
+        "intents": [{"kind": "requirement_update", "ref": None}],
+        "requirement_changes": [req("day_windows", {"default": window}, quote, strength=None)],
+        "questions": [{"fields": ["dates", "party"], "card": {"title": "出行日期和人数", "options": []},
+                       "reason": "排行程还缺日期和同行人数"}],
+        "arrange_request": {"quote": text, "period": "day", "start": None, "end": None},
+    }, text=text, trip=trip["trip_id"])
+    cards = [row for row in result["applied"] if row["kind"] == "arrange_card"]
+    saved = requirements(client, trip)["fields"]["day_windows"]
+    assert not result["rejected"]
+    if with_target:
+        assert not cards
+        assert saved["value"] == {"default": window, "overrides": {}}
+    else:
+        assert cards == [{"kind": "arrange_card", "inputs": {**window, "duration": "custom"},
+                          "heard": ["10:00 出发", "16:00 结束"]}]
+        assert saved["state"] == "unset"
+
+
+@pytest.mark.parametrize(("quote", "request_fields", "window", "expected"), [
+    ("十点或十一点出发，下午四点前收工", {"start": "11:00"}, {"start": "10:00", "end": "16:00"},
+     {"start": "11:00", "end": "16:00", "duration": "custom"}),
+    ("十点出门", {}, {"start": "10:00", "end": "16:00"}, {"start": "10:00"}),
+    ("明天再出去", {}, {"start": "10:00", "end": "16:00"}, {}),
+    ("十点出门", None, {"start": "10:00"}, {"start": "10:00"}),
+    ("下午五点出发，下午三点也行", {"end": "15:00"}, {"start": "17:00"},
+     {"end": "15:00", "duration": "custom"}),
+])
+def test_arrange_clock_fallback_respects_grounding_and_explicit_times(client, shanghai_clock,
+                                                                     quote, request_fields, window, expected):
+    text = f"{quote}，帮我排"
+    payload = {"requirement_changes": [req("day_windows", {"default": window}, quote)]}
+    if request_fields is None:
+        payload["planning_request"] = True
+    else:
+        payload["arrange_request"] = {"quote": text if request_fields else "帮我排", **request_fields}
+    result, _ = send(client, payload, text=text)
+    card, = [row for row in result["applied"] if row["kind"] == "arrange_card"]
+    assert card["inputs"] == expected
+    assert requirements(client, result)["fields"]["day_windows"]["state"] == "unset"
+
+
+@pytest.mark.parametrize("override_dates", [["2026-11-30"], ["2026-11-30", "2026-12-01"]])
+def test_arrange_clock_fallback_uses_only_a_single_override(client, shanghai_clock, override_dates):
+    text = "今天到明天，下午四点前收工，帮我排"
+    result, _ = send(client, {
+        "requirement_changes": [
+            req("dates", {"start_date": "2026-11-30", "end_date": "2026-12-01"}, "今天到明天"),
+            req("day_windows", {"overrides": {day: {"end": "16:00"} for day in override_dates}}, "下午四点前收工"),
+        ],
+        "arrange_request": {"quote": text},
+    }, text=text)
+    card, = [row for row in result["applied"] if row["kind"] == "arrange_card"]
+    assert card["inputs"] == ({"end": "16:00", "duration": "custom"} if len(override_dates) == 1 else {})
+    assert not result["rejected"]
+    assert requirements(client, result)["fields"]["day_windows"]["state"] == "unset"
+
+
 @pytest.mark.parametrize(("initial_priority", "basket_action", "trigger", "opens_card"), [
     ("want", None, "arrange_request", False),
     (None, "add", "arrange_request", False),

@@ -170,7 +170,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, interests, candidates, question_cards = [], [], {}, []
-    day_window_receipt = {}
+    day_window_receipt, direct_day_windows = {}, []
     for kind in CHANGE_KINDS:
         ordered = list(enumerate(getattr(outcome.result, kind)))
         if kind == "requirement_changes":
@@ -238,6 +238,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     question_cards.append(("budget", card))
                     continue
                 if change.field == "day_windows" and change.state == "value":
+                    proposed_day_window = change
                     if change.strength is not None:
                         raise InvalidChange("invalid_strength")
                     previous = effective_value(draft, "day_windows")
@@ -268,6 +269,8 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     direct.append(raw)
                     document[change.field] = adopted
                     if change.field == "day_windows":
+                        if change.state == "value":
+                            direct_day_windows.append(proposed_day_window)
                         day_window_receipt = {
                             "defaulted_windows": [row for row in defaulted_windows if row["date"] not in free_periods],
                             "free_periods": free_periods,
@@ -290,7 +293,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 rejected.append(rejection)
             except (KeyError, TypeError, ValueError):
                 rejected.append({"kind": kind, "index": index, "reason": "invalid_value", **target})
-    return direct, interests, candidates, question_cards, day_window_receipt
+    return direct, interests, candidates, question_cards, day_window_receipt, direct_day_windows
 
 
 def save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities):
@@ -375,7 +378,7 @@ def create_initial_job(session, trip, owner, turn_id, *, refresh_candidate):
 
 def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
                                  *, text, context, now, requirements_before=None, interests_before=None,
-                                 refresh_candidate=False):
+                                 refresh_candidate=False, card_day_windows=()):
     planning_requested = requests_planning(result)
     key_fields = {field for field, spec in FIELD_REGISTRY.items() if spec.key}
     collect_gaps = trip.lifecycle in BEFORE_DEPARTURE
@@ -401,7 +404,8 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
         except RequirementError as error:
             rejected.append({"kind": "question", "reason": error.body["detail"], "s3_reason": error.body["detail"]})
     if result.arrange_request or planning_requested:
-        card = arrange_card_if_eligible(session, trip, result.arrange_request, text, now=now)
+        card = arrange_card_if_eligible(session, trip, result.arrange_request, text, now=now,
+                                        day_windows=card_day_windows)
         if card is not None:
             applied.append(card)
             return
@@ -493,7 +497,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, result) or (None, None)
     answer = conversation_replan_answer(session, trip, replan_question, answer_index, outcome, grouped, originals,
                                        text, channel, rejected) if replan_question is not None else None
-    direct, interests, candidates, question_cards, day_window_receipt = check_changes(
+    direct, interests, candidates, question_cards, day_window_receipt, direct_day_windows = check_changes(
         session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
         now=now, today=date.fromisoformat(context["today"]) if context and context.get("today") else None,
         previous_timing=previous_timing, replan_answer_index=answer_index, recent_messages=recent_messages)
@@ -502,10 +506,12 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
 
         direct = filter_time_changes(session, trip, result.replan_request, direct, context or {}, now, rejected)
     route_planning = not result.replan_request and replan_question is None
+    card_day_windows = ()
     if (route_planning and any(row["field"] == "day_windows" for row in direct)
             and (result.arrange_request or requests_planning(result))):
         priority_changes = {payload["object"]: (payload["to"] or {}).get("priority") for payload, _, _ in interests}
         if arrange_eligible(session, trip, priority_changes=priority_changes):
+            card_day_windows = direct_day_windows
             direct = [row for row in direct if row["field"] != "day_windows"]
     before = None
     scoped_replan = bool(result.replan_request or answer is not None)
@@ -572,7 +578,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         propose_exception(session, trip, turn_id, text, result.coverage_exception, applied, rejected)
     if route_planning:
         apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
-                                     text=text, context=context, now=now,
+                                     text=text, context=context, now=now, card_day_windows=card_day_windows,
                                      requirements_before=before if full_interest_replan else None,
                                      interests_before=interests_before if full_interest_replan else None,
                                      refresh_candidate=(requirements_changed or interests_changed)
