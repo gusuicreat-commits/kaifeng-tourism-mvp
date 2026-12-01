@@ -13,7 +13,7 @@ from bianliang.requirements.models import Question
 from bianliang.workflow.replanning import local_time
 from bianliang.workspace import service as workspace
 from bianliang.workspace.models import Trip
-from tests.assistant_helpers import req, send
+from tests.assistant_helpers import interest, req, search_catalog, send
 from tests.itinerary_helpers import lifecycle
 from tests.planning_helpers import enqueue
 from tests.s3_helpers import change, patch, requirements
@@ -72,6 +72,63 @@ def test_no_prefill_still_opens_card_without_a_trip(client, trigger):
     assert result["trip_id"] and result["applied"] == [{"kind": "arrange_card", "inputs": {}, "heard": []}]
     assert result["job"] is None and result["questions"] == result["rejected"] == []
     assert result["display_text"] == "先在「帮我安排」卡上选好时间，小汴梁会推荐一组玩和吃的。"
+
+
+def test_arrange_card_owns_the_turns_times_but_not_party(client, shanghai_clock):
+    text = "我们俩下午三点出发，六点前回来，帮我排排"
+    result, _ = send(client, {
+        "requirement_changes": [req("day_windows", {"default": {"start": "15:00"}}, "下午三点出发"),
+                                req("party", {"size": 2}, "我们俩")],
+        "arrange_request": {"quote": text, "start": "15:00", "end": "18:00"},
+    }, text=text)
+    saved, card = result["applied"]
+    assert saved == {"kind": "requirement", "field": "party", "revision": 1}
+    assert card == {"kind": "arrange_card", "inputs": {"start": "15:00", "end": "18:00", "duration": "custom"},
+                    "heard": ["15:00 出发", "18:00 结束"]}
+    assert not result["rejected"]
+    assert all("已记下 15:00 出发" not in row["text"] for row in result["outcome_lines"])
+    fields = requirements(client, result)["fields"]
+    assert fields["day_windows"]["state"] == "unset"
+    assert fields["party"]["value"]["size"] == 2
+
+
+@pytest.mark.parametrize(("initial_priority", "basket_action", "trigger", "opens_card"), [
+    ("want", None, "arrange_request", False),
+    (None, "add", "arrange_request", False),
+    ("backup", "change_priority", "arrange_request", False),
+    ("want", "remove", "arrange_request", True),
+    (None, None, "planning_request", True),
+    (None, None, None, False),
+])
+def test_day_window_follows_arrange_card_eligibility(client, planning_catalog, shanghai_clock,
+                                                    initial_priority, basket_action, trigger, opens_card):
+    trip = create_trip(client)
+    if initial_priority:
+        trip = put_item(client, trip, "place:park", priority=initial_priority)
+
+    quote, start = ("下午三点出发", "15:00") if trigger else ("我们九点出发", "09:00")
+    text = f"{quote}，六点前回来，帮我排排" if trigger else quote
+    payload = {"requirement_changes": [req("day_windows", {"default": {"start": start}}, quote)]}
+    if trigger == "arrange_request":
+        payload[trigger] = {"quote": text, "start": start, "end": "18:00"}
+    elif trigger:
+        payload[trigger] = True
+    if basket_action:
+        basket_quote = "不去 park" if basket_action == "remove" else "想去 park"
+        text = f"{text}，{basket_quote}"
+        priority = {} if basket_action == "remove" else {"priority": "want"}
+        payload["interest_changes"] = [interest(basket_action, quote=basket_quote, **priority)]
+
+    result, _ = send(client, payload, text=text, trip=trip["trip_id"],
+                     script=[search_catalog("park"), payload] if basket_action == "add" else None)
+    assert not result["rejected"]
+    assert any(row["kind"] == "arrange_card" for row in result["applied"]) == opens_card
+    assert any(row.get("field") == "day_windows" for row in result["applied"]) != opens_card
+    window = requirements(client, trip)["fields"]["day_windows"]
+    if opens_card:
+        assert window["state"] == "unset"
+    else:
+        assert window["value"] == {"default": {"start": start, "end": "21:30"}, "overrides": {}}
 
 
 @pytest.mark.parametrize(("text", "fields", "expected"), [

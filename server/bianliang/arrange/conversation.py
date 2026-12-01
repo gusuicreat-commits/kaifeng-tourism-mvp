@@ -96,12 +96,22 @@ def time_inputs(request, quote, message):
     return inputs, heard
 
 
-def arrange_card_if_eligible(session, trip, request, message, *, now):
+def arrange_eligible(session, trip, *, priority_changes=None):
     if trip.lifecycle not in BEFORE_DEPARTURE or trip.current_itinerary_version_id is not None:
-        return None
-    target = select(BasketItem.item_id).where(BasketItem.trip_id == trip.trip_id, BasketItem.removed_at.is_(None),
-                                              BasketItem.priority.in_(("must", "want"))).limit(1)
-    if session.scalar(target) is not None:
+        return False
+    target_priorities = ("must", "want")
+    if priority_changes and any(priority in target_priorities for priority in priority_changes.values()):
+        return False
+    target = select(BasketItem.item_id).where(
+        BasketItem.trip_id == trip.trip_id, BasketItem.removed_at.is_(None), BasketItem.priority.in_(target_priorities),
+    )
+    if priority_changes:
+        target = target.where(BasketItem.item_id.not_in(tuple(priority_changes)))
+    return session.scalar(target.limit(1)) is None
+
+
+def arrange_card_if_eligible(session, trip, request, message, *, now):
+    if not arrange_eligible(session, trip):
         return None
     card = {"kind": "arrange_card", "inputs": {}, "heard": []}
     if not request or not quoted(request.quote, message):

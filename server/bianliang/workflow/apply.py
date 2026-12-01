@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from sqlalchemy import select
 
-from bianliang.arrange.conversation import arrange_card_if_eligible
+from bianliang.arrange.conversation import arrange_card_if_eligible, arrange_eligible
 from bianliang.content.models import CatalogItem
 from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.errors import JobError
@@ -487,23 +487,30 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     applied, rejected = [], list(outcome.rejected)
     if trip is None:
         return applied, rejected
+    result = outcome.result
     trip = get_trip(session, trip.trip_id, owner, lock=True)
     grouped, groups, originals = group_layout(outcome, rejected)
-    replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, outcome.result) or (None, None)
+    replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, result) or (None, None)
     answer = conversation_replan_answer(session, trip, replan_question, answer_index, outcome, grouped, originals,
                                        text, channel, rejected) if replan_question is not None else None
     direct, interests, candidates, question_cards, day_window_receipt = check_changes(
         session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
         now=now, today=date.fromisoformat(context["today"]) if context and context.get("today") else None,
         previous_timing=previous_timing, replan_answer_index=answer_index, recent_messages=recent_messages)
-    if outcome.result.replan_request:
+    if result.replan_request:
         from bianliang.workflow.replanning import filter_time_changes
 
-        direct = filter_time_changes(session, trip, outcome.result.replan_request, direct, context or {}, now, rejected)
+        direct = filter_time_changes(session, trip, result.replan_request, direct, context or {}, now, rejected)
+    route_planning = not result.replan_request and replan_question is None
+    if (route_planning and any(row["field"] == "day_windows" for row in direct)
+            and (result.arrange_request or requests_planning(result))):
+        priority_changes = {payload["object"]: (payload["to"] or {}).get("priority") for payload, _, _ in interests}
+        if arrange_eligible(session, trip, priority_changes=priority_changes):
+            direct = [row for row in direct if row["field"] != "day_windows"]
     before = None
-    scoped_replan = bool(outcome.result.replan_request or answer is not None)
+    scoped_replan = bool(result.replan_request or answer is not None)
     full_interest_replan = bool(interests and trip.current_itinerary_version_id and replan_question is None
-                                and requests_planning(outcome.result) and full_replan(text))
+                                and requests_planning(result) and full_replan(text))
     defer_interest_adjustment = scoped_replan or full_interest_replan
     defer_adjustment = defer_interest_adjustment or bool(interests)
     requirements_changed = False
@@ -538,7 +545,6 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         record_adjustment(adjustment, applied, rejected)
     save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities)
     apply_condition_questions(session, trip, conversation_id, question_cards, applied)
-    result = outcome.result
     if answer is not None:
         try:
             with session.begin_nested():
@@ -564,7 +570,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
         from bianliang.workflow.coverage import propose_exception
 
         propose_exception(session, trip, turn_id, text, result.coverage_exception, applied, rejected)
-    if not result.replan_request and replan_question is None:
+    if route_planning:
         apply_questions_and_planning(session, trip, owner, conversation_id, turn_id, result, applied, rejected,
                                      text=text, context=context, now=now,
                                      requirements_before=before if full_interest_replan else None,
