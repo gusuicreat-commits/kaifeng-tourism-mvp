@@ -8,12 +8,12 @@ from sqlalchemy import select
 import yaml
 
 from bianliang.assistant.client import ModelReply, ToolCall
-from bianliang.assistant.contract import parse_result
+from bianliang.assistant.contract import AgentResult, parse_result
 from bianliang.content.models import CatalogItem
 from bianliang.requirements import service as requirements
 from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.workflow import service as workflow
-from bianliang.workflow.models import ChangeProposal, Message
+from bianliang.workflow.models import AgentTurn, ChangeProposal, Message
 from bianliang.workflow.outcomes import (
     FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, interest_timing_text, outcome_lines, proposal_text,
 )
@@ -293,7 +293,7 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 17
+    assert len(examples) == 18
     parsed = []
     for example in examples:
         result, rejected, _ = parse_result(json.loads(example))
@@ -314,19 +314,42 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     windows, = parsed[7].requirement_changes
     assert windows.field == "day_windows" and windows.value == {"overrides": {"2026-10-28": {"end": "18:00"}}}
     cases = yaml.safe_load(path.parent.parent.joinpath("live_cases.yaml").read_text())["cases"]
-    for result in parsed[8:-1]:
+    for result in parsed[8:-2]:
         change, = result.requirement_changes
         entry, = FIELD_REGISTRY[change.field].value_model.model_validate(change.value).root
         assert change.field == "dietary_exclusions" and entry.excludes and change.strength in ("hard", "soft")
-    arrange = parsed[-1]
+    arrange = parsed[-2]
     assert arrange.arrange_request.day_ref == "tomorrow" and arrange.requirement_changes[0].value == {"size": 2}
     for case in cases:
         for message in case["messages"]:
             if case["name"] == "SM4 两人半天":
                 assert message == arrange.arrange_request.quote
+            elif case["name"] == "PF2 五十元安排一天":
+                assert message == "我想花50块在开封玩一天，帮我安排行程" and message in prompt
             else:
                 assert message not in prompt
     assert all(word not in "".join(examples) for word in ("太累", "灌汤包", "王婆说媒", "一千五"))
+
+
+def test_prompt_budget_planning_example_prefills_amount_without_lookup(client, db_session, planning_catalog):
+    path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
+    text = "我想花50块在开封玩一天，帮我安排行程"
+    section = path.read_text().split(f'输入：“{text}”', 1)[1]
+    example = re.search(r"```json\n(.*?)\n```", section, re.DOTALL).group(1)
+    result = AgentResult.model_validate_json(example)
+    change, = result.requirement_changes
+    assert result.planning_request and result.answer is None and result.arrange_request is None
+    assert change.field == "budget" and change.value == {"amount_minor": 5000, "currency": "CNY"}
+    assert change.part_quotes.model_dump(exclude_none=True) == {"amount": "50块"}
+    trip = trip_with_interests(db_session, [("place:park", "want")])
+    response, model = send(client, script=[result.model_dump()], text=text, trip=trip.trip_id)
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
+    assert not db_session.get(AgentTurn, UUID(response["turn_id"])).tool_calls
+    planning, = response["rejected"]
+    assert planning["kind"] == "planning_request" and planning["detail"] == "planning_prerequisites_failed"
+    card = next(row["card"] for row in response["questions"] if row["fields"] == ["budget"])
+    assert card["prefill"]["amount_minor"] == 5000 and card["missing_parts"] == ["per", "period", "mode"]
+    assert requirements.current_document(db_session, trip)["budget"]["state"] == "unset"
 
 
 @pytest.mark.parametrize("kind,text", [

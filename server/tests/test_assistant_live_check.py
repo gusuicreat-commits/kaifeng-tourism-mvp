@@ -176,7 +176,7 @@ def test_original_live_cases_replay_with_scripted_model(planning_database, tmp_p
                                 "program:replay-show": "王婆说媒", "food:replay-food": "灌汤包"}.items():
             session.get(CatalogItem, identity).title = title
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
-    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b ", "M2 ", "SM4 "))
+    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b ", "M2 ", "SM4 ", "PF2 "))
                  and not case.get("preset", {}).get("candidate")]
     scripts = {
         "交通人数预算与不明口径": [

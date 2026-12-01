@@ -239,3 +239,37 @@ cases:
     preset: {}
     messages: ["今天好累"]
     check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"], no_direct_requirements: ["*"]}
+  - name: PF2 五十元安排一天
+    preset: &pf2_basket
+      interests:
+        - {query: 开封府, type: place}
+        - {query: 包公祠, type: place}
+        - {query: 黄家老店, type: vendor}
+      confirm_interests: true
+    messages: ["我想花50块在开封玩一天，帮我安排行程"]
+    # 预期不调用 catalog_detail，直接请求规划。预算卡预填 5000 分，追问缺失口径，不出现 model_unresponsive。
+    check_answer: {arrange_inputs: null, question_fields: [budget]}
+  - name: PF2 三人一千元安排两天
+    preset: *pf2_basket
+    messages: ["我们三个人，预算一千，帮我排两天"]
+    # 预期不调用 catalog_detail。记录人数、发起两天规划并追问预算口径，不擅定出发日期。
+    check_answer:
+      arrange_inputs: null
+      question_fields: [budget]
+      direct_requirements: {party: {state: value, value: {size: 3, breakdown: null}}}
+  - name: PF2 明天放慢节奏重新排
+    preset: *pf2_basket
+    messages: ["明天走慢一点，少走路，帮我重新排"]
+    # 预期不调用 catalog_detail。按明天和轻松节奏请求规划，不猜步行公里数。
+    check_answer:
+      arrange_inputs: null
+      no_direct_requirements: [walking_limit]
+      direct_requirements: {pace: {state: value, value: relaxed}}
+  - name: PF2 查门票同时记录预算并规划
+    preset: *pf2_basket
+    messages: ["开封府门票多少钱？预算两百够吗，帮我安排"]
+    # 预期可查一次开封府详情并据实回答门票，不查其他目标核价。提交 20000 分及规划请求，预算口径交给 Workflow。
+    check_answer:
+      arrange_inputs: null
+      question_fields: [budget]
+      mentions_any: [门票, 票价, 票务]
