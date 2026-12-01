@@ -24,7 +24,7 @@ from bianliang.planning.transfers import UnavailableTransferProvider
 from bianliang.providers.amap import AmapTransferProvider
 from bianliang.providers.service import ProviderService
 from bianliang.providers.snapshots import SnapshotStore
-from bianliang.requirements import service as requirements
+from bianliang.requirements import pending_periods, service as requirements
 from bianliang.requirements.errors import RequirementError
 from bianliang.workspace import service as workspace
 from bianliang.workspace.api import DatabaseSession, transaction
@@ -105,10 +105,13 @@ def alternatives(body: Alternatives, factory: Factory):
     return {"item_id": body.item_id, "alternatives": items}
 
 
-def result(session, receipt):
+def result(session, trip, receipt):
     job = session.get(PlanningJob, receipt.job_id)
+    revision = requirements.get_revision(session, trip, receipt.requirement_revision) if receipt.requirement_revision else None
+    metadata = revision.document.get(pending_periods.DOCUMENT_KEY, {}) if revision else {}
     return {"job": jobs.job_view(session, job), "added_items": receipt.added_items,
-            "requirement_revision": receipt.requirement_revision}
+            "requirement_revision": receipt.requirement_revision,
+            "free_period_notices": metadata["notices"] if metadata.get("arrange_card_id") == receipt.card_id else []}
 
 
 @router.post("/submit")
@@ -118,7 +121,7 @@ def submit(body: Submit, factory: Factory):
         trip = factory.trip(lock=True)
         receipt = session.get(ArrangeReceipt, (trip.trip_id, body.card_id))
         if receipt and receipt.submission_id == body.submission_id:
-            return result(session, receipt)
+            return result(session, trip, receipt)
         anchor, previous_version, _ = body.card_id.split(".")
         if receipt or version(session, trip) != previous_version:
             raise RequirementError(409, "arrange_card_stale", card=factory.card(trip, Inputs()).view)
@@ -136,7 +139,7 @@ def submit(body: Submit, factory: Factory):
         if card.view["state"] != "ready":
             if card.conditions.changes:
                 patch = requirements.apply_changes(session, trip, trip.requirement_revision, card.conditions.changes,
-                                                   arrange_card=True, defer_adjustment=True)
+                                                   arrange_card=True, arrange_card_id=body.card_id, defer_adjustment=True)
                 if patch.rejected or patch.missing_key_requirements:
                     raise RequirementError(422, "arrange_inputs_incomplete")
             for item in added:
@@ -149,4 +152,4 @@ def submit(body: Submit, factory: Factory):
                                  job_id=job.job_id, added_items=added, requirement_revision=trip.requirement_revision)
         session.add(receipt)
         session.flush()
-        return result(session, receipt)
+        return result(session, trip, receipt)

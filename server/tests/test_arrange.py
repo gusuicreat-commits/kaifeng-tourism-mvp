@@ -17,6 +17,7 @@ from bianliang.main import app
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider, Gap
 from bianliang.requirements.models import RequirementRevision
 from bianliang.workspace.models import BasketItem, InterestSnapshot
+from tests.assistant_helpers import req, send
 from tests.planning_helpers import DAY, PlanningCatalog, at
 from tests.s3_helpers import BUDGET, change, patch, requirements
 from tests.test_workspace import OWNER, confirm, create_trip, put_item, read_trip
@@ -106,6 +107,34 @@ def test_empty_half_day_submit_then_lost_response(client, db_session, arrange):
     stale = request(client, trip, "submit", submission(card), status=409)
     assert stale["detail"] == "arrange_card_stale" and stale["card"]["state"] == "ready"
     assert counts(db_session) == (1, 3, 1, 1, 1)
+
+
+@pytest.mark.parametrize("mode", ["adopt", "exclude", "replace"])
+def test_arrange_date_consumes_pending_period_and_replays_receipt(client, arrange, monkeypatch, mode):
+    trip, _ = arrange
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: DAY)
+    tomorrow = str(DAY + timedelta(days=1))
+    message = "明天下午我们自己随便转转，不用排"
+    send(client, {"requirement_changes": [req("day_windows", {"overrides": {tomorrow: {"end": "12:00"}}}, message)]},
+         trip=trip["trip_id"], text=message)
+    assert requirements(client, trip)["pending_free_periods"] == [{"date": tomorrow, "label": "11月18日下午"}]
+    day = str(DAY) if mode == "exclude" else tomorrow
+    inputs = {"start": "09:00", "end": "13:00"} if mode == "replace" else {}
+    card = preview(client, trip, date=day, **inputs)
+    assert card["can_submit"]
+    if mode == "adopt":
+        assert card["window"] == {"start": "09:00", "end": "12:00"}
+    body = submission(card)
+    result = request(client, trip, "submit", body)
+    assert result == request(client, trip, "submit", body)
+    assert result["free_period_notices"] == {
+        "adopt": ["按你之前说的，11月18日下午不安排。"],
+        "exclude": ["你之前说的 11月18日下午自己安排不在这次的日期里，没有采用。"],
+        "replace": [],
+    }[mode]
+    view = requirements(client, trip)
+    assert view["pending_free_periods"] == []
+    assert view["fields"]["day_windows"]["value"]["overrides"] == {day: card["window"]}
 
 
 @pytest.mark.parametrize(("second", "middle", "outbound", "expected", "minutes"), [

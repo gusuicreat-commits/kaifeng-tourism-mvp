@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from bianliang.content.models import CatalogItem, Place
 from bianliang.planning.meals import explicit_meals
-from bianliang.requirements import schemas
+from bianliang.requirements import pending_periods, schemas
 from bianliang.requirements.defaults import DEFAULT_VALUES
 from bianliang.requirements.errors import InvalidChange, RequirementError
 from bianliang.requirements.fields import FIELD_REGISTRY, budget_categories
@@ -27,14 +27,28 @@ def empty_document() -> dict[str, Any]:
     return {field: schemas.FieldValue().model_dump() for field in FIELD_REGISTRY}
 
 
-def current_document(session: Session, trip: Trip) -> dict[str, Any]:
-    document = empty_document()
+def current_revision(session: Session, trip: Trip) -> RequirementRevision | None:
     if trip.requirement_revision:
-        revision = session.scalar(select(RequirementRevision).where(
+        return session.scalar(select(RequirementRevision).where(
             RequirementRevision.trip_id == trip.trip_id, RequirementRevision.revision_no == trip.requirement_revision,
         ))
-        document.update(deepcopy(revision.document))
+    return None
+
+
+def revision_document(revision: RequirementRevision | None) -> dict[str, Any]:
+    document = empty_document()
+    if revision is not None:
+        document.update(deepcopy({name: value for name, value in revision.document.items()
+                                  if name != pending_periods.DOCUMENT_KEY}))
     return document
+
+
+def current_document(session: Session, trip: Trip) -> dict[str, Any]:
+    return revision_document(current_revision(session, trip))
+
+
+def pending_free_periods(revision: RequirementRevision | None) -> dict:
+    return revision.document.get(pending_periods.DOCUMENT_KEY, {}).get("pending", {}) if revision else {}
 
 
 def dates_value(document: dict[str, Any]) -> dict[str, str] | None:
@@ -101,9 +115,11 @@ def requirement_summary(session: Session, trip: Trip) -> schemas.RequirementSumm
 
 
 def requirements_view(session: Session, trip: Trip) -> schemas.RequirementsView:
-    document = current_document(session, trip)
+    revision = current_revision(session, trip)
+    document = revision_document(revision)
     return schemas.RequirementsView(
         **requirement_summary(session, trip).model_dump(), fields=document, needs_recheck=needs_recheck(document),
+        pending_free_periods=pending_periods.pending_views(pending_free_periods(revision)),
     )
 
 
@@ -251,12 +267,18 @@ def apply_changes(
     session: Session, trip: Trip, expected_revision: int, changes: list[Any], *, question: Question | None = None,
     proposal_id: UUID | None = None,
     proposal_ids: frozenset[UUID] = frozenset(),
-    defer_adjustment=False, now=None, arrange_card=False,
+    defer_adjustment=False, now=None, arrange_card=False, arrange_card_id=None,
+    defer_free_periods=None, remove_pending_free_periods=(),
 ) -> schemas.PatchResult:
     if expected_revision != trip.requirement_revision:
         raise WorkspaceError(409, "revision_conflict", current_revision=trip.requirement_revision)
-    document = current_document(session, trip)
+    revision = current_revision(session, trip)
+    document = revision_document(revision)
     before = document.copy()
+    previous_pending = pending_free_periods(revision)
+    pending = {**previous_pending, **(defer_free_periods or {})}
+    for day in remove_pending_free_periods:
+        pending.pop(str(day), None)
     applied, rejected, changed = [], [], False
     ordered = sorted(_last_changes(changes), key=lambda entry: not (isinstance(entry[1], dict) and entry[1].get("field") == "dates"))
     for index, raw in ordered:
@@ -279,12 +301,33 @@ def apply_changes(
                              "reason": error.reason, "change": raw})
     applied = [entry for _, entry in sorted(applied)]
     rejected.sort(key=lambda entry: entry["index"])
-    if not applied:
+    if not applied and (rejected or not (defer_free_periods or remove_pending_free_periods)):
         raise RequirementError(422, "no_valid_changes", rejected=rejected)
-    if changed:
+    notices = []
+    if pending and any(row["field"] == "dates" and row["state"] == "value" for row in applied):
+        direct_windows = next((row for row in applied if row["field"] == "day_windows"), None)
+        overridden_days = ((direct_windows["value"] or {}).get("overrides", {}) if direct_windows else {})
+        windows, adopted_periods, notices = pending_periods.resolve(document, pending, overridden_days)
+        pending = {}
+        if adopted_periods:
+            adopted = {"state": "value", "value": windows, "strength": None,
+                       "provenance": direct_windows["provenance"] if direct_windows else adopted_periods[-1]["provenance"],
+                       "updated_revision": trip.requirement_revision + 1}
+            document["day_windows"] = adopted
+            if direct_windows is None:
+                applied.append({"field": "day_windows", **adopted})
+            else:
+                direct_windows.update(adopted)
+            changed = True
+    saved = changed or pending != previous_pending
+    if saved:
+        metadata = {"pending": pending}
+        if arrange_card_id and notices:
+            metadata.update(arrange_card_id=arrange_card_id, notices=notices)
         session.add(RequirementRevision(
             trip_id=trip.trip_id, revision_no=trip.requirement_revision + 1, base_revision_no=trip.requirement_revision,
-            document=document, changes=applied, rejected=rejected,
+            document={**document, **({pending_periods.DOCUMENT_KEY: metadata} if pending or "notices" in metadata else {})},
+            changes=applied, rejected=rejected,
         ))
         trip.requirement_revision += 1
         _supersede_questions(session, trip, document, question)
@@ -304,13 +347,14 @@ def apply_changes(
     return schemas.PatchResult(
         revision=trip.requirement_revision, applied=applied, rejected=rejected, fields=document,
         needs_recheck=needs_recheck(document), missing_key_requirements=missing_fields(document),
-        adjustment=adjustment,
+        adjustment=adjustment, pending_free_periods=pending_periods.pending_views(pending), free_period_notices=notices,
     )
 
 
 def patch_requirements(session: Session, trip_id: UUID, owner_ref: str, body: schemas.PatchRequirements) -> schemas.PatchResult:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
-    return apply_changes(session, trip, body.expected_revision, body.changes)
+    return apply_changes(session, trip, body.expected_revision, body.changes,
+                         remove_pending_free_periods=body.remove_pending_free_periods)
 
 
 def ask_question(session: Session, trip_id: UUID, fields: list[str], card: dict[str, Any], *, reask=False) -> Question | schemas.AlreadyAnswered:

@@ -107,12 +107,14 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
             changes.append(raw)
         else:
             interests.append(row.payload)
+    free_period_notices = []
     if changes:
         revision = requirements.apply_changes(session, trip, trip.requirement_revision, changes,
                     proposal_ids=frozenset(row.proposal_id for row in rows if row.kind == "relax_requirement"),
                     defer_adjustment=True)
         if revision.rejected:
             raise HTTPException(409, "proposal_change_invalid")
+        free_period_notices = revision.free_period_notices
     snapshot, adjustment = apply_interest_changes(session, trip, owner, interests, channel="card",
                                                   requirements_before=before if changes else None)
     session.flush()
@@ -120,6 +122,7 @@ def confirm_proposal(session, trip_id, proposal_id, owner, body):
                 "snapshot": {"snapshot_id": snapshot.snapshot_id, "entries": snapshot.entries,
                              "basket_revision": snapshot.basket_revision, "is_partial": snapshot.is_partial} if snapshot else None,
                 "requirement_revision": trip.requirement_revision, "versions": proposal_versions(trip),
+                **({"free_period_notices": free_period_notices} if free_period_notices else {}),
                 "adjustment": adjustment, "job_id": adjustment.get("job_id") if adjustment else None,
                 "needs_interest_confirmation": snapshot.is_partial if snapshot else (
                     trip.current_interest_snapshot_id is None or session.get(InterestSnapshot, trip.current_interest_snapshot_id).is_partial

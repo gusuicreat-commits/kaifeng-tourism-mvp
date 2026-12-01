@@ -16,6 +16,7 @@ from bianliang.requirements.defaults import DEFAULT_VALUES, effective_value, use
 from bianliang.requirements.errors import InvalidChange, RequirementError
 from bianliang.requirements.fields import DietaryExclusion, FIELD_REGISTRY, budget_categories
 from bianliang.requirements.models import Question
+from bianliang.requirements.pending_periods import period_entry
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.models import BasketItem, InterestSnapshot
 from bianliang.workspace.service import confirm_interests, get_trip, needs_interest_confirmation
@@ -170,7 +171,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
     document, group_documents = requirements.current_document(session, trip), {}
     membership = {ref: group_id for _, refs, group_id in groups for ref in refs}
     direct, interests, candidates, question_cards = [], [], {}, []
-    day_window_receipt, direct_day_windows = {}, []
+    day_window_receipt, direct_day_windows, pending = {}, [], {}
     for kind in CHANGE_KINDS:
         ordered = list(enumerate(getattr(outcome.result, kind)))
         if kind == "requirement_changes":
@@ -243,14 +244,21 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                         raise InvalidChange("invalid_strength")
                     previous = effective_value(draft, "day_windows")
                     reference_day = local_time(history_source.created_at).date() if history_source is not None else today
-                    boundaries = quoted_free_periods(change.quote, source_text,
-                        span=requirements.dates_value(draft), today=reference_day or local_time(now).date())
+                    dates = requirements.dates_value(draft)
+                    boundaries = quoted_free_periods(change.quote, source_text, span=dates,
+                                                     today=reference_day or local_time(now).date())
                     windows, inherited = retain_quoted_day_windows(previous, change.value, change.quote, source_text,
                                                                    free_periods=boundaries)
                     overrides = change.value.get("overrides", {})
                     for day, edges in boundaries.items():
                         if adopted := [edge for edge, clock in overrides.get(day, {}).items() if (edge, clock) in edges]:
                             free_periods[day] = adopted
+                    if (dates is None and not is_grouped and history_source is None and len(boundaries) == 1
+                            and previous["overrides"].keys() & free_periods.keys()):
+                        previous = {**previous, "overrides": {day: window for day, window in previous["overrides"].items()
+                                                               if day not in free_periods}}
+                        windows, inherited = retain_quoted_day_windows(previous, change.value, change.quote, source_text,
+                                                                       free_periods=boundaries)
                     if uses_default(draft, "day_windows"):
                         defaulted_windows = inherited
                     change = change.model_copy(update={"value": windows})
@@ -281,8 +289,13 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                         draft[change.field] = adopted
             except InvalidChange as error:
                 if error.reason == "overrides_need_dates" and free_periods and not is_grouped:
-                    question_cards.append(("dates", {"title": "先填写出行日期，再设置当天的自由活动时间",
-                                                      "purpose": "requirement_gap"}))
+                    title = "先填写出行日期，再设置当天的自由活动时间"
+                    if history_source is None and len(boundaries) == 1:
+                        for day, edges in free_periods.items():
+                            pending[day] = period_entry(day, windows["overrides"][day], edges,
+                                                        raw_requirement(change, channel)["provenance"])
+                        title = "请填写出行日期，让已记下的自由活动时间生效"
+                    question_cards.append(("dates", {"title": title, "purpose": "requirement_gap"}))
                     continue
                 rejection = {"kind": kind, "index": index, "reason": error.reason, **target,
                              **({"s3_reason": error.reason} if kind == "requirement_changes" else {})}
@@ -297,7 +310,7 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                 rejected.append(rejection)
             except (KeyError, TypeError, ValueError):
                 rejected.append({"kind": kind, "index": index, "reason": "invalid_value", **target})
-    return direct, interests, candidates, question_cards, day_window_receipt, direct_day_windows
+    return direct, interests, candidates, question_cards, day_window_receipt, direct_day_windows, pending
 
 
 def save_proposals(session, trip, turn_id, candidates, grouped, groups, originals, applied, rejected, identities):
@@ -501,7 +514,7 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     replan_question, answer_index = pending_replan_answer(session, trip, conversation_id, result) or (None, None)
     answer = conversation_replan_answer(session, trip, replan_question, answer_index, outcome, grouped, originals,
                                        text, channel, rejected) if replan_question is not None else None
-    direct, interests, candidates, question_cards, day_window_receipt, direct_day_windows = check_changes(
+    direct, interests, candidates, question_cards, day_window_receipt, direct_day_windows, pending = check_changes(
         session, trip, text, channel, outcome, grouped, groups, originals, rejected, identities,
         now=now, today=date.fromisoformat(context["today"]) if context and context.get("today") else None,
         previous_timing=previous_timing, replan_answer_index=answer_index, recent_messages=recent_messages)
@@ -524,12 +537,12 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
     defer_interest_adjustment = scoped_replan or full_interest_replan
     defer_adjustment = defer_interest_adjustment or bool(interests)
     requirements_changed = False
-    if direct:
+    if direct or pending:
         try:
             previous = requirements.current_document(session, trip) if defer_adjustment else None
             revision = trip.requirement_revision
             patch = requirements.apply_changes(session, trip, trip.requirement_revision, direct,
-                                               defer_adjustment=defer_adjustment, now=now)
+                                               defer_adjustment=defer_adjustment, now=now, defer_free_periods=pending)
             if revision != patch.revision:
                 before = previous
                 requirements_changed = True
@@ -538,6 +551,9 @@ def apply_result(session, trip, owner, conversation_id, turn_id, text, channel, 
                 if row["field"] == "day_windows":
                     saved.update({key: value for key, value in day_window_receipt.items() if value})
                 applied.append(saved)
+            applied.extend({"kind": "free_period_notice", "text": notice} for notice in patch.free_period_notices)
+            applied.extend({"kind": "free_period_notice", "text": f"已记下 {entry.label}自己安排，填好出行日期后生效。"}
+                           for entry in patch.pending_free_periods if str(entry.date) in pending)
             record_adjustment(patch.adjustment, applied, rejected)
             rejected.extend({**row, "s3_reason": row["reason"]} for row in patch.rejected)
         except RequirementError as error:

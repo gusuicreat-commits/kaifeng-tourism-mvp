@@ -76,6 +76,30 @@ async function close(page: Page) {
     .getByRole('button', { name: page.viewportSize()!.width <= 768 ? '返回页面' : '关闭对话' })
     .click()
 }
+
+test('DR6 shows and deletes pending time next to daily windows', async ({ page }) => {
+  await ready(page)
+  await open(page)
+  const receipt = await send(page, '2031年11月20日下午自己逛')
+  expect(receipt.display_text).toContain('已记下 11月20日下午自己安排，填好出行日期后生效')
+  await close(page)
+  const windows = page.locator('#day_windows')
+  const pending = windows.getByText('待生效：11月20日下午自己安排', { exact: true })
+  await expect(pending).toBeVisible()
+  const deletion = page.waitForResponse((response) =>
+    response.url().endsWith('/requirements') && response.request().method() === 'PATCH',
+  )
+  await windows.getByRole('button', { name: '删除11月20日下午的待生效时间' }).click()
+  const response = await deletion
+  expect(response.ok(), await response.text()).toBe(true)
+  expect(response.request().postDataJSON()).toMatchObject({ changes: [], remove_pending_free_periods: ['2031-11-20'] })
+  expect((await response.json()).fields.dates.state).toBe('unset')
+  await expect(pending).toHaveCount(0)
+  await page.reload()
+  await expect(windows.getByRole('button', { name: '调整' })).toBeVisible()
+  await expect(pending).toHaveCount(0)
+})
+
 async function screenshot(page: Page, info: TestInfo) {
   const directory = path.resolve('test-results/v2-screens')
   await mkdir(directory, { recursive: true })
