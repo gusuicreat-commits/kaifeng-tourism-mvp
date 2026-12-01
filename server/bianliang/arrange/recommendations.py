@@ -1,5 +1,6 @@
 from bianliang.arrange.feasibility import Feasibility, as_endpoint
 from bianliang.requirements.errors import RequirementError
+from bianliang.time_words import DURATION_MINUTES
 
 EVENING = 17 * 60
 
@@ -24,7 +25,7 @@ class Recommendations:
 
     def window_class(self):
         minutes = self.checker.end - self.checker.start
-        return 0 if minutes <= 120 else 1 if minutes <= 240 else 2
+        return 0 if minutes <= DURATION_MINUTES["2h"] else 1 if minutes <= DURATION_MINUTES["half_day"] else 2
 
     def rank(self, starter, inputs):
         preferred = self.window_class()

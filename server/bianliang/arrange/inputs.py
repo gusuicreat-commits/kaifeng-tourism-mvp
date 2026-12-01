@@ -10,6 +10,7 @@ from bianliang.planning.prepare import value
 from bianliang.requirements import fields, service
 from bianliang.requirements.defaults import daily_window, effective_value
 from bianliang.requirements.errors import InvalidChange, RequirementError
+from bianliang.time_words import DURATION_MINUTES
 from bianliang.workspace.schemas import RequestBody
 
 CardId = Annotated[str, Field(pattern=r"^\d{14}\.[0-9a-f]{32}\.[0-9a-f]{32}$")]
@@ -122,9 +123,9 @@ class Conditions:
         keep_window = has_windows or ready or dates["start_date"] != dates["end_date"]
         if inputs.start:
             start = clock_minute(inputs.start)
-        end = clock_minute(previous["end"]) if keep_window else start + 120
-        if inputs.duration in ("2h", "half_day", "day"):
-            end = start + {"2h": 120, "half_day": 240, "day": 720}[inputs.duration]
+        end = clock_minute(previous["end"]) if keep_window else start + DURATION_MINUTES["2h"]
+        if inputs.duration in DURATION_MINUTES:
+            end = start + DURATION_MINUTES[inputs.duration]
         if inputs.end or inputs.arrive_by:
             end = clock_minute(inputs.arrive_by or inputs.end)
         edited_window = any((inputs.departure, inputs.start, inputs.end, inputs.arrive_by, inputs.duration))
