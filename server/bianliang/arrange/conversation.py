@@ -9,7 +9,7 @@ from bianliang.arrange.inputs import Conditions, Preview
 from bianliang.assistant.contract import ArrangeRequest
 from bianliang.requirements.errors import RequirementError
 from bianliang.requirements.service import current_document
-from bianliang.time_words import ARRANGE_DEFAULTS, DURATION_LABELS, DURATION_MINUTES, WORDS, number
+from bianliang.time_words import ARRANGE_DEFAULTS, ARRANGE_PERIOD_EVIDENCE, DURATION_LABELS, DURATION_MINUTES, number
 from bianliang.workflow.budget import quoted
 from bianliang.workflow.gaps import BEFORE_DEPARTURE
 from bianliang.workflow.interest_timing import DATE_REF, date_references
@@ -69,8 +69,8 @@ def time_inputs(request, quote, message, *, fallback_times=None):
         inputs["departure"] = "now"
         heard.append("现在出发")
     period_text = DATE_REF.sub("", quote)
-    word = next((word for word, row in WORDS.items() if row.arrange_period == request.period and word in period_text),
-                None) if request.period else None
+    word = next((label for evidence, label in ARRANGE_PERIOD_EVIDENCE.get(request.period, {}).items()
+                 if evidence in period_text), None)
     if word:
         defaults = ARRANGE_DEFAULTS[request.period]
         inputs["duration"] = defaults.duration

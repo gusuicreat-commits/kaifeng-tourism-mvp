@@ -843,7 +843,8 @@ def test_partial_crowd_preference_and_explicit_page_patch(client, db_session):
 ])
 def test_rest_saves_only_windows_supported_by_the_message(client, db_session, text, windows, expected):
     value = {"needed": True} if windows is None else {"needed": True, "windows": windows}
-    response, _ = send(client, {"requirement_changes": [req("rest", value, text)]}, text=text)
+    response, model = send(client, {"requirement_changes": [req("rest", value, text)]}, text=text)
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
     trip = db_session.get(Trip, UUID(response["trip_id"]))
     accepted = (windows or [])[:expected]
     assert current_document(db_session, trip)["rest"]["value"] == {"needed": True, "windows": accepted}
@@ -885,6 +886,28 @@ def test_dated_free_period_saves_a_day_override(client, db_session, monkeypatch,
     assert f"12月{int(day[-2:])}日 {expected['start']}–{expected['end']}，{suffix}自由活动" in response["display_text"]
 
 
+@pytest.mark.parametrize(("text", "day", "edge", "asks_for_dates"), [
+    ("明天下午我们自己随便转转，不用排", "2026-12-02", "end", True),
+    ("后天上午留给我们自己", "2026-12-03", "start", True),
+    ("第二天下午空出来", "2026-12-02", "end", False),
+])
+def test_free_period_without_trip_dates_finishes_without_model_repair(
+        client, db_session, monkeypatch, text, day, edge, asks_for_dates):
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 12, 1))
+    raw = {"requirement_changes": [req("day_windows", {"overrides": {day: {edge: "12:00"}}}, text)]}
+    response, model = send(client, script=[raw], text=text)
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
+    trip = db_session.get(Trip, UUID(response["trip_id"]))
+    assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
+    assert trip.requirement_revision == 0
+    if asks_for_dates:
+        assert [question["fields"] for question in response["questions"]] == [["dates"]]
+        assert not response["rejected"]
+    else:
+        assert not response["questions"]
+        assert response["rejected"][0]["reason"] == "time_not_in_quote"
+
+
 @pytest.mark.parametrize(("text", "end"), [
     ("第二天下午空出来", "12:00"), ("下午自由活动", "12:00"), ("第一天傍晚自由活动", "12:00"),
     ("明天晚上", "20:00"), ("第一天上午，第二天下午", "12:00"),
@@ -893,8 +916,9 @@ def test_free_period_cannot_supply_an_unspoken_date_or_period(client, db_session
     monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 11, 30))
     dates = {"start_date": "2026-12-01", "end_date": "2026-12-02"}
     date_quote = "12月1日到2日"
-    response, _ = send(client, {"requirement_changes": [req("dates", dates, date_quote),
+    response, model = send(client, {"requirement_changes": [req("dates", dates, date_quote),
         req("day_windows", {"overrides": {"2026-12-01": {"end": end}}}, text)]}, text=f"{date_quote}，{text}")
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
     assert response["rejected"][0]["reason"] == "time_not_in_quote"
     trip = db_session.get(Trip, UUID(response["trip_id"]))
     assert current_document(db_session, trip)["day_windows"]["state"] == "unset"

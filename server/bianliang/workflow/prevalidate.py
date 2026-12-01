@@ -30,4 +30,5 @@ def prevalidate_result(session, trip, text, channel, outcome, context, conversat
             elif group.premise.item_id not in identities:
                 issues.append({"kind": "groups", "index": index, "reason": "item_not_grounded"})
     allowed = ("kind", "index", "reason", "errors", "s3_reason")
-    return [{key: row[key] for key in allowed if key in row} for row in issues]
+    return [{key: row[key] for key in allowed if key in row} for row in issues
+            if row["reason"] not in ("time_not_in_quote", "rest_time_not_in_quote")]

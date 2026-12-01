@@ -57,6 +57,12 @@ PERIOD_WINDOWS = {word: row.window for word, row in WORDS.items() if row.window}
 FREE_PERIODS = {word: row.free for word, row in WORDS.items() if isinstance(row.free, tuple)}
 REST_WINDOWS = PERIOD_WINDOWS
 ARRANGE_DEFAULTS = {row.arrange_period: row.arrange_defaults for row in TIME_WORDS if row.arrange_defaults}
+ARRANGE_PERIOD_EVIDENCE = {
+    "morning": {word: word for word in ("早上", "上午", "早晨", "今早", "明早")},
+    "afternoon": {word: word for word in ("下午", "午后")},
+    "evening": {"傍晚": "傍晚", "晚上": "晚上", "夜里": "夜里", "夜宵": "夜宵", "晚": "晚上", "夜": "晚上"},
+    "day": {word: word for word, row in WORDS.items() if row.arrange_period == "day"},
+}
 DURATION_MINUTES = dict(row.duration for row in TIME_WORDS if row.duration)
 DURATION_LABELS = {row.duration[0]: row.words[0] for row in TIME_WORDS if row.duration and not row.arrange_period}
 SHOW_WINDOWS = {row.show_period: row.show_window for row in TIME_WORDS if row.show_window}

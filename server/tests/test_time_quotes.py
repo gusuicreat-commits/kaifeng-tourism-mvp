@@ -72,6 +72,17 @@ def test_free_period_keeps_the_full_date_and_distinguishes_an_explicit_clock():
     assert quoted_free_periods("明天晚上六点回来", "明天晚上六点回来", span, today) == {}
 
 
+@pytest.mark.parametrize(("reference", "day"), [
+    ("今天", "2026-12-01"), ("明天", "2026-12-02"), ("后天", "2026-12-03"),
+    ("2026-12-04", "2026-12-04"), ("12月1日", "2026-12-01"), ("12月5日", "2026-12-05"), ("1月2日", "2027-01-02"),
+    ("2027年12月2日", "2027-12-02"), ("第二天", None), ("5日", None), ("2026-02-30", None),
+])
+def test_free_period_checks_only_resolvable_dates_without_trip_span(reference, day):
+    text = f"{reference}下午空出来"
+    expected = {day: {("end", "12:00")}} if day else {}
+    assert quoted_free_periods(text, text, None, date(2026, 12, 1)) == expected
+
+
 @pytest.mark.parametrize("quote", ["休息半小时", "三点休息", "三点休息半小时", "下午另外歇半小时"])
 def test_rest_needs_both_edges_and_duration_in_its_own_quote(quote):
     rest = {"needed": True, "windows": [{"start": "15:00", "end": "18:00", "duration_min": 30}]}

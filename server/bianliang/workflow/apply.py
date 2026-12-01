@@ -280,6 +280,10 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                     if group_id:
                         draft[change.field] = adopted
             except InvalidChange as error:
+                if error.reason == "overrides_need_dates" and free_periods and not is_grouped:
+                    question_cards.append(("dates", {"title": "先填写出行日期，再设置当天的自由活动时间",
+                                                      "purpose": "requirement_gap"}))
+                    continue
                 rejection = {"kind": kind, "index": index, "reason": error.reason, **target,
                              **({"s3_reason": error.reason} if kind == "requirement_changes" else {})}
                 if error.reason == "window_crosses_midnight" and defaulted_windows:

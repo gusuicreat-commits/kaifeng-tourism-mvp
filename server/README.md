@@ -455,6 +455,8 @@ F41 起，当前消息中有原话依据、通过校验且不属于前提组的�
 
 最终结果在本轮零工具调用、含 question 意图且 answer.basis=none 时，执行层最多提醒一次先查询（`nudge:"query_first"`）；非事实问题可原样再次输出。Workflow 在循环结束前调用不写库的预校验，发现 malformed_item、无效/未发布目标、组引用、S3 字段值或前提问题时，将仅含类别、序号、原因与 loc/S3 reason 的清单反馈一次（`repair:"prevalidate"`），修正时仍可查询；再次不合格的条目按原规则拒绝。提醒、格式修复和预校验修正各占一次调用额度，并共享原有耗时预算；`agent_turns.usage.corrections` 保存触发记录，dump 中的 model_calls 保存对应调用标记。
 
+`time_not_in_quote` / `rest_time_not_in_quote` 仅影响对应时间项，不请求模型修正。单日留空的日期可先核对原话，但 `day_windows.overrides` 仍只能保存到已填写的行程日期内。独立的留空条件若缺出行日期，仅发日期卡，不暂存当天覆盖项。安排卡的模型时段需有原话用词依据，具体钟点按原表换算。
+
 解析模型输出的列表条目时忽略条目本层值为 `null` 的未知键，其他未知键仍拒绝该条目。
 
 `interest_changes.item_id`、`groups.premise.item_id`、`session_preferences` 的 key 必须有本轮依据：工具返回的数据，或上下文中的兴趣快照、有效素材篮、页面对象、待答问题及候选/正式版本活动；聊天原文和工具参数不作为 ID 依据。缺少依据记为 `item_not_grounded`，在上述修正轮提示先用 `catalog_search` 查询真实 ID；修正后仍无依据的修改或关联组不生成提议、不保存。

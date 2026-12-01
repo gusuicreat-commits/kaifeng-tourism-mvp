@@ -74,6 +74,20 @@ def test_no_prefill_still_opens_card_without_a_trip(client, trigger):
     assert result["display_text"] == "先在「帮我安排」卡上选好时间，小汴梁会推荐一组玩和吃的。"
 
 
+@pytest.mark.parametrize(("text", "day_ref", "period", "inputs"), [
+    ("今晚吃完饭想出去转转，给我排个路线", "today", "evening",
+     {"start": "18:00", "end": "21:30", "duration": "custom"}),
+    ("明早有空", "tomorrow", "morning", {"start": "09:00", "duration": "half_day"}),
+    ("午后有空", None, "afternoon", {"start": "13:00", "duration": "half_day"}),
+    ("早点出发", None, "morning", {}),
+])
+def test_arrange_prefills_only_model_period_grounded_in_visitor_words(client, shanghai_clock,
+                                                                     text, day_ref, period, inputs):
+    result = arrange_message(client, text, day_ref=day_ref, period=period)
+    card, = result["applied"]
+    assert card["kind"] == "arrange_card" and card["inputs"] == inputs
+
+
 def test_arrange_card_owns_the_turns_times_but_not_party(client, shanghai_clock):
     text = "我们俩下午三点出发，六点前回来，帮我排排"
     result, _ = send(client, {

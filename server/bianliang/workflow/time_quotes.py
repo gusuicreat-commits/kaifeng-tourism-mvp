@@ -1,4 +1,5 @@
 import re
+from datetime import date, timedelta
 from unicodedata import normalize
 
 from pydantic import Field, ValidationError
@@ -69,8 +70,26 @@ def clock_grounded(clock: str | None, spoken: set[tuple[int, int]]) -> bool:
     return (hour % 12, minute) in spoken
 
 
+def _free_period_dates(reference, span, today):
+    if span:
+        return set(date_references(reference[0], span, today))
+    explicit = reference["iso"]
+    if reference["month"] and (year := re.search(r"(?<!\d)(\d{4})年$", reference.string[:reference.start()])):
+        explicit = f"{year[1]}-{number(reference['month']):02d}-{number(reference['day']):02d}"
+    if explicit:
+        try:
+            return {date.fromisoformat(explicit).isoformat()}
+        except ValueError:
+            return set()
+    if not (reference["relative"] or reference["month"]):
+        return set()
+    upcoming = {"start_date": str(today), "end_date": str(today + timedelta(days=366))}
+    first = next(iter(date_references(reference[0], upcoming, today)), None)
+    return {first} if first else set()
+
+
 def quoted_free_periods(quote, message, span, today):
-    if not span or not quoted(quote, message):
+    if not quoted(quote, message):
         return {}
     fragment = "".join(quote.split())
     text = "".join(message.split())
@@ -86,7 +105,7 @@ def quoted_free_periods(quote, message, span, today):
             spoken = spoken_clocks(day_text, message)
             boundaries = {boundary for word, boundary in FREE_PERIODS.items()
                           if word in day_text and not clock_grounded(boundary[1], spoken)}
-            dates = date_references(reference[0], span, today)
+            dates = _free_period_dates(reference, span, today)
             if boundaries and len(dates) == 1:
                 periods.setdefault(next(iter(dates)), set()).update(boundaries)
     return periods

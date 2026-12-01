@@ -36,6 +36,7 @@ def test_real_but_ungrounded_id_is_repaired_then_rejected(client, db_session, pl
            "requirement_changes": [req("party", {"size": 3}, text)]}
     response, model = send(client, raw, text=text)
     assert len(model.calls) == 2 and model.calls[1]["tools"]
+    assert db_session.get(AgentTurn, UUID(response["turn_id"])).model_calls[1]["purpose"] == "prevalidate"
     correction = model.calls[1]["messages"][-1]["content"]
     assert "请先用 catalog_search 查到该对象的真实 ID" in correction
     assert json.loads(correction.split("问题清单：", 1)[1]) == [
