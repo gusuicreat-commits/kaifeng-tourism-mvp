@@ -8,19 +8,13 @@ from sqlalchemy import select
 from bianliang.arrange.inputs import Conditions, Preview
 from bianliang.requirements.errors import RequirementError
 from bianliang.requirements.service import current_document
+from bianliang.time_words import ARRANGE_DEFAULTS, DURATION_LABELS, DURATION_MINUTES, WORDS, number
 from bianliang.workflow.budget import quoted
 from bianliang.workflow.gaps import BEFORE_DEPARTURE
-from bianliang.workflow.interest_timing import DATE_REF, PERIODS, date_references
+from bianliang.workflow.interest_timing import DATE_REF, date_references
 from bianliang.workflow.replanning import local_time
-from bianliang.workflow.time_quotes import _number, clock_times_in_quote, quoted_durations
+from bianliang.workflow.time_quotes import clock_times_in_quote, quoted_durations
 from bianliang.workspace.models import BasketItem
-
-
-PERIOD_WORDS = {"morning": ("早上", "上午"), "afternoon": ("下午",),
-                "evening": ("傍晚", "晚上", "夜里", "夜宵"), "day": ("一天", "全天", "整天", "一整天")}
-PERIOD_INPUTS = {"morning": ("half_day", "09:00"), "afternoon": ("half_day", "13:00"),
-                 "evening": ("custom", "18:00"), "day": ("day", None)}
-DURATION_LABELS = {"half_day": "半天", "2h": "两小时"}
 
 
 def grounded_date(request, quote, span, today):
@@ -33,7 +27,7 @@ def grounded_date(request, quote, span, today):
             if {"today": "今天", "tomorrow": "明天"}.get(request.day_ref) == token or absolute == day:
                 return day
         elif match["ordinal"]:
-            if request.day_ref == f"day:{_number(match['ordinal'])}":
+            if request.day_ref == f"day:{number(match['ordinal'])}":
                 if dates := date_references(token, span, today):
                     return next(iter(dates))
         elif absolute:
@@ -59,19 +53,19 @@ def time_inputs(request, quote, message):
         inputs["departure"] = "now"
         heard.append("现在出发")
     period_text = DATE_REF.sub("", quote)
-    word = next((word for word in PERIOD_WORDS.get(request.period, ()) if word in period_text
-                 and (request.period == "day" or word in PERIODS)), None)
+    word = next((word for word, row in WORDS.items() if row.arrange_period == request.period and word in period_text),
+                None) if request.period else None
     if word:
-        duration, start = PERIOD_INPUTS[request.period]
-        inputs["duration"] = duration
-        if start and not now:
-            inputs["start"] = start
-        if request.period == "evening":
-            inputs["end"] = "21:30"
-    if request.duration == "2h" and 120 in quoted_durations(quote.replace("钟头", "小时")):
+        defaults = ARRANGE_DEFAULTS[request.period]
+        inputs["duration"] = defaults.duration
+        if defaults.start and not now:
+            inputs["start"] = defaults.start
+        if defaults.end:
+            inputs["end"] = defaults.end
+    if request.duration == "2h" and DURATION_MINUTES["2h"] in quoted_durations(quote.replace("钟头", "小时")):
         inputs["duration"] = "2h"
         inputs.pop("end", None)
-    if request.duration == "half_day" and "半天" in quote:
+    if request.duration == "half_day" and DURATION_LABELS["half_day"] in quote:
         inputs["duration"] = "half_day"
         inputs.pop("end", None)
     times = clock_times_in_quote(quote, message, arrange_return=True)

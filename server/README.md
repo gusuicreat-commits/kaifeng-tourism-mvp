@@ -445,6 +445,8 @@ F41 起，当前消息中有原话依据、通过校验且不属于前提组的�
 
 已有未确认候选时，对话实际改动条件或兴趣会用本轮 `turn_id` 创建一次首次规划任务。自动建任务失败记录为 `rejected.kind=auto_replan`，回执仍展示已保存的条件和待补卡片。对话休息时段须有原话中的钟点或时段边界与时长。指定某天的上午、下午或晚上自由活动时，保存该日的 `day_windows` 覆盖。字段值结构见[条件契约](../docs/contracts/requirements-v2.schema.json)，会话覆盖见 `tests/test_assistant_workflow.py`。
 
+时段口径见[对话理解总纲第 6 节](../docs/DIALOG_RULES.md)，由 `bianliang/time_words.py` 统一维护。旧入口保留各自的原话识别范围，固定用例见 `tests/test_time_words.py`。
+
 `is_partial` 标记仍有其他素材修改待确认。直接写入和接受提议都只把当次差异并入原兴趣快照；完整兴趣确认采用当前素材篮。部分快照不占同素材版本的完整确认唯一索引。重放消息或提议回执不会重复写入。正式行程经 S6 候选确认接口发布。
 
 消息返回 `outcome_lines:[{kind:"saved"|"proposal"|"question"|"not_applied"|"confirmation_required",text}]`，Workflow 用全部注册字段及提议类型的中文模板列出已保存条件、待接受提议、问题和未采用原因。`answer.basis` 默认 tools，此时 evidence 须非空且全部为有效工具索引；none 仅供不含事实的追问、寒暄和引导，可无 evidence。`answer.text` 仅在用户意图含 question、只有 smalltalk 或存在 clarifications 时展示，纯修改、兴趣和规划请求隐藏模型文本；`display_text` 按“允许展示的回答 + 空行 + 结果行”组合，会话历史保存该展示文本。存在可确认候选或正式版本，或本轮含 feedback 且 applied 为空时，追加“这条消息没有确认任何内容。确认方案请点「确认这个方案」；接受提议请点对应按钮。”，确认操作信息仍在 `confirmation_buttons`。提示词将同意、认可和就这样归为 feedback，禁止模型文字陈述已确认、已保存、已提交或已预订。模型原始输出仍保留在诊断中。
