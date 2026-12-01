@@ -384,3 +384,13 @@ def test_unknown_query_at_nonfinal_stop_still_returns_chinese_explanation(client
     query = ModelReply(tool_calls=[ToolCall("invented_tool", {})])
     response, _ = send(client, script=[query, query, query])
     assert response["stop_reason"] == "no_progress" and "已查询：其他查询" in response["display_text"]
+
+
+@pytest.mark.parametrize("strength,explained", [("hard", True), (None, False)])
+def test_hard_budget_receipt_explains_quote_and_consequence(client, db_session, strength, explained):
+    quotes = {"per": "每人", "period": "全程", "mode": "最多"}
+    value = {"amount_minor": 40000, "currency": "CNY", "per": "person", "period": "trip", "mode": "total"}
+    response, _ = send(client, {"requirement_changes": [req("budget", value, "每人全程最多四百元，不能超", part_quotes=quotes,
+                                                            strength=strength)]}, text="每人全程最多四百元，不能超")
+    note = "预算按“不能超”记：你说了“每人全程最多四百元，不能超”。超出就排不出方案"
+    assert (note in response["display_text"]) is explained

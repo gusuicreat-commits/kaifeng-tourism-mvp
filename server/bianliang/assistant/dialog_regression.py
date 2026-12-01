@@ -65,6 +65,10 @@ def problems(row, expect):
     for part in expect.get("budget_not_asked", []):
         if any(part in (card.get("missing_parts") or []) for card in budget_cards):
             found.append(f"预算卡不该问 {part}")
+    if strength := expect.get("budget_strength"):
+        said = [change.get("strength") for change in result.get("requirement_changes") or [] if change.get("field") == "budget"]
+        if not said or any((value == "hard") != (strength == "hard") for value in said):
+            found.append(f"预算强度应为 {strength}，模型给的是 {said}")
     for field in expect.get("saved_or_asked", []):
         if field not in saved and field not in asked:
             found.append(f"{field} 既没保存也没追问")

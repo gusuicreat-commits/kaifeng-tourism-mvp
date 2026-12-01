@@ -10,6 +10,7 @@
 #   planning: true（模型输出 planning_request）；replan: true（模型输出 replan_request）；no_replan: true
 #   interest: add / remove / change_priority（本轮兴趣变化）；priority: must / want
 #   text_has: 回执或回答里至少出现其中一个词；basis: none / tools
+#   budget_strength: hard / soft（模型给的预算强度；soft 含 null）
 #   budget_not_asked: 预算卡不该问的口径（per / period / mode；总纲 v1.4 第 7 节）
 _basket: &basket
   interests: [{item_id: 'place:pl_wb_000001', priority: want}]
@@ -46,7 +47,13 @@ cases:
   - {name: B2 后天到玩两天, cat: B, preset: {}, messages: ["我们后天到，打算待两天"],
      expect: {tools: none, saved_or_asked: [dates], card: false}}
   - {name: B3 每人每天三百, cat: B, preset: {}, messages: ["吃住玩加起来每人每天三百块以内"],
-     expect: {tools: none, saved_or_asked: [budget]}}
+     expect: {tools: none, saved_or_asked: [budget], budget_strength: soft}}
+  - {name: B14 最多五百不能超, cat: B, preset: {}, messages: ["我们全家这趟预算最多五百，一分都不能多"],
+     expect: {tools: none, saved_or_asked: [budget], budget_strength: hard}}
+  - {name: B15 每人四百左右, cat: B, preset: {}, messages: ["每个人一天四百左右就行"],
+     expect: {tools: none, saved_or_asked: [budget], budget_strength: soft}}
+  - {name: B16 全家封顶一千, cat: B, preset: {}, messages: ["两天全家花销封顶一千块"],
+     expect: {tools: none, saved_or_asked: [budget], budget_strength: hard}}
   - {name: B4 预算只给金额, cat: B, preset: {}, messages: ["钱的话大概八百吧"],
      expect: {tools: none, saved_or_asked: [budget], budget_not_asked: [mode]}}
   - {name: B5 不吃辣加海鲜过敏, cat: B, preset: {}, messages: ["我爱人不吃辣，我自己吃海鲜会过敏"],

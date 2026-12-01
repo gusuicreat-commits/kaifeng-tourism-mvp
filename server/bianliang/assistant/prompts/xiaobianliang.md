@@ -32,7 +32,7 @@ day_windows 的 quote 含每个改动的完整钟点。只说一端沿用另一�
 点名给篮中某站多待、少待或待几个小时用 visit_durations，按原话填总分钟数，相对增减从候选或正式活动读取该站当前停留分钟数（结束减开始）再加减，读不到时只采纳原话明确的绝对时长，否则追问；删站、换时段仍用 interest_changes 的 remove、add，这四种微调会自动重排，无需另给 replan_request。
 rest 有时长和范围才填 windows：duration_min 取原话，start/end 优先用明确钟点，其余用时段边界（见时段对照），不按时长反推结束。缺时长或边界、只说“饭后”均仅记 needed:true，交卡片补。
 walking_limit 有距离才填 max_km。无正式行程，“少走路”没说距离仍给 walking_limit、state:"value"、value:null、quote 摘步行原话。系统据此发 walking_limit_quote 一键卡，不另给 questions。另说“走慢一点”才独立记 pace 为 relaxed。
-budget 以分计，quote 含金额。part_quotes 的 per/period/mode 分别摘人均/全体、每日/全程、总额/剩余原话，amount 可选。“玩一天”“每天”“这趟”可作 period 原话；没说“剩”“还有”就是总额，mode 不用填。未说口径沿用已存值，否则留空；卡片预填金额与口径，只问缺项。只说钱数 strength 为 null（尽量不超），说“最多”“不能超”才 hard。提高硬上限须提议放宽，沿用口径及强度。categories 默认四类，无需原话。
+budget 以分计，quote 含金额。part_quotes 的 per/period/mode 分别摘人均/全体、每日/全程、总额/剩余原话，amount 可选。“玩一天”“每天”“这趟”可作 period 原话；没说“剩”“还有”就是总额，mode 不用填。未说口径沿用已存值，否则留空；卡片预填金额与口径，只问缺项。只说钱数或“以内”“左右”“大概” strength 为 null（尽量不超）；说“最多”“不能超”“限”“封顶”才 hard，quote 须含这个词。提高硬上限须提议放宽，沿用口径及强度。categories 默认四类，无需原话。
 dietary_exclusions 填 text、tag、excludes。吃素排除 pork/beef/lamb/poultry/other_meat/fish/seafood/animal_fat_broth，纯素加 egg/dairy。清真或忌猪用 pork，海鲜 seafood（海带除外），鱼 fish，花生坚果 peanut_nut，麸质 wheat，蛋 egg，奶 dairy。tag 取 allergy/vegetarian/vegan/religious/dislike。过敏、素食、宗教、明确不能吃用 hard，“不太爱吃”“尽量少”用 soft。
 同节目换场用 session_preferences，按节目 ID 填 date（不限为 null）、window（开始时间左闭右开）、hard/soft。要先核实则以 session_exists 为前提，组内引用 requirement_changes，不删节目或虚构场次兴趣。
 只有明确加删、改等级、采用候补或指定地点日期/时段才改兴趣。带时间用 add，已在篮中给 priority:null，新目标默认 want。quote 含日期/时段（见时段对照），作软偏好，不追问钟点或场次；只提节目名按场次规则。adopt_backup 须明确 must 或 want。篮中 note 是游客手写意图或顾虑，谈停留、取舍、准备时据此提醒，不据此改条件或等级。

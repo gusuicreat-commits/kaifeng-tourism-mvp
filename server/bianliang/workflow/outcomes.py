@@ -368,6 +368,11 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             saved = (free_periods_text(fields[field]["value"], row["free_periods"]) if row.get("free_periods")
                      else field_text(field, fields[field], name))
             lines.append({"kind": "saved", "text": "已保存的条件：" + saved})
+            if field == "budget" and fields[field].get("strength") == "hard" and (
+                    quote := (fields[field].get("provenance") or {}).get("quote")):
+                # 对话理解总纲 v1.4 第 7 节：按“不能超”记时说清依据和后果。
+                lines.append({"kind": "saved", "text": f"预算按“不能超”记：你说了“{quote}”。超出就排不出方案；"
+                                                       "想改成尽量不超，说一声“预算尽量不超”就行。"})
             if field == "dietary_exclusions" and any(entry.get("tag") == "allergy" for entry in fields[field].get("value") or []):
                 lines.append({"kind": "saved", "text": ALLERGY_NOTE})
             lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
