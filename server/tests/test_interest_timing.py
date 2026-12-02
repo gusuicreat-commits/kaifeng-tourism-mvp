@@ -108,3 +108,15 @@ def test_period_grounded_by_time_word_table_synonyms(quote, period, grounded):
     # 总纲第 5、6 节：时段词或时段表里同组说法在摘录里才采用（与「帮我安排」卡的 ARRANGE_PERIOD_EVIDENCE 同一张表）。
     timing, _, rejected = ground_interest_timing(InterestTiming(quote=quote, period=period), quote, None, None, date(2026, 12, 2))
     assert (timing.get("time_label") == period) is grounded and (rejected == []) is grounded
+
+
+@pytest.mark.parametrize("quote, date_quote, period, expected", [
+    ("今晚想去鼓楼夜市", "今晚", "晚上", {"date": "2026-12-02", "date_label": "今天", "start": "18:00", "end": "22:00", "time_label": "晚上"}),
+    ("明早去龙亭", "明早", "上午", {"date": "2026-12-03", "date_label": "明天", "start": "08:00", "end": "12:00", "time_label": "上午"}),
+    ("明晚去夜市", "明晚", "晚上", {"date": "2026-12-03", "date_label": "明天", "start": "18:00", "end": "22:00", "time_label": "晚上"}),
+])
+def test_day_part_words_resolve_date_and_period(quote, date_quote, period, expected):
+    span = {"start_date": "2026-12-02", "end_date": "2026-12-04"}
+    timing, _, rejected = ground_interest_timing(InterestTiming(quote=quote, date_quote=date_quote, period=period),
+                                                 quote, None, span, date(2026, 12, 2))
+    assert timing == expected and rejected == []

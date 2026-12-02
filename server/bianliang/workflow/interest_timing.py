@@ -39,8 +39,15 @@ def date_references(text, span, today):
     return result
 
 
+# “今晚”“明早”这类日期 + 时段合写的说法，日期部分按这张表换算（时段部分由 period 核对）。
+# 只用于景点时段偏好；「帮我安排」卡与留空另有处理，不共用，避免把“晚”当日期删掉。
+DAY_PART_DATES = {"今早": "今天", "今晨": "今天", "今晚": "今天", "明早": "明天", "明晨": "明天", "明晚": "明天"}
+
+
 def resolve_interest_date(date_quote, span, today) -> TimingExpression:
     text = normalize("NFKC", date_quote)
+    for word, day in DAY_PART_DATES.items():
+        text = text.replace(word, day)
     dates = date_references(text, span, today)
     timing: TimingExpression = {}
     if len(dates) == 1:
