@@ -9,7 +9,7 @@ import time
 from pydantic import ValidationError
 
 from bianliang.assistant.client import (
-    MAX_OUTPUT_TOKENS, RETRY_MIN_REMAINING_SECONDS, TURN_BUDGET_SECONDS, ModelCallTrace, ModelClient, ModelError,
+    MAX_OUTPUT_TOKENS, RETRY_MIN_REMAINING_SECONDS, turn_budget, ModelCallTrace, ModelClient, ModelError,
     output_token_count, redact_model_text, trace_model_call,
 )
 from bianliang.assistant.contract import AgentResult, parse_result
@@ -66,8 +66,9 @@ def validation_errors(error):
 
 
 async def query_loop(client: ModelClient, messages, tools, execute, versions, expected_versions, *,
-                     max_tool_calls=8, max_seconds=TURN_BUDGET_SECONDS, clock=time.monotonic, prevalidate=None,
+                     max_tool_calls=8, max_seconds=None, clock=time.monotonic, prevalidate=None,
                      user_text=None):
+    max_seconds = turn_budget() if max_seconds is None else max_seconds
     start, outcome = clock(), LoopOutcome()
     seen_calls, seen_data, stagnant, repairs, failures = {}, set(), 0, 0, 0
     retried_after_tools = False

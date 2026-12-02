@@ -420,3 +420,16 @@ def test_retry_after_tools_is_opt_in(db_session, planning_catalog, monkeypatch):
     response, stored = virtual_run(turn(db_session, client))
     assert len(calls) == 3 and [row["retry"] for row in stored.model_calls] == [False, False, True]
     assert [row["status"] for row in stored.model_calls][:2] == ["ok", "first_token_timeout"]
+
+
+def test_turn_budget_env_override(monkeypatch):
+    from bianliang.assistant.client import TURN_BUDGET_SECONDS, turn_budget
+
+    monkeypatch.delenv("TOURISM_LLM_TURN_BUDGET", raising=False)
+    assert turn_budget() == TURN_BUDGET_SECONDS == 40
+    monkeypatch.setenv("TOURISM_LLM_TURN_BUDGET", "60")
+    assert turn_budget() == 60
+    monkeypatch.setenv("TOURISM_LLM_TURN_BUDGET", "500")
+    assert turn_budget() == 90
+    monkeypatch.setenv("TOURISM_LLM_TURN_BUDGET", "abc")
+    assert turn_budget() == 40
