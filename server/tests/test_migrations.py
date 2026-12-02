@@ -48,7 +48,7 @@ def legacy_planning_job(session):
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0028_food_diet_labels (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0029_traveler_notes (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -59,10 +59,15 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "check"], url)
             assert "diet_labels" in {column["name"] for column in inspect(engine).get_columns("foods")}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "traveler_notes" not in inspect(engine).get_table_names()
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "diet_labels" not in {column["name"] for column in inspect(engine).get_columns("foods")}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert 'source' not in {column['name'] for column in inspect(engine).get_columns('basket_items')}
-            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            run_command(["-m", "alembic", "upgrade", "head"], url)
+            assert "traveler_notes" in inspect(engine).get_table_names()
+            assert 'source' in {column['name'] for column in inspect(engine).get_columns('basket_items')}
+            run_command(["-m", "alembic", "downgrade", "0024_accounts"], url)
             assert 'trip_id' not in {column['name'] for column in inspect(engine).get_columns('provider_snapshots')}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "accounts" not in inspect(engine).get_table_names()
@@ -83,7 +88,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0028_food_diet_labels"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0029_traveler_notes"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1

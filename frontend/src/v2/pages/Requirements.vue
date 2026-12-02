@@ -8,6 +8,7 @@ import MealWindowInputs from '../components/MealWindowInputs.vue'
 import RequirementInputs from '../components/RequirementInputs.vue'
 import EndpointInput from '../components/EndpointInput.vue'
 import LodgingCard from '../components/LodgingCard.vue'
+import TravelerNotes from '../components/TravelerNotes.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
 import { ApiError, errorMessage } from '../client'
 import {
@@ -727,6 +728,7 @@ void loadPlaces().catch((error) => {
       </div>
     </section>
     </fieldset>
+    <TravelerNotes v-if="loaded" />
     <div v-if="reasons.length" class="v2-req-reasons">
       <div v-for="reason in reasons" :key="reason.code" class="v2-error">
         <p>{{ errorMessage(reason.code) }}</p>

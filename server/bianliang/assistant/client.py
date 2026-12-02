@@ -133,6 +133,15 @@ class ScriptedModelClient:
         return value if isinstance(value, ModelReply) else ModelReply(final=value)
 
 
+def turn_budget():
+    # 一句话（含查资料与修复）的总时限。默认 40 秒；中转站每次调用固定较慢，可用环境变量单独放宽（12-02 用户同意）。
+    try:
+        seconds = float(os.environ.get("TOURISM_LLM_TURN_BUDGET", TURN_BUDGET_SECONDS))
+    except ValueError:
+        return TURN_BUDGET_SECONDS
+    return min(max(seconds, 10), 90)
+
+
 def first_token_timeout():
     try:
         seconds = float(os.environ.get("TOURISM_LLM_FIRST_TOKEN_TIMEOUT", FIRST_TOKEN_TIMEOUT_SECONDS))

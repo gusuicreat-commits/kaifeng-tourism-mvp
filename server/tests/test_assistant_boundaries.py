@@ -110,3 +110,20 @@ def test_tool_receipts_store_summary_and_digest(client, db_session, planning_cat
     assert len(turn.tool_calls[0]["result_digest"]) == 64
     assert "description" not in turn.tool_calls[0]["result"]["data"]
     assert "description" not in turn.context_digest
+
+
+def test_place_arguments_accept_catalog_item_ids(db_session):
+    # catalog_search 只返回 item_id；路程、天气工具要能直接用它（节目、店铺按其所在地点）。
+    from tests.planning_helpers import PlanningCatalog
+    from bianliang.assistant.tools import resolve_place
+    catalog = PlanningCatalog(db_session)
+    catalog.place("garden")
+    catalog.place("stage_x", parent="garden", catalog=False)
+    catalog.program("show_x", place_id="stage_x")
+    catalog.vendor("shop_x", "garden")
+    db_session.flush()
+    assert resolve_place(db_session, "garden").place_id == "garden"
+    assert resolve_place(db_session, "place:garden").place_id == "garden"
+    assert resolve_place(db_session, "program:show_x").place_id == "stage_x"
+    assert resolve_place(db_session, "vendor:shop_x").place_id == "garden"
+    assert resolve_place(db_session, "place:missing") is None and resolve_place(db_session, "nope") is None

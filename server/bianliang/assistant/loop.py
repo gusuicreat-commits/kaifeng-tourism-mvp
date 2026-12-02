@@ -9,7 +9,7 @@ import time
 from pydantic import ValidationError
 
 from bianliang.assistant.client import (
-    MAX_OUTPUT_TOKENS, RETRY_MIN_REMAINING_SECONDS, TURN_BUDGET_SECONDS, ModelCallTrace, ModelClient, ModelError,
+    MAX_OUTPUT_TOKENS, RETRY_MIN_REMAINING_SECONDS, turn_budget, ModelCallTrace, ModelClient, ModelError,
     output_token_count, redact_model_text, trace_model_call,
 )
 from bianliang.assistant.contract import AgentResult, parse_result
@@ -38,10 +38,24 @@ class LoopOutcome:
         return [row for row in self.audited_tool_calls if row["status"] != DUPLICATE_REMINDER]
 
 
+# 格式修复时提醒保留已经写给游客的内容（常见失误：既要回答又要提问时把回答丢了）。
+FORMAT_REPAIR_TEXT = ("输出不符合 AgentResult 契约，请修复为一个 JSON 对象，不调用工具。"
+                      "把你刚才这次输出里写给游客的回答放进 answer.text（不要换成聊天记录里更早的回答），"
+                      "不要因为同时要提问就丢掉；要问的条件放进 questions。")
+
+
+# 查询走到头（连续查空、重复查询、查询次数用完）时，不直接放弃，给模型一次不带工具的收尾：
+# 依据已经查到的结果作答，没查到的照实说没有。收尾仍走同样的解析与预校验。
+FINALIZE_TEXT = ("本轮查询到此为止，不能再调用工具。请只依据上面已有的工具结果输出最终 AgentResult JSON："
+                 "查到的照实回答并在 evidence 里引用；没查到的直接说资料里暂时没有，不要编造，也不要换说法再查。"
+                 "游客本轮消息里该记的条件和同行情况照常输出。")
+TRUNCATED_TEXT = "上一条超过输出长度上限被截断了：answer.text 压缩到 300 字以内，只留要点，再输出完整 JSON。"
+
 
 def retry_after_tools():
     """默认只在第一次调用、还没查工具时重试（A3）。走不稳定的中转接口时可打开：查过工具后也允许每轮再重试一次。"""
     return os.environ.get("TOURISM_LLM_RETRY_AFTER_TOOLS", "").strip().lower() in ("1", "true", "on")
+
 
 def validation_errors(error):
     if not isinstance(error, ValidationError):
@@ -52,14 +66,16 @@ def validation_errors(error):
 
 
 async def query_loop(client: ModelClient, messages, tools, execute, versions, expected_versions, *,
-                     max_tool_calls=8, max_seconds=TURN_BUDGET_SECONDS, clock=time.monotonic, prevalidate=None,
+                     max_tool_calls=8, max_seconds=None, clock=time.monotonic, prevalidate=None,
                      user_text=None):
+    max_seconds = turn_budget() if max_seconds is None else max_seconds
     start, outcome = clock(), LoopOutcome()
     seen_calls, seen_data, stagnant, repairs, failures = {}, set(), 0, 0, 0
     retried_after_tools = False
     query_nudged, prevalidated, duplicate_reminded, correction_cost = False, False, False, 0
     request_marker = {}
     format_mode = False
+    finalized = None
 
     def changed():
         return versions() != expected_versions
@@ -68,6 +84,17 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
         outcome.stop_reason = reason
         outcome.latency_ms = max(0, int((clock() - start) * 1000))
         return outcome
+
+    def finalize(reason):
+        nonlocal format_mode, finalized, request_marker
+        if finalized or changed() or max_seconds - (clock() - start) < RETRY_MIN_REMAINING_SECONDS:
+            return False
+        finalized = reason
+        format_mode = True
+        outcome.corrections.append({"finalize": reason, "after_model_call": len(outcome.model_calls) - 1})
+        messages.append({"role": "system", "content": FINALIZE_TEXT})
+        request_marker = {"finalize": reason}
+        return True
 
     def correct(content, marker):
         nonlocal correction_cost, request_marker
@@ -93,8 +120,9 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
         if failures and remaining < RETRY_MIN_REMAINING_SECONDS:
             return stop("model_unresponsive")
         index = len(outcome.model_calls)
-        purpose = "retry" if failures else request_marker.get("repair") or request_marker.get("nudge") or "normal"
-        model_record = {"index": index, "purpose": purpose, "repair": "format" if format_mode else False,
+        purpose = "retry" if failures else request_marker.get("repair") or request_marker.get("nudge") or (
+            "finalize" if "finalize" in request_marker else "normal")
+        model_record = {"index": index, "purpose": purpose, "repair": "format" if format_mode and "finalize" not in request_marker else False,
                         "tools_enabled": bool(tools) and not format_mode, **request_marker,
                         "retry": bool(failures), "timeout_seconds": remaining, "tool_calls": [],
                         "start_ms": max(0, int((tick - start) * 1000)),
@@ -132,6 +160,8 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                             output_length=len(output), output_preview=redact_model_text(output, limit=200))
         outcome.model_calls.append(model_record)
         if failure:
+            if finalized:
+                return stop(finalized)
             if cut:
                 return stop("time_budget")
             failures += 1
@@ -154,6 +184,10 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
         if changed():
             return stop("version_changed")
         if format_mode and reply.tool_calls:
+            if finalized:
+                for trace in model_record["tool_calls"]:
+                    trace["status"] = finalized
+                return stop(finalized)
             if not trace.output_capped:
                 model_record["status"] = "invalid_output"
                 model_record["validation_errors"] = []
@@ -173,11 +207,13 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
                     model_record["validation_errors"] = validation_errors(error)
                     if user_text and user_text in output:
                         model_record["output_preview"] = redact_model_text(output.replace(user_text, "[REDACTED]"), limit=200)
+                if finalized:
+                    return stop(finalized)
                 repairs += 1
                 if repairs > 1:
                     return stop("invalid_output")
                 format_mode = True
-                if not correct("输出不符合 AgentResult 契约，请修复为一个 JSON 对象，不调用工具。", {"repair": "format"}):
+                if not correct(FORMAT_REPAIR_TEXT + (TRUNCATED_TEXT if trace.output_capped else ""), {"repair": "format"}):
                     return stop("tool_budget")
                 continue
             outcome.normalized = normalized
@@ -229,6 +265,8 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
             for trace in model_record["tool_calls"][len(batch):]:
                 trace["status"] = pending_stop
         if not batch:
+            if finalize(pending_stop):
+                continue
             return stop(pending_stop)
         messages.append({"role": "assistant", "content": None, "tool_calls": [
             {"id": call_id, "type": "function",
@@ -294,8 +332,12 @@ async def query_loop(client: ModelClient, messages, tools, execute, versions, ex
             if stagnant >= 3 and batch_stop is None:
                 batch_stop = "no_progress"
         if batch_stop:
+            if batch_stop == "no_progress" and finalize(batch_stop):
+                continue
             return stop(batch_stop)
         if timed_out:
             return stop("time_budget")
         if pending_stop:
+            if finalize(pending_stop):
+                continue
             return stop(pending_stop)

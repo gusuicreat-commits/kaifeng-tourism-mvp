@@ -75,6 +75,12 @@ def value_example(schema, definitions, clocks):
     raise ValueError("unsupported_requirement_schema")
 
 
+# 模型容易借用的字段：说明它只表示什么。
+FIELD_NOTES = {
+    "play_eat_focus": "只表示玩和吃的时间比重，游客明确说以玩为主/以吃为主/都要时才写；对演出、购物等某一类活动的好恶不是这个字段; ",
+}
+
+
 def requirement_hints():
     lines = []
     for name, spec in FIELD_REGISTRY.items():
@@ -86,6 +92,6 @@ def requirement_hints():
         evidence = ("part_quotes={per?:原话,period?:原话,mode?:原话(如总共/一共/总预算/还剩),amount?:原话}; "
                     "无本轮原话的口径沿用已保存值，当前也没有才追问; ") if name == "budget" else ""
         lines.append(f"{name}; state={'|'.join(states)}; value={value_shape(schema, definitions)}; "
-                     + evidence +
+                     + evidence + FIELD_NOTES.get(name, "") +
                      f"example={json.dumps(example, ensure_ascii=False, separators=(',', ':'))}")
     return "\n".join(lines)

@@ -137,7 +137,8 @@ def test_workflow_no_new_evidence_stops_with_specific_queries_and_no_writes(clie
     result, model = send(client, trip=trip_id, text="查找三个未知地点", script=[
         ModelReply(tool_calls=[ToolCall("catalog_search", {"q": query})])
         for query in ("no-such-place-one", "no-such-place-two", "no-such-place-three")])
-    assert result["stop_reason"] == "no_progress" and len(model.calls) == 3
+    # 第四次是不带工具的收尾调用；脚本用完（收尾失败）时退回无进展的说明。
+    assert result["stop_reason"] == "no_progress" and len(model.calls) == 4 and model.calls[-1]["tools"] == []
     assert not result["applied"] and len(result["answer"]["queries"]) == 3
     assert all(query["data"]["items"] == [] for query in result["answer"]["queries"])
     assert result["answer"]["unfinished"] and "没有查到更多信息" in result["display_text"]

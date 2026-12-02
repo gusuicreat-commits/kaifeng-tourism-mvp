@@ -9,6 +9,7 @@ from sqlalchemy import select
 
 from bianliang.assistant.agent import run_agent
 from bianliang.assistant.client import ModelError, OpenAICompatibleClient, ToolCall
+from bianliang.assistant.loop import FORMAT_REPAIR_TEXT, TRUNCATED_TEXT
 from bianliang.planning.show_durations import show_model_batch
 from bianliang.planning.visit_durations import model_batch
 from bianliang.workflow.models import AgentTurn, Message, WorkflowRun
@@ -210,7 +211,7 @@ def test_local_output_cap_closes_stream_and_repairs_within_15_seconds(db_session
     assert [call["max_tokens"] for call in calls] == [600, 600]
     assert "tools" in calls[0] and "tools" not in calls[1]
     assert calls[1]["response_format"] == {"type": "json_object"}
-    assert calls[1]["messages"][-1]["content"] == "输出不符合 AgentResult 契约，请修复为一个 JSON 对象，不调用工具。"
+    assert calls[1]["messages"][-1]["content"] == FORMAT_REPAIR_TEXT + TRUNCATED_TEXT
     assert sum(row["output_caps"] for row in hourly_latency(db_session.connection())) == 1
 
 
@@ -419,3 +420,16 @@ def test_retry_after_tools_is_opt_in(db_session, planning_catalog, monkeypatch):
     response, stored = virtual_run(turn(db_session, client))
     assert len(calls) == 3 and [row["retry"] for row in stored.model_calls] == [False, False, True]
     assert [row["status"] for row in stored.model_calls][:2] == ["ok", "first_token_timeout"]
+
+
+def test_turn_budget_env_override(monkeypatch):
+    from bianliang.assistant.client import TURN_BUDGET_SECONDS, turn_budget
+
+    monkeypatch.delenv("TOURISM_LLM_TURN_BUDGET", raising=False)
+    assert turn_budget() == TURN_BUDGET_SECONDS == 40
+    monkeypatch.setenv("TOURISM_LLM_TURN_BUDGET", "60")
+    assert turn_budget() == 60
+    monkeypatch.setenv("TOURISM_LLM_TURN_BUDGET", "500")
+    assert turn_budget() == 90
+    monkeypatch.setenv("TOURISM_LLM_TURN_BUDGET", "abc")
+    assert turn_budget() == 40

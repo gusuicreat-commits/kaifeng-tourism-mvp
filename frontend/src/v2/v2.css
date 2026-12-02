@@ -1544,3 +1544,16 @@ button.v2-map-marker { cursor: pointer; box-shadow: 0 1px 5px #0006; }
 .v2-chat-stale-why { margin: 0 0 10px; color: #5e5446; font-size: 13px; line-height: 1.7; }
 .v2-chat-outcomes .v2-outcome-past { --tint: #9a8d7a; --wash: #f1ece2; }
 .v2-chat-outcomes .v2-outcome-past span { color: #7d7264; }
+
+/* 回执里“已记下”的同行情况：可当场删除 */
+.v2-chat-outcomes :is(.v2-note-undo, .v2-note-gone) { grid-column: 2; justify-self: start; margin-top: 4px; }
+.v2-chat-outcomes .v2-note-undo {
+  padding: 3px 12px;
+  border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: var(--tint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.v2-chat-outcomes .v2-note-undo:hover:not(:disabled) { background: var(--wash); }

@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,9 @@ from bianliang.accounts.identity import get_owner_ref, get_purge_owner
 from bianliang.workspace import schemas, service
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.coverage import AcceptCoverageException, accept_exception
+from bianliang.workspace.traveler_notes import (
+    ManualTravelerNote, TravelerNoteView, add_manual_note, notes_for, remove_manual_note,
+)
 
 router = APIRouter(prefix="/api/v2/trips", tags=["workspace"])
 DatabaseSession = Annotated[Session, Depends(get_session)]
@@ -53,6 +56,27 @@ def create_trip(body: schemas.CreateTrip, owner_ref: OwnerRef, session: Database
 @router.get("/{trip_id}", response_model=schemas.TripView)
 def get_trip(trip_id: UUID, owner_ref: OwnerRef, session: DatabaseSession) -> schemas.TripView:
     return service.trip_view(session, service.get_trip(session, trip_id, owner_ref))
+
+
+@router.get("/{trip_id}/traveler-notes", response_model=list[TravelerNoteView])
+def list_traveler_notes(trip_id: UUID, owner_ref: OwnerRef, session: DatabaseSession):
+    service.get_trip(session, trip_id, owner_ref)
+    return notes_for(session, trip_id)
+
+
+@router.post("/{trip_id}/traveler-notes", status_code=201, response_model=TravelerNoteView)
+def add_traveler_note(trip_id: UUID, body: ManualTravelerNote, owner_ref: OwnerRef, session: DatabaseSession):
+    with transaction(session):
+        trip = service.get_trip(session, trip_id, owner_ref, lock=True)
+        return TravelerNoteView.model_validate(add_manual_note(session, trip, body.text))
+
+
+@router.delete("/{trip_id}/traveler-notes/{note_id}", status_code=204)
+def remove_traveler_note(trip_id: UUID, note_id: UUID, owner_ref: OwnerRef, session: DatabaseSession):
+    with transaction(session):
+        trip = service.get_trip(session, trip_id, owner_ref, lock=True)
+        remove_manual_note(session, trip, note_id)
+    return Response(status_code=204)
 
 
 @router.get('/{trip_id}/deletion-preview')

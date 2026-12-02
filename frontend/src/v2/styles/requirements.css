@@ -568,3 +568,34 @@
 .v2-req-fields { display: contents; }
 .v2-req-fields[disabled] .v2-req-card { opacity: .55; transition: opacity .2s; }
 .v2-req-loading { margin: 0 0 16px; }
+
+/* 同行情况：小汴梁记下或游客手写的情况，可删 */
+.v2-note-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.v2-note-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--req-chip);
+  border-radius: 999px;
+  background: var(--req-card);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.v2-note-list li span { overflow-wrap: anywhere; }
+.v2-note-remove {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+.v2-note-remove:hover { background: var(--paper-deep); color: var(--ink); }
+.v2-note-empty { margin-bottom: 14px; }
+.v2-note-add { display: flex; gap: 8px; align-items: center; }
+.v2-note-add input { flex: 1; min-width: 0; }
+.v2-note-add .button { flex-shrink: 0; gap: 4px; }

@@ -434,6 +434,7 @@ M1c 在应用本轮修改前取当前有效素材篮的备注。模型输出（�
 
 M2 的步行上限在保存或生成历史提议前核对游客原话。没有明确的数字加距离单位时（步数不算），不保存数值也不生成提议，复用 S3 问题卡给出 2 / 3 / 5 公里和不限，有同字段待答卡时沿用。卡片回执引用顾虑，作答有值按 `soft` 保存，不限保存为 `state="unlimited"`（无数值、无强度）。游客直接说出距离时，有明确硬性表达才采用 `hard`，否则采用 `soft`。同轮节奏仍独立处理，途中按日期少走路的 `replan_request.walking="reduce"` 不变。
 
+TN1 的同行情况按行程保存，独立于条件和规划版本。小汴梁每轮收到该行程当前的 `{note_id,text}`，不受最近消息窗口影响，也不带 `quote`。新增和删除只用当前消息的原话核对，先删后加，逐条拒绝，不影响其他变更。每轮最多新增 3 条，每趟最多 20 条。回执用 `traveler_note_added` / `traveler_note_removed`（含 `note_id`、`note_text`、`text`）及 `traveler_note_not_applied`（含 `reason`、`text`）。删除标签不改写历史对话，但后续上下文不再含该标签。删除行程和注销预览都返回 `traveler_note_count`。
 TM1 将游客明说的地点日期或时段存为 `expression.timing` 软偏好，并在保存回执里列出。DR7 由小汴梁输出 `interest_changes[].timing`，Workflow 只核对依据并换算日期和时段。只有时间摘录可引用上一条游客消息，兴趣动作仍用本轮原话。不合依据的时间项单独丢弃并回执，兴趣照常处理。已有素材用 `add` 加 `priority:null` 时保留等级和顺位。时段确实改变后，最新首次规划已产生未确认候选时自动生成新候选，尚无候选时只保存，正式行程沿用当前调整路径。新任务不发布正式版本。[对话与候选回归](tests/test_assistant_workflow.py) · [正式行程调整回归](tests/test_r1_input_adjustments.py)
 
 只在发送模型的 tool 消息时压缩结果，移除核验元数据、保留业务字段与可用的状态标签，媒体列表替换为计数。`catalog_detail` 的地点详情用 `program_count` 和 `programs_hint` 代替 `programs`，当天节目与场次通过 `sessions_on_date` 按地点查询。应用校验、回答证据和审计仍使用原结果及原有审计规则。[查询回归](tests/test_assistant_loop.py)
@@ -444,6 +445,9 @@ TM1 将游客明说的地点日期或时段存为 `expression.timing` 软偏好�
 | --- | --- |
 | `POST /assistant/messages` | `{conversation_id?,trip_id?,event_id,text,channel:"text"\|"voice",page_context?:{route,item_id?,date?}}`；返回回答、实际效果、拒绝原因、当前问题/提议、任务/候选、正式指针、续接状态与确认按钮。相同会话的 `event_id` 重放原结果；尚无会话 ID 的初始事件按 owner/event 去重。已有会话不能改绑另一旅行。 |
 | `GET /assistant/conversations/{id}` | 消息列表及按最新业务状态读取的 run。 |
+| `GET /trips/{trip_id}/traveler-notes` | 返回该行程当前的同行情况数组，按创建顺序排列。 |
+| `POST /trips/{trip_id}/traveler-notes` | `{text}`，成功 `201` 返回记录，`source="manual"`，`quote` 和 `source_message_id` 为 `null`。重复或满 20 条为 `409 traveler_note_duplicate` / `traveler_note_limit`，正文不合法为 `422`。 |
+| `DELETE /trips/{trip_id}/traveler-notes/{note_id}` | 成功 `204`，无此行程为 `404 trip_not_found`，行程内无此条为 `404 traveler_note_not_found`。 |
 | `POST /trips/{trip_id}/proposals/{proposal_id}/confirm` | `{idempotency_key,expected_basket_revision,expected_interest_snapshot_id,expected_requirement_revision}`；版本不符为 `409 proposal_stale`，组前提不成立/未明为 `409 premise_not_satisfied`。接受兴趣只生成上一快照加已接受差异的新快照；其他素材修改仍待确认。 |
 | `POST /speech/transcriptions` | multipart `file`；16 kHz、单声道、16 位 PCM WAV，最长 60 秒、最大 2 MiB；只返回 `{text}`，不调用 Workflow、不写业务表。未配置为 `503 speech_not_configured`。 |
 
@@ -457,7 +461,7 @@ F41 起，当前消息中有原话依据、通过校验且不属于前提组的�
 
 消息返回 `outcome_lines:[{kind:"saved"|"proposal"|"question"|"not_applied"|"confirmation_required",text}]`，Workflow 用全部注册字段及提议类型的中文模板列出已保存条件、待接受提议、问题和未采用原因。`answer.basis` 默认 tools，此时 evidence 须非空且全部为有效工具索引；none 仅供不含事实的追问、寒暄和引导，可无 evidence。`answer.text` 仅在用户意图含 question、只有 smalltalk 或存在 clarifications 时展示，纯修改、兴趣和规划请求隐藏模型文本；`display_text` 按“允许展示的回答 + 空行 + 结果行”组合，会话历史保存该展示文本。存在可确认候选或正式版本，或本轮含 feedback 且 applied 为空时，追加“这条消息没有确认任何内容。确认方案请点「确认这个方案」；接受提议请点对应按钮。”，确认操作信息仍在 `confirmation_buttons`。提示词将同意、认可和就这样归为 feedback，禁止模型文字陈述已确认、已保存、已提交或已预订。模型原始输出仍保留在诊断中。
 
-模型配置仅从进程环境读取 `TOURISM_LLM_BASE_URL`（OpenAI 兼容 API 根路径，如以 `/v1` 结尾）、`TOURISM_LLM_API_KEY`、`TOURISM_LLM_MODEL`，Workflow 单次调用超时为剩余预算与 20 秒的较小值；超时后剩余至少 15 秒时同一请求重试一次，`model_calls[].retry` 标识重试，并记录 `timeout_seconds`。`TOURISM_LLM_THINKING` 默认 `off`：Qwen 系列发送 `enable_thinking:false`，`kimi-k2.6` 发送 `thinking:{type:"disabled"}`；设置 `on` 时省略这些字段。最终输出允许 JSON 围栏或前后说明文字，仅提取首个完整对象，不修补业务语义；一次修复请求禁用工具并发送 `response_format:{type:"json_object"}`，其他请求不发送此字段。`requirement_schema` 从 S3 字段注册模型生成逐行形状和经过校验的示例。
+模型配置仅从进程环境读取 `TOURISM_LLM_BASE_URL`（OpenAI 兼容 API 根路径，如以 `/v1` 结尾）、`TOURISM_LLM_API_KEY`、`TOURISM_LLM_MODEL`，Workflow 单次调用超时为剩余预算与 20 秒的较小值；超时后剩余至少 15 秒时同一请求重试一次，`model_calls[].retry` 标识重试，并记录 `timeout_seconds`。一句话的总时限默认 40 秒，可用 `TOURISM_LLM_TURN_BUDGET` 调整（10–90 秒）；首字等待默认 8 秒，可用 `TOURISM_LLM_FIRST_TOKEN_TIMEOUT` 调整（1–30 秒）。两者只在第三方中转站等慢通道上放宽（2026-12-02 用户同意：首字 30、单句 60）。`TOURISM_LLM_THINKING` 默认 `off`：Qwen 系列发送 `enable_thinking:false`，`kimi-k2.6` 发送 `thinking:{type:"disabled"}`；设置 `on` 时省略这些字段。最终输出允许 JSON 围栏或前后说明文字，仅提取首个完整对象，不修补业务语义；一次修复请求禁用工具并发送 `response_format:{type:"json_object"}`，其他请求不发送此字段。`requirement_schema` 从 S3 字段注册模型生成逐行形状和经过校验的示例。
 
 最终结果在本轮零工具调用、含 question 意图且 answer.basis=none 时，执行层最多提醒一次先查询（`nudge:"query_first"`）；非事实问题可原样再次输出。Workflow 在循环结束前调用不写库的预校验，发现 malformed_item、无效/未发布目标、组引用、S3 字段值或前提问题时，将仅含类别、序号、原因与 loc/S3 reason 的清单反馈一次（`repair:"prevalidate"`），修正时仍可查询；再次不合格的条目按原规则拒绝。提醒、格式修复和预校验修正各占一次调用额度，并共享原有耗时预算；`agent_turns.usage.corrections` 保存触发记录，dump 中的 model_calls 保存对应调用标记。
 

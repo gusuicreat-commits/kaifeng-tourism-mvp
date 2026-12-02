@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
 from bianliang.content import repo
-from bianliang.content.models import CatalogItem, Place
+from bianliang.content.models import CatalogItem, Place, Program, Vendor
 from bianliang.jobs.models import PlanningJob
 from bianliang.jobs.service import job_view
 from bianliang.planning.api import columns, get_candidate
@@ -21,6 +21,21 @@ from bianliang.providers.snapshots import SnapshotStore
 from bianliang.time_words import SHOW_WINDOW_HINT
 from bianliang.workflow.state import local_today, read_state
 
+
+
+def resolve_place(session, identity):
+    """路程、天气工具的地点参数：接受地点 ID，也接受 catalog_search 返回的目录 ID（节目、店铺按其所在地点）。"""
+    place = session.get(Place, identity)
+    if place is not None:
+        return place
+    item = session.scalar(select(CatalogItem).where(CatalogItem.item_id == identity,
+                                                    CatalogItem.publish_status == "published"))
+    if item is None:
+        return None
+    owner = (session.get(Program, item.program_id) if item.program_id
+             else session.get(Vendor, item.vendor_id) if item.vendor_id else None)
+    place_id = item.place_id or (owner.place_id if owner is not None else None)
+    return session.get(Place, place_id) if place_id else None
 
 class Args(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -62,6 +77,14 @@ SCHEMAS = {
 
 def tool_schemas(names):
     descriptions = {
+        "catalog_search": "按名称或别名在开封目录里查地点(place)、节目(program)、美食(food)、店铺(vendor)。只按字面匹配，不是语义搜索："
+                          "q 写一个具体名称，如“清明上河园”“灌汤包”，不要写“晚上 演出”这类描述或几个词连在一起；"
+                          "查空说明目录里没有这个名称，换近义说法通常也查不到。想知道某地某时段有哪些节目用 sessions_on_date。"
+                          "返回的 item_id 可直接用于其他工具。",
+        "route_estimate": "估算两地之间的交通时间。from_place_id、to_place_id 直接用 catalog_search 返回的 item_id"
+                          "（地点、节目、店铺都可以，按其所在地点算）。time 是出发时间 HH:MM，必填；"
+                          "游客没说时自己选一个合理的出发时间，并在回答里说明是按几点估的。",
+        "weather": "查询某地某日的天气预报。place_id 直接用 catalog_search 返回的 item_id。",
         "catalog_detail": "查询指定对象及日期的资料。开门、关门、最晚入园必须依据 date 对应的 opening 开放规则回答，不能由节目场次推断；没有开放规则就说该日开放时间待补。",
         "sessions_on_date": f"按指定日期查询节目或地点的场次，不用于推断开放时间。item_id 接受 program 或 place 目录 ID；window_start/window_end 按开始时间筛选，含 start、不含 end，end 可为 24:00。{SHOW_WINDOW_HINT}，询问某时段的节目时应传对应窗口。place 包含园内节目，返回 item_id、title、starts、ends_known 的紧凑分组及完整 period_counts、total_sessions；超过 25 个节目时截断并提示缩小窗口。无当日场次时返回最近有场次日期，不换日复用；已发布场次不代表核实照常演出。",
     }
@@ -106,7 +129,7 @@ class ReadTools:
                 return result("partial", gaps=[{"field": "time", "reason": "departure_time_required"}])
             if self.provider_query is not None:
                 return provider_result(await self.provider_query(name, values))
-            points = {key: place_point(self.session.get(Place, identity)) for key, identity in values.items()
+            points = {key: place_point(resolve_place(self.session, identity)) for key, identity in values.items()
                       if key in ("place_id", "from_place_id", "to_place_id")}
             return provider_result(await asyncio.to_thread(self.external_query, name, values, points, self.provider_sessions, self.trip_id))
         return self.local_query(name, args)

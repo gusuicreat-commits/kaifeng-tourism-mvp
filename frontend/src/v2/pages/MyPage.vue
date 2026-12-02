@@ -79,6 +79,7 @@ function deletionLines(preview: TripDeletionPreview) {
     ['费用记录', preview.expense_count, '笔'],
     ['途中进度', preview.progress_count, '条'],
     ['和小汴梁的对话', preview.message_count, '条'],
+    ['同行情况', preview.traveler_note_count ?? 0, '条'],
     ['你选的起终点和住处', preview.personal_point_count, '个'],
     ['地图和酒店查询', preview.private_query_count, '次'],
     ['规划任务', preview.job_count, '个'],

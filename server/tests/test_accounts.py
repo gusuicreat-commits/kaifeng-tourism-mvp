@@ -16,7 +16,7 @@ from bianliang.assistant.client import ScriptedModelClient
 from bianliang.main import app
 from bianliang.workflow.api import get_model_client
 from bianliang.workflow.models import Conversation
-from bianliang.workspace.models import Trip
+from bianliang.workspace.models import TravelerNote, Trip
 from tests.conftest import run_command
 from tests.jobs_helpers import create_job, key_changes
 from tests.s3_helpers import DATES, patch
@@ -83,7 +83,7 @@ def test_account_deletion_requires_recent_session_bound_preview(browser, db_sess
     verified(browser, tmp_path)
     original = login(browser)
     trip = create_trip(browser)['trip_id']
-    send(browser, trip=trip, result={'intents': [{'kind': 'smalltalk'}]})
+    send(browser, trip=trip, text='同行想拍照', result={'traveler_notes': [{'text': '想拍照', 'quote': '想拍照'}]})
     detached, _ = send(browser, result={'intents': [{'kind': 'smalltalk'}]})
     assert detached['trip_id'] is None
     browser.post(AUTH + '/forgot-password', json={'email': original['email']})
@@ -100,6 +100,7 @@ def test_account_deletion_requires_recent_session_bound_preview(browser, db_sess
         login(phone)
         first = browser.post(path, json=password).json()
         assert first['trip_count'] == 1
+        assert first['traveler_note_count'] == 1
         assert delete(phone, first['confirmation_token']).status_code == 403
         db_session.execute(update(AccountSession).where(AccountSession.token_hash == digest(browser.cookies['bl_session'])).values(
             deletion_expires_at=datetime.now(UTC) - timedelta(seconds=1)))
@@ -114,7 +115,7 @@ def test_account_deletion_requires_recent_session_bound_preview(browser, db_sess
         assert browser.get(AUTH + '/me').json() is phone.get(AUTH + '/me').json() is None
         assert phone.get(f'{BASE}/{second_trip}').status_code == 404
     assert list(other_mail.parent.glob('*.json')) == [other_mail]
-    for table in (Account, AccountSession, EmailToken, Trip, Conversation, AssistantUsage):
+    for table in (Account, AccountSession, EmailToken, TravelerNote, Trip, Conversation, AssistantUsage):
         assert db_session.scalar(select(func.count()).select_from(table)) == 0
     verified(browser, tmp_path)
     assert login(browser)['account_id'] != original['account_id'] and browser.get(LIST).json() == []
@@ -263,13 +264,14 @@ def test_guest_transfer_includes_jobs_and_history(browser, db_session, imported_
     snapshot = confirm(browser, trip)["snapshot"]
     patch(browser, trip, key_changes())
     job = create_job(browser, trip)
-    model = ScriptedModelClient([{"intents": [{"kind": "smalltalk"}]}])
+    model = ScriptedModelClient([{"traveler_notes": [{"text": "同行想拍照", "quote": "想拍照"}]}])
     app.dependency_overrides[get_model_client] = lambda: model
-    turn = {"trip_id": trip["trip_id"], "event_id": "one-turn", "text": "你好"}
+    turn = {"trip_id": trip["trip_id"], "event_id": "one-turn", "text": "同行想拍照"}
     response = browser.post(MESSAGES, json=turn)
     assert response.status_code == 200
     paths = [BASE + "/" + trip["trip_id"], f"{BASE}/{trip['trip_id']}/interests/snapshots/{snapshot['snapshot_id']}",
-             "/api/v2/planning-jobs/" + job["job_id"], "/api/v2/assistant/conversations/" + response.json()["conversation_id"]]
+             "/api/v2/planning-jobs/" + job["job_id"], "/api/v2/assistant/conversations/" + response.json()["conversation_id"],
+             f"{BASE}/{trip['trip_id']}/traveler-notes"]
     before = [browser.get(path).json() for path in paths]
     listing = browser.get(LIST).json()
     assert len(listing) == 1 and listing[0]["start_date"] == DATES["start_date"]
@@ -297,6 +299,9 @@ def test_guest_transfer_includes_jobs_and_history(browser, db_session, imported_
         assert other.get(LIST).json() == []
         denied = other.get(paths[0])
         assert denied.status_code == 404 and denied.json() == {"detail": "trip_not_found"}
+    with TestClient(app, headers=HEADERS) as phone:
+        assert login(phone) == first
+        assert phone.get(paths[-1]).json() == before[-1]
     expected = "acct:" + first["account_id"]
     assert db_session.scalar(select(Trip.owner_ref)) == db_session.scalar(select(Conversation.owner_ref)) == expected
 

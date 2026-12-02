@@ -26,6 +26,35 @@ from tests.assistant_helpers import interest, req, search_catalog
 from tests.planning_helpers import PlanningCatalog, at, document, enqueue
 
 
+def test_traveler_note_live_checks_reset_conversation_but_keep_trip(planning_sessions, tmp_path):
+    cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
+    cases = [row for row in cases if row["name"].startswith("TN1 ")]
+    assert len(cases) == 8 and all(set(row["check_turns"]) == {1, 2, 3, 4, 5} for row in cases)
+    case = cases[0]
+    original, corrected = "一岁半宝宝推婴儿车", "一岁半宝宝改用背带"
+
+    def visible(text):
+        return {"intents": [{"kind": "smalltalk"}], "answer": {"text": text, "basis": "none"}}
+
+    def replace(messages, tools):
+        note, = json.loads(messages[1]["content"])["traveler_notes"]
+        assert note["text"] == original
+        return {"traveler_note_removals": [{"note_id": note["note_id"], "quote": "不推婴儿车了"}],
+                "traveler_notes": [{"text": corrected, "quote": "改用背带"}]}
+
+    model = ScriptedModelClient([
+        {"traveler_notes": [{"text": original, "quote": "我们推婴儿车"}]}, visible("给宝宝留些午睡时间。"),
+        visible("这天没有可核对的票价。"), replace, visible("背带可作为随行准备。"),
+    ])
+    asyncio.run(live_check.run_case(planning_sessions, case, model, dump_dir=tmp_path))
+    contexts = [json.loads(call["messages"][1]["content"]) for call in model.calls]
+    assert contexts[1]["recent_messages"] == []
+    assert [row["text"] for row in contexts[1]["traveler_notes"]] == [original]
+    assert [row["text"] for row in contexts[4]["traveler_notes"]] == [corrected]
+    dump = json.loads(next(tmp_path.glob("*.04.json")).read_text())
+    assert dump["traveler_note_count"] == 1
+
+
 def scripted_answer(text):
     return {"intents": [{"kind": "smalltalk"}], "answer": {"text": text, "basis": "none"}}
 
@@ -176,7 +205,7 @@ def test_original_live_cases_replay_with_scripted_model(planning_database, tmp_p
                                 "program:replay-show": "王婆说媒", "food:replay-food": "灌汤包"}.items():
             session.get(CatalogItem, identity).title = title
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
-    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b ", "M2 ", "SM4 ", "PF2 "))
+    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b ", "M2 ", "SM4 ", "PF2 ", "TN1 "))
                  and not case.get("preset", {}).get("candidate")]
     scripts = {
         "交通人数预算与不明口径": [

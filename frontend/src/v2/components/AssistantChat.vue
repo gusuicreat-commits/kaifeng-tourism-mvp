@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   CalendarDays, ChevronLeft, CircleArrowRight, CircleCheck, CircleSlash, Compass, History, Info,
-  MessageCircleQuestion, RefreshCw, SlidersHorizontal, Sparkles, Stamp, X,
+  MessageCircleQuestion, RefreshCw, SlidersHorizontal, Sparkles, Stamp, UserRoundCheck, X,
 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import BasketAccess from './BasketAccess.vue'
@@ -30,6 +30,7 @@ function syncViewport() {
 const OUTCOME_ICONS: Record<OutcomeKind, typeof Info> = {
   saved: CircleCheck, replanning: RefreshCw, proposal: Stamp, question: MessageCircleQuestion,
   next_step: CircleArrowRight, not_applied: CircleSlash, confirmation_required: Info, arrange_card: Sparkles,
+  traveler_note_added: UserRoundCheck, traveler_note_removed: CircleSlash, traveler_note_not_applied: CircleSlash,
 }
 const mood = computed(() => travel.state.assistantSending || composerMood.value === 'processing'
   ? 'thinking' : composerMood.value)
@@ -104,6 +105,15 @@ async function send(input: AssistantInput) {
   if (disabled.value) return
   await travel.sendAssistant(input)
   composer.value?.focus()
+}
+async function forgetNote(noteId: string) {
+  try {
+    await travel.deleteTravelerNote(noteId)
+  } catch (error) {
+    // 已在别处删掉的，按已删除处理；其他错误照常提示。
+    if (error instanceof ApiError && error.code === 'traveler_note_not_found') travel.state.removedTravelerNotes.push(noteId)
+    else travel.state.assistantError = errorMessage(error instanceof ApiError ? error.code : 'unknown')
+  }
 }
 function closePanel() {
   if (!props.fullPage) emit('close')
@@ -190,6 +200,11 @@ onBeforeUnmount(() => window.visualViewport?.removeEventListener('resize', syncV
             <component :is="OUTCOME_ICONS[line.kind] || Info" class="v2-outcome-icon" :size="16" aria-hidden="true" />
             <small>{{ line.past ? '当时的提议' : OUTCOME_STYLES[line.kind]?.label }}</small
             ><span>{{ line.text }}</span>
+            <template v-if="line.kind === 'traveler_note_added' && line.note_id">
+              <small v-if="travel.state.removedTravelerNotes.includes(line.note_id)" class="v2-note-gone">已删除</small>
+              <button v-else type="button" class="v2-note-undo" :disabled="disabled"
+                :aria-label="`删除同行情况：${line.note_text || line.text}`" @click="forgetNote(line.note_id)">删除</button>
+            </template>
             <div v-if="line.action && line.action !== 'view_basket'" class="v2-next-step-action">
               <RouterLink v-if="line.action === 'confirm_interests'" class="button" to="/basket"
                 @click="!fullPage && emit('close')">去确认兴趣</RouterLink>

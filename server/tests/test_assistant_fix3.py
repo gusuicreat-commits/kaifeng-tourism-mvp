@@ -59,7 +59,7 @@ def test_query_first_once_for_nonfactual_question_and_logged(planning_sessions):
             "total_tokens": 8, "corrections": [{"nudge": "query_first", "after_model_call": 0}]}
 
 
-@pytest.mark.parametrize("budget,expected_calls", [(0, 1), (1, 2)])
+@pytest.mark.parametrize("budget,expected_calls", [(0, 1), (1, 3)])
 def test_query_first_spends_query_budget(budget, expected_calls):
     invoked = []
     async def execute(name, args):

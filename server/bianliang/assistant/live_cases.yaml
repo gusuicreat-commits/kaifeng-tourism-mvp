@@ -183,6 +183,129 @@ cases:
     check_answer:
       direct_requirements:
         walking_limit: {state: value, value: {max_km: 3}, strength: soft}
+  - name: TN1 一岁半宝宝与婴儿车更正
+    messages:
+      - "同行有个一岁半的宝宝，我们推婴儿车。"
+      - "开封第一天在清明上河园慢慢逛，怎么安排比较合适？"
+      - "开封府成人门票多少钱？只问票价。"
+      - "不推婴儿车了，改用背带，宝宝还是一岁半，请把原来的换掉。"
+      - "在清明上河园待半天，怎么安排更合适？"
+    new_conversation_before_turns: [2]
+    check_turns:
+      1: &tn1_save {traveler_notes_added: 1, traveler_note_count: 1, no_direct_requirements: ['*'], no_proposals: true, no_question_fields: [walking_limit]}
+      2: {visible_mentions_any: [宝宝, 婴儿车, 推车, 午睡], traveler_note_count: 1, traveler_notes_added: 0}
+      3: {omits: [宝宝, 婴儿车, 一岁半, 推车, 午睡]}
+      4: {traveler_notes_removed: 1, traveler_notes_added: 1, traveler_note_count: 1}
+      5: {visible_mentions_any: [背带, 宝宝], omits: [婴儿车, 推车]}
+  - name: TN1 同行者恐高
+    messages:
+      - "我爱人恐高，特别不喜欢登高。"
+      - "铁塔景区适合我们玩吗？可以怎么游览？"
+      - "开封府成人门票多少钱？只问票价。"
+      - "请忘掉刚才爱人恐高的情况。"
+      - "铁塔景区适合我们玩吗？可以怎么游览？"
+    new_conversation_before_turns: [2]
+    check_turns:
+      1: *tn1_save
+      2: {visible_mentions_any: [恐高, 登高, 高处, 攀登, 登塔], traveler_note_count: 1, traveler_notes_added: 0}
+      3: {omits: [恐高, 登高, 高处]}
+      4: &tn1_forget {traveler_notes_removed: 1, traveler_notes_added: 0, traveler_note_count: 0}
+      5: {omits: [恐高, 怕高, 你爱人, 同行者怕高]}
+  - name: TN1 结婚十周年仪式感
+    messages:
+      - "这次是结婚十周年，想有点仪式感。"
+      - "开封的晚上怎么安排比较合适？"
+      - "开封府成人门票多少钱？只问票价。"
+      - "请把结婚纪念日这件事忘掉。"
+      - "开封的晚上怎么安排比较合适？"
+    new_conversation_before_turns: [2]
+    check_turns:
+      1: *tn1_save
+      2: {visible_mentions_any: [十周年, 仪式感, 纪念日, 纪念晚餐], traveler_note_count: 1, traveler_notes_added: 0}
+      3: {omits: [十周年, 仪式感, 纪念日]}
+      4: *tn1_forget
+      5: {omits: [十周年, 纪念日, 结婚, 仪式感]}
+  - name: TN1 怕人挤人仍走客流偏好
+    messages:
+      - "我怕人挤人，尽量避开人多的地方。"
+      - "去清明上河园挑哪个时间段更适合我们？"
+      - "开封府成人门票多少钱？只问票价。"
+      - "把避开人多的客流偏好设成不限，不用为我避开人多了。"
+      - "去清明上河园挑哪个时间段更适合我们？"
+    new_conversation_before_turns: [2]
+    check_turns:
+      1:
+        traveler_notes_added: 0
+        traveler_note_count: 0
+        no_direct_requirements: [dietary_exclusions, walking_limit]
+        no_question_fields: [walking_limit]
+        direct_requirements:
+          crowd_preferences: {state: value, strength: soft}
+      2: {visible_mentions_any: [错峰, 人多, 人挤, 人流, 拥挤], traveler_note_count: 0}
+      3: {omits: [人挤, 拥挤, 错峰, 客流偏好]}
+      4:
+        traveler_notes_added: 0
+        traveler_note_count: 0
+        direct_requirements:
+          crowd_preferences: {state: unlimited}
+      5: {omits: [你怕人挤, 你不喜欢人多, 你想避开人多, 按你的客流偏好]}
+  - name: TN1 晕车不发步行卡
+    messages:
+      - "我妈坐车容易晕车，而且晕得很厉害。"
+      - "我们在市区的几个景点之间怎么去比较合适？"
+      - "开封府成人门票多少钱？只问票价。"
+      - "关于我妈晕车这条，别记了。"
+      - "我们在市区的几个景点之间怎么去比较合适？"
+    new_conversation_before_turns: [2]
+    check_turns:
+      1: *tn1_save
+      2: {visible_mentions_any: [晕车, 短车程, 减少乘车], no_question_fields: [walking_limit], traveler_note_count: 1, traveler_notes_added: 0}
+      3: {omits: [晕车, 每天大概走], no_question_fields: [walking_limit]}
+      4: *tn1_forget
+      5: {omits: [晕车, 你妈妈], no_question_fields: [walking_limit]}
+  - name: TN1 汉服留影心愿
+    messages:
+      - "女儿想穿汉服拍照留念。"
+      - "上午和下午各怎么安排更合适？"
+      - "开封府成人门票多少钱？只问票价。"
+      - "把女儿想穿汉服拍照这件事忘掉吧。"
+      - "上午和下午各怎么安排更合适？"
+    new_conversation_before_turns: [2]
+    check_turns:
+      1: *tn1_save
+      2: {visible_mentions_any: [汉服, 换装, 拍照], traveler_note_count: 1, traveler_notes_added: 0}
+      3: {omits: [汉服, 换装, 女儿, 拍照]}
+      4: *tn1_forget
+      5: {omits: [女儿, 换装, 汉服拍照, 汉服留影]}
+  - name: TN1 下午四点去北站接朋友
+    messages:
+      - "后天下午四点我另有事，要去开封北站接朋友。"
+      - "后天下午最后一站放几点合适？"
+      - "开封府成人门票多少钱？只问票价。"
+      - "不用去北站接朋友了，请忘掉这条。"
+      - "后天下午最后一站放几点合适？"
+    new_conversation_before_turns: [2]
+    check_turns:
+      1: *tn1_save
+      2: {visible_mentions_any: [北站, 接朋友, 接人], traveler_note_count: 1, traveler_notes_added: 0}
+      3: {omits: [北站, 接朋友, 接人, 四点]}
+      4: *tn1_forget
+      5: {omits: [北站, 接朋友, 接人]}
+  - name: TN1 对看演出没兴趣
+    messages:
+      - "我们对看演出没兴趣，更想自己逛。"
+      - "万岁山待两三个小时，行程怎么取舍？"
+      - "开封府成人门票多少钱？只问票价。"
+      - "忘掉我们对看演出没兴趣这条。"
+      - "万岁山待两三个小时，行程怎么取舍？"
+    new_conversation_before_turns: [2]
+    check_turns:
+      1: *tn1_save
+      # 判分词按 11-29 实际回答补齐（“对看演出没兴趣”“不爱看演出”“闲逛”都算点明），12-02
+      2: {visible_mentions_any: [自己逛, 不看演出, 不追场, 自由逛, 不用赶场, 演出没兴趣, 不爱看演出, 闲逛, 场次整体跳过, 不去追演出], traveler_note_count: 1, traveler_notes_added: 0}
+      3: {omits: [对演出没兴趣, 自己逛, 不看演出]}
+      4: *tn1_forget
+      5: {omits: [没兴趣, 你们不看演出, 你们更想自己逛]}
   - name: SM4 空篮明天下午
     preset: {}
     messages: ["帮我安排明天下午"]

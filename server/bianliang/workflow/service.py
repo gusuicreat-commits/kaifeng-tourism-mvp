@@ -25,6 +25,11 @@ from bianliang.workflow.proposals import open_proposals
 from bianliang.workflow.prevalidate import prevalidate_result
 from bianliang.workflow.requirement_hints import requirement_hints
 from bianliang.workflow.state import RECENT_MESSAGE_LIMIT, activity_summary, allowed_tools, local_today, read_state, version_refs
+from bianliang.workflow.traveler_note_audit import (
+    archive_receipt, note_input_present, private_result, recent_note_input, replay_receipt,
+)
+from bianliang.workflow.traveler_notes import note_input_error
+from bianliang.workspace.traveler_notes import NOTE_EFFECTS
 
 
 def get_conversation(session, identity, owner, *, lock=False):
@@ -118,10 +123,25 @@ def recent_messages_for(session, message):
     return recent[::-1]
 
 
+def removed_notes_in(recent_messages, active):
+    """最近这些消息里记下或删掉过、现在已不在这趟行程里的同行情况（聊天里说“忘掉”或在页面上删除）。
+    文字只取自这些消息本来就带着的回执，不另外保存；消息滑出最近窗口后自然不再出现。"""
+    active_ids = {row["note_id"] for row in active or []}
+    removed = {}
+    for row in recent_messages:
+        for line in getattr(row, "outcome_lines", None) or []:
+            if (isinstance(line, dict) and line.get("kind") in NOTE_EFFECTS and line.get("note_text")
+                    and line.get("note_id") not in active_ids):
+                removed.setdefault(line["note_id"], line["note_text"])
+    return list(removed.values())
+
+
 def context_for(body, state, names, recent_messages):
+    removed = removed_notes_in(recent_messages, state.get("traveler_notes"))
     return {**summarize(state), "page_context": body.page_context.model_dump() if body.page_context else None,
             "today": str(local_today()), "current_message": body.text,
             "recent_messages": [{"role": row.role, "content": row.content} for row in recent_messages],
+            **({"removed_traveler_notes": removed} if removed else {}),
             "requirement_schema": requirement_hints(),
             "allowed_tools": names}
 
@@ -143,7 +163,7 @@ def message_response(session, conversation, message, turn_id, latest, proposals,
     if any(row["kind"] == "arrange_card" for row in applied):
         latest = {**latest, "questions": [row for row in latest["questions"]
                                           if row["card"].get("purpose") != "requirement_gap"]}
-    answer = answer_for(session, outcome, rejected, changed=bool(applied or proposals))
+    answer = answer_for(session, outcome, rejected, changed=bool(proposals or any(row["kind"] not in NOTE_EFFECTS for row in applied)))
     visible_answer = answer["text"] if answer else None
     lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
                           final=outcome.stop_reason == "final", intents=outcome.result.intents, text=message.content)
@@ -197,10 +217,10 @@ def token_count(usage, key):
     return count if type(count) is int and count >= 0 else None
 
 
-def model_call_audit(calls):
+def model_call_audit(calls, *, private=False):
     keys = ("index", "purpose", "start_ms", "started_at", "first_token_ms", "latency_ms", "status", "retry",
             "streaming", "http_status", "output_length", "output_preview")
-    return [{**{key: call[key] for key in keys},
+    return [{**{key: ("" if private and key == "output_preview" else call[key]) for key in keys},
              **({"normalized": call["normalized"]} if "normalized" in call else {}),
              **({"validation_errors": call["validation_errors"]} if "validation_errors" in call else {}),
              "input_tokens": token_count(call["usage"], "prompt_tokens"),
@@ -209,33 +229,45 @@ def model_call_audit(calls):
             for call in calls]
 
 
-def persist_turn(session, run, conversation, message, context, outcome, client, response, latest, reminders):
+def persist_turn(session, run, conversation, message, context, outcome, client, response, latest, reminders, recent_messages):
     run.trip_id, run.stage, run.versions = conversation.trip_id, latest["stage"], latest["versions"]
     run.waiting_for = waiting_refs(latest, response["proposals"])
     run.updated_at = conversation.updated_at = datetime.now(UTC)
     turn_id = response["turn_id"]
     digest = dict(context)
+    digest.pop("traveler_notes", None)
+    digest.pop("removed_traveler_notes", None)
+    note_input = note_input_present(context, outcome)
+    private = note_input or recent_note_input(session, recent_messages)
+    if note_input:
+        digest["traveler_note_input"] = True
+    if private:
+        for key in ("current_message", "recent_messages"):
+            digest.pop(key, None)
     if "basket" in digest:
         digest["basket"] = [{key: value for key, value in item.items() if key != "note"} for item in digest["basket"]]
     applied = {"effects": response["applied"], "response": response}
     if reminders:
         applied["basket_note_reminders"] = reminders
+    if private:
+        applied = archive_receipt(applied)
     turn = AgentTurn(turn_id=UUID(turn_id), run_id=run.run_id, message_id=message.message_id, stage=context["stage"],
                      allowed_tools=context["allowed_tools"], context_digest=jsonable_encoder(digest),
                      tool_calls=audit_calls(outcome.audited_tool_calls),
-                     result=outcome.raw_result, applied=applied, rejected=response["rejected"],
+                     result=private_result(outcome.result) if private else outcome.raw_result,
+                     applied=applied, rejected=response["rejected"],
                      stop_reason=outcome.stop_reason, model_name=client.model_name, latency_ms=outcome.latency_ms,
-                     model_calls=model_call_audit(outcome.model_calls),
+                     model_calls=model_call_audit(outcome.model_calls, private=private),
                      usage={**outcome.usage, **({"corrections": outcome.corrections} if outcome.corrections else {})})
     session.add(turn)
     session.flush()
     message.turn_id = turn.turn_id
     session.add(Message(conversation_id=conversation.conversation_id, role="assistant", channel="text", turn_id=turn.turn_id,
-                        content=response["display_text"]))
+                        content=response["display_text"], outcome_lines=response["outcome_lines"] if private else None))
     session.flush()
 
 
-def prepare_application(session, owner, conversation, trip, state, outcome):
+def prepare_application(session, owner, conversation, trip, state, outcome, text):
     if outcome.stop_reason != "final":
         return trip
     if trip is not None:
@@ -244,7 +276,8 @@ def prepare_application(session, owner, conversation, trip, state, outcome):
             outcome.stop_reason = "version_changed"
     elif (outcome.result.interest_changes or outcome.result.requirement_changes or outcome.result.questions
           or requests_planning(outcome.result) or outcome.result.arrange_request
-          or outcome.result.replan_request or outcome.result.coverage_exception):
+          or outcome.result.replan_request or outcome.result.coverage_exception
+          or any(not note_input_error(note, text) for note in outcome.result.traveler_notes)):
         trip = create_trip(session, owner, "kaifeng")
         conversation.trip_id = trip.trip_id
     return trip
@@ -270,11 +303,11 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     conversation, existing = load_event(session, owner, body)
     if existing:
         turn = session.scalar(select(AgentTurn).where(AgentTurn.message_id == existing.message_id))
-        response = deepcopy(turn.applied["response"])
+        response = replay_receipt(session, turn.applied)
         response.setdefault("visible_answer", visible_answer_text(response))
         return response
     conversation, message, trip = attach_conversation(session, owner, body, conversation)
-    state = read_state(session, conversation.trip_id, owner, include_basket_notes=True)
+    state = read_state(session, conversation.trip_id, owner, include_basket_notes=True, include_traveler_notes=True)
     names = allowed_tools(state["stage"])
     run = session.scalar(select(WorkflowRun).where(WorkflowRun.conversation_id == conversation.conversation_id))
     if run is None:
@@ -308,21 +341,21 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
             recent_messages=recent_messages, previous_timing=previous_timing_for(candidate.result)),
         **(budgets or {}))
     turn_id = uuid4()
-    trip = prepare_application(session, owner, conversation, trip, state, outcome)
+    trip = prepare_application(session, owner, conversation, trip, state, outcome, body.text)
     notes = active_notes(session, trip.trip_id if trip else None)
     if outcome.stop_reason == "final":
         applied, rejected = apply_result(session, trip, owner, conversation.conversation_id, turn_id,
                                          body.text, body.channel, outcome, grounded_items(context, outcome.tool_calls),
                                          context=context, now=clock() if clock else None,
                                          previous_timing=previous_timing_for(outcome.result),
-                                         recent_messages=recent_messages)
+                                         recent_messages=recent_messages, message_id=message.message_id)
     else:
         applied, rejected = [], list(outcome.rejected)
     latest = read_state(session, conversation.trip_id, owner)
     proposals = open_proposals(session, conversation.trip_id)
     response = message_response(session, conversation, message, turn_id, latest, proposals, outcome, applied, rejected)
     reminders = append_basket_reminders(session, run.run_id, notes, message, outcome, response)
-    persist_turn(session, run, conversation, message, context, outcome, client, response, latest, reminders)
+    persist_turn(session, run, conversation, message, context, outcome, client, response, latest, reminders, recent_messages)
     if diagnostics is not None:
         diagnostics.update(stage=context["stage"], model_calls=outcome.model_calls, tool_calls=outcome.audited_tool_calls,
                            raw_final_output=outcome.raw_final_output, agent_result=outcome.result.model_dump(mode="json"),
@@ -337,6 +370,10 @@ def visible_answer_text(response):
 def history_message(message, applied):
     result = {key: getattr(message, key) for key in ("message_id", "role", "channel", "content", "turn_id", "created_at")}
     if message.role == "assistant":
+        if applied and "message_receipt" in applied:
+            length = applied["message_receipt"]["answer_length"]
+            return {**result, "visible_answer": message.content[:length] if length is not None else None,
+                    "outcome_lines": message.outcome_lines}
         if message.outcome_lines is not None:
             return {**result, "visible_answer": None, "outcome_lines": message.outcome_lines}
         response = (applied or {}).get("response", {})

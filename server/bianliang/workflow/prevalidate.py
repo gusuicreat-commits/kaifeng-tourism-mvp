@@ -5,11 +5,12 @@ from bianliang.workflow.grounding import grounded_items
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.replan_questions import pending_replan_answer
 from bianliang.workspace.models import Trip
+from bianliang.workspace.traveler_notes import NOTE_FIELDS
 
 
 def prevalidate_result(session, trip, text, channel, outcome, context, conversation_id=None, *,
                        recent_messages=(), previous_timing=None):
-    issues = [row for row in outcome.rejected if row["kind"] != "interest_timing"]
+    issues = [row for row in outcome.rejected if row["kind"] not in NOTE_FIELDS and row["kind"] != "interest_timing"]
     preview_trip = trip if trip is not None else Trip(requirement_revision=0, expense_revision=0)
     identities = grounded_items(context, outcome.tool_calls)
     with session.no_autoflush:
