@@ -7,6 +7,17 @@ from bianliang.workspace.models import InterestSnapshot
 from bianliang.workspace.service import adopt_interest_differences
 
 
+def merged_timing(existing, new_timing):
+    timing = {**existing, **new_timing}
+    if "start" in new_timing and "end" not in new_timing:
+        timing.pop("end", None)
+    if "date" in new_timing:
+        timing.pop("trip_day", None)
+    elif "trip_day" in new_timing:
+        timing.pop("date", None)
+    return timing
+
+
 def interest_difference(session, payload, channel):
     diff = deepcopy(payload["change"])
     item = session.get(CatalogItem, diff["item_id"], populate_existing=True)
@@ -16,15 +27,9 @@ def interest_difference(session, payload, channel):
     new_timing = diff.pop("timing", {})
     timing_quote = diff.pop("timing_quote", None)
     quote_turn = diff.pop("quote_turn", None)
-    timing = {**existing.get("timing", {}), **new_timing}
+    timing = merged_timing(existing.get("timing", {}), new_timing)
     expression = {**existing, "channel": channel, "quote": diff.pop("quote")}
     if timing:
-        if "start" in new_timing and "end" not in new_timing:
-            timing.pop("end", None)
-        if "date" in new_timing:
-            timing.pop("trip_day", None)
-        elif "trip_day" in new_timing:
-            timing.pop("date", None)
         expression["timing"] = timing
         if quote := timing_quote or existing.get("timing_quote"):
             expression["timing_quote"] = quote

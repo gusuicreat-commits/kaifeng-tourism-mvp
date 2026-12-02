@@ -1,0 +1,1468 @@
+{
+ "food_d3_grilled_beef": {
+  "name": "招牌爆汁嫩牛肉",
+  "tags": {
+   "pork": "absent",
+   "beef": "contains",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "unknown",
+   "dairy": "unknown",
+   "peanut_nut": "unknown",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "evidence",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "none",
+   "dairy": "none",
+   "peanut_nut": "none",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://hk.trip.com/restaurant/china/kaifeng/detail/liangshankaorou-42269656/",
+    "publisher": "Trip.com",
+    "quote": "招牌爆汁嫩牛肉"
+   }
+  ],
+  "note": "同集团携程与 Trip.com 的同菜名只计一个渠道。未找到第二独立且对应该菜的原料证据，不把同店五花肉、芝士等其他菜并入本菜。 证据范围按 sources 顺序为 [1] 目录同店，热门餐点图文，明确写出主料。"
+ },
+ "food_d3_smoked_pork_ribs": {
+  "name": "烟熏慢烤猪肋排",
+  "tags": {
+   "pork": "contains",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "unknown",
+   "dairy": "unknown",
+   "peanut_nut": "unknown",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "evidence",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "none",
+   "dairy": "none",
+   "peanut_nut": "none",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://tw.trip.com/restaurant/china/kaifeng/detail/fire-tankao-152781670/",
+    "publisher": "Trip.com",
+    "quote": "德克薩斯煙熏慢烤豬肋排 […] 豬肋排烤得特別入味"
+   }
+  ],
+  "note": "未找到第二独立且对应该菜的原料来源。肉本身有脂肪不代表另加荤油，酸黄瓜、同页意面及乳制甜点也不算本菜配料。 证据范围按 sources 顺序为 [1] 目录同店，热门餐点与拼盘里对应肉类的食客点评，同页计一来源。"
+ },
+ "food_hongshuni": {
+  "name": "红薯泥",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "may_contain",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "halal_vendor",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2015569/4926492.html",
+    "publisher": "携程美食",
+    "quote": "炒红薯泥"
+   },
+   {
+    "url": "https://www.kfdsw.com/index/detail/id/315.html",
+    "publisher": "开封党史方志网",
+    "quote": "是开封市规模较大的回族饭店。"
+   },
+   {
+    "url": "https://news.hndaily.cn/html/2018-07/15/content_8_2.htm",
+    "publisher": "海南日报",
+    "quote": "倒白糖入锅，化成糖浆，再兑入香油和泥不断搅拌"
+   },
+   {
+    "url": "https://bkso.baidu.com/item/%E7%82%92%E7%BA%A2%E8%96%AF%E6%B3%A5/0?fromModule=lemma_inlink",
+    "publisher": "百度百科",
+    "quote": "葵花籽，芝麻，香油，蜂蜜，花生"
+   },
+   {
+    "url": "https://you.ctrip.com/food/ctripyouyoustar165/4926492-dianping.html",
+    "publisher": "携程美食",
+    "quote": "这家是开封老牌清真饭店了。"
+   }
+  ],
+  "note": "中兴楼平台名是炒红薯泥，但本轮不把两个数据库 ID 合并。猪肉可按对应清真店排除，牛羊荤油并未被清真身份排除。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 开封杞县传统做法，非目录同店；[4] 菜谱旁证，摘自一款配方，不是目录门店配料表；[5] 汴京路 43 号同店食客说明；与同平台菜单不重复计算。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000001": {
+  "name": "灌汤包",
+  "tags": {
+   "pork": "may_contain",
+   "beef": "unknown",
+   "lamb": "may_contain",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "may_contain",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "absent",
+   "wheat": "contains",
+   "animal_fat_broth": "may_contain"
+  },
+  "basis": {
+   "pork": "evidence",
+   "beef": "none",
+   "lamb": "evidence",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "evidence",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
+   "wheat": "evidence",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://hn.cri.cn/20190322/fbdf6d29-2f3e-15fb-1cdd-c6f5c4b1b5c5-2.html",
+    "publisher": "国际在线河南频道",
+    "quote": "采用猪后腿的瘦肉为馅，精粉为皮"
+   },
+   {
+    "url": "https://dzb.henandaily.cn/html5/2025-02/26/content_20_1723388.htm",
+    "publisher": "河南日报",
+    "quote": "釆用三分肥七分瘦的猪前腿儿精肉和精美高汤"
+   },
+   {
+    "url": "https://you.ctrip.com/food/165/4926446.html",
+    "publisher": "携程美食",
+    "quote": "灌汤包，鲤鱼焙面，铁板凉粉，汴梁炸八块，三狠汤，羊肉包，杏仁茶，素包子"
+   },
+   {
+    "url": "https://you.ctrip.com/yougourmet/Kaifeng165.html",
+    "publisher": "携程美食",
+    "quote": "虾仁包子 […] 蟹黄汤包 […] 羊肉包子、素三鲜包子"
+   }
+  ],
+  "note": "若后续把该 ID 定义为传统猪肉款，pork 应改为 contains；羊肉、虾蟹等另拆确切菜单规格。不要以菜单独列的素馅证明无荤汤。 证据范围按 sources 顺序为 [1] 目录同品牌，第一楼西湖店厨师长介绍；[2] 开封传统沿革，有高汤的肉馅做法，骨种未指明；[3] 目录同店，平台菜单；[4] 目录品牌，其他馅料是独立菜单项；不是经典猪肉汤包的配料。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000002": {
+  "name": "鲤鱼焙面",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "contains",
+   "seafood": "absent",
+   "egg": "unknown",
+   "dairy": "absent",
+   "peanut_nut": "may_contain",
+   "wheat": "contains",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "evidence",
+   "seafood": "common_sense",
+   "egg": "none",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "evidence",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/165/107473.html",
+    "publisher": "携程美食",
+    "quote": "细细的面铺在炸过的鲤鱼上面"
+   },
+   {
+    "url": "https://hnkf.wenming.cn/whly/tsms/201507/t20150720_1856612.shtml",
+    "publisher": "开封文明网",
+    "quote": "细如发丝的拉面油炸后和熘鱼搭配起来"
+   },
+   {
+    "url": "https://szzy.7lue.cn/read/a476f89c9ddb46169b0ba6c7b15b8507/0bab980ff464d476799dce2dfac40999.md",
+    "publisher": "《中国名菜中州风味》数字图书馆",
+    "quote": "黄河鲤鱼 […] 白面粉 […] 添人花生油"
+   }
+  ],
+  "note": "花生的线索是炸油，不是花生碎；淡水鲤鱼不计作 seafood。菜谱不代表中兴楼、第一楼等所有门店用同种油。 证据范围按 sources 顺序为 [1] 目录同店，平台介绍；[2] 地方制作介绍；[3] 著作菜谱；“添人”是页面文字。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000003": {
+  "name": "桶子鸡",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "contains",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "absent",
+   "wheat": "unknown",
+   "animal_fat_broth": "contains"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "evidence",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
+   "wheat": "none",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://www.feiyiw.cn/mobile/index.php?act=view&app=article&article_id=57844",
+    "publisher": "非遗网",
+    "quote": "它选用当地优质的筠母鸡，采用百年老汤煨制而成。"
+   },
+   {
+    "url": "https://lzhbwg.mofcom.gov.cn/edi_ecms_web_front/thb/detail/8a43fd72f22a4a789c1e5de85295f694",
+    "publisher": "商务部老字号数字博物馆",
+    "quote": "下锅卤制时，采用陈年老汤，根据鸡子大小、老嫩分别排列"
+   }
+  ],
+  "note": "鸡脂与卤汤骨种不是一回事；不要从马豫兴的品牌工艺推定所有目录门店的清真状态或卤料。 证据范围按 sources 顺序为 [1] 目录同品牌，传统工艺；[2] 目录描述所引同品类品牌，不在本菜 13 家供应门店中。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000004": {
+  "name": "炒凉粉",
+  "tags": {
+   "pork": "unknown",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "may_contain",
+   "wheat": "unknown",
+   "animal_fat_broth": "may_contain"
+  },
+  "basis": {
+   "pork": "none",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "none",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+    "publisher": "开封市鼓楼区人民政府",
+    "quote": "主要原料为红薯凉粉，搭配多种调料进行炒制而成。"
+   },
+   {
+    "url": "https://zjnews.zjol.com.cn/zjnews/202408/t20240824_30482976.shtml",
+    "publisher": "潮新闻·浙江在线",
+    "quote": "往热气腾腾的锅中放入豆油和芝麻油"
+   },
+   {
+    "url": "https://www.cnblogs.com/xbgeo/p/20019000",
+    "publisher": "博客园·中媒介",
+    "quote": "放在平底锅里用猪油炒"
+   }
+  ],
+  "note": "猪油仅记荤油，不等于猪肉或肉末。未找到对应门店的肉末证据；不能用红薯底料排除豆酱、小麦或用油风险。 证据范围按 sources 顺序为 [1] 开封通行做法；[2] 采访开封小虎炒凉粉，非目录门店；[3] 西司夜市绿豆凉粉摊个人见闻，非目录门店，低权重。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000005": {
+  "name": "杏仁茶",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "unknown",
+   "peanut_nut": "contains",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "none",
+   "peanut_nut": "evidence",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/4926446.html",
+    "publisher": "携程美食",
+    "quote": "杏仁茶"
+   },
+   {
+    "url": "https://hnkf.wenming.cn/blwh/202606/t20260626_9282302.shtml",
+    "publisher": "开封文明网",
+    "quote": "表层撒满熟杏仁碎、葡萄干、花生碎、芝麻、山楂丁"
+   },
+   {
+    "url": "https://m.thepaper.cn/newsDetail_forward_27062258?commTag=true",
+    "publisher": "澎湃新闻",
+    "quote": "配料更有鲜杏仁、葡萄干、芝麻、花生"
+   }
+  ],
+  "note": "芝麻按需求并在该键、与花生和杏仁分述。没有找到目录门店加牛奶或奶粉的证据，也不能把水冲版推成所有门店不含奶。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封夜市配料，非目录同店；[3] 开封通行做法，独立旁证。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000006": {
+  "name": "花生糕",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "contains",
+   "wheat": "absent",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "common_sense",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/7577515.html",
+    "publisher": "携程美食",
+    "quote": "兴盛德传统花生糕"
+   },
+   {
+    "url": "https://www.jd.com/chanpin/1193390.html",
+    "publisher": "京东",
+    "quote": "兴盛德传统花生糕400克糕点饼干蛋糕中式糕点开封 原味 400g"
+   },
+   {
+    "url": "https://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+    "publisher": "开封市鼓楼区人民政府",
+    "quote": "选用上等品质的花生原料"
+   }
+  ],
+  "note": "同品牌另有芝麻夹心糕，不据此断言这个“传统花生糕”SKU含芝麻；麦芽糖一词也不能单独证明含小麦。请核实当前同店包装。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 同品牌商品陈列，不是标签配料表；[3] 目录外百年白记的花生糕工艺，仅作传统主料旁证。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000007": {
+  "name": "羊肉炕馍",
+  "tags": {
+   "pork": "unknown",
+   "beef": "absent",
+   "lamb": "contains",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "contains",
+   "animal_fat_broth": "contains"
+  },
+  "basis": {
+   "pork": "none",
+   "beef": "common_sense",
+   "lamb": "evidence",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "evidence",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/kaifeng165/15155988.html",
+    "publisher": "携程美食",
+    "quote": "羊肉炕馍"
+   },
+   {
+    "url": "https://m.thepaper.cn/newsDetail_forward_27062258?commTag=true",
+    "publisher": "澎湃新闻（果壳）",
+    "quote": "鏊子上抹些羊油，放上薄薄的面皮，撒上一层孜然、葱花调味的羊肉馅"
+   },
+   {
+    "url": "https://hifsn.cn/cms/index/shows/catid/30/id/15083.html",
+    "publisher": "海南食品安全网",
+    "quote": "用面粉和水和成面后，擀成面团，压成薄饼状"
+   },
+   {
+    "url": "https://www.ifanca.org.cn/halal_infor/417.html",
+    "publisher": "IFANCA 中国受理中心",
+    "quote": "烹制时使用羊油或羊蹄油"
+   }
+  ],
+  "note": "羊油是传统正向证据，但邢家和楼中楼的具体用油均未取得配方。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封夜市传统做法；[3] 开封羊肉炕馍面皮做法；[4] 传统做法，不能据此认定两家目录店为清真。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000008": {
+  "name": "锅贴",
+  "tags": {
+   "pork": "may_contain",
+   "beef": "unknown",
+   "lamb": "unknown",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "may_contain",
+   "egg": "may_contain",
+   "dairy": "absent",
+   "peanut_nut": "may_contain",
+   "wheat": "contains",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "evidence",
+   "beef": "none",
+   "lamb": "none",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "evidence",
+   "egg": "evidence",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "evidence",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/kaifeng165/15155988.html",
+    "publisher": "携程美食",
+    "quote": "鲜肉韭黄锅贴，什锦素馅锅贴 […] 大虾锅贴"
+   },
+   {
+    "url": "https://app.xinhuanet.com/news/article.html?articleId=1c7172741ebe422045871e8db3039c51",
+    "publisher": "新华网客户端",
+    "quote": "新鲜猪后腿肉、大葱、绿豆粉皮、鸡蛋"
+   },
+   {
+    "url": "https://kf.bendibao.com/xiuxian/202147/2772.shtm",
+    "publisher": "开封本地宝",
+    "quote": "鲜净肉、嫩韭黄、原油、花生油、小磨油 […] 用精粉面皮包成小船形"
+   },
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/4926448.html",
+    "publisher": "携程美食",
+    "quote": "锅贴"
+   }
+  ],
+  "note": "未见目录门店同款牛肉锅贴的可信证据；不能用其他城市菜谱或同店酱牛肉判牛肉馅。“原油”未指明油种，不据此判猪油或肉骨汤。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封锅贴资料，鸡蛋见报道版本；[3] 传统工艺，非目录逐店配方；[4] 目录同店，菜名不证明馅料。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000009": {
+  "name": "三狠汤",
+  "tags": {
+   "pork": "unknown",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "may_contain",
+   "egg": "may_contain",
+   "dairy": "absent",
+   "peanut_nut": "absent",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "none",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "evidence",
+   "egg": "evidence",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/4926446.html",
+    "publisher": "携程美食",
+    "quote": "三狠汤"
+   },
+   {
+    "url": "https://www.kfdsw.com/index/detail/id/315.html",
+    "publisher": "开封党史方志网",
+    "quote": "是开封市规模较大的回族饭店。"
+   },
+   {
+    "url": "https://www.sohu.com/a/394437364_789547",
+    "publisher": "开封汴梁旅游（搜狐号）",
+    "quote": "原来是加了蛋花、豆腐、鱿鱼丝煮汤"
+   },
+   {
+    "url": "https://www.henan100.com/news/zhibo/2017/9832.shtml",
+    "publisher": "河南一百度",
+    "quote": "选用福建松溪冬笋和纯水涨发鱿鱼切丝"
+   },
+   {
+    "url": "https://www.sohu.com/a/166366423_475732",
+    "publisher": "搜狐号·鉴味河南",
+    "quote": "时不时嚼到的鱿鱼，又增加了一种鲜味在汤里。"
+   },
+   {
+    "url": "https://www.sohu.com/a/488677253_120839798",
+    "publisher": "搜狐号",
+    "quote": "豆腐丝，火腿丝 […] 再淋鸡蛋"
+   }
+  ],
+  "note": "中兴楼的供应版本可按清真店口径排除猪肉，菜品横跨多店的 pork 仍未查到。含火腿的一篇家用做法未注明肉种，不能以此认定猪肉；高汤骨种也未核实。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 稻香居段的历史成品介绍，本菜目录未关联稻香居；直开超时，使用公开索引正文片段；[4] 目录外阿庄的版本；[5] 开封另店食评；[6] 家用配方示例；火腿未注明肉种，不能独证猪肉。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000010": {
+  "name": "黄焖鱼",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "contains",
+   "seafood": "absent",
+   "egg": "may_contain",
+   "dairy": "absent",
+   "peanut_nut": "absent",
+   "wheat": "contains",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "evidence",
+   "seafood": "common_sense",
+   "egg": "evidence",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
+   "wheat": "evidence",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107473.html",
+    "publisher": "携程美食",
+    "quote": "汴梁黄焖鱼"
+   },
+   {
+    "url": "https://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+    "publisher": "开封市鼓楼区人民政府",
+    "quote": "当天打捞的黄河滩里的野生新鲜小鱼 […] 裹上干面粉"
+   },
+   {
+    "url": "https://www.sohu.com/a/239619945_662959",
+    "publisher": "搜狐号·开封节目报道",
+    "quote": "将鸡蛋液、淀粉、面粉和成糊，小杂鱼挂糊晾片刻。"
+   },
+   {
+    "url": "https://you.ctrip.com/food/kaifeng165/129875427.html",
+    "publisher": "携程美食",
+    "quote": "里面有炸小鱼、小虾、丸子和茄子"
+   }
+  ],
+  "note": "[4] 有虾的是目录外另列的“黄焖鱼四宝”，不把它当普通黄焖鱼的配方，虾类仍待门店核对。老汤不明是否含肉骨，不能从“老汤”一词断言荤汤。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 目录外张二黄焖鱼的油炸做法；[3] 开封夜市挂糊示范，不是目录逐店说明；[4] 目录外，点评的是“传统黄焖鱼四宝”衍生款。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000011": {
+  "name": "朱仙镇豆干丝",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107473.html",
+    "publisher": "携程美食",
+    "quote": "朱仙镇豆干丝"
+   },
+   {
+    "url": "https://www.xiangfuqu.gov.cn/kfsxfqwz/msyc/pc/content/content_1878635830931439616.html",
+    "publisher": "开封市祥符区人民政府",
+    "quote": "选用开封优质黄豆、古泉水为原料"
+   },
+   {
+    "url": "https://zhuanti.mct.gov.cn/xcss2024_xcyfw/henan/detail/7492.html",
+    "publisher": "文化和旅游部专题",
+    "quote": "以当地优质大豆，古井泉水为底料"
+   }
+  ],
+  "note": "黄豆不是任务指定的花生或坚果。无成菜用油、卤汁、调味、混料或排除项证明，12 键均保留未知。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 原料豆干，不是黄家成菜配方；[3] 传统原料豆腐干，不是目录店拌料。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000012": {
+  "name": "炸八块",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "contains",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "may_contain",
+   "dairy": "absent",
+   "peanut_nut": "may_contain",
+   "wheat": "may_contain",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "evidence",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "evidence",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "evidence",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/4926446.html",
+    "publisher": "携程美食",
+    "quote": "汴梁炸八块"
+   },
+   {
+    "url": "https://read01.com/DGjDagd.html",
+    "publisher": "河南卫视《老家的味道》报道（壹读收录）",
+    "quote": "將雞肉分成八塊 […] 再用蛋清澱粉漿好"
+   },
+   {
+    "url": "https://bkso.baidu.com/item/%E7%82%B8%E5%85%AB%E5%9D%97/1336654?fromModule=lemma_inlink",
+    "publisher": "百度百科",
+    "quote": "传统做法是鸡块腌制后直接下锅炸制，不挂糊。 […] 花生米100克"
+   },
+   {
+    "url": "https://news.ifeng.com/c/8gaGMpTMKY3",
+    "publisher": "凤凰网",
+    "quote": "以鸡为原材料的传统名菜——炸八块 […] 再用特制的香料和面粉"
+   }
+  ],
+  "note": "“淀粉”不自动算面粉。不要把这档配方直接写到中兴楼“炸八件”的 ID。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封厨师示范的炸八块，非逐店出品；[3] 传统与改良版本对比，及一款配方；[4] 开封名菜介绍，所述为面粉版本。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000013": {
+  "name": "炸八件",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "may_contain",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "unknown",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "halal_vendor",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "evidence",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "none",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/2015569/4926492.html",
+    "publisher": "携程美食",
+    "quote": "炸八件"
+   },
+   {
+    "url": "https://www.kfdsw.com/index/detail/id/315.html",
+    "publisher": "开封党史方志网",
+    "quote": "是开封市规模较大的回族饭店。"
+   },
+   {
+    "url": "https://salaamalykum.com/cn/topic/%E5%BC%80%E5%B0%81",
+    "publisher": "赛俩目",
+    "quote": "感觉有点像平时我们吃的炸鸡"
+   },
+   {
+    "url": "https://you.ctrip.com/food/ctripyouyoustar165/4926492-dianping.html",
+    "publisher": "携程美食",
+    "quote": "这家是开封老牌清真饭店了。"
+   }
+  ],
+  "note": "同店“炸八件／炸八块”的叫法有交叉，但未证实同一道。未查到该 SKU 的鸡蛋、面粉或花生配方。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 网页搜索正文片段，直开未显示该段；汴京路清真饭庄的身份依据，不是逐菜配料；[3] 推荐中兴楼汴京路店，转述同店图片/食评但文中菜名写“炸八块”；不作原始独立食评计数；[4] 汴京路 43 号同店食客说明；与同平台菜单不重复计算。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000014": {
+  "name": "炒红薯泥",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "may_contain",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/4926448.html",
+    "publisher": "携程美食",
+    "quote": "炒红薯泥"
+   },
+   {
+    "url": "https://news.hndaily.cn/html/2018-07/15/content_8_2.htm",
+    "publisher": "海南日报",
+    "quote": "倒白糖入锅，化成糖浆，再兑入香油和泥不断搅拌"
+   },
+   {
+    "url": "https://bkso.baidu.com/item/%E7%82%92%E7%BA%A2%E8%96%AF%E6%B3%A5/0?fromModule=lemma_inlink",
+    "publisher": "百度百科",
+    "quote": "葵花籽，芝麻，香油，蜂蜜，花生"
+   }
+  ],
+  "note": "公开开封传统做法指向香油，不支持“传统用猪油”。有植物油版本并不足以证明所有目录门店均无荤油；本 ID 不继承中兴楼清真信息。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 开封杞县传统做法，非目录同店；[3] 菜谱旁证，摘自一款配方，不是目录门店配料表。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000015": {
+  "name": "胡辣汤",
+  "tags": {
+   "pork": "unknown",
+   "beef": "may_contain",
+   "lamb": "may_contain",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "contains",
+   "animal_fat_broth": "may_contain"
+  },
+  "basis": {
+   "pork": "none",
+   "beef": "evidence",
+   "lamb": "evidence",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "evidence",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/kaifeng165/7579642-dianping.html",
+    "publisher": "携程美食",
+    "quote": "有牛肉、木耳、黄花菜、面筋等。"
+   },
+   {
+    "url": "https://you.ctrip.com/yougourmet/restaurantlist/Kaifeng165.html",
+    "publisher": "携程美食",
+    "quote": "牛肉优质胡辣汤 […] 手洗面筋素胡辣汤"
+   },
+   {
+    "url": "https://you.ctrip.com/food/165/11196542.html",
+    "publisher": "携程美食",
+    "quote": "传统羊肉胡辣汤 […] 清真胡辣汤"
+   },
+   {
+    "url": "https://www.amap.com/ranking/kaifeng/shop",
+    "publisher": "高德地图公开网页",
+    "quote": "羊油香而不膻 […] 羊汤鲜香不膻"
+   },
+   {
+    "url": "https://hn.cnr.cn/yw2/201406/t20140611_515650211.shtml",
+    "publisher": "央广网",
+    "quote": "每天都要熬制羊骨、牛骨老汤"
+   }
+  ],
+  "note": "清真只针对李小记，不外推至张记。未找到两家菜单对应款含花生的可用证据；外地胡辣汤的花生配方不直接迁移。 证据范围按 sources 顺序为 [1] 目录同店，点评称的牛肉面筋版本；[2] 目录同店，菜名证明存在牛肉和素版本；同一平台不另计独立来源；[3] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[4] 目录同店，公开榜单描述，非商家配方；[5] 开封另一胡辣汤制作者，不是张记或李小记二店声明。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000016": {
+  "name": "羊双肠",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "contains",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "unknown",
+   "animal_fat_broth": "contains"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "evidence",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "none",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/kaifeng165/16450075-dianping.html",
+    "publisher": "携程美食",
+    "quote": "这家西门郑羊双肠汤的羊肉处理得非常干净"
+   },
+   {
+    "url": "https://hifsn.cn/cms/index/shows/catid/30/id/15083.html",
+    "publisher": "海南食品安全网",
+    "quote": "先把羊的大肠、小肠洗净，灌以羊血煮制熟后切成半寸长"
+   },
+   {
+    "url": "https://tech.sina.com.cn/roll/2020-06-18/doc-iirczymk7703983.shtml",
+    "publisher": "新浪新闻（开封探访）",
+    "quote": "西门郑家的羊双肠，还可以加一些很猎奇的部位。"
+   }
+  ],
+  "note": "不把可另配的泡饼算入汤碗；同店是否用羊骨、加羊油或拼其他骨汤，留待门店确认。 证据范围按 sources 顺序为 [1] 目录同店食客点评；[2] 开封传统羊双肠工艺；[3] 报道指向目录店与可加羊杂，非汤配方。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000017": {
+  "name": "五香豆沫",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "contains",
+   "wheat": "unknown",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "none",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://std.samr.gov.cn/db/search/stdDBDetailedCNF?id=1D95F346F59B339AE06397BE0A0AE2D0",
+    "publisher": "全国标准信息公共服务平台",
+    "quote": "鼓楼区李记五香豆沫餐馆"
+   },
+   {
+    "url": "https://kf.cn/c/2021-04-26/436377.shtml",
+    "publisher": "开封网",
+    "quote": "小米、黄豆、芝麻及花生"
+   },
+   {
+    "url": "https://k.sina.cn/article_7426044002_1baa07062001010niy.html?from=food",
+    "publisher": "新浪新闻",
+    "quote": "黄豆瓣、粉条、花生、豆腐、青菜和熟芝麻"
+   }
+  ],
+  "note": "不把外地安阳海带豆沫配方套成李记版。目录有两条关系指向同一李记门店，已去重。 证据范围按 sources 顺序为 [1] 目录同店是起草单位；登记项不是标准全文；[2] 开封传统工艺；[3] 独立开封汤食介绍。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000018": {
+  "name": "驴肉汤",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "contains",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "absent",
+   "wheat": "unknown",
+   "animal_fat_broth": "contains"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "evidence",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
+   "wheat": "none",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/165/12814379.html",
+    "publisher": "携程美食",
+    "quote": "化三驴肉汤的汤底用驴骨熬制"
+   },
+   {
+    "url": "https://global.hk01.com/%E6%97%85%E6%B8%B8/60379404/%E6%B2%B3%E5%8D%97%E5%BC%80%E5%B0%8111%E9%97%B4%E7%BE%8E%E9%A3%9F-4%E5%A4%A7%E5%A4%9C%E5%B8%82-2%E5%A4%A7%E6%89%8B%E4%BF%A1-%E5%BF%85%E8%AF%95%E7%81%8C%E6%B1%A4%E5%8C%85-%E9%A9%B4%E8%82%89%E6%B1%A4-%E8%83%A1%E8%BE%A3%E6%B1%A4",
+    "publisher": "香港01",
+    "quote": "开封的驴肉汤配饼丝，也同样是地方名片。"
+   }
+  ],
+  "note": "饼丝按另配处理，不标作汤本体含小麦；未查到汤是否混用其他骨种。 证据范围按 sources 顺序为 [1] 目录同店平台描述；[2] 报道条目为化三驴肉汤总店，独立来源。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000019": {
+  "name": "麻辣花生",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "contains",
+   "wheat": "absent",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "evidence",
+   "wheat": "common_sense",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/Kaifeng165/7577515.html",
+    "publisher": "携程美食",
+    "quote": "兴盛德麻辣花生"
+   },
+   {
+    "url": "https://dzb.henandaily.cn/html5/2026-04/22/content_13_1789935.htm",
+    "publisher": "河南日报",
+    "quote": "这便是开封对传统作物的新诠释——兴盛德麻辣花生。"
+   },
+   {
+    "url": "https://post.smzdm.com/talk/p/a4x06oe7/",
+    "publisher": "什么值得买",
+    "quote": "这个麻辣花生的配料有花生仁、植物油、辣椒、麻椒、花椒、食用盐、白砂糖、味精。"
+   }
+  ],
+  "note": "当前门店供应批次和包装未锁定，外部包装转述不作其他 11 项的排除声明。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单；[2] 同品牌报道，采访品牌负责人；[3] 实物配料转述，直营与经销包装可能不同。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000020": {
+  "name": "汴京果木烤鸭",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "contains",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "absent",
+   "wheat": "contains",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "evidence",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
+   "wheat": "evidence",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107493.html",
+    "publisher": "携程美食",
+    "quote": "搭配葱丝、黄瓜和甜面酱 […] 店里的荷叶饼韧性十足"
+   },
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/107260.html",
+    "publisher": "携程美食",
+    "quote": "梅利汴京果木烤鸭"
+   },
+   {
+    "url": "https://sspai.com/post/115925",
+    "publisher": "少数派·胡九思",
+    "quote": "别处的荷叶饼大多轻薄如纸，开封这里的饼却厚实得多 […] 卷上两三片鸭肉便极其顶饱"
+   }
+  ],
+  "note": "面饼及酱按常规随菜出品标注，面粉／酱料配方与不配饼版本须门店确认。鸭肉自带油脂不等于另加荤油或骨汤。 证据范围按 sources 顺序为 [1] 目录同店，餐点与食客点单点评；[2] 同品牌另一目录分店，同一平台只计一来源；[3] 梅利果木烤鸭实吃记录，独立旁证，不代替各分店配方。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000021": {
+  "name": "四味菜",
+  "tags": {
+   "pork": "unknown",
+   "beef": "may_contain",
+   "lamb": "contains",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "unknown",
+   "dairy": "absent",
+   "peanut_nut": "absent",
+   "wheat": "contains",
+   "animal_fat_broth": "contains"
+  },
+  "basis": {
+   "pork": "none",
+   "beef": "evidence",
+   "lamb": "evidence",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "none",
+   "dairy": "common_sense",
+   "peanut_nut": "common_sense",
+   "wheat": "evidence",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/165/7578447.html",
+    "publisher": "携程美食",
+    "quote": "四味烩菜 […] 里面丸子、黄花菜、面筋和炖羊肉给得实在"
+   },
+   {
+    "url": "https://www.gulou.gov.cn/kfsglqwz/c00202/pc/content/content_1935255435885350912.html",
+    "publisher": "开封市鼓楼区人民政府",
+    "quote": "四味菜也叫四味烩菜 […] 焖牛脯、烧丸子、煨面筋和黄花菜——通过羊肉汤烩制而成"
+   },
+   {
+    "url": "https://www.amap.com/ranking/kaifeng/shop",
+    "publisher": "高德地图公开网页",
+    "quote": "有肉丸、羊肉、黄花菜和面筋，汤底是用羊骨慢熬的"
+   },
+   {
+    "url": "https://www.toutiao.com/article/7648128446819779126/",
+    "publisher": "今日头条·作者探店",
+    "quote": "羊肉汤底，加上黄花菜、丸子、皮肚、牛肉粒"
+   }
+  ],
+  "note": "菜名和门店地址已对上，未将地方配方写成李记固定“四样”。先向李记确认牛肉或羊肉、皮肚是否猪皮、丸子肉种与粘结料、羊骨汤及面筋是否每份都有。未核清真身份，不判猪肉不含。 证据范围按 sources 顺序为 [1] 北书店街 59 号目录同店；菜单菜名及 2026-09-29 食客点评；[2] 开封通行四味，文中也推荐李记；配方段不是李记后厨声明；[3] 目录同店的公共榜单文案，非菜单配方；[4] 目录同店的另一份二手说法，皮肚来源未说明。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000022": {
+  "name": "羊肉胡辣汤",
+  "tags": {
+   "pork": "absent",
+   "beef": "unknown",
+   "lamb": "contains",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "contains",
+   "animal_fat_broth": "contains"
+  },
+  "basis": {
+   "pork": "halal_vendor",
+   "beef": "none",
+   "lamb": "evidence",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "evidence",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/165/11196542.html",
+    "publisher": "携程美食",
+    "quote": "传统羊肉胡辣汤"
+   },
+   {
+    "url": "https://www.amap.com/ranking/kaifeng/shop",
+    "publisher": "高德地图公开网页",
+    "quote": "羊油香而不膻 […] 羊汤鲜香不膻"
+   },
+   {
+    "url": "https://app.bjtitle.com/8816/newshow.php?did=867076049943998&mood=&newsid=6653771&typeid=3&uid=0",
+    "publisher": "北京青年报",
+    "quote": "将面筋、粉条等食材依次加入羊汤"
+   },
+   {
+    "url": "https://hn.cnr.cn/yw2/201406/t20140611_515650211.shtml",
+    "publisher": "央广网",
+    "quote": "薄薄的羊肉片、筋道的面筋穗儿、顺溜的粉条"
+   },
+   {
+    "url": "https://www.shunhequ.gov.cn/kfsshhzqwz/c00189/pc/content/content_1876532114598215680.html",
+    "publisher": "开封市顺河回族区人民政府",
+    "quote": "李小记羊肉胡辣汤制作技艺"
+   }
+  ],
+  "note": "未找到李小记对应菜加花生的公开证据，不能用别的胡辣汤流派替代。建议再核实手洗面筋、增稠粉和是否加芝麻油。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 目录同店，公开榜单描述，非商家配方；[3] 开封羊肉胡辣汤做法，非李小记同店；[4] 开封优质胡辣汤工艺，非李小记配方；[5] 同店非遗项目，认菜不认配方。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000023": {
+  "name": "玉米糁",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "absent",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "halal_vendor",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "common_sense",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/165/11196542.html",
+    "publisher": "携程美食",
+    "quote": "玉米糁"
+   },
+   {
+    "url": "https://www.sohu.com/a/73683320_141088",
+    "publisher": "豫记",
+    "quote": "添加红薯、洋芋或者各种豆类演变出一些花样"
+   }
+  ],
+  "note": "未查到本店加花生的证据。“豆类”不是花生的直接证据，玉米为主也不证明排除混料。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 河南通行吃法，仅解释玉米糁可有加料，不是同店证据。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000024": {
+  "name": "鸡蛋布袋",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "contains",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "contains",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "halal_vendor",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "evidence",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "evidence",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://you.ctrip.com/food/165/11196542.html",
+    "publisher": "携程美食",
+    "quote": "鸡蛋布袋"
+   },
+   {
+    "url": "https://k.sina.cn/article_7205458433_1ad7a920100100jy6f.html",
+    "publisher": "新浪新闻·作者菜谱",
+    "quote": "材料相当简单：面粉、鸡蛋"
+   },
+   {
+    "url": "https://www.visitbeijing.com.cn/article/47QmebUuFj4",
+    "publisher": "北京旅游网",
+    "quote": "它主要由面粉和鸡蛋做成。"
+   }
+  ],
+  "note": "有些异地家用版本用牛奶或猪油，未见李小记同店证据。它的炸油、和面液体和是否共锅仍待确认。 证据范围按 sources 顺序为 [1] 目录同店，平台店名标“清真店”，摘录为推荐菜名；[2] 开封食法，非李小记现行配方；[3] 外地同名做法，仅佐证面粉和鸡蛋。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000025": {
+  "name": "宫廷豌豆糕",
+  "tags": {
+   "pork": "absent",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "absent",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "absent",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "absent",
+   "animal_fat_broth": "unknown"
+  },
+  "basis": {
+   "pork": "common_sense",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "common_sense",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "common_sense",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "common_sense",
+   "animal_fat_broth": "none"
+  },
+  "sources": [
+   {
+    "url": "https://gs.ctrip.com/html5/you/foods/fooddetail/165/4926446.html",
+    "publisher": "携程美食",
+    "quote": "宫廷豌豆糕"
+   }
+  ],
+  "note": "未把北京豌豆黄、梅利“一品碗豆糕”或中兴楼桂花豌豆糕当第一楼配方。十二项均无充分排除或纳入证据。 证据范围按 sources 顺序为 [1] 目录同店，平台菜单。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ },
+ "food_wb_000026": {
+  "name": "开封传统米线",
+  "tags": {
+   "pork": "unknown",
+   "beef": "absent",
+   "lamb": "absent",
+   "poultry": "contains",
+   "other_meat": "absent",
+   "fish": "absent",
+   "seafood": "absent",
+   "egg": "contains",
+   "dairy": "absent",
+   "peanut_nut": "unknown",
+   "wheat": "unknown",
+   "animal_fat_broth": "may_contain"
+  },
+  "basis": {
+   "pork": "none",
+   "beef": "common_sense",
+   "lamb": "common_sense",
+   "poultry": "evidence",
+   "other_meat": "common_sense",
+   "fish": "common_sense",
+   "seafood": "common_sense",
+   "egg": "evidence",
+   "dairy": "common_sense",
+   "peanut_nut": "none",
+   "wheat": "none",
+   "animal_fat_broth": "evidence"
+  },
+  "sources": [
+   {
+    "url": "https://www.dianping.com/shop/4022422/photos?pg=3",
+    "publisher": "大众点评",
+    "quote": "鸡丁米线(22) […] 鹌鹑蛋(2)"
+   },
+   {
+    "url": "https://post.smzdm.com/p/ak8p7dlk/",
+    "publisher": "什么值得买·食客游记",
+    "quote": "鸡肉丁、千张、海带丝、鹌鹑蛋、香菇、小青菜、黄豆"
+   },
+   {
+    "url": "https://www.amap.com/ranking/kaifeng/food/410202",
+    "publisher": "高德地图公开网页",
+    "quote": "细米线配上豆皮、海带、鹌鹑蛋，再加一勺咖喱粉和麻油"
+   },
+   {
+    "url": "https://www.15386.cn/post/159576.html",
+    "publisher": "旅荐网",
+    "quote": "鸡丁米线汤底用鸡骨熬制，配大块鸡肉、香菇、鹌鹑蛋。"
+   },
+   {
+    "url": "https://k.sina.com.cn/article_2806967424_a74eec80019005ep7.html",
+    "publisher": "新浪新闻·作者探店",
+    "quote": "榨菜，豆腐丝，香菇，鸡丁～ […] 最后在喝口高汤"
+   }
+  ],
+  "note": "先确认产品的 seafood 是否包括海藻，若只指动物性海鲜，田记该键应改 unknown。麻油可能指麻椒油或芝麻油，未认定芝麻；没有证据支持猪肉。鸡骨汤线索不是店方确认。 证据范围按 sources 顺序为 [1] 目录同店，图片分类标签；不据此认定所有米线一律同配；[2] 目录同店，三胜街田记米线成品记述；[3] 目录同店榜单说明；是历史榜单，不代表现供；[4] 介绍开封鸡丁米线通用做法，文内另列三胜街田记，未提供店方配方；[5] 三胜街田记同店食客记录；未说明高汤的原料。 海带不计入海鲜（用户 2026-11-30 定）。 花生坚果 / 蛋 / 奶 / 面粉部分格按常识补‘不含’（用户 2026-11-30 定）。"
+ }
+}

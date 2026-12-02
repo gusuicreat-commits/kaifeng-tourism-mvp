@@ -7,9 +7,10 @@ from pydantic import Field
 
 from bianliang.planning.meals import clock_minute
 from bianliang.planning.prepare import value
-from bianliang.requirements import fields, service
-from bianliang.requirements.defaults import daily_window, effective_value
+from bianliang.requirements import fields, pending_periods, service
+from bianliang.requirements.defaults import effective_value, window_for_day
 from bianliang.requirements.errors import InvalidChange, RequirementError
+from bianliang.time_words import DURATION_MINUTES
 from bianliang.workspace.schemas import RequestBody
 
 CardId = Annotated[str, Field(pattern=r"^\d{14}\.[0-9a-f]{32}\.[0-9a-f]{32}$")]
@@ -112,19 +113,24 @@ class Conditions:
             dates = {"start_date": day, "end_date": day}
             self.set("dates", dates)
         windows = effective_value(self.document, "day_windows")
-        previous = daily_window(self.document, day)
-        has_windows = self.previous["day_windows"]["state"] == "value"
+        pending = (service.pending_free_periods(service.current_revision(self.session, self.trip))
+                   if service.dates_value(self.previous) is None else {})
+        card_windows, adopted, _ = pending_periods.resolve(self.document, pending) if pending else (windows, [], [])
+        if adopted:
+            self.document["day_windows"] = {**self.document["day_windows"], "state": "value", "value": card_windows}
+        previous = window_for_day(card_windows, day)
+        has_windows = self.previous["day_windows"]["state"] == "value" or bool(adopted)
         is_now = inputs.departure == "now" or (not value(self.previous, "dates") and not inputs.dates
                                                 and not inputs.date and inputs.departure != "specified")
         start = clock_minute(previous["start"])
         if is_now and (not has_windows or inputs.departure == "now"):
             start = min(1380, (now.hour * 60 + now.minute + bool(now.second or now.microsecond) + 14) // 15 * 15)
         keep_window = has_windows or ready or dates["start_date"] != dates["end_date"]
-        end = clock_minute(previous["end"]) if keep_window else start + 120
         if inputs.start:
             start = clock_minute(inputs.start)
-        if inputs.duration in ("2h", "half_day", "day"):
-            end = start + {"2h": 120, "half_day": 240, "day": 720}[inputs.duration]
+        end = clock_minute(previous["end"]) if keep_window else start + DURATION_MINUTES["2h"]
+        if inputs.duration in DURATION_MINUTES:
+            end = start + DURATION_MINUTES[inputs.duration]
         if inputs.end or inputs.arrive_by:
             end = clock_minute(inputs.arrive_by or inputs.end)
         edited_window = any((inputs.departure, inputs.start, inputs.end, inputs.arrive_by, inputs.duration))
@@ -137,7 +143,12 @@ class Conditions:
             raise RequirementError(422, "invalid_arrange_window")
         if self.valid_window and (not keep_window or previous != self.window or service.outside_dates(windows["overrides"], dates)):
             overrides = {key: val for key, val in windows["overrides"].items() if dates["start_date"] <= key <= dates["end_date"]}
-            self.set("day_windows", {"default": windows["default"], "overrides": {**overrides, day: self.window}})
+            if not adopted or not keep_window or previous != self.window:
+                overrides[day] = self.window
+            self.set("day_windows", {"default": windows["default"], "overrides": overrides})
+            if adopted:
+                updated, _, _ = pending_periods.resolve(self.document, pending, overrides)
+                self.document["day_windows"] = {**self.document["day_windows"], "value": updated}
         for name in ("start_point", "end_point", "transport_modes", "meal_authorizations"):
             if (field := getattr(inputs, name)) is not None:
                 self.set(name, field.model_dump(mode="json"))

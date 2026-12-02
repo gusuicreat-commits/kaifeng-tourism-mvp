@@ -81,7 +81,7 @@ def test_catalog_suggestions_require_opening_and_evidence_and_respect_limits(db_
     window = {"window_start": 540, "window_end": 1100}
     facts = Facts(load_facts(db_session))
     options = suggestions(day, window, facts, document(dietary_exclusions={"state": "value", "strength": "hard",
-                          "value": [{"text": "花生", "tag": None}]}), {"place:deleted", "place:market-0"})
+                          "value": [{"text": "花生", "tag": "allergy", "excludes": ["peanut_nut"]}]}), {"place:deleted", "place:market-0"})
     assert [[row["item_id"] for row in period["items"]] for period in options] == [
         ["place:market-1", "place:market-2"], ["place:market-3"]]
     item = options[0]["items"][0]
@@ -194,7 +194,10 @@ def test_two_day_suggestions_are_frozen_and_never_join_schedule(planning_session
     for day in normal_days:
         day.pop("free_time_suggestions")
     with monkeypatch.context() as patch:
-        patch.setattr("bianliang.planning.free_time.load_facts", lambda session: (_ for _ in ()).throw(RuntimeError("unavailable")))
+        def unavailable(*args):
+            raise RuntimeError("unavailable")
+
+        patch.setattr("bianliang.planning.free_time.suggestions", unavailable)
         with planning_sessions.begin() as session:
             alternative, _ = jobs.create_job(session, saved.trip_id, OWNER_REF, job_schemas.CreateJob(
                 kind="initial", idempotency_key="s18-without-suggestions"))

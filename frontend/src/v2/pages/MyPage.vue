@@ -51,7 +51,7 @@ async function loadTrips() {
     listError.value = error instanceof Error ? error.message : '行程列表暂时打不开'
   }
 }
-onMounted(() => void loadTrips())
+onMounted(() => { void loadTrips(); void travel.loadAuthOptions() })
 watch(() => travel.state.owner, () => void loadTrips())
 async function open(trip: TripSummary) {
   await travel.run(async () => {
@@ -208,7 +208,7 @@ async function changePassword() {
         </p>
         <div class="v2-inline">
           <RouterLink class="button primary" to="/login?redirect=/me">登录</RouterLink>
-          <RouterLink class="button" to="/login?mode=register&redirect=/me">注册</RouterLink>
+          <RouterLink v-if="travel.state.registrationOpen" class="button" to="/login?mode=register&redirect=/me">注册</RouterLink>
         </div>
       </template>
     </section>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { uuid } from '../uuid'
 import { flyKite, kiteOrigin, pressSeal, type KiteOrigin } from '../effects'
 import { computed, onServerPrefetch, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -7,16 +8,17 @@ import PlanDays from '../components/PlanDays.vue'
 import PlanDetails from '../components/PlanDetails.vue'
 import PlanDiff from '../components/PlanDiff.vue'
 import CoverageException from '../components/CoverageException.vue'
+import BudgetOverNotice from '../components/BudgetOverNotice.vue'
 import { travel } from '../store'
 import { planDays, weatherAssumptions } from '../tripDetails'
 import { fieldLabel } from '../utils'
-import type { Job } from '../types'
+import type { Costs, Job } from '../types'
 const route = useRoute(),
   router = useRouter(),
   id = String(route.params.id),
   path = route.path
 // VisitorApp keys the view by route path, so a different candidate has its own receipt key and inputs.
-const key = crypto.randomUUID(),
+const key = uuid(),
   loaded = ref(false),
   confirmation = ref<{ base: string | null; progress: number; lodgingRevision?: number; trial: boolean }>(),
   submitting = ref(false)
@@ -41,6 +43,7 @@ const confirmable = computed(
 )
 const tradeoffOptions = computed(() => confirmable.value ? candidate.value?.tradeoff_options ?? [] : [])
 const days = computed(() => candidate.value ? planDays(candidate.value) : [])
+const costItems = computed(() => (candidate.value?.costs as Costs | undefined)?.items)
 const weatherNotes = computed(() => weatherAssumptions(candidate.value?.assumptions))
 const severeWeather = computed(() => weatherNotes.value.filter((row) => row.code === 'weather_severe' && row.warning))
 const activities = computed(() => days.value.flatMap((day) => day.activities))
@@ -129,11 +132,14 @@ onServerPrefetch(() => previewLoad)
       <p v-else-if="candidate.status !== 'draft' && candidate.status !== 'confirmable'" class="v2-notice">
         {{ candidate.status === 'confirmed' ? '此方案已确认' : '此方案已被替代' }}
       </p>
+      <BudgetOverNotice v-if="candidate.is_current_input && candidate.status !== 'superseded'"
+        :candidate-id="candidate.candidate_id" :items="costItems" />
       <PlanDiff v-if="candidate.diff && Object.keys(candidate.diff).length" :diff="candidate.diff" />
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
       <PlanDays :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
         :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
+        :adjust-stops="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) && !travel.state.trip?.current_itinerary_version_id ? 'candidate' : undefined"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
       <PlanDetails :plan="candidate" :activities="activities">
         <section v-if="ready || reviewBlocked || candidate.status === 'confirmed'" class="v2-candidate-confirm" aria-label="确认方案">

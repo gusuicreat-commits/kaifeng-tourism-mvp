@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -65,6 +65,8 @@ def schedule_link(background: BackgroundTasks, session: Session, mailer: Mailer,
 @router.post("/register", status_code=202, response_model=schemas.Accepted)
 def register(body: schemas.Registration, request: Request, session: Database, config: Config,
              mail: Mail, limits: Limits, background: BackgroundTasks):
+    if not config.registration_open:
+        raise HTTPException(403, "registration_closed")
     throttle(request, limits, "register", body.email)
     with transaction(session):
         delivery = service.register(session, body, config)
@@ -126,6 +128,12 @@ def change_password(body: schemas.ChangePassword, request: Request, session: Dat
     throttle(request, limits, "change_password")
     with transaction(session):
         service.change_password(session, body, request, config, limits)
+
+
+@router.get("/options")
+def options(config: Config):
+    """前端据此决定是否显示注册入口。"""
+    return {"registration_open": config.registration_open}
 
 
 @router.get("/me", response_model=schemas.AccountView | None)

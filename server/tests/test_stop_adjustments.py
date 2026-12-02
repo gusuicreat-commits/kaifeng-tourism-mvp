@@ -1,0 +1,185 @@
+from datetime import timedelta
+import json
+from uuid import UUID, uuid4
+
+import pytest
+from sqlalchemy import func, select
+
+from bianliang.jobs import schemas as job_schemas, service as jobs
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.workspace import lodging, schemas, service as workspace
+from bianliang.workspace.lodging_schemas import OvernightWrite
+from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
+from tests.assistant_helpers import interest, req, send
+from tests.itinerary_helpers import OWNER, OWNER_REF, confirm
+from tests.planning_helpers import DAY, at, document, enqueue, worker
+from tests.test_replan_s10 import saved_candidate
+
+
+SECOND, THIRD = DAY + timedelta(days=1), DAY + timedelta(days=2)
+TARGET = "place:park"
+PARAMS = {"remove": {}, "move_day": {"date": str(THIRD)}, "duration": {"minutes": 80}, "period": {"period": "afternoon"}}
+FIELDS = {"duration": "visit_durations", "move_day": "day_assignments"}
+
+
+@pytest.fixture
+def preview(planning_catalog, planning_sessions, monkeypatch):
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: at("16:00", DAY - timedelta(days=1)))
+    planning_catalog.opening("otherpark", day=SECOND)
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [(TARGET, "must", 2), ("place:otherpark", "must")], document(
+            dates={"start_date": str(DAY), "end_date": str(THIRD)}, day_assignments={"place:otherpark": str(SECOND)},
+            visit_durations={TARGET: {"minutes": 60}, "place:otherpark": {"minutes": 90}}))
+        trip = session.get(Trip, job.trip_id)
+        for night in (DAY, SECOND):
+            lodging.put_overnight(session, trip.trip_id, OWNER_REF, night, OvernightWrite(
+                expected_lodging_revision=trip.lodging_revision, kind="custom_location",
+                place={"place_id": "start", "label": "Hotel", "coordinate_system": "unknown"}, provenance={"channel": "card"}))
+        job, _ = jobs.create_job(session, trip.trip_id, OWNER_REF, job_schemas.CreateJob(kind="initial", idempotency_key=uuid4().hex))
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    assert candidate and candidate.status == "confirmable"
+    assert any(TARGET in row["satisfies_items"] for row in candidate.days[0]["activities"])
+    planning_catalog.opening("park", day=THIRD)
+    planning_catalog.session.commit()
+    return candidate
+
+
+def adjust(client, trip, op, params, *, item_id=TARGET, revision=None, headers=OWNER):
+    if revision is None:
+        revision = trip.requirement_revision if op in FIELDS else trip.basket_revision
+    return client.post(f"/api/v2/trips/{trip.trip_id}/adjustments", headers=headers, json={
+        "op": op, "expected_revision": revision, "item_id": item_id, **params})
+
+
+def speak(client, trip, op):
+    if op in FIELDS:
+        text = "那座园挪到第三天逛" if op == "move_day" else "那座园多留二十分钟"
+        new_value = str(THIRD) if op == "move_day" else {"minutes": 80}
+        raw = {"requirement_changes": [req(FIELDS[op], {TARGET: new_value}, text)]}
+    else:
+        text = "把那座园从行程里删掉" if op == "remove" else "那座园改到下午逛"
+        timing = None if op == "remove" else {"quote": "下午", "period": "下午"}
+        raw = {"interest_changes": [interest("remove" if op == "remove" else "add", TARGET, text, timing=timing)]}
+    response, model = send(client, script=[raw], text=text, trip=trip.trip_id)
+    assert len(model.calls) == 1 and not response["rejected"] and not response["proposals"]
+    if op == "duration":
+        context = json.loads(model.calls[0]["messages"][1]["content"])
+        activity, = [row for row in (context["formal"] or context["candidate"])["activities"] if TARGET in row["satisfies_items"]]
+        assert activity["end"] - activity["start"] == 60
+    effect, = [row for row in response["applied"] if row.get("job_id")]
+    return effect["job_id"]
+
+
+@pytest.mark.parametrize("op", PARAMS)
+@pytest.mark.parametrize("formal", [False, True], ids=["preview", "formal"])
+@pytest.mark.parametrize("via", ["button", "dialog"])
+def test_stop_inputs_and_replan(client, db_session, planning_sessions, preview, op, formal, via):
+    if formal:
+        confirm(client, preview)
+    trip = workspace.get_trip(db_session, preview.trip_id, OWNER_REF)
+    previous_version = trip.current_itinerary_version_id
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, TARGET, schemas.BasketItemWrite(
+        expected_revision=trip.basket_revision, note="带相机", priority="must"))
+    count = select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)
+    previous_jobs = db_session.scalar(count)
+    if via == "button":
+        response = adjust(client, trip, op, PARAMS[op])
+        assert response.status_code == 200, response.text
+        assert "park" in response.json()["applied"]
+        job_id = response.json()["job_id"]
+    else:
+        job_id = speak(client, trip, op)
+    db_session.refresh(trip)
+    assert trip.current_itinerary_version_id == previous_version and db_session.scalar(count) == previous_jobs + 1
+    job = db_session.get(PlanningJob, UUID(job_id))
+    assert job.kind == ("replan" if formal else "initial")
+    inputs = db_session.get(PlanningInputSnapshot, job.input_snapshot_id)
+    snapshot = db_session.get(InterestSnapshot, inputs.interest_snapshot_id)
+    assert not workspace.needs_interest_confirmation(trip, snapshot)
+    active = db_session.scalar(select(BasketItem).where(BasketItem.trip_id == trip.trip_id, BasketItem.item_id == TARGET,
+                                                        BasketItem.removed_at.is_(None)))
+    targets = {row["item_id"]: row for row in snapshot.entries}
+    assert (TARGET in targets) == (active is not None) == (op != "remove")
+    conditions = inputs.requirement_document
+    if op == "remove":
+        assert TARGET not in conditions["visit_durations"]["value"]
+        assert TARGET not in conditions["day_assignments"]["value"]
+    assert conditions["day_assignments"]["value"].get("place:otherpark") == str(SECOND)
+    assert conditions["visit_durations"]["value"]["place:otherpark"] == {"minutes": 90}
+    if op == "move_day":
+        assert conditions["day_assignments"]["value"][TARGET] == str(THIRD)
+    if op == "duration":
+        assert conditions["visit_durations"]["value"][TARGET] == {"minutes": 80}
+    if op == "period":
+        assert active.note == "带相机" and (active.priority, active.rank) == ("must", 2)
+        assert targets[TARGET]["expression"]["timing"] == {"start": "12:00", "end": "18:00", "time_label": "下午"}
+    if formal:
+        assert job.scope["dates"] == ([str(DAY), str(THIRD)] if op == "move_day" else [str(DAY)])
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    assert candidate and candidate.status == "confirmable"
+    if formal:
+        assert candidate.days[1] == preview.days[1]
+    scheduled = [(day["date"], row) for day in candidate.days for row in day["activities"] if TARGET in row["satisfies_items"]]
+    if op == "remove":
+        assert not scheduled
+    else:
+        (day, row), = scheduled
+        if op == "move_day":
+            assert day == str(THIRD)
+        if op == "duration":
+            assert row["end"] - row["start"] == 80
+        if op == "period":
+            assert 720 <= row["start"] < 1080
+
+
+def test_invalid_stop_adjustments_and_revision_conflicts(client, db_session, preview, monkeypatch):
+    trip = db_session.get(Trip, preview.trip_id)
+    revisions = trip.requirement_revision, trip.basket_revision
+    for op, params, item in [("remove", {}, "vendor:vendor2"), ("remove", {"minutes": 50}, TARGET),
+                             ("move_day", {}, TARGET), ("move_day", {"date": "bad"}, TARGET),
+                             ("period", {"period": "afternoon", "date": str(THIRD + timedelta(days=1))}, TARGET),
+                             ("period", {"period": "noon"}, TARGET), ("duration", {"minutes": 9}, TARGET),
+                             ("duration", {"minutes": 601}, TARGET), ("duration", {"minutes": "20"}, TARGET)]:
+        response = adjust(client, trip, op, params, item_id=item)
+        assert response.status_code == 422 and any("\u4e00" <= char <= "\u9fff" for char in response.text), response.text
+    for op, params in PARAMS.items():
+        response = adjust(client, trip, op, params, revision=0)
+        assert response.status_code == 409
+        assert response.json()["current_revision"] == revisions[0 if op in FIELDS else 1]
+    assert adjust(client, trip, "remove", {}, headers={"X-BL-Owner": "other"}).status_code == 404
+    monkeypatch.setenv("BL_TEST_OWNER_HEADER", "0")
+    assert adjust(client, trip, "remove", {}, headers={}).status_code == 403
+    db_session.refresh(trip)
+    assert (trip.requirement_revision, trip.basket_revision) == revisions
+
+
+def test_dated_period_then_dialog_edit_replaces_queued_preview(client, db_session, preview):
+    trip = db_session.get(Trip, preview.trip_id)
+    response = adjust(client, trip, "period", {"period": "afternoon", "date": str(THIRD)})
+    assert response.status_code == 200, response.text
+    first = db_session.get(PlanningJob, UUID(response.json()["job_id"]))
+    event = workspace.active_item(db_session, trip.trip_id, TARGET).expression
+    assert event["timing"]["date"] == str(THIRD) and event["timing_quote"] == f"{THIRD.month}月{THIRD.day}日下午"
+    second = speak(client, trip, "move_day")
+    db_session.refresh(first)
+    assert second != str(first.job_id) and first.status == "invalidated"
+
+
+def test_last_preview_target_is_removed_and_explains_missing_job(client, db_session, preview):
+    trip = db_session.get(Trip, preview.trip_id)
+    assert adjust(client, trip, "remove", {}, item_id="place:otherpark").json()["job_id"]
+    response = adjust(client, trip, "remove", {})
+    assert response.status_code == 200 and response.json()["job_id"] is None
+    assert "请先选择想去或想吃的目标" in response.json()["applied"]
+    assert db_session.get(InterestSnapshot, trip.current_interest_snapshot_id).entries == []
+
+
+def test_today_without_anchor_saves_change_and_asks_location(client, db_session, preview, monkeypatch):
+    confirm(client, preview)
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: at("12:30"))
+    trip = db_session.get(Trip, preview.trip_id)
+    response = adjust(client, trip, "duration", {"minutes": 35})
+    assert response.status_code == 200 and response.json()["job_id"] is None
+    assert "告诉小汴梁你现在在哪里" in response.json()["applied"]

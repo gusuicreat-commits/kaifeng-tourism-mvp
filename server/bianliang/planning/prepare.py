@@ -1,6 +1,7 @@
 from copy import deepcopy
 from datetime import date
 
+from bianliang.content.diet import DishDiet
 from bianliang.content.opening import opening_identity
 from bianliang.content.show_schedule import CONFLICT, CONFLICT_NOTE, SHOW_KIND, regular_selection, sessions_on
 from bianliang.planner.contract import Activity, Day, Interest, Location, PlannerInput, Rest, Transfer
@@ -8,7 +9,7 @@ from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply, confirmed_closed, dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts, reference_eligible, usable
 from bianliang.planning.identity import eat_id, entry_id, nested_visit_id, rest_id, session_id, visit_id
-from bianliang.planning.meal_candidates import add_meal_candidates
+from bianliang.planning.meal_candidates import add_meal_candidates, basket_visit_fits_meal
 from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import clock_minute, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
@@ -43,9 +44,6 @@ def diet_issues(document, vendor):
         actual = vendor.get("spiciness")
         if actual is None or SPICINESS[actual] > SPICINESS[spicy["max"]]:
             issues.append("spiciness_unverified" if actual is None else "spiciness_exceeded")
-    if value(document, "dietary_exclusions") and document["dietary_exclusions"].get("strength") == "hard":
-        # Taste tags do not establish the absence of allergens or other hard exclusions.
-        issues.append("dietary_exclusions_unverified")
     return issues
 
 
@@ -53,6 +51,8 @@ class Preparation:
     def __init__(self, snapshot_id, entries, document, groups, day, rows, provider, model_estimates=None, show_estimates=None):
         self.snapshot_id, self.entries, self.document = snapshot_id, entries, deepcopy(document)
         self.groups, self.day, self.facts, self.provider = groups, day, Facts(rows), provider
+        self.diet = DishDiet(document)
+        self.diet_rejected_basket_meals = set()
         self.model_estimates = model_estimates or {}
         self.show_durations = ShowDurations(self.facts, show_estimates)
         self.projects = project_parks(self.facts, entries)
@@ -316,7 +316,7 @@ class Preparation:
             else:
                 self.gap("session_time", "no_usable_session_time", entry=entry)
 
-    def vendor_options(self, entry, vendor_ids, *, food_id=None):
+    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False):
         valid, diet_rejected, unauthorized = [], [], []
         for vendor_id, supply in vendor_ids:
             vendor = self.facts.get("vendor", vendor_id)
@@ -336,11 +336,23 @@ class Preparation:
             if place is not None and not usable(place):
                 continue
             rules = self.opening_rules(vendor["place_id"])
-            if not rules:
+            if not rules and not excluded:
                 self.gap("opening_rules", self.opening_gap_reason(vendor["place_id"], "vendor_dated_rule_missing"),
                          entry=entry, object_type="vendor", object_id=vendor_id, blocking=False)
             for rule, opens, closes, last in rules:
                 valid.append((vendor, supply, rule, opens, closes, last))
+        if excluded:
+            for vendor, _, _, opens, closes, last in valid:
+                options = self.vendor_visit_options(entry, vendor, opens, closes, last, food_id)
+                self.diet_rejected_basket_meals.update(
+                    meal["meal"] for meal in self.effective_meals
+                    if matches_meal(vendor, entry["item_id"], food_id, meal) and any(
+                        basket_visit_fits_meal(meal, start, end, last, estimate["minutes"],
+                                              basis=estimate["basis"], estimated_meal=meal_name)
+                        for meal_name, start, end, estimate in options))
+            self.outcomes[entry["item_id"]] = {"status": "excluded_by_diet", "reason": "excluded_by_diet",
+                                               "reason_text": "因忌口未找到合适的菜，未安排"}
+            return
         if not valid:
             if unauthorized:
                 for vendor in unauthorized:
@@ -354,7 +366,7 @@ class Preparation:
         for vendor, supply, rule, opens, closes, last in valid:
             self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id)
 
-    def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id):
+    def vendor_visit_options(self, entry, vendor, opens, closes, last, food_id):
         place = self.facts.get("place", vendor["place_id"])
         override = self.duration(entry)
         duration = override or data_estimate(place or {})
@@ -367,18 +379,26 @@ class Preparation:
                 end = min(closes, meal["end"])
                 if duration is None and start + meal["stay_min"] <= end and (last is None or start <= last):
                     options.append((meal["meal"], start, end, meal_estimate(meal)))
-        for meal_name, start, end, estimate in options:
+        return options
+
+    def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id):
+        for meal_name, start, end, estimate in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id):
             evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
             if supply:
                 evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
+            identity = eat_id(entry["item_id"], vendor["vendor_id"], rule, self.day, meal_name)
+            title = catalog["title"]
+            if catalog["item_type"] == "vendor" and food_id:
+                identity = f"{identity}:{food_id}"
+                title = f"{title} · {self.facts.get('food', food_id)['name']}"
             activity = Activity(
-                activity_id=eat_id(entry["item_id"], vendor["vendor_id"], rule, self.day, meal_name),
+                activity_id=identity,
                 kind="food" if food_id else "visit", item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
                 loc_id=self.location(vendor["place_id"]), earliest_start=start, latest_end=end, last_entry=last,
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
                 dining={"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)},
             )
-            self.add(activity, title=catalog["title"], place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
+            self.add(activity, title=title, place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
                      **opening_identity(rule), supply_id=supply["supply_id"] if supply else None,
                      food_id=food_id, visit_duration=estimate, estimated_meal=meal_name,
                      selected_vendor={"vendor_id": vendor["vendor_id"], "place_id": vendor["place_id"],
@@ -386,13 +406,29 @@ class Preparation:
 
     def eat(self, entry, item):
         if item["item_type"] == "vendor":
+            if self.diet.keys:
+                available = {}
+                supplies = self.facts.find("supply", vendor_id=item["vendor_id"])
+                for supply in sorted(supplies, key=lambda row: row["supply_id"]):
+                    food = self.facts.get("food", supply["food_id"])
+                    if usable(food) and available_supply(self.facts, supply, self.day):
+                        available.setdefault(supply["food_id"], supply)
+                eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))]
+                if eligible:
+                    for supply in eligible:
+                        self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"])
+                    return
+                if available or self.diet.excludes(None):
+                    self.vendor_options(entry, [(item["vendor_id"], None)], excluded=True)
+                    return
             self.vendor_options(entry, [(item["vendor_id"], None)])
             return
+        excluded = self.diet.excludes(self.facts.diet_labels(item["food_id"]))
         supplies = [row for row in self.facts.find("supply", food_id=item["food_id"]) if available_supply(self.facts, row, self.day)]
-        if not supplies:
+        if not supplies and not excluded:
             self.gap("supply", "supply_missing", entry=entry)
             return
-        self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"])
+        self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"], excluded=excluded)
 
     def endpoint(self, name):
         point = value(self.document, name, {})
@@ -491,9 +527,8 @@ class Preparation:
                for activity in self.activities):
             self.assumptions.append({"code": "entry_overhead_estimate", "minutes": POLICY.entry_overhead_min,
                                      "detail": "进出园时间采用策略缓冲，不是现场实测。"})
-        for field in ("spiciness", "dietary_exclusions"):
-            if value(self.document, field) and self.document[field].get("strength") == "soft":
-                self.assumptions.append({"code": "soft_diet_note", "field": field, "detail": "饮食软偏好未作为硬筛选条件。"})
+        if value(self.document, "spiciness") and self.document["spiciness"].get("strength") == "soft":
+            self.assumptions.append({"code": "soft_diet_note", "field": "spiciness", "detail": "饮食软偏好未作为硬筛选条件。"})
         blocking = [gap for gap in self.gaps if gap["requirement"] == "blocking"]
         status = "need_user_info" if any(gap["kind"] == "user_info" for gap in blocking) else "need_facts" if blocking else None
         window = daily_window(self.document, self.day)
@@ -597,7 +632,8 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
                       else "轻松节奏每天预留共 60 分钟休息，优先安排在 12:00–17:00。")
             snapshot["assumptions"].append({"code": "default_rest", "detail": detail})
     costs = planner_costs(snapshot)
-    problem.update(coverage_exceptions=list(coverage_exceptions), interest_snapshot_id=interest_snapshot_id,
+    active_exceptions = [row for row in coverage_exceptions if row["group"] in problem["participating_groups"]]
+    problem.update(coverage_exceptions=active_exceptions, interest_snapshot_id=interest_snapshot_id,
                    is_replan=bool(context), covered_items=snapshot.get("covered_items", []),
                    free_days=sorted(dates.intersection(value(document, "free_days", []))),
                    rests=snapshot["rests"], default_rest=False, transfers=snapshot["transfers"],

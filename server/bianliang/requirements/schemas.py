@@ -2,9 +2,11 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator, model_serializer
 
+from bianliang.calendar_types import CalendarDate
 from bianliang.requirements.defaults import DEFAULT_VALUES
+from bianliang.requirements.pending_periods import DOCUMENT_KEY
 from bianliang.workspace.schemas import RequestBody, Revision
 
 
@@ -26,6 +28,7 @@ class FieldChange(RequestBody):
 class PatchRequirements(RequestBody):
     expected_revision: Revision
     changes: list[Any]
+    remove_pending_free_periods: list[CalendarDate] = []
 
 
 class AnswerQuestion(RequestBody):
@@ -72,10 +75,16 @@ class RequirementSummary(BaseModel):
     open_questions: list[QuestionView]
 
 
+class PendingFreePeriod(BaseModel):
+    date: CalendarDate
+    label: str
+
+
 class RequirementsView(RequirementSummary):
     fields: dict[str, FieldValue]
     needs_recheck: list[Recheck]
     default_values: dict[str, Any] = DEFAULT_VALUES
+    pending_free_periods: list[PendingFreePeriod] = []
 
 
 class PatchResult(BaseModel):
@@ -87,12 +96,22 @@ class PatchResult(BaseModel):
     missing_key_requirements: list[str]
     default_values: dict[str, Any] = DEFAULT_VALUES
     adjustment: dict[str, Any] | None = None
+    pending_free_periods: list[PendingFreePeriod] = []
+    free_period_notices: list[str] = []
 
 
 class NextStep(BaseModel):
     kind: Literal["next_step"] = "next_step"
     text: str
     action: Literal["confirm_interests", "generate_plan"] | None = None
+    job_id: UUID | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_missing_job(self, handler):
+        data = handler(self)
+        if data.get("job_id") is None:
+            data.pop("job_id", None)
+        return data
 
 
 class AnswerResult(PatchResult):
@@ -112,3 +131,8 @@ class RevisionView(BaseModel):
     changes: list[dict[str, Any]]
     rejected: list[dict[str, Any]]
     created_at: datetime
+
+    @field_validator("document", mode="before")
+    @classmethod
+    def omit_pending_metadata(cls, document):
+        return {name: value for name, value in document.items() if name != DOCUMENT_KEY}

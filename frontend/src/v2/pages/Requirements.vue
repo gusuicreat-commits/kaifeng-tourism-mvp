@@ -308,6 +308,9 @@ function removeOutdatedWindows() {
   for (const day of outdatedWindows.value) delete fields.day_windows.value.overrides[day]
   edit('day_windows')
 }
+function removePendingPeriod(day: string) {
+  return travel.run(() => travel.saveRequirements([], [day]))
+}
 function toggleUnlimited(name: string, checked: boolean) {
   fields[name].state = draftState(name, draftValue(name), checked)
   delete errors.value[name]
@@ -364,6 +367,7 @@ async function save() {
       if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
         fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
     }
+    if (result.free_period_notices?.length) hydrate(true)
     for (const rejected of result.rejected)
       errors.value[rejected.field] = [errorMessage(rejected.reason)]
   } catch (error) {
@@ -490,6 +494,15 @@ void loadPlaces().catch((error) => {
           @unlimited="toggleUnlimited(name, $event)"
           @strength="setStrength(name, $event)"
         >
+          <template #supplement>
+            <div v-if="name === 'day_windows' && requirements?.pending_free_periods?.length">
+              <p v-for="entry in requirements?.pending_free_periods" :key="entry.date" class="v2-field-options">
+                <span>待生效：{{ entry.label }}自己安排</span>
+                <button type="button" class="text-link" :aria-label="`删除${entry.label}的待生效时间`"
+                  :disabled="travel.state.busy" @click="removePendingPeriod(entry.date)">删除</button>
+              </p>
+            </div>
+          </template>
           <template v-if="name === 'dates'">
             <RequirementInputs :name="name" :field="fields[name]" />
             <p v-if="fields.dates.state === 'value' && !days.length" class="v2-error">请选择连续 1–3 天</p>

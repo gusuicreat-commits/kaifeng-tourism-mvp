@@ -1,5 +1,6 @@
 // 省力模式「帮我安排」（SM2）：卡片数据与接口，字段对齐 SM1 后端（server/bianliang/arrange）。
 import type { Endpoint } from './types'
+import { uuid } from './uuid'
 
 export type ArrangeFocus = 'none' | 'show' | 'food'
 export type ArrangeDuration = '2h' | 'half_day' | 'custom'
@@ -63,12 +64,16 @@ export interface ArrangeCard {
   can_submit: boolean
 }
 export interface ArrangeSubmitResult {
+  free_period_notices?: string[]
   job: { job_id: string; status?: string }
   added_items: ArrangeItem[]
   requirement_revision: number
 }
 
 type Request = <T>(path: string, method?: string, body?: unknown) => Promise<T>
+
+// 对话里小汴梁预填的「帮我安排」输入：点卡片时放进来，简单模式页打开时用一次就清掉。
+export const arrangePrefill: { inputs: ArrangeInputs | null } = { inputs: null }
 
 export function arrangeApi(request: Request, tripId: string) {
   const base = `/trips/${tripId}/arrange`
@@ -193,6 +198,6 @@ export function missingHint(card: ArrangeCard): string {
 const submissions = new Map<string, string>()
 export function submissionIdFor(cardId: string): string {
   let id = submissions.get(cardId)
-  if (!id) submissions.set(cardId, (id = crypto.randomUUID()))
+  if (!id) submissions.set(cardId, (id = uuid()))
   return id
 }

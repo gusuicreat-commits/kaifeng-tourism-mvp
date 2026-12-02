@@ -80,6 +80,8 @@ export interface Requirements {
   needs_recheck: { field: string; reason: string }[]
   open_questions?: Question[]
   adjustment?: { text?: string; job_id?: string } | null
+  pending_free_periods?: { date: string; label: string }[]
+  free_period_notices?: string[]
 }
 export interface PageContext {
   route: string
@@ -97,6 +99,7 @@ export type OutcomeKind =
   | 'traveler_note_added'
   | 'traveler_note_removed'
   | 'traveler_note_not_applied'
+  | 'arrange_card'
 export interface OutcomeLine {
   kind: OutcomeKind
   text: string
@@ -104,6 +107,7 @@ export interface OutcomeLine {
   note_text?: string
   reason?: string
   action?: 'confirm_interests' | 'generate_plan' | 'view_basket' | null
+  job_id?: string | null
 }
 export interface QuestionAnswer extends Requirements {
   applied: Json[]
@@ -139,6 +143,7 @@ export interface AssistantResponse {
   confirmation_buttons: { kind: string; candidate_id?: string }[]
   job: Job | null
   candidate: Candidate | null
+  applied?: Json[]
   resume: { pending_question_ids: string[]; latest_job_status: string | null }
   stop_reason: string
 }
@@ -290,6 +295,7 @@ export interface PlannedStay extends Overnight {
   alternatives?: PlannedStay[]
 }
 export interface PlanDay {
+  diet_notes?: string[]
   date: string
   activities: Activity[]
   transfers?: Transfer[] | null

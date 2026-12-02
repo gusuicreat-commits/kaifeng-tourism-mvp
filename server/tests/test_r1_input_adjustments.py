@@ -14,7 +14,6 @@ from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.requirements.service import ask_question, current_document
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workspace.models import InterestSnapshot, Trip
-from bianliang.workflow.interest_timing import interest_timing
 from tests.assistant_helpers import interest, req, search_catalog, send
 from tests.itinerary_helpers import confirm as confirm_itinerary, lifecycle
 from tests.planning_helpers import at, document, worker
@@ -26,6 +25,7 @@ FIRST, SECOND = date(2026, 11, 19), date(2026, 11, 20)
 SPAN = {"start_date": str(FIRST), "end_date": str(SECOND)}
 WINDOWS = {"default": {"start": "09:00", "end": "22:00"},
            "overrides": {str(SECOND): {"start": "10:00", "end": "22:00"}}}
+SECOND_EVENING = {"quote": "第二天晚上", "date_quote": "第二天", "period": "晚上"}
 
 
 @pytest.fixture
@@ -60,6 +60,32 @@ def departure(client, trip_id):
     return send(client, {"intents": [{"kind": "requirement_update"}],
                          "requirement_changes": [req("day_windows", WINDOWS, "十点再出发")]},
                 text="第二天我们想十点再出发", trip=trip_id)[0]
+
+
+def test_existing_interest_timing_queues_adjustment_of_confirmed_trip(client, planning_sessions, confirmed_trip):
+    old, version = confirmed_trip
+    text = "第二天晚上去清园"
+    response, _ = send(client, {"intents": [{"kind": "interest_change"}],
+        "interest_changes": [interest("add", "place:otherpark", text, priority=None, timing=SECOND_EVENING)]},
+        text=text, trip=old.trip_id)
+    saved, adjustment = response["applied"]
+    assert saved["priority"] == "must" and saved["timing"] == {
+        "date": str(SECOND), "date_label": "第二天", "start": "18:00", "end": "22:00", "time_label": "晚上"}
+    assert adjustment["kind"] == "adjustment" and adjustment["job_id"] == response["job"]["job_id"]
+    queued(planning_sessions, adjustment["job_id"], [SECOND])
+    assert response["itinerary_version_id"] == str(version.itinerary_version_id)
+    assert "已记下：「清园」安排在第二天晚上（18:00–22:00），排方案时会尽量照办" in response["display_text"]
+
+
+def test_spoken_walking_limit_queues_adjustment_of_confirmed_trip(client, planning_sessions, confirmed_trip):
+    old, version = confirmed_trip
+    text = "每天最多走3公里"
+    response, _ = send(client, {"requirement_changes": [req("walking_limit", {"max_km": 3}, text, strength="hard")]},
+                       text=text, trip=old.trip_id)
+    saved, adjustment = response["applied"]
+    assert saved["field"] == "walking_limit" and adjustment["kind"] == "adjustment"
+    queued(planning_sessions, adjustment["job_id"], [FIRST, SECOND])
+    assert response["itinerary_version_id"] == str(version.itinerary_version_id)
 
 
 def test_second_day_auto_replan_and_explicit_retry_keep_scope(client, planning_sessions, confirmed_trip):
@@ -265,7 +291,8 @@ def test_unavailable_night_preference_does_not_conflict_with_must_visit(client, 
         catalog.opening("early-market", "09:00", "17:00", day=SECOND)
         session.get(CatalogItem, "place:early-market").title = "早集"
     text = "第二天晚上一定要去早集"
-    addition = {"interest_changes": [interest("add", "place:early-market", "一定要去早集", priority="must")]}
+    addition = {"interest_changes": [interest("add", "place:early-market", "一定要去早集", priority="must",
+                                             timing=SECOND_EVENING)]}
     response, _ = send(client, script=[search_catalog("早集"), addition, addition], text=text, trip=old.trip_id)
     job = queued(planning_sessions, response["job"]["job_id"], [SECOND])
     assert worker(planning_sessions).run_once(job_id=job.job_id)
@@ -284,8 +311,9 @@ def assert_timing_notice(candidate, identity, expected):
 
 @pytest.mark.parametrize("context", [
     "previous_question", "previous_write", "intervening_turn", "current_timing", "previous_answer", "other_conversation",
+    "no_model_timing",
 ])
-def test_night_market_reply_inherits_only_adjacent_unanswered_timing(client, planning_sessions, confirmed_trip, context):
+def test_night_market_reply_uses_model_timing_from_current_or_previous_message(client, planning_sessions, confirmed_trip, context):
     old, version = confirmed_trip
     question = "第二天晚上想加一个夜市"
     result = {"intents": [{"kind": "interest_change"}, {"kind": "question"}],
@@ -301,27 +329,33 @@ def test_night_market_reply_inherits_only_adjacent_unanswered_timing(client, pla
     if context == "intervening_turn":
         send(client, {"intents": [{"kind": "smalltalk"}]}, text="谢谢", conversation=first["conversation_id"])
     text = "第二天上午去鼓楼夜市" if context == "current_timing" else "鼓楼夜市"
-    change = {"interest_changes": [interest("add", "place:night-market", "鼓楼夜市", priority="want")]}
+    timing = {"quote": "第二天上午", "date_quote": "第二天", "period": "上午"} if context == "current_timing" else SECOND_EVENING
+    change = {"interest_changes": [interest("add", "place:night-market", "鼓楼夜市", priority="want",
+                                           timing=None if context == "no_model_timing" else timing)]}
     conversation = {"trip": old.trip_id} if context == "other_conversation" else {"conversation": first["conversation_id"]}
     second, _ = send(client, script=[search_catalog("鼓楼夜市"), change, change], text=text, **conversation)
     with planning_sessions() as session:
         snapshot = session.get(InterestSnapshot, UUID(second["versions"]["interest_snapshot_id"]))
         expression = next(row["expression"] for row in snapshot.entries if row["item_id"] == "place:night-market")
     assert expression["channel"] == "text" and expression["quote"] == "鼓楼夜市"
-    if context == "previous_question":
+    if context in ("previous_question", "previous_write", "previous_answer"):
         assert expression["timing"] == {"date": str(SECOND), "date_label": "第二天", "time_label": "晚上", "start": "18:00", "end": "22:00"}
         assert expression["timing_quote"] == question and expression["quote_turn"] == "previous"
-        job = queued(planning_sessions, second["job"]["job_id"], [SECOND])
-        assert worker(planning_sessions).run_once(job_id=job.job_id)
-        candidate = saved_candidate(planning_sessions, job)
-        assert candidate.days[0] == version.content["days"][0]
-        assert any(row["item_id"] == "place:night-market" and row["start"] >= 18 * 60 for row in candidate.days[1]["activities"])
+        assert not second["rejected"]
+        if context == "previous_question":
+            job = queued(planning_sessions, second["job"]["job_id"], [SECOND])
+            assert worker(planning_sessions).run_once(job_id=job.job_id)
+            candidate = saved_candidate(planning_sessions, job)
+            assert candidate.days[0] == version.content["days"][0]
+            assert any(row["item_id"] == "place:night-market" and row["start"] >= 18 * 60 for row in candidate.days[1]["activities"])
     elif context == "current_timing":
         assert expression["timing"]["time_label"] == "上午" and expression["timing_quote"] == text
         assert "quote_turn" not in expression
         queued(planning_sessions, second["job"]["job_id"], [SECOND])
     else:
         assert not {"timing", "timing_quote", "quote_turn"}.intersection(expression)
+        expected = [] if context == "no_model_timing" else ["timing_not_in_quote"]
+        assert [row["reason"] for row in second["rejected"] if row["kind"] == "interest_timing"] == expected
 
 
 def test_evening_cannot_fit_before_return_and_rounds_suggested_end(client, planning_sessions, confirmed_trip):
@@ -331,7 +365,8 @@ def test_evening_cannot_fit_before_return_and_rounds_suggested_end(client, plann
     send(client, {"requirement_changes": [req("day_windows", {
         "default": WINDOWS["default"], "overrides": {str(SECOND): {"start": "09:00", "end": "20:00"}},
     }, "晚上八点结束")]}, text="第二天晚上八点结束", trip=old.trip_id)
-    change = {"interest_changes": [interest("add", "place:night-market", "鼓楼夜市", priority="must")]}
+    change = {"interest_changes": [interest("add", "place:night-market", "鼓楼夜市", priority="must",
+                                           timing=SECOND_EVENING)]}
     response, _ = send(client, script=[search_catalog("鼓楼夜市"), change, change],
                        text="第二天晚上想去鼓楼夜市逛逛", trip=old.trip_id)
     job = queued(planning_sessions, response["job"]["job_id"], [SECOND])
@@ -394,7 +429,8 @@ def test_spoken_remove_and_add_keep_second_day_and_evening(client, planning_sess
                       text="第二天不去龙亭了", trip=old.trip_id)
     removed_job = queued(planning_sessions, removal["job"]["job_id"], [SECOND])
     text = "第二天晚上想加一个夜市"
-    added_interest = {"interest_changes": [interest("add", "place:night-market", "加一个夜市", priority="want")]}
+    added_interest = {"interest_changes": [interest("add", "place:night-market", "加一个夜市", priority="want",
+                                                   timing=SECOND_EVENING)]}
     addition, _ = send(client, script=[search_catalog("鼓楼夜市"), added_interest, added_interest], text=text, trip=old.trip_id)
     job = queued(planning_sessions, addition["job"]["job_id"], [SECOND])
     assert job_result(planning_sessions, removed_job)["status"] == "invalidated"
@@ -433,29 +469,6 @@ def test_patch_and_card_merge_distinct_dates(client, planning_sessions, confirme
     assert result.status_code == 200, result.text
     queued(planning_sessions, result.json()["adjustment"]["job_id"], [FIRST, SECOND])
     assert job_result(planning_sessions, previous)["status"] == "invalidated"
-
-
-@pytest.mark.parametrize(("text", "expected"), [
-    ("第二天上午想去", {"date": str(SECOND), "start": "08:00", "end": "12:00"}),
-    ("明天中午去", {"date": str(FIRST), "start": "11:00", "end": "14:00"}),
-    ("后天下午去", {"date": str(SECOND), "start": "12:00", "end": "18:00"}),
-    ("11月20日傍晚去", {"date": str(SECOND), "start": "17:00", "end": "19:30"}),
-    ("20号晚上去", {"date": str(SECOND), "start": "18:00", "end": "22:00"}),
-    ("2026-11-20夜里去", {"date": str(SECOND), "start": "20:00", "end": "24:00"}),
-    ("夜宵去", {"start": "20:00", "end": "24:00"}),
-    ("七点去夜市", {"start": "19:00"}),
-    ("上午十点半去", {"start": "10:30"}),
-    ("19:10 去", {"start": "19:10"}),
-    ("想去夜市", {}),
-])
-def test_timing_parsing(text, expected):
-    timing = interest_timing(text, text, SPAN, date(2026, 11, 18))
-    assert {key: val for key, val in timing.items() if not key.endswith("_label")} == expected
-
-
-@pytest.mark.parametrize("text", ["上午，鼓楼夜市", "鼓楼夜市，上午"])
-def test_timing_qualifier_next_to_reply_item(text):
-    assert interest_timing(text, "鼓楼夜市", SPAN, FIRST) == {"start": "08:00", "end": "12:00", "time_label": "上午"}
 
 
 def test_difference_threshold_fees_and_outside_scope_review():

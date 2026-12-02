@@ -9,8 +9,15 @@ from bianliang.workspace.api import DatabaseSession, OwnerRef, transaction
 from bianliang.workflow.proposals import confirm_proposal
 from bianliang.workflow.schemas import ConfirmProposal, SendMessage
 from bianliang.workflow.service import conversation_view, send_message
+from bianliang.workflow.stop_adjustments import StopAdjustment, StopAdjustmentResult, apply_stop_adjustment
 
 router = APIRouter(prefix="/api/v2", tags=["assistant"])
+
+
+@router.post("/trips/{trip_id}/adjustments", response_model=StopAdjustmentResult)
+def adjust_stop(trip_id: UUID, body: StopAdjustment, owner: OwnerRef, session: DatabaseSession):
+    with transaction(session):
+        return apply_stop_adjustment(session, trip_id, owner, body)
 
 
 def get_model_client():

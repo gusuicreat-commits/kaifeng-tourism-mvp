@@ -1,6 +1,7 @@
 import ast
 import asyncio
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import httpx
@@ -9,6 +10,8 @@ import pytest
 from bianliang.assistant.client import ModelError, ModelReply, OpenAICompatibleClient, ScriptedModelClient, ToolCall
 from bianliang.assistant.loop import query_loop
 from bianliang.assistant.tools import result
+from bianliang.workflow.grounding import grounded_items
+from bianliang.workflow.service import audit_calls
 
 
 def loop(script, execute=None, versions=None, **budget):
@@ -20,6 +23,76 @@ def loop(script, execute=None, versions=None, **budget):
 
 def call(**args):
     return ModelReply(tool_calls=[ToolCall("catalog_search", args)])
+
+
+def test_tool_message_is_compact_but_grounding_and_audit_keep_full_result():
+    metadata = dict.fromkeys(("revision", "verification_method", "verified_at", "reviewer", "rights_status",
+                              "effective_from", "effective_to", "observed_at", "unresolved_refs", "legacy_kind",
+                              "legacy_id", "created_at", "updated_at", "coordinate_system", "external_poi_id",
+                              "superseded_by", "result_digest"), "metadata")
+    source = {"source_id": "source1", "name": "reference", "rights_status": "internal_only"}
+    program = {"item_id": "program:show", "program_id": "show", "place_id": "stage", "title": "show",
+               "starts": ["19:30"], "ends_known": False, "starts_at": "19:30", "ends_at": None}
+    opening = {"rule_id": "opening1", "closed": False, "reentry": "unknown", "basis": "reference"}
+    full = result(data={"item_type": "place", "item_id": "place:park", "place_id": "park", "date": "2026-12-01", **metadata,
+        "programs": [{**program, **metadata, "sources": [source], "status": {
+            "validation_status": "unverified", "business_status": "active", "planning_status": "reference"}}],
+        "opening": [{**opening, "status": {"validation_status": None, "rights_status": "internal_only"}}],
+        "media": [{"media_id": "image1", "item_id": "program:media_reference"}],
+        "free_time_suggestions": [], "period_counts": {"evening": 1}, "total_sessions": 1, "truncated": False},
+        sources=[source], scope={"date": "2026-12-01"})
+    original = deepcopy(full)
+
+    async def execute(name, arguments):
+        return full
+
+    def answer(messages, tools):
+        message = json.loads(messages[-1]["content"])
+        assert messages[-1]["role"] == "tool" and messages[-1]["tool_call_id"] == "detail"
+        assert message == {**full, "sources": [{"source_id": "source1", "name": "reference"}], "data": {
+            "item_type": "place", "item_id": "place:park", "place_id": "park", "date": "2026-12-01",
+            "program_count": 1, "programs_hint": "当天节目与场次请用 sessions_on_date 按地点查询",
+            "opening": [opening], "media_count": 1, "free_time_suggestions": [],
+            "period_counts": {"evening": 1}, "total_sessions": 1, "truncated": False}}
+        return {"intents": [{"kind": "question"}],
+                "answer": {"text": "资料显示当天开放。", "basis": "tools", "evidence": [0]}}
+
+    query = ModelReply(tool_calls=[ToolCall("catalog_detail", {"item_id": "place:park", "date": "2026-12-01"}, "detail")])
+    outcome = loop([query, answer], execute=execute)
+    assert outcome.stop_reason == "final" and outcome.result.answer.evidence == [0]
+    assert outcome.tool_calls[0]["result"] == outcome.audited_tool_calls[0]["result"] == full == original
+    assert audit_calls(outcome.audited_tool_calls)[0]["result"] == original
+    assert grounded_items({}, outcome.tool_calls) == {"place:park", "program:show", "program:media_reference"}
+
+
+@pytest.mark.parametrize("name, arguments, data, expected", [
+    ("catalog_detail", {"item_id": "program:show", "date": "2026-12-01"},
+     {"item_type": "program", "item_id": "program:show", "revision": 1,
+      "sessions": {"items": [{"starts_at": "19:30", "ends_at": None, "revision": 2}]}},
+     {"item_type": "program", "item_id": "program:show", "sessions": {"items": [{"starts_at": "19:30"}]}}),
+    ("sessions_on_date", {"item_id": "place:park", "date": "2026-12-01", "window_start": "18:00"},
+     {"item_id": "place:park", "items": [{"item_id": "program:show", "title": "show", "starts": ["19:30"],
+                                        "ends_known": False}], "total_sessions": 1, "truncated": False},
+     {"item_id": "place:park", "items": [{"item_id": "program:show", "title": "show", "starts": ["19:30"],
+                                        "ends_known": False}], "total_sessions": 1, "truncated": False}),
+    ("catalog_search", {"q": "park"},
+     {"items": [{"item_type": "place", "item_id": "place:park", "title": "park", "sources": [], "revision": 2}]},
+     {"items": [{"item_type": "place", "item_id": "place:park", "title": "park"}]}),
+])
+def test_other_tool_messages_keep_the_existing_model_view(name, arguments, data, expected):
+    full = result(data=data)
+
+    async def execute(tool_name, tool_arguments):
+        assert (tool_name, tool_arguments) == (name, arguments)
+        return full
+
+    def answer(messages, tools):
+        assert json.loads(messages[-1]["content"]) == {**full, "data": expected}
+        return {"intents": [{"kind": "question"}],
+                "answer": {"text": "查询有结果。", "basis": "tools", "evidence": [0]}}
+
+    outcome = loop([ModelReply(tool_calls=[ToolCall(name, arguments)]), answer], execute=execute)
+    assert outcome.stop_reason == "final"
 
 
 def test_first_duplicate_references_the_original_tool_message_and_allows_a_final_answer():

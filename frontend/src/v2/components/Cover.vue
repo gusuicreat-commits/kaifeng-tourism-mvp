@@ -14,8 +14,14 @@ const failed = ref<string[]>([])
 const mediaSrc = computed(() => mediaCoverPath(props.media))
 const localSrc = computed(() => props.useFallback ? fallbackCover(props.type, props.title) : null)
 // Cards keep the hand-drawn illustrations for a consistent look; detail pages ask for the photo first.
+// Cards show a ~40KB thumbnail (scripts/make_thumbs.sh) instead of the ~300KB original; a missing thumbnail
+// fails over to the original like any broken image.
+const thumbnail = (path: string | null) =>
+  path && /^\/images\/(?!thumbs\/)[^?#]+\.jpe?g$/i.test(path)
+    ? path.replace(/^\/images\//, '/images/thumbs/').replace(/\.jpe?g$/i, '.webp') : null
 const imageSrc = computed(() =>
   (props.preferMedia ? [mediaSrc.value, localSrc.value] : [localSrc.value, mediaSrc.value])
+    .flatMap((path) => (props.preferMedia ? [path] : [thumbnail(path), path]))
     .find((path) => path && !failed.value.includes(path)),
 )
 const placeholderIcon = computed(

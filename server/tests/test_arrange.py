@@ -17,6 +17,7 @@ from bianliang.main import app
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider, Gap
 from bianliang.requirements.models import RequirementRevision
 from bianliang.workspace.models import BasketItem, InterestSnapshot
+from tests.assistant_helpers import req, send
 from tests.planning_helpers import DAY, PlanningCatalog, at
 from tests.s3_helpers import BUDGET, change, patch, requirements
 from tests.test_workspace import OWNER, confirm, create_trip, put_item, read_trip
@@ -93,7 +94,10 @@ def test_empty_half_day_submit_then_lost_response(client, db_session, arrange):
     assert first["job"]["kind"] == "initial" and len(first["added_items"]) == 3
     assert counts(db_session) == (1, 3, 1, 1, 1)
     detailed = read_trip(client, trip)
-    assert all(row["source"] == "assistant_recommended" for row in detailed["basket"]["play"]["want"])
+    # 采纳的推荐记为必去（用户 11-29 定），来源是小汴梁推荐。
+    adopted = detailed["basket"]["play"]["must"]
+    assert len(adopted) == 3 and all(row["source"] == "assistant_recommended" for row in adopted)
+    assert detailed["basket"]["play"]["want"] == []
     assert detailed["needs_interest_confirmation"] is False
     fields = requirements(client, trip)
     assert fields["missing_key_requirements"] == [] and fields["revision"] == first["requirement_revision"] == 1
@@ -103,6 +107,34 @@ def test_empty_half_day_submit_then_lost_response(client, db_session, arrange):
     stale = request(client, trip, "submit", submission(card), status=409)
     assert stale["detail"] == "arrange_card_stale" and stale["card"]["state"] == "ready"
     assert counts(db_session) == (1, 3, 1, 1, 1)
+
+
+@pytest.mark.parametrize("mode", ["adopt", "exclude", "replace"])
+def test_arrange_date_consumes_pending_period_and_replays_receipt(client, arrange, monkeypatch, mode):
+    trip, _ = arrange
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: DAY)
+    tomorrow = str(DAY + timedelta(days=1))
+    message = "明天下午我们自己随便转转，不用排"
+    send(client, {"requirement_changes": [req("day_windows", {"overrides": {tomorrow: {"end": "12:00"}}}, message)]},
+         trip=trip["trip_id"], text=message)
+    assert requirements(client, trip)["pending_free_periods"] == [{"date": tomorrow, "label": "11月18日下午"}]
+    day = str(DAY) if mode == "exclude" else tomorrow
+    inputs = {"start": "09:00", "end": "13:00"} if mode == "replace" else {}
+    card = preview(client, trip, date=day, **inputs)
+    assert card["can_submit"]
+    if mode == "adopt":
+        assert card["window"] == {"start": "09:00", "end": "12:00"}
+    body = submission(card)
+    result = request(client, trip, "submit", body)
+    assert result == request(client, trip, "submit", body)
+    assert result["free_period_notices"] == {
+        "adopt": ["按你之前说的，11月18日下午不安排。"],
+        "exclude": ["你之前说的 11月18日下午自己安排不在这次的日期里，没有采用。"],
+        "replace": [],
+    }[mode]
+    view = requirements(client, trip)
+    assert view["pending_free_periods"] == []
+    assert view["fields"]["day_windows"]["value"]["overrides"] == {day: card["window"]}
 
 
 @pytest.mark.parametrize(("second", "middle", "outbound", "expected", "minutes"), [
@@ -158,7 +190,9 @@ def test_preserve_manual_and_reject_stale_card(client, db_session, arrange):
     assert PARK in [row["item_id"] for row in card["recommendation"]["items"]]
     result = request(client, trip, "submit", submission(card))
     assert PARK not in [row["item_id"] for row in result["added_items"]]
-    assert read_trip(client, trip)["basket"]["play"]["must"] == manual["basket"]["play"]["must"]
+    kept = {row["item_id"]: row for row in read_trip(client, trip)["basket"]["play"]["must"]}
+    assert kept[PARK] == next(row for row in manual["basket"]["play"]["must"] if row["item_id"] == PARK)
+    assert all(kept[row["item_id"]]["source"] == "assistant_recommended" for row in result["added_items"])
 
 
 def test_ready_multiday_booked_hotel_only_creates_initial_job(client, db_session, arrange):
@@ -344,3 +378,27 @@ def test_next_set_skips_seen_sets_until_none_left_and_resets_on_new_window(clien
     fresh = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"start": "10:00"}})
     assert "skip_sets" not in fresh["inputs"] or fresh["inputs"]["skip_sets"] == []
     assert fresh["recommendation"]
+
+
+def test_sets_are_offered_only_in_windows_at_least_their_duration_class(client, arrange):
+    # 半天的组合不硬塞进两小时（全天同理）：会挤掉正餐或休息，主干会删项。
+    trip, _ = arrange
+    short = preview(client, trip, date=str(DAY), start="09:00", duration="2h")
+    assert short["recommendation"]["set_id"] == "short"
+    for key in ("three", "stage", "food"):
+        assert short["rejected_sets"].get(key, "set_longer_than_window") == "set_longer_than_window"
+    picked = preview(client, trip, date=str(DAY), start="09:00", duration="2h", set_id="three")
+    assert picked["recommendation"] is None and picked["rejected_sets"]["three"] == "set_longer_than_window"
+    half = preview(client, trip, date=str(DAY), start="09:00", duration="half_day")
+    assert half["recommendation"]["set_id"] == "three"
+
+
+def test_sets_follow_their_time_of_day(client, arrange):
+    # 白天的组合不进傍晚开始的时段（会挤掉晚饭），晚上的组合不进白天就结束的时段。
+    trip, _ = arrange
+    evening = preview(client, trip, date=str(DAY), start="17:30", duration="2h")
+    assert evening["recommendation"]["set_id"] == "night"
+    assert preview(client, trip, date=str(DAY), start="17:30", duration="2h", set_id="short")["rejected_sets"] == {
+        "short": "set_outside_time_of_day"}
+    assert preview(client, trip, date=str(DAY), start="09:00", duration="2h", set_id="night")["rejected_sets"] == {
+        "night": "set_outside_time_of_day"}

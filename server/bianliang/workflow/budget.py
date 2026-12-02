@@ -10,7 +10,12 @@ def quoted(quote, text):
     return bool(normalized) and normalized in "".join(text.split())
 
 
-def resolve_budget(change, text, previous):
+def budget_card_title(missing):
+    return "预算还要确认：按" + "、".join(BUDGET_PARTS[key] for key in missing)
+
+
+def resolve_budget(change, text, previous, dates=None):
+    """对话理解总纲 v1.4 第 7 节：口径只问真正缺的。没说“剩”就是总额；出行只有一天时全程与每天相同，不问。"""
     if change.field != "budget" or change.state != "value":
         return change, None
     value = change.value if isinstance(change.value, dict) else {}
@@ -22,6 +27,9 @@ def resolve_budget(change, text, previous):
             known[key] = value[key]
         elif saved.get(key) in options:
             known[key] = saved[key]
+    known.setdefault("mode", "total")
+    if "period" not in known and dates and dates["start_date"] == dates["end_date"]:
+        known["period"] = "trip"
     missing = [key for key in BUDGET_PARTS if key not in known]
     if not missing:
         return change.model_copy(update={"value": {**value, **known}}), None
@@ -32,5 +40,5 @@ def resolve_budget(change, text, previous):
         known["currency"] = "CNY"
     categories = value.get("categories")
     known["categories"] = budget_categories(categories if isinstance(categories, list) else None)
-    return change, {"title": "预算是按总额还是每人、全程还是每天，还需要你确认", "prefill": known, "missing_parts": missing,
+    return change, {"title": budget_card_title(missing), "prefill": known, "missing_parts": missing,
                     "strength": change.strength}

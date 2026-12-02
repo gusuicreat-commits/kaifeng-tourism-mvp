@@ -126,6 +126,10 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 
 「帮我安排」与「自己细选」共用同一个 `trip_id`、素材篮、条件修订、兴趣快照和首次规划任务。入口位于 `/api/v2/trips/{trip_id}/arrange`。接口沿用行程的归属检查、Cookie 和 CSRF 约定，响应带 `Cache-Control: private, no-store`。
 
+出发前还没有正式行程、素材篮也没有必去或想去目标时，对话要求安排会返回一张待核对的卡。`POST /api/v2/assistant/messages` 响应的 `applied[]` 中，`kind: "arrange_card"` 的条目包含可传给 `/card/preview` 的 `inputs`（作为 `base_inputs`）及中文预填摘要 `heard`。人数和起点从已保存的条件读取。游客核对后点「用这些生成行程」，由 `/submit` 创建任务。
+
+是否弹卡按本轮生效后的素材篮判断。弹卡时，对话预填的时间只留在卡上，点「用这些生成行程」时才随卡保存，不提前改整趟旅行的每日时间。若模型把钟点填进本轮被丢弃的每日时间，卡片只用原话能核对的钟点来补缺，不覆盖模型已填的卡片钟点。人数、起点和日期等其他有效条件仍照常保存。
+
 | 方法和后缀 | 调用约定 |
 | --- | --- |
 | `GET /card` | 读取已有条件、待确认的素材变化、建议和采纳预览。`ready` 时可直接提交。`needs_input` 时以 `can_submit` 判断条件和素材是否足够。 |
@@ -143,14 +147,16 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 
 | 方法与路径 | 请求与用途 |
 | --- | --- |
-| `GET /trips/{trip_id}/requirements` | 全部注册字段、当前修订、八项关键条件缺口、open 问题及待复查字段 |
+| `GET /trips/{trip_id}/requirements` | 全部注册字段、当前修订、关键条件缺口、open 问题、待复查字段和 `pending_free_periods` |
 | `GET /trips/{trip_id}/requirements/revisions/{revision_no}` | 不可变修订全文，包含 document、changes 和 rejected |
-| `PATCH /trips/{trip_id}/requirements` | `{expected_revision, changes:[{field,state,value?,strength?,provenance:{channel,quote?}}]}` |
+| `PATCH /trips/{trip_id}/requirements` | `{expected_revision, changes:[{field,state,value?,strength?,provenance:{channel,quote?}}], remove_pending_free_periods?:[日期]}` |
 | `GET /trips/{trip_id}/questions?status=open` | `{questions:[…]}`；也可查询 answered/superseded/cancelled |
 | `POST /questions/{question_id}/answers` | `{expected_revision, answers:[{field,state,value?,strength?}]}`；服务端写 card 依据 |
 | `POST /trips/{trip_id}/expenses` | `{expected_expense_revision,kind,amount_minor,currency,category,…,provenance}`；返回记录、费用版本和预算汇总 |
 | `GET /trips/{trip_id}/expenses` | 全部追加记录，按费用版本递增；payment 另附更正后金额、累计退款与净已付 |
 | `GET /trips/{trip_id}/budget-summary` | 当前预算口径、累计已付、范围外费用、尚欠、剩余额和未知项 |
+
+没填日期时，仅将对话中通过原话核对且日期唯一的单日留空记为待生效。待生效状态随条件修订保存，但不算已填每日时间、不进入引擎条件。对话、PATCH、问题卡和「帮我安排」统一在保存日期时处理，范围内回填当时的完整时段，同日新写入的时间优先，范围外不采用。日期保存结果用 `free_period_notices` 说明采用或越界未采用。删除可用空的 `changes` 加 `remove_pending_free_periods`，仍检查 `expected_revision`。
 
 条件注册表为 `bianliang.requirements.fields.FIELD_REGISTRY`，每项用 Pydantic 模型校验。三态为 unset（未设置）、unlimited（明确不限）和 value；前六项关键条件不允许 unlimited。`meal_authorizations.state=unlimited` 表示“一顿都不用系统安排”，不表示任意授权补餐。人数没有明细时 `breakdown=null`，不推断成人票；“轻松”只写 pace。固定软偏好在 value 状态保存 `strength=soft`，其他无强度字段及所有 unset/unlimited 状态的强度为 null；可硬可软的字段可明确给 hard/soft，未表达时保持 null。
 
@@ -294,6 +300,10 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 
 ## 对话重排与覆盖例外（S13）
 
+方案页用 `POST /api/v2/trips/{trip_id}/adjustments` 调整素材篮中的一站，沿用旅行鉴权和 CSRF。`remove` 只传 `item_id` 和 `expected_revision`，`period` 另传 `morning`、`afternoon` 或 `evening`，可附行程内 `date`。这两项的 `expected_revision` 取 `basket_revision`。`move_day` 传目标 `date`，`duration` 传停留总分钟数 `minutes`（10–600），这两项取 `requirement_revision`。版本过期返回 409 和 `current_revision`。
+
+例如 `{"op":"duration","item_id":"place:park","minutes":90,"expected_revision":4}` 返回 `{"applied":"已把龙亭的停留时长改为90分钟，正在重新安排。","job_id":"cf02a7e0-e6a1-4179-a35a-45fd60276a7f"}`（示意）。预览阶段生成整份新候选，正式行程只重排受影响的剩余日期，改时段按软偏好处理。删站同时清理该站的挪天和时长条件。若删光预览的参与目标或今天仍缺当前位置，回执说明下一步，未建任务时 `job_id` 为 `null`。[页面与对话对照用例](tests/test_stop_adjustments.py)
+
 AgentResult 的 `replan_request` 支持 `dates` 或 `day_refs`（`today` / `tomorrow` / `day:N`）、`stay_extension` 和 `walking="reduce"`，均须当前原话依据。Workflow 按上海时区与旅行日期换算范围，以服务器时钟和进行中活动地点、最新进度位置确定今天的锚点；缺位置只发问题卡。卡片回答只补重排范围或锚点，不覆盖旅行日期或总起点。时间修改须先保存所选日期的 `day_windows.overrides`，再按 turn_id 幂等创建任务。`stay_extensions` 冻结在任务输入 `context.replan`；少走路只优化所选日期，距离未知时保留未知，公里数变化见 `candidate.diff.walking_change`。
 
 `POST /api/v2/trips/{id}/coverage-exceptions` 接受 `{group, interest_snapshot_id, source_job_id, idempotency_key, provenance}`。来源任务须明确报告该组未覆盖，兴趣快照须为当前版本；仍有 must 时返回 `422 must_items_remain` 和 `blocking_must_items`。成功只记录例外，不启动任务；相同键返回原记录。任务冻结 active 且匹配当前兴趣的例外，独立复核只跳过对应组的最低覆盖，所有 must 仍须满足。兴趣变动后旧例外不再适用；覆盖修订变化会使旧任务、候选和确认请求失效。
@@ -420,11 +430,14 @@ A1 按规划前提使用的缺口清单依次补时间和人数、出发与交�
 
 M1c 在应用本轮修改前取当前有效素材篮的备注。模型输出（兴趣对象、对象键条件、关联组前提）、本轮工具的 `item_id`、当前消息中的目录名称任一命中时，工作流可在 `outcome_lines` 末尾附加提示，同步计入 `display_text`，不改变业务写入。可见回答已有关键片段时不再附加，同会话已附加过的对象和原备注不再附加，每轮最多两条，按素材篮顺序。`agent_turns.applied.basket_note_reminders` 记录实际附加的对象、原因与备注指纹，不另外保存一份原文。
 
-条件修改的原话优先核对当前消息。仅命中上述窗口内的游客原话时，合规的 `requirement_changes` 进入待接受提议，不直接保存。提议沿用 `relax_requirement` 的条件确认路径，`payload.quote_turn="history"` 和 `payload.message_id` 标记最近一条命中的游客消息，回执展示引用片段。接受时沿用版本检查。同一轮有当前原话支持的普通条件仍可直接保存。助手消息、窗口外消息不作依据，兴趣变更、预算口径卡片、对话重排请求和重排卡片作答、覆盖例外都不使用历史引用。
+条件修改的原话优先核对当前消息。仅命中上述窗口内的游客原话时，合规的 `requirement_changes` 进入待接受提议，不直接保存。提议沿用 `relax_requirement` 的条件确认路径，`payload.quote_turn="history"` 和 `payload.message_id` 标记最近一条命中的游客消息，回执展示引用片段。接受时沿用版本检查。同一轮有当前原话支持的普通条件仍可直接保存。助手消息、窗口外消息不作条件依据，兴趣动作、预算口径卡片、对话重排请求和重排卡片作答、覆盖例外都不使用这种历史引用。
 
 M2 的步行上限在保存或生成历史提议前核对游客原话。没有明确的数字加距离单位时（步数不算），不保存数值也不生成提议，复用 S3 问题卡给出 2 / 3 / 5 公里和不限，有同字段待答卡时沿用。卡片回执引用顾虑，作答有值按 `soft` 保存，不限保存为 `state="unlimited"`（无数值、无强度）。游客直接说出距离时，有明确硬性表达才采用 `hard`，否则采用 `soft`。同轮节奏仍独立处理，途中按日期少走路的 `replan_request.walking="reduce"` 不变。
 
 TN1 的同行情况按行程保存，独立于条件和规划版本。小汴梁每轮收到该行程当前的 `{note_id,text}`，不受最近消息窗口影响，也不带 `quote`。新增和删除只用当前消息的原话核对，先删后加，逐条拒绝，不影响其他变更。每轮最多新增 3 条，每趟最多 20 条。回执用 `traveler_note_added` / `traveler_note_removed`（含 `note_id`、`note_text`、`text`）及 `traveler_note_not_applied`（含 `reason`、`text`）。删除标签不改写历史对话，但后续上下文不再含该标签。删除行程和注销预览都返回 `traveler_note_count`。
+TM1 将游客明说的地点日期或时段存为 `expression.timing` 软偏好，并在保存回执里列出。DR7 由小汴梁输出 `interest_changes[].timing`，Workflow 只核对依据并换算日期和时段。只有时间摘录可引用上一条游客消息，兴趣动作仍用本轮原话。不合依据的时间项单独丢弃并回执，兴趣照常处理。已有素材用 `add` 加 `priority:null` 时保留等级和顺位。时段确实改变后，最新首次规划已产生未确认候选时自动生成新候选，尚无候选时只保存，正式行程沿用当前调整路径。新任务不发布正式版本。[对话与候选回归](tests/test_assistant_workflow.py) · [正式行程调整回归](tests/test_r1_input_adjustments.py)
+
+只在发送模型的 tool 消息时压缩结果，移除核验元数据、保留业务字段与可用的状态标签，媒体列表替换为计数。`catalog_detail` 的地点详情用 `program_count` 和 `programs_hint` 代替 `programs`，当天节目与场次通过 `sessions_on_date` 按地点查询。应用校验、回答证据和审计仍使用原结果及原有审计规则。[查询回归](tests/test_assistant_loop.py)
 
 以下接口使用当前账号或试排游客身份，前缀均为 `/api/v2`：
 
@@ -440,6 +453,10 @@ TN1 的同行情况按行程保存，独立于条件和规划版本。小汴梁�
 
 F41 起，当前消息中有原话依据、通过校验且不属于前提组的加入、移除、改档和采用候补会在同一事务中保存。一轮兴趣修改共用一次快照写入，返回 `applied.kind=interest`；结果行用 `kind=saved` 和 `action=view_basket` 指向素材篮。带前提组的修改仍等待接受。两条写入路径按相同规则保留原话与时间依据，并生成影响正式行程的调整任务。
 
+已有未确认候选时，对话实际改动条件或兴趣会用本轮 `turn_id` 创建一次首次规划任务。自动建任务失败记录为 `rejected.kind=auto_replan`，回执仍展示已保存的条件和待补卡片。对话休息时段须有原话中的钟点或时段边界与时长。指定某天的上午、下午或晚上自由活动时，保存该日的 `day_windows` 覆盖。字段值结构见[条件契约](../docs/contracts/requirements-v2.schema.json)，会话覆盖见 `tests/test_assistant_workflow.py`。
+
+时段口径见[对话理解总纲第 6 节](../docs/DIALOG_RULES.md)，由 `bianliang/time_words.py` 统一维护。旧入口保留各自的原话识别范围，固定用例见 `tests/test_time_words.py`。
+
 `is_partial` 标记仍有其他素材修改待确认。直接写入和接受提议都只把当次差异并入原兴趣快照；完整兴趣确认采用当前素材篮。部分快照不占同素材版本的完整确认唯一索引。重放消息或提议回执不会重复写入。正式行程经 S6 候选确认接口发布。
 
 消息返回 `outcome_lines:[{kind:"saved"|"proposal"|"question"|"not_applied"|"confirmation_required",text}]`，Workflow 用全部注册字段及提议类型的中文模板列出已保存条件、待接受提议、问题和未采用原因。`answer.basis` 默认 tools，此时 evidence 须非空且全部为有效工具索引；none 仅供不含事实的追问、寒暄和引导，可无 evidence。`answer.text` 仅在用户意图含 question、只有 smalltalk 或存在 clarifications 时展示，纯修改、兴趣和规划请求隐藏模型文本；`display_text` 按“允许展示的回答 + 空行 + 结果行”组合，会话历史保存该展示文本。存在可确认候选或正式版本，或本轮含 feedback 且 applied 为空时，追加“这条消息没有确认任何内容。确认方案请点「确认这个方案」；接受提议请点对应按钮。”，确认操作信息仍在 `confirmation_buttons`。提示词将同意、认可和就这样归为 feedback，禁止模型文字陈述已确认、已保存、已提交或已预订。模型原始输出仍保留在诊断中。
@@ -447,6 +464,10 @@ F41 起，当前消息中有原话依据、通过校验且不属于前提组的�
 模型配置仅从进程环境读取 `TOURISM_LLM_BASE_URL`（OpenAI 兼容 API 根路径，如以 `/v1` 结尾）、`TOURISM_LLM_API_KEY`、`TOURISM_LLM_MODEL`，Workflow 单次调用超时为剩余预算与 20 秒的较小值；超时后剩余至少 15 秒时同一请求重试一次，`model_calls[].retry` 标识重试，并记录 `timeout_seconds`。`TOURISM_LLM_THINKING` 默认 `off`：Qwen 系列发送 `enable_thinking:false`，`kimi-k2.6` 发送 `thinking:{type:"disabled"}`；设置 `on` 时省略这些字段。最终输出允许 JSON 围栏或前后说明文字，仅提取首个完整对象，不修补业务语义；一次修复请求禁用工具并发送 `response_format:{type:"json_object"}`，其他请求不发送此字段。`requirement_schema` 从 S3 字段注册模型生成逐行形状和经过校验的示例。
 
 最终结果在本轮零工具调用、含 question 意图且 answer.basis=none 时，执行层最多提醒一次先查询（`nudge:"query_first"`）；非事实问题可原样再次输出。Workflow 在循环结束前调用不写库的预校验，发现 malformed_item、无效/未发布目标、组引用、S3 字段值或前提问题时，将仅含类别、序号、原因与 loc/S3 reason 的清单反馈一次（`repair:"prevalidate"`），修正时仍可查询；再次不合格的条目按原规则拒绝。提醒、格式修复和预校验修正各占一次调用额度，并共享原有耗时预算；`agent_turns.usage.corrections` 保存触发记录，dump 中的 model_calls 保存对应调用标记。
+
+`time_not_in_quote` / `rest_time_not_in_quote` 仅影响对应时间项，不请求模型修正。单日留空的日期可先核对原话，但 `day_windows.overrides` 仍只能保存到已填写的行程日期内。独立的留空条件若缺出行日期，仅发日期卡，不暂存当天覆盖项。安排卡的模型时段需有原话用词依据，具体钟点按原表换算。
+
+解析模型输出的列表条目时忽略条目本层值为 `null` 的未知键，其他未知键仍拒绝该条目。
 
 `interest_changes.item_id`、`groups.premise.item_id`、`session_preferences` 的 key 必须有本轮依据：工具返回的数据，或上下文中的兴趣快照、有效素材篮、页面对象、待答问题及候选/正式版本活动；聊天原文和工具参数不作为 ID 依据。缺少依据记为 `item_not_grounded`，在上述修正轮提示先用 `catalog_search` 查询真实 ID；修正后仍无依据的修改或关联组不生成提议、不保存。
 

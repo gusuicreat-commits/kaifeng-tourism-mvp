@@ -1,12 +1,12 @@
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, RootModel, model_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 from pydantic_core import PydanticCustomError
 
+from bianliang.calendar_types import CalendarDate, ClockTime, EndTime
+from bianliang.content.diet import DietKey, exclusion_keys
 from bianliang.planner.meals import MealName
 
 BudgetCategory = Literal["tickets", "food", "local_transport", "lodging", "shopping", "other"]
@@ -20,19 +20,6 @@ def budget_categories(categories: Iterable[ExpenseCategory] | None = None) -> li
 
 PositiveInt = Annotated[int, Field(strict=True, gt=0)]
 NonnegativeInt = Annotated[int, Field(strict=True, ge=0)]
-ClockTime = Annotated[str, Field(strict=True, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
-EndTime = Annotated[str, Field(strict=True, pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")]
-
-
-def date_only(value: Any) -> date:
-    if type(value) is date:
-        return value
-    if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
-        raise ValueError("Expected an ISO calendar date")
-    return date.fromisoformat(value)
-
-
-CalendarDate = Annotated[date, BeforeValidator(date_only)]
 
 
 class ValueModel(BaseModel):
@@ -139,7 +126,7 @@ class RestWindow(TimeWindow):
 
 class Rest(ValueModel):
     needed: Annotated[bool, Field(strict=True)]
-    windows: list[RestWindow]
+    windows: list[RestWindow] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def check_windows(self):
@@ -163,6 +150,14 @@ class TastePreferences(RootModel[list[Annotated[str, Field(max_length=40)]]]):
 class DietaryExclusion(ValueModel):
     text: str
     tag: str | None = None
+    excludes: list[DietKey] = Field(default_factory=list)
+
+    @model_validator(mode="before")
+    @classmethod
+    def normalize_keys(cls, entry):
+        if isinstance(entry, dict):
+            return {**entry, "excludes": list(exclusion_keys(entry))}
+        return entry
 
 
 class DietaryExclusions(RootModel[list[DietaryExclusion]]):
@@ -223,12 +218,15 @@ class Budget(ValueModel):
 
 
 class CrowdPreferences(ValueModel):
-    avoid_crowds: Annotated[bool, Field(strict=True)]
-    avoid_queues: Annotated[bool, Field(strict=True)]
+    avoid_crowds: Annotated[bool, Field(strict=True)] = False
+    avoid_queues: Annotated[bool, Field(strict=True)] = False
+
+
+VisitMinutes = Annotated[int, Field(strict=True, ge=10, le=600)]
 
 
 class VisitDuration(ValueModel):
-    minutes: Annotated[int, Field(strict=True, ge=10, le=600)]
+    minutes: VisitMinutes
 
 
 class VisitDurations(RootModel[dict[str, VisitDuration]]):

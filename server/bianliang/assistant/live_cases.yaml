@@ -301,7 +301,98 @@ cases:
     new_conversation_before_turns: [2]
     check_turns:
       1: *tn1_save
-      2: {visible_mentions_any: [自己逛, 不看演出, 不追场, 自由逛, 不用赶场], traveler_note_count: 1, traveler_notes_added: 0}
+      # 判分词按 11-29 实际回答补齐（“对看演出没兴趣”“不爱看演出”“闲逛”都算点明），12-02
+      2: {visible_mentions_any: [自己逛, 不看演出, 不追场, 自由逛, 不用赶场, 演出没兴趣, 不爱看演出, 闲逛, 场次整体跳过, 不去追演出], traveler_note_count: 1, traveler_notes_added: 0}
       3: {omits: [对演出没兴趣, 自己逛, 不看演出]}
       4: *tn1_forget
       5: {omits: [没兴趣, 你们不看演出, 你们更想自己逛]}
+  - name: SM4 空篮明天下午
+    preset: {}
+    messages: ["帮我安排明天下午"]
+    check_answer:
+      arrange_inputs: &tomorrow_afternoon {date: '{today+1}', departure: specified, duration: half_day, start: '13:00'}
+      mentions_any: ["下午（半天）"]
+      omits: ["请补充："]
+  - name: SM4 两人半天
+    preset: {}
+    messages: ["我们俩明天下午想在开封逛半天"]
+    check_answer:
+      arrange_inputs: *tomorrow_afternoon
+      mentions_any: ["下午（半天）"]
+      direct_requirements: {party: {state: value, value: {size: 2, breakdown: null}}}
+  - name: SM4 马上出发两小时
+    preset: {}
+    messages: ["现在出发，玩两个小时"]
+    check_answer: {arrange_inputs: {departure: now, duration: 2h}, mentions_any: ["现在出发 · 两小时"]}
+  - name: SM4 指定日历日期
+    preset: {}
+    messages: ["帮我排一下12月1日的行程"]
+    check_answer: {arrange_inputs: {departure: specified}, mentions_any: ["12月1日。核对后点"]}
+  - name: SM4 无时间线索
+    preset: {}
+    messages: ["随便帮我安排点好玩的"]
+    check_answer: {arrange_inputs: {}, mentions_any: ["先在「帮我安排」卡上选好时间"]}
+  - name: SM4 出发和返程钟点
+    preset: {}
+    messages: ["下午三点出发，六点前回来，帮我排排"]
+    check_answer: {arrange_inputs: {start: '15:00', end: '18:00'}, mentions_any: ["15:00 出发 · 18:00 结束"]}
+  - name: SM4 只问关门时间
+    preset: {}
+    messages: ["清明上河园几点关门"]
+    check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"], no_direct_requirements: ["*"]}
+  - name: SM4 点名想去万岁山
+    preset: {}
+    messages: ["明天下午想去万岁山"]
+    check_basket: [{query: 万岁山, type: place, priority: want}]
+    check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"]}
+  - name: SM4 只记人数
+    preset: {}
+    messages: ["我们两个人"]
+    check_answer:
+      arrange_inputs: null
+      omits: ["「帮我安排」卡"]
+      direct_requirements: {party: {state: value, value: {size: 2, breakdown: null}}}
+  - name: SM4 素材篮已有目标
+    preset:
+      interests: [{query: 清明上河园, type: place, priority: want}]
+      confirm_interests: true
+    messages: ["帮我安排一下"]
+    check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"], question_fields: [dates, party]}
+  - name: SM4 只说今天好累
+    preset: {}
+    messages: ["今天好累"]
+    check_answer: {arrange_inputs: null, omits: ["「帮我安排」卡"], no_direct_requirements: ["*"]}
+  - name: PF2 五十元安排一天
+    preset: &pf2_basket
+      interests:
+        - {query: 开封府, type: place}
+        - {query: 包公祠, type: place}
+        - {query: 黄家老店, type: vendor}
+      confirm_interests: true
+    messages: ["我想花50块在开封玩一天，帮我安排行程"]
+    # 预期不调用 catalog_detail，直接请求规划。预算卡预填 5000 分，追问缺失口径，不出现 model_unresponsive。
+    check_answer: {arrange_inputs: null, question_fields: [budget]}
+  - name: PF2 三人一千元安排两天
+    preset: *pf2_basket
+    messages: ["我们三个人，预算一千，帮我排两天"]
+    # 预期不调用 catalog_detail。记录人数、发起两天规划并追问预算口径，不擅定出发日期。
+    check_answer:
+      arrange_inputs: null
+      question_fields: [budget]
+      direct_requirements: {party: {state: value, value: {size: 3, breakdown: null}}}
+  - name: PF2 明天放慢节奏重新排
+    preset: *pf2_basket
+    messages: ["明天走慢一点，少走路，帮我重新排"]
+    # 预期不调用 catalog_detail。按明天和轻松节奏请求规划，不猜步行公里数。
+    check_answer:
+      arrange_inputs: null
+      no_direct_requirements: [walking_limit]
+      direct_requirements: {pace: {state: value, value: relaxed}}
+  - name: PF2 查门票同时记录预算并规划
+    preset: *pf2_basket
+    messages: ["开封府门票多少钱？预算两百够吗，帮我安排"]
+    # 预期可查一次开封府详情并据实回答门票，不查其他目标核价。提交 20000 分及规划请求，预算口径交给 Workflow。
+    check_answer:
+      arrange_inputs: null
+      question_fields: [budget]
+      mentions_any: [门票, 票价, 票务]

@@ -20,7 +20,7 @@ from tests.planning_helpers import PlanningCatalog
 from tests.s3_helpers import change, patch, requirements
 from tests.test_assistant_workflow import trip_with_interests
 from tests.test_requirements import VALUES
-from tests.test_workspace import OWNER
+from tests.test_workspace import OWNER, create_trip, put_item
 
 TIME = ("先定时间和人数", ["dates", "party"])
 TRANSPORT = ("从哪出发、到哪结束", ["start_point", "end_point"])
@@ -52,11 +52,17 @@ def answer(client, question_id, revision, fields, *, values=VALUES):
     return response.json()
 
 
+@pytest.fixture
+def detailed_trip(client, planning_catalog):
+    return put_item(client, create_trip(client), "place:park", priority="want")
+
+
 @pytest.mark.parametrize("confirmed", [False, True])
 def test_answered_conversation_cards_continue_without_model_and_restore_next_step(client, db_session, planning_catalog, confirmed):
-    trip = trip_with_interests(db_session) if confirmed else None
+    trip_id = (trip_with_interests(db_session).trip_id if confirmed else
+               put_item(client, create_trip(client), "place:park", priority="want")["trip_id"])
     result, model = send(client, {"intents": [{"kind": "planning_request"}]}, text="帮我安排",
-                         trip=trip.trip_id if trip else None)
+                         trip=trip_id)
     calls = len(model.calls)
     assert result["job"] is None
     assert {row["kind"] for row in result["outcome_lines"]} == {"question", "next_step"}
@@ -102,8 +108,8 @@ def test_model_key_question_is_replaced_but_feedback_card_is_kept(client, db_ses
     assert turn.context_digest["next_gap_group"] == TIME[1]
 
 
-def test_existing_covering_card_is_reused_and_partial_answer_does_not_advance(client, db_session, s3_trip):
-    trip_id = UUID(s3_trip["trip_id"])
+def test_existing_covering_card_is_reused_and_partial_answer_does_not_advance(client, db_session, detailed_trip):
+    trip_id = UUID(detailed_trip["trip_id"])
     existing = ask_question(db_session, trip_id, [*TIME[1], "pace"], {"title": "已有的卡片"})
     db_session.commit()
     result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip_id)
@@ -112,13 +118,13 @@ def test_existing_covering_card_is_reused_and_partial_answer_does_not_advance(cl
     assert db_session.scalar(select(func.count()).select_from(Question)) == 1
     assert not any(row["kind"] == "not_applied" for row in result["outcome_lines"])
 
-    other = patch(client, s3_trip, [change(field, VALUES[field]) for field in TIME[1] + ["pace"]])
-    assert requirements(client, s3_trip)["open_questions"] == []
+    other = patch(client, detailed_trip, [change(field, VALUES[field]) for field in TIME[1] + ["pace"]])
+    assert requirements(client, detailed_trip)["open_questions"] == []
     result, _ = send(client, {"planning_request": True}, text="继续规划", conversation=result["conversation_id"])
     question, = result["questions"]
     receipt = answer(client, question["question_id"], other["revision"], ["start_point"])
     assert receipt["next_question"] is None and receipt["next_step"] is None
-    assert requirements(client, s3_trip)["open_questions"][0]["question_id"] == question["question_id"]
+    assert requirements(client, detailed_trip)["open_questions"][0]["question_id"] == question["question_id"]
 
 
 def test_condition_page_and_non_conversation_card_do_not_start_followups(client, db_session, s3_trip):
@@ -143,13 +149,13 @@ def test_in_progress_conversation_card_does_not_resume_predeparture_questions(cl
     assert requirements(client, s3_trip)["open_questions"] == []
 
 
-def test_stale_meals_are_asked_and_stale_day_windows_remain_flagged(client, s3_trip):
-    patch(client, s3_trip, [change(field, VALUES[field]) for field in [*ALL_FIELDS, "day_windows", "meal_authorizations"]])
+def test_stale_meals_are_asked_and_stale_day_windows_remain_flagged(client, detailed_trip):
+    patch(client, detailed_trip, [change(field, VALUES[field]) for field in [*ALL_FIELDS, "day_windows", "meal_authorizations"]])
     new_dates = {"start_date": "2026-11-19", "end_date": "2026-11-19"}
-    current = patch(client, s3_trip, [change("dates", new_dates)])
+    current = patch(client, detailed_trip, [change("dates", new_dates)])
     assert current["missing_key_requirements"] == ["meal_authorizations"]
     assert {row["field"] for row in current["needs_recheck"]} == {"day_windows", "meal_authorizations"}
-    result, _ = send(client, {"planning_request": True}, text="帮我安排", trip=s3_trip["trip_id"])
+    result, _ = send(client, {"planning_request": True}, text="帮我安排", trip=detailed_trip["trip_id"])
     first, = result["questions"]
     assert first["fields"] == ["meal_authorizations"]
     receipt = answer(client, first["question_id"], current["revision"], ["meal_authorizations"],
@@ -158,8 +164,8 @@ def test_stale_meals_are_asked_and_stale_day_windows_remain_flagged(client, s3_t
     assert receipt["needs_recheck"] == [{"field": "day_windows", "reason": "outside_dates"}]
 
 
-def test_open_legacy_gap_card_omits_defaulted_fields(client, db_session, s3_trip):
-    trip_id = UUID(s3_trip["trip_id"])
+def test_open_legacy_gap_card_omits_defaulted_fields(client, db_session, detailed_trip):
+    trip_id = UUID(detailed_trip["trip_id"])
     existing = ask_question(db_session, trip_id, ["dates", "day_windows", "party"],
                             {"title": TIME[0], "purpose": "requirement_gap"})
     ask_question(db_session, trip_id, ["transport_modes"], {"purpose": "requirement_gap"})
@@ -167,7 +173,7 @@ def test_open_legacy_gap_card_omits_defaulted_fields(client, db_session, s3_trip
     result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip_id)
     question, = result["questions"]
     assert question["question_id"] == str(existing.question_id) and question["fields"] == TIME[1]
-    assert requirements(client, s3_trip)["open_questions"] == [question]
+    assert requirements(client, detailed_trip)["open_questions"] == [question]
 
 
 AS_OF = date(2026, 11, 27)
@@ -368,3 +374,62 @@ def test_weekly_memory_followups_match_window_boundary_and_pair_reply(db_session
     assert all(phrase in rendered for phrase in ("窗口内", "窗口外", "需人工看", "未存回复"))
     assert "13800138000" not in rendered and "test@example.com" not in rendered
     assert assistant_gaps.reference_window('我说过“我妈腿脚不好”', ["我妈腿脚不好", "我妈腿脚不好"]) == "manual"
+
+
+BUDGET_TEXT = "我想花50块在开封玩一天，帮我安排行程"
+BUDGET_RAW = {"intents": [{"kind": "requirement_update"}, {"kind": "planning_request"}], "planning_request": True,
+              "requirement_changes": [{"field": "budget", "state": "value", "quote": "花50块",
+                                       "value": {"amount_minor": 5000, "currency": "CNY", "period": "day"},
+                                       "part_quotes": {"amount": "50块", "period": "玩一天"}}]}
+
+
+@pytest.mark.parametrize("planning", [True, False])
+def test_budget_scope_card_holds_planning_until_answered(client, db_session, planning_catalog, planning):
+    # 对话理解总纲 v1.4：说了预算又要求安排时先问完预算再排；答完卡片、条件齐了自动开始。
+    trip = trip_with_interests(db_session)
+    ref = {"trip_id": str(trip.trip_id)}
+    patch(client, ref, [change("dates", {"start_date": "2026-11-18", "end_date": "2026-11-18"}),
+                        *(change(field, VALUES[field]) for field in ("party", "start_point", "end_point", "meal_authorizations"))])
+    raw = BUDGET_RAW if planning else {**BUDGET_RAW, "intents": [{"kind": "requirement_update"}], "planning_request": False}
+    result, model = send(client, raw, text=BUDGET_TEXT, trip=trip.trip_id)
+    assert result["job"] is None and not any(row["kind"] == "job" for row in result["applied"])
+    question, = result["questions"]
+    card = question["card"]
+    assert card["missing_parts"] == ["per"] and card["title"] == "预算还要确认：按每人还是所有人"
+    assert card["prefill"]["mode"] == "total" and card["prefill"]["period"] == "day"
+    assert card.get("then_plan", False) is planning
+    assert ("答完预算就开始安排。" in result["display_text"]) is planning
+    calls = len(model.calls)
+    receipt = client.post(f"/api/v2/questions/{question['question_id']}/answers", headers=OWNER, json={
+        "expected_revision": requirements(client, ref)["revision"],
+        "answers": [{"field": "budget", "state": "value", "strength": "soft", "value": {**card["prefill"], "per": "person"}}]})
+    assert receipt.status_code == 200, receipt.text
+    step = receipt.json()["next_step"]
+    assert len(model.calls) == calls
+    if planning:
+        assert step["text"] == "条件齐了，开始为你安排行程，完成后就能预览。" and step.get("action") is None
+        job = client.get(f"/api/v2/planning-jobs/{step['job_id']}", headers=OWNER).json()
+        assert job["trip_id"] == str(trip.trip_id) and job["status"] == "queued"
+    else:
+        assert step == {"kind": "next_step", "text": "条件已经齐了，可以生成方案", "action": "generate_plan"}
+
+
+def test_held_planning_starts_after_the_last_gap_card_in_any_order(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    ref = {"trip_id": str(trip.trip_id)}
+    patch(client, ref, [change(field, VALUES[field]) for field in ("start_point", "end_point", "meal_authorizations")])
+    raw = {**BUDGET_RAW, "requirement_changes": [{**BUDGET_RAW["requirement_changes"][0], "value": {"amount_minor": 5000, "currency": "CNY"},
+                                                  "part_quotes": {"amount": "50块"}}]}
+    result, _ = send(client, raw, text=BUDGET_TEXT, trip=trip.trip_id)
+    assert result["job"] is None and "把上面这些填完就开始安排。" in result["display_text"]
+    cards = {tuple(question["fields"]): question for question in result["questions"]}
+    assert set(cards) == {("budget",), ("dates", "party")}
+    assert all(question["card"]["then_plan"] for question in cards.values())
+    gap = answer(client, cards[("dates", "party")]["question_id"], requirements(client, ref)["revision"], ["dates", "party"],
+                 values={**VALUES, "dates": {"start_date": "2026-11-18", "end_date": "2026-11-18"}})
+    assert gap["next_question"]["question_id"] == cards[("budget",)]["question_id"] and gap["next_step"] is None
+    budget = cards[("budget",)]["card"]
+    receipt = client.post(f"/api/v2/questions/{cards[('budget',)]['question_id']}/answers", headers=OWNER, json={
+        "expected_revision": gap["revision"], "answers": [{"field": "budget", "state": "value", "strength": "soft",
+                                                           "value": {**budget["prefill"], "per": "person", "period": "trip"}}]}).json()
+    assert receipt["next_step"]["job_id"] and receipt["next_step"]["text"].startswith("条件齐了")

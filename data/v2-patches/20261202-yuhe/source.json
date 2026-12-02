@@ -1,0 +1,65 @@
+{
+ "format": "review-bundle/v2",
+ "records": [
+  {
+   "source_id": "src_yh_amap_poi_20261202",
+   "source_type": "map_api",
+   "name": "高德地点搜索：大宋御河及各码头",
+   "publisher": "高德地图",
+   "url": "https://lbs.amap.com/api/webservice/guide/api-advanced/newpoisearch",
+   "locator": "v5/place/text 关键词“大宋御河”“御河码头”“包公祠码头”“西司码头”“七盛角码头”“御河960码头”，POI：B0G2FX2GIA、B0M16ZN5JA、B0G1FZMMGD、B0LAT5LREA、B0FFFUOLX6、B0LAT538KQ",
+   "collected_at": "2026-12-02T16:00:00+08:00",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "business_status": "unknown",
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  },
+  {
+   "source_id": "src_yh_bendibao_routes_2024",
+   "source_type": "news_article",
+   "name": "开封大宋御河游船航线有哪些？",
+   "publisher": "开封本地宝",
+   "url": "https://m.kf.bendibao.com/tour/19763.shtm",
+   "locator": "正文航线 1–4 与登船码头位置；页面日期 2024-09-29",
+   "collected_at": "2026-12-02T16:00:00+08:00",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "business_status": "unknown",
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  },
+  {
+   "source_id": "src_yh_bendibao_hours_2023",
+   "source_type": "news_article",
+   "name": "开封御河游船时间",
+   "publisher": "开封本地宝",
+   "url": "https://m.kf.bendibao.com/tour/15967.shtm",
+   "locator": "正文开放时间与五个码头位置；页面日期 2023-11-01",
+   "collected_at": "2026-12-02T16:00:00+08:00",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "business_status": "unknown",
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  },
+  {
+   "source_id": "src_yh_qunar_poi",
+   "source_type": "travel_platform",
+   "name": "去哪儿：汴河游船",
+   "publisher": "去哪儿",
+   "url": "https://touch.travel.qunar.com/poi/7469567",
+   "locator": "景点页开放时间、地址；页面无更新日期",
+   "collected_at": "2026-12-02T16:00:00+08:00",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "business_status": "unknown",
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  }
+ ]
+}

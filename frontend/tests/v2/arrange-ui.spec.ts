@@ -197,3 +197,23 @@ test('next set skips the shown set; after all are seen, start over clears the sk
   expect(previews[1].inputs).toEqual({ skip_sets: [] })
   await expect(page.getByTestId('arrange-recommended')).toHaveCount(3)
 })
+
+test('editing again while a preview is in flight keeps the earlier choice instead of the stale card', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { duration: '2h', start: '09:00', end: '11:00', party_size: 2 } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await new Promise((done) => setTimeout(done, 1500))
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) }).catch(() => {})
+  })
+  await page.goto('/trip/arrange')
+  await page.getByRole('radiogroup', { name: '玩多久' }).getByText('半天').click()
+  await expect.poll(() => previews.length).toBe(1)
+  await page.getByLabel('开始时间').fill('13:00')
+  await page.getByLabel('开始时间').dispatchEvent('change')
+  await expect.poll(() => previews.length).toBe(2)
+  expect(previews[1].inputs).toEqual({ start: '13:00', duration: 'half_day' })
+  expect(previews[1].base_inputs.duration).toBe('half_day')
+})

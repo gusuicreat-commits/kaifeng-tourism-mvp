@@ -1,8 +1,8 @@
 from copy import deepcopy
 from datetime import UTC, date, datetime
+from functools import cache
 from hashlib import sha256
 import json
-import re
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -160,6 +160,9 @@ def confirmation_buttons(trip_id, latest, proposals):
 
 
 def message_response(session, conversation, message, turn_id, latest, proposals, outcome, applied, rejected):
+    if any(row["kind"] == "arrange_card" for row in applied):
+        latest = {**latest, "questions": [row for row in latest["questions"]
+                                          if row["card"].get("purpose") != "requirement_gap"]}
     answer = answer_for(session, outcome, rejected, changed=bool(proposals or any(row["kind"] not in NOTE_EFFECTS for row in applied)))
     visible_answer = answer["text"] if answer else None
     lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
@@ -272,34 +275,28 @@ def prepare_application(session, owner, conversation, trip, state, outcome, text
         if version_refs(trip) != state["versions"]:
             outcome.stop_reason = "version_changed"
     elif (outcome.result.interest_changes or outcome.result.requirement_changes or outcome.result.questions
-          or requests_planning(outcome.result) or outcome.result.replan_request or outcome.result.coverage_exception
+          or requests_planning(outcome.result) or outcome.result.arrange_request
+          or outcome.result.replan_request or outcome.result.coverage_exception
           or any(not note_input_error(note, text) for note in outcome.result.traveler_notes)):
         trip = create_trip(session, owner, "kaifeng")
         conversation.trip_id = trip.trip_id
     return trip
 
 
-def previous_interest_question(session, message):
+def previous_interest_timing_source(session, message):
+    from bianliang.workflow.replanning import local_time
+
     previous = session.execute(
         select(Message, AgentTurn).outerjoin(AgentTurn, AgentTurn.message_id == Message.message_id)
         .where(Message.conversation_id == message.conversation_id, Message.role == "user",
-               Message.message_id != message.message_id)
+               tuple_(Message.created_at, Message.message_id) < (message.created_at, message.message_id))
         .order_by(Message.created_at.desc(), Message.message_id.desc()).limit(1)
     ).first()
     if previous is None:
         return None
     user_message, turn = previous
-    if turn is None or turn.stop_reason != "final" or turn.applied.get("effects") != []:
-        return None
-    intents = {item.get("kind") for item in turn.result.get("intents", []) if isinstance(item, dict)}
-    if not intents.intersection(("interest_change", "question")) or turn.result.get("interest_changes"):
-        return None
-    response = replay_receipt(session, turn.applied)
-    answer = (response.get("answer") or {}).get("text", "").strip()
-    if not (answer.endswith(("？", "?")) or re.search(r"(?:请(?:选|从|告诉我)|你想(?:选|加))[^。！？!?]*[。！!]?$", answer)
-            or any(line["kind"] == "question" for line in response.get("outcome_lines", []))):
-        return None
-    return user_message.content, date.fromisoformat(turn.context_digest["today"])
+    today = turn.context_digest.get("today") if turn is not None else None
+    return user_message.content, date.fromisoformat(today) if today else local_time(user_message.created_at).date()
 
 
 async def send_message(session, owner, body, client, *, budgets=None, provider_query=None, diagnostics=None, clock=None):
@@ -328,23 +325,29 @@ async def send_message(session, owner, body, client, *, budgets=None, provider_q
     def versions():
         return version_refs(get_trip(session, conversation.trip_id, owner)) if conversation.trip_id else {}
 
+    @cache
+    def previous_timing_source():
+        return previous_interest_timing_source(session, message)
+
+    def previous_timing_for(result):
+        if any(change.timing and change.timing.quote not in body.text for change in result.interest_changes):
+            return previous_timing_source()
+        return None
+
     count_turn(session, owner)
     outcome = await run_agent(client, context, tool_schemas(names), tools, versions,
-        prevalidate=lambda result: prevalidate_result(session, trip, body.text, body.channel, result, context,
-                                                       conversation.conversation_id, recent_messages=recent_messages),
+        prevalidate=lambda candidate: prevalidate_result(
+            session, trip, body.text, body.channel, candidate, context, conversation.conversation_id,
+            recent_messages=recent_messages, previous_timing=previous_timing_for(candidate.result)),
         **(budgets or {}))
     turn_id = uuid4()
     trip = prepare_application(session, owner, conversation, trip, state, outcome, body.text)
     notes = active_notes(session, trip.trip_id if trip else None)
     if outcome.stop_reason == "final":
-        from bianliang.workflow.interest_timing import has_timing_reference
-
-        previous_timing = None
-        if outcome.result.interest_changes and not has_timing_reference(body.text):
-            previous_timing = previous_interest_question(session, message)
         applied, rejected = apply_result(session, trip, owner, conversation.conversation_id, turn_id,
                                          body.text, body.channel, outcome, grounded_items(context, outcome.tool_calls),
-                                         context=context, now=clock() if clock else None, previous_timing=previous_timing,
+                                         context=context, now=clock() if clock else None,
+                                         previous_timing=previous_timing_for(outcome.result),
                                          recent_messages=recent_messages, message_id=message.message_id)
     else:
         applied, rejected = [], list(outcome.rejected)

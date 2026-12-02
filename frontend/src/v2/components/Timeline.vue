@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { ArrowUpRight, ChevronDown, MapPin } from 'lucide-vue-next'
 import VisitDuration from './VisitDuration.vue'
+import StopAdjust from './StopAdjust.vue'
 import NavigationLink from './NavigationLink.vue'
 import { hasMapCoordinates } from '../endpoint'
 import { minuteToClock, PROGRESS_LABELS } from '../utils'
@@ -13,6 +14,8 @@ const props = defineProps<{
   end?: Endpoint | null
   affected?: AffectedActivity[]
   adjustDurations?: boolean
+  adjustStops?: 'candidate' | 'itinerary'
+  dates?: string[]
   compact?: boolean
   nextStopId?: string
 }>()
@@ -138,6 +141,8 @@ function affectedLabel(mark: AffectedActivity) {
           </component>
           <small v-else-if="row.kind === 'park_visit'" class="v2-stop-note">景区游览段</small>
           <small v-if="row.entry_only">这段入园时间只用于看节目</small>
+          <StopAdjust v-if="adjustStops && row.origin === 'basket' && row.item_id" :activity="row"
+            :dates="dates || []" :stage="adjustStops" />
           <span v-if="row.progress" class="v2-progress" data-testid="progress-state">{{
             PROGRESS_LABELS[row.progress.state] || '进度待更新'
           }}</span>
@@ -168,6 +173,8 @@ function affectedLabel(mark: AffectedActivity) {
               <small v-else>{{ child.kind === 'session' ? '园内场次' : '园内景点' }} · 包含在景区游览段中<template v-if="child.schedule_note"> · {{ child.schedule_note }}</template></small>
               <VisitDuration v-if="child.visit_duration" :estimate="child.visit_duration" :item-id="child.item_id"
                 :kind="child.kind" :adjust="adjustDurations" />
+              <StopAdjust v-if="adjustStops && child.origin === 'basket' && child.item_id && child.kind !== 'meal'"
+                :activity="child" :dates="dates || []" :stage="adjustStops" />
               <span v-if="child.progress" class="v2-progress" data-testid="progress-state">{{
                 PROGRESS_LABELS[child.progress.state]
               }}</span>

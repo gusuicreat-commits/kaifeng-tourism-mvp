@@ -35,6 +35,7 @@ const PRICE_REASONS: Record<string, string> = {
   included_in_park_ticket: '已含在景区门票中', included_in_ticket: '已含在通票中',
   included_in_multiday_ticket: '已含在多日票中',
   covered_by_expense: '你已支付，预计待付费用里已扣除',
+  included_in_vendor_meal: '和上一项在同一家店连着吃，已算在店家人均里',
 }
 export function priceReason(reason?: string | null, ticketFirstDate?: string | null) {
   if (reason === 'included_in_multiday_ticket' && ticketFirstDate)

@@ -40,6 +40,14 @@ async function park(page: Page) {
     (item: any) => item.title === '清明上河园',
   )
 }
+// 素材篮为空时说“帮我安排”会改走「帮我安排」卡（SM4）；要测详细模式的缺项卡，先放一个想去。
+async function wantGarden(page: Page) {
+  const id = await tripId(page)
+  const trip = await api(page, `/trips/${id}`)
+  await api(page, `/trips/${id}/basket/items/${(await park(page)).item_id}`, 'PUT', {
+    priority: 'want', expected_revision: trip.basket_revision,
+  })
+}
 async function open(page: Page) {
   await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
   await expect(page.getByRole('heading', { name: '小汴梁', exact: true })).toBeVisible()
@@ -68,6 +76,30 @@ async function close(page: Page) {
     .getByRole('button', { name: page.viewportSize()!.width <= 768 ? '返回页面' : '关闭对话' })
     .click()
 }
+
+test('DR6 shows and deletes pending time next to daily windows', async ({ page }) => {
+  await ready(page)
+  await open(page)
+  const receipt = await send(page, '2031年11月20日下午自己逛')
+  expect(receipt.display_text).toContain('已记下 11月20日下午自己安排，填好出行日期后生效')
+  await close(page)
+  const windows = page.locator('#day_windows')
+  const pending = windows.getByText('待生效：11月20日下午自己安排', { exact: true })
+  await expect(pending).toBeVisible()
+  const deletion = page.waitForResponse((response) =>
+    response.url().endsWith('/requirements') && response.request().method() === 'PATCH',
+  )
+  await windows.getByRole('button', { name: '删除11月20日下午的待生效时间' }).click()
+  const response = await deletion
+  expect(response.ok(), await response.text()).toBe(true)
+  expect(response.request().postDataJSON()).toMatchObject({ changes: [], remove_pending_free_periods: ['2031-11-20'] })
+  expect((await response.json()).fields.dates.state).toBe('unset')
+  await expect(pending).toHaveCount(0)
+  await page.reload()
+  await expect(windows.getByRole('button', { name: '调整' })).toBeVisible()
+  await expect(pending).toHaveCount(0)
+})
+
 async function screenshot(page: Page, info: TestInfo) {
   const directory = path.resolve('test-results/v2-screens')
   await mkdir(directory, { recursive: true })
@@ -214,7 +246,7 @@ test('ambiguous budget asks for scope and saves the typed question answer', asyn
   const chat = await open(page)
   await send(page, '预算三百元')
   const question = chat.getByTestId('assistant-question')
-  await expect(question).toContainText('预算是按总额还是每人、全程还是每天，还需要你确认')
+  await expect(question).toContainText('预算还要确认：按每人还是所有人、全程还是每天')
   await expect(question.getByLabel('预算金额（元）')).toHaveValue('300')
   await question.getByLabel('每人还是所有人').selectOption('group')
   await question.getByLabel('全程还是每天').selectOption('trip')
@@ -353,8 +385,28 @@ for (const confirmed of [false, true]) {
   })
 }
 
+test('SM4 an empty basket turns one sentence into a prefilled 帮我安排 card and keeps the confirmation', async ({ page }) => {
+  await ready(page)
+  await page.goto('/assistant')
+  const result = await send(page, '我们俩明天下午想在开封逛半天')
+  const card = result.applied.find((row: any) => row.kind === 'arrange_card')
+  expect(card.inputs).toMatchObject({ departure: 'specified', duration: 'half_day', start: '13:00' })
+  expect(result.job).toBeNull()
+  expect(result.questions.filter((row: any) => row.card?.purpose === 'requirement_gap')).toEqual([])
+  const chat = page.getByRole('region', { name: '小汴梁对话' })
+  await expect(chat.getByText('我按你说的填好了「帮我安排」卡')).toBeVisible()
+  await chat.getByRole('link', { name: '打开「帮我安排」卡 →' }).click()
+  await expect(page).toHaveURL(/\/trip\/arrange$/)
+  await expect(page.getByText('13:00', { exact: false }).first()).toBeVisible()
+  await expect(page.getByRole('button', { name: /用这些生成行程/ })).toBeVisible()
+  const trip = await api(page, `/trips/${await tripId(page)}`)
+  expect(trip.latest_job ?? null).toBeNull()
+})
+
 test('F23 a partial question answer saves prefilled dates and omits the cleared required field', async ({ page }) => {
   await ready(page)
+  await wantGarden(page)
+  await page.reload()
   const chat = await open(page)
   await send(page, '帮我安排')
   const card = chat.getByTestId('assistant-question')
@@ -423,6 +475,7 @@ test('the conditions page can reconfirm day windows after a date change', async 
     { field: 'party', state: 'value', provenance, value: { size: 2 } },
   ] })
   await api(page, endpoint, 'PATCH', { expected_revision: first.revision, changes: [dateChange('2026-10-28')] })
+  await wantGarden(page)
   await page.goto('/assistant')
   const result = await send(page, '帮我安排')
   expect(result.questions.map((question: any) => question.fields)).toEqual([['start_point', 'end_point']])

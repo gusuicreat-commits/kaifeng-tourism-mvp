@@ -57,16 +57,36 @@ def planning_next_step(*, missing=(), interests_confirmed=False):
     return schemas.NextStep(text="条件已经齐了，可以生成方案", action="generate_plan")
 
 
-def continue_after_answer(session, trip, conversation, result):
+def start_held_planning(session, trip, owner_ref, question):
+    """对话理解总纲 v1.4 第 3 节第 3 条：说了预算又要求安排的那一轮先不排，答完预算卡、条件齐了就自动开始。"""
+    from bianliang.jobs.errors import JobError
+    from bianliang.workflow.stop_adjustments import create_initial_job, has_initial_candidate
+    from bianliang.workspace.errors import WorkspaceError
+
+    try:
+        job, _ = create_initial_job(session, trip, owner_ref, question.question_id,
+                                    refresh_candidate=has_initial_candidate(session, trip))
+    except (JobError, WorkspaceError):
+        return None
+    return schemas.NextStep(text="条件齐了，开始为你安排行程，完成后就能预览。", job_id=job.job_id)
+
+
+def continue_after_answer(session, trip, conversation, result, *, question=None, owner_ref=None):
+    # then_plan 随后续补条件卡传下去：说了“帮我安排”的那一轮，最后一张卡填完就自动开始。
     if result.missing_key_requirements:
+        question_before = question
         question, _ = ensure_gap_question(session, trip, conversation.conversation_id, result.missing_key_requirements)
+        if question_before is not None and question_before.card.get("then_plan"):
+            question.card = {**question.card, "then_plan": True}
         result.next_question = requirements.question_view(question)
         return result
     snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
     interests_confirmed = not needs_interest_confirmation(trip, snapshot) and bool(snapshot.participating_groups)
     step = planning_next_step(interests_confirmed=interests_confirmed)
+    if interests_confirmed and owner_ref and question is not None and question.card.get("then_plan"):
+        step = start_held_planning(session, trip, owner_ref, question) or step
     message = Message(conversation_id=conversation.conversation_id, role="assistant", channel="card",
-                      content=step.text, outcome_lines=[step.model_dump(exclude_none=True)])
+                      content=step.text, outcome_lines=[step.model_dump(mode="json", exclude_none=True)])
     session.add(message)
     session.flush()
     result.next_step = step

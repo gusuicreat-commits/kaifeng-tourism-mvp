@@ -104,6 +104,7 @@ const unlistedCount = computed(() => unknownCount.value - categoryTotals.value.r
           </small>
           <p v-if="item.covered_by_expense_id" class="v2-notice">你已支付，预计待付费用里已扣除</p>
           <p v-else-if="item.price_basis === 'display_reference'" class="v2-muted">飞猪展示价，以预订页为准</p>
+          <p v-else-if="item.price_basis === 'vendor_average'" class="v2-muted">按店家人均估算，不是这道菜的价格，以实际消费为准</p>
           <p v-else-if="item.known && item.reason" class="v2-muted">{{ priceReason(item.reason, item.ticket_first_date?.slice(5)) }}</p>
         </li>
       </ul>

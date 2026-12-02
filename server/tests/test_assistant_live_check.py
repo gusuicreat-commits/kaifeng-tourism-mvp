@@ -119,6 +119,20 @@ def test_live_answer_check_rejects_unmet_expectations(stop_reason, answer, check
         live_check.check_answer({"display_text": answer, "stop_reason": stop_reason}, check)
 
 
+def test_live_arrange_expectations_check_the_payload():
+    response = {"display_text": "先在「帮我安排」卡上选好时间", "stop_reason": "final", "applied": []}
+    live_check.check_answer(response, {"arrange_inputs": None})
+    with pytest.raises(ValueError, match="arrange_inputs_mismatch"):
+        live_check.check_answer(response, {"arrange_inputs": {}})
+    response["applied"].append({"kind": "arrange_card", "inputs": {"start": "13:00"}})
+    live_check.check_answer(response, {"arrange_inputs": {"start": "13:00"}})
+    with pytest.raises(ValueError, match="unexpected_arrange_card"):
+        live_check.check_answer(response, {"arrange_inputs": None})
+    for expected in ({}, {"start": "09:00"}):
+        with pytest.raises(ValueError, match="arrange_inputs_mismatch"):
+            live_check.check_answer(response, {"arrange_inputs": expected})
+
+
 def test_live_checks_history_alternative_and_prohibit_writes_or_proposals():
     proposal = {"proposal_id": "p", "payload": {"object": "walking_limit", "quote_turn": "history",
                                                "change": {"quote": "不能太累"}}}
@@ -191,7 +205,7 @@ def test_original_live_cases_replay_with_scripted_model(planning_database, tmp_p
                                 "program:replay-show": "王婆说媒", "food:replay-food": "灌汤包"}.items():
             session.get(CatalogItem, identity).title = title
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]
-    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b ", "M2 ", "TN1 "))
+    old_cases = [case for case in cases if not case["name"].startswith(("M1 ", "M1b ", "M2 ", "SM4 ", "PF2 ", "TN1 "))
                  and not case.get("preset", {}).get("candidate")]
     scripts = {
         "交通人数预算与不明口径": [
@@ -314,6 +328,18 @@ def test_preset_rejected_requirement_does_not_silently_continue(planning_session
     with pytest.raises(ValueError, match="preset_requirements_rejected"):
         asyncio.run(live_check.run_case(planning_sessions, case, model))
     assert not model.calls
+
+
+def test_overnight_preset_uses_declared_boundary(planning_sessions):
+    from bianliang.workspace.lodging import choices
+
+    preset = {"requirements": [{"field": "dates", "state": "value", "value": {
+        "start_date": "2026-11-17", "end_date": "2026-11-18"}}], "overnights": {
+        "2026-11-17": {"place_id": "start", "label": "Hotel", "coordinate_system": "unknown"}}}
+    with planning_sessions.begin() as session:
+        trip_id = live_check.prepare_case(session, {"preset": preset})
+        boundary, = choices(session, trip_id)
+        assert str(boundary.night_date) == "2026-11-17" and boundary.place["place_id"] == "start"
 
 
 @pytest.mark.parametrize("itinerary", [False, True])

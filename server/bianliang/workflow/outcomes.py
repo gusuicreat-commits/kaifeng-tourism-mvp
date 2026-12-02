@@ -1,3 +1,4 @@
+from bianliang.content.diet import ALLERGY_NOTE
 from bianliang.content.models import CatalogItem
 from bianliang.requirements.defaults import DEFAULT_VALUES, TRANSPORT_LABELS, window_for_day
 from bianliang.requirements.fields import budget_categories
@@ -176,9 +177,28 @@ def field_text(field, condition, name=lambda item: item):
     return f"{label}：{brief}"
 
 
+def free_periods_text(value, free_periods):
+    parts = ["默认 " + window_text(value["default"])]
+    for day, window in value["overrides"].items():
+        edges = free_periods.get(day, [])
+        label = proposal_day_text(day) if edges else day
+        suffix = "".join("，之前自由活动" if edge == "start" else "，之后自由活动" for edge in sorted(edges, reverse=True))
+        parts.append(f"{label} {window_text(window)}{suffix}")
+    return "每日时间：" + "；".join(parts)
+
+
 def priority_text(priority, item_id):
     eating = item_id.startswith(("food:", "vendor:"))
     return {"must": "必吃" if eating else "必去", "want": "想吃" if eating else "想去", "backup": "候补"}[priority]
+
+
+def interest_timing_text(timing):
+    start, end, label = (timing.get(key) for key in ("start", "end", "time_label"))
+    when = timing.get("date_label") or ""
+    if start and end:
+        window = f"{start}–{end}"
+        return when + (f"{label}（{window}）" if label and not re.fullmatch(r"\d{2}:\d{2}", label) else window)
+    return when + (f"{start} 左右" if start else "")
 
 
 def saved_interest_text(row, name):
@@ -186,6 +206,14 @@ def saved_interest_text(row, name):
     if row["action"] == "remove":
         return f"已从素材篮移除{title}"
     priority = priority_text(row["priority"], row["item_id"])
+    if row.get("timing") and (when := interest_timing_text(row["timing"])):
+        previous_priority = row["previous_priority"]
+        if previous_priority == row["priority"]:
+            text = f"已记下：{title}安排在{when}"
+        else:
+            verb = "改为" if previous_priority else "加入"
+            text = f"已把{title}{verb}{priority}，安排在{when}"
+        return f"{text}，排方案时会尽量照办"
     if row["action"] == "add":
         text = f"{title}已经在{priority}里了" if row["already_present"] else f"已把{title}加入{priority}"
     else:
@@ -352,13 +380,30 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.append({"kind": row["kind"], "note_id": row["note_id"], "note_text": row["note_text"],
                           "text": prefix + row["note_text"]})
         elif row["kind"] == "requirement":
-            lines.append({"kind": "saved", "text": "已保存的条件：" + field_text(row["field"], fields[row["field"]], name)})
+            field = row["field"]
+            saved = (free_periods_text(fields[field]["value"], row["free_periods"]) if row.get("free_periods")
+                     else field_text(field, fields[field], name))
+            lines.append({"kind": "saved", "text": "已保存的条件：" + saved})
+            if field == "budget" and fields[field].get("strength") == "hard" and (
+                    quote := (fields[field].get("provenance") or {}).get("quote")):
+                # 对话理解总纲 v1.4 第 7 节：按“不能超”记时说清依据和后果。
+                lines.append({"kind": "saved", "text": f"预算按“不能超”记：你说了“{quote}”。超出就排不出方案；"
+                                                       "想改成尽量不超，说一声“预算尽量不超”就行。"})
+            if field == "dietary_exclusions" and any(entry.get("tag") == "allergy" for entry in fields[field].get("value") or []):
+                lines.append({"kind": "saved", "text": ALLERGY_NOTE})
             lines.extend({"kind": "saved", "text": defaulted_window_text(entry, fields["day_windows"]["value"])}
                          for entry in row.get("defaulted_windows", []))
+        elif row["kind"] in ("free_period_notice", "planning_held"):
+            lines.append({"kind": "saved", "text": row["text"]})
         elif row["kind"] == "interest":
             lines.append({"kind": "saved", "text": saved_interest_text(row, name), "action": "view_basket"})
         elif row["kind"] == "job":
             lines.append({"kind": "saved", "text": "开始为你安排行程，完成后就能预览。" if row["created"] else "可以继续查看这次安排的进度。"})
+        elif row["kind"] == "arrange_card":
+            heard = " · ".join(row["heard"])
+            lines.append({"kind": "arrange_card", "text": (
+                f"我按你说的填好了「帮我安排」卡：{heard}。核对后点「用这些生成行程」。" if heard else
+                "先在「帮我安排」卡上选好时间，小汴梁会推荐一组玩和吃的。")})
         elif row["kind"] == "replan" and not (row.get("global_change") or row.get("free_days")):
             start = date.fromisoformat(row["start_date"])
             labels = [f"{day.month} 月 {day.day} 日（第 {(day - start).days + 1} 天）" for day in map(date.fromisoformat, row["dates"])]
@@ -399,6 +444,18 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
                 lines.append({"kind": "traveler_note_not_applied", "reason": reason,
                               "text": NOTE_REJECTION_TEXT.get(reason, "这条同行情况没有记下或删除。")})
                 shown_note_issues.add(reason)
+            continue
+        if row.get("kind") == "auto_replan":
+            continue
+        if row.get("kind") == "rest_window":
+            lines.append({"kind": "not_applied", "text": "休息时段未采用：原话里没有这个时间。"})
+            continue
+        if row.get("kind") == "interest_timing":
+            reason = ("日期未采用：不在这次行程日期里或说法不明确。" if row["reason"] == "date_unresolved"
+                      else "时间未采用：原话里没有这个时间。")
+            line = {"kind": "not_applied", "text": f"{name(row['item_id'])}的{reason}"}
+            if line not in lines:
+                lines.append(line)
             continue
         if defaults := row.get("defaulted_windows"):
             lines.extend({"kind": "not_applied", "text": defaulted_window_text(entry)} for entry in defaults)

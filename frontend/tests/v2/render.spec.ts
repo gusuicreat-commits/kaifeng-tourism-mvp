@@ -597,6 +597,27 @@ test('cost card shows when the multi-day ticket starts', async () => {
   expect(html).toContain('已含在多日票中（11-28 起有效）')
 })
 
+test('cost card marks vendor-average estimates and dishes already counted in the same meal', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const html = await renderToString(createSSRApp(component, {
+    activities: [{ activity_id: 'soup', title: '三狠汤' }, { activity_id: 'tea', title: '杏仁茶' }],
+    costs: {
+      items: [
+        { activity_id: 'soup', category: 'food', date: '2026-11-30', unit: 'person', quantity: 3, known: true,
+          amount_minor: 19500, price_basis: 'vendor_average' },
+        { activity_id: 'tea', category: 'food', date: '2026-11-30', unit: 'person', quantity: 3, known: true,
+          amount_minor: 0, reason: 'included_in_vendor_meal', shared_with: 'soup' },
+      ],
+      known_total_minor: 19500, unknown_count: 0, by_category: {},
+    },
+  }))
+  const text = html.replace(/<[^>]*>/g, '')
+  expect(text).toContain('餐饮 · 三狠汤¥195.00')
+  expect(text).toContain('按店家人均估算，不是这道菜的价格，以实际消费为准')
+  expect(text).toContain('餐饮 · 杏仁茶¥0.00')
+  expect(text).toContain('和上一项在同一家店连着吃，已算在店家人均里')
+})
+
 test('cost card explains why an in-park meal price is unknown', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
   const html = await renderToString(createSSRApp(component, {
@@ -807,7 +828,7 @@ test('covers preserve HTTPS media and local static paths and show typed placehol
     title: '清明上河园', type: 'place',
     media: { path: 'https://www.qingmings.com/images/index_q_02_2.jpg', kind: 'image', usage_scope: '不公开，仅供校内演示' },
   }))
-  expect(card).toContain('src="/images/scenics/qingming.jpg"')
+  expect(card).toContain('src="/images/thumbs/scenics/qingming.webp"')
   expect(card).not.toContain('仅校内演示')
   const photoOnly = await renderToString(createSSRApp(component, {
     title: '没有插画的景区', type: 'place',
@@ -903,7 +924,7 @@ test('catalog cards use local illustrations for demo foods without a cover', asy
   const files = ['chaoliangfen', 'xiaolongbao']
   for (const [index, item] of demoFoods.entries()) {
     const html = await renderToString(createSSRApp(component, { item }).use(router))
-    expect(html).toContain(`src="/images/foods/${files[index]}.jpg"`)
+    expect(html).toContain(`src="/images/thumbs/foods/${files[index]}.webp"`)
     expect(html).toContain(`alt="${item.title}"`)
     expect(html).toContain('loading="lazy"')
     expect(html).not.toContain('v2-cover-placeholder')
@@ -921,7 +942,7 @@ test('assistant portrait is decorative and the floating entry keeps its accessib
   await router.push('/guide')
   const html = await renderToString(createSSRApp(component).use(router))
   expect(html).toContain('aria-label="问小汴梁"')
-  expect(html).toContain('<img src="/images/assistant/xiaobianliang-character.png" alt="">')
+  expect(html).toContain('<img src="/images/assistant/xiaobianliang-character-small.webp" alt="">')
   const map = await render('Guide', '/guide')
   expect(map).toContain('<h1>此行地图</h1>')
   expect(map).not.toContain('>问小汴梁</a>')

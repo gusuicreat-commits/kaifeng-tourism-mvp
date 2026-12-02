@@ -1,0 +1,207 @@
+from dataclasses import dataclass, field
+from typing import Literal
+from uuid import UUID, uuid4
+
+from pydantic import Field, ValidationError, model_validator
+from pydantic_core import PydanticCustomError
+from sqlalchemy import select
+
+from bianliang.calendar_types import CalendarDate
+from bianliang.content.models import CatalogItem
+from bianliang.jobs import schemas as job_schemas, service as jobs
+from bianliang.jobs.errors import JobError
+from bianliang.jobs.models import PlanningJob
+from bianliang.planning import input_adjustments
+from bianliang.planning.models import CandidatePlan
+from bianliang.requirements import service as requirements
+from bianliang.requirements.errors import RequirementError
+from bianliang.requirements.fields import VisitMinutes
+from bianliang.requirements.schemas import PatchResult
+from bianliang.time_words import PERIOD_WINDOWS
+from bianliang.workflow.interests import apply_interest_changes
+from bianliang.workspace import service as workspace
+from bianliang.workspace.errors import WorkspaceError
+from bianliang.workspace.models import InterestSnapshot
+from bianliang.workspace.schemas import RequestBody, Revision
+
+
+STOP_FIELDS = {"move_day": "day_assignments", "duration": "visit_durations"}
+PERIOD_LABELS = {"morning": "上午", "afternoon": "下午", "evening": "晚上"}
+
+
+class StopAdjustment(RequestBody):
+    op: Literal["remove", "move_day", "duration", "period"]
+    item_id: str = Field(min_length=1)
+    date: CalendarDate | None = None
+    minutes: VisitMinutes | None = None
+    period: Literal["morning", "afternoon", "evening"] | None = None
+    expected_revision: Revision
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def valid_parameters(cls, value, handler):
+        try:
+            body = handler(value)
+        except ValidationError as error:
+            messages = {"op": "未知的调整操作", "period": "请选择上午、下午或晚上", "date": "请填写有效的年月日",
+                        "minutes": "停留时长须为 10 到 600 之间的整数分钟", "item_id": "请选择素材篮中的目标",
+                        "expected_revision": "请提供当前版本号"}
+            location = error.errors()[0]["loc"]
+            message = messages.get(location[0] if location else None, "调整请求含不支持的参数")
+            raise PydanticCustomError("invalid_stop_adjustment", message) from error
+        provided = body.model_fields_set - {"op", "item_id", "expected_revision"}
+        required = {"remove": set(), "move_day": {"date"}, "duration": {"minutes"}, "period": {"period"}}[body.op]
+        allowed = required | ({"date"} if body.op == "period" else set())
+        if not required <= provided <= allowed or any(getattr(body, key) is None for key in provided):
+            raise PydanticCustomError("invalid_stop_adjustment", "调整操作与所填参数不匹配")
+        return body
+
+
+class StopAdjustmentResult(RequestBody):
+    applied: str
+    job_id: UUID | None
+
+
+def has_initial_candidate(session, trip):
+    if trip.current_itinerary_version_id is not None:
+        return False
+    candidate = select(CandidatePlan.candidate_id).join(PlanningJob).where(
+        CandidatePlan.trip_id == trip.trip_id, PlanningJob.kind == "initial", PlanningJob.status == "succeeded")
+    return session.scalar(candidate.limit(1)) is not None
+
+
+def create_initial_job(session, trip, owner, turn_id, *, refresh_candidate):
+    with session.begin_nested():
+        if refresh_candidate:
+            snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
+            if workspace.needs_interest_confirmation(trip, snapshot):
+                workspace.confirm_interests(session, trip.trip_id, owner, trip.basket_revision)
+        return jobs.create_job(session, trip.trip_id, owner, job_schemas.CreateJob(kind="initial", idempotency_key=str(turn_id)))
+
+
+def stop_values(document, name, updates):
+    return {**(document[name]["value"] or {}), **updates}
+
+
+def remove_stop_values(document, changes, removals, channel):
+    updated = {change["field"]: change for change in changes}
+    for name in STOP_FIELDS.values():
+        condition = updated.get(name, document[name])
+        if condition["state"] != "value":
+            continue
+        values = condition["value"]
+        removed_keys = values.keys() & removals.keys()
+        if removed_keys:
+            quote = "、".join(dict.fromkeys(removals[key] for key in sorted(removed_keys)))
+            updated[name] = {"field": name, "state": "value", "value": {key: val for key, val in values.items() if key not in removed_keys},
+                             "provenance": {"channel": channel, "quote": quote}}
+    return list(updated.values())
+
+
+@dataclass
+class WrittenInputs:
+    patch: PatchResult | None = None
+    snapshot: InterestSnapshot | None = None
+    requirements_before: dict | None = None
+    interests_before: InterestSnapshot | None = None
+    adjustment: dict | None = None
+    rejected: list = field(default_factory=list)
+
+
+def save_plan_inputs(session, trip, owner, changes, interests, *, channel, defer=False, now=None, pending=None):
+    saved = WrittenInputs()
+    if not (changes or interests or pending):
+        return saved
+    document = requirements.current_document(session, trip)
+    previous = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
+    stop_edit = any(change["field"] in STOP_FIELDS.values() and change["state"] == "value" for change in changes) or any(
+        payload.get("from") and (payload["change"]["action"] == "remove" or payload["change"].get("timing"))
+        for payload in interests)
+    writes = changes
+    last_edits = {payload["change"]["item_id"]: payload["change"] for payload in interests}
+    removals = {key: edit["quote"] for key, edit in last_edits.items() if edit["action"] == "remove"}
+    if removals and (channel == "card" or trip.current_itinerary_version_id or has_initial_candidate(session, trip)):
+        writes = remove_stop_values(document, changes, removals, channel)
+    if writes or pending:
+        revision = trip.requirement_revision
+        try:
+            saved.patch = requirements.apply_changes(session, trip, revision, writes, defer_adjustment=True,
+                                                     arrange_card=channel == "card", now=now,
+                                                     defer_free_periods=pending or None)
+            saved.rejected = saved.patch.rejected
+            if changes and saved.patch.revision != revision:
+                saved.requirements_before = document
+        except RequirementError as error:
+            saved.rejected = error.body.get("rejected", [{"reason": error.body["detail"]}])
+    if interests:
+        saved.snapshot, _ = apply_interest_changes(session, trip, owner, interests, channel=channel, defer_adjustment=True)
+        saved.interests_before = previous
+    if stop_edit and (saved.patch or saved.snapshot) and trip.current_itinerary_version_id:
+        if workspace.needs_interest_confirmation(trip, saved.snapshot or previous):
+            workspace.confirm_interests(session, trip.trip_id, owner, trip.basket_revision, formal_adjustment=True)
+            saved.interests_before = previous
+    if not defer and (saved.requirements_before is not None or saved.interests_before is not None):
+        saved.adjustment = input_adjustments.queue_adjustment(session, trip, requirements_before=saved.requirements_before,
+                                                               interests_before=saved.interests_before, now=now)
+    return saved
+
+
+def apply_stop_adjustment(session, trip_id, owner, body):
+    trip = workspace.get_trip(session, trip_id, owner, lock=True)
+    revision = trip.requirement_revision if body.op in STOP_FIELDS else trip.basket_revision
+    if body.expected_revision != revision:
+        raise WorkspaceError(409, "revision_conflict", current_revision=revision)
+    entry = workspace.active_item(session, trip_id, body.item_id)
+    if entry is None:
+        raise WorkspaceError(422, "只能调整素材篮里的景点、演出或美食")
+    if trip.lifecycle == "finished":
+        raise WorkspaceError(409, "旅行已结束")
+    document = requirements.current_document(session, trip)
+    if body.date and requirements.outside_dates([body.date], requirements.dates_value(document)):
+        raise WorkspaceError(422, "所选日期不在行程内")
+    catalog = session.get(CatalogItem, body.item_id)
+    if body.op != "remove" and catalog.publish_status != "published":
+        raise WorkspaceError(422, "这项目标已下架，只能从素材篮移除")
+    title = catalog.title
+    day = f"{body.date.month}月{body.date.day}日" if body.date else ""
+    changes, interests = [], []
+    if body.op in STOP_FIELDS:
+        name = STOP_FIELDS[body.op]
+        update = str(body.date) if body.op == "move_day" else {"minutes": body.minutes}
+        text = f"已把{title}挪到{day}" if body.op == "move_day" else f"已把{title}的停留时长改为{body.minutes}分钟"
+        changes.append({"field": name, "state": "value", "value": stop_values(document, name, {body.item_id: update}),
+                        "provenance": {"channel": "card"}})
+    else:
+        change = {"item_id": body.item_id, "action": "remove", "priority": entry.priority, "rank": entry.rank,
+                  "quote": "删掉这一站"}
+        text = f"已从素材篮移除{title}"
+        if body.op == "period":
+            label = PERIOD_LABELS[body.period]
+            start, end = PERIOD_WINDOWS[label]
+            timing = {"start": start, "end": end, "time_label": label}
+            if body.date:
+                timing.update(date=str(body.date), date_label=day)
+            change.update(action="add", timing=timing, quote=f"改到{day}{label}", timing_quote=f"{day}{label}")
+            text = f"已把{title}的时段偏好改为{day}{label}"
+        interests.append({"from": {"expression": entry.expression}, "change": change})
+    saved = save_plan_inputs(session, trip, owner, changes, interests, channel="card")
+    if saved.rejected:
+        raise WorkspaceError(422, "当前行程条件不支持这项调整")
+    if trip.current_itinerary_version_id:
+        adjustment = saved.adjustment or {}
+        if adjustment.get("detail"):
+            return {"applied": text + "。当前行程条件无法生成调整方案。", "job_id": None}
+        return {"applied": text + "。" + adjustment.get("text", "没有需要重排的剩余日期。"), "job_id": adjustment.get("job_id")}
+    try:
+        job, _ = create_initial_job(session, trip, owner, uuid4(), refresh_candidate=True)
+    except JobError as error:
+        if error.body["detail"] != "planning_prerequisites_failed":
+            raise
+        reasons = {row["code"] for row in error.body.get("reasons", [])}
+        missing = "请先选择想去或想吃的目标" if reasons == {"interests_not_confirmed"} else "请补齐规划所需的条件"
+        return {"applied": text + "。" + missing + "。", "job_id": None}
+    except WorkspaceError as error:
+        if error.detail != "no_participating_interests":
+            raise
+        return {"applied": text + "。请先选择想去或想吃的目标。", "job_id": None}
+    return {"applied": text + "，正在重新安排。", "job_id": str(job.job_id)}

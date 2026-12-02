@@ -17,6 +17,7 @@ export const OUTCOME_STYLES: Record<OutcomeKind, { label: string; className: str
   traveler_note_added: { label: '同行情况', className: 'v2-outcome-saved' },
   traveler_note_removed: { label: '同行情况', className: 'v2-outcome-hint' },
   traveler_note_not_applied: { label: '未记下', className: 'v2-outcome-not-applied' },
+  arrange_card: { label: '帮我安排', className: 'v2-outcome-question' },
 }
 export const JOB_LABELS: Record<string, string> = {
   queued: '排队中',

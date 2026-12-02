@@ -1,0 +1,95 @@
+{
+ "format": "review-bundle/v2",
+ "records": [
+  {
+   "entrance_id": "ent_yh_qingyuan",
+   "place_id": "pl_yh_dasong_yuhe",
+   "entrance_place_id": "pl_yh_dock_qingyuan",
+   "direction": "both",
+   "business_status": "active",
+   "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "unresolved_refs": {},
+   "source_ids": [
+    "src_yh_amap_poi_20261202",
+    "src_yh_bendibao_routes_2024"
+   ],
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  },
+  {
+   "entrance_id": "ent_yh_qishengjiao",
+   "place_id": "pl_yh_dasong_yuhe",
+   "entrance_place_id": "pl_yh_dock_qishengjiao",
+   "direction": "both",
+   "business_status": "active",
+   "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "unresolved_refs": {},
+   "source_ids": [
+    "src_yh_amap_poi_20261202",
+    "src_yh_bendibao_routes_2024"
+   ],
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  },
+  {
+   "entrance_id": "ent_yh_xisi",
+   "place_id": "pl_yh_dasong_yuhe",
+   "entrance_place_id": "pl_yh_dock_xisi",
+   "direction": "both",
+   "business_status": "active",
+   "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "unresolved_refs": {},
+   "source_ids": [
+    "src_yh_amap_poi_20261202",
+    "src_yh_bendibao_routes_2024"
+   ],
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  },
+  {
+   "entrance_id": "ent_yh_baogongci",
+   "place_id": "pl_yh_dasong_yuhe",
+   "entrance_place_id": "pl_yh_dock_baogongci",
+   "direction": "both",
+   "business_status": "active",
+   "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "unresolved_refs": {},
+   "source_ids": [
+    "src_yh_amap_poi_20261202",
+    "src_yh_bendibao_routes_2024"
+   ],
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  },
+  {
+   "entrance_id": "ent_yh_960",
+   "place_id": "pl_yh_dasong_yuhe",
+   "entrance_place_id": "pl_yh_dock_960",
+   "direction": "both",
+   "business_status": "active",
+   "planning_note": "已有团队或公开来源资料，按 MVP 参考准入；不等于人工核实、实时营业、当日供应或现场通行保证。",
+   "observed_at": "2026-12-02T16:00:00+08:00",
+   "unresolved_refs": {},
+   "source_ids": [
+    "src_yh_amap_poi_20261202",
+    "src_yh_bendibao_routes_2024"
+   ],
+   "planning_status": "reference",
+   "validation_status": "unverified",
+   "rights_status": "internal_only",
+   "is_demo": false
+  }
+ ]
+}

@@ -277,7 +277,7 @@ def test_savings_keeps_upper_bound_for_food_outside_hard_budget(db_session, plan
     assert observed == [16200]
 
 
-@pytest.mark.parametrize(("field", "value"), [("dietary_exclusions", [{"text": "no peanuts"}]),
+@pytest.mark.parametrize(("field", "value"), [("dietary_exclusions", [{"text": "no peanuts", "excludes": ["peanut_nut"]}]),
                                                ("spiciness", {"max": "none"})])
 def test_hard_diet_blocks_unverified_park_meals(evening_park, field, value):
     _, doc, _ = evening_park

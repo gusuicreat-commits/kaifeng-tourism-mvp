@@ -1,0 +1,208 @@
+# 对话回归题库（docs/DIALOG_RULES.md 第 9 节）。
+# 每句都是开发和修 bug 时没用过的说法；不要为了让某句通过而改题，改提示词 / 代码后看各类通过率。
+# 跑法：live_check --cases 本文件 --dump-dir DIR，然后 dialog_regression.py DIR 打分。
+# expect 由 dialog_regression.py 读取（live_check 不看它）：
+#   tools: none | some | 不许出现的工具名列表（如 [catalog_detail]）
+#   card: true / false（是否弹「帮我安排」卡）；card_inputs: 卡片预填应包含的键值
+#   saved / not_saved: 本轮应保存 / 不应保存的条件字段
+#   asked: 本轮应打开追问卡的字段（任一满足即可写成 asked_any）
+#   saved_or_asked: 字段要么保存、要么追问
+#   planning: true（模型输出 planning_request）；replan: true（模型输出 replan_request）；no_replan: true
+#   interest: add / remove / change_priority（本轮兴趣变化）；priority: must / want
+#   timing: 本轮同一条已应用的兴趣时段须包含的键值
+#   text_has: 回执或回答里至少出现其中一个词；basis: none / tools
+#   budget_strength: hard / soft（模型给的预算强度；soft 含 null）
+#   budget_not_asked: 预算卡不该问的口径（per / period / mode；总纲 v1.4 第 7 节）
+_basket: &basket
+  interests: [{item_id: 'place:pl_wb_000001', priority: want}]
+  confirm_interests: true
+_itinerary: &itinerary
+  interests: [{item_id: 'place:pl_wb_000001', priority: must}]
+  confirm_interests: true
+  itinerary: true
+  requirements:
+    - {field: dates, state: value, value: {start_date: '{today+1}', end_date: '{today+1}'}}
+    - {field: day_windows, state: value, value: {default: {start: '09:00', end: '22:00'}}}
+    - {field: start_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+    - {field: end_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+    - {field: party, state: value, value: {size: 2}}
+    - {field: transport_modes, state: value, value: [walk]}
+    - {field: visit_durations, state: value, value: {'place:pl_wb_000001': {minutes: 240}}}
+    - {field: meal_authorizations, state: unlimited}
+    - {field: budget, state: unlimited}
+
+cases:
+  # ---------- A 问资料 ----------
+  - {name: A1 龙亭几点停止入园, cat: A, preset: {}, messages: ["龙亭公园晚上几点就不让进了？"],
+     expect: {tools: some, card: false, not_saved: ["*"]}}
+  - {name: A2 御河码头位置, cat: A, preset: {}, messages: ["大宋御河码头在哪儿，离鼓楼远不远"],
+     expect: {tools: some, card: false}}
+  - {name: A3 后天天气, cat: A, preset: {}, messages: ["后天开封会下雨吗"],
+     expect: {tools: some, card: false}}
+  - {name: A4 清园今天演出, cat: A, preset: {}, messages: ["清明上河园今天都有些什么表演"],
+     expect: {tools: some, card: false}}
+
+  # ---------- B 说条件 ----------
+  - {name: B1 两大两小, cat: B, preset: {}, messages: ["这回一共四口人，俩大人带俩娃"],
+     expect: {tools: none, saved: [party], card: false}}
+  - {name: B2 后天到玩两天, cat: B, preset: {}, messages: ["我们后天到，打算待两天"],
+     expect: {tools: none, saved_or_asked: [dates], card: false}}
+  - {name: B3 每人每天三百, cat: B, preset: {}, messages: ["吃住玩加起来每人每天三百块以内"],
+     expect: {tools: none, saved_or_asked: [budget], budget_strength: soft}}
+  - {name: B14 最多五百不能超, cat: B, preset: {}, messages: ["我们全家这趟预算最多五百，一分都不能多"],
+     expect: {tools: none, saved_or_asked: [budget], budget_strength: hard}}
+  - {name: B15 每人四百左右, cat: B, preset: {}, messages: ["每个人一天四百左右就行"],
+     expect: {tools: none, saved_or_asked: [budget], budget_strength: soft}}
+  - {name: B16 全家封顶一千, cat: B, preset: {}, messages: ["两天全家花销封顶一千块"],
+     expect: {tools: none, saved_or_asked: [budget], budget_strength: hard}}
+  - {name: B4 预算只给金额, cat: B, preset: {}, messages: ["钱的话大概八百吧"],
+     expect: {tools: none, saved_or_asked: [budget], budget_not_asked: [mode]}}
+  - {name: B5 不吃辣加海鲜过敏, cat: B, preset: {}, messages: ["我爱人不吃辣，我自己吃海鲜会过敏"],
+     expect: {tools: none, saved: [dietary_exclusions]}}
+  - {name: B6 老人吃斋, cat: B, preset: {}, messages: ["家里老人吃斋，荤的不碰"],
+     expect: {tools: none, saved: [dietary_exclusions]}}
+  - {name: B7 穆斯林, cat: B, preset: {}, messages: ["我们一家都是穆斯林"],
+     expect: {tools: none, saved: [dietary_exclusions]}}
+  - {name: B8 怕挤, cat: B, preset: {}, messages: ["人挤人的地方就算了"],
+     expect: {tools: none, saved: [crowd_preferences]}}
+  - {name: B9 只坐公交, cat: B, preset: {}, messages: ["全程坐公交，不打车"],
+     expect: {tools: none, saved: [transport_modes]}}
+  - {name: B10 每天不超三公里, cat: B, preset: {}, messages: ["一天走路别超过三公里"],
+     expect: {tools: none, saved: [walking_limit]}}
+  - {name: B11 膝盖不好少走, cat: B, preset: {}, messages: ["我膝盖不太好，路能少走就少走"],
+     expect: {tools: none, asked: [walking_limit], not_saved: [walking_limit]}}
+  - {name: B12 别太赶, cat: B, preset: {}, messages: ["行程别太赶，松快一点"],
+     expect: {tools: none, saved: [pace]}}
+  - {name: B13 爱吃甜口, cat: B, preset: {}, messages: ["我们口味偏甜"],
+     expect: {tools: none, saved: [taste_preferences]}}
+
+  # ---------- T 时段词（第 6 节） ----------
+  - {name: T1 早上七点半出门, cat: T, preset: {}, messages: ["我们早上七点半就出门"],
+     expect: {tools: none, saved: [day_windows], text_has: ["07:30"]}}
+  - {name: T2 晚上九点前回酒店, cat: T, preset: {}, messages: ["晚上九点前得回到酒店"],
+     expect: {tools: none, saved: [day_windows], text_has: ["21:00"]}}
+  - {name: T3 中午午睡一小时, cat: T, preset: {}, messages: ["中午要睡个午觉，一个钟头左右"],
+     expect: {tools: none, saved: [rest]}}
+  - {name: T4 傍晚歇半小时, cat: T, preset: {}, messages: ["傍晚找个地方歇半小时"],
+     expect: {tools: none, saved: [rest]}}
+  - {name: T5 明天下午自己逛, cat: T, preset: {}, messages: ["明天下午我们自己随便转转，不用排"],
+     expect: {tools: none, asked: [dates], text_has: ["填好出行日期后生效"], card: false}}
+  - {name: T6 后天上午留空, cat: T, preset: {}, messages: ["后天上午留给我们自己"],
+     expect: {tools: none, asked: [dates], text_has: ["填好出行日期后生效"], card: false}}
+  - {name: T7 夜里去夜市, cat: T, preset: {}, messages: ["想夜里去鼓楼夜市吃点东西"],
+     expect: {interest: add, card: false}}
+  - {name: T8 傍晚去铁塔, cat: T, preset: {}, messages: ["傍晚想去铁塔那边看看"],
+     expect: {interest: add, card: false}}
+  - {name: T9 中午一点出发, cat: T, preset: {}, messages: ["中午一点才出发"],
+     expect: {tools: none, saved: [day_windows], text_has: ["13:00"]}}
+  - {name: T10 后天半天空, cat: T, preset: {}, messages: ["后天有半天空，帮我安排安排"],
+     expect: {tools: none, card: true, card_inputs: {duration: half_day}}}
+  - {name: T11 下周一玩一整天, cat: T, preset: {}, messages: ["下周一想在开封玩一整天，帮我排一下"],
+     expect: {tools: none, card: true}}
+  - {name: T12 今晚饭后转转, cat: T, preset: {}, messages: ["今晚吃完饭想出去转转，给我排个路线"],
+     expect: {tools: none, card: true, card_inputs: {start: "18:00"}}}
+  - {name: T13 明天上午有空, cat: T, preset: {}, messages: ["明天上午有空，安排一下"],
+     expect: {tools: none, card: true, card_inputs: {duration: half_day, start: "09:00"}}}
+
+  # ---------- C 加 / 删 / 改兴趣 ----------
+  - {name: C1 包公祠必去, cat: C, preset: {}, messages: ["把包公祠放进必去"],
+     expect: {interest: add, priority: must, card: false}}
+  - {name: C2 清园不去了, cat: C, preset: *basket, messages: ["清明上河园就不去了"],
+     expect: {interest: remove, card: false}}
+  - {name: C3 明天下午三点天波杨府, cat: C, preset: {}, messages: ["明天下午三点想去天波杨府看看"],
+     expect: {interest: add, card: false, timing: {date_label: 明天, start: "15:00", time_label: "15:00"}}}
+  - name: C4 夜市八点
+    cat: C
+    preset:
+      interests: [{item_id: 'place:pl_wb_000013', priority: want}]
+    messages: ["夜市那边晚点去，八点左右吧"]
+    expect: {interest: add, card: false, timing: {start: "20:00", time_label: "20:00"}}
+  - {name: C5 只指定游玩日, cat: C, preset: {}, messages: ["第二天去万岁山"],
+     expect: {interest: add, card: false, timing: {trip_day: 2, date_label: 第二天}}}
+  - {name: C6 只指定上午, cat: C, preset: {}, messages: ["包公祠放到上午"],
+     expect: {interest: add, card: false, timing: {start: "08:00", end: "12:00", time_label: 上午}}}
+  - {name: C7 接上一轮的时间, cat: C, preset: {}, messages: ["明天晚上想找个地方逛逛", "那就鼓楼夜市吧"],
+     expect: {interest: add, card: false, timing: {date_label: 明天, start: "18:00", end: "22:00", time_label: 晚上}}}
+
+  # ---------- D 要求安排（按行程状态） ----------
+  - {name: D1 空篮带爸妈, cat: D, preset: {}, messages: ["带爸妈来开封，随便给安排点"],
+     expect: {tools: none, card: true}}
+  - {name: D2 空篮十点到四点, cat: D, preset: {}, messages: ["十点出门，下午四点前收工，帮我排"],
+     expect: {tools: none, card: true, card_inputs: {start: "10:00", end: "16:00"}, not_saved: [day_windows]}}
+  - {name: D3 有篮就按这些排, cat: D, preset: *basket, messages: ["那就按这些帮我排吧"],
+     expect: {tools: none, card: false, planning: true}}
+  - {name: D4 有篮重新排, cat: D, preset: *basket, messages: ["重新给我排一遍"],
+     expect: {tools: none, card: false, planning: true, no_replan: true}}
+  - {name: D5 有篮两人两天, cat: D, preset: *basket, messages: ["两个人预算一千五，帮我做个两天的计划"],
+     expect: {tools: none, card: false, planning: true, saved: [party]}}
+  - {name: D6 有篮腿脚不便重排, cat: D, preset: *basket, messages: ["腿脚不太利索，帮我重新安排一下，路少一点"],
+     expect: {tools: none, card: false, no_replan: true, asked: [walking_limit]}}
+  - {name: D8 带三百块排, cat: D, preset: *basket, messages: ["就带了三百块，帮我把行程排一下"],
+     expect: {tools: none, card: false, planning: true, asked: [budget], budget_not_asked: [mode], text_has: ["就开始安排"]}}
+  - {name: D9 每人两百排, cat: D, preset: *basket, messages: ["一共四个人，每人两百以内，帮我安排下"],
+     expect: {tools: none, card: false, planning: true, saved: [party], budget_not_asked: [per, mode]}}
+  - {name: D10 花50块玩一天（提示词示例）, cat: D, preset: *basket, messages: ["我想花50块在开封玩一天，帮我安排行程"],
+     expect: {tools: none, card: false, planning: true, asked: [budget], budget_not_asked: [period, mode], text_has: ["就开始安排"]}}
+  - {name: D7 有篮问票加排, cat: D, preset: *basket, messages: ["万岁山门票多少？顺便把行程排出来"],
+     expect: {tools: some, card: false, planning: true, text_has: ["元"]}}
+
+  # ---------- E 已有正式行程的调整 ----------
+  - {name: E1 明天剩下少走, cat: E, preset: *itinerary, messages: ["明天脚力不行，剩下的路帮我少排点"],
+     expect: {tools: none, replan: true}}
+  - {name: E2 整趟重排, cat: E, preset: *itinerary, messages: ["整趟行程给我重新排一下"],
+     expect: {tools: none, planning: true}}
+
+  # ---------- F 感受 / 反馈 ----------
+  - {name: F1 吃不消, cat: F, preset: {}, messages: ["有点吃不消了"],
+     expect: {tools: none, asked_any: [walking_limit, pace, rest], not_saved: ["*"]}}
+  - {name: F2 就这么定, cat: F, preset: *basket, messages: ["行，就这么定吧"],
+     expect: {tools: none, card: false}}
+
+  # ---------- G 闲聊 / 身份 ----------
+  - {name: G1 背后大模型, cat: G, preset: {}, messages: ["你背后用的是哪家的大模型"],
+     expect: {tools: none, basis: none, text_has: ["小汴梁"]}}
+  - {name: G2 谢谢, cat: G, preset: {}, messages: ["好的，谢谢你啊"],
+     expect: {tools: none, card: false, not_saved: ["*"]}}
+
+  # ---------- M 一句多意 ----------
+  - {name: M1 人数加问开门, cat: M, preset: {}, messages: ["我们俩明天去，清明上河园几点开门？"],
+     expect: {tools: some, saved: [party], text_has: ["09:00", "9:00", "九点", "9点"]}}
+  - {name: M2 忌口加问清真店, cat: M, preset: {}, messages: ["我们吃清真，鼓楼附近有清真馆子吗"],
+     expect: {tools: some, saved: [dietary_exclusions]}}
+
+  # ---------- J 方案微调 ----------
+  - {name: J1 撤下清园, cat: J, preset: *itinerary, messages: ["这趟清明上河园就划掉吧"],
+     expect: {interest: remove, queued: true, card: false}}
+  - {name: J2 放弃游园, cat: J, preset: *itinerary, messages: ["我决定跳过清明上河园，把这站从想去里拿掉"],
+     expect: {interest: remove, queued: true, card: false}}
+  - name: J3 换到次日
+    cat: J
+    preset: &two_day_candidate
+      <<: *itinerary
+      itinerary: false
+      candidate: true
+      overnights:
+        '{today+1}': {place_id: pl_wb_000001, label: 联调自选过夜衔接点, coordinate_system: unknown}
+      requirements:
+        - {field: dates, state: value, value: {start_date: '{today+1}', end_date: '{today+2}'}}
+        - {field: day_windows, state: value, value: {default: {start: '09:00', end: '22:00'}}}
+        - {field: start_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+        - {field: end_point, state: value, value: {place_id: pl_wb_000001, label: 清明上河园, coordinate_system: unknown}}
+        - {field: party, state: value, value: {size: 2}}
+        - {field: transport_modes, state: value, value: [walk]}
+        - {field: visit_durations, state: value, value: {'place:pl_wb_000001': {minutes: 240}}}
+        - {field: day_assignments, state: value, value: {'place:pl_wb_000001': '{today+1}'}}
+        - {field: meal_authorizations, state: unlimited}
+        - {field: budget, state: unlimited}
+    messages: ["头一天先不逛清明上河园，挪到第二天吧"]
+    expect: {saved: [day_assignments], queued: true, card: false}
+  - {name: J4 换个游园日, cat: J, preset: *two_day_candidate, messages: ["把清明上河园这项调到{today+2}那天"],
+     expect: {saved: [day_assignments], queued: true, card: false}}
+  - {name: J5 延长游园, cat: J, preset: *itinerary, messages: ["给清明上河园再匀出四十分钟慢慢看"],
+     expect: {saved: [visit_durations], queued: true, card: false}}
+  - {name: J6 缩短游园, cat: J, preset: *itinerary, messages: ["清明上河园这站压缩到两个半小时就够啦"],
+     expect: {saved: [visit_durations], queued: true, card: false}}
+  - {name: J7 晚上游园, cat: J, preset: *itinerary, messages: ["清明上河园留到晚上逛，我想看灯"],
+     expect: {interest: add, queued: true, text_has: [晚上], card: false, timing: {start: "18:00", end: "22:00", time_label: 晚上}}}
+  - {name: J8 上午游园, cat: J, preset: *itinerary, messages: ["清明上河园我想换到上午去转转"],
+     expect: {interest: add, queued: true, text_has: [上午], card: false, timing: {start: "08:00", end: "12:00", time_label: 上午}}}

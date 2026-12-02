@@ -165,7 +165,7 @@ INVALID_VALUES = [
     ("budget", {**BUDGET, "categories": []}, "invalid_value"),
     ("budget", {**BUDGET, "categories": ["unknown"]}, "invalid_value"),
     ("crowd_preferences", {"avoid_crowds": "unknown", "avoid_queues": False}, "invalid_value"),
-    ("crowd_preferences", {"avoid_crowds": True}, "invalid_value"),
+    ("crowd_preferences", {"avoid_queues": 1}, "invalid_value"),
 ]
 
 

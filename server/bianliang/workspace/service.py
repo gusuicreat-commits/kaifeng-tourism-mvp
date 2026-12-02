@@ -40,7 +40,7 @@ def _check_revision(trip: Trip, expected_revision: int) -> None:
         raise WorkspaceError(409, "revision_conflict", current_revision=trip.basket_revision)
 
 
-def _active_item(session: Session, trip_id: UUID, item_id: str) -> BasketItem | None:
+def active_item(session: Session, trip_id: UUID, item_id: str) -> BasketItem | None:
     return session.scalar(select(BasketItem).where(
         BasketItem.trip_id == trip_id, BasketItem.item_id == item_id, BasketItem.removed_at.is_(None),
     ))
@@ -57,7 +57,7 @@ def _active_items(session: Session, trip_id: UUID):
 def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body: schemas.BasketItemWrite, *, source="user") -> Trip:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     _check_revision(trip, body.expected_revision)
-    item = _active_item(session, trip_id, item_id)
+    item = active_item(session, trip_id, item_id)
     changes = body.model_dump(exclude_unset=True, exclude={"expected_revision"})
     expression = changes.get("expression", {})
     if not expression.get("timing"):
@@ -91,7 +91,7 @@ def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body
 def remove_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, expected_revision: int) -> Trip:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     _check_revision(trip, expected_revision)
-    item = _active_item(session, trip_id, item_id)
+    item = active_item(session, trip_id, item_id)
     if item is None:
         raise WorkspaceError(404, "basket_item_not_found")
     trip.basket_revision += 1
@@ -101,7 +101,8 @@ def remove_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, e
     return trip
 
 
-def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_revision: int) -> tuple[InterestSnapshot, Trip]:
+def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_revision: int, *,
+                      formal_adjustment=False) -> tuple[InterestSnapshot, Trip]:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     _check_revision(trip, expected_revision)
     previous = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
@@ -118,7 +119,7 @@ def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_
         participating = [group for group in GROUPS if any(
             entry["interest_group"] == group and entry["priority"] in ("must", "want") for entry in entries
         )]
-        if not participating:
+        if not participating and not formal_adjustment:
             raise WorkspaceError(422, "no_participating_interests")
         snapshot = InterestSnapshot(
             trip_id=trip_id, basket_revision=trip.basket_revision, entries=entries, participating_groups=participating,
@@ -130,7 +131,7 @@ def confirm_interests(session: Session, trip_id: UUID, owner_ref: str, expected_
     if previous != snapshot:
         from bianliang.planning.input_adjustments import queue_adjustment
 
-        queue_adjustment(session, trip, interests_before=previous)
+        queue_adjustment(session, trip, interests_before=previous, defer=formal_adjustment)
     return snapshot, trip
 
 
@@ -202,7 +203,7 @@ def adopt_interest_differences(session: Session, trip: Trip, owner: str, differe
     for diff in differences:
         identity = diff["item_id"]
         if diff["action"] == "remove":
-            active = _active_item(session, trip.trip_id, identity)
+            active = active_item(session, trip.trip_id, identity)
             if active is not None:
                 remove_item(session, trip.trip_id, owner, identity, trip.basket_revision)
             entries.pop(identity, None)

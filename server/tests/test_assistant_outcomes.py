@@ -8,13 +8,15 @@ from sqlalchemy import select
 import yaml
 
 from bianliang.assistant.client import ModelReply, ToolCall
-from bianliang.assistant.contract import parse_result
+from bianliang.assistant.contract import AgentResult, parse_result
 from bianliang.content.models import CatalogItem
 from bianliang.requirements import service as requirements
 from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.workflow import service as workflow
-from bianliang.workflow.models import ChangeProposal, Message
-from bianliang.workflow.outcomes import FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, outcome_lines, proposal_text
+from bianliang.workflow.models import AgentTurn, ChangeProposal, Message
+from bianliang.workflow.outcomes import (
+    FIELD_TEMPLATES, PROPOSAL_TEMPLATES, field_text, interest_timing_text, outcome_lines, proposal_text,
+)
 from bianliang.workspace.models import Trip
 from tests.assistant_helpers import interest, req, send
 from tests.itinerary_helpers import confirm, s6_candidate
@@ -47,7 +49,7 @@ def test_non_value_condition_with_content_explains_rejection():
 
 
 def test_saved_lines_cover_all_fields_using_actual_saved_values(client, db_session, imported_data):
-    text = "平时09:00到18:00，11月18日10:00到17:00，全体全程总额八百元，每天走三公里左右"
+    text = "平时09:00到18:00，11月18日10:00到17:00，全体全程总额八百元，每天走三公里左右，13:00到14:00之间休息半小时"
     changes = [req(field, value, text, **({"part_quotes": {"per": "全体", "period": "全程", "mode": "总额"}}
                                         if field == "budget" else {})) for field, value in VALUES.items()]
     response, _ = send(client, {"intents": [{"kind": "requirement_update"}], "requirement_changes": changes}, text=text)
@@ -118,10 +120,8 @@ def test_basis_none_and_intent_control_text_visibility(client, kind, clarificati
     response, _ = send(client, {"intents": [{"kind": kind}], "answer": {"text": "请说明你的想法。", "basis": "none"},
                                 "clarifications": clarifications})
     if kind == "planning_request":
-        assert [row["detail"] for row in response["rejected"]] == ["planning_prerequisites_failed"]
-        assert [row["kind"] for row in response["outcome_lines"]] == ["question", "next_step"]
-    else:
-        assert not response["rejected"]
+        assert [row["kind"] for row in response["outcome_lines"]] == ["arrange_card"]
+    assert not response["rejected"]
     assert ("请说明你的想法。" in response["display_text"]) == shown
     assert bool(response["answer"]) == shown
     assert response["visible_answer"] == ("请说明你的想法。" if shown else None)
@@ -279,12 +279,27 @@ def test_conflict_adjustment_lines_resolve_catalog_program_titles(db_session, pl
     ]
 
 
+@pytest.mark.parametrize(("timing", "text"), [
+    ({"date": "2026-12-01", "date_label": "12月1日"}, "12月1日"),
+    ({"start": "15:00", "time_label": "15:00"}, "15:00 左右"),
+    ({"start": "15:00", "end": "16:00", "time_label": "15:00"}, "15:00–16:00"),
+    ({"date_label": "第二天", "start": "08:00", "end": "12:00", "time_label": "上午"}, "第二天上午（08:00–12:00）"),
+])
+def test_interest_timing_text(timing, text):
+    assert interest_timing_text(timing) == text
+
+
 def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 5
-    parsed = [parse_result(json.loads(example))[0] for example in examples]
+    assert len(examples) == 17
+    parsed = []
+    for example in examples:
+        result, rejected, _ = parse_result(json.loads(example))
+        assert not rejected
+        assert result == AgentResult.model_validate_json(example)
+        parsed.append(result)
     assert parsed[0].intents[0].kind == "feedback" and parsed[0].questions and parsed[0].answer is None
     assert parsed[1].requirement_changes and parsed[1].answer is None
     assert parsed[2].groups[0].actions[0].kind == "requirement_changes"
@@ -292,10 +307,105 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     assert {intent.kind for intent in parsed[3].intents} == {"question", "requirement_update"}
     assert parsed[4].requirement_changes[0].part_quotes.model_dump() == {
         "per": "全体", "period": "这趟", "mode": "总共", "amount": "六百元"}
+    timing, = parsed[5].interest_changes
+    assert timing.action == "add" and timing.item_id == "place:example_park" and timing.priority is None
+    assert timing.quote == "晚上去那里" and not parsed[5].clarifications and not parsed[5].planning_request
+    assert timing.timing.model_dump(exclude_none=True) == {"quote": "晚上去那里", "period": "晚上"}
+    rest, = parsed[6].requirement_changes
+    assert rest.field == "rest" and rest.value["windows"][0]["duration_min"] == 40
+    windows, = parsed[7].requirement_changes
+    assert windows.field == "day_windows" and windows.value == {"overrides": {"2026-10-28": {"end": "18:00"}}}
+    scoped = parsed[8]
+    assert not scoped.planning_request and scoped.arrange_request is None
+    assert scoped.replan_request.day_refs == ["today"] and not scoped.replan_request.dates
+    assert scoped.replan_request.stay_extension.model_dump() == {
+        "activity_id": "activity:example_courtyard", "minutes": 30, "quote": "多待半小时"}
+    identity = parsed[9]
+    assert [intent.kind for intent in identity.intents] == ["smalltalk"]
+    assert "小汴梁" in identity.answer.text and identity.answer.basis == "none" and not identity.answer.evidence
     cases = yaml.safe_load(path.parent.parent.joinpath("live_cases.yaml").read_text())["cases"]
+    expected_diets = {
+        "vegetarian": {"pork", "beef", "lamb", "poultry", "other_meat", "fish", "seafood", "animal_fat_broth"},
+        "allergy": {"seafood"},
+    }
+    for result, (tag, keys) in zip(parsed[10:12], expected_diets.items(), strict=True):
+        change, = result.requirement_changes
+        entry, = FIELD_REGISTRY[change.field].value_model.model_validate(change.value).root
+        assert change.field == "dietary_exclusions" and change.strength == "hard"
+        assert entry.tag == tag and set(entry.excludes) == set(change.value[0]["excludes"]) == keys
+    move, duration = (result.requirement_changes[0] for result in parsed[14:16])
+    assert move.field == "day_assignments" and move.value == {"place:example_gallery": "2026-10-28"}
+    assert duration.field == "visit_durations" and duration.value == {"place:example_gallery": {"minutes": 120}}
+    assert parsed[16].interest_changes[0].timing.model_dump(exclude_none=True) == {
+        "quote": "后天傍晚六点半", "date_quote": "后天", "period": "傍晚", "clock": "18:30"}
+    arrange = parsed[12]
+    assert arrange.arrange_request.day_ref == "tomorrow" and arrange.requirement_changes[0].value == {"size": 2}
     for case in cases:
-        assert all(message not in prompt for message in case["messages"])
+        for message in case["messages"]:
+            if case["name"] == "SM4 两人半天":
+                assert message == arrange.arrange_request.quote
+            elif case["name"] == "PF2 五十元安排一天":
+                assert message == "我想花50块在开封玩一天，帮我安排行程" and message in prompt
+            else:
+                assert message not in prompt
     assert all(word not in "".join(examples) for word in ("太累", "灌汤包", "王婆说媒", "一千五"))
+
+
+def test_prompt_period_table_matches_dialog_rules():
+    server = Path(__file__).parents[1]
+    rules = (server.parent / "docs/DIALOG_RULES.md").read_text().split("## 6. ", 1)[1].split("## 7. ", 1)[0]
+    prompt = (server / "bianliang/assistant/prompts/xiaobianliang.md").read_text()
+
+    def table_rows(text):
+        return [line.strip("| ").split(" | ") for line in text.splitlines() if line.startswith("| ")]
+
+    header, *rows = table_rows(rules)
+    columns = [header.index(label) for label in ("时段词", "用于“X 去某地 / X 休息”", "用于“X 空出来 / 自己逛”", "查演出场次")]
+    prompt_header, *prompt_rows = table_rows(prompt)
+    assert prompt_header == ["时段词", "去某地 / 休息", "空出来 / 自己逛", "查演出场次"]
+    assert prompt_rows == [[row[index] for index in columns] for row in rows]
+
+
+def test_prompt_walking_example_with_unconfirmed_candidate(client, db_session, s6_candidate):
+    path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
+    text = "节奏放慢些，少走些路，给我重新安排。"
+    section = path.read_text().split(f'“{text}”', 1)[1]
+    example = re.search(r"```json\n(.*?)\n```", section, re.DOTALL).group(1)
+    result = AgentResult.model_validate_json(example)
+    assert result.planning_request and result.arrange_request is None and result.replan_request is None
+    walking, = (change for change in result.requirement_changes if change.field == "walking_limit")
+    assert (walking.state, walking.value, walking.quote) == ("value", None, "少走些路")
+    response, model = send(client, script=[result.model_dump()], text=text, trip=s6_candidate.trip_id)
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
+    assert response["rejected"] == [] and any(row["kind"] == "job" for row in response["applied"])
+    card, = (row["card"] for row in response["questions"] if row["fields"] == ["walking_limit"])
+    assert card["walking_limit_quote"] == walking.quote
+    assert [option["label"] for option in card["options"]] == ["2 公里", "3 公里", "5 公里", "不限"]
+    document = requirements.current_document(db_session, db_session.get(Trip, s6_candidate.trip_id))
+    assert document["walking_limit"]["state"] == "unset" and document["pace"]["value"] == "relaxed"
+
+
+def test_prompt_budget_planning_example_prefills_amount_without_lookup(client, db_session, planning_catalog):
+    path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
+    text = "我想花50块在开封玩一天，帮我安排行程"
+    section = path.read_text().split(f'输入：“{text}”', 1)[1]
+    example = re.search(r"```json\n(.*?)\n```", section, re.DOTALL).group(1)
+    result = AgentResult.model_validate_json(example)
+    change, = result.requirement_changes
+    assert result.planning_request and result.answer is None and result.arrange_request is None
+    assert change.field == "budget" and change.value == {"amount_minor": 5000, "currency": "CNY", "period": "day"}
+    assert change.part_quotes.model_dump(exclude_none=True) == {"amount": "50块", "period": "玩一天"}
+    trip = trip_with_interests(db_session, [("place:park", "want")])
+    response, model = send(client, script=[result.model_dump()], text=text, trip=trip.trip_id)
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
+    assert not db_session.get(AgentTurn, UUID(response["turn_id"])).tool_calls
+    # 总纲 v1.4：要问预算口径时先不排；没说“剩”就是总额，只剩“每人还是所有人”要问。
+    assert response["rejected"] == [] and not any(row["kind"] == "job" for row in response["applied"])
+    assert "把上面这些填完就开始安排。" in response["display_text"]
+    card = next(row["card"] for row in response["questions"] if row["fields"] == ["budget"])
+    assert card["prefill"]["amount_minor"] == 5000 and card["missing_parts"] == ["per"]
+    assert card["prefill"]["mode"] == "total" and card["prefill"]["period"] == "day" and card["then_plan"] is True
+    assert requirements.current_document(db_session, trip)["budget"]["state"] == "unset"
 
 
 @pytest.mark.parametrize("kind,text", [

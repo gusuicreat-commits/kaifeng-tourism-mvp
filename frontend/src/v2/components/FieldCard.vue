@@ -83,6 +83,7 @@ function editOnInput(event: Event) {
     <div v-else-if="summary && expanded && field.state === 'unset'" class="v2-field-options">
       <button type="button" class="text-link" @click="emit('collapse')">收起</button>
     </div>
+    <slot name="supplement" />
     <p v-for="error in errors || []" :key="error" class="v2-error" role="alert">{{ error }}</p>
   </section>
 </template>

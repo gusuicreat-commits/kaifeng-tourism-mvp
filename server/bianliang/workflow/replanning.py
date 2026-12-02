@@ -168,7 +168,7 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
         prior = pending_scope(session, trip, cancelled_free_days=cancelled)
         trip_day_keys = [str(day) for day in trip_dates(document)]
         free_days = added_free_days(requirements_before, document)
-        affected, global_change = (requirement_dates(requirements_before, document, trip_day_keys, now)
+        affected, global_change = (requirement_dates(requirements_before, document, trip_day_keys, now, base=base)
                                    if requirements_before is not None else (set(), False))
         if interests_before is not None:
             current = session.get(InterestSnapshot, trip.current_interest_snapshot_id)

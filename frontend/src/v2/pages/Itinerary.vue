@@ -6,10 +6,12 @@ import PlanDays from '../components/PlanDays.vue'
 import ExpenseEntry from '../components/ExpenseEntry.vue'
 import NoItinerary from '../components/NoItinerary.vue'
 import PlanDetails from '../components/PlanDetails.vue'
+import BudgetOverNotice from '../components/BudgetOverNotice.vue'
 import ProgressActions from '../components/ProgressActions.vue'
 import { localDate } from '../utils'
 import { travel } from '../store'
 import { planDays, weatherAssumptions } from '../tripDetails'
+import type { Costs } from '../types'
 defineEmits<{ 'open-assistant': [] }>()
 const version = ref(''),
   ready = ref(false)
@@ -105,6 +107,8 @@ void load().catch((error) => {
         <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
         <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
       </section>
+      <BudgetOverNotice v-if="current && itinerary.lifecycle !== 'finished'"
+        :candidate-id="itinerary.source_candidate_id" :items="(itinerary.costs as Costs | undefined)?.items" />
       <PlanDays
         itinerary-view
         :initial-date="current && itinerary.lifecycle === 'in_progress' ? localDate() : undefined"
@@ -116,6 +120,7 @@ void load().catch((error) => {
         :affected="itinerary.affected"
         :adjust-durations="!!current && itinerary.lifecycle !== 'finished'"
         :add-suggestions="!!current && itinerary.lifecycle !== 'finished'"
+        :adjust-stops="current && itinerary.lifecycle !== 'finished' ? 'itinerary' : undefined"
       >
         <template #default="{ activity }">
           <ProgressActions :activity="activity" :enabled="!!current && itinerary!.lifecycle === 'in_progress'" />
@@ -133,7 +138,7 @@ void load().catch((error) => {
         </RouterLink>
       </div>
       <button type="button" class="v2-trip-assistant" @click="$emit('open-assistant')">
-        <img src="/images/assistant/xiaobianliang-character.png" alt="" />
+        <img src="/images/assistant/xiaobianliang-character-small.webp" alt="" />
         <span><small>小汴梁</small><strong>让小汴梁安排行程</strong></span>
         <ArrowRight :size="20" aria-hidden="true" />
       </button>

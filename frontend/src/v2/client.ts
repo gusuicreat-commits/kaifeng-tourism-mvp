@@ -5,6 +5,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   csrf_failed: '页面已过期，请刷新后再试',
   login_required: '请先登录',
   invalid_credentials: '邮箱或密码不对，或者邮箱还没验证',
+  registration_closed: '暂不开放注册',
   invalid_or_expired_token: '链接无效、已用过或已过期，请重新申请',
   invalid_account_request: '请检查邮箱、密码，并勾选同意协议',
   auth_rate_limited: '操作太频繁，请稍后再试',

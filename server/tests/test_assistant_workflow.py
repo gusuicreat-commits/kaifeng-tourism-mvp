@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 
 from bianliang.assistant.client import ModelReply, ToolCall
 from bianliang.content.models import CatalogItem
-from bianliang.jobs.models import PlanningJob
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.requirements.models import Question, RequirementRevision
 from bianliang.requirements.service import ask_question, current_document
 from bianliang.workflow.models import AgentTurn, ChangeProposal, Conversation, Message
@@ -17,10 +17,10 @@ from bianliang.workspace import schemas, service as workspace
 from bianliang.workspace.errors import WorkspaceError
 from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
 from tests.assistant_helpers import accept, interest, req, search_catalog, send
-from tests.planning_helpers import enqueue, worker
-from tests.s3_helpers import change, patch
+from tests.planning_helpers import DAY, document, enqueue, worker
+from tests.s3_helpers import change, patch, requirements
 from tests.test_requirements import VALUES
-from tests.test_workspace import OWNER
+from tests.test_workspace import OWNER, create_trip
 
 OWNER_REF = OWNER["X-BL-Owner"]
 
@@ -204,7 +204,8 @@ def test_historical_day_window_only_proposes_the_quoted_edge(client, db_session)
 
 
 @pytest.mark.parametrize("initial_trip", [False, True])
-def test_spoken_add_and_remove_write_basket_and_snapshot(client, db_session, planning_catalog, initial_trip):
+@pytest.mark.parametrize("remove_timing", [None, {"quote": "晚上", "period": "晚上"}])
+def test_spoken_add_and_remove_write_basket_and_snapshot(client, db_session, planning_catalog, initial_trip, remove_timing):
     db_session.get(CatalogItem, "place:park").title = "万岁山武侠城"
     trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng") if initial_trip else None
     db_session.commit()
@@ -222,13 +223,21 @@ def test_spoken_add_and_remove_write_basket_and_snapshot(client, db_session, pla
     assert turn.stage == ("interest" if initial_trip else "browse")
     assert not snapshot.is_partial and trip.current_itinerary_version_id is None
 
-    removed, _ = send(client, {"interest_changes": [interest("remove", quote="给我删掉")]},
-                      text="我又不想去了，给我删掉", conversation=result["conversation_id"])
+    remove_text = "我又不想晚上去了，给我删掉" if remove_timing else "我又不想去了，给我删掉"
+    removed, model = send(client, {"interest_changes": [interest("remove", quote="给我删掉", timing=remove_timing)]},
+                          text=remove_text, conversation=result["conversation_id"])
     trip = workspace.get_trip(db_session, trip.trip_id, OWNER_REF)
     empty = db_session.get(InterestSnapshot, trip.current_interest_snapshot_id)
     assert empty.entries == [] and empty.snapshot_id != snapshot.snapshot_id
     assert db_session.scalar(select(BasketItem).where(BasketItem.removed_at.is_(None))) is None
     assert removed["outcome_lines"][0]["text"] == "已从素材篮移除「万岁山武侠城」"
+    assert len(model.calls) == 1
+    if remove_timing:
+        assert removed["rejected"] == [
+            {"kind": "interest_timing", "item_id": "place:park", "reason": "timing_not_allowed"}]
+        assert removed["outcome_lines"][1] == {"kind": "not_applied", "text": "万岁山武侠城的时间未采用：原话里没有这个时间。"}
+    else:
+        assert not removed["rejected"]
 
     rejected, _ = send(client, {"interest_changes": [interest("remove", quote="删掉")]},
                        text="删掉", conversation=result["conversation_id"],
@@ -283,7 +292,7 @@ def test_many_conditions_quote_validation_and_item_tolerance(client, db_session)
     assert {r["reason"] for r in result["rejected"]} >= {"malformed_item", "quote_not_in_message"}
     questions = {tuple(question["fields"]): question["card"] for question in result["questions"]}
     assert set(questions) == {("budget",), ("dates",)}
-    assert questions[("budget",)]["missing_parts"] == ["per", "period", "mode"]
+    assert questions[("budget",)]["missing_parts"] == ["per", "period"]
     assert questions[("dates",)]["title"] == "先定时间和人数"
     assert trip.requirement_revision == 1
 
@@ -304,10 +313,11 @@ def test_three_clear_conditions_and_date_applied_in_one_revision(client, db_sess
     assert not result["rejected"]
 
 
-def test_unspoken_window_stays_unset_and_triggers_first_card(client, db_session):
+def test_unspoken_window_stays_unset_and_triggers_first_card(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
     result, _ = send(client, {"requirement_changes": [
         req("day_windows", {"default": {"start": "09:00", "end": "18:00"}}, "玩一天"),
-    ], "planning_request": True}, text="下周六玩一天，帮我排个行程")
+    ], "planning_request": True}, text="下周六玩一天，帮我排个行程", trip=trip.trip_id)
     trip = db_session.get(Trip, UUID(result["trip_id"]))
     assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
     assert trip.requirement_revision == 0
@@ -327,10 +337,11 @@ def test_unspoken_window_stays_unset_and_triggers_first_card(client, db_session)
     ("早上九点结束", {"end": "09:00"}, None,
      "结束时间等于默认出发时间 09:00，请告诉我几点出发。"),
 ])
-def test_one_spoken_edge_uses_the_default_for_the_other_edge(client, db_session, quote, window, expected, notice):
+def test_one_spoken_edge_uses_the_default_for_the_other_edge(client, db_session, planning_catalog, quote, window, expected, notice):
+    trip = trip_with_interests(db_session)
     result, model = send(client, {"intents": [{"kind": "planning_request"}], "requirement_changes": [
         req("day_windows", {"default": window}, quote),
-    ]}, text=f"{quote}，帮我排一下")
+    ]}, text=f"{quote}，帮我排一下", trip=trip.trip_id)
     trip = db_session.get(Trip, UUID(result["trip_id"]))
     saved = current_document(db_session, trip)["day_windows"]
     if expected is None:
@@ -609,6 +620,479 @@ def test_planning_prerequisites_and_idempotent_active_job(client, db_session, pl
     db_session.commit()
     result, _ = send(client, {"planning_request": True}, text="开始规划", trip=trip.trip_id)
     assert result["applied"][0] == {"kind": "job", "job_id": str(job.job_id), "created": False}
+
+
+EVENING = {"start": "18:00", "end": "22:00", "time_label": "晚上"}
+
+
+def timed_interest(text, *, timing=None, priority=None, planning_request=False, rank=None):
+    return {"intents": [{"kind": "interest_change"}], "answer": None,
+            "interest_changes": [interest("add", "place:otherpark", text, priority=priority, rank=rank, timing=timing)],
+            "clarifications": [], "planning_request": planning_request}
+
+
+@pytest.mark.parametrize(("priority", "stored_priority", "stored_rank", "receipt"), [
+    (None, "must", 3, "已记下：「万岁山武侠城」安排在晚上（18:00–22:00）"),
+    ("want", "want", None, "已把「万岁山武侠城」改为想去，安排在晚上（18:00–22:00）"),
+])
+def test_existing_interest_saves_soft_timing_without_planning_a_first_candidate(
+        client, db_session, planning_catalog, priority, stored_priority, stored_rank, receipt):
+    trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng")
+    db_session.get(CatalogItem, "place:otherpark").title = "万岁山武侠城"
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:otherpark",
+                       schemas.BasketItemWrite(expected_revision=0, priority="must", rank=3))
+    db_session.commit()
+    text = "晚上去万岁山"
+    response, _ = send(client, timed_interest(text, timing={"quote": "晚上", "period": "晚上"}, priority=priority),
+                       text=text, trip=trip.trip_id)
+    row, = response["applied"]
+    assert row["already_present"] is (priority is None)
+    snapshot = db_session.get(InterestSnapshot, UUID(response["versions"]["interest_snapshot_id"]))
+    entry, = snapshot.entries
+    assert (entry["priority"], entry["rank"], entry["expression"]["timing"]) == (stored_priority, stored_rank, EVENING)
+    assert row["timing"] == EVENING
+    assert response["outcome_lines"] == [{"kind": "saved", "action": "view_basket",
+                                          "text": f"{receipt}，排方案时会尽量照办"}]
+    assert response["answer"] is None and response["job"] is None
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)) == 0
+
+
+@pytest.fixture
+def initial_timing_candidate(db_session, planning_sessions):
+    job = enqueue(db_session, [("place:otherpark", "must", 3)], document(
+        day_windows={"default": {"start": "09:00", "end": "21:30"}, "overrides": {}}))
+    db_session.commit()
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    db_session.refresh(job)
+    assert job.status == "succeeded" and job.result_ref.get("candidate_id")
+    return job
+
+
+@pytest.mark.parametrize("planning_request", [False, True], ids=["automatic", "also-explicit"])
+def test_timing_refreshes_an_unconfirmed_candidate_once(
+        client, db_session, planning_sessions, initial_timing_candidate, planning_request):
+    old_job = initial_timing_candidate
+    trip = db_session.get(Trip, old_job.trip_id)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:park", schemas.BasketItemWrite(
+        expected_revision=trip.basket_revision, priority="backup"))
+    db_session.commit()
+    text = "晚上去那里"
+    timing = {"quote": "晚上", "period": "晚上"}
+    response, _ = send(client, timed_interest(text, timing=timing, planning_request=planning_request), text=text, trip=trip.trip_id)
+    interest_row, job_row = response["applied"]
+    assert interest_row["timing"] == EVENING
+    assert job_row == {"kind": "job", "job_id": response["job"]["job_id"], "created": True}
+    assert response["itinerary_version_id"] is None and not response["rejected"]
+    assert "开始为你安排行程，完成后就能预览。" in response["display_text"]
+    new_job = db_session.get(PlanningJob, UUID(job_row["job_id"]))
+    assert new_job.kind == "initial" and new_job.idempotency_key == response["turn_id"]
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)) == 2
+    inputs = db_session.get(PlanningInputSnapshot, new_job.input_snapshot_id)
+    snapshot = db_session.get(InterestSnapshot, inputs.interest_snapshot_id)
+    assert not snapshot.is_partial and {row["item_id"] for row in snapshot.entries} == {"place:otherpark", "place:park"}
+    assert next(row for row in snapshot.entries if row["item_id"] == "place:otherpark")["expression"]["timing"] == EVENING
+    assert worker(planning_sessions).run_once(job_id=new_job.job_id)
+    from tests.test_replan_s10 import saved_candidate
+
+    candidate = saved_candidate(planning_sessions, new_job)
+    assert candidate and any(row["item_id"] == "place:otherpark" and 18 * 60 <= row["start"] < 22 * 60
+                             for row in candidate.days[0]["activities"])
+    repeat = "就晚上去那里"
+    response, _ = send(client, timed_interest(repeat, timing=timing), text=repeat, trip=trip.trip_id)
+    assert not response["applied"] and response["candidate"]["candidate_id"] == str(candidate.candidate_id)
+    assert response["versions"]["interest_snapshot_id"] == str(snapshot.snapshot_id)
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)) == 2
+
+
+def test_timing_is_saved_when_candidate_refresh_lacks_prerequisites(client, db_session, initial_timing_candidate):
+    trip_id = initial_timing_candidate.trip_id
+    patch(client, {"trip_id": trip_id}, [change("start_point", state="unset")])
+    text = "下午3点去那里"
+    timing = {"quote": "下午3点", "period": "下午", "clock": "15:00"}
+    response, _ = send(client, timed_interest(text, timing=timing), text=text, trip=trip_id)
+    row, question = response["applied"]
+    assert question["kind"] == "question" and response["questions"][0]["fields"] == ["start_point"]
+    assert row["timing"] == {"start": "15:00", "time_label": "15:00"}
+    snapshot = db_session.get(InterestSnapshot, UUID(response["versions"]["interest_snapshot_id"]))
+    assert snapshot.entries[0]["expression"]["timing"] == row["timing"]
+    assert response["rejected"] == [{"kind": "auto_replan", "detail": "planning_prerequisites_failed",
+        "reasons": [{"code": "missing_key_requirements", "fields": ["start_point"]}]}]
+    assert "安排在15:00 左右，排方案时会尽量照办" in response["display_text"]
+    assert not any(line["kind"] == "not_applied" for line in response["outcome_lines"])
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip_id)) == 1
+
+
+def test_priority_without_timing_refreshes_a_candidate(client, db_session, initial_timing_candidate):
+    trip_id = initial_timing_candidate.trip_id
+    text = "那里改为想去"
+    response, _ = send(client, {"interest_changes": [interest("change_priority", "place:otherpark", text, priority="want")]},
+                       text=text, trip=trip_id)
+    row, job = response["applied"]
+    assert row["priority"] == "want" and "timing" not in row
+    assert job["kind"] == "job" and job["created"]
+    assert "已把「otherpark」改为想去" in response["display_text"]
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip_id)) == 2
+
+
+@pytest.mark.parametrize(("field", "value", "text", "strength", "explicit"), [
+    ("pace", "relaxed", "走慢点别排太满", "soft", False),
+    ("pace", "relaxed", "走慢点别排太满，帮我排", "soft", True),
+    ("walking_limit", {"max_km": 3}, "每天最多走3公里", "hard", False),
+    ("visit_durations", {"place:otherpark": {"minutes": 180}}, "那座园子给三个小时", None, False),
+    ("dietary_exclusions", [{"text": "羊肉过敏", "tag": "allergy", "excludes": ["lamb"]}], "我对羊肉过敏", "hard", False),
+    ("transport_modes", ["transit", "walk"], "只坐公交和走路", None, False),
+    ("free_days", [str(DAY)], "当天不用安排了", "soft", False),
+])
+def test_saved_condition_refreshes_a_candidate_once(client, db_session, initial_timing_candidate,
+                                                     field, value, text, strength, explicit):
+    trip_id = initial_timing_candidate.trip_id
+    response, _ = send(client, {"requirement_changes": [req(field, value, text, strength=strength)],
+                               "planning_request": explicit}, text=text, trip=trip_id)
+    assert not response["rejected"]
+    condition, effect = response["applied"]
+    assert condition["field"] == field and effect["kind"] == "job" and effect["created"]
+    job = db_session.get(PlanningJob, UUID(effect["job_id"]))
+    assert job.kind == "initial" and job.idempotency_key == response["turn_id"]
+    inputs = db_session.get(PlanningInputSnapshot, job.input_snapshot_id)
+    expected = {**document()[field]["value"], **value} if field == "visit_durations" else value
+    assert inputs.requirement_document[field]["value"] == expected
+    assert "开始为你安排行程" in response["display_text"]
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip_id)) == 2
+
+
+@pytest.mark.parametrize("action", ["add", "remove", "change_priority"])
+def test_untimed_basket_edit_refreshes_a_candidate(client, db_session, initial_timing_candidate, action):
+    trip = db_session.get(Trip, initial_timing_candidate.trip_id)
+    if action == "remove":
+        workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:park",
+                           schemas.BasketItemWrite(expected_revision=trip.basket_revision, priority="want"))
+        db_session.commit()
+    text = {"add": "把另一座园子加入想去", "remove": "移除这座园子", "change_priority": "这座园子排第一"}[action]
+    item = "place:park" if action == "add" else "place:otherpark"
+    options = {"priority": "must", "rank": 1} if action == "change_priority" else {}
+    raw = {"interest_changes": [interest(action, item, text, **options)]}
+    script = [search_catalog("park"), raw] if action == "add" else None
+    response, _ = send(client, raw, script=script, text=text, trip=trip.trip_id)
+    saved, job = response["applied"]
+    assert saved["kind"] == "interest" and "timing" not in saved
+    assert job["kind"] == "job" and job["created"]
+    assert response["job"]["kind"] == "initial"
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)) == 2
+
+
+@pytest.mark.parametrize("effect", ["question", "proposal", "rejected", "same-condition", "same-interest", "patch"])
+def test_no_actual_conversation_change_does_not_refresh(client, db_session, initial_timing_candidate, effect):
+    trip_id = initial_timing_candidate.trip_id
+    if effect in ("proposal", "patch"):
+        patch(client, {"trip_id": trip_id}, [change("walking_limit", {"max_km": 2}, strength="hard")])
+    if effect != "patch":
+        text, raw = {
+            "question": ("走不了太远", {"questions": [{"fields": ["walking_limit"], "card": {"title": "步行上限"},
+                                                          "reason": "游客未说步行距离"}]}),
+            "proposal": ("最多走五公里", {"requirement_changes": [req("walking_limit", {"max_km": 5}, "最多走五公里", strength="hard")]}),
+            "rejected": ("多安排些", {"requirement_changes": [req("pace", "relaxed", "慢一点")]}),
+            "same-condition": ("保持均衡", {"requirement_changes": [req("pace", "balanced", "保持均衡", strength="soft")]}),
+            "same-interest": ("它还是必去", {"interest_changes": [interest("add", "place:otherpark", "它还是必去", priority="must")]}),
+        }[effect]
+        response, _ = send(client, raw, text=text, trip=trip_id)
+        assert all(row["kind"] != "job" for row in response["applied"])
+        if effect in ("question", "proposal"):
+            assert any(row["kind"] == effect for row in response["applied"])
+        elif effect == "rejected":
+            assert response["rejected"] and not response["applied"]
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip_id)) == 1
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_candidate_refresh_failure_classifies_explicit_request(client, db_session, initial_timing_candidate, explicit):
+    trip_id = initial_timing_candidate.trip_id
+    patch(client, {"trip_id": trip_id}, [change("start_point", state="unset")])
+    text = "走慢一点，帮我排" if explicit else "走慢一点"
+    response, _ = send(client, {"requirement_changes": [req("pace", "relaxed", "走慢一点")],
+                               "planning_request": explicit}, text=text, trip=trip_id)
+    rejected, = response["rejected"]
+    assert rejected["kind"] == ("planning_request" if explicit else "auto_replan")
+    assert rejected["detail"] == "planning_prerequisites_failed"
+    assert response["questions"][0]["fields"] == ["start_point"]
+    assert any(row["kind"] == "next_step" for row in response["outcome_lines"]) is explicit
+    assert not any(row["kind"] == "not_applied" for row in response["outcome_lines"])
+    assert current_document(db_session, db_session.get(Trip, trip_id))["pace"]["value"] == "relaxed"
+    assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip_id)) == 1
+
+
+def test_partial_crowd_preference_and_explicit_page_patch(client, db_session):
+    text = "避开人多的地方"
+    response, _ = send(client, {"requirement_changes": [req("crowd_preferences", {"avoid_crowds": True}, text, strength="soft")]},
+                       text=text)
+    trip = db_session.get(Trip, UUID(response["trip_id"]))
+    assert not response["rejected"]
+    assert current_document(db_session, trip)["crowd_preferences"]["value"] == {"avoid_crowds": True, "avoid_queues": False}
+    assert response["display_text"] == "已保存的条件：客流偏好：避开人多（偏好）"
+    value = {"avoid_crowds": False, "avoid_queues": True}
+    result = patch(client, {"trip_id": trip.trip_id}, [change("crowd_preferences", value, strength="soft")])
+    assert result["fields"]["crowd_preferences"]["value"] == value
+
+
+@pytest.mark.parametrize(("text", "windows", "expected"), [
+    ("中午想找地方歇一个小时", [{"start": "11:00", "end": "14:00", "duration_min": 60}], 1),
+    ("下午三点休息半小时", [{"start": "15:00", "end": "18:00", "duration_min": 30}], 1),
+    ("下午三点到四点之间歇半小时", [{"start": "15:00", "end": "16:00", "duration_min": 30}], 1),
+    ("傍晚六点休息半小时", [{"start": "18:00", "end": "19:30", "duration_min": 30},
+                         {"start": "06:00", "end": "19:30", "duration_min": 30}], 2),
+    ("中午睡一小时", [{"start": "11:00", "end": "14:00", "duration_min": 60}], 1),
+    ("下午三点歇半小时", [{"start": "15:00", "end": "18:00", "duration_min": 30}], 1),
+    ("傍晚五点半歇二十分钟", [{"start": "17:30", "end": "19:30", "duration_min": 20}], 1),
+    ("中午一点休息半小时", [{"start": "13:00", "end": "14:00", "duration_min": 30}], 1),
+    ("中午歇1小时", [{"start": "15:00", "end": "16:00", "duration_min": 60}], 0),
+    ("中午歇30分钟", [{"start": "11:00", "end": "14:00", "duration_min": 30},
+                    {"start": "11:00", "end": "14:00", "duration_min": 40}], 1),
+    ("上午歇四十分钟", [{"start": "08:00", "end": "12:00", "duration_min": 40}], 1),
+    ("中午歇一会儿", [{"start": "11:00", "end": "14:00", "duration_min": 60}], 0),
+    ("想在中午休息", None, 0),
+    ("吃完午饭歇四十分钟", [{"start": "11:00", "end": "14:00", "duration_min": 40}], 0),
+    ("吃完午饭歇四十分钟", None, 0),
+    ("吃完午饭歇一会儿", None, 0),
+    ("饭后休息四十分钟", None, 0),
+])
+def test_rest_saves_only_windows_supported_by_the_message(client, db_session, text, windows, expected):
+    value = {"needed": True} if windows is None else {"needed": True, "windows": windows}
+    response, model = send(client, {"requirement_changes": [req("rest", value, text)]}, text=text)
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
+    trip = db_session.get(Trip, UUID(response["trip_id"]))
+    accepted = (windows or [])[:expected]
+    assert current_document(db_session, trip)["rest"]["value"] == {"needed": True, "windows": accepted}
+    rejected = windows is not None and len(windows) > expected
+    assert bool(response["rejected"]) is rejected
+    assert ("休息时段未采用：原话里没有这个时间。" in response["display_text"]) is rejected
+    saved = "需要休息，时段待补充"
+    if accepted:
+        window = accepted[0]
+        saved = f"{window['start']}–{window['end']} 内休息 {window['duration_min']} 分钟"
+    assert "已保存的条件：固定休息：" + saved in response["display_text"]
+
+
+@pytest.mark.parametrize(("text", "day", "edge", "boundary", "expected", "suffix"), [
+    ("第二天下午空出来自由活动", "2026-12-02", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
+    ("明天上午不用安排", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
+    ("12月2日晚上自己逛", "2026-12-02", "end", "18:00", {"start": "09:00", "end": "18:00"}, "之后"),
+    ("12月1日晚上我们自己逛", "2026-12-01", "end", "18:00", {"start": "09:00", "end": "18:00"}, "之后"),
+    ("12月1日下午就不用再安排了", "2026-12-01", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
+    ("第一天上午自由活动", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
+    ("后天下午不安排", "2026-12-02", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
+    ("明天上午留给我们自己", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
+    ("明天下午自己逛", "2026-12-01", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
+    ("明天想把早上留给家人", "2026-12-01", "start", "12:00", {"start": "12:00", "end": "21:30"}, "之前"),
+    ("第一天下午不安排这座园子", "2026-12-01", "end", "12:00", {"start": "09:00", "end": "12:00"}, "之后"),
+])
+def test_dated_free_period_saves_a_day_override(client, db_session, monkeypatch, text, day, edge, boundary, expected, suffix):
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 11, 30))
+    dates = {"start_date": "2026-12-01", "end_date": "2026-12-02"}
+    date_quote = "12月1日到2日"
+    response, _ = send(client, {"requirement_changes": [req("dates", dates, date_quote),
+        req("day_windows", {"overrides": {day: {edge: boundary}}}, text)]}, text=f"{date_quote}，{text}")
+    trip = db_session.get(Trip, UUID(response["trip_id"]))
+    assert not response["rejected"]
+    document = current_document(db_session, trip)
+    assert document["day_windows"]["value"] == {"default": {"start": "09:00", "end": "21:30"},
+                                                   "overrides": {day: expected}}
+    assert document["free_days"]["state"] == "unset"
+    assert f"12月{int(day[-2:])}日 {expected['start']}–{expected['end']}，{suffix}自由活动" in response["display_text"]
+
+
+@pytest.mark.parametrize(("text", "day", "edge", "asks_for_dates"), [
+    ("明天下午我们自己随便转转，不用排", "2026-12-02", "end", True),
+    ("后天上午留给我们自己", "2026-12-03", "start", True),
+    ("第二天下午空出来", "2026-12-02", "end", False),
+])
+def test_free_period_without_trip_dates_finishes_without_model_repair(
+        client, db_session, monkeypatch, text, day, edge, asks_for_dates):
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 12, 1))
+    raw = {"requirement_changes": [req("day_windows", {"overrides": {day: {edge: "12:00"}}}, text)]}
+    response, model = send(client, script=[raw], text=text)
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
+    trip = db_session.get(Trip, UUID(response["trip_id"]))
+    assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
+    view = requirements(client, response)
+    if asks_for_dates:
+        period = "上午" if edge == "start" else "下午"
+        label = f"12月{int(day[-2:])}日{period}"
+        assert view["revision"] == 1
+        assert view["pending_free_periods"] == [{"date": day, "label": label}]
+        assert f"已记下 {label}自己安排，填好出行日期后生效" in response["display_text"]
+        assert [question["fields"] for question in response["questions"]] == [["dates"]]
+        assert not response["rejected"]
+    else:
+        assert view["revision"] == 0 and view["pending_free_periods"] == []
+        assert not response["questions"]
+        assert response["rejected"][0]["reason"] == "time_not_in_quote"
+
+
+def defer_tomorrow_afternoon(client, monkeypatch, trip=None):
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 12, 1))
+    text = "明天下午我们自己随便转转，不用排"
+    result, _ = send(client, {"requirement_changes": [req("day_windows", {"overrides": {
+        "2026-12-02": {"end": "12:00"}}}, text)]}, text=text, trip=trip and trip["trip_id"])
+    return result
+
+
+@pytest.mark.parametrize(("start", "end", "applies"), [
+    ("2026-12-01", "2026-12-03", True), ("2026-12-03", "2026-12-03", False),
+])
+def test_patch_dates_resolves_deferred_period_once(client, monkeypatch, start, end, applies):
+    trip = defer_tomorrow_afternoon(client, monkeypatch)
+    patch(client, trip, [change("day_windows", {"default": {"start": "10:00", "end": "20:00"}})])
+    dates = change("dates", {"start_date": start, "end_date": end})
+    saved = patch(client, trip, [dates])
+    window = saved["fields"]["day_windows"]["value"]
+    assert window["default"] == {"start": "10:00", "end": "20:00"}
+    assert window["overrides"] == ({"2026-12-02": {"start": "09:00", "end": "12:00"}} if applies else {})
+    expected = ("按你之前说的，12月2日下午不安排。" if applies else
+                "你之前说的 12月2日下午自己安排不在这次的日期里，没有采用。")
+    assert saved["free_period_notices"] == [expected]
+    assert saved["pending_free_periods"] == requirements(client, trip)["pending_free_periods"] == []
+    assert patch(client, trip, [dates])["free_period_notices"] == []
+
+
+def test_deferred_period_inherits_default_instead_of_stale_override(client, monkeypatch):
+    trip = create_trip(client)
+    day = "2026-12-02"
+    dates = change("dates", {"start_date": day, "end_date": day})
+    patch(client, trip, [dates, change("day_windows", {"default": {"start": "09:00", "end": "20:00"},
+                                                       "overrides": {day: {"start": "10:00", "end": "18:00"}}})])
+    patch(client, trip, [change("dates", state="unset")])
+    defer_tomorrow_afternoon(client, monkeypatch, trip)
+    saved = patch(client, trip, [dates])
+    assert saved["fields"]["day_windows"]["value"]["overrides"][day] == {"start": "09:00", "end": "12:00"}
+
+
+@pytest.mark.parametrize("entry", ["text", "card", "same_turn", "same_day_edit"])
+def test_conversation_and_card_date_saves_resolve_deferred_period(client, monkeypatch, entry):
+    trip = defer_tomorrow_afternoon(client, monkeypatch) if entry != "same_turn" else None
+    date_quote = "12月2日到3日"
+    dates = {"start_date": "2026-12-02", "end_date": "2026-12-03"}
+    expected = {"start": "09:00", "end": "12:00"}
+    if entry == "card":
+        response = client.post(f"/api/v2/questions/{trip['questions'][0]['question_id']}/answers", headers=OWNER,
+                               json={"expected_revision": 1, "answers": [{"field": "dates", "state": "value", "value": dates}]})
+        assert response.status_code == 200, response.text
+        assert response.json()["free_period_notices"] == ["按你之前说的，12月2日下午不安排。"]
+    else:
+        changes, text = [req("dates", dates, date_quote)], date_quote
+        if entry in ("same_turn", "same_day_edit"):
+            time_quote = "2日下午自己逛" if entry == "same_turn" else "2日上午十点到下午五点"
+            if entry == "same_day_edit":
+                expected = {"start": "10:00", "end": "17:00"}
+            override = {"end": "12:00"} if entry == "same_turn" else expected
+            changes.append(req("day_windows", {"overrides": {"2026-12-02": override}}, time_quote))
+            text += "，" + time_quote
+        reply, model = send(client, {"requirement_changes": changes}, text=text, trip=trip["trip_id"] if trip else None)
+        assert not reply["rejected"] and len(model.calls) == 1
+        assert ("按你之前说的，12月2日下午不安排" in reply["display_text"]) == (entry == "text")
+        if entry == "same_turn":
+            assert "填好出行日期后生效" not in reply["display_text"]
+        trip = reply
+    view = requirements(client, trip)
+    assert view["pending_free_periods"] == []
+    assert view["fields"]["day_windows"]["value"]["overrides"] == {"2026-12-02": expected}
+
+
+def test_remove_pending_period_without_saving_dates(client, monkeypatch):
+    trip = defer_tomorrow_afternoon(client, monkeypatch)
+    endpoint = f"/api/v2/trips/{trip['trip_id']}/requirements"
+    revision = client.get(f"{endpoint}/revisions/1", headers=OWNER)
+    assert revision.status_code == 200 and "_free_periods" not in revision.json()["document"]
+    deletion = {"expected_revision": 1, "changes": [], "remove_pending_free_periods": ["2026-12-02"]}
+    assert client.patch(endpoint, headers=OWNER, json={**deletion, "expected_revision": 0}).status_code == 409
+    response = client.patch(endpoint, headers=OWNER, json=deletion)
+    assert response.status_code == 200, response.text
+    assert response.json()["pending_free_periods"] == requirements(client, trip)["pending_free_periods"] == []
+    saved = patch(client, trip, [change("dates", {"start_date": "2026-12-02", "end_date": "2026-12-02"})])
+    assert saved["free_period_notices"] == [] and saved["fields"]["day_windows"]["state"] == "unset"
+
+
+def test_confirmed_date_proposal_reports_deferred_period(client, db_session, monkeypatch):
+    result = defer_tomorrow_afternoon(client, monkeypatch)
+    trip = db_session.get(Trip, UUID(result["trip_id"]))
+    quote = "12月2日到3日"
+    conversation, _ = conversation_with_quote(db_session, trip, "user", quote)
+    dates = {"start_date": "2026-12-02", "end_date": "2026-12-03"}
+    reply, _ = send(client, {"requirement_changes": [req("dates", dates, quote)]}, text="接着说",
+                    trip=trip.trip_id, conversation=conversation.conversation_id)
+    proposal, = reply["proposals"]
+    receipt = accept(client, proposal)
+    assert receipt["free_period_notices"] == ["按你之前说的，12月2日下午不安排。"]
+    view = requirements(client, result)
+    assert view["pending_free_periods"] == []
+    assert view["fields"]["day_windows"]["value"]["overrides"] == {"2026-12-02": {"start": "09:00", "end": "12:00"}}
+
+
+@pytest.mark.parametrize(("text", "end"), [
+    ("第二天下午空出来", "12:00"), ("下午自由活动", "12:00"), ("第一天傍晚自由活动", "12:00"),
+    ("明天晚上", "20:00"), ("第一天上午，第二天下午", "12:00"),
+])
+def test_free_period_cannot_supply_an_unspoken_date_or_period(client, db_session, monkeypatch, text, end):
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 11, 30))
+    dates = {"start_date": "2026-12-01", "end_date": "2026-12-02"}
+    date_quote = "12月1日到2日"
+    response, model = send(client, {"requirement_changes": [req("dates", dates, date_quote),
+        req("day_windows", {"overrides": {"2026-12-01": {"end": end}}}, text)]}, text=f"{date_quote}，{text}")
+    assert response["stop_reason"] == "final" and len(model.calls) == 1
+    assert response["rejected"][0]["reason"] == "time_not_in_quote"
+    trip = db_session.get(Trip, UUID(response["trip_id"]))
+    assert current_document(db_session, trip)["day_windows"]["state"] == "unset"
+    vague, _ = send(client, {"clarifications": [{"about": "day_windows", "text": "哪天的哪个时段？"}]},
+                    text="留半天自由时间", trip=trip.trip_id)
+    assert not vague["applied"] and "哪天的哪个时段" in vague["display_text"]
+
+
+@pytest.mark.parametrize("text", ["改天去那里", "下午去那里"])
+def test_existing_null_priority_add_without_timing_is_not_a_write(client, db_session, initial_timing_candidate, text):
+    trip = db_session.get(Trip, initial_timing_candidate.trip_id)
+    before = trip.basket_revision, trip.current_interest_snapshot_id
+    response, _ = send(client, timed_interest(text, rank=1), text=text, trip=trip.trip_id)
+    assert not response["applied"] and not response["rejected"]
+    assert response["versions"]["basket_revision"] == before[0]
+    assert response["versions"]["interest_snapshot_id"] == str(before[1])
+    assert [row["kind"] for row in response["outcome_lines"]] == ["not_applied"]
+    assert "已经在" not in response["display_text"]
+
+
+def test_new_timed_interest_defaults_to_want_and_does_not_apply_malformed_priority(client, db_session, planning_catalog):
+    trip = trip_with_interests(db_session)
+    text = "晚上去另一座园子"
+    raw = timed_interest(text, timing={"quote": "晚上", "period": "晚上"})
+    raw["interest_changes"].insert(0, interest("add", "place:park", text, priority="必去"))
+    response, _ = send(client, script=[search_catalog("otherpark"), raw, raw], text=text, trip=trip.trip_id)
+    row, = response["applied"]
+    assert row["item_id"] == "place:otherpark" and row["priority"] == "want" and row["timing"] == EVENING
+    assert any(rejected["reason"] == "malformed_item" for rejected in response["rejected"])
+    assert "已把「otherpark」加入想去，安排在晚上（18:00–22:00），排方案时会尽量照办" in response["display_text"]
+    assert response["job"] is None
+
+
+@pytest.mark.parametrize(("timing", "reasons", "saved_timing", "receipt"), [
+    ({"quote": "去另一座园子", "date_quote": "明天", "period": "晚上", "clock": "19:00"},
+     ["date_not_in_quote", "period_not_in_quote", "clock_not_in_quote"], None,
+     "otherpark的时间未采用：原话里没有这个时间。"),
+    ({"quote": "31号晚上", "date_quote": "31号", "period": "晚上"}, ["date_unresolved"], EVENING,
+     "otherpark的日期未采用：不在这次行程日期里或说法不明确。"),
+    ({"quote": "晚上", "period": "晚上", "clock": "7:00"}, ["invalid_clock"], EVENING,
+     "otherpark的时间未采用：原话里没有这个时间。"),
+])
+def test_rejected_timing_does_not_reject_interest(client, db_session, planning_catalog, timing, reasons, saved_timing, receipt):
+    trip = trip_with_interests(db_session)
+    text = "31号晚上去另一座园子"
+    raw = timed_interest(text, timing=timing)
+    response, model = send(client, script=[search_catalog("otherpark"), raw, raw], text=text, trip=trip.trip_id)
+    assert len(model.calls) == 2
+    row, = response["applied"]
+    assert (row["kind"], row["item_id"], row.get("timing")) == ("interest", "place:otherpark", saved_timing)
+    snapshot = db_session.get(InterestSnapshot, UUID(response["versions"]["interest_snapshot_id"]))
+    entry = next(item for item in snapshot.entries if item["item_id"] == row["item_id"])
+    assert entry["expression"].get("timing") == saved_timing
+    assert response["rejected"] == [{"kind": "interest_timing", "item_id": row["item_id"], "reason": reason}
+                                    for reason in reasons]
+    assert [line["text"] for line in response["outcome_lines"] if line["kind"] == "not_applied"] == [receipt]
 
 
 def test_other_unconfirmed_note_remains_pending(client, db_session, planning_catalog):

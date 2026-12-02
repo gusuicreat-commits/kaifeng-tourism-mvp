@@ -79,12 +79,12 @@ def test_system_lunch_filters_unknown_spice_and_backup_vendors(db_session, plann
     assert run(snapshot)[1]["confirmable"]
 
 
-def test_hard_exclusions_are_unverifiable_despite_taste_tags(db_session, planning_catalog):
+def test_vendor_taste_tags_do_not_establish_absence_of_ingredient(db_session, planning_catalog):
     db_session.get(m.Vendor, "vendor1").taste_tags = ["no_peanut"]
     snapshot = prepared(db_session, [("vendor:vendor1", "must")], document(
-        dietary_exclusions={"state": "value", "value": [{"text": "no peanut", "tag": "peanut"}], "strength": "hard"}))
-    assert snapshot["business_result"] == "need_facts"
-    assert any(gap["field"] == "diet_unverified" for gap in snapshot["gaps"])
+        dietary_exclusions={"state": "value", "value": [{"text": "no peanut", "excludes": ["peanut_nut"]}], "strength": "hard"}))
+    assert run(snapshot)[1]["confirmable"]
+    assert snapshot["outcomes"]["vendor:vendor1"]["reason"] == "excluded_by_diet"
 
 
 def test_soft_diet_only_adds_note(db_session, planning_catalog):

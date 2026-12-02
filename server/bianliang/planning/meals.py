@@ -9,6 +9,7 @@ from bianliang.requirements.defaults import daily_window
 
 MEAL_LABELS = {"breakfast": "早饭", "lunch": "午饭", "dinner": "晚饭"}
 MEAL_OMISSION_TEXT = {
+    "diet_no_verified_dish": "因忌口没有确认合适的店，请自选",
     "meal_not_fit": "按当天出发时间和路程放不下，未安排{}",
     "meal_overlap": "饭点重叠，这次行程没能单独安排{}",
     "meal_displaced_by_must": "为保证必去的地方，未安排{}",

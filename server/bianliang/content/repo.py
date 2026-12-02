@@ -13,6 +13,7 @@ from bianliang.content.program_duration_facts import load_show_duration_facts
 from bianliang.content.show_schedule import SHOW_KIND, SHOW_NOTE, regular_selection, sessions_on
 from bianliang.planning.facts import Facts
 from bianliang.planning.show_durations import ShowDurations
+from bianliang.time_words import SHOW_WINDOWS
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 STATUS_FIELDS = ("planning_status", "validation_status", "is_demo", "business_status", "publish_status")
@@ -274,7 +275,7 @@ def sessions_at_place(session: Session, place_id: str, business_date: date,
                    m.ShowSession.stage_place_id.in_(places))), m.Program.program_id.in_(select(m.RegularShowSession.program_id).where(
                    m.RegularShowSession.stage_place_id.in_(places)))))).all()
     views, gaps = session_rows(session, {member.program_id for member in members}, business_date)
-    counts = {"morning": 0, "afternoon": 0, "evening": 0}
+    counts = dict.fromkeys(SHOW_WINDOWS, 0)
     items, has_sessions = [], False
     for item_id, title, program_id, venue in members:
         rows = [row for row in views[program_id] if (venue in places or row["stage_place_id"] in places)
@@ -284,7 +285,8 @@ def sessions_at_place(session: Session, place_id: str, business_date: date,
         if rows:
             clocks = [row["starts_at"].strftime("%H:%M") for row in rows]
             for clock in clocks:
-                counts["morning" if clock < "12:00" else "afternoon" if clock < "18:00" else "evening"] += 1
+                period = next(period for period, (start, end) in SHOW_WINDOWS.items() if start <= clock < end)
+                counts[period] += 1
             basis = rows[0]["schedule_basis"]
             items.append({"item_id": item_id, "title": title, "starts": clocks, "ends_known": all(row["ends_at"] for row in rows),
                           "schedule_basis": basis, **({"schedule_note": SHOW_NOTE} if basis == "regular" else {})})

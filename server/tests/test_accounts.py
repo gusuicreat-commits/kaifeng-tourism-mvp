@@ -410,3 +410,61 @@ def test_development_origin_treats_localhost_and_loopback_alike(monkeypatch):
     monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://bianliang.example")
     config = AccountSettings()
     assert config.origin_allowed("https://bianliang.example") and not config.origin_allowed("https://localhost")
+
+
+def test_registration_can_be_closed_while_login_keeps_working(browser, db_session, tmp_path, monkeypatch):
+    verified(browser, tmp_path)
+    assert browser.get(AUTH + "/options").json() == {"registration_open": True}
+    monkeypatch.setenv("BL_REGISTRATION", "closed")
+    assert browser.get(AUTH + "/options").json() == {"registration_open": False}
+    response = browser.post(AUTH + "/register", json=CREDENTIALS | CONSENT | {"email": "someone-else@example.com"})
+    assert response.status_code == 403 and response.json()["detail"] == "registration_closed"
+    assert db_session.scalar(select(func.count()).select_from(Account)) == 1
+    assert login(browser)["email"] == CREDENTIALS["email"]
+
+
+def test_extra_lan_origin_is_accepted_only_over_http(monkeypatch):
+    from bianliang.accounts.config import AccountSettings
+
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "http://172.20.10.10:5178")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "http://My-Mac.local:5178, ")
+    settings = AccountSettings()
+    assert settings.origin_allowed("http://172.20.10.10:5178") and settings.origin_allowed("http://my-mac.local:5178")
+    assert not settings.origin_allowed("http://other.local:5178")
+    monkeypatch.setenv("BL_AUTH_ENV", "production")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://bianliang.example")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "https://my-mac.local:5178")
+    assert not AccountSettings().origin_allowed("https://my-mac.local:5178")
+
+
+def test_lan_mode_accepts_private_addresses_on_the_same_port_after_network_changes(monkeypatch):
+    from bianliang.accounts.config import AccountSettings
+
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "http://172.20.10.10:5178")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "lan")
+    settings = AccountSettings()
+    for origin in ("http://10.16.75.74:5178", "http://192.168.1.8:5178", "http://MacBook.local:5178"):
+        assert settings.origin_allowed(origin), origin
+    for origin in ("http://10.16.75.74:5179", "https://10.16.75.74:5178", "http://8.8.8.8:5178", "http://evil.example:5178"):
+        assert not settings.origin_allowed(origin), origin
+
+
+def test_tunnel_mode_accepts_only_https_quick_tunnel_hosts_outside_production(monkeypatch):
+    from bianliang.accounts.config import AccountSettings
+
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "http://10.16.75.74:5178")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "lan,tunnel")
+    settings = AccountSettings()
+    assert settings.origin_allowed("https://quiet-river-1234.trycloudflare.com")
+    for origin in ("http://quiet-river-1234.trycloudflare.com", "https://quiet-river-1234.trycloudflare.com:8443",
+                   "https://trycloudflare.com.evil.example", "https://evil-trycloudflare.com"):
+        assert not settings.origin_allowed(origin), origin
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "lan")
+    assert not AccountSettings().origin_allowed("https://quiet-river-1234.trycloudflare.com")
+    monkeypatch.setenv("BL_AUTH_ENV", "production")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://bianliang.example")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "tunnel")
+    assert not AccountSettings().origin_allowed("https://quiet-river-1234.trycloudflare.com")

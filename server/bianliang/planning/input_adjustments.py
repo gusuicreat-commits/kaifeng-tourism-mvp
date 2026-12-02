@@ -83,7 +83,14 @@ def planned_start_anchor(document, base, now):
     return None
 
 
-def requirement_dates(before, after, dates, now):
+def scheduled_dates(base, item_id):
+    if base is None:
+        return set()
+    return {day["date"] for day in base_days({"base": base.content}) for row in day["activities"]
+            if item_id in row.get("satisfies_items", []) or item_id == row.get("item_id")}
+
+
+def requirement_dates(before, after, dates, now, *, base=None):
     affected, global_change = set(), False
     for field in changed_keys(before, after):
         previous, current = before[field], after[field]
@@ -107,8 +114,18 @@ def requirement_dates(before, after, dates, now):
                                                  for document in (before, after))
                 if previous_meals != current_meals:
                     affected.add(day)
+        elif field == "visit_durations":
+            for item_id in changed_keys(old, new):
+                days = scheduled_dates(base, item_id)
+                assigned = (value(after, "day_assignments") or {}).get(item_id)
+                if assigned:
+                    days.add(assigned)
+                affected.update(days)
+                global_change |= not days
         elif field in ("day_assignments", "session_preferences"):
             for key in changed_keys(old, new):
+                if field == "day_assignments":
+                    affected.update(scheduled_dates(base, key))
                 references = [(row.get("date") if isinstance(row, dict) else row) for row in (old.get(key), new.get(key)) if row]
                 affected.update(day for day in references if day)
                 global_change |= not references or any(day is None for day in references)
@@ -130,14 +147,15 @@ def interest_dates(base, before, after, trip_day_keys):
         original, updated = old.get(identity, {}), new.get(identity, {})
         if all(original.get(field) == updated.get(field) for field in ("priority", "rank")) and preference(original) == preference(updated):
             continue
-        scheduled = {day["date"] for day in base_days({"base": base.content}) for row in day["activities"]
-                     if identity in row.get("satisfies_items", []) or identity == row.get("item_id")}
+        scheduled = scheduled_dates(base, identity)
         timings = [preference(row, trip_day_keys[0]) for row in (original, updated)]
         dates = {timing["date"] for timing in timings if timing.get("date") in trip_day_keys}
         if not updated:
             affected.update(scheduled or dates)
         elif dates:
             affected.update(dates | scheduled)
+        elif scheduled and original and all(original.get(key) == updated.get(key) for key in ("priority", "rank")):
+            affected.update(scheduled)
         else:
             global_change = True
     return affected, global_change
@@ -172,7 +190,7 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
     free_days = added_free_days(requirements_before, document)
     affected, global_change = set(lodging_dates), False
     if requirements_before is not None:
-        requested, global_change = requirement_dates(requirements_before, document, dates, now)
+        requested, global_change = requirement_dates(requirements_before, document, dates, now, base=base)
         affected.update(requested)
     if interests_before is not None:
         current = session.get(InterestSnapshot, trip.current_interest_snapshot_id)
