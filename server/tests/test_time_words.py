@@ -8,7 +8,6 @@ from bianliang.arrange.conversation import time_inputs
 from bianliang.assistant.contract import ArrangeRequest
 from bianliang.requirements.errors import InvalidChange
 from bianliang.time_words import DURATION_MINUTES, PERIOD_WINDOWS, SHOW_WINDOW_HINT, SHOW_WINDOWS, WORDS
-from bianliang.workflow.interest_timing import interest_timing
 from bianliang.workflow.time_quotes import quoted_free_periods, retain_quoted_day_windows, retain_quoted_rest
 
 TODAY = date(2026, 12, 1)
@@ -85,7 +84,7 @@ CASES = [
     ("下午只玩两个钟头", {"period": "afternoon", "duration": "2h"}),
     ("现在去，晚上只要两小时", {"period": "evening", "duration": "2h", "now": True}),
     ("马上出发，下午四点前回来", {"period": "afternoon", "end": "16:00", "now": True}),
-    ("明天下午，去河堤，留些拍照时间", {"period": "afternoon", "interest_quote": "河堤"}),
+    ("明天下午，去河堤，留些拍照时间", {"period": "afternoon"}),
     ("中午在古塔，改到下午两点半出发", {"period": "afternoon", "start": "14:30", "quote": "下午两点半出发"}),
     ("开始时间改到下午３：３０，七点半返回", {"period": "afternoon", "start": "15:30", "end": "07:30"}),
     ("夜里一点至两点歇半小时", {"period": "evening", "start": "01:00", "end": "02:00"}),
@@ -106,7 +105,6 @@ def observe(text, fields):
         day_windows = error.reason
     return {
         "day_windows": day_windows,
-        "interest_timing": interest_timing(text, fields.get("interest_quote", quote), SPAN, TODAY),
         "time_inputs": time_inputs(request, quote, text),
         "rest": retain_quoted_rest({"needed": True, "windows": REST_WINDOWS}, quote, text),
     }

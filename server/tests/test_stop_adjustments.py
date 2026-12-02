@@ -59,7 +59,8 @@ def speak(client, trip, op):
         raw = {"requirement_changes": [req(FIELDS[op], {TARGET: new_value}, text)]}
     else:
         text = "把那座园从行程里删掉" if op == "remove" else "那座园改到下午逛"
-        raw = {"interest_changes": [interest("remove" if op == "remove" else "add", TARGET, text)]}
+        timing = None if op == "remove" else {"quote": "下午", "period": "下午"}
+        raw = {"interest_changes": [interest("remove" if op == "remove" else "add", TARGET, text, timing=timing)]}
     response, model = send(client, script=[raw], text=text, trip=trip.trip_id)
     assert len(model.calls) == 1 and not response["rejected"] and not response["proposals"]
     if op == "duration":

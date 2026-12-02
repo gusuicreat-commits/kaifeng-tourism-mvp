@@ -293,7 +293,7 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     path = Path(__file__).parents[1] / "bianliang/assistant/prompts/xiaobianliang.md"
     prompt = path.read_text()
     examples = re.findall(r"```json\n(.*?)\n```", prompt, re.DOTALL)
-    assert len(examples) == 16
+    assert len(examples) == 17
     parsed = []
     for example in examples:
         result, rejected, _ = parse_result(json.loads(example))
@@ -310,6 +310,7 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     timing, = parsed[5].interest_changes
     assert timing.action == "add" and timing.item_id == "place:example_park" and timing.priority is None
     assert timing.quote == "晚上去那里" and not parsed[5].clarifications and not parsed[5].planning_request
+    assert timing.timing.model_dump(exclude_none=True) == {"quote": "晚上去那里", "period": "晚上"}
     rest, = parsed[6].requirement_changes
     assert rest.field == "rest" and rest.value["windows"][0]["duration_min"] == 40
     windows, = parsed[7].requirement_changes
@@ -332,9 +333,11 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
         entry, = FIELD_REGISTRY[change.field].value_model.model_validate(change.value).root
         assert change.field == "dietary_exclusions" and change.strength == "hard"
         assert entry.tag == tag and set(entry.excludes) == set(change.value[0]["excludes"]) == keys
-    move, duration = (result.requirement_changes[0] for result in parsed[-2:])
+    move, duration = (result.requirement_changes[0] for result in parsed[14:16])
     assert move.field == "day_assignments" and move.value == {"place:example_gallery": "2026-10-28"}
     assert duration.field == "visit_durations" and duration.value == {"place:example_gallery": {"minutes": 120}}
+    assert parsed[16].interest_changes[0].timing.model_dump(exclude_none=True) == {
+        "quote": "后天傍晚六点半", "date_quote": "后天", "period": "傍晚", "clock": "18:30"}
     arrange = parsed[12]
     assert arrange.arrange_request.day_ref == "tomorrow" and arrange.requirement_changes[0].value == {"size": 2}
     for case in cases:

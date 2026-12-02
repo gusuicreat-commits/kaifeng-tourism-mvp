@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 from bianliang.calendar_types import CalendarDate, ClockTime, EndTime
 from bianliang.planner.contract import StayExtension
+from bianliang.time_words import PERIOD_WINDOWS
 
 
 class Contract(BaseModel):
@@ -39,12 +40,32 @@ class RequirementChange(Contract):
     part_quotes: BudgetPartQuotes | None = Field(default=None, description="Budget scope evidence copied from the current user message")
 
 
+class InterestTiming(Contract):
+    quote: str = Field(min_length=1)
+    date_quote: Annotated[str, Field(min_length=1)] | None = None
+    period: Annotated[str, Field(pattern=f"^(?:{'|'.join(PERIOD_WINDOWS)})$")] | None = None
+    clock: ClockTime | None = None
+
+    @model_validator(mode="after")
+    def has_timing_component(self):
+        if not (self.date_quote or self.period or self.clock):
+            raise ValueError("missing_timing_component")
+        return self
+
+
 class InterestChange(Contract):
     action: Literal["add", "change_priority", "adopt_backup", "remove"]
     item_id: str
     priority: Literal["must", "want", "backup"] | None = None
     rank: int | None = Field(default=None, ge=1, strict=True)
     quote: str = Field(min_length=1)
+    timing: InterestTiming | None = None
+
+    @model_validator(mode="after")
+    def timing_for_non_removal(self):
+        if self.action == "remove" and self.timing is not None:
+            raise ValueError("timing_not_allowed")
+        return self
 
 
 class ActionRef(Contract):
@@ -258,6 +279,32 @@ def normalize_replan_request(request, user_text, normalized):
     return request
 
 
+def parse_interest_timing(raw, change, rejected):
+    def reject(reason):
+        rejected.append({"kind": "interest_timing", "item_id": change.item_id, "reason": reason})
+
+    if change.action == "remove":
+        reject("timing_not_allowed")
+        return
+    if not isinstance(raw, dict):
+        reject("malformed_timing")
+        return
+    timing = {key: value for key, value in raw.items() if value is not None}
+    try:
+        change.timing = InterestTiming.model_validate(timing)
+    except ValidationError as error:
+        components = {"date_quote": "invalid_date_quote", "period": "invalid_period", "clock": "invalid_clock"}
+        locations = [entry["loc"] for entry in error.errors()]
+        if any(len(loc) != 1 or loc[0] not in components for loc in locations):
+            reject("malformed_timing")
+            return
+        for (field,) in locations:
+            reject(components[field])
+            timing.pop(field)
+        if timing.keys() & components.keys():
+            change.timing = InterestTiming.model_validate(timing)
+
+
 def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentResult, list[dict], dict]:
     data = extract_json_object(raw) if isinstance(raw, str) else raw
     if not isinstance(data, dict):
@@ -275,8 +322,11 @@ def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentRes
         for index, item in enumerate(values):
             if name == "groups" and index in removed_groups:
                 continue
+            timing = None
             if isinstance(item, dict):
                 item = {key: value for key, value in item.items() if value is not None or key in model.model_fields}
+                if model is InterestChange:
+                    timing = item.pop("timing", None)
             try:
                 parsed = model.model_validate(item)
             except ValidationError as error:
@@ -284,6 +334,8 @@ def parse_result(raw: Any, *, user_text=None, normalized=None) -> tuple[AgentRes
                           for entry in error.errors(include_input=False, include_context=False, include_url=False)]
                 rejected.append({"kind": name, "index": index, "reason": "malformed_item", "errors": errors})
             else:
+                if timing is not None:
+                    parse_interest_timing(timing, parsed, rejected)
                 indexes[name][index] = len(cleaned[name])
                 cleaned[name].append(parsed)
     # Keep references in the original index space even when an earlier item was discarded.

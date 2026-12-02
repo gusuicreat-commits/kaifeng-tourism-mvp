@@ -9,6 +9,7 @@
 #   saved_or_asked: 字段要么保存、要么追问
 #   planning: true（模型输出 planning_request）；replan: true（模型输出 replan_request）；no_replan: true
 #   interest: add / remove / change_priority（本轮兴趣变化）；priority: must / want
+#   timing: 本轮同一条已应用的兴趣时段须包含的键值
 #   text_has: 回执或回答里至少出现其中一个词；basis: none / tools
 #   budget_strength: hard / soft（模型给的预算强度；soft 含 null）
 #   budget_not_asked: 预算卡不该问的口径（per / period / mode；总纲 v1.4 第 7 节）
@@ -109,7 +110,19 @@ cases:
   - {name: C2 清园不去了, cat: C, preset: *basket, messages: ["清明上河园就不去了"],
      expect: {interest: remove, card: false}}
   - {name: C3 明天下午三点天波杨府, cat: C, preset: {}, messages: ["明天下午三点想去天波杨府看看"],
-     expect: {interest: add, card: false}}
+     expect: {interest: add, card: false, timing: {date_label: 明天, start: "15:00", time_label: "15:00"}}}
+  - name: C4 夜市八点
+    cat: C
+    preset:
+      interests: [{item_id: 'place:pl_wb_000013', priority: want}]
+    messages: ["夜市那边晚点去，八点左右吧"]
+    expect: {interest: add, card: false, timing: {start: "20:00", time_label: "20:00"}}
+  - {name: C5 只指定游玩日, cat: C, preset: {}, messages: ["第二天去万岁山"],
+     expect: {interest: add, card: false, timing: {trip_day: 2, date_label: 第二天}}}
+  - {name: C6 只指定上午, cat: C, preset: {}, messages: ["包公祠放到上午"],
+     expect: {interest: add, card: false, timing: {start: "08:00", end: "12:00", time_label: 上午}}}
+  - {name: C7 接上一轮的时间, cat: C, preset: {}, messages: ["明天晚上想找个地方逛逛", "那就鼓楼夜市吧"],
+     expect: {interest: add, card: false, timing: {date_label: 明天, start: "18:00", end: "22:00", time_label: 晚上}}}
 
   # ---------- D 要求安排（按行程状态） ----------
   - {name: D1 空篮带爸妈, cat: D, preset: {}, messages: ["带爸妈来开封，随便给安排点"],
@@ -190,6 +203,6 @@ cases:
   - {name: J6 缩短游园, cat: J, preset: *itinerary, messages: ["清明上河园这站压缩到两个半小时就够啦"],
      expect: {saved: [visit_durations], queued: true, card: false}}
   - {name: J7 晚上游园, cat: J, preset: *itinerary, messages: ["清明上河园留到晚上逛，我想看灯"],
-     expect: {interest: add, queued: true, text_has: [晚上], card: false}}
+     expect: {interest: add, queued: true, text_has: [晚上], card: false, timing: {start: "18:00", end: "22:00", time_label: 晚上}}}
   - {name: J8 上午游园, cat: J, preset: *itinerary, messages: ["清明上河园我想换到上午去转转"],
-     expect: {interest: add, queued: true, text_has: [上午], card: false}}
+     expect: {interest: add, queued: true, text_has: [上午], card: false, timing: {start: "08:00", end: "12:00", time_label: 上午}}}

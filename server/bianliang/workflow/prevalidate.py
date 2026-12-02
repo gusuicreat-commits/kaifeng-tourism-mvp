@@ -7,8 +7,9 @@ from bianliang.workflow.replan_questions import pending_replan_answer
 from bianliang.workspace.models import Trip
 
 
-def prevalidate_result(session, trip, text, channel, outcome, context, conversation_id=None, *, recent_messages=()):
-    issues = list(outcome.rejected)
+def prevalidate_result(session, trip, text, channel, outcome, context, conversation_id=None, *,
+                       recent_messages=(), previous_timing=None):
+    issues = [row for row in outcome.rejected if row["kind"] != "interest_timing"]
     preview_trip = trip if trip is not None else Trip(requirement_revision=0, expense_revision=0)
     identities = grounded_items(context, outcome.tool_calls)
     with session.no_autoflush:
@@ -17,9 +18,11 @@ def prevalidate_result(session, trip, text, channel, outcome, context, conversat
         answer = pending_replan_answer(session, trip, conversation_id, outcome.result) if trip is not None else None
         check_changes(session, preview_trip, text, channel, outcome, grouped, groups, originals, checked, identities,
                       today=date.fromisoformat(context["today"]) if context.get("today") else None,
-                      replan_answer_index=answer[1] if answer else None, recent_messages=recent_messages)
+                      replan_answer_index=answer[1] if answer else None, recent_messages=recent_messages,
+                      previous_timing=previous_timing)
         for row in checked:
-            if row["reason"] == "quote_not_in_message" or row.get("defaulted_windows") or row["kind"] == "rest_window":
+            if (row["reason"] == "quote_not_in_message" or row.get("defaulted_windows")
+                    or row["kind"] in ("rest_window", "interest_timing")):
                 continue
             row["index"] = originals[row["kind"]][row["index"]]
             issues.append(row)

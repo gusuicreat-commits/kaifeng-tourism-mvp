@@ -2,26 +2,15 @@ import re
 from datetime import date, timedelta
 from unicodedata import normalize
 
-from bianliang.time_words import CLOCK, MIDNIGHT, NUMBER, PERIOD_WINDOWS, clock_from_match, number
+from bianliang.assistant.contract import InterestTiming
+from bianliang.time_words import ARRANGE_PERIOD_EVIDENCE, NUMBER, PERIOD_WINDOWS, WORDS, number
+from bianliang.workspace.schemas import TimingExpression
 
 
 DATE_REF = re.compile(
     rf"(?P<relative>今天|明天|后天)|第\s*(?P<ordinal>{NUMBER})\s*[天日]"
     rf"|(?P<iso>\d{{4}}-\d{{2}}-\d{{2}})|(?:(?P<month>{NUMBER})月)?(?P<day>{NUMBER})[日号]"
 )
-CLAUSE = re.compile(r"[，。；！？、,;!?\n]")
-
-
-def has_timing_reference(message):
-    text = normalize("NFKC", message)
-    return bool(DATE_REF.search(text) or any(word in text for word in PERIOD_WINDOWS) or CLOCK.search(text))
-
-
-def timing_qualifier(fragment):
-    text = fragment.strip()
-    reference = DATE_REF.match(text)
-    remainder = text[reference.end():].strip() if reference else text
-    return bool((reference and not remainder) or remainder in PERIOD_WINDOWS or CLOCK.fullmatch(remainder))
 
 
 def date_references(text, span, today):
@@ -50,23 +39,10 @@ def date_references(text, span, today):
     return result
 
 
-def interest_timing(message, quote, span, today):
-    text, fragment = (normalize("NFKC", part) for part in (message, quote))
-    clauses = CLAUSE.split(text)
-    positions = [index for index, part in enumerate(clauses) if fragment in part]
-    text = clauses[positions[0]] if len(positions) == 1 else fragment
-    if len(positions) == 1:
-        index = positions[0]
-        if index > 0 and timing_qualifier(clauses[index - 1]):
-            text = f"{clauses[index - 1]} {text}"
-        elif (index + 1 < len(clauses) and not any(part.strip() for part in clauses[index + 2:])
-              and timing_qualifier(clauses[index + 1])):
-            text = f"{text} {clauses[index + 1]}"
+def resolve_interest_date(date_quote, span, today) -> TimingExpression:
+    text = normalize("NFKC", date_quote)
     dates = date_references(text, span, today)
-    period = next((word for word in PERIOD_WINDOWS if word in text), None)
-    clocks = [(match, clock) for match in CLOCK.finditer(text)
-              if (clock := clock_from_match(match)) not in (None, MIDNIGHT)]
-    timing = {}
+    timing: TimingExpression = {}
     if len(dates) == 1:
         timing["date"], timing["date_label"] = next(iter(dates.items()))
     elif not dates:
@@ -83,12 +59,41 @@ def interest_timing(message, quote, span, today):
                     timing.update(date=str(date.fromisoformat(reference["iso"])), date_label=reference[0])
                 except ValueError:
                     pass
-    if len(clocks) == 1:
-        match, clock = clocks[0]
-        if not match["period"]:
-            clock = clock_from_match(match, period=period, context="interest_hint", text=text)
-        timing.update(start=clock, time_label=clock)
-    elif period and not clocks:
-        start, end = PERIOD_WINDOWS[period]
-        timing.update(start=start, end=end, time_label=period)
     return timing
+
+
+def period_in_quote(period, quote):
+    """总纲第 5、6 节：时段词或时段表里同组的说法（如“今晚”“明早”“午后”）在摘录里即可。"""
+    evidence = ARRANGE_PERIOD_EVIDENCE.get(WORDS[period].arrange_period, {}) if period in WORDS else {}
+    return period in quote or any(word in quote for word in evidence)
+
+
+def ground_interest_timing(timing: InterestTiming, text: str, previous: tuple[str, date] | None,
+                           span: dict | None, today: date) -> tuple[TimingExpression, bool, list[str]]:
+    from bianliang.workflow.time_quotes import clock_grounded, spoken_clocks
+
+    from_previous = timing.quote not in text
+    if from_previous:
+        if previous is None or timing.quote not in previous[0]:
+            return {}, False, ["timing_not_in_quote"]
+        text, today = previous
+    resolved: TimingExpression = {}
+    rejected = []
+    if timing.date_quote:
+        if timing.date_quote not in timing.quote:
+            rejected.append("date_not_in_quote")
+        elif not (resolved := resolve_interest_date(timing.date_quote, span, today)):
+            rejected.append("date_unresolved")
+    if timing.period:
+        if period_in_quote(timing.period, timing.quote):
+            start, end = PERIOD_WINDOWS[timing.period]
+            resolved.update(start=start, end=end, time_label=timing.period)
+        else:
+            rejected.append("period_not_in_quote")
+    if timing.clock:
+        if clock_grounded(timing.clock, spoken_clocks(timing.quote, text)):
+            resolved.update(start=timing.clock, time_label=timing.clock)
+            resolved.pop("end", None)
+        else:
+            rejected.append("clock_not_in_quote")
+    return resolved, from_previous, rejected

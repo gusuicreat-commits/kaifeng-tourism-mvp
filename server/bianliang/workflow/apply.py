@@ -24,7 +24,7 @@ from bianliang.workflow.interests import merged_timing
 from bianliang.workflow.stop_adjustments import (
     STOP_FIELDS, create_initial_job, has_initial_candidate, save_plan_inputs, stop_values,
 )
-from bianliang.workflow.interest_timing import interest_timing
+from bianliang.workflow.interest_timing import ground_interest_timing
 from bianliang.workflow.proposals import premise_status
 from bianliang.workflow.state import proposal_versions
 from bianliang.workflow.time_quotes import quoted_free_periods, quoted_party, retain_quoted_day_windows, retain_quoted_rest
@@ -82,7 +82,7 @@ def interest_diff(session, trip, change):
         raise InvalidChange("interest_not_found")
     if change.action == "change_priority" and change.priority is None:
         raise InvalidChange("priority_required")
-    diff = change.model_dump()
+    diff = change.model_dump(exclude={"timing"})
     if preserve_priority:
         diff["priority"] = before["priority"] if before else "want"
     if before and (preserve_priority or ("rank" not in change.model_fields_set and before["priority"] == diff["priority"])):
@@ -206,14 +206,16 @@ def check_changes(session, trip, text, channel, outcome, grouped, groups, origin
                         raise InvalidChange("interest_not_found")
                     if change.action != "remove":
                         dates = requirements.dates_value(document)
-                        timing = interest_timing(text, change.quote, dates, local_time(now).date())
-                        if timing:
-                            payload["change"].update(timing=timing, timing_quote=text)
-                        elif previous_timing:
-                            previous_text, previous_day = previous_timing
-                            timing = interest_timing(previous_text, previous_text, dates, previous_day)
+                        timing = {}
+                        if change.timing:
+                            timing, from_previous, reasons = ground_interest_timing(
+                                change.timing, text, previous_timing, dates, local_time(now).date())
+                            rejected.extend({"kind": "interest_timing", "item_id": change.item_id, "reason": reason}
+                                            for reason in reasons)
                             if timing:
-                                payload["change"].update(timing=timing, timing_quote=previous_text, quote_turn="previous")
+                                payload["change"].update(timing=timing, timing_quote=text)
+                                if from_previous:
+                                    payload["change"].update(timing_quote=previous_timing[0], quote_turn="previous")
                         if timing and active_entry and dates and (trip.current_itinerary_version_id or has_initial_candidate(session, trip)):
                             day = preference({"expression": {"timing": timing}}, dates["start_date"]).get("date")
                             if day and requirements.outside_dates([day], dates):

@@ -424,6 +424,13 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         if row.get("kind") == "rest_window":
             lines.append({"kind": "not_applied", "text": "休息时段未采用：原话里没有这个时间。"})
             continue
+        if row.get("kind") == "interest_timing":
+            reason = ("日期未采用：不在这次行程日期里或说法不明确。" if row["reason"] == "date_unresolved"
+                      else "时间未采用：原话里没有这个时间。")
+            line = {"kind": "not_applied", "text": f"{name(row['item_id'])}的{reason}"}
+            if line not in lines:
+                lines.append(line)
+            continue
         if defaults := row.get("defaulted_windows"):
             lines.extend({"kind": "not_applied", "text": defaulted_window_text(entry)} for entry in defaults)
             continue

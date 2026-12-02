@@ -1,0 +1,110 @@
+from datetime import date
+
+import pytest
+
+from bianliang.assistant.contract import InterestTiming, parse_result
+from bianliang.assistant.dialog_regression import problems
+from bianliang.workflow.interest_timing import ground_interest_timing, resolve_interest_date
+
+
+TODAY = date(2026, 11, 18)
+SPAN = {"start_date": "2026-11-19", "end_date": "2026-11-20"}
+
+
+@pytest.mark.parametrize(("quote", "span", "expected"), [
+    ("第二天", SPAN, {"date": "2026-11-20", "date_label": "第二天"}),
+    ("第二天", None, {"trip_day": 2, "date_label": "第二天"}),
+    ("第四天", SPAN, {}),
+    ("今天", None, {"date": "2026-11-18", "date_label": "今天"}),
+    ("明天", SPAN, {"date": "2026-11-19", "date_label": "明天"}),
+    ("后天", None, {"date": "2026-11-20", "date_label": "后天"}),
+    ("11月20日", SPAN, {"date": "2026-11-20", "date_label": "11月20日"}),
+    ("20号", SPAN, {"date": "2026-11-20", "date_label": "20号"}),
+    ("31号", SPAN, {}),
+    ("2026-11-20", None, {"date": "2026-11-20", "date_label": "2026-11-20"}),
+    ("2026-11-31", SPAN, {}),
+    ("19号或20号", SPAN, {}),
+])
+def test_resolve_only_quoted_date(quote, span, expected):
+    assert resolve_interest_date(quote, span, TODAY) == expected
+
+
+@pytest.mark.parametrize(("text", "previous", "expected", "from_previous", "rejected"), [
+    ("明天下午去龙亭", None, "2026-11-19", False, []),
+    ("明天下午去龙亭", ("明天下午有空", date(2026, 11, 19)), "2026-11-19", False, []),
+    ("下午去龙亭", ("明天下午有空", date(2026, 11, 19)), "2026-11-20", True, []),
+    ("明天 下午去龙亭", ("上午有空", TODAY), None, False, ["timing_not_in_quote"]),
+    ("就龙亭吧", None, None, False, ["timing_not_in_quote"]),
+])
+def test_interest_timing_quote_must_be_verbatim_from_one_message(text, previous, expected, from_previous, rejected):
+    timing = InterestTiming(quote="明天下午", date_quote="明天", period="下午")
+    resolved = {"date": expected, "date_label": "明天", "start": "12:00", "end": "18:00", "time_label": "下午"} if expected else {}
+    assert ground_interest_timing(timing, text, previous, SPAN, TODAY) == (resolved, from_previous, rejected)
+
+
+@pytest.mark.parametrize(("quote", "period", "clock", "expected", "rejected"), [
+    ("中午一点", "中午", "13:00", {"start": "13:00", "time_label": "13:00"}, []),
+    # The dialogue rules check numbers modulo 12. The model chooses AM or PM.
+    ("七点", None, "07:00", {"start": "07:00", "time_label": "07:00"}, []),
+    ("七点去夜市", None, "19:00", {"start": "19:00", "time_label": "19:00"}, []),
+    ("上午十点半", "上午", "10:30", {"start": "10:30", "time_label": "10:30"}, []),
+    ("19:10", None, "19:10", {"start": "19:10", "time_label": "19:10"}, []),
+    ("上午十点半", "上午", "10:00", {"start": "08:00", "end": "12:00", "time_label": "上午"}, ["clock_not_in_quote"]),
+    ("傍晚五点", "下午", "17:00", {"start": "17:00", "time_label": "17:00"}, ["period_not_in_quote"]),
+])
+def test_clock_grounding_keeps_model_clock_or_grounded_period(quote, period, clock, expected, rejected):
+    timing = InterestTiming(quote=quote, period=period, clock=clock)
+    assert ground_interest_timing(timing, f"{quote}逛龙亭", None, SPAN, TODAY) == (expected, False, rejected)
+
+
+def test_clock_in_the_message_does_not_ground_a_different_excerpt():
+    timing = InterestTiming(quote="上午逛龙亭", period="上午", clock="10:00")
+    assert ground_interest_timing(timing, "上午逛龙亭，十点去书店", None, SPAN, TODAY) == (
+        {"start": "08:00", "end": "12:00", "time_label": "上午"}, False, ["clock_not_in_quote"])
+
+
+@pytest.mark.parametrize(("date_quote", "reason"), [("明天", "date_not_in_quote"), ("31号", "date_unresolved")])
+def test_unusable_date_does_not_discard_period(date_quote, reason):
+    timing = InterestTiming(quote="31号夜里", date_quote=date_quote, period="夜里")
+    assert ground_interest_timing(timing, "31号夜里去龙亭，明天去看戏", None, SPAN, TODAY) == (
+        {"start": "20:00", "end": "24:00", "time_label": "夜里"}, False, [reason])
+
+
+@pytest.mark.parametrize(("action", "raw", "kept", "reasons"), [
+    ("add", {"quote": "晚上", "period": "晚上", "unused": None}, {"quote": "晚上", "period": "晚上"}, []),
+    ("add", {"quote": "明天", "date_quote": "明天", "period": "午夜", "clock": "24:00"},
+     {"quote": "明天", "date_quote": "明天"}, ["invalid_period", "invalid_clock"]),
+    ("add", {"quote": "明天", "clock": "七点"}, None, ["invalid_clock"]),
+    ("add", {"quote": "明天"}, None, ["malformed_timing"]),
+    ("add", {"quote": "", "period": "晚上"}, None, ["malformed_timing"]),
+    ("add", {"period": "晚上"}, None, ["malformed_timing"]),
+    ("add", "晚上", None, ["malformed_timing"]),
+    ("remove", {"quote": "晚上", "period": "晚上"}, None, ["timing_not_allowed"]),
+])
+def test_parse_result_discards_bad_timing_without_losing_interest(action, raw, kept, reasons):
+    model, rejected, _ = parse_result({"interest_changes": [
+        {"action": action, "item_id": "place:park", "quote": "龙亭", "timing": raw}]})
+    change, = model.interest_changes
+    assert change.action == action
+    assert (change.timing.model_dump(exclude_none=True) if change.timing else None) == kept
+    assert rejected == [{"kind": "interest_timing", "item_id": "place:park", "reason": reason} for reason in reasons]
+
+
+def test_regression_scores_timing_on_a_single_applied_interest():
+    expect = {"interest": "add", "timing": {"date_label": "明天", "time_label": "15:00"}}
+    effect = {"kind": "interest", "action": "add"}
+    row = {"stop_reason": "final", "applied": [{**effect, "timing": {"date_label": "明天"}},
+                                             {**effect, "timing": {"time_label": "15:00"}}]}
+    assert problems(row, expect)
+    row["applied"].append({**effect, "timing": {**expect["timing"], "start": "15:00"}})
+    assert problems(row, expect) == []
+
+
+@pytest.mark.parametrize("quote, period, grounded", [
+    ("今晚去夜市", "晚上", True), ("明早去龙亭", "上午", True), ("午后去鼓楼", "下午", True),
+    ("中午去吃饭", "中午", True), ("去龙亭", "晚上", False), ("早上去包公祠", "下午", False),
+])
+def test_period_grounded_by_time_word_table_synonyms(quote, period, grounded):
+    # 总纲第 5、6 节：时段词或时段表里同组说法在摘录里才采用（与「帮我安排」卡的 ARRANGE_PERIOD_EVIDENCE 同一张表）。
+    timing, _, rejected = ground_interest_timing(InterestTiming(quote=quote, period=period), quote, None, None, date(2026, 12, 2))
+    assert (timing.get("time_label") == period) is grounded and (rejected == []) is grounded

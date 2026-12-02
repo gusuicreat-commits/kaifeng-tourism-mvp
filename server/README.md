@@ -430,11 +430,11 @@ A1 按规划前提使用的缺口清单依次补时间和人数、出发与交�
 
 M1c 在应用本轮修改前取当前有效素材篮的备注。模型输出（兴趣对象、对象键条件、关联组前提）、本轮工具的 `item_id`、当前消息中的目录名称任一命中时，工作流可在 `outcome_lines` 末尾附加提示，同步计入 `display_text`，不改变业务写入。可见回答已有关键片段时不再附加，同会话已附加过的对象和原备注不再附加，每轮最多两条，按素材篮顺序。`agent_turns.applied.basket_note_reminders` 记录实际附加的对象、原因与备注指纹，不另外保存一份原文。
 
-条件修改的原话优先核对当前消息。仅命中上述窗口内的游客原话时，合规的 `requirement_changes` 进入待接受提议，不直接保存。提议沿用 `relax_requirement` 的条件确认路径，`payload.quote_turn="history"` 和 `payload.message_id` 标记最近一条命中的游客消息，回执展示引用片段。接受时沿用版本检查。同一轮有当前原话支持的普通条件仍可直接保存。助手消息、窗口外消息不作依据，兴趣变更、预算口径卡片、对话重排请求和重排卡片作答、覆盖例外都不使用历史引用。
+条件修改的原话优先核对当前消息。仅命中上述窗口内的游客原话时，合规的 `requirement_changes` 进入待接受提议，不直接保存。提议沿用 `relax_requirement` 的条件确认路径，`payload.quote_turn="history"` 和 `payload.message_id` 标记最近一条命中的游客消息，回执展示引用片段。接受时沿用版本检查。同一轮有当前原话支持的普通条件仍可直接保存。助手消息、窗口外消息不作条件依据，兴趣动作、预算口径卡片、对话重排请求和重排卡片作答、覆盖例外都不使用这种历史引用。
 
 M2 的步行上限在保存或生成历史提议前核对游客原话。没有明确的数字加距离单位时（步数不算），不保存数值也不生成提议，复用 S3 问题卡给出 2 / 3 / 5 公里和不限，有同字段待答卡时沿用。卡片回执引用顾虑，作答有值按 `soft` 保存，不限保存为 `state="unlimited"`（无数值、无强度）。游客直接说出距离时，有明确硬性表达才采用 `hard`，否则采用 `soft`。同轮节奏仍独立处理，途中按日期少走路的 `replan_request.walking="reduce"` 不变。
 
-TM1 将游客明说的地点日期或时段存为 `expression.timing` 软偏好，并在保存回执里列出。已有素材用 `add` 加 `priority:null` 时保留等级和顺位。时段确实改变后，最新首次规划已产生未确认候选时自动生成新候选，尚无候选时只保存，正式行程沿用当前调整路径。新任务不发布正式版本。[对话与候选回归](tests/test_assistant_workflow.py) · [正式行程调整回归](tests/test_r1_input_adjustments.py)
+TM1 将游客明说的地点日期或时段存为 `expression.timing` 软偏好，并在保存回执里列出。DR7 由小汴梁输出 `interest_changes[].timing`，Workflow 只核对依据并换算日期和时段。只有时间摘录可引用上一条游客消息，兴趣动作仍用本轮原话。不合依据的时间项单独丢弃并回执，兴趣照常处理。已有素材用 `add` 加 `priority:null` 时保留等级和顺位。时段确实改变后，最新首次规划已产生未确认候选时自动生成新候选，尚无候选时只保存，正式行程沿用当前调整路径。新任务不发布正式版本。[对话与候选回归](tests/test_assistant_workflow.py) · [正式行程调整回归](tests/test_r1_input_adjustments.py)
 
 只在发送模型的 tool 消息时压缩结果，移除核验元数据、保留业务字段与可用的状态标签，媒体列表替换为计数。`catalog_detail` 的地点详情用 `program_count` 和 `programs_hint` 代替 `programs`，当天节目与场次通过 `sessions_on_date` 按地点查询。应用校验、回答证据和审计仍使用原结果及原有审计规则。[查询回归](tests/test_assistant_loop.py)
 

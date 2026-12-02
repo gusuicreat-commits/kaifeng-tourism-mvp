@@ -1,5 +1,6 @@
 """对话回归题库打分：读 live_check --dump-dir 的诊断文件，按 dialog_regression.yaml 的 expect 判定，按类别出通过率。
 
+timing 要求本轮 applied 中同一条 interest 回执的 timing 包含所有指定键值。
 用法：python -m bianliang.assistant.dialog_regression DUMP_DIR [--cases 题库] [--compare 另一个 DUMP_DIR]
 """
 import argparse
@@ -80,12 +81,16 @@ def problems(row, expect):
         found.append("微调后没有规划任务")
     if expect.get("no_replan") and result.get("replan_request"):
         found.append("没有正式行程却输出了途中调整")
-    if action := expect.get("interest"):
-        hits = [item for item in interests if item.get("action") == action]
+    action = expect.get("interest")
+    hits = [item for item in interests if action is None or item.get("action") == action]
+    if action:
         if not hits:
             found.append(f"兴趣没有 {action}")
         elif (priority := expect.get("priority")) and not any(item.get("priority") == priority for item in hits):
             found.append(f"兴趣优先级不是 {priority}")
+    if (timing := expect.get("timing")) and not any(
+            timing.items() <= (item.get("timing") or {}).items() for item in hits):
+        found.append(f"没有兴趣回执包含时段 {timing}")
     if (basis := expect.get("basis")) and (result.get("answer") or {}).get("basis") != basis:
         found.append(f"回答依据应为 {basis}")
     if (terms := expect.get("text_has")) and not any(term in text for term in terms):

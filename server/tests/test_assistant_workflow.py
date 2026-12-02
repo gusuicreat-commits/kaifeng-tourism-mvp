@@ -204,7 +204,8 @@ def test_historical_day_window_only_proposes_the_quoted_edge(client, db_session)
 
 
 @pytest.mark.parametrize("initial_trip", [False, True])
-def test_spoken_add_and_remove_write_basket_and_snapshot(client, db_session, planning_catalog, initial_trip):
+@pytest.mark.parametrize("remove_timing", [None, {"quote": "晚上", "period": "晚上"}])
+def test_spoken_add_and_remove_write_basket_and_snapshot(client, db_session, planning_catalog, initial_trip, remove_timing):
     db_session.get(CatalogItem, "place:park").title = "万岁山武侠城"
     trip = workspace.create_trip(db_session, OWNER_REF, "kaifeng") if initial_trip else None
     db_session.commit()
@@ -222,13 +223,21 @@ def test_spoken_add_and_remove_write_basket_and_snapshot(client, db_session, pla
     assert turn.stage == ("interest" if initial_trip else "browse")
     assert not snapshot.is_partial and trip.current_itinerary_version_id is None
 
-    removed, _ = send(client, {"interest_changes": [interest("remove", quote="给我删掉")]},
-                      text="我又不想去了，给我删掉", conversation=result["conversation_id"])
+    remove_text = "我又不想晚上去了，给我删掉" if remove_timing else "我又不想去了，给我删掉"
+    removed, model = send(client, {"interest_changes": [interest("remove", quote="给我删掉", timing=remove_timing)]},
+                          text=remove_text, conversation=result["conversation_id"])
     trip = workspace.get_trip(db_session, trip.trip_id, OWNER_REF)
     empty = db_session.get(InterestSnapshot, trip.current_interest_snapshot_id)
     assert empty.entries == [] and empty.snapshot_id != snapshot.snapshot_id
     assert db_session.scalar(select(BasketItem).where(BasketItem.removed_at.is_(None))) is None
     assert removed["outcome_lines"][0]["text"] == "已从素材篮移除「万岁山武侠城」"
+    assert len(model.calls) == 1
+    if remove_timing:
+        assert removed["rejected"] == [
+            {"kind": "interest_timing", "item_id": "place:park", "reason": "timing_not_allowed"}]
+        assert removed["outcome_lines"][1] == {"kind": "not_applied", "text": "万岁山武侠城的时间未采用：原话里没有这个时间。"}
+    else:
+        assert not removed["rejected"]
 
     rejected, _ = send(client, {"interest_changes": [interest("remove", quote="删掉")]},
                        text="删掉", conversation=result["conversation_id"],
@@ -616,9 +625,9 @@ def test_planning_prerequisites_and_idempotent_active_job(client, db_session, pl
 EVENING = {"start": "18:00", "end": "22:00", "time_label": "晚上"}
 
 
-def timed_interest(text, *, priority=None, planning_request=False, rank=None):
+def timed_interest(text, *, timing=None, priority=None, planning_request=False, rank=None):
     return {"intents": [{"kind": "interest_change"}], "answer": None,
-            "interest_changes": [interest("add", "place:otherpark", text, priority=priority, rank=rank)],
+            "interest_changes": [interest("add", "place:otherpark", text, priority=priority, rank=rank, timing=timing)],
             "clarifications": [], "planning_request": planning_request}
 
 
@@ -634,7 +643,8 @@ def test_existing_interest_saves_soft_timing_without_planning_a_first_candidate(
                        schemas.BasketItemWrite(expected_revision=0, priority="must", rank=3))
     db_session.commit()
     text = "晚上去万岁山"
-    response, _ = send(client, timed_interest(text, priority=priority), text=text, trip=trip.trip_id)
+    response, _ = send(client, timed_interest(text, timing={"quote": "晚上", "period": "晚上"}, priority=priority),
+                       text=text, trip=trip.trip_id)
     row, = response["applied"]
     assert row["already_present"] is (priority is None)
     snapshot = db_session.get(InterestSnapshot, UUID(response["versions"]["interest_snapshot_id"]))
@@ -667,7 +677,8 @@ def test_timing_refreshes_an_unconfirmed_candidate_once(
         expected_revision=trip.basket_revision, priority="backup"))
     db_session.commit()
     text = "晚上去那里"
-    response, _ = send(client, timed_interest(text, planning_request=planning_request), text=text, trip=trip.trip_id)
+    timing = {"quote": "晚上", "period": "晚上"}
+    response, _ = send(client, timed_interest(text, timing=timing, planning_request=planning_request), text=text, trip=trip.trip_id)
     interest_row, job_row = response["applied"]
     assert interest_row["timing"] == EVENING
     assert job_row == {"kind": "job", "job_id": response["job"]["job_id"], "created": True}
@@ -687,7 +698,7 @@ def test_timing_refreshes_an_unconfirmed_candidate_once(
     assert candidate and any(row["item_id"] == "place:otherpark" and 18 * 60 <= row["start"] < 22 * 60
                              for row in candidate.days[0]["activities"])
     repeat = "就晚上去那里"
-    response, _ = send(client, timed_interest(repeat), text=repeat, trip=trip.trip_id)
+    response, _ = send(client, timed_interest(repeat, timing=timing), text=repeat, trip=trip.trip_id)
     assert not response["applied"] and response["candidate"]["candidate_id"] == str(candidate.candidate_id)
     assert response["versions"]["interest_snapshot_id"] == str(snapshot.snapshot_id)
     assert db_session.scalar(select(func.count()).select_from(PlanningJob).where(PlanningJob.trip_id == trip.trip_id)) == 2
@@ -697,7 +708,8 @@ def test_timing_is_saved_when_candidate_refresh_lacks_prerequisites(client, db_s
     trip_id = initial_timing_candidate.trip_id
     patch(client, {"trip_id": trip_id}, [change("start_point", state="unset")])
     text = "下午3点去那里"
-    response, _ = send(client, timed_interest(text), text=text, trip=trip_id)
+    timing = {"quote": "下午3点", "period": "下午", "clock": "15:00"}
+    response, _ = send(client, timed_interest(text, timing=timing), text=text, trip=trip_id)
     row, question = response["applied"]
     assert question["kind"] == "question" and response["questions"][0]["fields"] == ["start_point"]
     assert row["timing"] == {"start": "15:00", "time_label": "15:00"}
@@ -1033,10 +1045,10 @@ def test_free_period_cannot_supply_an_unspoken_date_or_period(client, db_session
     assert not vague["applied"] and "哪天的哪个时段" in vague["display_text"]
 
 
-def test_existing_null_priority_add_without_timing_is_not_a_write(client, db_session, initial_timing_candidate):
+@pytest.mark.parametrize("text", ["改天去那里", "下午去那里"])
+def test_existing_null_priority_add_without_timing_is_not_a_write(client, db_session, initial_timing_candidate, text):
     trip = db_session.get(Trip, initial_timing_candidate.trip_id)
     before = trip.basket_revision, trip.current_interest_snapshot_id
-    text = "改天去那里"
     response, _ = send(client, timed_interest(text, rank=1), text=text, trip=trip.trip_id)
     assert not response["applied"] and not response["rejected"]
     assert response["versions"]["basket_revision"] == before[0]
@@ -1048,7 +1060,7 @@ def test_existing_null_priority_add_without_timing_is_not_a_write(client, db_ses
 def test_new_timed_interest_defaults_to_want_and_does_not_apply_malformed_priority(client, db_session, planning_catalog):
     trip = trip_with_interests(db_session)
     text = "晚上去另一座园子"
-    raw = timed_interest(text)
+    raw = timed_interest(text, timing={"quote": "晚上", "period": "晚上"})
     raw["interest_changes"].insert(0, interest("add", "place:park", text, priority="必去"))
     response, _ = send(client, script=[search_catalog("otherpark"), raw, raw], text=text, trip=trip.trip_id)
     row, = response["applied"]
@@ -1056,6 +1068,31 @@ def test_new_timed_interest_defaults_to_want_and_does_not_apply_malformed_priori
     assert any(rejected["reason"] == "malformed_item" for rejected in response["rejected"])
     assert "已把「otherpark」加入想去，安排在晚上（18:00–22:00），排方案时会尽量照办" in response["display_text"]
     assert response["job"] is None
+
+
+@pytest.mark.parametrize(("timing", "reasons", "saved_timing", "receipt"), [
+    ({"quote": "去另一座园子", "date_quote": "明天", "period": "晚上", "clock": "19:00"},
+     ["date_not_in_quote", "period_not_in_quote", "clock_not_in_quote"], None,
+     "otherpark的时间未采用：原话里没有这个时间。"),
+    ({"quote": "31号晚上", "date_quote": "31号", "period": "晚上"}, ["date_unresolved"], EVENING,
+     "otherpark的日期未采用：不在这次行程日期里或说法不明确。"),
+    ({"quote": "晚上", "period": "晚上", "clock": "7:00"}, ["invalid_clock"], EVENING,
+     "otherpark的时间未采用：原话里没有这个时间。"),
+])
+def test_rejected_timing_does_not_reject_interest(client, db_session, planning_catalog, timing, reasons, saved_timing, receipt):
+    trip = trip_with_interests(db_session)
+    text = "31号晚上去另一座园子"
+    raw = timed_interest(text, timing=timing)
+    response, model = send(client, script=[search_catalog("otherpark"), raw, raw], text=text, trip=trip.trip_id)
+    assert len(model.calls) == 2
+    row, = response["applied"]
+    assert (row["kind"], row["item_id"], row.get("timing")) == ("interest", "place:otherpark", saved_timing)
+    snapshot = db_session.get(InterestSnapshot, UUID(response["versions"]["interest_snapshot_id"]))
+    entry = next(item for item in snapshot.entries if item["item_id"] == row["item_id"])
+    assert entry["expression"].get("timing") == saved_timing
+    assert response["rejected"] == [{"kind": "interest_timing", "item_id": row["item_id"], "reason": reason}
+                                    for reason in reasons]
+    assert [line["text"] for line in response["outcome_lines"] if line["kind"] == "not_applied"] == [receipt]
 
 
 def test_other_unconfirmed_note_remains_pending(client, db_session, planning_catalog):
