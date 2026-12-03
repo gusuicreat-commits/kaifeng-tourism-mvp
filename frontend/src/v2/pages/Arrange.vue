@@ -308,7 +308,9 @@ async function submit() {
               <label v-for="(label, value) in DURATION_LABELS" :key="value">
                 <input type="radio" name="arrange-duration" :checked="duration === value" :disabled="busy" @change="setDuration(value)" />{{ label }}</label>
             </div>
-            <div class="v2-arrange-times">
+            <!-- 日期待选时卡片是按“现在”算的，开始时间和推荐都不作数，先不显示，选好日期再按那天重算。 -->
+            <p v-if="dateAsk != null" class="v2-muted" data-testid="arrange-wait-date">选好日期后再定开始时间。</p>
+            <div v-else class="v2-arrange-times">
               <label>开始<input type="time" :value="card.window.start" aria-label="开始时间" @change="setStart(clockOf($event))" /></label>
               <label v-if="duration === 'custom'">结束<input type="time" :value="card.window.end" aria-label="结束时间" @change="edit({ end: clockOf($event) })" /></label>
             </div>
@@ -371,7 +373,8 @@ async function submit() {
             <li v-for="change in card.pending_changes" :key="(change.after ?? change.before)?.item_id">{{ changeText(change) }}</li>
           </ul>
 
-          <div class="v2-arrange-group" :aria-busy="busy">
+          <p v-if="dateAsk != null" class="v2-arrange-empty">选好日期后，小汴梁再按那天的时间推荐。</p>
+          <div v-else class="v2-arrange-group" :aria-busy="busy">
             <div class="v2-arrange-rec-head">
               <h3><Sparkles :size="15" aria-hidden="true" />{{ card.recommendation?.title || '小汴梁推荐' }}</h3>
               <button v-if="card.recommendation" type="button" class="v2-arrange-next" :disabled="busy" @click="nextSet">
