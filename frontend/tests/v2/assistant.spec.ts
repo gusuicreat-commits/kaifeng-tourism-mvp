@@ -400,6 +400,10 @@ test('SM5 a date the card cannot pin down stays empty instead of defaulting to t
   await expect(page.getByTestId('arrange-window')).toHaveText('日期待选')
   await expect(page.getByRole('radiogroup', { name: '什么时候出发' }).getByLabel('指定日期')).toBeChecked()
   await expect(page.getByLabel('出游日期')).toHaveValue('')
+  // 日期待选时卡片是按“现在”算的：开始时间和推荐都先不显示。
+  await expect(page.getByLabel('开始时间')).toHaveCount(0)
+  await expect(page.getByTestId('arrange-recommended')).toHaveCount(0)
+  await expect(page.getByText('选好日期后，小汴梁再按那天的时间推荐。')).toBeVisible()
   await expect(page.getByRole('region', { name: '生成行程' })).toContainText('先选一下哪天')
   await expect(page.getByRole('button', { name: /用这些生成行程/ })).toBeDisabled()
   // 选好日期后提示消失、按所选日期重算（后端用真实“今天”，所以按真实日期取明天）。
@@ -409,6 +413,8 @@ test('SM5 a date the card cannot pin down stays empty instead of defaulting to t
   await expect(page.getByTestId('arrange-date-ask')).toHaveCount(0)
   await expect(page.getByTestId('arrange-window')).toContainText(`${day.getMonth() + 1} 月 ${day.getDate()} 日`)
   await expect(page.getByRole('region', { name: '生成行程' })).not.toContainText('先选一下哪天')
+  await expect(page.getByLabel('开始时间')).toBeVisible()
+  await expect(page.getByText('选好日期后，小汴梁再按那天的时间推荐。')).toHaveCount(0)
 })
 
 test('SM4 an empty basket turns one sentence into a prefilled 帮我安排 card and keeps the confirmation', async ({ page }) => {
