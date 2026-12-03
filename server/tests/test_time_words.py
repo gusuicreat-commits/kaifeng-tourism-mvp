@@ -7,7 +7,7 @@ import pytest
 from bianliang.arrange.conversation import time_inputs
 from bianliang.assistant.contract import ArrangeRequest
 from bianliang.requirements.errors import InvalidChange
-from bianliang.time_words import DURATION_MINUTES, PERIOD_WINDOWS, SHOW_WINDOW_HINT, SHOW_WINDOWS, WORDS
+from bianliang.time_words import DATE_REF, DURATION_MINUTES, PERIOD_WINDOWS, SHOW_WINDOW_HINT, SHOW_WINDOWS, WORDS, resolve_date_words
 from bianliang.workflow.time_quotes import quoted_free_periods, retain_quoted_day_windows, retain_quoted_rest
 
 TODAY = date(2026, 12, 1)
@@ -118,6 +118,36 @@ def time_words_baseline():
 @pytest.mark.parametrize("text,fields", CASES, ids=[text for text, _ in CASES])
 def test_existing_time_word_behavior(text, fields, time_words_baseline):
     assert json.loads(json.dumps(observe(text, fields))) == time_words_baseline[text]
+
+
+@pytest.mark.parametrize(("token", "days"), [
+    ("大后天", [6]), ("今早", [3]), ("今晚", [3]), ("今晨", [3]),
+    ("明早", [4]), ("明晚", [4]), ("明晨", [4]),
+    ("周四", [3]), ("周一", [7]), ("星期天", [6]), ("礼拜二", [8]),
+    ("这周六", [5]), ("本周六", [5]), ("这星期六", [5]), ("这周一", []),
+    ("下周一", [7]), ("下周四", [10]), ("下周日", [13]), ("下星期五", [11]), ("下礼拜六", [12]),
+    ("周末", [5, 6]), ("这周末", [5, 6]), ("这个周末", [5, 6]),
+    ("下周末", [12, 13]), ("下个周末", [12, 13]),
+    ("第二天", [4]), ("5号", [5]), ("12月5日", [5]), ("2026-12-05", [5]),
+])
+def test_date_words_are_matched_whole_and_resolved_within_span(token, days):
+    text = f"想在{token}去开封"
+    span = {"start_date": "2026-12-03", "end_date": "2026-12-13"}
+    assert [match[0] for match in DATE_REF.finditer(text)] == [token]
+    assert resolve_date_words(text, span, date(2026, 12, 3)) == {f"2026-12-{day:02d}": token for day in days}
+
+
+def test_date_words_exclude_past_weekend_days_and_days_outside_span():
+    span = {"start_date": "2026-12-05", "end_date": "2026-12-10"}
+    assert resolve_date_words("周末", span, date(2026, 12, 6)) == {"2026-12-06": "周末"}
+    assert resolve_date_words("大后天，下周末", span, date(2026, 12, 10)) == {}
+    assert resolve_date_words("下周一", {**span, "end_date": "2026-12-06"}, date(2026, 12, 3)) == {}
+
+
+@pytest.mark.parametrize("text", ["上周一", "上个周末", "下下周一", "大大后天"])
+def test_date_words_do_not_guess_from_suffixes_of_unknown_dates(text):
+    span = {"start_date": "2026-12-03", "end_date": "2026-12-14"}
+    assert resolve_date_words(text, span, date(2026, 12, 3)) == {}
 
 
 @pytest.mark.parametrize("words,window,free,arrange,show,minutes", [

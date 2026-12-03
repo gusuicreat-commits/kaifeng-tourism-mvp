@@ -1,72 +1,31 @@
-import re
-from datetime import date, timedelta
+from datetime import date
 from unicodedata import normalize
 
 from bianliang.assistant.contract import InterestTiming
-from bianliang.time_words import ARRANGE_PERIOD_EVIDENCE, NUMBER, PERIOD_WINDOWS, WORDS, number
+from bianliang.time_words import ARRANGE_PERIOD_EVIDENCE, DATE_REF, PERIOD_WINDOWS, WORDS, number, resolve_date_words, upcoming_date_span
 from bianliang.workspace.schemas import TimingExpression
-
-
-DATE_REF = re.compile(
-    rf"(?P<relative>今天|明天|后天)|第\s*(?P<ordinal>{NUMBER})\s*[天日]"
-    rf"|(?P<iso>\d{{4}}-\d{{2}}-\d{{2}})|(?:(?P<month>{NUMBER})月)?(?P<day>{NUMBER})[日号]"
-)
-
-
-def date_references(text, span, today):
-    if not span:
-        return {}
-    start, end = (date.fromisoformat(span[key]) for key in ("start_date", "end_date"))
-    result = {}
-    for match in DATE_REF.finditer(normalize("NFKC", text)):
-        if match["relative"]:
-            candidates = [today + timedelta(days=("今天", "明天", "后天").index(match["relative"]))]
-        elif match["ordinal"]:
-            index = number(match["ordinal"])
-            candidates = [start + timedelta(days=index - 1)] if index else []
-        elif match["iso"]:
-            try:
-                candidates = [date.fromisoformat(match["iso"])]
-            except ValueError:
-                candidates = []
-        else:
-            candidates = [day for index in range((end - start).days + 1)
-                          if (day := start + timedelta(days=index)).day == number(match["day"])
-                          and (not match["month"] or day.month == number(match["month"]))]
-        for candidate in candidates:
-            if start <= candidate <= end:
-                result[str(candidate)] = match[0]
-    return result
-
-
-# “今晚”“明早”这类日期 + 时段合写的说法，日期部分按这张表换算（时段部分由 period 核对）。
-# 只用于景点时段偏好；「帮我安排」卡与留空另有处理，不共用，避免把“晚”当日期删掉。
-DAY_PART_DATES = {"今早": "今天", "今晨": "今天", "今晚": "今天", "明早": "明天", "明晨": "明天", "明晚": "明天"}
 
 
 def resolve_interest_date(date_quote, span, today) -> TimingExpression:
     text = normalize("NFKC", date_quote)
-    for word, day in DAY_PART_DATES.items():
-        text = text.replace(word, day)
-    dates = date_references(text, span, today)
-    timing: TimingExpression = {}
-    if len(dates) == 1:
-        timing["date"], timing["date_label"] = next(iter(dates.items()))
-    elif not dates:
+    dates = resolve_date_words(text, span, today)
+    if not dates:
         references = list(DATE_REF.finditer(text))
         if len(references) == 1:
             reference = references[0]
             if reference["ordinal"] and 1 <= (ordinal := number(reference["ordinal"])) <= 3:
-                timing.update(trip_day=ordinal, date_label=reference[0])
-            elif reference["relative"]:
-                offset = ("今天", "明天", "后天").index(reference["relative"])
-                timing.update(date=str(today + timedelta(days=offset)), date_label=reference[0])
-            elif reference["iso"]:
-                try:
-                    timing.update(date=str(date.fromisoformat(reference["iso"])), date_label=reference[0])
-                except ValueError:
-                    pass
-    return timing
+                return {"trip_day": ordinal, "date_label": reference[0]}
+            if reference["relative"] in ("今天", "明天", "后天") or reference["iso"] or reference["day_part"]:
+                dates = resolve_date_words(reference[0], {"start_date": str(date.min), "end_date": str(date.max)}, today)
+            elif not span and (reference["weekday"] or reference["weekend"] or reference["relative"]):
+                dates = resolve_date_words(reference[0], upcoming_date_span(today), today, upcoming=True)
+    if len(dates) == 1:
+        day, label = next(iter(dates.items()))
+        match = DATE_REF.fullmatch(label)
+        if match and match["day_part"]:
+            label = label[0] + "天"
+        return {"date": day, "date_label": label}
+    return {}
 
 
 def period_in_quote(period, quote):

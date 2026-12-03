@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import func, select
 
 from bianliang.arrange import api
-from bianliang.arrange.conversation import time_inputs
+from bianliang.arrange.conversation import arrange_card_if_eligible, time_inputs
 from bianliang.assistant.contract import parse_result
 from bianliang.jobs.models import PlanningJob
 from bianliang.main import app
@@ -72,6 +72,63 @@ def test_no_prefill_still_opens_card_without_a_trip(client, trigger):
     assert result["trip_id"] and result["applied"] == [{"kind": "arrange_card", "inputs": {}, "heard": []}]
     assert result["job"] is None and result["questions"] == result["rejected"] == []
     assert result["display_text"] == "先在「帮我安排」卡上选好时间，小汴梁会推荐一组玩和吃的。"
+
+
+@pytest.mark.parametrize(("text", "fields", "day", "unconfirmed", "heard"), [
+    ("后天有半天空，帮我安排安排", {"date_quote": "后天", "duration": "half_day"}, "2026-12-05", None, ["半天"]),
+    ("下周一想在开封玩一整天，帮我排一下", {"date_quote": "下周一", "period": "day"}, "2026-12-07", None, ["整天"]),
+    ("大后天晚上帮我安排点玩的", {"date_quote": "大后天", "period": "evening"}, "2026-12-06", None, ["晚上"]),
+    ("明晚帮我随便安排安排", {"date_quote": "明晚", "period": "evening"}, "2026-12-04", None, ["晚上"]),
+    ("周末带孩子出去转转，帮我安排", {"date_quote": "周末"}, None, "周末", []),
+    ("这周一帮我安排一下", {"date_quote": "这周一"}, None, "这周一", []),
+    ("第二天帮我排半天", {"date_quote": "第二天", "duration": "half_day"}, None, "第二天", ["半天"]),
+    ("后天有半天空，帮我安排安排", {"day_ref": "day:2", "duration": "half_day"}, None, "", ["半天"]),
+    ("下周一想在开封玩一整天", {"date": "2026-12-07", "period": "day", "quote": None}, None, "", []),
+    ("后天有半天空", {"date_quote": "大后天"}, None, "大后天", []),
+    ("我们俩明天下午想在开封逛半天", {"day_ref": "tomorrow", "period": "afternoon"}, "2026-12-04", None, ["下午（半天）"]),
+    ("下周一想去玩", {"date_quote": "周一"}, None, "周一", []),
+    ("12月5日玩", {"date_quote": "5日"}, None, "5日", []),
+    ("过些天帮我排一下", {"date_quote": "过些天"}, None, "过些天", []),
+    ("帮我安排", {}, None, None, []),
+    ("现在出发，后天再说", {"date_quote": "后天", "now": True}, None, None, ["现在出发"]),
+])
+def test_arrange_card_keeps_confirmed_or_unconfirmed_date(db_session, text, fields, day, unconfirmed, heard):
+    trip = workspace.create_trip(db_session, OWNER["X-BL-Owner"], "kaifeng")
+    request, rejected, _ = parse_result({"arrange_request": {"quote": text, **fields}})
+    assert not rejected
+    card = arrange_card_if_eligible(db_session, trip, request.arrange_request, text,
+                                   now=datetime.fromisoformat("2026-12-03T10:00:00+08:00"))
+    assert card["inputs"].get("date") == day
+    assert card["inputs"].get("departure") == ("specified" if day else "now" if fields.get("now") else None)
+    assert card.get("date_unconfirmed") == unconfirmed
+    assert ("date_unconfirmed" in card) == (unconfirmed is not None)
+    assert card["heard"] == ([f"12月{int(day[-2:])}日"] if day else []) + heard
+    if fields.get("period") == "evening":
+        assert card["inputs"]["start"] == "18:00" and card["inputs"]["end"] == "21:30"
+
+
+@pytest.mark.parametrize(("text", "fields", "day", "unconfirmed", "receipt"), [
+    ("后天有半天空，帮我安排安排", {"date_quote": "后天", "duration": "half_day"}, "2026-12-05", None,
+     "我按你说的填好了「帮我安排」卡：12月5日 · 半天。核对后点「用这些生成行程」。"),
+    ("周末带孩子出去转转，帮我安排", {"date_quote": "周末"}, None, "周末",
+     "你说的“周末”我没对上具体日期，请先在「帮我安排」卡上选好日期，小汴梁会推荐一组玩和吃的。"),
+    ("周末有半天空，帮我排一下", {"date_quote": "周末", "duration": "half_day"}, None, "周末",
+     "我按你说的填好了「帮我安排」卡：半天。你说的“周末”我没对上具体日期，请在卡上选好日期，再点「用这些生成行程」。"),
+    ("后天有半天空，帮我安排安排", {"day_ref": "day:2", "duration": "half_day"}, None, "",
+     "我按你说的填好了「帮我安排」卡：半天。日期我没对上，请在卡上选好日期，再点「用这些生成行程」。"),
+    ("下周一想在开封玩一整天", {"date": "2026-12-07", "quote": None}, None, "",
+     "日期我没对上，请先在「帮我安排」卡上选好日期，小汴梁会推荐一组玩和吃的。"),
+])
+def test_assistant_response_preserves_card_dates_and_receipts(client, monkeypatch, text, fields, day, unconfirmed, receipt):
+    instant = datetime.fromisoformat("2026-12-03T10:00:00+08:00")
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: instant)
+    result = arrange_message(client, text, **fields)
+    card, = result["applied"]
+    assert card["kind"] == "arrange_card" and card["inputs"].get("date") == day
+    assert card.get("date_unconfirmed") == unconfirmed
+    assert ("date_unconfirmed" in card) == (unconfirmed is not None)
+    assert result["outcome_lines"][-1] == {"kind": "arrange_card", "text": receipt}
+    assert result["display_text"] == receipt and result["job"] is None
 
 
 @pytest.mark.parametrize(("text", "day_ref", "period", "inputs"), [
@@ -222,10 +279,10 @@ def test_day_window_follows_arrange_card_eligibility(client, planning_catalog, s
     ("早上逛两小时", {"period": "morning", "duration": "2h"}, {"start": "09:00", "duration": "2h"}),
     ("今天晚上逛逛", {"day_ref": "today", "period": "evening"},
      {"departure": "specified", "date": "2026-11-30", "start": "18:00", "end": "21:30", "duration": "custom"}),
-    ("12月1日逛一天", {"date": "2026-12-01", "period": "day"},
+    ("12月1日逛一天", {"date_quote": "12月1日", "period": "day"},
      {"date": "2026-12-01", "departure": "specified", "duration": "day"}),
-    ("1月1日玩", {"date": "2027-01-01"}, {"date": "2027-01-01", "departure": "specified"}),
-    ("后天去逛逛", {"date": "2026-12-02"}, {"date": "2026-12-02", "departure": "specified"}),
+    ("1月1日玩", {"date_quote": "1月1日"}, {"date": "2027-01-01", "departure": "specified"}),
+    ("后天去逛逛", {"date_quote": "后天"}, {"date": "2026-12-02", "departure": "specified"}),
     ("12月1日玩", {"date": "2028-12-01"}, {}),
     ("下午三点出发，六点前回来，帮我排排", {"start": "15:00", "end": "18:00"},
      {"start": "15:00", "end": "18:00", "duration": "custom"}),
@@ -252,10 +309,10 @@ def test_individually_ground_and_preview_fields(client, shanghai_clock, text, fi
 def test_trip_day_and_outside_multiday_span(client, shanghai_clock):
     trip = create_trip(client)
     patch(client, trip, [change("dates", {"start_date": "2026-12-05", "end_date": "2026-12-07"})])
-    result = arrange_message(client, "第二天玩", trip=trip["trip_id"], day_ref="day:2")
+    result = arrange_message(client, "第二天玩", trip=trip["trip_id"], date_quote="第二天")
     assert result["applied"][0]["inputs"] == {"date": "2026-12-06", "departure": "specified"}
     result = arrange_message(client, "明天下午逛逛", trip=trip["trip_id"], day_ref="tomorrow", period="afternoon")
-    assert result["applied"][0] == {"kind": "arrange_card", "heard": [], "inputs": {}}
+    assert result["applied"][0] == {"kind": "arrange_card", "heard": [], "inputs": {}, "date_unconfirmed": "明天"}
 
 
 def test_backup_and_old_gap_do_not_interrupt_arrange_turn(client, planning_catalog):

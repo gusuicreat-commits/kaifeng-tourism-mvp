@@ -29,16 +29,20 @@ const pickStart = ref(false)
 const pickEnd = ref(false)
 const customBudget = ref(false)
 const draftDate = ref('')
+// 小汴梁没对上游客说的日期时（总纲 v1.7 第 7.2 节）：日期留空、不默认今天，游客选好日期（或改成现在出发）才能生成。
+const dateAsk = ref<string | null>(null)
+const dateAskText = computed(() => dateAsk.value
+  ? `你说的“${dateAsk.value}”我没对上具体日期，请在下面选一下哪天。` : '日期我没对上，请在下面选一下哪天。')
 const draftArrive = ref('18:00')
 const draftBudget = ref<number | null>(null)
 const swapping = ref<{ item_id: string; options: ArrangeAlternative[] | null } | null>(null)
 let previewSeq = 0
 
 const api = computed(() => (travel.state.trip ? arrangeApi(travel.request, travel.state.trip.trip_id) : null))
-const hint = computed(() => (card.value ? missingHint(card.value) : ''))
+const hint = computed(() => (card.value ? (dateAsk.value != null ? '先选一下哪天' : missingHint(card.value)) : ''))
 const summary = computed(() => (card.value ? adoptionSummary(card.value) : ''))
 const duration = computed<ArrangeDuration>(() => (customDuration.value ? 'custom' : card.value ? durationOf(card.value) : 'half_day'))
-const departure = computed(() => (card.value?.inputs.departure === 'specified' ? 'specified' : 'now'))
+const departure = computed(() => (dateAsk.value != null || card.value?.inputs.departure === 'specified' ? 'specified' : 'now'))
 const party = computed(() => (card.value && partyKnown(card.value) ? partySize(card.value) : null))
 const budgetChoice = computed(() => {
   const budget = card.value?.inputs.budget
@@ -54,7 +58,7 @@ function adopt(next: ArrangeCard) {
   moreParty.value = (partySize(next) ?? 0) > PARTY_CHOICES.length
   arriveByOn.value = Boolean(next.inputs.arrive_by)
   if (next.inputs.arrive_by) draftArrive.value = next.inputs.arrive_by
-  draftDate.value = next.date
+  draftDate.value = dateAsk.value != null ? '' : next.date
 }
 
 async function load() {
@@ -62,7 +66,9 @@ async function load() {
   try {
     await travel.ensureTrip()
     const prefill = arrangePrefill.inputs
+    dateAsk.value = prefill ? arrangePrefill.dateAsk : null
     arrangePrefill.inputs = null
+    arrangePrefill.dateAsk = null
     adopt(await (prefill && Object.keys(prefill).length ? api.value!.preview(prefill, {}) : api.value!.card()))
   } catch (problem) {
     loadError.value = problem instanceof Error ? problem.message : '暂时打不开，请稍后再试'
@@ -124,8 +130,10 @@ function handleError(problem: unknown) {
 }
 
 function setDeparture(value: 'now' | 'specified') {
-  if (value === 'now') void edit({ departure: 'now' })
-  else pickDate(draftDate.value || card.value!.date)
+  if (value === 'now') {
+    dateAsk.value = null
+    void edit({ departure: 'now' })
+  } else if (dateAsk.value == null) pickDate(draftDate.value || card.value!.date)
 }
 // 时长以游客最后选的为准（预览在途时卡片还是旧的）。
 function chosenDuration(): ArrangeDuration {
@@ -189,6 +197,7 @@ function restartSets() {
 // 换到别的日期就从上午 9 点开始。
 const startTouched = ref(false)
 function pickDate(date: string) {
+  dateAsk.value = null
   const c = card.value!
   const fresh = !hasPendingPeriod(date) && !startTouched.value &&
     (c.known.day_windows?.state ?? 'unset') === 'unset' && dayLabel(date) !== '今天'
@@ -280,9 +289,10 @@ async function submit() {
       <section class="v2-req-section" aria-labelledby="v2-arrange-time">
         <div class="v2-req-section-head">
           <span class="v2-req-numeral" aria-hidden="true">一</span>
-          <div><h2 id="v2-arrange-time">什么时候</h2><p data-testid="arrange-window">{{ windowLabel(card) }}</p></div>
+          <div><h2 id="v2-arrange-time">什么时候</h2><p data-testid="arrange-window">{{ dateAsk != null ? '日期待选' : windowLabel(card) }}</p></div>
         </div>
         <div class="v2-req-card">
+          <p v-if="dateAsk != null" class="v2-arrange-notice" role="status" data-testid="arrange-date-ask">{{ dateAskText }}</p>
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>出发</h2></div>
             <div class="v2-segment" role="radiogroup" aria-label="什么时候出发">

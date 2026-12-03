@@ -614,6 +614,24 @@ def test_walking_without_scope_asks_dates(client, planning_sessions):
     assert [row["card"]["title"] for row in response["questions"]] == ["要重新安排哪几天？"]
 
 
+@pytest.mark.parametrize("in_span", [True, False])
+def test_replan_uses_next_monday_only_when_in_trip(client, planning_sessions, planning_catalog, in_span):
+    monday = date(2026, 11, 23)
+    trip_day = monday if in_span else DAY
+    if in_span:
+        for place in ("park", "start", "end"):
+            planning_catalog.opening(place, day=trip_day)
+        planning_catalog.session.commit()
+    candidate, _ = formal(planning_sessions, [("place:park", "must")],
+                          document(dates={"start_date": str(trip_day), "end_date": str(trip_day)}))
+    response = message(client, candidate.trip_id, "下周一少走点路", walking="reduce")
+    if in_span:
+        assert response_job(planning_sessions, response).scope["dates"] == [str(monday)]
+    else:
+        assert [row["card"]["title"] for row in response["questions"]] == ["要重新安排哪几天？"]
+        assert not any(row["kind"] == "replan" for row in response["applied"])
+
+
 @pytest.mark.parametrize("refs", [["day:3"], ["today", "today"], ["today", "day:3"]])
 def test_invalid_date_scope_never_starts_job(client, planning_sessions, refs):
     candidate, _ = formal(planning_sessions)

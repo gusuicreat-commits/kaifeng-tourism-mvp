@@ -12,6 +12,7 @@ import yaml
 
 from bianliang.assistant.client import ModelReply, ScriptedModelClient, ToolCall
 from bianliang.assistant import live_check
+from bianliang.assistant.dialog_regression import problems
 from bianliang.content.legacy_import import import_legacy
 from bianliang.content.models import CatalogItem
 from bianliang.itinerary.models import ItineraryVersion
@@ -189,6 +190,24 @@ def test_live_date_placeholders_resolve_nested_values_across_year_end_without_mu
     assert actual["messages"] == ["请查2027-01-01和2027-02-02的场次"]
     assert actual["preset"]["requirements"][0]["value"] == {"start_date": "2027-01-01", "end_date": "2027-01-01"}
     assert case["preset"]["requirements"][0]["value"]["start_date"] == "{today+1}"
+
+
+@pytest.mark.parametrize(("today", "expect", "fields"), [
+    ("2026-12-03", {"card_inputs": {"date": "{today+2}"}}, {"inputs": {"date": "2026-12-05"}}),
+    ("2026-12-03", {"card_inputs": {"date": "{next_week:1}"}}, {"inputs": {"date": "2026-12-07"}}),
+    ("2026-12-06", {"card_inputs": {"date": "{next_week:1}"}}, {"inputs": {"date": "2026-12-07"}}),
+    ("2026-12-03", {"card_inputs": {"date": "{this_saturday}"}}, {"inputs": {"date": "2026-12-05"}}),
+    ("2026-12-06", {"card_inputs": {"date": "{this_saturday}"}}, {"date_unconfirmed": "这周六"}),
+    ("2026-12-03", {"date_unconfirmed": True}, {"date_unconfirmed": ""}),
+    ("2026-12-03", {"date_unconfirmed": "周末"}, {"date_unconfirmed": "周末"}),
+])
+def test_dialog_scoring_checks_date_or_unconfirmed_in_the_same_card(today, expect, fields):
+    card = {"kind": "arrange_card", "inputs": {}, **fields}
+    row = {"stop_reason": "final", "case_today": today, "applied": [card]}
+    assert problems(row, expect) == []
+    card.pop("date_unconfirmed", None)
+    card["inputs"] = {"date": "2026-12-03"}
+    assert problems(row, expect)
 
 
 def test_original_live_cases_replay_with_scripted_model(planning_database, tmp_path, monkeypatch):

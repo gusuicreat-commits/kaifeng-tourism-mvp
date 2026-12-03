@@ -401,9 +401,16 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.append({"kind": "saved", "text": "开始为你安排行程，完成后就能预览。" if row["created"] else "可以继续查看这次安排的进度。"})
         elif row["kind"] == "arrange_card":
             heard = " · ".join(row["heard"])
-            lines.append({"kind": "arrange_card", "text": (
-                f"我按你说的填好了「帮我安排」卡：{heard}。核对后点「用这些生成行程」。" if heard else
-                "先在「帮我安排」卡上选好时间，小汴梁会推荐一组玩和吃的。")})
+            prefix = f"我按你说的填好了「帮我安排」卡：{heard}。" if heard else ""
+            if "date_unconfirmed" in row:
+                date_quote = row["date_unconfirmed"]
+                missing = f"你说的“{date_quote}”我没对上具体日期" if date_quote else "日期我没对上"
+                receipt = (f"{missing}，请在卡上选好日期，再点「用这些生成行程」。" if heard else
+                           f"{missing}，请先在「帮我安排」卡上选好日期，小汴梁会推荐一组玩和吃的。")
+            else:
+                receipt = ("核对后点「用这些生成行程」。" if heard else
+                           "先在「帮我安排」卡上选好时间，小汴梁会推荐一组玩和吃的。")
+            lines.append({"kind": "arrange_card", "text": prefix + receipt})
         elif row["kind"] == "replan" and not (row.get("global_change") or row.get("free_days")):
             start = date.fromisoformat(row["start_date"])
             labels = [f"{day.month} 月 {day.day} 日（第 {(day - start).days + 1} 天）" for day in map(date.fromisoformat, row["dates"])]

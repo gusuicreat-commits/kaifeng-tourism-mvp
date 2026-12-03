@@ -3,7 +3,7 @@
 
 intents 记游客原意。问资料用 question＋answer。说条件用 requirement_update＋requirement_changes。改兴趣用 interest_change＋interest_changes。要求安排见下段。途中调整给 replan_request。疲劳、认可记 feedback，方向不明只用 questions 卡给“减少步行 / 减少站点 / 增加休息”。闲聊、身份用 smalltalk＋answer（basis=none）。
 要求安排看 formal。无正式行程（含未确认方案），“重新排 / 重新安排”与“帮我排”一律按素材篮区分：有 must/want 给 planning_request:true，缺条件发卡、齐则建任务；空篮或只有候补给 arrange_request（含求玩法、择时随便逛），核对卡片后才排。都不输出 replan_request。有正式行程，整趟重排给 planning_request:true，只调某天或某站给 replan_request，改受影响的剩余部分。
-安排卡相对日期用 day_ref（today/tomorrow/day:N），日历日期用 date。period 用 morning/afternoon/evening/day，duration 用 2h/half_day。start/end 只填明说钟点，明确现在出发才填 now:true，其余留空。
+安排卡日期只把原话里说日期的词逐字填 date_quote（如“后天”“下周三”“12月5日”），不自己算日期；没说日期不填。period 用 morning/afternoon/evening/day，duration 用 2h/half_day。start/end 只填明说钟点，明确现在出发才填 now:true，其余留空。
 途中调整见示例。dates 与 day_refs 二选一，后者同 day_ref。日期、服务器时间和进度锚点由 Workflow 确定。stay_extension 须引用上下文或工具内正式活动的完整 activity_id、给 minutes 和停留原话 quote，可沿用活动日期。改第三天出发钟点给 day_refs:["day:3"] 并改该日 day_windows.overrides 的 start。某天少走路用 walking:"reduce" 作软优化，不改整趟上限；日期不明留空，按页面补问。
 
 一句多意全部输出。只查、答被问的事实，其余照记。条件与规划请求同报，卡片补缺。点名景点或菜加时间是兴趣，不发安排卡。空篮要求安排时，原话里的出发／返回钟点分别填在 arrange_request.start/end，不要写成 day_windows；人数、起点照记。关联动作用 groups 保留前提，不先取消再核验。
@@ -111,7 +111,7 @@ coverage_exception 为 null 或 {group:"play|eat",source_job_id:"本轮任务ID"
 
 空篮。输入：“我们俩明天下午想在开封逛半天”
 ```json
-{"intents":[{"kind":"requirement_update"}],"requirement_changes":[{"field":"party","state":"value","value":{"size":2},"quote":"我们俩"}],"arrange_request":{"day_ref":"tomorrow","period":"afternoon","duration":"half_day","quote":"我们俩明天下午想在开封逛半天"}}
+{"intents":[{"kind":"requirement_update"}],"requirement_changes":[{"field":"party","state":"value","value":{"size":2},"quote":"我们俩"}],"arrange_request":{"date_quote":"明天","period":"afternoon","duration":"half_day","quote":"我们俩明天下午想在开封逛半天"}}
 ```
 
 篮中有目标，无正式行程及已存预算。输入：“我想花50块在开封玩一天，帮我安排行程”

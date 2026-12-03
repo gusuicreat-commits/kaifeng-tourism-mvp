@@ -1,14 +1,12 @@
 import re
-from datetime import date, timedelta
 from unicodedata import normalize
 
 from pydantic import Field, ValidationError
 
 from bianliang.requirements.errors import InvalidChange
 from bianliang.requirements.fields import CalendarDate, ClockTime, EndTime, Rest, ValueModel
-from bianliang.time_words import FREE_PERIODS, NONZERO, NUMBER, REST_WINDOWS, number
+from bianliang.time_words import DATE_REF, FREE_PERIODS, NONZERO, NUMBER, REST_WINDOWS, number, resolve_date_words, upcoming_date_span
 from bianliang.workflow.budget import quoted
-from bianliang.workflow.interest_timing import DATE_REF, date_references
 
 _CLOCK_WIDTH = str.maketrans("０１２３４５６７８９：．", "0123456789:.")
 _NUMERALS = f"0-9零〇{NONZERO}十百千万"
@@ -72,20 +70,12 @@ def clock_grounded(clock: str | None, spoken: set[tuple[int, int]]) -> bool:
 
 def _free_period_dates(reference, span, today):
     if span:
-        return set(date_references(reference[0], span, today))
-    explicit = reference["iso"]
-    if reference["month"] and (year := re.search(r"(?<!\d)(\d{4})年$", reference.string[:reference.start()])):
-        explicit = f"{year[1]}-{number(reference['month']):02d}-{number(reference['day']):02d}"
-    if explicit:
-        try:
-            return {date.fromisoformat(explicit).isoformat()}
-        except ValueError:
-            return set()
-    if not (reference["relative"] or reference["month"]):
+        return set(resolve_date_words(reference[0], span, today))
+    if reference["iso"] or reference["year"]:
+        return set(resolve_date_words(reference[0], {"start_date": "0001-01-01", "end_date": "9999-12-31"}, today))
+    if reference["ordinal"] or (reference["day"] and not reference["month"]):
         return set()
-    upcoming = {"start_date": str(today), "end_date": str(today + timedelta(days=366))}
-    first = next(iter(date_references(reference[0], upcoming, today)), None)
-    return {first} if first else set()
+    return set(resolve_date_words(reference[0], upcoming_date_span(today), today, upcoming=True))
 
 
 def quoted_free_periods(quote, message, span, today):

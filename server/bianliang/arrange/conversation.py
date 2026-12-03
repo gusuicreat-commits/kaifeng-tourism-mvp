@@ -1,5 +1,3 @@
-import re
-from datetime import timedelta
 from unicodedata import normalize
 
 from pydantic import ValidationError
@@ -9,43 +7,35 @@ from bianliang.arrange.inputs import Conditions, Preview
 from bianliang.assistant.contract import ArrangeRequest
 from bianliang.requirements.errors import RequirementError
 from bianliang.requirements.service import current_document
-from bianliang.time_words import ARRANGE_DEFAULTS, ARRANGE_PERIOD_EVIDENCE, DURATION_LABELS, DURATION_MINUTES, number
+from bianliang.time_words import (
+    ARRANGE_DEFAULTS, ARRANGE_PERIOD_EVIDENCE, DATE_REF, DURATION_LABELS, DURATION_MINUTES,
+    resolve_date_words, upcoming_date_span,
+)
 from bianliang.workflow.budget import quoted
 from bianliang.workflow.gaps import BEFORE_DEPARTURE
-from bianliang.workflow.interest_timing import DATE_REF, date_references
 from bianliang.workflow.replanning import local_time
 from bianliang.workflow.time_quotes import clock_grounded, quoted_durations, spoken_clocks
 from bianliang.workspace.models import BasketItem
 
 
-def grounded_date(request, quote, span, today):
-    quote = normalize("NFKC", "".join(quote.split()))
-    upcoming = {"start_date": str(today), "end_date": str(today + timedelta(days=366))}
-    absolute = str(request.date) if request.date else None
-    for match in DATE_REF.finditer(quote):
-        token = match[0]
-        if match["relative"]:
-            day = next(iter(date_references(token, upcoming, today)))
-            if {"today": "今天", "tomorrow": "明天"}.get(request.day_ref) == token or absolute == day:
-                return day
-        elif match["ordinal"]:
-            if request.day_ref == f"day:{number(match['ordinal'])}":
-                if dates := date_references(token, span, today):
-                    return next(iter(dates))
-        elif absolute:
-            if match["iso"] == absolute:
-                return absolute
-            if match["day"]:
-                year = re.search(r"(\d{4})年$", quote[:match.start()])
-                if year:
-                    if int(year[1]) != request.date.year:
-                        continue
-                    dates = date_references(token, {"start_date": absolute, "end_date": absolute}, today)
-                else:
-                    dates = date_references(token, span, today) or date_references(token, upcoming, today)
-                if absolute == next(iter(dates), None):
-                    return absolute
-    return None
+def grounded_date(request, message, span, today):
+    date_quote = request.date_quote
+    if date_quote is None:
+        date_quote = {"today": "今天", "tomorrow": "明天"}.get(request.day_ref)
+        if date_quote is None:
+            return None, "" if request.day_ref or request.date is not None else None
+    if not quoted(date_quote, message):
+        return None, date_quote
+    text = normalize("NFKC", "".join(date_quote.split()))
+    matches = list(DATE_REF.finditer(text))
+    tokens = {match[0] for match in DATE_REF.finditer(normalize("NFKC", "".join(message.split())))}
+    if any(match[0] not in tokens for match in matches):
+        return None, date_quote
+    if any(match["ordinal"] for match in matches) or (span and any(match["day"] and not match["month"] for match in matches)):
+        dates = resolve_date_words(text, span, today)
+    else:
+        dates = resolve_date_words(text, upcoming_date_span(today), today, upcoming=True)
+    return (next(iter(dates)), date_quote) if len(dates) == 1 else (None, date_quote)
 
 
 def quoted_window_times(day_windows, message):
@@ -68,7 +58,7 @@ def time_inputs(request, quote, message, *, fallback_times=None):
     if now:
         inputs["departure"] = "now"
         heard.append("现在出发")
-    period_text = DATE_REF.sub("", quote)
+    period_text = DATE_REF.sub(lambda match: match[0] if match["day_part"] else "", quote)
     word = next((label for evidence, label in ARRANGE_PERIOD_EVIDENCE.get(request.period, {}).items()
                  if evidence in period_text), None)
     if word:
@@ -132,8 +122,6 @@ def arrange_card_if_eligible(session, trip, request, message, *, now, day_window
     card = {"kind": "arrange_card", "inputs": {}, "heard": []}
     request = request or ArrangeRequest()
     quote = request.quote if quoted(request.quote, message) else ""
-    if not quote and not day_windows:
-        return card
     now = local_time(now)
     document = current_document(session, trip)
     explicit = time_inputs(request, quote, message)
@@ -143,12 +131,14 @@ def arrange_card_if_eligible(session, trip, request, message, *, now, day_window
         filled = time_inputs(request, quote, message, fallback_times=fallback)
         if filled != explicit:
             choices.insert(0, filled)
-    date_inputs, date_heard = {}, []
+    date_inputs, date_heard, date_quote = {}, [], None
     if explicit[0].get("departure") != "now":
-        day = grounded_date(request, quote, document["dates"]["value"], now.date())
+        day, date_quote = grounded_date(request, message, document["dates"]["value"], now.date())
         if day:
             date_inputs = {"date": day, "departure": "specified"}
             date_heard = [f"{int(day[5:7])}月{int(day[8:])}日"]
+        elif date_quote is not None:
+            card["date_unconfirmed"] = date_quote
     for inputs, heard in [*choices, ({}, [])]:
         values, labels = date_inputs | inputs, date_heard + heard
         if not values:
@@ -159,4 +149,6 @@ def arrange_card_if_eligible(session, trip, request, message, *, now, day_window
         except (ValidationError, RequirementError):
             continue
         return {**card, "inputs": values, "heard": labels}
+    if date_inputs:
+        card["date_unconfirmed"] = date_quote
     return card

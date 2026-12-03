@@ -156,6 +156,7 @@ class TravelerNoteRemoval(Contract):
 class ArrangeRequest(Contract):
     model_config = ConfigDict(extra="ignore")
 
+    date_quote: str | None = None
     day_ref: Annotated[str, Field(pattern=r"^(today|tomorrow|day:[1-3])$")] | None = None
     date: CalendarDate | None = None
     period: Literal["morning", "afternoon", "evening", "day"] | None = None

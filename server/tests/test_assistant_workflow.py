@@ -899,6 +899,25 @@ def test_dated_free_period_saves_a_day_override(client, db_session, monkeypatch,
     assert f"12月{int(day[-2:])}日 {expected['start']}–{expected['end']}，{suffix}自由活动" in response["display_text"]
 
 
+@pytest.mark.parametrize("in_span", [True, False])
+def test_required_trip_dates_scope_next_monday_free_period(client, monkeypatch, in_span):
+    monkeypatch.setattr("bianliang.workflow.service.local_today", lambda: date(2026, 12, 3))
+    date_quote = "12月6日到下周一" if in_span else "12月6日"
+    dates = {"start_date": "2026-12-06", "end_date": "2026-12-07" if in_span else "2026-12-06"}
+    time_quote = "下周一下午我们自己逛"
+    response, _ = send(client, {"requirement_changes": [req("dates", dates, date_quote),
+        req("day_windows", {"overrides": {"2026-12-07": {"end": "12:00"}}}, time_quote)]},
+        text=f"{date_quote}去开封，{time_quote}")
+    fields = requirements(client, response)["fields"]
+    assert fields["dates"]["value"] == dates
+    if in_span:
+        assert not response["rejected"]
+        assert fields["day_windows"]["value"]["overrides"]["2026-12-07"] == {"start": "09:00", "end": "12:00"}
+    else:
+        assert fields["day_windows"]["state"] == "unset"
+        assert any(row.get("s3_reason") == "time_not_in_quote" for row in response["rejected"])
+
+
 @pytest.mark.parametrize(("text", "day", "edge", "asks_for_dates"), [
     ("明天下午我们自己随便转转，不用排", "2026-12-02", "end", True),
     ("后天上午留给我们自己", "2026-12-03", "start", True),

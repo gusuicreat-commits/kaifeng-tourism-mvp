@@ -106,6 +106,8 @@ class TextScriptedModel:
             result = {"intents": [{"kind": "planning_request"}], "requirement_changes": [
                 {"field": "party", "state": "value", "value": {"size": 2}, "quote": "我们俩"},
             ], "arrange_request": {"day_ref": "tomorrow", "period": "afternoon", "duration": "half_day", "quote": text}}
+        elif text == "周末两天都想出去转转，帮我安排":
+            result = {"intents": [{"kind": "planning_request"}], "arrange_request": {"date_quote": "周末", "quote": text}}
         elif text == "帮我安排":
             result = {"intents": [{"kind": "planning_request"}], "questions": [
                 {"fields": ["dates", "party"], "card": {"title": "请填日期和人数"}, "reason": "条件未齐"},

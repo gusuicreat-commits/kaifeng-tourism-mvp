@@ -385,6 +385,32 @@ for (const confirmed of [false, true]) {
   })
 }
 
+test('SM5 a date the card cannot pin down stays empty instead of defaulting to today', async ({ page }) => {
+  await ready(page)
+  await page.goto('/assistant')
+  const result = await send(page, '周末两天都想出去转转，帮我安排')
+  const card = result.applied.find((row: any) => row.kind === 'arrange_card')
+  expect(card.date_unconfirmed).toBe('周末')
+  expect(card.inputs.date).toBeUndefined()
+  const chat = page.getByRole('region', { name: '小汴梁对话' })
+  await expect(chat).toContainText('你说的“周末”我没对上具体日期')
+  await chat.getByRole('link', { name: '打开「帮我安排」卡 →' }).click()
+  await expect(page).toHaveURL(/\/trip\/arrange$/)
+  await expect(page.getByTestId('arrange-date-ask')).toHaveText('你说的“周末”我没对上具体日期，请在下面选一下哪天。')
+  await expect(page.getByTestId('arrange-window')).toHaveText('日期待选')
+  await expect(page.getByRole('radiogroup', { name: '什么时候出发' }).getByLabel('指定日期')).toBeChecked()
+  await expect(page.getByLabel('出游日期')).toHaveValue('')
+  await expect(page.getByRole('region', { name: '生成行程' })).toContainText('先选一下哪天')
+  await expect(page.getByRole('button', { name: /用这些生成行程/ })).toBeDisabled()
+  // 选好日期后提示消失、按所选日期重算（后端用真实“今天”，所以按真实日期取明天）。
+  const day = new Date(Date.now() + 86400000)
+  const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+  await page.getByLabel('出游日期').fill(iso)
+  await expect(page.getByTestId('arrange-date-ask')).toHaveCount(0)
+  await expect(page.getByTestId('arrange-window')).toContainText(`${day.getMonth() + 1} 月 ${day.getDate()} 日`)
+  await expect(page.getByRole('region', { name: '生成行程' })).not.toContainText('先选一下哪天')
+})
+
 test('SM4 an empty basket turns one sentence into a prefilled 帮我安排 card and keeps the confirmation', async ({ page }) => {
   await ready(page)
   await page.goto('/assistant')

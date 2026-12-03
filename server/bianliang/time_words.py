@@ -1,5 +1,8 @@
+import re
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Literal
+from unicodedata import normalize
 
 
 ClockWindow = tuple[str, str]
@@ -73,3 +76,59 @@ def number(text: str) -> int:
         tens, units = text.split("十")
         return 10 * _DIGITS.get(tens, 1) + _DIGITS.get(units, 0)
     return _DIGITS[text]
+
+
+_RELATIVE_DAYS = {"今天": 0, "明天": 1, "后天": 2, "大后天": 3,
+                  "今早": 0, "今晚": 0, "今晨": 0, "明早": 1, "明晚": 1, "明晨": 1}
+_WEEKDAYS = dict(zip("一二三四五六日天", (0, 1, 2, 3, 4, 5, 6, 6)))
+DATE_REF = re.compile(
+    r"(?<![上下这本每前后])(?<![上下这本每前后]个)(?:(?P<weekend>下个?周末|这个?周末|周末)"
+    r"|(?P<week_prefix>下|这(?=周|星期)|本(?=周))?(?:周|星期|礼拜)(?P<weekday>[一二三四五六日天]))"
+    r"|(?<!大)(?:(?P<relative>大后天|今天|明天|后天)|(?P<day_part>[今明][早晚晨]))"
+    rf"|第\s*(?P<ordinal>{NUMBER})\s*[天日]|(?P<iso>\d{{4}}-\d{{2}}-\d{{2}})"
+    rf"|(?:(?:(?P<year>\d{{4}})年)?(?P<month>{NUMBER})月)?(?P<day>{NUMBER})[日号]"
+)
+
+
+def upcoming_date_span(today):
+    return {"start_date": str(today), "end_date": str(today + timedelta(days=366))}
+
+
+def _date_candidates(match, start, end, today, upcoming):
+    if relative := match["relative"] or match["day_part"]:
+        return [today + timedelta(days=_RELATIVE_DAYS[relative])]
+    if match["ordinal"]:
+        index = number(match["ordinal"])
+        return [start + timedelta(days=index - 1)] if index and not upcoming else []
+    if match["weekend"] or match["weekday"]:
+        monday = today - timedelta(days=today.weekday())
+        if weekend := match["weekend"]:
+            monday += timedelta(days=7 if weekend.startswith("下") else 0)
+            return [day for offset in (5, 6) if (day := monday + timedelta(days=offset)) >= today]
+        weekday = _WEEKDAYS[match["weekday"]]
+        if not match["week_prefix"]:
+            return [today + timedelta(days=(weekday - today.weekday()) % 7)]
+        day = monday + timedelta(days=weekday + (7 if match["week_prefix"] == "下" else 0))
+        return [day] if day >= today else []
+    if match["iso"] or match["year"]:
+        try:
+            return [date.fromisoformat(match["iso"])] if match["iso"] else [
+                date(int(match["year"]), number(match["month"]), number(match["day"]))]
+        except ValueError:
+            return []
+    day_number = number(match["day"])
+    month = number(match["month"]) if match["month"] else None
+    days = (start + timedelta(days=index) for index in range((end - start).days + 1))
+    matches = (day for day in days if day.day == day_number and (month is None or day.month == month))
+    if upcoming:
+        first = next(matches, None)
+        return [first] if first else []
+    return matches
+
+
+def resolve_date_words(text, span, today, *, upcoming=False):
+    if not span:
+        return {}
+    start, end = (date.fromisoformat(span[key]) for key in ("start_date", "end_date"))
+    return {str(day): match[0] for match in DATE_REF.finditer(normalize("NFKC", text))
+            for day in _date_candidates(match, start, end, today, upcoming) if start <= day <= end}
