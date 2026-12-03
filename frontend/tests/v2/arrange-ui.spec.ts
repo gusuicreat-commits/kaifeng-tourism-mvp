@@ -162,6 +162,34 @@ test('late at night, picking another day starts at 09:00 instead of the current 
   expect(previews.length).toBe(sent)
 })
 
+test('in the evening, a now-card cut off at 23:00 does not carry its end time to another day', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-29T21:40:00+08:00') })
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('bl-v2-test-owner')) localStorage.setItem('bl-v2-test-owner', `dev-${crypto.randomUUID()}`)
+  })
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
+  const previews: any[] = []
+  // 真实的“现在出发”卡输入里没有起止时间（窗口是后端按此刻算的）；去掉样例卡默认的 15:15–19:15。
+  const evening = (inputs: Record<string, any>) => ({ ...card({ inputs: { start: undefined, end: undefined, ...inputs } }), window: { start: inputs.start ?? '21:45', end: inputs.end ?? '23:00' }, date: inputs.date ?? '2026-11-29' })
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: evening({ date: '2026-11-29' }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    const inputs = { ...body.base_inputs, ...body.inputs }
+    // 与真实后端一致：没带时长时沿用原来的结束时间（这里是截出来的 23:00），带了 2 小时才按开始时间重算。
+    if (body.inputs.start && body.inputs.duration === '2h') inputs.end = `${String(Number(body.inputs.start.slice(0, 2)) + 2).padStart(2, '0')}${body.inputs.start.slice(2)}`
+    await route.fulfill({ json: evening(inputs) })
+  })
+  await page.goto('/trip/arrange')
+  await expect(page.getByTestId('arrange-window')).toHaveText('今天 21:45–23:00')
+  await page.getByRole('radiogroup', { name: '什么时候出发' }).getByText('指定日期').click()
+  await page.getByLabel('出游日期').fill('2026-12-05')
+  await page.getByLabel('出游日期').dispatchEvent('change')
+  await expect(page.getByTestId('arrange-window')).toHaveText('12 月 5 日 09:00–11:00')
+  expect(previews.at(-1).inputs).toEqual({ departure: 'specified', date: '2026-12-05', start: '09:00', duration: '2h' })
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 test('a focus the time slot cannot fit says so above the fallback recommendation', async ({ page }) => {
   await ready(page)
   // 选了“吃点特色”，但推荐回来的组合里没有吃饭的地方。

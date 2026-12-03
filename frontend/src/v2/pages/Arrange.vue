@@ -202,7 +202,9 @@ function pickDate(date: string) {
   const c = card.value!
   const fresh = !hasPendingPeriod(date) && !startTouched.value &&
     (c.known.day_windows?.state ?? 'unset') === 'unset' && dayLabel(date) !== '今天'
-  const length = chosenDuration()
+  // 晚上“现在出发”的卡会被截到 23:00，看起来像“自选”时长；游客没自己选过自选时，换日期按 2 小时算，不沿用截出来的结束时间。
+  const chosen = chosenDuration()
+  const length = chosen === 'custom' && !customDuration.value && c.inputs.duration !== 'custom' && !c.inputs.end ? '2h' : chosen
   void edit(fresh ? { departure: 'specified', date, start: '09:00', ...(length === 'custom' ? {} : { duration: length }) }
     : { departure: 'specified', date })
 }
