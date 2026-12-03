@@ -6,6 +6,8 @@ import AddBasketButton from '../components/AddBasketButton.vue'
 import { basketItems } from '../basketFeedback'
 import Cover from '../components/Cover.vue'
 import DetailMap from '../components/DetailMap.vue'
+import ParkAtlasLink from '../components/ParkAtlasLink.vue'
+import { WANSUI_ITEM_ID } from '../parkAtlas'
 import ParkPrograms from '../components/ParkPrograms.vue'
 import SupplyBasis from '../components/SupplyBasis.vue'
 import { foodPriceText, type SupplyEvidence } from '../foodDetail'
@@ -159,6 +161,7 @@ void initialize().catch((e) => {
           <RouterLink class="text-link" to="/basket">查看旅行素材篮 →</RouterLink>
         </div>
       </div>
+      <ParkAtlasLink v-if="detail.item_id === WANSUI_ITEM_ID" from="detail" />
       <DetailMap v-if="detail.item_type === 'place' || detail.item_type === 'vendor'"
         :key="detail.item_id" :name="detail.title"
         :coordinates="detail.item_type === 'place' ? { longitude: detail.longitude, latitude: detail.latitude,

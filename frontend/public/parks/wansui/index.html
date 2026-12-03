@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f6ee" />
+    <title>万岁山武侠城 · 山水游图</title>
+    <link rel="icon" type="image/png" href="/favicon-32.png" />
+    <link rel="stylesheet" href="atlas.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <div class="brand">
+          <svg viewBox="0 0 38 38" width="33" height="33" aria-hidden="true">
+            <rect x="1" y="1" width="36" height="36" rx="9" fill="#275449" />
+            <g fill="none" stroke="#f8efda" stroke-width="1.55" stroke-linejoin="round">
+              <path
+                d="M5 17q8 1 14-7 6 8 14 7M8 18h22M11 19v9m16-9v9M7 29h24M16 27v-6h6v6M19 7v3"
+              />
+            </g></svg
+          ><span>汴梁智游</span><i></i><span class="subbrand">园区导览</span>
+        </div>
+        <div class="head-links">
+          <button class="plain" id="backToDetail" hidden>← 景区详情</button
+          ><button class="plain" id="sourcesOpen">
+            导览依据 <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="atlas" id="atlas">
+        <div class="titlebar">
+          <div class="titleblock">
+            <h1>万岁山武侠城</h1>
+            <p>轻点建筑或地名，进入三维观景</p>
+          </div>
+          <nav class="zones" id="zones" aria-label="查看片区">
+            <button data-zone="all" aria-pressed="true">全园图</button
+            ><button data-zone="west">西区</button><button data-zone="center">中区</button
+            ><button data-zone="east">东区</button>
+          </nav>
+        </div>
+        <section aria-label="万岁山交互式立体导览图" class="map-frame" id="frame">
+          <div
+            class="map-view"
+            id="map"
+            tabindex="0"
+            role="region"
+            aria-label="园区地图。方向键平移，加减键缩放，Home 查看全园。"
+          >
+            <div id="world">
+              <img
+                id="terrain"
+                alt="万岁山园区沙盘。西侧的十里洋场和海船、中部水榭、东侧廊桥与花林沿城墙和护城河展开。"
+                width="3072"
+                height="1248"
+                draggable="false"
+              />
+            </div>
+            <div id="markers"></div>
+          </div>
+          <div class="map-tools">
+            <button id="gatesToggle" aria-pressed="true">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9q5 0 9-5 4 5 9 5M5 11h14M7 11v9m10-9v9M3 20h18m-11 0v-6h4v6" /></svg
+              >出入口
+            </button>
+          </div>
+          <div class="north" role="img" aria-label="指北，正北朝图上方偏左约十度">
+            <span>N</span>
+            <svg viewBox="0 0 38 38" aria-hidden="true">
+              <circle
+                cx="19"
+                cy="19"
+                r="13"
+                fill="none"
+                stroke="currentColor"
+                stroke-width=".65"
+                opacity=".45"
+              />
+              <path d="M3 19h6m20 0h6" fill="none" stroke="currentColor" stroke-width=".8" />
+              <path
+                d="m19 1 4.2 18-4.2 16.5-4.2-16.5z"
+                fill="#f5f0da"
+                stroke="#466252"
+                stroke-width=".8"
+              />
+              <path d="m19 1 .1 18-4.3.1z" fill="#375746" />
+              <path d="m19 35.5 .1-16.5 4.1-.1z" fill="#778473" />
+            </svg>
+          </div>
+          <div class="map-actions">
+            <button id="plus" aria-label="放大地图">＋</button
+            ><button id="minus" aria-label="缩小地图">−</button
+            ><button id="fit" aria-label="查看全园" title="查看全园">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+              </svg>
+            </button>
+          </div>
+          <div class="overview" id="overview" title="点击定位到园区其他位置" aria-hidden="true">
+            <div id="overviewWindow"></div>
+          </div>
+        </section>
+        <div class="map-foot">
+          <span class="map-key"
+            ><i class="legend dot"></i>可入景<i class="legend gate"></i>出入口</span
+          >
+          <span class="map-note">园区位置示意</span>
+          <button type="button" id="eastSilver" hidden>
+            东门片区 · 银丝古建 <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </div>
+      <section class="gallery" aria-labelledby="galleryTitle">
+        <div class="gallery-head">
+          <h2 id="galleryTitle">景观细览</h2>
+        </div>
+        <div class="gallery-grid" id="cards"></div>
+      </section>
+    </main>
+    <dialog id="detail" aria-labelledby="detailTitle">
+      <div class="view-head">
+        <button id="leaveScene" class="back-map" type="button">
+          <span aria-hidden="true">←</span> 返回地图</button
+        ><span class="view-heading" id="viewHeading" aria-hidden="true"></span
+        ><span id="detailArea"></span>
+      </div>
+      <div class="view-grid">
+        <div class="shot-column">
+          <div
+            id="heroBox"
+            class="shot-frame"
+            tabindex="0"
+            role="group"
+            aria-label="三维观景，拖动环绕；方向键转动，Shift 加方向键平移，加减键缩放，Home 归位。"
+          >
+            <img id="hero" alt="" draggable="false" /><canvas
+              id="orbitCanvas"
+              aria-label="可自由转动的景观模型"
+              hidden
+            ></canvas>
+            <span class="angle-hint" id="angleHint"></span>
+            <div id="cameraTools" aria-label="相机操作" hidden>
+              <button id="zoomIn" aria-label="拉近景观">＋</button
+              ><button id="zoomOut" aria-label="拉远景观">−</button
+              ><button id="homeCamera">归位</button>
+            </div>
+            <button type="button" id="returnOrbit" hidden>↶ 返回自由观景</button>
+            <button id="frameStatus" type="button" aria-live="polite" hidden></button>
+          </div>
+          <div class="view-tabs" id="mediaTabs" aria-label="主要机位"></div>
+        </div>
+        <div class="scene-notes">
+          <h2 id="detailTitle"></h2>
+          <p id="detailText"></p>
+          <div class="where">
+            <span aria-hidden="true">⌖</span>
+            <p id="detailWhere"></p>
+          </div>
+          <div class="view-tabs" id="photoTabs" aria-label="Blender 原作渲染"></div>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="sources" aria-labelledby="sourceTitle">
+      <div class="dialog-head">
+        <span>汴梁智游 · 景区资料</span
+        ><button class="round" data-close="sources" aria-label="关闭导览依据">×</button>
+      </div>
+      <div class="dialog-body">
+        <h2 id="sourceTitle">导览依据</h2>
+        <div id="sourceNotes"></div>
+      </div>
+    </dialog>
+    <noscript>请在浏览器中启用 JavaScript 查看交互地图。</noscript>
+    <script src="places.js"></script>
+    <script src="terrain-layout.js"></script>
+    <script src="orbit-renderer.js"></script>
+    <script src="scene-orbit.js"></script>
+    <script src="atlas.js"></script>
+  </body>
+</html>

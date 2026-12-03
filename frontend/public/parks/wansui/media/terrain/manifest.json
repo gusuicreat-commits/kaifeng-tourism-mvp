@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "tileSize": 512,
+  "baseWidth": 3072,
+  "baseHeight": 1248,
+  "overview": "../park-relief.webp",
+  "template": "{z}/{x}-{y}.webp",
+  "levels": [
+    {
+      "z": 1,
+      "width": 4096,
+      "height": 1664,
+      "cols": 8,
+      "rows": 4
+    },
+    {
+      "z": 2,
+      "width": 8192,
+      "height": 3328,
+      "cols": 16,
+      "rows": 7
+    }
+  ]
+}
