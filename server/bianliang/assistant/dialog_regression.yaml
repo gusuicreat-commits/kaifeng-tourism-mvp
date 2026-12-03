@@ -206,3 +206,13 @@ cases:
      expect: {interest: add, queued: true, text_has: [晚上], card: false, timing: {start: "18:00", end: "22:00", time_label: 晚上}}}
   - {name: J8 上午游园, cat: J, preset: *itinerary, messages: ["清明上河园我想换到上午去转转"],
      expect: {interest: add, queued: true, text_has: [上午], card: false, timing: {start: "08:00", end: "12:00", time_label: 上午}}}
+  # 总纲 v1.6 H 类细则 1：点名某站微调时，附带理由不记同行情况（J7 原句之外的留出句）
+  - {name: J9 下午游园带理由, cat: J, preset: *itinerary, messages: ["清明上河园放到下午吧，下午光线好拍照好看"],
+     expect: {interest: add, queued: true, card: false, notes: 0, timing: {start: "12:00", end: "18:00", time_label: 下午}}}
+  - {name: J10 多待带理由, cat: J, preset: *itinerary, messages: ["清明上河园多待一个小时，孩子特别喜欢那里"],
+     expect: {saved: [visit_durations], queued: true, card: false, notes: 0}}
+  # 总纲 v1.6 H 类细则 2、3：一件事只记一条；不同的人或情况分开记
+  - {name: H1 一人一事, cat: H, preset: {}, messages: ["我爸有点恐高，高的地方都不想上"], expect: {notes: 1, card: false}}
+  - {name: H2 一人一事换说法, cat: H, preset: {}, messages: ["女儿怕黑，天黑以后不太敢去暗的地方"], expect: {notes: 1, card: false}}
+  - {name: H3 两人两事, cat: H, preset: {}, messages: ["我妈坐车会晕，我儿子对演出一点兴趣都没有"], expect: {notes: 2, card: false}}
+  - {name: H4 出游目的, cat: H, preset: {}, messages: ["这趟是专门来给爷爷过八十大寿的"], expect: {notes: 1, card: false}}

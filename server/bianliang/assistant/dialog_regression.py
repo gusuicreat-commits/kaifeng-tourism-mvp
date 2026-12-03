@@ -1,6 +1,7 @@
 """对话回归题库打分：读 live_check --dump-dir 的诊断文件，按 dialog_regression.yaml 的 expect 判定，按类别出通过率。
 
 timing 要求本轮 applied 中同一条 interest 回执的 timing 包含所有指定键值。
+notes 要求本轮实际记下的同行情况（traveler_note_added 回执）恰好是这个条数（总纲 v1.6 H 类细则）。
 用法：python -m bianliang.assistant.dialog_regression DUMP_DIR [--cases 题库] [--compare 另一个 DUMP_DIR]
 """
 import argparse
@@ -12,7 +13,7 @@ import yaml
 
 CASES = Path(__file__).with_name("dialog_regression.yaml")
 CATEGORIES = {"A": "问资料", "B": "说条件", "T": "时段词", "C": "兴趣", "D": "要求安排", "E": "途中调整",
-              "F": "感受反馈", "G": "闲聊身份", "M": "一句多意", "J": "方案微调"}
+              "F": "感受反馈", "G": "闲聊身份", "M": "一句多意", "J": "方案微调", "H": "同行情况"}
 
 
 def last_rounds(directory):
@@ -40,6 +41,10 @@ def problems(row, expect):
     tools = [call.get("name") for call in row.get("tool_calls") or []]
     text = " ".join([row.get("display_text") or "", *[line.get("text", "") for line in row.get("outcome_lines") or []]])
 
+    if "notes" in expect:
+        added = [item for item in applied if item["kind"] == "traveler_note_added"]
+        if len(added) != expect["notes"]:
+            found.append(f"同行情况应记 {expect['notes']} 条，实际 {len(added)} 条 {[item.get('note_text') for item in added]}")
     if (rule := expect.get("tools")) == "none" and tools:
         found.append(f"不该查资料却查了 {tools}")
     elif rule == "some" and not tools:
