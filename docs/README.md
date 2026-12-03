@@ -12,6 +12,8 @@
 | [行程规划规则总纲](PLANNING_RULES.md) | 行程怎么排、冲突时先保谁的唯一总纲；改规划逻辑先改它并经用户同意 |
 | [首版资料整理方案](DATA_PLAN.md) | 首发范围与合格标准、常规场次、来源路线登记、每周保鲜流程 |
 
+万岁山详情与「此行地图」均可进入[园区立体导览](../frontend/public/parks/wansui/index.html)。在开发版打开 `/parks/wansui/index.html` 可验看 Blender 园区沙盘和城墙水系。全园图和三个片区共用同一投影，放大时按需加载高清切片。七景可点图中建筑或地名进入，银丝古建使用东门片区入口。八景均可环绕、俯视、平移和缩放。
+
 ## 历史记录
 
 - [旧版项目快照](PROJECT_STATUS.md)、[旧版工程说明](PROJECT_GUIDE.md)、[最后一周收口规划](PLAN_FINAL_WEEK.md)保留当时的实现和验收结论。
