@@ -18,7 +18,7 @@ from bianliang.requirements import service as requirements
 from bianliang.requirements.defaults import effective_value
 from bianliang.workspace.models import InterestSnapshot
 from bianliang.workflow.budget import quoted
-from bianliang.workflow.interest_timing import date_references
+from bianliang.time_words import resolve_date_words
 from bianliang.workflow.state import version_refs
 
 
@@ -181,7 +181,7 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
         full = full_replan(text)
         page_context = context.get("page_context")
         dates = resolve_dates(request, document, now.date(), page_context, extension_activity)
-        references = date_references(text, value(document, "dates"), now.date())
+        references = resolve_date_words(text, value(document, "dates"), now.date())
         if full:
             dates = sorted(remaining)
         elif (pending or affected) and not (references or request.walking or extension or location_override):

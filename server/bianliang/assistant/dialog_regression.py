@@ -6,14 +6,62 @@ notes 要求本轮实际记下的同行情况（traveler_note_added 回执）恰
 """
 import argparse
 from collections import defaultdict
+from datetime import date, timedelta
 import json
 from pathlib import Path
+import re
 
 import yaml
 
 CASES = Path(__file__).with_name("dialog_regression.yaml")
 CATEGORIES = {"A": "问资料", "B": "说条件", "T": "时段词", "C": "兴趣", "D": "要求安排", "E": "途中调整",
               "F": "感受反馈", "G": "闲聊身份", "M": "一句多意", "J": "方案微调", "H": "同行情况"}
+_CASE_DATE = re.compile(r"\{(?:today\+(?P<offset>\d+)|next_week:(?P<weekday>[1-7]))\}")
+
+
+def _case_date(match, today):
+    offset = int(match["offset"]) if match["offset"] else 6 - today.weekday() + int(match["weekday"])
+    return str(today + timedelta(days=offset))
+
+
+def resolve_case_dates(value, today):
+    if isinstance(value, str):
+        return _CASE_DATE.sub(lambda match: _case_date(match, today), value)
+    if isinstance(value, list):
+        return [resolve_case_dates(entry, today) for entry in value]
+    if isinstance(value, dict):
+        return {resolve_case_dates(key, today): resolve_case_dates(entry, today) for key, entry in value.items()}
+    return value
+
+
+def check_arrange_card(cards, expect, case_today):
+    found = []
+    card = cards[0] if cards else {}
+    actual = card.get("inputs") or {}
+    inputs = dict(expect.get("card_inputs") or {})
+    unconfirmed = expect.get("date_unconfirmed")
+    expected_date = inputs.get("date", "")
+    if isinstance(expected_date, str) and (expected_date == "{this_saturday}" or _CASE_DATE.search(expected_date)):
+        if not case_today:
+            return ["运行记录缺少用例当天日期，无法判定卡片日期"]
+        today = date.fromisoformat(case_today)
+        if expected_date == "{this_saturday}":
+            offset = 5 - today.weekday()
+            if offset >= 0:
+                inputs["date"] = str(today + timedelta(days=offset))
+            else:
+                inputs.pop("date")
+                unconfirmed = "这周六"
+        else:
+            inputs = resolve_case_dates(inputs, today)
+    for key, value in inputs.items():
+        if not cards or actual.get(key) != value:
+            found.append(f"卡片 {key} 应为 {value}，实际 {actual.get(key) if cards else '无卡'}")
+    if unconfirmed is not None and ("date_unconfirmed" not in card
+                                    or (unconfirmed is not True and card["date_unconfirmed"] != unconfirmed)
+                                    or "date" in actual):
+        found.append(f"卡片日期应留空并标记 date_unconfirmed={unconfirmed!r}")
+    return found
 
 
 def last_rounds(directory):
@@ -36,7 +84,7 @@ def problems(row, expect):
     applied = row.get("applied") or []
     saved = {item["field"] for item in applied if item["kind"] == "requirement"}
     asked = {field for item in row.get("questions") or [] if item.get("status") == "open" for field in item["fields"]}
-    cards = [item.get("inputs") or {} for item in applied if item["kind"] == "arrange_card"]
+    cards = [item for item in applied if item["kind"] == "arrange_card"]
     interests = [item for item in applied if item["kind"] == "interest"]
     tools = [call.get("name") for call in row.get("tool_calls") or []]
     text = " ".join([row.get("display_text") or "", *[line.get("text", "") for line in row.get("outcome_lines") or []]])
@@ -53,9 +101,7 @@ def problems(row, expect):
         found.append(f"不该调用 {sorted(set(rule) & set(tools))}")
     if "card" in expect and bool(cards) != expect["card"]:
         found.append("该弹「帮我安排」卡却没弹" if expect["card"] else "不该弹「帮我安排」卡")
-    for key, value in (expect.get("card_inputs") or {}).items():
-        if not cards or cards[0].get(key) != value:
-            found.append(f"卡片 {key} 应为 {value}，实际 {cards[0].get(key) if cards else '无卡'}")
+    found.extend(check_arrange_card(cards, expect, row.get("case_today")))
     for field in expect.get("saved", []):
         if field not in saved:
             found.append(f"没保存 {field}")

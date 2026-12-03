@@ -78,9 +78,10 @@ function linesOf(message: ChatMessage): (OutcomeLine & { past?: boolean })[] {
 const candidateId = computed(() => previewId(response.value))
 const job = computed(() => (response.value?.job ? travel.state.job : null))
 const arrangeCard = computed(() => response.value?.applied?.find((row) => row.kind === 'arrange_card') as
-  { inputs: ArrangeInputs } | undefined)
+  { inputs: ArrangeInputs; date_unconfirmed?: string } | undefined)
 function openArrange() {
   arrangePrefill.inputs = arrangeCard.value?.inputs ?? null
+  arrangePrefill.dateAsk = arrangeCard.value?.date_unconfirmed ?? null
   if (!props.fullPage) emit('close')
 }
 async function scroll(questionId?: string) {

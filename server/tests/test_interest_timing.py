@@ -29,6 +29,18 @@ def test_resolve_only_quoted_date(quote, span, expected):
     assert resolve_interest_date(quote, span, TODAY) == expected
 
 
+@pytest.mark.parametrize("in_span", [True, False])
+def test_next_monday_interest_keeps_period_even_when_date_is_outside_trip(in_span):
+    quote = "下周一下午"
+    span = {"start_date": "2026-12-06", "end_date": "2026-12-07" if in_span else "2026-12-06"}
+    timing = InterestTiming(quote=quote, date_quote="下周一", period="下午")
+    expected = {"start": "12:00", "end": "18:00", "time_label": "下午"}
+    if in_span:
+        expected.update(date="2026-12-07", date_label="下周一")
+    assert ground_interest_timing(timing, f"{quote}去龙亭", None, span, date(2026, 12, 3)) == (
+        expected, False, [] if in_span else ["date_unresolved"])
+
+
 @pytest.mark.parametrize(("text", "previous", "expected", "from_previous", "rejected"), [
     ("明天下午去龙亭", None, "2026-11-19", False, []),
     ("明天下午去龙亭", ("明天下午有空", date(2026, 11, 19)), "2026-11-19", False, []),

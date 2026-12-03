@@ -4,6 +4,8 @@
 # expect 由 dialog_regression.py 读取（live_check 不看它）：
 #   tools: none | some | 不许出现的工具名列表（如 [catalog_detail]）
 #   card: true / false（是否弹「帮我安排」卡）；card_inputs: 卡片预填应包含的键值
+#   card_inputs.date 按运行日展开 {today+N}、{next_week:1}（下周一，1–7）；{this_saturday} 在周日改验日期留空和“这周六”标记
+#   date_unconfirmed: 卡片日期留空，且该字段等于指定字符串；true 验字段存在（含空字符串）
 #   saved / not_saved: 本轮应保存 / 不应保存的条件字段
 #   asked: 本轮应打开追问卡的字段（任一满足即可写成 asked_any）
 #   saved_or_asked: 字段要么保存、要么追问
@@ -96,9 +98,9 @@ cases:
   - {name: T9 中午一点出发, cat: T, preset: {}, messages: ["中午一点才出发"],
      expect: {tools: none, saved: [day_windows], text_has: ["13:00"]}}
   - {name: T10 后天半天空, cat: T, preset: {}, messages: ["后天有半天空，帮我安排安排"],
-     expect: {tools: none, card: true, card_inputs: {duration: half_day}}}
+     expect: {tools: none, card: true, card_inputs: {date: '{today+2}', duration: half_day}}}
   - {name: T11 下周一玩一整天, cat: T, preset: {}, messages: ["下周一想在开封玩一整天，帮我排一下"],
-     expect: {tools: none, card: true}}
+     expect: {tools: none, card: true, card_inputs: {date: '{next_week:1}'}}}
   - {name: T12 今晚饭后转转, cat: T, preset: {}, messages: ["今晚吃完饭想出去转转，给我排个路线"],
      expect: {tools: none, card: true, card_inputs: {start: "18:00"}}}
   - {name: T13 明天上午有空, cat: T, preset: {}, messages: ["明天上午有空，安排一下"],
@@ -145,6 +147,14 @@ cases:
      expect: {tools: none, card: false, planning: true, asked: [budget], budget_not_asked: [period, mode], text_has: ["就开始安排"]}}
   - {name: D7 有篮问票加排, cat: D, preset: *basket, messages: ["万岁山门票多少？顺便把行程排出来"],
      expect: {tools: some, card: false, planning: true, text_has: ["元"]}}
+  - {name: D11 大后天下午, cat: D, preset: {}, messages: ["大后天下午有空，帮我安排一下"],
+     expect: {tools: none, card: true, card_inputs: {date: '{today+3}', start: '13:00'}}}
+  - {name: D12 这周六带爸妈, cat: D, preset: {}, messages: ["这周六带爸妈逛逛，帮我排一下"],
+     expect: {tools: none, card: true, card_inputs: {date: '{this_saturday}'}}}
+  - {name: D13 周末两天空着, cat: D, preset: {}, messages: ["周末两天都空着，你帮我安排"],
+     expect: {tools: none, card: true, date_unconfirmed: true}}
+  - {name: D14 明晚转转, cat: D, preset: {}, messages: ["明晚想出去转转，帮我安排"],
+     expect: {tools: none, card: true, card_inputs: {date: '{today+1}'}}}
 
   # ---------- E 已有正式行程的调整 ----------
   - {name: E1 明天剩下少走, cat: E, preset: *itinerary, messages: ["明天脚力不行，剩下的路帮我少排点"],

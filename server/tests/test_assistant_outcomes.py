@@ -339,7 +339,7 @@ def test_prompt_examples_are_valid_structures_and_avoid_public_case_inputs():
     assert parsed[16].interest_changes[0].timing.model_dump(exclude_none=True) == {
         "quote": "后天傍晚六点半", "date_quote": "后天", "period": "傍晚", "clock": "18:30"}
     arrange = parsed[12]
-    assert arrange.arrange_request.day_ref == "tomorrow" and arrange.requirement_changes[0].value == {"size": 2}
+    assert arrange.arrange_request.date_quote == "明天" and arrange.requirement_changes[0].value == {"size": 2}
     for case in cases:
         for message in case["messages"]:
             if case["name"] == "SM4 两人半天":

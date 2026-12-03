@@ -23,6 +23,7 @@ from sqlalchemy.sql.ddl import sort_tables
 import yaml
 
 from bianliang.assistant.client import OpenAICompatibleClient
+from bianliang.assistant.dialog_regression import resolve_case_dates
 from bianliang.config import Settings
 from bianliang.content import models as content
 from bianliang.content.repo import list_catalog
@@ -166,17 +167,6 @@ def prepare_history(session, trip_id, history):
     return conversation.conversation_id
 
 
-def resolve_case_dates(value, today):
-    if isinstance(value, str):
-        return re.sub(r"\{today\+([0-9]+)\}",
-                      lambda match: (today + timedelta(days=int(match[1]))).isoformat(), value)
-    if isinstance(value, list):
-        return [resolve_case_dates(entry, today) for entry in value]
-    if isinstance(value, dict):
-        return {resolve_case_dates(key, today): resolve_case_dates(entry, today) for key, entry in value.items()}
-    return value
-
-
 def check_answer(response, expected, *, conditions=None):
     answer = response["display_text"]
     if response["stop_reason"] != "final" or not answer.strip():
@@ -274,7 +264,7 @@ def write_dump(directory, name, index, payload):
 def dump_turn(directory, name, index, response, diagnostics):
     payload = {"case_name": name, "round": index, "stage": response["stage"],
                "input_stage": diagnostics.get("stage"), "stop_reason": response["stop_reason"],
-               **{key: diagnostics.get(key) for key in ("model_calls", "tool_calls", "raw_final_output", "agent_result")},
+               **{key: diagnostics.get(key) for key in ("model_calls", "tool_calls", "raw_final_output", "agent_result", "case_today")},
                "basket_note_reminders": diagnostics.get("basket_note_reminders", []),
                "preset": diagnostics.get("preset"),
                "checked_requirements": diagnostics.get("checked_requirements"),
@@ -311,7 +301,8 @@ class FinishJobClient:
 
 
 async def run_case(sessions, case, client, *, dump_dir=None):
-    case = resolve_case_dates(case, local_today())
+    today = local_today()
+    case = resolve_case_dates(case, today)
     finish_job = case.get("finish_job_during_turn")
     expected_answer = case.get("check_visible_text", case.get("check_answer")) or {}
     with sessions.begin() as session:
@@ -332,7 +323,7 @@ async def run_case(sessions, case, client, *, dump_dir=None):
             if trip_id is None:
                 raise ValueError("new_conversation_requires_existing_trip")
             conversation_id = None
-        diagnostics = {"preset": preset_diagnostics}
+        diagnostics = {"preset": preset_diagnostics, "case_today": str(today)}
         turn_checks = case.get("check_turns", {}).get(index, {})
         with sessions.begin() as session:
             trip = workspace.get_trip(session, trip_id, OWNER) if trip_id else None
