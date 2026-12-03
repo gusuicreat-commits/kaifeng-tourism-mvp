@@ -409,8 +409,17 @@ test('SM5 a date the card cannot pin down stays empty instead of defaulting to t
   // 选好日期后提示消失、按所选日期重算（后端用真实“今天”，所以按真实日期取明天）。
   const day = new Date(Date.now() + 86400000)
   const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+  // 重算期间仍显示“日期待选”，不闪出按“现在”算的旧时间；新卡回来后才撤掉提示。
+  let release = () => {}
+  const held = new Promise<void>((resolve) => { release = resolve })
+  await page.route(/\/arrange\/card\/preview$/, async (route) => { await held; await route.continue() })
   await page.getByLabel('出游日期').fill(iso)
+  await expect(page.getByRole('button', { name: /用这些生成行程/ })).toBeDisabled()
+  await expect(page.getByTestId('arrange-window')).toHaveText('日期待选')
+  await expect(page.getByTestId('arrange-date-ask')).toBeVisible()
+  release()
   await expect(page.getByTestId('arrange-date-ask')).toHaveCount(0)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
   await expect(page.getByTestId('arrange-window')).toContainText(`${day.getMonth() + 1} 月 ${day.getDate()} 日`)
   await expect(page.getByRole('region', { name: '生成行程' })).not.toContainText('先选一下哪天')
   await expect(page.getByLabel('开始时间')).toBeVisible()

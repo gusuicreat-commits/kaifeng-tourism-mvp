@@ -58,6 +58,8 @@ function adopt(next: ArrangeCard) {
   moreParty.value = (partySize(next) ?? 0) > PARTY_CHOICES.length
   arriveByOn.value = Boolean(next.inputs.arrive_by)
   if (next.inputs.arrive_by) draftArrive.value = next.inputs.arrive_by
+  // 选了日期后要等按那天算好的新卡回来再撤掉“日期待选”，否则重算期间会闪出按“现在”算的旧时间。
+  if (dateAsk.value != null && next.inputs.departure === 'specified' && next.inputs.date) dateAsk.value = null
   draftDate.value = dateAsk.value != null ? '' : next.date
 }
 
@@ -197,7 +199,6 @@ function restartSets() {
 // 换到别的日期就从上午 9 点开始。
 const startTouched = ref(false)
 function pickDate(date: string) {
-  dateAsk.value = null
   const c = card.value!
   const fresh = !hasPendingPeriod(date) && !startTouched.value &&
     (c.known.day_windows?.state ?? 'unset') === 'unset' && dayLabel(date) !== '今天'
