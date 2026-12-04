@@ -50,3 +50,41 @@ test('the trip map shows the atlas entry only when the trip includes Wansui', as
   await expect(entry).toBeVisible()
   await expect(entry).toHaveAttribute('href', '/parks/wansui/index.html?from=guide')
 })
+
+test('a landmark scene adds Wansui to the current trip basket and links to its named programs', async ({ page }) => {
+  // 没有行程时：引导去景区详情加入，不在导览页自己建行程。
+  await page.goto('/parks/wansui/index.html')
+  await page.locator('#cards .scene-card').filter({ hasText: '十里洋场' }).click()
+  const plan = page.getByRole('region', { name: '安排进行程' })
+  await expect(plan).toBeVisible()
+  await expect(plan.getByRole('link', { name: '去景区详情加入素材篮 →' })).toBeVisible()
+  await expect(plan.getByRole('button', { name: '把万岁山加入素材篮' })).toBeHidden()
+  // 节目只列名字里原样带“十里洋场”的，与资料库一致。
+  const owner = (await page.evaluate(() => localStorage.getItem('bl-v2-test-owner')))!
+  const detail = await (await page.request.get('/api/v2/catalog/place:pl_wb_000002', { headers: { 'X-BL-Owner': owner } })).json()
+  const named = (detail.programs ?? []).map((program: any) => program.name).filter((name: string) => name?.includes('十里洋场'))
+  if (named.length) {
+    await expect(plan.locator('#namedList li')).toHaveText(named)
+    await expect(plan.getByRole('link', { name: '看园内节目 →' })).toHaveAttribute('href', `/item/place:pl_wb_000002?program=${encodeURIComponent('十里洋场')}#v2-program-heading`)
+  } else {
+    await expect(plan.locator('#namedPrograms')).toBeHidden()
+  }
+
+  // 有行程时：直接加入素材篮，再开别的景显示“已在素材篮”，此行地图随之出现入口。
+  await page.goto('/guide')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('bl-v2-trip'))).not.toBeNull()
+  await page.goto('/parks/wansui/index.html')
+  await page.locator('#cards .scene-card').filter({ hasText: '飞仙桥' }).click()
+  await plan.getByRole('button', { name: '把万岁山加入素材篮' }).click()
+  await expect(plan.getByRole('status')).toHaveText('已加入素材篮（想去）。回到行程页就能安排。')
+  await page.locator('#leaveScene').click()
+  await page.locator('#cards .scene-card').filter({ hasText: '桃花林' }).click()
+  await expect(plan.getByRole('status')).toHaveText('万岁山已在素材篮（想去）。')
+  await expect(plan.locator('#namedPrograms')).toBeHidden()
+  await page.goto('/guide')
+  await expect(page.getByRole('link', { name: /万岁山园区立体地图/ })).toBeVisible()
+
+  // “看园内节目”带上景观名时，详情页节目筛选预先填好。
+  await page.goto(`/item/place:pl_wb_000002?program=${encodeURIComponent('十里洋场')}`)
+  await expect(page.getByLabel('筛选园内节目')).toHaveValue('十里洋场')
+})
