@@ -147,7 +147,7 @@ try {
 
   await goto('closing');
   const downloaded=page.waitForEvent('download');await page.locator('#download-deck').click();const download=await downloaded;
-  assert.equal(download.suggestedFilename(),'汴梁游记-路演.html');
+  assert.equal(download.suggestedFilename(),'汴梁智游-路演.html');
   assert.deepEqual(await readFile(await download.path()),await readFile(artifact));
   const offline=await browser.newContext({offline:true,viewport:{width:1280,height:720}});
   const local=await offline.newPage();const localErrors=[];local.on('pageerror',e=>localErrors.push(e.message));

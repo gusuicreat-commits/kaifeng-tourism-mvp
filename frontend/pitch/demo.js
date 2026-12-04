@@ -152,7 +152,7 @@
     figure.querySelector('figcaption').append(button);
     button.onclick=()=>{const full=viewer.querySelector('img');full.src=image.src;full.alt=image.alt;viewer.showModal();};
   });
-  $('download-deck').onclick=()=>{const a=document.createElement('a'),url=new URL(location.href);url.search='';url.hash='';a.href=url.href;a.download='汴梁游记-路演.html';a.click();};
+  $('download-deck').onclick=()=>{const a=document.createElement('a'),url=new URL(location.href);url.search='';url.hash='';a.href=url.href;a.download='汴梁智游-路演.html';a.click();};
   if(location.protocol==='file:')document.querySelectorAll('[data-live-link]').forEach(link=>{link.hidden=true;});
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)window.__setLowPowerMode(true,{persist:false});
   window.__pitchDemo={snapshot:()=>JSON.parse(JSON.stringify(state))};

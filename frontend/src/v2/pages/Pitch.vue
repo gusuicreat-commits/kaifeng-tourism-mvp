@@ -6,5 +6,5 @@ onMounted(() => window.location.replace(destination))
 </script>
 
 <template>
-  <a :href="destination">打开汴梁游记路演</a>
+  <a :href="destination">打开汴梁智游路演</a>
 </template>

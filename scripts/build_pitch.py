@@ -21,7 +21,7 @@ def build():
     for number, block in enumerate(re.findall(r'<section class="slide\b[\s\S]*?</section>', slides), 1):
         numbered = re.sub(r'\b\d{2} / \d{2}\b', f'{number:02d} / {slide_count}', block)
         slides = slides.replace(block, numbered, 1)
-    html = re.sub(r'<title>.*?</title>', '<title>汴梁游记 · 城市旅游智能体路演</title>', html)
+    html = re.sub(r'<title>.*?</title>', '<title>汴梁智游 · 城市旅游智能体路演</title>', html)
     html = re.sub(r'<link\b[^>]*>', '', html)
     html = re.sub(r'(<div id="deck">)[\s\S]*?(</div>\s*<div id="nav">)',
                   lambda m: m[1] + '\n' + slides + '\n' + m[2], html, count=1)

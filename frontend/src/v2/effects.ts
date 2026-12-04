@@ -91,7 +91,7 @@ export async function pressSeal(text = '已定', caption = ''): Promise<() => vo
   const overlay = layer('v2-fx-seal-layer')
   overlay.innerHTML = `
     <div class="v2-fx-seal-paper">
-      <p class="v2-fx-seal-head">汴梁游记 · 行程</p>
+      <p class="v2-fx-seal-head">汴梁智游 · 行程</p>
       ${caption ? `<p class="v2-fx-seal-caption"></p>` : ''}
       <div class="v2-fx-seal-spot">
         <span class="v2-fx-seal-shadow"></span>

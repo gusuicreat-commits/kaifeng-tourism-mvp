@@ -258,7 +258,7 @@ async function submit() {
 <template>
   <div class="page v2-page v2-req v2-arrange">
     <header class="v2-req-head">
-      <small>汴梁游记 · 帮我安排</small>
+      <small>汴梁智游 · 帮我安排</small>
       <h1>帮我安排</h1>
       <p class="v2-arrange-lead">说清时间和人数，小汴梁先给一组排得下的地点。满意就生成行程，生成后还能接着改。</p>
       <RouterLink class="text-link v2-arrange-switch" to="/basket">想自己挑地点、调预算？自己细选<ArrowRight :size="14" aria-hidden="true" /></RouterLink>

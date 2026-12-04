@@ -40,7 +40,7 @@ function reset() {
 <template>
   <div class="page v2-page v2-account-page">
     <div class="v2-heading">
-      <div><small>汴梁游记账号</small><h1>{{ purpose === 'verify' ? '验证邮箱' : '设置新密码' }}</h1></div>
+      <div><small>汴梁智游账号</small><h1>{{ purpose === 'verify' ? '验证邮箱' : '设置新密码' }}</h1></div>
     </div>
     <section class="v2-panel v2-account-card" aria-live="polite">
       <template v-if="status === 'done'">

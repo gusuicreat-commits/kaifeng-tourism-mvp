@@ -86,7 +86,7 @@ const titles: Record<Mode, string> = { login: '登录', register: '注册账号'
 <template>
   <div class="page v2-page v2-account-page">
     <div class="v2-heading">
-      <div><small>汴梁游记账号</small><h1>{{ titles[mode] }}</h1></div>
+      <div><small>汴梁智游账号</small><h1>{{ titles[mode] }}</h1></div>
     </div>
     <section class="v2-panel v2-account-card">
       <p v-if="mode === 'login'" class="v2-muted">
@@ -107,7 +107,7 @@ const titles: Record<Mode, string> = { login: '登录', register: '注册账号'
         </template>
         <template v-else>
           <strong>邮件已发出</strong>
-          <p>如果 {{ email.trim() }} 注册过汴梁游记，会收到一封重设密码的邮件。</p>
+          <p>如果 {{ email.trim() }} 注册过汴梁智游，会收到一封重设密码的邮件。</p>
         </template>
         <div class="v2-inline">
           <button class="button primary" type="button" @click="to('login')">去登录</button>

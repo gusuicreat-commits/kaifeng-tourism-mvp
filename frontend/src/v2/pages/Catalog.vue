@@ -102,7 +102,7 @@ void load()
     </section>
     <div class="v2-heading" :class="{ 'v2-home-heading': isHome }">
       <div :class="{ 'v2-sr-only': isHome }">
-        <small>汴梁游记 · 发现</small>
+        <small>汴梁智游 · 发现</small>
         <h1>{{ isHome ? '一城风物，随心入行' : '开封旅游目录' }}</h1>
       </div>
       <RouterLink

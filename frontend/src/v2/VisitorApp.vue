@@ -51,10 +51,10 @@ function reconnect() {
   <div class="app-shell v2-shell" :class="{ 'v2-assistant-route': route.path === '/assistant' }">
     <header class="site-header">
       <div class="header-inner">
-        <RouterLink to="/" class="brand" aria-label="汴梁游记首页" @pointerenter="scatterPetals($event.currentTarget as Element)"
+        <RouterLink to="/" class="brand" aria-label="汴梁智游首页" @pointerenter="scatterPetals($event.currentTarget as Element)"
           ><span class="brand-icon"><BrandSeal /><span v-if="festival" class="v2-festival-mark"
               :title="festival.greeting">{{ festival.mark }}</span></span
-          ><strong>汴梁游记<span>BIAN LIANG JOURNAL</span></strong></RouterLink
+          ><strong>汴梁智游<span>BIANLIANG SMART TRAVEL</span></strong></RouterLink
         >
         <div class="header-actions">
           <nav aria-label="主导航">

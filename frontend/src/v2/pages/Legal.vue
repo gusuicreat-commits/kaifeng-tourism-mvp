@@ -8,7 +8,7 @@ const doc = computed(() => LEGAL_DOCS[route.params.doc === 'privacy' ? 'privacy'
 <template>
   <article class="page v2-page v2-narrow v2-legal">
     <div class="v2-heading">
-      <div><small>汴梁游记</small><h1>{{ doc.title }}</h1></div>
+      <div><small>汴梁智游</small><h1>{{ doc.title }}</h1></div>
     </div>
     <p class="v2-muted">版本 {{ doc.version }}</p>
     <section v-for="(section, index) in doc.sections" :key="index" class="v2-legal-section">
