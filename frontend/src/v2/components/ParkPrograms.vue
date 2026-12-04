@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import ParkProgramRow from './ParkProgramRow.vue'
 import type { ParkProgram, Priority } from '../types'
 
 const props = defineProps<{ programs: ParkProgram[]; date: string; priority: Priority }>()
-// 从万岁山立体导览点“看园内节目”时带 ?program=景观名，预先筛出名字里带它的节目。
-const route = useRoute()
-const query = ref(typeof route.query.program === 'string' ? route.query.program : '')
+const query = ref('')
 const showAll = ref(false)
 const showUnscheduled = ref(false)
 const showAllUnscheduled = ref(false)
