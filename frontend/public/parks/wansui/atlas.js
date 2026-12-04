@@ -516,6 +516,7 @@
       $('viewHeading').textContent = s.name
       dialog.showModal()
       document.body.classList.add('modal')
+      scenePlan(scenes.includes(s) ? s : null)
       if (!replay) history.pushState({ ...history.state, wansuiView: s.id }, '')
     }
     tick(start)
@@ -607,6 +608,80 @@
     if (state.zone && !pendingTransition && !dialog.open) zone(state.zone)
     else schedule()
   }).observe(map)
+  // 「安排进行程」：沿用主站当前行程（同一浏览器、同一登录），只读写素材篮里的万岁山；
+  // 没有行程或读不到时，引导去景区详情页加入（建行程、换设备接续都由主站负责）。
+  // 节目只列“节目名里原样带着景观名”的，资料库没有节目所在舞台，不按相近字词猜。离线单文件没有接口，整块不显示。
+  const WANSUI = 'place:pl_wb_000002'
+  let programNames = null
+  function api(path, method = 'GET', body) {
+    const owner = localStorage.getItem('bl-v2-test-owner')
+    return fetch('/api/v2' + path, {
+      method,
+      credentials: 'same-origin',
+      headers: { 'X-BL-CSRF': '1', ...(owner ? { 'X-BL-Owner': owner } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+  }
+  function wansuiPriority(trip) {
+    for (const group of Object.values(trip?.basket || {}))
+      for (const [priority, items] of Object.entries(group || {}))
+        if ((items || []).some((item) => item.item_id === WANSUI)) return priority
+    return null
+  }
+  const PRIORITY_LABEL = { must: '必去', want: '想去', backup: '候补' }
+  async function scenePlan(s) {
+    const box = $('scenePlan')
+    box.hidden = !s || location.protocol === 'file:'
+    if (box.hidden) return
+    const button = $('basketWansui'), elsewhere = $('basketElsewhere'), status = $('basketStatus')
+    button.hidden = true
+    elsewhere.hidden = true
+    status.textContent = ''
+    $('namedPrograms').hidden = true
+    $('programsLink').href = '/item/' + WANSUI + '#v2-program-heading'
+    const tripId = localStorage.getItem('bl-v2-trip')
+    const trip = tripId ? await api('/trips/' + tripId).catch(() => null) : null
+    if (!box.hidden && $('detailTitle').textContent === s.name) {
+      const priority = trip && wansuiPriority(trip)
+      if (priority) status.textContent = '万岁山已在素材篮（' + (PRIORITY_LABEL[priority] || priority) + '）。'
+      else if (trip) {
+        button.hidden = false
+        button.disabled = false
+        button.onclick = async () => {
+          button.disabled = true
+          status.textContent = '正在加入……'
+          try {
+            const latest = await api('/trips/' + tripId)
+            const saved = wansuiPriority(latest) ||
+              wansuiPriority(await api('/trips/' + tripId + '/basket/items/' + encodeURIComponent(WANSUI), 'PUT',
+                { priority: 'want', expected_revision: latest.basket_revision }))
+            button.hidden = true
+            status.textContent = '已加入素材篮（' + (PRIORITY_LABEL[saved] || '想去') + '）。回到行程页就能安排。'
+          } catch (e) {
+            button.disabled = false
+            status.textContent = '没加进去，请稍后再试，或去景区详情页加入。'
+          }
+        }
+      } else elsewhere.hidden = false
+    }
+    try {
+      programNames = programNames || (await api('/catalog/' + WANSUI)).programs?.map((p) => p.name).filter(Boolean) || []
+    } catch (e) {
+      programNames = null
+      return
+    }
+    if ($('detailTitle').textContent !== s.name) return
+    const named = programNames.filter((name) => name.includes(s.name))
+    if (!named.length) return
+    $('namedTitle').textContent = '节目名里带“' + s.name + '”的节目'
+    $('namedList').replaceChildren(...named.map((name) => {
+      const li = document.createElement('li')
+      li.textContent = name
+      return li
+    }))
+    $('namedPrograms').hidden = false
+    $('programsLink').href = '/item/' + WANSUI + '?program=' + encodeURIComponent(s.name) + '#v2-program-heading'
+  }
   zone(state.zone)
   if (history.state?.wansuiView) {
     const place = [...points, ...scenes].find((p) => p.id === history.state.wansuiView)

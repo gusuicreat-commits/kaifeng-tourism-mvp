@@ -161,6 +161,20 @@
             <p id="detailWhere"></p>
           </div>
           <div class="view-tabs" id="photoTabs" aria-label="Blender 原作渲染"></div>
+          <section class="scene-plan" id="scenePlan" aria-labelledby="scenePlanTitle" hidden>
+            <h3 id="scenePlanTitle">安排进行程</h3>
+            <div class="plan-actions">
+              <button type="button" id="basketWansui" class="plan-btn" hidden>把万岁山加入素材篮</button
+              ><a id="basketElsewhere" class="plan-link" href="/item/place:pl_wb_000002" hidden>去景区详情加入素材篮 →</a
+              ><a id="programsLink" class="plan-link" href="/item/place:pl_wb_000002#v2-program-heading">看园内节目 →</a>
+            </div>
+            <p class="plan-status" id="basketStatus" role="status"></p>
+            <div id="namedPrograms" hidden>
+              <h4 id="namedTitle"></h4>
+              <ul id="namedList"></ul>
+              <p class="plan-note">按节目名对应。在哪个舞台、几点开演，以景区详情和现场公告为准。</p>
+            </div>
+          </section>
         </div>
       </div>
     </dialog>
