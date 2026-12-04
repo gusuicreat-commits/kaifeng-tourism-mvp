@@ -29,6 +29,14 @@ async function pickUserItem(page: Page, trip: string) {
     { expected_revision: view.basket_revision, priority: 'must' })
   return garden
 }
+// 用例按真实“今天”运行：日期写死会在前一天变成“明天”而失败，所以取一周后的日子。
+function daysAhead(days: number) {
+  return new Date(Date.now() + days * 86_400_000).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })
+}
+function dayText(date: string) {
+  const [, month, day] = date.split('-').map(Number)
+  return `${month} 月 ${day} 日`
+}
 async function chooseDay(page: Page, date: string) {
   await page.getByRole('radiogroup', { name: '什么时候出发' }).getByText('指定日期').click()
   await expect(page.getByLabel('出游日期')).toBeVisible()
@@ -54,9 +62,10 @@ test('home entry → arrange card → submit creates a planning job and the deta
   await expect(page.getByTestId('arrange-manual')).toContainText(['清明上河园'])
   await expect(page.getByTestId('arrange-manual').first()).toContainText('必去')
 
-  await chooseDay(page, '2026-12-05')
+  const day = daysAhead(7)
+  await chooseDay(page, day)
   await page.getByRole('radiogroup', { name: '玩多久' }).getByText('半天').click()
-  await expect(page.getByTestId('arrange-window')).toHaveText('12 月 5 日 09:00–13:00')
+  await expect(page.getByTestId('arrange-window')).toHaveText(`${dayText(day)} 09:00–13:00`)
   const go = page.getByRole('button', { name: '用这些生成行程' })
   await expect(page.getByRole('region', { name: '生成行程' })).toContainText('选一下几个人去')
   await page.getByRole('radiogroup', { name: '几个人去' }).getByText('2 人').click()
@@ -72,8 +81,8 @@ test('home entry → arrange card → submit creates a planning job and the deta
   expect(item).toMatchObject({ source: 'user' })
   const requirements = await api(page, `/trips/${trip}/requirements`)
   expect(requirements.fields.party.value.size).toBe(2)
-  expect(requirements.fields.dates.value).toEqual({ start_date: '2026-12-05', end_date: '2026-12-05' })
-  expect(requirements.fields.day_windows.value.overrides['2026-12-05']).toEqual({ start: '09:00', end: '13:00' })
+  expect(requirements.fields.dates.value).toEqual({ start_date: day, end_date: day })
+  expect(requirements.fields.day_windows.value.overrides[day]).toEqual({ start: '09:00', end: '13:00' })
   expect(requirements.fields.budget.state).toBe('unlimited')
 
   // 详细模式的条件页读到的是同一份条件。
@@ -92,7 +101,7 @@ test('changing the basket elsewhere makes the open card stale; submitting refres
   const trip = await tripId(page)
   await pickUserItem(page, trip)
   await page.reload()
-  await chooseDay(page, '2026-12-06')
+  await chooseDay(page, daysAhead(8))
   await page.getByRole('radiogroup', { name: '几个人去' }).getByText('1 人').click()
   await expect(page.getByRole('button', { name: '用这些生成行程' })).toBeEnabled()
 
