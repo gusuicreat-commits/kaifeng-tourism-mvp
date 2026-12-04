@@ -697,7 +697,7 @@
     }))
     const days = [...new Set(list.map((row) => row.seen_on).filter(Boolean))].sort()
     $('namedNote').textContent = (days.length
-      ? '据景区 ' + dayText(days[0]) + (days.length > 1 ? '至 ' + dayText(days.at(-1)) : '') + ' 的节目单。'
+      ? '据景区 ' + dayText(days[0]) + (days.length > 1 ? '至 ' + dayText(days.at(-1)) : '') + '的节目单。'
       : '') + '哪天演、几点开演，以景区详情和现场公告为准。'
     $('namedPrograms').hidden = false
   }
