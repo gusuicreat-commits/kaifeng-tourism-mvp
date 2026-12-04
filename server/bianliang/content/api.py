@@ -35,3 +35,11 @@ def catalog_detail(session: DatabaseSession, item_id: str, date: Date | None = N
     if detail is None:
         raise HTTPException(status_code=404, detail="catalog_item_not_found")
     return detail
+
+
+@router.get("/{item_id}/stages", response_model=schemas.CatalogStages)
+def catalog_stages(session: DatabaseSession, item_id: str) -> dict:
+    stages = repo.get_catalog_stages(session, item_id)
+    if stages is None:
+        raise HTTPException(status_code=404, detail="catalog_item_not_found")
+    return stages

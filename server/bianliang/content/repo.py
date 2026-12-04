@@ -3,7 +3,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import exists, func, or_, select, tuple_
+from sqlalchemy import Date, cast, exists, func, literal, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
@@ -386,6 +386,57 @@ def place_detail(session: Session, place: m.Place, business_date: date, *, inclu
                 **({"item_id": item_id, "sessions": dated.get(program.program_id, [])} if item_id else {})}
                          for program, item_id in programs],
             "opening": opening_for_date(session, place, business_date)}
+
+
+def get_catalog_stages(session: Session, item_id: str) -> dict[str, Any] | None:
+    place_id = session.scalar(select(m.Place.place_id)
+        .join(m.CatalogItem, m.CatalogItem.place_id == m.Place.place_id)
+        .where(m.CatalogItem.item_id == item_id, m.CatalogItem.item_type == "place",
+               m.CatalogItem.publish_status == "published", m.Place.publish_status == "published"))
+    if place_id is None:
+        return None
+
+    descendants = select(m.Place.place_id).where(m.Place.place_id == place_id).cte("descendants", recursive=True)
+    descendants = descendants.union(select(m.Place.place_id).join(
+        descendants, m.Place.parent_place_id == descendants.c.place_id
+    ))
+    programs = select(m.Program.program_id, m.Program.name).where(
+        m.Program.place_id.in_(select(descendants.c.place_id)), m.Program.publish_status == "published"
+    ).cte("stage_programs")
+    catalog_link = (select(m.CatalogItem.item_id)
+        .where(m.CatalogItem.program_id == programs.c.program_id, m.CatalogItem.publish_status == "published")
+        .order_by(m.CatalogItem.item_id).limit(1).scalar_subquery())
+    sightings = _stage_program_sightings(programs)
+    query = (select(m.Place.place_id, m.Place.name, programs.c.program_id, programs.c.name,
+                    catalog_link, sightings.c.seen_on, sightings.c.basis)
+        .join_from(sightings, m.Place, m.Place.place_id == sightings.c.stage_place_id)
+        .join(programs, programs.c.program_id == sightings.c.program_id)
+        .where(m.Place.publish_status == "published")
+        .order_by(m.Place.name, m.Place.place_id, programs.c.name, programs.c.program_id))
+
+    stages = {}
+    for stage_id, stage_name, program_id, name, link, seen_on, basis in session.execute(query):
+        stage = stages.setdefault(stage_id, {"stage_place_id": stage_id, "stage_name": stage_name, "programs": []})
+        stage["programs"].append({"program_id": program_id, "name": name, "item_id": link,
+                                  "seen_on": seen_on, "basis": basis})
+    return {"place_id": place_id, "stages": list(stages.values())}
+
+
+def _stage_program_sightings(programs):
+    dated = (select(m.ShowSession.stage_place_id, m.ShowSession.program_id,
+                    m.ShowSession.business_date.label("seen_on"), literal("dated").label("basis"))
+        .join(programs, programs.c.program_id == m.ShowSession.program_id)
+        .where(m.ShowSession.publish_status == "published", m.ShowSession.stage_place_id.is_not(None),
+               m.ShowSession.business_status.not_in(("closed", "cancelled", "superseded"))))
+    regular = (select(m.RegularShowSession.stage_place_id, m.RegularShowSession.program_id,
+                      cast(func.timezone(SHANGHAI.key, m.RegularShowSession.observed_at), Date), literal("regular"))
+        .join(programs, programs.c.program_id == m.RegularShowSession.program_id)
+        .where(m.RegularShowSession.publish_status == "published", m.RegularShowSession.stage_place_id.is_not(None)))
+    records = dated.union_all(regular).subquery()
+    return (select(records)
+        .distinct(records.c.stage_place_id, records.c.program_id)
+        .order_by(records.c.stage_place_id, records.c.program_id, records.c.seen_on.desc().nulls_last(), records.c.basis)
+        .subquery())
 
 
 def food_supplies(session: Session, food_id: str, business_date: date | None = None) -> list[dict[str, Any]]:

@@ -147,6 +147,25 @@ class CatalogLink(BaseModel):
     title: str
 
 
+class StageProgram(BaseModel):
+    program_id: str
+    name: str
+    item_id: str | None
+    seen_on: Date | None
+    basis: Literal["dated", "regular"]
+
+
+class CatalogStage(BaseModel):
+    stage_place_id: str
+    stage_name: str
+    programs: list[StageProgram]
+
+
+class CatalogStages(BaseModel):
+    place_id: str
+    stages: list[CatalogStage]
+
+
 class ParkSession(BaseModel):
     schedule_basis: Literal["dated", "regular"]
     schedule_note: str | None = None
