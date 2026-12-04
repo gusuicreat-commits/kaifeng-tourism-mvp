@@ -924,6 +924,10 @@ body.modal {
     flex: 0 0 100%;
     margin-top: 2px;
   }
+  .scene-plan {
+    order: 5;
+    flex: 0 0 100%;
+  }
 
   .view-head {
     padding: 8px 0;
