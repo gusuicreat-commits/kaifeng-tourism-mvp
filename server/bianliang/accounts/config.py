@@ -83,7 +83,7 @@ class SMTPSettings:
         except ValueError:
             raise MailConfigurationError("BL_MAIL_FROM must be a single valid email address") from None
         try:
-            name = os.getenv("BL_MAIL_FROM_NAME", "汴梁游记")
+            name = os.getenv("BL_MAIL_FROM_NAME", "汴梁智游")
             if re.search(r"[\x00-\x1f\x7f]", name):
                 raise ValueError
             sender = Address(display_name=name, username=mailbox.username, domain=mailbox.domain)

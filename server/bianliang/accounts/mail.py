@@ -86,9 +86,9 @@ class DevelopmentMailbox:
 
     def send(self, mail: AccountMail) -> None:
         if mail.purpose == "verify":
-            subject, body = "验证汴梁游记注册邮箱", "请在 24 小时内打开链接，确认注册邮箱。"
+            subject, body = "验证汴梁智游注册邮箱", "请在 24 小时内打开链接，确认注册邮箱。"
         else:
-            subject, body = "重设汴梁游记密码", "请在 30 分钟内打开链接，设置新密码。"
+            subject, body = "重设汴梁智游密码", "请在 30 分钟内打开链接，设置新密码。"
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="w", dir=self.directory, encoding="utf-8", delete_on_close=False) as file:
             json.dump({"to": mail.recipient, "subject": subject, "body": f"{body}\n{mail.link}", "link": mail.link},
@@ -109,8 +109,8 @@ def format_message(settings: SMTPSettings, mail: AccountMail) -> EmailMessage:
     message["Date"] = format_datetime(datetime.now(UTC))
     message["Message-ID"] = make_msgid(domain=settings.sender.domain.encode("idna").decode("ascii"))
     if mail.purpose == "check":
-        message["Subject"] = "【汴梁游记】发信自检"
-        message.set_content("这是一封汴梁游记的 SMTP 自检邮件。你可以直接删除。")
+        message["Subject"] = "【汴梁智游】发信自检"
+        message.set_content("这是一封汴梁智游的 SMTP 自检邮件。你可以直接删除。")
         return message
 
     if mail.purpose == "verify":
@@ -121,7 +121,7 @@ def format_message(settings: SMTPSettings, mail: AccountMail) -> EmailMessage:
         subject, button = "重设密码", "设置新密码"
         instructions = "请在 30 分钟内设置新密码。"
         notice = "如果不是你本人操作，请忽略，你的密码不会改变。"
-    message["Subject"] = f"【汴梁游记】{subject}"
+    message["Subject"] = f"【汴梁智游】{subject}"
     message.set_content(f"{instructions}\n\n{button}：\n{mail.link}\n\n{notice}")
     link = escape(mail.link, quote=True)
     message.add_alternative(

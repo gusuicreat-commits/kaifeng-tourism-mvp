@@ -76,9 +76,9 @@ def test_smtp_transport_and_multipart(smtp, monkeypatch, security, purpose, subj
     raw = connection.send_message.call_args.args[0].as_bytes(policy=policy.SMTP)
     assert b"From: =?utf-8?" in raw
     message = BytesParser(policy=policy.default).parsebytes(raw)
-    assert str(message["From"]) == "汴梁游记 <sender@example.test>"
+    assert str(message["From"]) == "汴梁智游 <sender@example.test>"
     assert str(message["To"]) == RECIPIENT
-    assert str(message["Subject"]) == f"【汴梁游记】{subject}"
+    assert str(message["Subject"]) == f"【汴梁智游】{subject}"
     assert message["Date"].datetime.tzinfo is not None
     assert str(message["Message-ID"]).endswith("@example.test>")
     assert [part.get_content_type() for part in message.iter_parts()] == ["text/plain", "text/html"]
@@ -336,4 +336,4 @@ def test_mail_check_cli(smtp, monkeypatch, capsys, error, expected):
     assert "test-only-smtp-credential" not in stdout and RECIPIENT not in stdout
     if error is None:
         message = connection.send_message.call_args.args[0]
-        assert str(message["To"]) == RECIPIENT and str(message["Subject"]) == "【汴梁游记】发信自检"
+        assert str(message["To"]) == RECIPIENT and str(message["Subject"]) == "【汴梁智游】发信自检"

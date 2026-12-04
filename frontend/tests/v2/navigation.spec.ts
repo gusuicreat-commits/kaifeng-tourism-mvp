@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('pitch opens the standalone deck with the original query and hash', async ({ page }) => {
   await page.goto('/pitch?x=1#s2')
   await expect(page).toHaveURL('/assets/pitch/index.html?x=1#s2')
-  await expect(page).toHaveTitle('汴梁游记 · 城市旅游智能体路演')
+  await expect(page).toHaveTitle('汴梁智游 · 城市旅游智能体路演')
 })
 
 test('a legacy food bookmark opens the corresponding imported dish', async ({ page }) => {
