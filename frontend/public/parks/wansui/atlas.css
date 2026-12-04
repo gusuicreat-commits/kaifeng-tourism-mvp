@@ -1209,3 +1209,7 @@ body.modal {
   font-size: 12px;
   margin: 6px 0 0;
 }
+.scene-plan ul a {
+  color: var(--green);
+  text-underline-offset: 3px;
+}

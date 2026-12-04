@@ -1,8 +1,11 @@
 /* Coordinates are illustration pixels (2560 × 500), not geographic coordinates. */
+/* stages：资料库里属于这处景观的舞台（与 /api/v2/catalog/place:pl_wb_000002/stages 的 stage_name 逐字一致）。
+   只收名字就是景观名或以景观名开头的舞台；飞仙湖、影视街·桃花岛等名字不同的不算，海船博物馆没有舞台。 */
 window.parkPlaces = [
   {
     id: 'street',
     name: '十里洋场',
+    stages: ['十里洋场'],
     area: '西区',
     xy: [490, 127],
     text: '沿街看彩色洋楼、转角圆塔和百乐门的放射形灯眉。切到夜景，门廊前的台阶与招牌会亮起来。',
@@ -21,6 +24,7 @@ window.parkPlaces = [
   {
     id: 'fairy',
     name: '仙侠奇境',
+    stages: ['仙侠奇境广场'],
     area: '东区',
     xy: [1333, 236],
     text: '水榭的朱柱和青瓦围出一片水面。楼阁上的金色脊饰，在夜游灯光下格外明显。',
@@ -48,6 +52,7 @@ window.parkPlaces = [
   {
     id: 'stage',
     name: '音乐广场',
+    stages: ['音乐广场'],
     area: '东区',
     xy: [2033, 175],
     text: '舞台中央的铠甲立在双层台座上，两侧屏幕向外展开。蓝色光环和青绿金月是同一舞台的两套灯光表现。',
@@ -58,6 +63,7 @@ window.parkPlaces = [
   {
     id: 'camp',
     name: '空中花海营地',
+    stages: ['空中花海营地·主干道', '空中花海营地·收音机区域', '空中花海营地·吊床区', '空中花海营地·帐篷区'],
     area: '东区',
     xy: [2130, 306],
     text: '沿木栈道看花苞帐、球形网壳和四瓣膜篷。夜景里，篷布能透出帐内的暖光。',
@@ -67,6 +73,7 @@ window.parkPlaces = [
   {
     id: 'silver',
     name: '银丝古建',
+    stages: ['银丝古建主干道'],
     area: '东门附近',
     xy: null,
     text: '银色丝线勾出屋脊、飞檐和连廊。沿街视角能看到长廊层次，檐角近景可看银龙细部。',

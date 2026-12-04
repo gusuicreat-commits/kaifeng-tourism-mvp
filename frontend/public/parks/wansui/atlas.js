@@ -610,9 +610,11 @@
   }).observe(map)
   // 「安排进行程」：沿用主站当前行程（同一浏览器、同一登录），只读写素材篮里的万岁山；
   // 没有行程或读不到时，引导去景区详情页加入（建行程、换设备接续都由主站负责）。
-  // 节目只列“节目名里原样带着景观名”的，资料库没有节目所在舞台，不按相近字词猜。离线单文件没有接口，整块不显示。
+  // 节目按舞台列：places.js 里这处景观的 stages 与资料库场次的舞台名逐字对上才算，不按相近字词猜；
+  // 资料只说明“哪天的节目单上在这里演过”，当天演不演以景区详情和现场公告为准。离线单文件没有接口，整块不显示。
   const WANSUI = 'place:pl_wb_000002'
-  let programNames = null
+  let stageList = null
+  const dayText = (iso) => iso.slice(5).split('-').map(Number).join(' 月 ') + ' 日'
   function api(path, method = 'GET', body) {
     const owner = localStorage.getItem('bl-v2-test-owner')
     return fetch('/api/v2' + path, {
@@ -664,23 +666,40 @@
         }
       } else elsewhere.hidden = false
     }
+    if (!s.stages?.length) return
     try {
-      programNames = programNames || (await api('/catalog/' + WANSUI)).programs?.map((p) => p.name).filter(Boolean) || []
+      stageList = stageList || (await api('/catalog/' + WANSUI + '/stages')).stages || []
     } catch (e) {
-      programNames = null
+      stageList = null
       return
     }
     if ($('detailTitle').textContent !== s.name) return
-    const named = programNames.filter((name) => name.includes(s.name))
-    if (!named.length) return
-    $('namedTitle').textContent = '节目名里带“' + s.name + '”的节目'
-    $('namedList').replaceChildren(...named.map((name) => {
+    const mine = stageList.filter((stage) => s.stages.includes(stage.stage_name))
+    const rows = new Map()
+    for (const stage of mine)
+      for (const program of stage.programs) {
+        const row = rows.get(program.program_id) || { ...program, where: [] }
+        row.where.push(stage.stage_name.replace(s.name + '·', ''))
+        if (program.seen_on && !(row.seen_on >= program.seen_on)) row.seen_on = program.seen_on
+        rows.set(program.program_id, row)
+      }
+    const list = [...rows.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh'))
+    if (!list.length) return
+    $('namedTitle').textContent = '在' + s.name + '演过的节目'
+    $('namedList').replaceChildren(...list.map((row) => {
       const li = document.createElement('li')
-      li.textContent = name
+      const name = document.createElement(row.item_id ? 'a' : 'span')
+      name.textContent = row.name
+      if (row.item_id) name.href = '/item/' + row.item_id
+      li.append(name)
+      if (mine.length > 1) li.append('（' + row.where.join('、') + '）')
       return li
     }))
+    const days = [...new Set(list.map((row) => row.seen_on).filter(Boolean))].sort()
+    $('namedNote').textContent = (days.length
+      ? '据景区 ' + dayText(days[0]) + (days.length > 1 ? '至 ' + dayText(days.at(-1)) : '') + ' 的节目单。'
+      : '') + '哪天演、几点开演，以景区详情和现场公告为准。'
     $('namedPrograms').hidden = false
-    $('programsLink').href = '/item/' + WANSUI + '?program=' + encodeURIComponent(s.name) + '#v2-program-heading'
   }
   zone(state.zone)
   if (history.state?.wansuiView) {
