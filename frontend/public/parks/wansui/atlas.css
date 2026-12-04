@@ -1146,3 +1146,62 @@ body.modal {
     padding: 4px;
   }
 }
+
+/* 细景里的「安排进行程」：加入素材篮、看园内节目、节目名里带景观名的节目。 */
+.scene-plan {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 14px;
+}
+.scene-plan h3 {
+  font-family: var(--serif);
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+.scene-plan .plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.scene-plan .plan-btn {
+  border-radius: 7px;
+  background: var(--green);
+  color: #fff;
+  padding: 9px 14px;
+  font-size: 14px;
+  border: 0;
+  cursor: pointer;
+}
+.scene-plan .plan-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.scene-plan .plan-link {
+  color: var(--green);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.scene-plan .plan-status {
+  color: #4e6052;
+  font-size: 13px;
+  margin: 8px 0 0;
+  min-height: 1em;
+}
+.scene-plan h4 {
+  font-size: 14px;
+  margin: 14px 0 6px;
+  color: var(--ink);
+}
+.scene-plan ul {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.scene-plan .plan-note {
+  color: #6b7a6c;
+  font-size: 12px;
+  margin: 6px 0 0;
+}
