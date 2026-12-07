@@ -31,8 +31,10 @@ with Session(create_engine(url)) as session:
     print(f"记录 {len(rows)}，错误 {len(errors)}，提示 {len(warnings)}")
     for row in errors + warnings:
         print(row)
-    check_revisions(session, rows)  # 目标库版本与资料包不一致时，只校验也要报出来
     if errors or not args.apply:
+        if not errors:
+            # 目标库版本与资料包不一致时，只校验也要报出来；写入时由 publish() 按它自己的加锁顺序复核。
+            check_revisions(session, rows)
         session.rollback()
         print("未写入" + ("（有错误）" if errors else "（只校验；写入请加 --apply）"))
         sys.exit(1 if errors else 0)

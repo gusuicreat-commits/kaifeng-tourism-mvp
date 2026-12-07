@@ -17,13 +17,14 @@
 本机演示库和公网服务器是两份库，都要发布。`deploy/deploy.sh` 不上传资料包。默认只校验，写入须带 `--apply`；发布前先备份。
 
 ```sh
-# 本机演示库：先备份（在仓库根目录），再发布（在 server/ 下）
-f=.runtime/backups/bianliang_demo-pre-d35-$(date +%Y%m%d-%H%M%S).dump; pg_dump -Fc -h 127.0.0.1 -p 5433 -U bianliang -d bianliang_demo -f $f && echo 备份 $f
-../.venv/bin/python ../data/v2-patches/20261207-weekly-2/publish.py bianliang_demo --apply
+# 本机演示库（在仓库根目录；任一步失败就停，不会没有备份就写入）
+mkdir -p .runtime/backups && f=.runtime/backups/bianliang_demo-pre-d35-$(date +%Y%m%d-%H%M%S).dump &&
+  pg_dump -Fc -h 127.0.0.1 -p 5433 -U bianliang -d bianliang_demo -f $f && echo 备份 $f &&
+  (cd server && ../.venv/bin/python ../data/v2-patches/20261207-weekly-2/publish.py bianliang_demo --apply)
 
 # 公网服务器：上传资料包，用服务器自己的 BL_DATABASE_URL
 rsync -a data/v2-patches/20261207-weekly-2/ bianliang-server:/tmp/d35/
-ssh bianliang-server 'f=/var/backups/bianliang/before-d35-$(date +%Y%m%d-%H%M%S).dump; sudo -u bianliang pg_dump -Fc -d bianliang -f $f && echo 备份 $f &&
+ssh bianliang-server 'f=/var/backups/bianliang/before-d35-$(date +%Y%m%d-%H%M%S).dump && sudo -u bianliang pg_dump -Fc -d bianliang -f $f && echo 备份 $f &&
   sudo -u bianliang bash -c "set -a; . /etc/bianliang/server.env; cd /srv/bianliang/current/server && exec /srv/bianliang/venv/bin/python /tmp/d35/publish.py \"\$BL_DATABASE_URL\" --apply"'
 ```
 

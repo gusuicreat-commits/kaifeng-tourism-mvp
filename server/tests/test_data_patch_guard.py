@@ -39,3 +39,14 @@ def test_publish_commands_never_overwrite_backups():
         for line in lines:
             if ".dump" in line and "date +" not in line and ("pg_dump" in line or "=" in line):
                 raise AssertionError(f"{patch.name}/README.md：备份文件名要带时间，重跑发布命令不能盖掉发布前的备份。")
+
+
+def test_publish_commands_stop_when_backup_fails():
+    for patch in NEW:
+        readme = patch / "README.md"
+        text = readme.read_text(encoding="utf-8") if readme.is_file() else ""
+        # 把 && 续行接成一条命令；写库命令和它的备份必须在同一条 && 链上。
+        for line in text.replace("&&\n", "&& ").splitlines():
+            if "publish.py" in line and "--apply" in line and not line.startswith("#"):
+                assert "pg_dump" in line and "echo 备份 $f && " in line.split("pg_dump", 1)[1], \
+                    f"{patch.name}/README.md：写库命令前面要接 pg_dump … && echo 备份 $f &&，备份失败就停。"

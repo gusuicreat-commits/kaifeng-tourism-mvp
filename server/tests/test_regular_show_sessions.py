@@ -102,15 +102,17 @@ def test_conflicts_surface_in_import_preflight_and_coverage(client, db_session, 
     assert "show1" in coverage[CONFLICT] and "show1" not in coverage["program_with_session"]
 
 
-@pytest.mark.parametrize("new_clock,expected", [("18:30", "draft"), ("19:30", "validated")])
-def test_new_timetable_keeps_the_id_of_an_unchanged_slot(client, weekly, new_clock, expected):
+@pytest.mark.parametrize("new_clock,day_offset,expected", [("18:30", 0, "draft"), ("19:30", 0, "validated"),
+                                                           ("18:30", 1, "validated")])
+def test_new_timetable_keeps_the_id_of_an_unchanged_slot(client, weekly, new_clock, day_offset, expected):
     def update(**payload):
         return {"operation": "update", "base_revision": weekly.revision, "object_id": "weekly",
                 "payload": {"regular_rule_id": "weekly", **payload}}
 
     later = DAY + timedelta(days=7)
     replaced = [update(valid_to=str(later - timedelta(days=1))),
-                rule(regular_rule_id="weekly-v2", valid_from=str(later), starts_time=new_clock)]
+                rule(regular_rule_id="weekly-v2", valid_from=str(later), starts_time=new_clock,
+                     weekdays=[(DAY + timedelta(days=day_offset)).isoweekday()])]
     change = validate(client, import_records(client, SHOW_KIND, replaced), expected=expected)
     errors = [error["code"] for row in change["changes"] for error in row["validation"]["errors"]]
     assert errors == (["session_slot_reissued"] if expected == "draft" else [])
