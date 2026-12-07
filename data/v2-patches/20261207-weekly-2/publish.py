@@ -1,18 +1,22 @@
-"""校验并发布本资料包到指定数据库。用法（在 server/ 下）：
-python ../data/v2-patches/20261207-weekly-2/publish.py <数据库名或 SQLAlchemy 地址> [--dry-run]"""
+"""校验本资料包；只有带 --apply 才写入。用法（在 server/ 下）：
+python ../data/v2-patches/20261207-weekly-2/publish.py <数据库名或 SQLAlchemy 地址> [--apply]"""
+import argparse
 import sys
 from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "server"))
+sys.path.insert(0, str(Path.cwd()))
 from bianliang.content.maintenance.imports import create_change_set, parse_file  # noqa: E402
 from bianliang.content.maintenance.service import changes_for, publish, validate_change_set  # noqa: E402
 
 HERE = Path(__file__).parent
-target, dry = sys.argv[1], "--dry-run" in sys.argv
-url = target if "://" in target else f"postgresql+psycopg://bianliang@127.0.0.1:5433/{target}"
+parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+parser.add_argument("database")
+parser.add_argument("--apply", action="store_true", help="校验通过后写入；不带则只校验、不写库")
+args = parser.parse_args()
+url = args.database if "://" in args.database else f"postgresql+psycopg://bianliang@127.0.0.1:5433/{args.database}"
 records = []
 for kind in ("source", "regular_show_session"):
     records += parse_file((HERE / f"{kind}.json").read_bytes(), kind)
@@ -26,8 +30,9 @@ with Session(create_engine(url)) as session:
     print(f"记录 {len(rows)}，错误 {len(errors)}，提示 {len(warnings)}")
     for row in errors + warnings:
         print(row)
-    if errors or dry:
+    if errors or not args.apply:
         session.rollback()
+        print("未写入" + ("（有错误）" if errors else "（只校验；写入请加 --apply）"))
         sys.exit(1 if errors else 0)
     published, _ = publish(session, change_set.change_set_id)
     session.commit()
