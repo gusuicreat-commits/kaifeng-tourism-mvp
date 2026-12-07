@@ -2,7 +2,6 @@ import hashlib
 import json
 import sqlite3
 from collections import Counter
-from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, func, select
