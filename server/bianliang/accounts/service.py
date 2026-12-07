@@ -42,7 +42,8 @@ def register(session, body, config) -> IssuedLink | None:
 
 def request_link(session, email, purpose: LinkPurpose, config) -> IssuedLink | None:
     account = session.scalar(select(Account).where(Account.email == email).with_for_update())
-    if account and ((account.verified_at is None) == (purpose == "verify")):
+    # 队友账号（bianliang.accounts.team）的邮箱只是登录名，归属没有核实，不发任何邮件。
+    if account and not account.unlimited_turns and ((account.verified_at is None) == (purpose == "verify")):
         return issue_link(session, account, purpose, config)
     return None
 

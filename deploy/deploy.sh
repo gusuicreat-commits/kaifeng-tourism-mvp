@@ -17,8 +17,9 @@ set -euo pipefail
 APP=/srv/bianliang
 run_app() { sudo -u bianliang bash -c 'set -a; . /etc/bianliang/server.env; set +a; cd "$0" && exec "$@"' "$@"; }
 switch_to() { ln -sfn "$1" "$APP/current.next" && mv -T "$APP/current.next" "$APP/current"; }
+# 数据库可能比目标版本新（回退，或新版本迁移后自检失败切回）：第二个参数给出认得当前数据库版本的版本目录。
 restart_and_check() {
-  local release=$1
+  local release=$1 newest=${2:-$1}
   systemctl daemon-reload
   systemctl restart bianliang-api bianliang-worker
   for i in $(seq 1 30); do curl -fsS -m 2 http://127.0.0.1:8027/api/v2/health >/dev/null 2>&1 && break; sleep 1; done
@@ -32,8 +33,18 @@ restart_and_check() {
   curl -fsS -m 5 http://127.0.0.1:8027/api/v2/health >/dev/null || { echo "后端健康检查失败" >&2; return 1; }
   local heads now items
   heads=$(run_app "$release/server" "$APP/venv/bin/python" -m alembic heads | awk '{print $1}')
-  now=$(run_app "$release/server" "$APP/venv/bin/python" -m alembic current 2>/dev/null | awk '{print $1}')
-  [[ "$now" == "$heads" ]] || { echo "数据库版本 $now 与代码 $heads 不一致" >&2; return 1; }
+  now=$(run_app "$release/server" "$APP/venv/bin/python" -m alembic current 2>/dev/null | awk '{print $1}') \
+    || now=$(run_app "$newest/server" "$APP/venv/bin/python" -m alembic current 2>/dev/null | awk '{print $1}') || true
+  if [[ "$now" != "$heads" ]]; then
+    # 只接受数据库比代码新、且代码的版本是数据库版本的前序（回退只切代码，不回退数据库）。
+    run_app "$newest/server" "$APP/venv/bin/python" -c 'import sys
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+script = ScriptDirectory.from_config(Config("alembic.ini"))
+sys.exit(sys.argv[1] not in {r.revision for r in script.iterate_revisions(sys.argv[2], "base")})' "$heads" "$now" 2>/dev/null \
+      || { echo "数据库版本 ${now:-未知} 与代码 $heads 不一致" >&2; return 1; }
+    echo "数据库版本 $now 比这个版本的代码（$heads）新，只切换了代码"
+  fi
   items=$(curl -fsS -m 10 'http://127.0.0.1:8027/api/v2/catalog?limit=1' | python3 -c 'import json,sys; print(json.load(sys.stdin)["total"])')
   (( items > 0 )) || { echo "资料目录为空：先导入资料（见 HANDOFF.md）" >&2; return 1; }
   echo "数据库 $now，资料 $items 条，服务均在运行"
@@ -47,7 +58,7 @@ previous=\$(cat "\$APP/previous-good" 2>/dev/null || true)
 [[ -n "\$previous" && -d "\$previous" ]] || { echo "没有记录上一个发布成功的版本" >&2; exit 1; }
 current=\$(readlink -f "\$APP/current")
 switch_to "\$previous"
-restart_and_check "\$previous"
+restart_and_check "\$previous" "\$current"
 echo "\$current" > "\$APP/previous-good"
 echo "已回退到 \$(cat "\$APP/current/REVISION")"
 EOF
@@ -102,7 +113,7 @@ if ! restart_and_check "\$release"; then
   if [[ -n "\$previous" && -d "\$previous" ]]; then
     echo "新版本自检没通过，切回原版本 \$(cat "\$previous/REVISION" 2>/dev/null)" >&2
     switch_to "\$previous"
-    restart_and_check "\$previous" || echo "原版本也没有通过自检，请登录服务器查看" >&2
+    restart_and_check "\$previous" "\$release" || echo "原版本也没有通过自检，请登录服务器查看" >&2
   fi
   exit 1
 fi

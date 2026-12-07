@@ -356,7 +356,7 @@ def test_daily_message_limits_and_idempotency(browser, monkeypatch, tmp_path, db
     assert list(db_session.scalars(select(AssistantUsage.turns).where(AssistantUsage.owner_ref.in_(owners)))) == [2]
 
 
-def test_team_accounts_skip_daily_limit_and_need_no_mail(browser, monkeypatch, db_session, capsys):
+def test_team_accounts_skip_daily_limit_and_send_no_mail(browser, monkeypatch, db_session, capsys, tmp_path):
     from sqlalchemy.orm import sessionmaker
     from bianliang.accounts import team
 
@@ -377,13 +377,26 @@ def test_team_accounts_skip_daily_limit_and_need_no_mail(browser, monkeypatch, d
         assert browser.post(MESSAGES, json={"event_id": key, "text": "你好"}).status_code == 200
     assert db_session.scalar(select(func.count()).select_from(AssistantUsage).where(
         AssistantUsage.owner_ref == "acct:" + account["account_id"])) == 0
-    assert run("add", email) == [[email, "已有账号，密码不变"]] and run("list") == [[email]]
+    assert run("list") == [[email]]
+    browser.post(AUTH + "/forgot-password", json={"email": email})
+    assert not list((tmp_path / "outbox").glob("*.json"))
     [[_, renewed]] = run("reset", email)
     assert browser.get(AUTH + "/me").json() is None
     assert browser.post(AUTH + "/login", json={"email": email, "password": password}).status_code == 401
     login(browser, email=email, password=renewed)
-    with pytest.raises(SystemExit):
-        run("reset", "nobody@example.org")
+
+    browser.post(AUTH + "/logout")
+    monkeypatch.setenv("BL_REGISTRATION", "open")
+    verified(browser, tmp_path)
+    regular = db_session.scalar(select(Account.password_hash).where(Account.email == CREDENTIALS["email"]))
+    for argv in [("add", "team2@example.org", CREDENTIALS["email"]), ("reset", email, CREDENTIALS["email"])]:
+        with pytest.raises(SystemExit):
+            run(*argv)
+        assert capsys.readouterr().out == ""
+    db_session.expire_all()
+    assert db_session.scalar(select(Account.password_hash).where(Account.email == CREDENTIALS["email"])) == regular
+    assert run("list") == [[email]]
+    login(browser, email=email, password=renewed)
 
 
 def test_current_trip_excludes_finished_and_preserves_history(browser, db_session):

@@ -1,9 +1,9 @@
-"""队友测试账号：免邮件验证、小汴梁不计每日次数。注册关闭时也能用。
+"""队友测试账号：管理员开通、小汴梁不计每日次数。注册关闭时也能用。
 
-python -m bianliang.accounts.team add <邮箱>...     新建账号并打印初始密码；已有账号只改为不限次数，密码不变
-python -m bianliang.accounts.team reset <邮箱>...   重设密码并打印（该账号所有设备需重新登录）
-python -m bianliang.accounts.team list              列出不限次数的账号
-邮箱只作登录名，不会发信。
+python -m bianliang.accounts.team add <邮箱>...     新建账号并打印初始密码（邮箱已被注册时拒绝，整批不写入）
+python -m bianliang.accounts.team reset <邮箱>...   重设队友账号的密码并打印（该账号所有设备需重新登录）
+python -m bianliang.accounts.team list              列出队友账号
+邮箱只作登录名，没有核实归属：队友账号不发邮件，「忘记密码」也不会发重设链接，改密码只能用 reset。
 """
 from datetime import UTC, datetime
 import secrets
@@ -32,11 +32,8 @@ def normalized(email):
 
 
 def add(session, email):
-    account = session.scalar(select(Account).where(Account.email == email).with_for_update())
-    if account:
-        account.unlimited_turns = True
-        account.verified_at = account.verified_at or datetime.now(UTC)
-        return None
+    if session.scalar(select(Account.account_id).where(Account.email == email)):
+        raise SystemExit(f"这个邮箱已经注册过，不能开成队友账号：{email}")
     password = new_password()
     session.add(Account(email=email, password_hash=password_hash(password), agreement_version="team",
                         verified_at=datetime.now(UTC), unlimited_turns=True))
@@ -44,9 +41,9 @@ def add(session, email):
 
 
 def reset(session, email):
-    account = session.scalar(select(Account).where(Account.email == email).with_for_update())
+    account = session.scalar(select(Account).where(Account.email == email, Account.unlimited_turns).with_for_update())
     if account is None:
-        raise SystemExit(f"没有这个账号：{email}")
+        raise SystemExit(f"没有这个队友账号：{email}")
     password = new_password()
     replace_password(session, account, SecretStr(password))
     return password
@@ -61,9 +58,9 @@ def main(argv, session_factory):
             for email in session.scalars(select(Account.email).where(Account.unlimited_turns).order_by(Account.email)):
                 print(email)
             return
-        for email in emails:
-            password = (add if command == "add" else reset)(session, email)
-            print(f"{email}\t{password or '已有账号，密码不变'}")
+        issued = [(email, (add if command == "add" else reset)(session, email)) for email in emails]
+    for email, password in issued:
+        print(f"{email}\t{password}")
 
 
 if __name__ == "__main__":

@@ -16,7 +16,7 @@ class Account(Base):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     agreement_version: Mapped[str] = mapped_column(Text)
     consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    # 队友测试账号：小汴梁不计每日次数（python -m bianliang.accounts.team）。
+    # 队友测试账号（python -m bianliang.accounts.team 开通）：小汴梁不计每日次数，邮箱只作登录名、不发邮件。
     unlimited_turns: Mapped[bool] = mapped_column(server_default=false())
 
 
