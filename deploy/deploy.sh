@@ -59,7 +59,7 @@ run_app $release/server $APP/venv/bin/python -m alembic upgrade head
 install -m 644 $release/deploy/bianliang-api.service $release/deploy/bianliang-worker.service \
   $release/deploy/bianliang-daily.service $release/deploy/bianliang-daily.timer /etc/systemd/system/
 install -m 644 $release/deploy/Caddyfile /etc/caddy/Caddyfile
-( set -a; . /etc/caddy/site.env; set +a; caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null )
+( set -a; . /etc/caddy/site.env; set +a; out=$(caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1) || { echo "\$out" >&2; exit 1; } )
 
 ln -sfn $release $APP/current.next && mv -T $APP/current.next $APP/current
 systemctl daemon-reload
