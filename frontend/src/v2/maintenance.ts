@@ -136,6 +136,7 @@ const ISSUE_MESSAGES: Record<string, string> = {
   possible_duplicate_session: '可能存在同一节目在同一时间开演的重复场次。',
   multiple_changes_for_object: '同一变更集里每条资料只能变更一次。',
   duplicate_evidence: '已有同一对象、同一来源和同一字段的证据。',
+  session_slot_reissued: '时间和舞台没变的场次要沿用原编号：把原记录改成新的有效期，旧时间表另建一条记录。',
   no_field_changes: '与现有资料完全相同，发布后只增加版本号',
 }
 

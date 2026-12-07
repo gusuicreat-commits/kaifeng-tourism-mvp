@@ -14,6 +14,16 @@
       "observed_at": "2026-12-07T13:58:19+08:00"
     },
     {
+      "path": "raw/6b77961aff4a-qingyuan_program_1127.html.gz",
+      "sha256": "6b77961aff4a890043c864d25f3c08cb2dd871b74cd373960785b1bf67a59e99",
+      "bytes": 4521,
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "urls": [],
+      "observed_at": "2026-11-27T21:00:01+08:00"
+    },
+    {
       "path": "raw/f459f336787b-qingyuan_program.html",
       "sha256": "f459f336787b0e5abab4ab43e6d26ecaa1de93931718c7f4b8f6ad6ecd5f6a28",
       "bytes": 20353,
@@ -81,27 +91,29 @@
         "id": "prg_wb_000006"
       },
       "fact_type": "regular_session",
-      "source_ids": [],
-      "paths": [
-        "raw/f459f336787b-qingyuan_program.html"
-      ],
-      "note": "旧版节目表适用到 12-06；换版依据见原文。"
-    },
-    {
-      "record_type": "regular_show_session",
-      "record_id": "regshow_d35_tjbw_001",
-      "object": {
-        "type": "program",
-        "id": "prg_wb_000006"
-      },
-      "fact_type": "regular_session",
       "source_ids": [
         "src_d35_001"
       ],
       "paths": [
         "raw/f459f336787b-qingyuan_program.html"
       ],
-      "note": "12-07 版节目表仍列此时刻。"
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_tjbw_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
     },
     {
       "record_type": "regular_show_session",
@@ -173,27 +185,29 @@
         "id": "prg_wb_000004"
       },
       "fact_type": "regular_session",
-      "source_ids": [],
-      "paths": [
-        "raw/f459f336787b-qingyuan_program.html"
-      ],
-      "note": "旧版节目表适用到 12-06；换版依据见原文。"
-    },
-    {
-      "record_type": "regular_show_session",
-      "record_id": "regshow_d35_wyzx_001",
-      "object": {
-        "type": "program",
-        "id": "prg_wb_000004"
-      },
-      "fact_type": "regular_session",
       "source_ids": [
         "src_d35_001"
       ],
       "paths": [
         "raw/f459f336787b-qingyuan_program.html"
       ],
-      "note": "12-07 版节目表仍列此时刻。"
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_wyzx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
     },
     {
       "record_type": "regular_show_session",
@@ -203,27 +217,29 @@
         "id": "prg_wb_000004"
       },
       "fact_type": "regular_session",
-      "source_ids": [],
-      "paths": [
-        "raw/f459f336787b-qingyuan_program.html"
-      ],
-      "note": "旧版节目表适用到 12-06；换版依据见原文。"
-    },
-    {
-      "record_type": "regular_show_session",
-      "record_id": "regshow_d35_wyzx_002",
-      "object": {
-        "type": "program",
-        "id": "prg_wb_000004"
-      },
-      "fact_type": "regular_session",
       "source_ids": [
         "src_d35_001"
       ],
       "paths": [
         "raw/f459f336787b-qingyuan_program.html"
       ],
-      "note": "12-07 版节目表仍列此时刻。"
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_wyzx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
     },
     {
       "record_type": "regular_show_session",
@@ -293,27 +309,29 @@
         "id": "prg_wb_000005"
       },
       "fact_type": "regular_session",
-      "source_ids": [],
-      "paths": [
-        "raw/f459f336787b-qingyuan_program.html"
-      ],
-      "note": "旧版节目表适用到 12-06；换版依据见原文。"
-    },
-    {
-      "record_type": "regular_show_session",
-      "record_id": "regshow_d35_yfgx_001",
-      "object": {
-        "type": "program",
-        "id": "prg_wb_000005"
-      },
-      "fact_type": "regular_session",
       "source_ids": [
         "src_d35_001"
       ],
       "paths": [
         "raw/f459f336787b-qingyuan_program.html"
       ],
-      "note": "12-07 版节目表仍列此时刻。"
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_yfgx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
     },
     {
       "record_type": "regular_show_session",
@@ -353,27 +371,29 @@
         "id": "prg_hist_qms_program_088"
       },
       "fact_type": "regular_session",
-      "source_ids": [],
-      "paths": [
-        "raw/f459f336787b-qingyuan_program.html"
-      ],
-      "note": "旧版节目表适用到 12-06；换版依据见原文。"
-    },
-    {
-      "record_type": "regular_show_session",
-      "record_id": "regshow_d35_ymnj_001",
-      "object": {
-        "type": "program",
-        "id": "prg_hist_qms_program_088"
-      },
-      "fact_type": "regular_session",
       "source_ids": [
         "src_d35_001"
       ],
       "paths": [
         "raw/f459f336787b-qingyuan_program.html"
       ],
-      "note": "12-07 版节目表仍列此时刻。"
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_ymnj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
     },
     {
       "record_type": "regular_show_session",

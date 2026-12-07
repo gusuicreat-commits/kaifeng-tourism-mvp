@@ -28,4 +28,14 @@ def test_publish_scripts_confirm_and_recheck_gaps():
         if script.is_file():
             text = script.read_text(encoding="utf-8")
             assert '"--apply"' in text, f"{patch.name}/publish.py：默认只校验，写库必须显式 --apply。"
+            assert "check_revisions(" in text, f"{patch.name}/publish.py：只校验时也要核对目标库版本号。"
             assert "recheck_gaps(" in text, f"{patch.name}/publish.py：发布后要重检缺口，否则等资料的游客不能继续生成。"
+
+
+def test_publish_commands_never_overwrite_backups():
+    for patch in NEW:
+        readme = patch / "README.md"
+        lines = readme.read_text(encoding="utf-8").splitlines() if readme.is_file() else []
+        for line in lines:
+            if ".dump" in line and "date +" not in line and ("pg_dump" in line or "=" in line):
+                raise AssertionError(f"{patch.name}/README.md：备份文件名要带时间，重跑发布命令不能盖掉发布前的备份。")

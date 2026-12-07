@@ -64,7 +64,13 @@
       "payload": {
         "regular_rule_id": "regshow_d29_tjbw_001",
         "program_id": "prg_wb_000006",
-        "valid_to": "2026-12-06"
+        "valid_from": "2026-12-07",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
       }
     },
     {
@@ -88,14 +94,14 @@
       "rights_status": "internal_only",
       "business_status": "unknown",
       "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。时长 15 分钟（攻略参考）。雨雪等临时调整以景区当天广播为准。",
-      "regular_rule_id": "regshow_d35_tjbw_001",
+      "regular_rule_id": "regshow_d35_past_tjbw_001",
       "starts_time": "10:00",
-      "valid_from": "2026-12-07",
-      "valid_to": "2026-12-20",
-      "observed_at": "2026-12-07T13:58:18+08:00",
-      "source_id": "src_d35_001",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-06",
+      "observed_at": "2026-11-27T21:00:01+08:00",
+      "source_id": "src_d27_001",
       "source_ids": [
-        "src_d35_001"
+        "src_d27_001"
       ]
     },
     {
@@ -176,7 +182,13 @@
       "payload": {
         "regular_rule_id": "regshow_d29_wyzx_001",
         "program_id": "prg_wb_000004",
-        "valid_to": "2026-12-06"
+        "valid_from": "2026-12-07",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
       }
     },
     {
@@ -200,14 +212,14 @@
       "rights_status": "internal_only",
       "business_status": "unknown",
       "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
-      "regular_rule_id": "regshow_d35_wyzx_001",
+      "regular_rule_id": "regshow_d35_past_wyzx_001",
       "starts_time": "11:45",
-      "valid_from": "2026-12-07",
-      "valid_to": "2026-12-20",
-      "observed_at": "2026-12-07T13:58:18+08:00",
-      "source_id": "src_d35_001",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-06",
+      "observed_at": "2026-11-27T21:00:01+08:00",
+      "source_id": "src_d27_001",
       "source_ids": [
-        "src_d35_001"
+        "src_d27_001"
       ]
     },
     {
@@ -217,7 +229,13 @@
       "payload": {
         "regular_rule_id": "regshow_d29_wyzx_002",
         "program_id": "prg_wb_000004",
-        "valid_to": "2026-12-06"
+        "valid_from": "2026-12-07",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
       }
     },
     {
@@ -241,14 +259,14 @@
       "rights_status": "internal_only",
       "business_status": "unknown",
       "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
-      "regular_rule_id": "regshow_d35_wyzx_002",
+      "regular_rule_id": "regshow_d35_past_wyzx_002",
       "starts_time": "14:30",
-      "valid_from": "2026-12-07",
-      "valid_to": "2026-12-20",
-      "observed_at": "2026-12-07T13:58:18+08:00",
-      "source_id": "src_d35_001",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-06",
+      "observed_at": "2026-11-27T21:00:01+08:00",
+      "source_id": "src_d27_001",
       "source_ids": [
-        "src_d35_001"
+        "src_d27_001"
       ]
     },
     {
@@ -340,7 +358,13 @@
       "payload": {
         "regular_rule_id": "regshow_d29_yfgx_001",
         "program_id": "prg_wb_000005",
-        "valid_to": "2026-12-06"
+        "valid_from": "2026-12-07",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
       }
     },
     {
@@ -364,14 +388,14 @@
       "rights_status": "internal_only",
       "business_status": "unknown",
       "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。时长 约 30 分钟（攻略参考）。雨雪等临时调整以景区当天广播为准。",
-      "regular_rule_id": "regshow_d35_yfgx_001",
+      "regular_rule_id": "regshow_d35_past_yfgx_001",
       "starts_time": "10:50",
-      "valid_from": "2026-12-07",
-      "valid_to": "2026-12-20",
-      "observed_at": "2026-12-07T13:58:18+08:00",
-      "source_id": "src_d35_001",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-06",
+      "observed_at": "2026-11-27T21:00:01+08:00",
+      "source_id": "src_d27_001",
       "source_ids": [
-        "src_d35_001"
+        "src_d27_001"
       ]
     },
     {
@@ -422,7 +446,13 @@
       "payload": {
         "regular_rule_id": "regshow_d29_ymnj_001",
         "program_id": "prg_hist_qms_program_088",
-        "valid_to": "2026-12-06"
+        "valid_from": "2026-12-07",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
       }
     },
     {
@@ -446,14 +476,14 @@
       "rights_status": "internal_only",
       "business_status": "unknown",
       "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。雨雪等临时调整以景区当天广播为准。",
-      "regular_rule_id": "regshow_d35_ymnj_001",
+      "regular_rule_id": "regshow_d35_past_ymnj_001",
       "starts_time": "11:50",
-      "valid_from": "2026-12-07",
-      "valid_to": "2026-12-20",
-      "observed_at": "2026-12-07T13:58:18+08:00",
-      "source_id": "src_d35_001",
+      "valid_from": "2026-11-27",
+      "valid_to": "2026-12-06",
+      "observed_at": "2026-11-27T21:00:01+08:00",
+      "source_id": "src_d27_001",
       "source_ids": [
-        "src_d35_001"
+        "src_d27_001"
       ]
     },
     {

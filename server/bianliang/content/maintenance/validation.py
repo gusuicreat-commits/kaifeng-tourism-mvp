@@ -298,6 +298,27 @@ class Validation:
                 for change_id in changes:
                     self.results[change_id]["errors"].append(issue(CONFLICT, program_id=program_id, **conflict))
 
+    def validate_show_identity(self):
+        # 已确认的行程按场次编号找场次：时刻和舞台没变的场次换版时不能换编号。
+        def slot(row):
+            return row["program_id"], time.fromisoformat(str(row["starts_time"])), row.get("stage_place_id")
+
+        ended = {}
+        for change in self.changes:
+            if change.object_type != SHOW_KIND or change.operation != "update":
+                continue
+            old, new = self.current[SHOW_KIND].get(change.object_id), self.parsed.get(change.change_id)
+            if old and new and new.get("valid_to") and (not old.get("valid_to") or str(new["valid_to"]) < str(old["valid_to"])):
+                ended[slot(old)] = change.object_id, str(new["valid_to"])
+        for change in self.changes:
+            row = self.parsed.get(change.change_id)
+            if change.object_type != SHOW_KIND or change.operation != "create" or not row:
+                continue
+            previous = ended.get(slot(row))
+            if previous and str(row["valid_from"]) > previous[1]:
+                self.results[change.change_id]["errors"].append(
+                    issue("session_slot_reissued", "regular_rule_id", previous_rule_id=previous[0]))
+
     def validate_segments(self):
         affected = defaultdict(set)
         for change in self.changes:
@@ -351,6 +372,7 @@ class Validation:
         if not any(result["errors"] for result in self.results.values()):
             self.validate_segments()
             self.validate_show_schedules()
+            self.validate_show_identity()
         for change in self.changes:
             change.validation = self.results[change.change_id]
         self.change_set.status = "draft" if any(result["errors"] for result in self.results.values()) else "validated"

@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path.cwd()))
 from bianliang.content.maintenance.imports import create_change_set, parse_file  # noqa: E402
-from bianliang.content.maintenance.service import changes_for, publish, validate_change_set  # noqa: E402
+from bianliang.content.maintenance.service import changes_for, check_revisions, publish, validate_change_set  # noqa: E402
 from bianliang.planning.gap_recheck import recheck_gaps  # noqa: E402
 
 HERE = Path(__file__).parent
@@ -31,6 +31,7 @@ with Session(create_engine(url)) as session:
     print(f"记录 {len(rows)}，错误 {len(errors)}，提示 {len(warnings)}")
     for row in errors + warnings:
         print(row)
+    check_revisions(session, rows)  # 目标库版本与资料包不一致时，只校验也要报出来
     if errors or not args.apply:
         session.rollback()
         print("未写入" + ("（有错误）" if errors else "（只校验；写入请加 --apply）"))
