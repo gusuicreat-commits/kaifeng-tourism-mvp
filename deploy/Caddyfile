@@ -1,0 +1,43 @@
+# 汴梁智游：HTTPS（证书自动申请与续期）+ 静态前端 + /api/v2 转给本机后端。
+# 站点地址来自 /etc/caddy/site.env 的 BL_SITE：还没有域名时填服务器公网 IP（证书机构的短期证书，约 6 天自动续一次），
+# 有了已备案域名后改成域名即可。
+{
+	# 用 IP 访问时浏览器不带站点名，按这个地址选证书。
+	default_sni {$BL_SITE}
+	cert_issuer acme {
+		profile shortlived
+	}
+}
+
+{$BL_SITE} {
+	encode gzip
+	request_body {
+		max_size 20MB
+	}
+	header Strict-Transport-Security "max-age=31536000"
+
+	handle /api/v2/* {
+		reverse_proxy 127.0.0.1:8027 {
+			flush_interval -1
+			transport http {
+				read_timeout 180s
+			}
+		}
+	}
+
+	root * /srv/bianliang/current/frontend/dist
+
+	# 路演页地址固定，每次都核对新旧；其余打包文件名带内容指纹，长期缓存。
+	@pitch path /assets/pitch/*
+	header @pitch Cache-Control "no-cache"
+	@hashed {
+		path /assets/*
+		not path /assets/pitch/*
+	}
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	handle {
+		try_files {path} {path}/ /index.html
+		file_server
+	}
+}

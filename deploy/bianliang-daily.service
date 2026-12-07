@@ -1,5 +1,5 @@
 [Unit]
-Description=汴梁智游 每日维护：备份数据库（留 14 天）、清理不活跃游客
+Description=汴梁智游 每日维护：备份数据库（含发布前备份，都留 14 天）、清理不活跃游客
 After=postgresql.service
 
 [Service]
@@ -8,5 +8,6 @@ User=bianliang
 Group=bianliang
 WorkingDirectory=/srv/bianliang/current/server
 EnvironmentFile=/etc/bianliang/server.env
-ExecStart=/bin/sh -c 'pg_dump -Fc -d bianliang -f /var/backups/bianliang/bianliang-$(date +%%Y%%m%%d).dump && find /var/backups/bianliang -name "bianliang-*.dump" -mtime +14 -delete'
+UMask=0077
+ExecStart=/bin/sh -c 'pg_dump -Fc -d bianliang -f /var/backups/bianliang/bianliang-$(date +%%Y%%m%%d).dump && find /var/backups/bianliang -name "*.dump" -mtime +14 -delete'
 ExecStart=/srv/bianliang/venv/bin/python -m bianliang.accounts.cleanup_guests

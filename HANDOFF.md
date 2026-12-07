@@ -34,8 +34,11 @@ npm ci --prefix frontend
 
 ## 公网服务器
 
-服务器（Ubuntu 22.04，ssh 别名 `bianliang-server`）上 nginx 提供打包好的前端并把 `/api/v2` 转给本机后端；后端、规划任务进程由 systemd 常驻（`bianliang-api`、`bianliang-worker`），数据库为同机 PostgreSQL 16 的 `bianliang` 库。每天 4 点备份数据库到 `/var/backups/bianliang`（留 14 天）并清理不活跃游客（`bianliang-daily.timer`）。
+服务器（Ubuntu 22.04，ssh 别名 `bianliang-server`）上 Caddy 负责 HTTPS 证书（自动申请、续期）、提供打包好的前端并把 `/api/v2` 转给本机后端；后端和规划任务进程由 systemd 常驻（`bianliang-api`、`bianliang-worker`），数据库是同机 PostgreSQL 16 的 `bianliang` 库。每天 4 点备份数据库到 `/var/backups/bianliang`、清理不活跃游客（`bianliang-daily.timer`），备份留 14 天。
 
-- 新服务器：`ssh <服务器> 'sudo bash -s' < deploy/server_setup.sh`，再按 `deploy/server.env.example` 放好 `/etc/bianliang/server.env`。
-- 发布当前提交：`deploy/deploy.sh`。脚本会先备份数据库再迁移、重启并自检。
-- 还没有域名时按服务器地址走 HTTP，账号环境为 `development`：手机定位和语音输入需要 HTTPS，暂不可用；注册关闭，游客照常使用。
+- 新服务器：
+  1. 云控制台防火墙放行 TCP 22、80、443；`ssh <服务器> 'sudo BL_SITE=<公网IP或已备案域名> bash -s' < deploy/server_setup.sh`。
+  2. 按 `deploy/server.env.example` 放好 `/etc/bianliang/server.env`（root:bianliang，640）；把本机 `.runtime/flyai/` 复制到服务器 `/srv/bianliang/runtime/flyai/`。
+  3. 导入公共资料：本机 `pg_dump -Fc` 导出已审核的运行库，服务器上 `sudo -u bianliang pg_restore --no-owner --role=bianliang -d bianliang <文件>`。空库发布时自检会报“资料目录为空”。
+- 发布当前提交：`deploy/deploy.sh`。新版本放进独立目录，依赖安装、发布前备份、数据库迁移都成功后才切换；失败时线上仍是上一版。`deploy/deploy.sh --rollback` 切回上一版代码（不回退数据库）。
+- 没有域名时用服务器 IP 的短期证书（约 6 天自动续一次），HTTPS 正常、定位和语音可用。账号环境暂为 `development`：正式模式要求真实发信邮箱；注册关闭，游客照常使用。绑定已备案域名后改 `/etc/caddy/site.env` 和 `BL_PUBLIC_BASE_URL`。
