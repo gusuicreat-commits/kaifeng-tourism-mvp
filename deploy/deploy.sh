@@ -29,7 +29,7 @@ fi
 revision=$(git rev-parse --short HEAD)
 release="$APP/releases/$(date +%Y%m%d-%H%M%S)-$revision"
 
-echo "== 打包前端（$revision）"
+echo "== 打包前端（${revision}）"
 (cd frontend && npm run build >/dev/null)
 
 echo "== 上传新版本到 $HOST:$release"
@@ -76,7 +76,7 @@ now=\$(run_app $release/server $APP/venv/bin/python -m alembic current 2>/dev/nu
 items=\$(curl -fsS -m 10 'http://127.0.0.1:8027/api/v2/catalog?limit=1' | python3 -c 'import json,sys; print(json.load(sys.stdin)["total"])')
 (( items > 0 )) || { echo "资料目录为空：先导入公共资料（见 HANDOFF.md）" >&2; exit 1; }
 systemctl is-active --quiet bianliang-api bianliang-worker caddy postgresql
-echo "数据库 \$now，资料 \$items 条，服务均在运行"
+echo "数据库 \${now}，资料 \$items 条，服务均在运行"
 
 ls -1dt $APP/releases/*/ | tail -n +4 | xargs -r rm -rf
 EOF
