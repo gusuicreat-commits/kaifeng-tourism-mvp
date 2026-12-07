@@ -48,7 +48,7 @@ def legacy_planning_job(session):
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0029_traveler_notes (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0030_unlimited_accounts (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -58,6 +58,9 @@ def test_migration_round_trip_from_empty_database(database_factory):
             assert str(progress["type"]) == "JSONB" and progress["nullable"]
             run_command(["-m", "alembic", "check"], url)
             assert "diet_labels" in {column["name"] for column in inspect(engine).get_columns("foods")}
+            assert "unlimited_turns" in {column["name"] for column in inspect(engine).get_columns("accounts")}
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "unlimited_turns" not in {column["name"] for column in inspect(engine).get_columns("accounts")}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "traveler_notes" not in inspect(engine).get_table_names()
             run_command(["-m", "alembic", "downgrade", "-1"], url)
@@ -88,7 +91,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0029_traveler_notes"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0030_unlimited_accounts"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1

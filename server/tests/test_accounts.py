@@ -356,6 +356,50 @@ def test_daily_message_limits_and_idempotency(browser, monkeypatch, tmp_path, db
     assert list(db_session.scalars(select(AssistantUsage.turns).where(AssistantUsage.owner_ref.in_(owners)))) == [2]
 
 
+def test_team_accounts_skip_daily_limit_and_send_no_mail(browser, monkeypatch, db_session, capsys, tmp_path):
+    from sqlalchemy.orm import sessionmaker
+    from bianliang.accounts import team
+
+    monkeypatch.setenv("BL_REGISTRATION", "closed")
+    monkeypatch.setenv("BL_ACCOUNT_DAILY_TURNS", "1")
+    model = ScriptedModelClient([{"intents": [{"kind": "smalltalk"}]}] * 3)
+    app.dependency_overrides[get_model_client] = lambda: model
+    factory = sessionmaker(db_session.get_bind(), expire_on_commit=False)
+
+    def run(*argv):
+        team.main(list(argv), factory)
+        return [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+
+    [[email, password]] = run("add", " Team1@Bianliang.TEST ")
+    assert email == "team1@bianliang.test" and len(password) == 10
+    account = login(browser, email=email, password=password)
+    for key in ["one", "two", "three"]:
+        assert browser.post(MESSAGES, json={"event_id": key, "text": "你好"}).status_code == 200
+    assert db_session.scalar(select(func.count()).select_from(AssistantUsage).where(
+        AssistantUsage.owner_ref == "acct:" + account["account_id"])) == 0
+    assert run("list") == [[email]]
+    browser.post(AUTH + "/forgot-password", json={"email": email})
+    assert not list((tmp_path / "outbox").glob("*.json"))
+    [[_, renewed]] = run("reset", email)
+    assert browser.get(AUTH + "/me").json() is None
+    assert browser.post(AUTH + "/login", json={"email": email, "password": password}).status_code == 401
+    login(browser, email=email, password=renewed)
+
+    browser.post(AUTH + "/logout")
+    monkeypatch.setenv("BL_REGISTRATION", "open")
+    verified(browser, tmp_path)
+    regular = db_session.scalar(select(Account.password_hash).where(Account.email == CREDENTIALS["email"]))
+    for argv in [("add", "team2@bianliang.test", CREDENTIALS["email"]), ("reset", email, CREDENTIALS["email"]),
+                 ("add", "team3@example.org")]:
+        with pytest.raises(SystemExit):
+            run(*argv)
+        assert capsys.readouterr().out == ""
+    db_session.expire_all()
+    assert db_session.scalar(select(Account.password_hash).where(Account.email == CREDENTIALS["email"])) == regular
+    assert run("list") == [[email]]
+    login(browser, email=email, password=renewed)
+
+
 def test_current_trip_excludes_finished_and_preserves_history(browser, db_session):
     assert browser.get(LIST + "/current").json() is None
     first, second = [create_trip(browser)["trip_id"] for _ in range(2)]
@@ -468,3 +512,30 @@ def test_tunnel_mode_accepts_only_https_quick_tunnel_hosts_outside_production(mo
     monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://bianliang.example")
     monkeypatch.setenv("BL_EXTRA_ORIGINS", "tunnel")
     assert not AccountSettings().origin_allowed("https://quiet-river-1234.trycloudflare.com")
+
+
+def test_https_origin_is_secure_without_production_mail(monkeypatch):
+    """没配发信邮箱、按 development 跑在公网 HTTPS 地址上时，游客 Cookie 也只走加密连接。"""
+    from bianliang.accounts.config import AccountSettings
+
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://43.0.113.70")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "lan,tunnel")
+    settings = AccountSettings()
+    assert settings.secure and settings.cookie_name("guest") == "__Host-bl_guest"
+    assert settings.origin_allowed("https://43.0.113.70")
+    assert not settings.origin_allowed("https://quiet-river-1234.trycloudflare.com")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "http://172.20.10.10:5178")
+    assert not AccountSettings().secure and AccountSettings().cookie_name("guest") == "bl_guest"
+
+
+def test_https_origin_sets_secure_host_cookie_in_development(browser, monkeypatch):
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_TEST_OWNER_HEADER", "")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://testserver")
+    with TestClient(app, base_url="https://testserver") as client:
+        created = client.post(BASE, json={}, headers={"X-BL-CSRF": "1", "Origin": "https://testserver"})
+        assert created.status_code == 201
+        cookie = created.headers["set-cookie"]
+        assert cookie.startswith("__Host-bl_guest=") and "Secure" in cookie and "HttpOnly" in cookie
+

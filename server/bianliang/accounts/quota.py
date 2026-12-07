@@ -1,13 +1,14 @@
 from datetime import datetime
 from functools import lru_cache
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.pool import NullPool
 
 from bianliang.accounts.config import AccountSettings
-from bianliang.accounts.models import AssistantUsage
+from bianliang.accounts.models import Account, AssistantUsage
 
 
 class DailyLimitExceeded(Exception):
@@ -31,6 +32,8 @@ def count_turn(session, owner):
         return
     config = AccountSettings()
     guest = owner.startswith("guest:")
+    if not guest and session.scalar(select(Account.unlimited_turns).where(Account.account_id == UUID(owner[5:]))):
+        return
     limit = config.guest_turns if guest else config.account_turns
     if limit:
         stmt = insert(AssistantUsage).values(owner_ref=owner, usage_date=beijing_today(), turns=1)

@@ -1,0 +1,16 @@
+[Unit]
+Description=汴梁智游 后端接口
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+User=bianliang
+Group=bianliang
+WorkingDirectory=/srv/bianliang/current/server
+EnvironmentFile=/etc/bianliang/server.env
+ExecStart=/srv/bianliang/venv/bin/python -m uvicorn bianliang.main:app --host 127.0.0.1 --port 8027
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
