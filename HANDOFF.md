@@ -31,3 +31,11 @@ npm ci --prefix frontend
 ## 维护入口
 
 后端位于 `server/`，前端位于 `frontend/src/v2/`。从网页 `/admin/catalog` 管理公共资料，导入、校验、发布及权限见 [资料维护](server/README.md#资料维护与补齐续接s11)。当前进度见 [重写任务表](docs/rewrite/PLAN.md)，旧版验收记录见 [2026-10-23 交接验收](docs/reports/team-handoff-20261023.md)。
+
+## 公网服务器
+
+服务器（Ubuntu 22.04，ssh 别名 `bianliang-server`）上 nginx 提供打包好的前端并把 `/api/v2` 转给本机后端；后端、规划任务进程由 systemd 常驻（`bianliang-api`、`bianliang-worker`），数据库为同机 PostgreSQL 16 的 `bianliang` 库。每天 4 点备份数据库到 `/var/backups/bianliang`（留 14 天）并清理不活跃游客（`bianliang-daily.timer`）。
+
+- 新服务器：`ssh <服务器> 'sudo bash -s' < deploy/server_setup.sh`，再按 `deploy/server.env.example` 放好 `/etc/bianliang/server.env`。
+- 发布当前提交：`deploy/deploy.sh`。脚本会先备份数据库再迁移、重启并自检。
+- 还没有域名时按服务器地址走 HTTP，账号环境为 `development`：手机定位和语音输入需要 HTTPS，暂不可用；注册关闭，游客照常使用。

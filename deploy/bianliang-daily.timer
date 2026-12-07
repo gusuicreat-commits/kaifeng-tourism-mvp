@@ -1,0 +1,9 @@
+[Unit]
+Description=汴梁智游 每日维护（凌晨 4 点）
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
