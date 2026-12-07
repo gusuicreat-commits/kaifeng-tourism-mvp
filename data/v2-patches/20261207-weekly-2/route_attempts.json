@@ -72,22 +72,6 @@
     "reason": "page_removed"
   },
   {
-    "route_id": "route_164c2adc243d738d227a",
-    "observed_at": "2026-12-07T13:58:33+08:00",
-    "path": "raw/wansui-page-missing.html",
-    "outcome": "failure",
-    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
-    "reason": "page_removed"
-  },
-  {
-    "route_id": "route_4c78fa90bcab998fe3b7",
-    "observed_at": "2026-12-07T13:58:33+08:00",
-    "path": "raw/wansui-page-missing.html",
-    "outcome": "failure",
-    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
-    "reason": "page_removed"
-  },
-  {
     "route_id": "route_51b1b852242aba8ad29b",
     "observed_at": "2026-12-07T13:58:33+08:00",
     "path": "raw/wansui-page-missing.html",
@@ -96,39 +80,7 @@
     "reason": "page_removed"
   },
   {
-    "route_id": "route_4b9af5b50999887c949e",
-    "observed_at": "2026-12-07T13:58:33+08:00",
-    "path": "raw/wansui-page-missing.html",
-    "outcome": "failure",
-    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
-    "reason": "page_removed"
-  },
-  {
-    "route_id": "route_6da7b8284021502c9d8d",
-    "observed_at": "2026-12-07T13:58:33+08:00",
-    "path": "raw/wansui-page-missing.html",
-    "outcome": "failure",
-    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
-    "reason": "page_removed"
-  },
-  {
     "route_id": "route_add54403b202ea0ea4c4",
-    "observed_at": "2026-12-07T13:58:33+08:00",
-    "path": "raw/wansui-page-missing.html",
-    "outcome": "failure",
-    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
-    "reason": "page_removed"
-  },
-  {
-    "route_id": "route_58de9d5f3ee369135bab",
-    "observed_at": "2026-12-07T13:58:33+08:00",
-    "path": "raw/wansui-page-missing.html",
-    "outcome": "failure",
-    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
-    "reason": "page_removed"
-  },
-  {
-    "route_id": "route_6856190a0e66105e2f6b",
     "observed_at": "2026-12-07T13:58:33+08:00",
     "path": "raw/wansui-page-missing.html",
     "outcome": "failure",

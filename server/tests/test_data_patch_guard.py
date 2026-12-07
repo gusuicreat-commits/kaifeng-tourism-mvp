@@ -1,0 +1,31 @@
+"""资料包守卫：只管 2026-12-07 起的新包（更早的包已发布完毕，不回头改）。"""
+import json
+from pathlib import Path
+
+PATCHES = Path(__file__).resolve().parents[2] / "data/v2-patches"
+NEW = sorted(path for path in PATCHES.iterdir() if path.is_dir() and path.name[:8] >= "20261207")
+
+
+def regular_updates(patch):
+    path = patch / "regular_show_session.json"
+    records = json.loads(path.read_text(encoding="utf-8"))["records"] if path.is_file() else []
+    return [record for record in records if record.get("operation") == "update"]
+
+
+def test_regular_show_updates_keep_history():
+    for patch in NEW:
+        for record in regular_updates(patch):
+            payload, where = record["payload"], f"{patch.name}/{record['object_id']}"
+            assert not {"starts_time", "stage_place_id"} & set(payload), \
+                f"{where}：改时间或舞台会让过去日期查不到当时的场次；旧记录只把 valid_to 截到换版前一天，另建新记录。"
+            if payload.get("observed_at") is None and "valid_to" in payload:
+                assert not payload.get("source_ids"), f"{where}：只做截止的旧记录不能挂新版来源作依据。"
+
+
+def test_publish_scripts_confirm_and_recheck_gaps():
+    for patch in NEW:
+        script = patch / "publish.py"
+        if script.is_file():
+            text = script.read_text(encoding="utf-8")
+            assert '"--apply"' in text, f"{patch.name}/publish.py：默认只校验，写库必须显式 --apply。"
+            assert "recheck_gaps(" in text, f"{patch.name}/publish.py：发布后要重检缺口，否则等资料的游客不能继续生成。"

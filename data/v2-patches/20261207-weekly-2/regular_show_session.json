@@ -23,10 +23,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_ssds_001",
         "program_id": "prg_wb_000008",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -67,10 +64,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_tjbw_001",
         "program_id": "prg_wb_000006",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -111,10 +105,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_tjbw_002",
         "program_id": "prg_wb_000006",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -185,10 +176,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_wyzx_001",
         "program_id": "prg_wb_000004",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -229,10 +217,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_wyzx_002",
         "program_id": "prg_wb_000004",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -273,10 +258,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_wyzx_003",
         "program_id": "prg_wb_000004",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -317,10 +299,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_yczj_001",
         "program_id": "prg_hist_qms_program_150",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -361,10 +340,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_yfgx_001",
         "program_id": "prg_wb_000005",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -405,10 +381,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_yfgx_002",
         "program_id": "prg_wb_000005",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -449,10 +422,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_ymnj_001",
         "program_id": "prg_hist_qms_program_088",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {
@@ -493,10 +463,7 @@
       "payload": {
         "regular_rule_id": "regshow_d29_ymnj_002",
         "program_id": "prg_hist_qms_program_088",
-        "valid_to": "2026-12-06",
-        "source_ids": [
-          "src_d35_001"
-        ]
+        "valid_to": "2026-12-06"
       }
     },
     {

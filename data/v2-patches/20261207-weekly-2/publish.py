@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 sys.path.insert(0, str(Path.cwd()))
 from bianliang.content.maintenance.imports import create_change_set, parse_file  # noqa: E402
 from bianliang.content.maintenance.service import changes_for, publish, validate_change_set  # noqa: E402
+from bianliang.planning.gap_recheck import recheck_gaps  # noqa: E402
 
 HERE = Path(__file__).parent
 parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
@@ -34,6 +35,8 @@ with Session(create_engine(url)) as session:
         session.rollback()
         print("未写入" + ("（有错误）" if errors else "（只校验；写入请加 --apply）"))
         sys.exit(1 if errors else 0)
-    published, _ = publish(session, change_set.change_set_id)
+    # 发布和缺口重检同一事务（维护接口发布后也会重检，让等资料的游客能继续生成）；任一步失败整体回滚，可直接重跑。
+    published, objects = publish(session, change_set.change_set_id)
+    rechecked = recheck_gaps(session, objects, change_set_id=published.change_set_id)
     session.commit()
-    print("已发布", published.change_set_id)
+    print("已发布", published.change_set_id, "缺口重检", rechecked)
