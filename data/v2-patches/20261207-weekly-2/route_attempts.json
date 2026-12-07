@@ -1,0 +1,111 @@
+[
+  {
+    "route_id": "route_df56a8057bf255c15fbb",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表列有开演时刻。"
+  },
+  {
+    "route_id": "route_a0b20459619fd53a6678",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表列有开演时刻。"
+  },
+  {
+    "route_id": "route_59e6e1d8336a35f697cf",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表列有开演时刻。"
+  },
+  {
+    "route_id": "route_c7be0948ca95163646f2",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表列有开演时刻。"
+  },
+  {
+    "route_id": "route_1759f71b7d01adba0474",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表列有开演时刻。"
+  },
+  {
+    "route_id": "route_70aa9e25362a87d431e2",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表列有开演时刻。"
+  },
+  {
+    "route_id": "route_79bb139307c5d4a11769",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表列有开演时刻。"
+  },
+  {
+    "route_id": "route_9cd05be0f5c1abe3c3c4",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表列有开演时刻。"
+  },
+  {
+    "route_id": "route_b03037030475c3283c69",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "path": "raw/f459f336787b-qingyuan_program.html",
+    "outcome": "failure",
+    "result": "节目表只写“以景区公示为准”，没有开演时刻。",
+    "reason": "no_time_listed"
+  },
+  {
+    "route_id": "route_291f9a11425801838947",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "path": "raw/wansui-page-missing.html",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed"
+  },
+  {
+    "route_id": "route_51b1b852242aba8ad29b",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "path": "raw/wansui-page-missing.html",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed"
+  },
+  {
+    "route_id": "route_add54403b202ea0ea4c4",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "path": "raw/wansui-page-missing.html",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed"
+  },
+  {
+    "route_id": "route_4d64e9b326ea9ca611cd",
+    "observed_at": "2026-12-07T13:58:19+08:00",
+    "path": "raw/67e98e359ff6-kaifengfu_home.html",
+    "outcome": "success",
+    "result": "首页节目单仍列原开演时刻和舞台（页面内容与 11-27 取页一致）。"
+  },
+  {
+    "route_id": "route_c46492f409f7bf80a8be",
+    "observed_at": "2026-12-07T13:58:19+08:00",
+    "path": "raw/67e98e359ff6-kaifengfu_home.html",
+    "outcome": "success",
+    "result": "首页节目单仍列原开演时刻和舞台（页面内容与 11-27 取页一致）。"
+  },
+  {
+    "route_id": "route_89faaeb985b8936d6b83",
+    "observed_at": "2026-12-07T13:58:19+08:00",
+    "path": "raw/67e98e359ff6-kaifengfu_home.html",
+    "outcome": "success",
+    "result": "首页节目单仍列原开演时刻和舞台（页面内容与 11-27 取页一致）。"
+  }
+]

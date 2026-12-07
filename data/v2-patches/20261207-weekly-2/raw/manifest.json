@@ -1,0 +1,509 @@
+{
+  "format": "local-evidence/1",
+  "entries": [
+    {
+      "path": "raw/67e98e359ff6-kaifengfu_home.html",
+      "sha256": "67e98e359ff68f2bbafec78c3821ff3de180a8045678073beca8683a9258be60",
+      "bytes": 20291,
+      "source_ids": [
+        "src_d35_002"
+      ],
+      "urls": [
+        "http://www.kaifengfu.cn/"
+      ],
+      "observed_at": "2026-12-07T13:58:19+08:00"
+    },
+    {
+      "path": "raw/6b77961aff4a-qingyuan_program_1127.html.gz",
+      "sha256": "6b77961aff4a890043c864d25f3c08cb2dd871b74cd373960785b1bf67a59e99",
+      "bytes": 4521,
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "urls": [],
+      "observed_at": "2026-11-27T21:00:01+08:00"
+    },
+    {
+      "path": "raw/f459f336787b-qingyuan_program.html",
+      "sha256": "f459f336787b0e5abab4ab43e6d26ecaa1de93931718c7f4b8f6ad6ecd5f6a28",
+      "bytes": 20353,
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "urls": [
+        "https://www.qmsyun.com/Mobile_page/o_program.php"
+      ],
+      "observed_at": "2026-12-07T13:58:18+08:00"
+    }
+  ],
+  "facts": [
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_lsqc_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_090"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "官网仍列原开演时刻和舞台，续期 14 天。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ssds_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000008"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "旧版节目表适用到 12-06；换版依据见原文。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_ssds_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000008"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表把开演时间由 20:40 改为 21:20。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_tjbw_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_tjbw_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_tjbw_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "旧版节目表适用到 12-06；换版依据见原文。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_tjbw_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000006"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表把开演时间由 17:00 改为 16:40。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wsndj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_063"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "官网仍列原开演时刻和舞台，续期 14 天。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wsndj_002",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_063"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "官网仍列原开演时刻和舞台，续期 14 天。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_wyzx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_wyzx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_wyzx_003",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "旧版节目表适用到 12-06；换版依据见原文。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_wyzx_003",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000004"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表把开演时间由 15:20 改为 17:15。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yczj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_150"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "旧版节目表适用到 12-06；换版依据见原文。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_yczj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_150"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表把开演时间由 21:00 改为 20:40。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yfgx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_yfgx_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_yfgx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "旧版节目表适用到 12-06；换版依据见原文。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_yfgx_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000005"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表把开演时间由 15:50 改为 15:30。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ymnj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表仍列此时刻，沿用原编号。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_past_ymnj_001",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d27_001"
+      ],
+      "paths": [
+        "raw/6b77961aff4a-qingyuan_program_1127.html.gz"
+      ],
+      "note": "12-06 及以前按 11-27 取得的节目表。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_ymnj_002",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "旧版节目表适用到 12-06；换版依据见原文。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d35_ymnj_002",
+      "object": {
+        "type": "program",
+        "id": "prg_hist_qms_program_088"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_001"
+      ],
+      "paths": [
+        "raw/f459f336787b-qingyuan_program.html"
+      ],
+      "note": "12-07 版节目表把开演时间由 14:50 改为 14:30。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_002"
+      ],
+      "paths": [
+        "raw/67e98e359ff6-kaifengfu_home.html"
+      ],
+      "note": "官网仍列原开演时刻和舞台，续期 14 天。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_002",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_002"
+      ],
+      "paths": [
+        "raw/67e98e359ff6-kaifengfu_home.html"
+      ],
+      "note": "官网仍列原开演时刻和舞台，续期 14 天。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zkpc_003",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000025"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_002"
+      ],
+      "paths": [
+        "raw/67e98e359ff6-kaifengfu_home.html"
+      ],
+      "note": "官网仍列原开演时刻和舞台，续期 14 天。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zma_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000021"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_002"
+      ],
+      "paths": [
+        "raw/67e98e359ff6-kaifengfu_home.html"
+      ],
+      "note": "官网仍列原开演时刻和舞台，续期 14 天。"
+    },
+    {
+      "record_type": "regular_show_session",
+      "record_id": "regshow_d29_zzw_001",
+      "object": {
+        "type": "program",
+        "id": "prg_wb_000029"
+      },
+      "fact_type": "regular_session",
+      "source_ids": [
+        "src_d35_002"
+      ],
+      "paths": [
+        "raw/67e98e359ff6-kaifengfu_home.html"
+      ],
+      "note": "官网仍列原开演时刻和舞台，续期 14 天。"
+    }
+  ]
+}

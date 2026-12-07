@@ -298,6 +298,33 @@ class Validation:
                 for change_id in changes:
                     self.results[change_id]["errors"].append(issue(CONFLICT, program_id=program_id, **conflict))
 
+    def validate_show_identity(self):
+        # 已确认的行程按场次编号找场次：某天原本就有的同一场演出（节目、时刻、舞台相同），换版时不能换编号。
+        def slot(row):
+            return row["program_id"], time.fromisoformat(str(row["starts_time"])), row.get("stage_place_id")
+
+        ended = []
+        for change in self.changes:
+            if change.object_type != SHOW_KIND or change.operation != "update":
+                continue
+            old, new = self.current[SHOW_KIND].get(change.object_id), self.parsed.get(change.change_id)
+            if old and new and validity(new)[1] < validity(old)[1]:
+                ended.append((old, validity(new)[1]))
+        for change in self.changes:
+            row = self.parsed.get(change.change_id)
+            if change.object_type != SHOW_KIND or change.operation != "create" or not row:
+                continue
+            for old, cut in ended:
+                if slot(old) != slot(row):
+                    continue
+                start, stop = max(validity(old)[0], validity(row)[0], cut), min(validity(old)[1], validity(row)[1])
+                seasonal = any(item.get("season_start_md") for item in (old, row))
+                if start < stop and any(regular_matches(old, day) and regular_matches(row, day)
+                                        for day in calendar_days(start, stop, seasonal)):
+                    self.results[change.change_id]["errors"].append(
+                        issue("session_slot_reissued", "regular_rule_id", previous_rule_id=old["regular_rule_id"]))
+                    break
+
     def validate_segments(self):
         affected = defaultdict(set)
         for change in self.changes:
@@ -351,6 +378,7 @@ class Validation:
         if not any(result["errors"] for result in self.results.values()):
             self.validate_segments()
             self.validate_show_schedules()
+            self.validate_show_identity()
         for change in self.changes:
             change.validation = self.results[change.change_id]
         self.change_set.status = "draft" if any(result["errors"] for result in self.results.values()) else "validated"
