@@ -17,7 +17,16 @@ from sqlalchemy.orm import Session
 
 SERVER = Path(__file__).resolve().parents[1]
 ADMIN_URL = "postgresql://bianliang@127.0.0.1:5433/postgres"
+LEGACY_SNAPSHOT = SERVER.parent / "data/tourism.sqlite3"
 DATABASE_BASE = "postgresql+psycopg://bianliang@127.0.0.1:5433/"
+
+
+@pytest.fixture
+def legacy_snapshot():
+    """本机旧资料快照（data/tourism.sqlite3，不进仓库）。缺文件时跳过，云端检查没有这份文件。"""
+    if not LEGACY_SNAPSHOT.is_file():
+        pytest.skip("local legacy SQLite snapshot data/tourism.sqlite3 is absent")
+    return LEGACY_SNAPSHOT
 
 
 @pytest.fixture(autouse=True)

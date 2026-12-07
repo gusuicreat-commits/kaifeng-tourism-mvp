@@ -77,7 +77,7 @@ AC1 通过服务端 Cookie 识别账号与试排游客。公共目录无需身�
 | `BL_SMTP_USERNAME` | SMTP 用户名，`smtp` 模式必填，通常是完整发件邮箱地址。 |
 | `BL_SMTP_PASSWORD` | SMTP 授权码或独立 SMTP 密码，`smtp` 模式必填。 |
 | `BL_MAIL_FROM` | 单个发件邮箱地址，`smtp` 模式必填，通常与 SMTP 用户名相同。 |
-| `BL_MAIL_FROM_NAME` | 发件人显示名，默认 `汴梁游记`。 |
+| `BL_MAIL_FROM_NAME` | 发件人显示名，默认 `汴梁智游`。 |
 | `BL_SMTP_TIMEOUT` | 单次套接字操作超时秒数，默认 `10`，须大于零。 |
 
 | 服务商 | 主机 | 端口 | 加密 | 凭据 |

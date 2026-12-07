@@ -361,15 +361,17 @@ def test_overnight_preset_uses_declared_boundary(planning_sessions):
         assert str(boundary.night_date) == "2026-11-17" and boundary.place["place_id"] == "start"
 
 
+@pytest.mark.realdata
 @pytest.mark.parametrize("itinerary", [False, True])
 def test_garden_candidate_and_itinerary_presets_use_worker_and_confirmation(db_session, planning_sessions,
-                                                                             tmp_path, monkeypatch, itinerary):
+                                                                             tmp_path, monkeypatch, itinerary,
+                                                                             legacy_snapshot):
     today = live_check.local_today()
     tomorrow = today + timedelta(days=1)
     monkeypatch.setattr(live_check, "local_today", lambda: today)
     monkeypatch.setattr("bianliang.itinerary.confirmation.current_time", lambda: at("09:00", today))
     root = Path(__file__).resolve().parents[2]
-    import_legacy(root / "data/tourism.sqlite3", root / "data/legacy-import", apply=True, session=db_session)
+    import_legacy(legacy_snapshot, root / "data/legacy-import", apply=True, session=db_session)
     PlanningCatalog(db_session).opening("pl_wb_000001", end="22:00", day=tomorrow, identity="replay-future-opening")
     db_session.commit()
     cases = yaml.safe_load(Path(live_check.__file__).with_name("live_cases.yaml").read_text())["cases"]

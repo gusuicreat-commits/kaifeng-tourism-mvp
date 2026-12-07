@@ -2,7 +2,6 @@ import hashlib
 import json
 import sqlite3
 from collections import Counter
-from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, func, select
@@ -266,10 +265,8 @@ def test_cli_uses_moved_media_indexes_by_default(legacy_data, tmp_path):
 
 
 @pytest.mark.realdata
-def test_real_legacy_snapshot_import(db_session, tmp_path):
-    path = Path(__file__).resolve().parents[1] / "../data/tourism.sqlite3"
-    if not path.is_file():
-        pytest.skip("local legacy SQLite snapshot is absent")
+def test_real_legacy_snapshot_import(db_session, tmp_path, legacy_snapshot):
+    path = legacy_snapshot
     media = path.parent / "legacy-import"
     before = hashlib.sha256(path.read_bytes()).hexdigest()
     report_path = tmp_path / "realdata-report.json"
