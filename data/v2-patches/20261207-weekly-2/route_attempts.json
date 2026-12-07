@@ -1,0 +1,186 @@
+[
+  {
+    "route_id": "route_df56a8057bf255c15fbb",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_a0b20459619fd53a6678",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_59e6e1d8336a35f697cf",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_c7be0948ca95163646f2",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_1759f71b7d01adba0474",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_70aa9e25362a87d431e2",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_79bb139307c5d4a11769",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_9cd05be0f5c1abe3c3c4",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_b03037030475c3283c69",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_291f9a11425801838947",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_164c2adc243d738d227a",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_4c78fa90bcab998fe3b7",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_51b1b852242aba8ad29b",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_4b9af5b50999887c949e",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_6da7b8284021502c9d8d",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_add54403b202ea0ea4c4",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_58de9d5f3ee369135bab",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_6856190a0e66105e2f6b",
+    "observed_at": "2026-12-07T13:58:33+08:00",
+    "outcome": "failure",
+    "result": "节目单页面 16493 已不存在，改版后的首页与资讯中未找到节目单，未续期。",
+    "reason": "page_removed",
+    "path": "raw/wansui-page-missing.html"
+  },
+  {
+    "route_id": "route_4d64e9b326ea9ca611cd",
+    "observed_at": "2026-12-07T13:58:19+08:00",
+    "outcome": "success",
+    "result": "首页节目单仍列原开演时刻和舞台（页面内容与 11-27 取页一致）。",
+    "path": "raw/67e98e359ff6-kaifengfu_home.html"
+  },
+  {
+    "route_id": "route_c46492f409f7bf80a8be",
+    "observed_at": "2026-12-07T13:58:19+08:00",
+    "outcome": "success",
+    "result": "首页节目单仍列原开演时刻和舞台（页面内容与 11-27 取页一致）。",
+    "path": "raw/67e98e359ff6-kaifengfu_home.html"
+  },
+  {
+    "route_id": "route_89faaeb985b8936d6b83",
+    "observed_at": "2026-12-07T13:58:19+08:00",
+    "outcome": "success",
+    "result": "首页节目单仍列原开演时刻和舞台（页面内容与 11-27 取页一致）。",
+    "path": "raw/67e98e359ff6-kaifengfu_home.html"
+  },
+  {
+    "route_id": "route_3ef0250e4b19ec58bb52",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_84adb71bec255764855c",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_5257af122eaebeb29442",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  },
+  {
+    "route_id": "route_f7c15435afad46ee73d3",
+    "observed_at": "2026-12-07T13:58:18+08:00",
+    "outcome": "success",
+    "result": "演艺部 2026-12-07 版节目表；6 条开演时间有改动。",
+    "path": "raw/f459f336787b-qingyuan_program.html"
+  }
+]

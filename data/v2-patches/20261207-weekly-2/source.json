@@ -1,0 +1,33 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "source_id": "src_d35_001",
+      "name": "清明上河园演艺部官网节目表（2026-12-07 版）",
+      "source_type": "official",
+      "publisher": "清明上河园",
+      "locator": "节目表 <tr> 的剧名、舞台和开演时间，页脚“演艺部 2026年12月7日更新”。",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php",
+      "collected_at": "2026-12-07T13:58:18+08:00",
+      "observed_at": "2026-12-07T13:58:18+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "source_id": "src_d35_002",
+      "name": "开封府官网首页节目表复查",
+      "source_type": "official",
+      "publisher": "开封府",
+      "locator": "首页演出节目单表格。",
+      "url": "http://www.kaifengfu.cn/",
+      "collected_at": "2026-12-07T13:58:19+08:00",
+      "observed_at": "2026-12-07T13:58:19+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    }
+  ]
+}

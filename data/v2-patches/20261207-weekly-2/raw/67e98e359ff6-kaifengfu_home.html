@@ -1,0 +1,503 @@
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=gb2312" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>开封府</title>
+<meta name="keywords" content="开封府 包公 府衙文化 宋文化 廉政文化">
+<meta name="description" content="开封府国家4A级旅游景区，河南省十大人文景区。游开封府 品味大宋文化，拜包龙图 领略人间正气！">
+<link rel="stylesheet" type="text/css" href="template/css/font-awesome.css"/>
+<link rel="stylesheet" type="text/css" href="template/css/style.css?v=1.01"/>
+<link rel="stylesheet" type="text/css" href="template/css/style_bootstrap.css"/>
+<script src="/template/js/jquery.min.js"  type="text/javascript" ></script>
+<script type="text/javascript" src="template/js/jquery.flexslider-min.js"></script>
+
+</head>
+<body>
+	
+<div class="topBar">
+	<div class="box">
+		<div class="welcome"></div>
+		<div class="topFav">
+			<a id="setfavorite" href="javascript:void(0)">加入收藏</a>
+			<span>|</span>
+			<a id="sethomepage" href="javascript:void(0)">设为首页</a>
+		</div>
+	</div>
+</div>
+<div class="top">
+	<div class="box">
+		<div class="logo">
+			<a href="http://www.kaifengfu.cn"><img src="../template/Images/logo.png" /></a>
+		</div>
+
+		<div class="topRight">
+			
+			<div class="search">
+				<form action="/news/search.asp" method="get" onsubmit="return check()">
+					<input type="text" name="keys" class="search-keyword" id="search-keyword" value="请输入搜索内容" onfocus="if(this.value=='请输入搜索内容'){this.value='';}" onblur="if(this.value==''){this.value='请输入搜索内容';}">
+					<button type="submit" class="search-submit">搜索</button>
+				</form>
+				<script type="text/javascript">
+					function check() {
+						if($("#keys").val() == "请输入搜索内容…") {
+							alert("请输入搜索内容");
+							return false;
+						}
+					}
+				</script>
+			</div>
+
+		</div>
+	</div>
+</div>
+
+<div class="menuBox">
+	<div class="menu">
+		<ul>
+			<li data-menu="home">
+				<a href="/">首页</a>
+			</li>
+			<li>
+				<a href="/about">府衙简介</a>
+			</li>
+			<li>
+				<a href="/jingqu">主题景区</a>
+			</li>
+			<li>
+				<a href="#">在线游园</a>
+				<dl>
+					<dd><a href="/daolan">在线导览</a></dd>
+					<dd><a href="/kaifengfu" target="_blank">全景游园</a></dd>
+					<dd><a href="http://pg.365daoyou.cn/index.html?accountID=70db37b1-061a-484f-bea4-4f2cada8eba1&scenicSn=510003" target="_blank">语音讲解</a></dd>
+				</dl>
+			</li>	
+			<li>
+				<a href="/news">新闻中心</a>
+			</li>
+			<li>
+				<a href="/fuyin">历代府尹</a>
+			</li>
+			<li>
+				<a href="/biaoyan">文艺表演</a>
+			</li>
+			<li>
+				<a href="/yishi">龙图轶事</a>
+			</li>
+			<li>
+				<a href="/zhinan">参观指南</a>
+			</li>
+			<li>
+				<a href="#">旅游服务</a>
+				<dl>
+					<dd><a href="/contact">在线咨询</a></dd>
+					<dd><a href="/contact/goupiao.asp">预约购票</a></dd>					
+					<dd><a href="/jiaotong">交通指引</a></dd>
+
+				</dl>
+			</li>
+		</ul>
+	</div>
+</div>
+<script>
+$(window).load(function() {
+	if($(window).width()>992){
+		$(".menu ul li").hover(function(){
+			$(this).children("dl").slideDown(300)
+		}, function(){
+			$(this).children("dl").slideUp(100)
+		});
+	}			
+});
+</script>
+
+<div class="mobileNav" id="mobileNav">
+	<li></li>
+	<li></li>
+	<li></li>
+</div>
+
+<script type="text/javascript">
+	$(function() {
+		menu = $("#m").val();
+		$(".menu li").each(function() {
+			if($(this).attr("data-menu") == menu) {
+				$(this).addClass("active");
+			}
+		});
+
+		$("#mobileNav").click(function() {
+			if($(".menuBox").is(":hidden")) {
+				$(".menuBox").slideDown(100);
+			} else {
+				$(".menuBox").slideUp(100);
+			}
+		})
+	})
+</script>
+
+<script type="text/javascript">
+	$(document).ready(function() {
+		// 添加收藏 
+		$("#setfavorite").click(function() {
+			var ctrl = (navigator.userAgent.toLowerCase()).indexOf('mac') != -1 ? 'Command/Cmd' : 'CTRL';
+			if(document.all) {
+				window.external.addFavorite('http://www.kaifengfu.cn', '');
+			} else if(window.sidebar) {
+				window.sidebar.addPanel('', 'http://www.kaifengfu.cn', "");
+			} else {
+				alert('您可以尝试通过快捷键' + ctrl + ' + D 加入到收藏夹~');
+			}
+			return false;
+		});
+		// 设为首页 
+		$("#sethomepage").click(function() {
+			var url = this.href;
+			try {
+				this.style.behavior = "url(#default#homepage)";
+				this.setHomePage(url);
+			} catch(e) {
+				if(document.all) {
+					document.body.style.behavior = "url(#default#homepage)";
+					document.body.setHomePage(url);
+				} else if(window.sidebar) {
+					if(window.netscape) {
+						try {
+							netscape.security.PrivilegeManager.enablePrivilege("UniversalXPConnect");
+						} catch(e) {
+							alert("此操作被浏览器拒绝！\n请在浏览器地址栏输入“about:config”并回车\n然后将 [signed.applets.codebase_principal_support]的值设置为'true',双击即可。");
+							return false;
+						}
+					}
+					var prefs = Components.classes["@mozilla.org/preferences-service;1"].getService(Components.interfaces.nsIPrefBranch);
+					prefs.setCharPref('browser.startup.homepage', url);
+				} else {
+					alert('您的浏览器不支持自动设置首页, 使用浏览器菜单或在浏览器地址栏输入“chrome://settings/browser”手动设置!');
+					//  $("#sethomepage").href(); 
+				}
+			}
+			return false;
+		});
+	});
+</script> 
+
+<div class="indexBanner">
+	<script src="template/js/jquery.flexslider-min.js"  type="text/javascript" ></script>
+	<div class="flexslider">
+		<ul class="slides">
+			<li style="background: url('template/images/banner1.jpg') no-repeat center center; background-size:cover"></li>
+			<li style="background: url('template/images/banner2.jpg') no-repeat center center; background-size:cover"></li>
+			<li style="background: url('template/images/banner3.jpg') no-repeat center center; background-size:cover"></li>
+		</ul>
+	</div>
+	<script type="text/javascript">
+	$(document).ready(function () {
+		$('.flexslider').flexslider({
+			directionNav: true,
+			pauseOnAction: false
+		});
+	});
+	</script> 
+</div>
+
+<div class="box">
+	<div class="aboutBox">
+		<div class="hd">
+			<p>府衙简介</p>
+			<span><a href="about">+MORE</a></span>
+		</div>
+		<div class="bd"><img src="template/images/about.png" />开封府，初建于五代梁开平元年（公元907年）。在历代的官府中以北宋开封府规模最为宏大，是北宋管理国都及京畿地区的重要机构，地位非常显赫。开封府作为位居首都的“天下首府”，曾有过160余年的辉煌，多有亲王重臣担任衙署长官。宋太宗、真宗、钦宗三位皇帝登基前均曾任职于此。寇准、包拯、欧阳修、范仲淹、苏轼、司马光、苏颂、蔡襄、宗泽等一批杰出的政治家、文学家、思想家、军事家曾先后在此任职。他们执法严明，清正廉洁，不畏权贵，行政有方，呈现了“公生明、清慎勤”的道德正气，造就了以“廉政刚毅”为鲜明特色的开封府官衙文化，也留下了许多脍炙人口的故事传奇，使开封府名扬天下，永垂青史。AncientKaifengCountyGovernmentFirstbuiltin907,orthefirstyearofLaterLiangduringtheF...</div>
+	</div>
+	
+	<!-- <div class="aboutGuide">
+		<div class="hd">参观导览</div>
+		<div class="bd">
+			<p>开放时间 ：AM 7:30---PM 7:00</p>
+			<p>门票价格:成人票价65元 学生票价32元</p>
+			<p>无周休</p>
+			<p class="tel">预约电话：0371-23983319</p>
+		</div>
+	</div> -->
+</div>
+
+<div class="box">
+	<div class="line" style="margin-top: 20px"></div>
+	<div class="piao">
+		<div class="hd">参观导览</div>
+	</div>
+	<div class="indexGuide">
+		<div class="hd">日间门票价格</div>
+		<div class="bd">
+			<p>全价票：65元/人/次</p>
+			<p>半价票：32元/人/次</p>
+		</div>
+	</div>
+	<div class="indexGuide">
+		<div class="hd">参观时间</div>
+		<div class="bd">
+			<p>开放时间：7:30―19:00（春、夏、秋）</p>
+			<p>7:30―17:30（冬）</p>
+		</div>
+	</div>
+	<div class="indexGuide">
+		<div class="hd">优惠政策</div>
+		<div class="bd">
+			<p>半价票：</p>
+			<p>1、满60周岁不足70周岁的老年人</p>
+			<p>2、6周岁（不含6周岁）至18周岁（不含18周岁）未成年人、全日制大学本科及以下学历学生；</p>
+			<p>3、香港、澳门、台湾等入境游青少年凭《港澳居民往来内地通行证》、《台湾居民来往大陆通行证》或学生证件等有效身份证明，均可办理购票入园手续，享受门票优惠价格。</p>
+			<p>免票</p>
+			<p>1、满70周岁以上的老年人；</p>
+			<p>2、6周岁（含6周岁）以下或身高在1.2米（含1.2米以下的儿童）</p>
+			<p>3、持士兵证、军官证、残疾军人证等相关有效证件的现役军人、残疾军人</p>
+			<p>4、持残疾人证进入旅游景区旅游的残疾人</p>
+			<p>5、视力、智力残疾人和一级二级肢体残疾人的一名陪护人员</p>
+		</div>
+	</div>
+	<div class="line" style="margin-top: 20px"></div>
+	<div class="indexGuide">
+		<div class="hd">开封府沉浸式夜游《南衙千秋月》</div>
+		<div class="bd">
+			<p>1、门票90元/人， 全天不限次入园。 </p>
+			<p>2、半价票45元/人，全天不限次入园：6(含)-18周岁(不含)，身高1.2米(不含)以上；60岁(以生日计算含60岁)以上老年人。</p>
+			<p>3、各类优惠证件不可使用，需购全价票入园。</p>
+			<p>4、夜游22:00闭园。</p>			
+		</div>
+	</div>
+</div>
+
+<div class="box">
+	<div class="line" style="margin-top: 20px"></div>
+	<div class="piao" style="text-align: center;">
+		<div class="hd" style="display: inline-block; margin-right: 20px;"><a href="/kaifengfu" style="color: #fff" target="_blank">全景展示</a></div>
+		<div class="hd" style="display: inline-block; cursor: pointer;"><a href="http://pg.365daoyou.cn/index.html?accountID=70db37b1-061a-484f-bea4-4f2cada8eba1&scenicSn=510003" style="color: #fff" target="_blank">语音讲解</a></div>
+	</div>
+</div>
+
+<div class="box">
+	<div class="line" style="margin-top: 20px"></div>
+	<div class="piao">
+		<div class="hd">线上购票须知</div>
+		<div class="intr">下单：凭身份证预订入园，单张身份证（70岁以上身份证无效）当日只可预订1次，单次可预订多张。<br/>生效时间：1、65元门市价预订，随定随用。2、优惠价预订，提前一小时下单。<br/>入园：到景区入口处凭下单身份证刷机入园（70岁以上老年身份证免费刷机入园）。</div>
+              <!--   <div class="hd">微信扫码预约购票</div>		
+                       <div class="intr">
+			<img src="/template/images/xiaochengxu.png">
+		       </div> -->
+<p> </p>
+                <div class="hd">第三方渠道购票</div>
+                <div class="bd">
+			<li style="width: 40%;"><a href="https://piao.ctrip.com/dest/t61455.html" target="_blank"><img src="/template/images/p1.jpg"></a></li>
+			<li style="width: 40%;"><a href="https://i.meituan.com/awp/h5/lvyou/poi/detail/index.html?poiId=956387&utm_fromapp=qq&utm_source=appshare" target="_blank"><img src="/template/images/p2.jpg"></a></li>
+		        <!-- <li><a href="https://piao.qunar.com/ticket/detail_2504999724.html?st=a3clM0QlRTUlQkMlODAlRTUlQjAlODElRTUlQkElOUMlMjZpZCUzRDEwMDE3JTI2dHlwZSUzRDAlMjZpZHglM0QxJTI2cXQlM0RuYW1lJTI2YXBrJTNEMiUyNnNjJTNEV1dXJTI2YWJ0cmFjZSUzRGJ3ZCU0MCVFNiU5QyVBQyVFNSU5QyVCMCUyNnVyJTNEJUU2JUIyJUIzJUU1JThEJTk3JTI2ZnQlM0QlN0IlN0Q%3D#from=mps_search_suggest" target="_blank"><img src="/template/images/p3.jpg"></a></li> -->
+			<!-- <li><a href="http://ticket.lvmama.com/scenic-100906" target="_blank"><img src="/template/images/p4.jpg"></a></li> -->
+		</div>
+	</div>
+</div>
+
+<div class="box container">
+	<div class="line" style="margin: 20px 0; margin-bottom: 40px"></div>
+	<div class="jiemudan">
+		<div class="hd">演出节目单</div>
+		<ul class="row">		 
+		</ul>
+	</div>
+	<div class="row">
+		<div class="schedule-container">
+			    <!-- 上午节目表 -->
+			    <table class="schedule">
+			        <!-- <caption>上午节目表</caption> -->
+			        <thead>
+			            <tr><th>时间</th><th>节目</th><th>地点</th></tr>
+			        </thead>
+			        <tbody>
+			            <tr><td>9:00</td><td>开衙迎宾</td><td>府门广场</td></tr>
+						<tr><td>9:30</td><td>包公断案（铡美案）</td><td>大堂</td></tr>
+						<tr><td>9:40</td><td>《闸口盘车案》影院版</td><td>全息剧场</td></tr>
+						<tr><td>10:00</td><td>太子迎驾</td><td>太子读书台</td></tr>
+						<tr><td>10:30</td><td>榜前捉婿</td><td>明礼院</td></tr>
+						<tr><td>11:00</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>
+						<tr><td>11:00</td><td>太极功夫</td><td>天庆观</td></tr>
+						<tr><td>11:35</td><td>演武迎宾</td><td>英武楼</td></tr>
+						<tr><td>11:55</td><td>《闸口盘车案》影院版</td><td>全息剧场</td></tr>
+						<tr><td>12:30</td><td>包公巡衙之巧遇苏轼</td><td>街道司</td></tr>
+						<tr><td>14:00</td><td>包公断案（铡赵王）</td><td>大堂</td></tr>
+						<tr><td>14:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>
+						<tr><td>14:50</td><td>校场竞技</td><td>英武楼</td></tr>
+						<tr><td>15:00</td><td>太极功夫</td><td>天庆观</td></tr>
+						<tr><td>15:10</td><td>竹竿子之题名记碑</td><td>东碑亭</td></tr>
+						<tr><td>15:30</td><td>榜前捉婿</td><td>明礼院</td></tr>
+						<tr><td>15:40</td><td>火场惩顽</td><td>潜火队</td></tr>
+						<tr><td>16:00</td><td>梅花堂前说四雅</td><td>梅花堂</td></tr>
+						<tr><td>16:15</td><td>苏轼罢灯</td><td>推判院(南门)</td></tr>
+			        </tbody>
+			    </table>
+
+			    <!-- 下午节目表 -->
+			    <table class="schedule">
+			        <!-- <caption>下午节目表</caption> -->
+			        <thead>
+			            <tr><th>时间</th><th>节目</th><th>地点</th></tr>
+			        </thead>
+
+			        <tbody>
+			            <tr><td>16:20</td><td>竹竿子之题名记碑</td><td>东碑亭</td></tr>
+						<tr><td>16:30</td><td>《闸口盘车案》影院版</td><td>全息剧场</td></tr>
+						<tr><td>16:40</td><td>演武迎宾</td><td>英武楼</td></tr>
+						<tr><td>17:00</td><td>包公巡衙之巧遇苏轼</td><td>街道司</td></tr>
+						<tr><td>17:30</td><td>《闸口盘车案》剧场版</td><td>全息剧场</td></tr>
+						<tr><td>17:40</td><td>竹竿子之题名记碑</td><td>东碑亭</td></tr>
+						<tr><td>17:55</td><td>苏轼罢灯</td><td>推判院(南门)</td></tr>
+						<tr><td>18:00--18:10</td><td>水月云天舞+音乐喷泉秀</td><td>明镜湖</td></tr>
+						<tr><td>18:15--18:30</td><td>校场竞技</td><td>英武楼</td></tr>
+						<tr><td>18:35--18:45</td><td>东京幻市</td><td>非遗街区</td></tr>
+						<tr><td>19:00--19:10</td><td>一盏灯.光启千年</td><td>府门广场</td></tr>
+						<tr><td>19:12--19:17</td><td>漫说苏颂</td><td>东碑亭</td></tr>
+						<tr><td>19:20--19:40</td><td>一座府.天下首府</td><td>大堂</td></tr>
+						<tr><td>19:45--19:55</td><td>崇正招军</td><td>崇正门</td></tr>
+						<tr><td>20:00--20:08</td><td>一台武.侠义家国</td><td>英武楼</td></tr>
+						<tr><td>20:10--20:20</td><td>一科举.千年魁榜</td><td>太子读书台</td></tr>
+						<tr><td>20:20--20:30</td><td>东京幻市</td><td>非遗街区</td></tr>
+						<tr><td>20:35--20:55</td><td>一雅集.遇见苏轼</td><td>明镜湖</td></tr>
+			        </tbody>
+			    </table>
+
+			    <div class="notice">
+			        <strong>温馨提示：</strong><br>
+			        1. 观看《闸口盘车案》需提前到全息剧场门口预约取票<br>
+			        2. 节目如有变动以当天预告为准
+			    </div>
+			    
+			</div>
+	</div>	
+</div>
+
+
+<div class="box">
+	<div class="IndexNews">
+		<div class="indexTitle">
+			<div class="name"><i>NEWS</i><p>府内新闻</p></div>
+			<div class="more"><a href="news">+</a></div>
+		</div>
+		<ul class="mulitline">
+			<li><p><a href='news/view.asp?id=486' target='_blank' title='开封府景区演出节目时间表'>开封府景区演出节目时间表</a></p><span>2026-10-08</span></li>
+<li><p><a href='news/view.asp?id=485' target='_blank' title='金秋十月，共襄盛举！开封府与游客同庆祖国华诞'>金秋十月，共襄盛举！开封府与游客同庆祖国华诞</a></p><span>2026-10-01</span></li>
+<li><p><a href='news/view.asp?id=484' target='_blank' title='开封府教师节专属礼遇来了！'>开封府教师节专属礼遇来了！</a></p><span>2026-09-02</span></li>
+<li><p><a href='news/view.asp?id=483' target='_blank' title='开封府景区闭园公告'>开封府景区闭园公告</a></p><span>2026-08-12</span></li>
+<li><p><a href='news/view.asp?id=482' target='_blank' title='开封府景区关于台风天气期间游园的温馨提示'>开封府景区关于台风天气期间游园的温馨提示</a></p><span>2026-08-10</span></li>
+<li><p><a href='news/view.asp?id=481' target='_blank' title='粽香满南衙！开封府邀您一起共度端午佳节'>粽香满南衙！开封府邀您一起共度端午佳节</a></p><span>2026-06-19</span></li>
+<li><p><a href='news/view.asp?id=480' target='_blank' title='免费！免费！免费！应届高考生看过来！'>免费！免费！免费！应届高考生看过来！</a></p><span>2026-06-10</span></li>
+<li><p><a href='news/view.asp?id=479' target='_blank' title='踏春赏景，不虚此行，“五一”长假开封府为游客送上文旅新体验'>踏春赏景，不虚此行，“五一”长假开封府为游客送上文旅新体验</a></p><span>2026-05-06</span></li>
+<li><p><a href='news/view.asp?id=478' target='_blank' title='赏春来“南衙”，纵情嗨一下“五一”长假开封府邀您共赏汴梁美景'>赏春来“南衙”，纵情嗨一下“五一”长假开封府邀您共赏汴梁美景</a></p><span>2026-04-29</span></li>
+<li><p><a href='news/view.asp?id=477' target='_blank' title='再创新高，完美收官！开封府三重沉浸游爆火春节假期'>再创新高，完美收官！开封府三重沉浸游爆火春节假期</a></p><span>2026-02-24</span></li>
+
+		</ul>
+		
+		<script>
+		 //********************首页滚动效果*******
+		 $(function(){ 
+			//多行应用@Mr.Think 
+			var _wrap=$('ul.mulitline');//定义滚动区域 
+			var _interval=3000;//定义滚动间隙时间 
+			var _moving;//需要清除的动画 
+			_wrap.hover(function(){ 
+			clearInterval(_moving);//当鼠标在滚动区域中时,停止滚动 
+			},function(){ 
+			_moving=setInterval(function(){
+				var _field = _wrap.find('li:first'); //此变量不可放置于函数起始处,li:first取值是变化的 
+				var _h=_field.outerHeight();//取得每次滚动高度 
+			_field.animate({marginTop:-_h+'px'},1000,function(){ 
+				_field.css('marginTop',0).appendTo(_wrap);//隐藏后,将该行的margin值置零,并插入到最后,实现无缝滚动 
+			}) 
+			},_interval)//滚动间隔时间取决于_interval 
+
+			}).trigger('mouseleave');//函数载入时,模拟执行mouseleave,即自动滚动 
+		}); 
+		</script>
+
+	</div>
+	
+	<div class="indexProject">
+		<div class="indexTitle">
+			<div class="name"><i>SCENIC POST</i><p>主题景区</p></div>
+			<div class="more"><a href="jingqu">+</a></div>
+		</div>
+		<div class="focus">
+			<div class="project">
+				<ul class="slides">
+					111
+					<li>
+						<img style="width: 100%;" class="s-image" src="/uploads/image/20170918/2017918084130.JPG" />
+					</li>
+					111
+					<li>
+						<img style="width: 100%;" class="s-image" src="/uploads/image/20170918/2017918084216.jpg" />
+					</li>
+					111
+					<li>
+						<img style="width: 100%;" class="s-image" src="/uploads/image/20170918/2017918084308.JPG" />
+					</li>
+					111
+					<li>
+						<img style="width: 100%;" class="s-image" src="/uploads/image/20170918/2017918084421.JPG" />
+					</li>
+					111
+					<li>
+						<img style="width: 100%;" class="s-image" src="/uploads/image/20170918/2017918084509.jpg" />
+					</li>
+					
+				</ul>
+			</div>
+			<script type="text/javascript">
+			$(document).ready(function () {
+				$('.project').flexslider({
+					animation: "slide", 
+					directionNav: true,
+					controlNav: false, 
+					pauseOnAction: false
+				});
+			});
+			</script> 
+		</div>		
+	</div>
+</div>
+
+<div class="box">
+	<div class="link">
+		<div class="hd">友情链接</div>
+		<div class="bd">
+			<li><a href='http://www.kf.cn/' target='_blank'>开封网</a></li><li><a href='http://www.weather.com.cn/weather/101180801.shtml' target='_blank'>开封天气</a></li><li><a href='https://hct.henan.gov.cn/' target='_blank'>河南省文化和旅游厅</a></li><li><a href='http://wgl.kaifeng.gov.cn/' target='_blank'>开封文化广电和旅游局</a></li>
+		</div>
+	</div>
+</div>
+
+
+
+<input type="hidden" id="m" value="home" />
+<div class="clear"></div>
+
+<div class="footer">
+	<div class="box">
+		<div class="contact">
+			<div class="hd">联系我们</div>
+			<li>地址：河南省开封市鼓楼区包公东湖北岸</li>
+			<li>邮编：475000</li>
+			<li>电话：0371-23963159</li>
+			<li>http://www.kaifengfu.cn</li>
+			<li>传真：0371-23989266</li>
+			<li>Email：2583016781@qq.com</li>
+		</div>
+		<div class="focusOur">
+			<div class="hd">分享平台</div>
+			<div class="bd">
+				<li><img src="/template/images/icon1.png" /></li>
+				<li><img src="/template/images/icon2.png" /></li>
+				<li><img src="/template/images/icon3.png" /></li>
+				<li><img src="/template/images/icon4.png" /></li>
+			</div>
+		</div>
+	</div>	
+</div>
+<div class="copyright"> copyright &copy; 2015-2020 开封“开封府”旅游开发有限公司 All Rights Reserved. <a href="https://beian.miit.gov.cn" target="_black">豫ICP备05007440号-1</a></div>
+</body>
+</html>

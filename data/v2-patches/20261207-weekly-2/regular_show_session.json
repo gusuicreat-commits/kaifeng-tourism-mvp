@@ -1,0 +1,302 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_lsqc_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_lsqc_001",
+        "program_id": "prg_hist_qms_program_090",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_ssds_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_ssds_001",
+        "program_id": "prg_wb_000008",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "starts_time": "21:20",
+        "valid_from": "2026-12-07",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_tjbw_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_tjbw_001",
+        "program_id": "prg_wb_000006",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_tjbw_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_tjbw_002",
+        "program_id": "prg_wb_000006",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "starts_time": "16:40",
+        "valid_from": "2026-12-07",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_wsndj_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wsndj_001",
+        "program_id": "prg_hist_qms_program_063",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_wsndj_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wsndj_002",
+        "program_id": "prg_hist_qms_program_063",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_wyzx_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wyzx_001",
+        "program_id": "prg_wb_000004",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_wyzx_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wyzx_002",
+        "program_id": "prg_wb_000004",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_wyzx_003",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wyzx_003",
+        "program_id": "prg_wb_000004",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "starts_time": "17:15",
+        "valid_from": "2026-12-07",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_yczj_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_yczj_001",
+        "program_id": "prg_hist_qms_program_150",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "starts_time": "20:40",
+        "valid_from": "2026-12-07",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_yfgx_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_yfgx_001",
+        "program_id": "prg_wb_000005",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_yfgx_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_yfgx_002",
+        "program_id": "prg_wb_000005",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "starts_time": "15:30",
+        "valid_from": "2026-12-07",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_ymnj_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_ymnj_001",
+        "program_id": "prg_hist_qms_program_088",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_ymnj_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_ymnj_002",
+        "program_id": "prg_hist_qms_program_088",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:18+08:00",
+        "source_id": "src_d35_001",
+        "starts_time": "14:30",
+        "valid_from": "2026-12-07",
+        "source_ids": [
+          "src_d35_001"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_zkpc_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zkpc_001",
+        "program_id": "prg_wb_000025",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:19+08:00",
+        "source_id": "src_d35_002",
+        "source_ids": [
+          "src_d35_002"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_zkpc_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zkpc_002",
+        "program_id": "prg_wb_000025",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:19+08:00",
+        "source_id": "src_d35_002",
+        "source_ids": [
+          "src_d35_002"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_zkpc_003",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zkpc_003",
+        "program_id": "prg_wb_000025",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:19+08:00",
+        "source_id": "src_d35_002",
+        "source_ids": [
+          "src_d35_002"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_zma_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zma_001",
+        "program_id": "prg_wb_000021",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:19+08:00",
+        "source_id": "src_d35_002",
+        "source_ids": [
+          "src_d35_002"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 2,
+      "object_id": "regshow_d29_zzw_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zzw_001",
+        "program_id": "prg_wb_000029",
+        "valid_to": "2026-12-20",
+        "observed_at": "2026-12-07T13:58:19+08:00",
+        "source_id": "src_d35_002",
+        "source_ids": [
+          "src_d35_002"
+        ]
+      }
+    }
+  ]
+}
