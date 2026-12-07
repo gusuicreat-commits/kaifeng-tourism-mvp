@@ -18,7 +18,7 @@ def held_out_input(name):
     return PlannerInput.model_validate_json((Path(__file__).parent / 'fixtures' / 'p4b' / name).read_bytes())
 
 
-def test_relaxed_ranked_four_fit_twice():
+def test_relaxed_ranked_four_fit_twice(unhurried_planner_clock):
     request = held_out_input('g022.json')
     first, second = solve(request), solve(request)
     wants = {row.item_id for row in request.interests if row.priority == 'want'}
@@ -30,7 +30,7 @@ def test_relaxed_ranked_four_fit_twice():
     assert first.model_dump(exclude=timing) == second.model_dump(exclude=timing)
 
 
-def test_relaxed_omission_keeps_proven_25_minute_detour():
+def test_relaxed_omission_keeps_proven_25_minute_detour(unhurried_planner_clock):
     result = solve(held_out_input('g018.json'))
     assert result.interest_reasons['place:pl_wb_000015'] == {'reason': 'pace_cost_exceeded', 'delta_minutes': 25}
 

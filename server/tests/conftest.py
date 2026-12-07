@@ -29,6 +29,25 @@ def legacy_snapshot():
     return LEGACY_SNAPSHOT
 
 
+PLANNER_CLOCK_MODULES = ("solver", "scoring", "pattern_scoring", "money", "pace_trial", "day_patterns")
+
+
+@pytest.fixture
+def unhurried_planner_clock(monkeypatch):
+    """规划引擎的墙钟只走十分之一速度。
+
+    引擎按确定性工作量分预算，19 秒墙钟只是兜底；云端检查机器较慢，耗时长的求解会碰到兜底，
+    改变停止原因。断言“按工作量求解的结果”的长求解用例用这个夹具，不受机器快慢影响。
+    """
+    import time
+    import bianliang.planner as planner
+    real = time.monotonic
+    base = real()
+    for name in PLANNER_CLOCK_MODULES:
+        module = __import__(f"{planner.__name__}.{name}", fromlist=["monotonic"])
+        monkeypatch.setattr(module, "monotonic", lambda: base + (real() - base) / 10)
+
+
 @pytest.fixture(autouse=True)
 def confirmation_clock(monkeypatch):
     monkeypatch.setattr("bianliang.itinerary.confirmation.current_time",
