@@ -468,3 +468,30 @@ def test_tunnel_mode_accepts_only_https_quick_tunnel_hosts_outside_production(mo
     monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://bianliang.example")
     monkeypatch.setenv("BL_EXTRA_ORIGINS", "tunnel")
     assert not AccountSettings().origin_allowed("https://quiet-river-1234.trycloudflare.com")
+
+
+def test_https_origin_is_secure_without_production_mail(monkeypatch):
+    """没配发信邮箱、按 development 跑在公网 HTTPS 地址上时，游客 Cookie 也只走加密连接。"""
+    from bianliang.accounts.config import AccountSettings
+
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://43.0.113.70")
+    monkeypatch.setenv("BL_EXTRA_ORIGINS", "lan,tunnel")
+    settings = AccountSettings()
+    assert settings.secure and settings.cookie_name("guest") == "__Host-bl_guest"
+    assert settings.origin_allowed("https://43.0.113.70")
+    assert not settings.origin_allowed("https://quiet-river-1234.trycloudflare.com")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "http://172.20.10.10:5178")
+    assert not AccountSettings().secure and AccountSettings().cookie_name("guest") == "bl_guest"
+
+
+def test_https_origin_sets_secure_host_cookie_in_development(browser, monkeypatch):
+    monkeypatch.setenv("BL_AUTH_ENV", "development")
+    monkeypatch.setenv("BL_TEST_OWNER_HEADER", "")
+    monkeypatch.setenv("BL_PUBLIC_BASE_URL", "https://testserver")
+    with TestClient(app, base_url="https://testserver") as client:
+        created = client.post(BASE, json={}, headers={"X-BL-CSRF": "1", "Origin": "https://testserver"})
+        assert created.status_code == 201
+        cookie = created.headers["set-cookie"]
+        assert cookie.startswith("__Host-bl_guest=") and "Secure" in cookie and "HttpOnly" in cookie
+

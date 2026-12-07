@@ -166,7 +166,8 @@ class AccountSettings(BaseModel):
 
     @property
     def secure(self) -> bool:
-        return self.environment == "production"
+        """正式环境，或网址本身是 HTTPS（如没有发信邮箱时用公网 IP + 证书试用）：Cookie 只走加密连接，只认配置的前端源。"""
+        return self.environment == "production" or urlsplit(self.origin).scheme == "https"
 
     @property
     def legacy_header(self) -> bool:
