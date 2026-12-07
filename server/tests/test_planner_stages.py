@@ -11,7 +11,7 @@ from tests.planning_helpers import DAY
 from tests.test_planner import activity, problem
 
 
-def test_dense_relaxed_trip_reaches_meal_bound_reproducibly():
+def test_dense_relaxed_trip_reaches_meal_bound_reproducibly(unhurried_planner_clock):
     template = problem().day
     shops = [f'shop-{index}' for index in range(6)]
     parks = [f'park-{index}' for index in range(5)]
