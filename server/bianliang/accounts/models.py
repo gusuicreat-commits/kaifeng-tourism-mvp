@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Text, UniqueConstraint, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from bianliang.db import Base
@@ -16,6 +16,8 @@ class Account(Base):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     agreement_version: Mapped[str] = mapped_column(Text)
     consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # 队友测试账号：小汴梁不计每日次数（python -m bianliang.accounts.team）。
+    unlimited_turns: Mapped[bool] = mapped_column(server_default=false())
 
 
 class EmailToken(Base):

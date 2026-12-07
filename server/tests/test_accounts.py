@@ -356,6 +356,36 @@ def test_daily_message_limits_and_idempotency(browser, monkeypatch, tmp_path, db
     assert list(db_session.scalars(select(AssistantUsage.turns).where(AssistantUsage.owner_ref.in_(owners)))) == [2]
 
 
+def test_team_accounts_skip_daily_limit_and_need_no_mail(browser, monkeypatch, db_session, capsys):
+    from sqlalchemy.orm import sessionmaker
+    from bianliang.accounts import team
+
+    monkeypatch.setenv("BL_REGISTRATION", "closed")
+    monkeypatch.setenv("BL_ACCOUNT_DAILY_TURNS", "1")
+    model = ScriptedModelClient([{"intents": [{"kind": "smalltalk"}]}] * 3)
+    app.dependency_overrides[get_model_client] = lambda: model
+    factory = sessionmaker(db_session.get_bind(), expire_on_commit=False)
+
+    def run(*argv):
+        team.main(list(argv), factory)
+        return [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+
+    [[email, password]] = run("add", " Team1@Example.org ")
+    assert email == "team1@example.org" and len(password) == 10
+    account = login(browser, email=email, password=password)
+    for key in ["one", "two", "three"]:
+        assert browser.post(MESSAGES, json={"event_id": key, "text": "你好"}).status_code == 200
+    assert db_session.scalar(select(func.count()).select_from(AssistantUsage).where(
+        AssistantUsage.owner_ref == "acct:" + account["account_id"])) == 0
+    assert run("add", email) == [[email, "已有账号，密码不变"]] and run("list") == [[email]]
+    [[_, renewed]] = run("reset", email)
+    assert browser.get(AUTH + "/me").json() is None
+    assert browser.post(AUTH + "/login", json={"email": email, "password": password}).status_code == 401
+    login(browser, email=email, password=renewed)
+    with pytest.raises(SystemExit):
+        run("reset", "nobody@example.org")
+
+
 def test_current_trip_excludes_finished_and_preserves_history(browser, db_session):
     assert browser.get(LIST + "/current").json() is None
     first, second = [create_trip(browser)["trip_id"] for _ in range(2)]

@@ -63,7 +63,7 @@ AC1 通过服务端 Cookie 识别账号与试排游客。公共目录无需身�
 - `POST /api/v2/auth/login` 接收 `email`、`password`，验证成功返回 `{account_id,email}`。`GET /api/v2/auth/me` 返回同一结构或 `null`。`POST /api/v2/auth/logout` 本机退出。`change-password` 接收 `current_password`、`new_password`，保留本机会话。两者成功均返回 204，客户端应直接处理空响应。邮件重设使所有会话失效。
 - 私人接口使用同源请求和浏览器 Cookie。写请求（含注册、登录）发送 `X-BL-CSRF: 1`。浏览器发送的 `Origin` 须匹配 `BL_PUBLIC_BASE_URL`（前端源，含非默认端口）。生产为 `BL_AUTH_ENV=production`（默认），使用 HTTPS 和 `__Host-bl_session`、`__Host-bl_guest`。本地 HTTP 开发设 `BL_AUTH_ENV=development`，使用 `bl_session`、`bl_guest`。全部 Cookie 为 HttpOnly、SameSite=Lax。`BL_SESSION_DAYS` 默认 30。
 - `GET /api/v2/me/trips` 返回按更新时间倒序的行程摘要数组，`GET /api/v2/me/trips/current` 返回最近更新的未结束行程或 `null`。两者均限当前身份。结束使用现有 `/trips/{trip_id}/lifecycle`。
-- 小汴梁每个北京时间自然日默认允许每个游客 6 条、每个账号 40 条新消息（`BL_GUEST_DAILY_TURNS`、`BL_ACCOUNT_DAILY_TURNS`）。同一事件重放返回原回执。超额返回 429，`detail` 为 `assistant_daily_limit`，`message` 为中文提示。
+- 小汴梁每个北京时间自然日默认允许每个游客 6 条、每个账号 40 条新消息（`BL_GUEST_DAILY_TURNS`、`BL_ACCOUNT_DAILY_TURNS`）。同一事件重放返回原回执。超额返回 429，`detail` 为 `assistant_daily_limit`，`message` 为中文提示。队友测试账号不计次数：`python -m bianliang.accounts.team add <邮箱>` 新建免邮件验证的账号并打印初始密码（注册关闭时也可用，已有账号只改为不限次数），`reset` 重设密码，`list` 列出这些账号。
 - 旧自动化使用 `BL_AUTH_ENV=test BL_TEST_OWNER_HEADER=1` 显式启用 `X-BL-Owner`。该模式仅在没有身份 Cookie 时接收测试身份，`acct:` 和 `guest:` 为保留前缀。生产忽略该头。回归见[账号与身份测试](tests/test_accounts.py)。
 
 #### 账号邮件（AC3）
