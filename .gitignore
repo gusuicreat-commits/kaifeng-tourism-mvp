@@ -24,3 +24,6 @@ frontend/playwright-report/
 tmp/
 .backups/
 .runtime
+
+# 视觉验收过程记录只留在本机，不进仓库
+/design-qa.md

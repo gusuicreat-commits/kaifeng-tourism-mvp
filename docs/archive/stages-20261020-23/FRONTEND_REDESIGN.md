@@ -79,7 +79,7 @@
 
 截图：[四屏运行截图](../../screenshots/redesign-overview.png)、[手机编辑](../../screenshots/redesign-editor-mobile.png)、[修改确认](../../screenshots/redesign-review-mobile.png)、[桌面有行程首页](../../screenshots/redesign-home-active-desktop.png)。标注TEST DATA的截图来自独立临时库，不能用作真实旅行宣传。
 
-完整视觉证据和对照限制见项目根目录 `design-qa.md`：原四屏参考图的临时文件已失效，因此该原图的同输入逐区对照尚未完成；已完成现有设计延续性及真实渲染检查。
+完整的视觉验收记录未随仓库发布。原四屏参考图的临时文件已失效，因此该原图的同输入逐区对照尚未完成；已完成现有设计延续性及真实渲染检查。
 
 ## 启动与复现
 
@@ -104,4 +104,4 @@ npm run test:e2e
 
 ## 手机展示后续修正
 
-2026-10-21：手机首页横幅采用原图4:3比例与顶部对齐，避免书法从顶部裁断；全局小汴梁使用透明完整角色和轮廓投影，去除圆形头像容器。`frontend/src/journey.css`为本次样式修改文件。TypeScript与生产构建通过；浏览器自动审批服务403导致本次截图复查未完成，详见`design-qa.md`。
+2026-10-21：手机首页横幅采用原图4:3比例与顶部对齐，避免书法从顶部裁断；全局小汴梁使用透明完整角色和轮廓投影，去除圆形头像容器。`frontend/src/journey.css`为本次样式修改文件。TypeScript与生产构建通过；浏览器自动审批服务403导致本次截图复查未完成。
