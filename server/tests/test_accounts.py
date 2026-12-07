@@ -370,8 +370,8 @@ def test_team_accounts_skip_daily_limit_and_send_no_mail(browser, monkeypatch, d
         team.main(list(argv), factory)
         return [line.split("\t") for line in capsys.readouterr().out.splitlines()]
 
-    [[email, password]] = run("add", " Team1@Example.org ")
-    assert email == "team1@example.org" and len(password) == 10
+    [[email, password]] = run("add", " Team1@Bianliang.TEST ")
+    assert email == "team1@bianliang.test" and len(password) == 10
     account = login(browser, email=email, password=password)
     for key in ["one", "two", "three"]:
         assert browser.post(MESSAGES, json={"event_id": key, "text": "你好"}).status_code == 200
@@ -389,7 +389,8 @@ def test_team_accounts_skip_daily_limit_and_send_no_mail(browser, monkeypatch, d
     monkeypatch.setenv("BL_REGISTRATION", "open")
     verified(browser, tmp_path)
     regular = db_session.scalar(select(Account.password_hash).where(Account.email == CREDENTIALS["email"]))
-    for argv in [("add", "team2@example.org", CREDENTIALS["email"]), ("reset", email, CREDENTIALS["email"])]:
+    for argv in [("add", "team2@bianliang.test", CREDENTIALS["email"]), ("reset", email, CREDENTIALS["email"]),
+                 ("add", "team3@example.org")]:
         with pytest.raises(SystemExit):
             run(*argv)
         assert capsys.readouterr().out == ""

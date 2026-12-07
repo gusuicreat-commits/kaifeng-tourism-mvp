@@ -42,4 +42,4 @@ npm ci --prefix frontend
   3. 导入资料：本机 `pg_dump -Fc` 导出运行库，服务器上 `sudo -u bianliang pg_restore --no-owner --role=bianliang -d bianliang <文件>`。这是整库导入，本机走查留下的账号、游客行程和对话也会一起过去；只想要公共资料时先在本机副本里清掉这些再导出。空库发布时自检会报“资料目录为空”。
 - 发布当前提交：`deploy/deploy.sh`。新版本放进独立目录，依赖安装、发布前备份、数据库迁移都成功后才切换；切换后自检不过会自动切回原版本。`deploy/deploy.sh --rollback` 切回上一个发布成功的版本（不回退数据库）。所有版本共用一个 Python 依赖环境，依赖有变化时回退不会还原依赖。
 - 没有域名时用服务器 IP 的短期证书（约 6 天自动续一次），HTTPS 正常、定位和语音可用。账号环境暂为 `development`（正式模式要求真实发信邮箱），但网址是 HTTPS，登录凭证同样只走加密连接；注册关闭，游客照常使用。绑定已备案域名后改 `/etc/caddy/site.env` 和 `BL_PUBLIC_BASE_URL`。
-- 给队友开不限次数的测试账号（邮箱只作登录名，不发信）：`ssh bianliang-server` 后执行 `sudo -u bianliang bash -c 'set -a; . /etc/bianliang/server.env; cd /srv/bianliang/current/server && exec /srv/bianliang/venv/bin/python -m bianliang.accounts.team "$@"' _ add <邮箱>...`，会打印初始密码；队友账号不发邮件，忘记密码时把 `add` 换成 `reset`，查看用 `list`。
+- 给队友开不限次数的测试账号（登录名用收不到邮件的保留域名，如 `zhangsan@bianliang.test`）：`ssh bianliang-server` 后执行 `sudo -u bianliang bash -c 'set -a; . /etc/bianliang/server.env; cd /srv/bianliang/current/server && exec /srv/bianliang/venv/bin/python -m bianliang.accounts.team "$@"' _ add <登录名>...`，会打印初始密码；队友忘记密码时把 `add` 换成 `reset`，查看用 `list`。
