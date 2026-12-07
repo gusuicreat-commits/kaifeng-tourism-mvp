@@ -38,7 +38,7 @@ server_link=--checksum dist_link=--checksum
 if ssh "$HOST" "test -d $APP/current"; then
   server_link="--link-dest=$APP/current/server/" dist_link="--link-dest=$APP/current/frontend/dist/"
 fi
-ssh "$HOST" "mkdir -p $release"
+ssh "$HOST" "mkdir -p $release/server $release/frontend/dist $release/deploy"
 rsync -az "$server_link" --exclude '__pycache__' --exclude 'tests/' server/ "$HOST:$release/server/"
 rsync -az "$dist_link" frontend/dist/ "$HOST:$release/frontend/dist/"
 rsync -az deploy/ "$HOST:$release/deploy/"
