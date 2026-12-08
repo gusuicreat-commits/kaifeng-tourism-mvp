@@ -188,6 +188,9 @@ class Review:
         for activity in self.problem.activities:
             if not activity.optional and activity.activity_id not in self.rows:
                 self.issue("required_activity_missing", activity_id=activity.activity_id)
+        replan = self.snapshot.get("replan")
+        if replan:
+            from bianliang.planning.replan import booked_slot
         for commitment in self.snapshot.get("commitments", []):
             if commitment["kind"] not in ("booked_session", "booked_activity"):
                 continue
@@ -198,8 +201,11 @@ class Review:
                 continue
             row = matching[0]
             activity = self.activities[row.activity_id]
+            # A replan keeps a booking at its confirmed start, even if a candidate somehow lost the time lock.
+            booked = booked_slot(replan, commitment) if replan else None
             if (str(activity.date or self.problem.day.date) != commitment["date"]
-                    or (commitment["kind"] == "booked_session" and self.details[row.activity_id].get("session_id") != commitment["session_id"])):
+                    or (commitment["kind"] == "booked_session" and self.details[row.activity_id].get("session_id") != commitment["session_id"])
+                    or (booked and row.start != booked["start"])):
                 self.issue("commitment_mismatch", row)
 
     def check_route(self):

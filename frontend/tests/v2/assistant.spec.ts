@@ -502,6 +502,35 @@ test('optional feedback fields collapse until edited and can explicitly opt out'
   await expect(card.getByRole('heading', { name: '先定时间和人数' })).toBeVisible()
 })
 
+test('a start point named in chat cannot be saved from the question card until a point is picked', async ({ page }) => {
+  await mockEndpoints(page, [station])
+  await ready(page)
+  const id = await tripId(page)
+  const provenance = { channel: 'text' }
+  await api(page, `/trips/${id}/requirements`, 'PATCH', { expected_revision: 0, changes: [
+    { field: 'dates', state: 'value', value: { start_date: '2026-10-27', end_date: '2026-10-27' }, provenance },
+    { field: 'party', state: 'value', value: { size: 2 }, provenance },
+    { field: 'start_point', state: 'value', value: { label: station.name, coordinate_system: 'unknown' }, provenance },
+  ] })
+  await wantGarden(page)
+  await page.goto('/assistant')
+  const card = page.getByRole('region', { name: '小汴梁对话' }).getByTestId('assistant-question')
+  const planning = await send(page, '帮我安排')
+  expect(planning.questions.map((question: any) => question.fields)).toEqual([['start_point', 'end_point']])
+  const save = card.getByRole('button', { name: '保存答案' })
+  await expect(card.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue(station.name)
+  // 只有名字、没选定位置的起点不算答案
+  await expect(save).toBeDisabled()
+  await card.getByRole('button', { name: '搜索高德地点' }).click()
+  await card.getByRole('option', { name: `${station.name} 高德地点` }).click()
+  await card.getByRole('button', { name: '与起点相同' }).click()
+  await expect(save).toBeEnabled()
+  await save.click()
+  await expect.poll(async () => (await api(page, `/trips/${id}/requirements`)).fields.start_point.value)
+    .toMatchObject({ poi_id: station.poi_id, lon: 114.35, lat: 34.8 })
+  expect((await api(page, `/trips/${id}/requirements`)).fields.end_point.value).toMatchObject({ poi_id: station.poi_id })
+})
+
 test('the conditions page can reconfirm day windows after a date change', async ({ page }) => {
   await ready(page)
   const id = await tripId(page)

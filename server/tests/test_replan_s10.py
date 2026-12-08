@@ -13,7 +13,8 @@ from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planner.capabilities import capabilities
 from bianliang.planner.solver import solve
 from bianliang.planning.models import CandidatePlan, ConflictReport
-from bianliang.planning.replan import check_preserved
+from bianliang.planning.replan import check_preserved, review_schedule
+from bianliang.planning.review import review
 from bianliang.requirements import service as requirements
 from bianliang.requirements.models import RequirementRevision
 from bianliang.workflow.models import ChangeProposal
@@ -256,7 +257,8 @@ def test_replan_gives_a_confirmed_activity_to_one_candidate_per_day(planning_ses
 @pytest.mark.parametrize("anchor", ["before", "after"])
 def test_booked_dish_keeps_its_time_when_its_meal_is_dropped(planning_sessions, anchor):
     # The booked dish was confirmed as lunch. Without lunch no candidate is that same activity: the same vendor's
-    # candidate takes over its ID and booked time, and a booked time already past is a conflict, never a move.
+    # candidate takes over its ID, every candidate of the dish keeps the booked time, and a booked time already past
+    # is a conflict, never a move.
     doc = document(visit_durations={"place:park": {"minutes": 180}}, meal_authorizations=lunch(substitute="food:cake"))
     candidate, _ = formal(planning_sessions, [("place:park", "must"), ("food:cake", "must")], doc, commitments=[("food:cake", DAY)])
     cake = next(row for row in candidate.day["activities"] if row["item_id"] == "food:cake")
@@ -269,18 +271,93 @@ def test_booked_dish_keeps_its_time_when_its_meal_is_dropped(planning_sessions, 
     job = replan(planning_sessions, candidate.trip_id, anchor=f"{minute // 60:02d}:{minute % 60:02d}")
     worker(planning_sessions).run_once(job_id=job.job_id)
     snapshot = frozen(planning_sessions, job.job_id)
-    pinned = [(row["activity_id"], row["fixed_start"], row["fixed_end"], snapshot["activity_details"][row["activity_id"]]["vendor_id"])
-              for row in snapshot["planner_input"]["activities"] if row["item_id"] == "food:cake" and row["fixed_start"] is not None]
-    assert pinned == [(cake["activity_id"], cake["start"], cake["end"], vendor["vendor_id"])]
+    rows = [row for row in snapshot["planner_input"]["activities"] if row["item_id"] == "food:cake"]
+    assert {(row["fixed_start"], row["fixed_end"]) for row in rows} == {(cake["start"], cake["end"])}
+    heir = next(row for row in rows if row["activity_id"] == cake["activity_id"])
+    assert snapshot["activity_details"][heir["activity_id"]]["vendor_id"] == vendor["vendor_id"]
     saved = saved_candidate(planning_sessions, job)
     if anchor == "before":
         assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
         kept = next(row for row in saved.days[0]["activities"] if row["item_id"] == "food:cake")
-        assert (kept["activity_id"], kept["start"], kept["end"]) == (cake["activity_id"], cake["start"], cake["end"])
+        assert (kept["start"], kept["end"]) == (cake["start"], cake["end"])
     else:
         assert not (saved and saved.status == "confirmable"), job_result(planning_sessions, job)
         with planning_sessions() as session:
             assert session.scalar(select(ConflictReport).where(ConflictReport.job_id == job.job_id))
+
+
+def test_replan_keeps_a_park_show_with_the_opening_it_was_seen_in(planning_sessions, planning_catalog):
+    # 12-08 review: a park open in two spans copies its show into each opening. Both copies matched the confirmed
+    # show and the afternoon copy already carried its ID, so the replan failed on a duplicate ID.
+    planning_catalog.session.get(content.OpeningRule, f"open:park:{DAY}").closes_at = at("12:00")
+    planning_catalog.opening("park", "13:00", "20:00", identity="open:park:afternoon")
+    planning_catalog.program("show3", "stage1", "15:00", "15:30")
+    candidate, _ = formal(planning_sessions, [("place:park", "must"), ("program:show3", "must")],
+                          document(visit_durations={"place:park": {"minutes": 60}}))
+    show = next(row for row in candidate.day["activities"] if row["item_id"] == "program:show3")
+    job = replan(planning_sessions, candidate.trip_id, anchor="09:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    copies = {row["parent_activity_id"]: row["activity_id"] for row in frozen(planning_sessions, job.job_id)["planner_input"]["activities"]
+              if row["item_id"] == "program:show3"}
+    assert len(copies) == 2 and copies[show["parent_activity_id"]] == show["activity_id"]
+
+
+def booked_vendor_with_renamed_opening(planning_sessions, planning_catalog):
+    # A hard diet makes the booked vendor's visit carry a dish. The vendor's opening record is then re-imported under
+    # a new ID with the same hours, so no candidate matches the confirmed visit and none inherits its ID.
+    planning_catalog.session.get(content.Food, "cake").diet_labels = {"tags": {"peanut_nut": "absent"}}
+    planning_catalog.session.flush()
+    diet = {"state": "value", "value": [{"text": "no peanut", "excludes": ["peanut_nut"]}], "strength": "hard"}
+    candidate, _ = formal(planning_sessions, [("place:park", "must"), ("vendor:vendor1", "must")],
+                          document(visit_durations={"place:park": {"minutes": 180}}, meal_authorizations=lunch(),
+                                   dietary_exclusions=diet),
+                          commitments=[("vendor:vendor1", DAY)])
+    booked = next(row for row in candidate.day["activities"] if row["item_id"] == "vendor:vendor1")
+    assert booked["kind"] == "food"
+    planning_catalog.session.delete(planning_catalog.session.get(content.OpeningRule, f"open:restaurant1:{DAY}"))
+    planning_catalog.opening("restaurant1", identity="open:restaurant1:reimported")
+    return candidate, booked
+
+
+@pytest.mark.parametrize("anchor", ["before", "after"])
+def test_booked_vendor_keeps_its_time_when_no_candidate_inherits_it(planning_sessions, planning_catalog, anchor):
+    candidate, booked = booked_vendor_with_renamed_opening(planning_sessions, planning_catalog)
+    minute = booked["end"] + 15 if anchor == "after" else 9 * 60
+    job = replan(planning_sessions, candidate.trip_id, anchor=f"{minute // 60:02d}:{minute % 60:02d}")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    rows = [row for row in frozen(planning_sessions, job.job_id)["planner_input"]["activities"] if row["item_id"] == "vendor:vendor1"]
+    assert rows and booked["activity_id"] not in {row["activity_id"] for row in rows}
+    assert {(row["fixed_start"], row["fixed_end"]) for row in rows} == {(booked["start"], booked["end"])}
+    saved = saved_candidate(planning_sessions, job)
+    if anchor == "before":
+        assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+        kept = next(row for row in saved.days[0]["activities"] if row["item_id"] == "vendor:vendor1")
+        assert (kept["start"], kept["end"]) == (booked["start"], booked["end"])
+    else:
+        assert not (saved and saved.status == "confirmable"), job_result(planning_sessions, job)
+        with planning_sessions() as session:
+            assert session.scalar(select(ConflictReport).where(ConflictReport.job_id == job.job_id))
+
+
+def test_review_rejects_a_replan_that_moves_a_booking(planning_sessions, planning_catalog):
+    # Even a candidate that lost the time lock cannot be confirmed with the booking at another start.
+    candidate, booked = booked_vendor_with_renamed_opening(planning_sessions, planning_catalog)
+    job = replan(planning_sessions, candidate.trip_id, anchor="09:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    snapshot = deepcopy(frozen(planning_sessions, job.job_id))
+    for row in snapshot["planner_input"]["activities"]:
+        row.update(fixed_start=None, fixed_end=None)
+    schedule = review_schedule(snapshot, [{key: row[key] for key in ("activity_id", "start", "end", "date", "meal_need_id") if key in row}
+                                          for day in saved.days for row in day["activities"]])
+    assert "commitment_mismatch" not in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
+    for row in schedule:
+        if row["activity_id"] in {item["activity_id"] for item in snapshot["planner_input"]["activities"] if item["item_id"] == "vendor:vendor1"}:
+            row.update(start=row["start"] + 15, end=row["end"] + 15)
+    assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
 
 
 def test_capability_declaration_cannot_drop_fixed_activities(planning_sessions):

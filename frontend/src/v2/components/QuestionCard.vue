@@ -14,6 +14,7 @@ import {
   validFieldValue,
   VARIABLE_STRENGTH,
 } from '../requirements'
+import { endpointLocated } from '../endpoint'
 import { travel } from '../store'
 import type { FieldValue, Json, Question } from '../types'
 const props = defineProps<{ question: Question }>()
@@ -104,6 +105,8 @@ const answers = computed(() => props.question.fields.flatMap((name) => {
   const field = fields[name]
   const state = name === 'dates' && isPrefilledDates(field) ? 'value' : field.state
   if (state === 'unset' || (isReplan.value && state !== 'value')) return []
+  // 对话里只记下名字的起终点还没选定位置，不算答案；否则点“保存答案”会提示已保存，问题却没解决
+  if (state === 'value' && (name === 'start_point' || name === 'end_point') && !endpointLocated(field.value)) return []
   const value = state === 'value' ? answerValue(name) : null
   const { provenance: _provenance, ...answer } = fieldChange(name, { ...field, state, value })
   return [answer]
