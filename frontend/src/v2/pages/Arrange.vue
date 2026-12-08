@@ -44,6 +44,8 @@ const hint = computed(() => {
   if (!card.value) return ''
   if (dateAsk.value != null) return '先选一下哪天'
   if (unpicked.value.length) return `在地图上选定${unpicked.value.map((name) => (name === 'start_point' ? '起点' : '终点')).join('和')}`
+  // 勾了“赶时间回去”但卡片里还没有最晚到达：按旧卡片生成会漏掉这个条件
+  if (arriveByOn.value && !card.value.inputs.arrive_by) return '先选一下要回到哪里'
   return missingHint(card.value)
 })
 const summary = computed(() => (card.value ? adoptionSummary(card.value) : ''))
@@ -178,9 +180,12 @@ function setArriveBy(event: Event) {
   const on = (event.target as HTMLInputElement).checked
   arriveByOn.value = on
   if (!on && card.value?.inputs.arrive_by) void edit({}, ['arrive_by', 'end_point'])
+  else if (on) setArriveTime()
 }
+// 已选了终点或“回到起点”，就连同最晚到达时间一起核对（“回到起点”由后端定为起点）
 function setArriveTime() {
-  if (endPoint.value && draftArrive.value) void edit({ arrive_by: draftArrive.value, end_point: endPoint.value })
+  const end = endPoint.value ?? (card.value?.inputs.end_point === 'same' ? 'same' : null)
+  if (end && draftArrive.value) void edit({ arrive_by: draftArrive.value, end_point: end })
 }
 function setArrivePoint(point: Endpoint) {
   void edit({ arrive_by: draftArrive.value || '18:00', end_point: point })

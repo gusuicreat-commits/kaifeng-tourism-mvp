@@ -367,6 +367,31 @@ def test_review_rejects_a_replan_that_moves_a_booking(planning_sessions, plannin
         assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, moved)["issues"]}, shift
 
 
+def test_booked_dish_keeps_its_shop_across_two_replans(planning_sessions, planning_catalog):
+    # 12-08 review: on a two-day replan the other shop's candidate on the second day also took the booked dish's ID.
+    # That candidate left the plan, but its details replaced the booked shop's under that ID, so the next replan read
+    # the booking as being at the other shop and dropped the shop it is really at.
+    second = DAY + timedelta(days=1)
+    planning_catalog.opening("park", day=second)
+    planning_catalog.session.delete(planning_catalog.session.get(content.OpeningRule, f"open:restaurant2:{DAY}"))
+    planning_catalog.opening("restaurant2", day=second)
+    planning_catalog.session.flush()
+    doc = document(dates={"start_date": str(DAY), "end_date": str(second)}, day_assignments={"place:park": str(DAY)})
+    candidate, _ = formal(planning_sessions, [("place:park", "must"), ("food:cake", "must")], doc, nights=1,
+                          commitments=[("food:cake", DAY)])
+    cake = next(row for day in candidate.days for row in day["activities"] if row["item_id"] == "food:cake")
+    assert cake["selected_vendor"]["vendor_id"] == "vendor1"
+    for _ in range(2):
+        job = replan(planning_sessions, candidate.trip_id, [str(DAY), str(second)], anchor="09:00", location={"place_id": "start"})
+        worker(planning_sessions).run_once(job_id=job.job_id)
+        saved = saved_candidate(planning_sessions, job)
+        assert saved and saved.status == "confirmable", job_result(planning_sessions, job)["business_result"]
+        kept = next(row for day in saved.days for row in day["activities"] if row["item_id"] == "food:cake")
+        assert (kept["date"], kept["start"], kept["selected_vendor"]["vendor_id"]) == (str(DAY), cake["start"], "vendor1")
+        with planning_sessions() as session:
+            confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved))
+
+
 def test_a_booked_next_stop_can_still_be_extended(planning_sessions):
     # A longer stay the traveller asks for moves the booked end with it; the start stays where it was booked.
     candidate, _ = formal(planning_sessions, [("vendor:vendor1", "must")],

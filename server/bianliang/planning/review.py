@@ -203,7 +203,7 @@ class Review:
             activity = self.activities[row.activity_id]
             # A replan keeps an activity booking at its confirmed times and shop, even if a candidate lost the lock.
             booked = booked_slot(replan, commitment) if replan else None
-            shop = booked and booked_vendor(replan, booked)
+            shop = booked and booked_vendor(booked)
             if (str(activity.date or self.problem.day.date) != commitment["date"]
                     or (commitment["kind"] == "booked_session" and self.details[row.activity_id].get("session_id") != commitment["session_id"])
                     or (booked and (row.start, row.end) != booked_interval(replan, booked))

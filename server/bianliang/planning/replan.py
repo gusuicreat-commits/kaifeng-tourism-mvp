@@ -255,9 +255,10 @@ def booked_interval(context, booked):
     return booked["start"], booked["end"] + extra
 
 
-def booked_vendor(context, booked):
-    """The shop a booked activity was confirmed at, if any: a dish booked at one shop is not kept by another (§8)."""
-    return context["base_preparation"]["activity_details"].get(booked["activity_id"], {}).get("vendor_id")
+def booked_vendor(booked):
+    """The shop a booked activity was confirmed at, if any: a dish booked at one shop is not kept by another (§8). It
+    is read from the confirmed row itself: another day's candidate can share its ID, and with it the details entry."""
+    return (booked.get("selected_vendor") or booked.get("dining") or {}).get("vendor_id")
 
 
 def protect_and_rename(snapshot, context):
@@ -265,7 +266,9 @@ def protect_and_rename(snapshot, context):
     historical_ids = {row["activity_id"] for row in history}
     original = [row for day in base_days(context) for row in day["activities"]]
     details = context["base_preparation"]["activity_details"]
-    used_sessions = {details.get(row["activity_id"], {}).get("session_id") for row in history if row["kind"] == "session"}
+    # A confirmed row names its own session; its ID may also stand for another day's candidate in the details.
+    used_sessions = {row.get("session_id") or details.get(row["activity_id"], {}).get("session_id")
+                     for row in history if row["kind"] == "session"}
     diet = DishDiet(snapshot.get("document", {}))
     facts = Facts(snapshot.get("facts", {}))
     original = [row for row in original if not ((row.get("dining") or row["kind"] in ("meal", "food"))
@@ -282,7 +285,7 @@ def protect_and_rename(snapshot, context):
         booked = booking(row)
         if booked is None:
             return False
-        shop = booked_vendor(context, booked)
+        shop = booked_vendor(booked)
         return ((row["kind"] == "session" and (row["fixed_start"], row["fixed_end"]) != booked_interval(context, booked))
                 or (shop is not None and snapshot["activity_details"][row["activity_id"]].get("vendor_id") != shop))
 
