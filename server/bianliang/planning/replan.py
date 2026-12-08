@@ -249,6 +249,12 @@ def booked_slot(context, commitment):
                  and not keep_activity(row, context)), None)
 
 
+def booked_interval(context, booked):
+    """The booked start and end (§8); a longer stay the traveller asked for moves the end with it."""
+    extra = sum(entry["minutes"] for entry in context.get("stay_extensions", []) if entry["activity_id"] == booked["activity_id"])
+    return booked["start"], booked["end"] + extra
+
+
 def booked_vendor(context, booked):
     """The shop a booked activity was confirmed at, if any: a dish booked at one shop is not kept by another (§8)."""
     return context["base_preparation"]["activity_details"].get(booked["activity_id"], {}).get("vendor_id")
@@ -272,12 +278,12 @@ def protect_and_rename(snapshot, context):
 
     def not_booked(row):
         # Only what was booked keeps the booking: a show keeps its own session time (§4.1) and a dish stays at the shop
-        # it was booked at, so another session or shop is not the booking (§8).
+        # it was booked at, so another session, a session whose times changed, or another shop is not the booking (§8).
         booked = booking(row)
         if booked is None:
             return False
         shop = booked_vendor(context, booked)
-        return ((row["kind"] == "session" and row["fixed_start"] != booked["start"])
+        return ((row["kind"] == "session" and (row["fixed_start"], row["fixed_end"]) != booked_interval(context, booked))
                 or (shop is not None and snapshot["activity_details"][row["activity_id"]].get("vendor_id") != shop))
 
     snapshot["activities"] = [row for row in snapshot["activities"] if not not_booked(row)
@@ -290,7 +296,8 @@ def protect_and_rename(snapshot, context):
         # The booking's other candidates keep its date, item and time; the solver schedules exactly one of them.
         booked = booking(row)
         if booked and row["kind"] != "session":
-            row.update(fixed_start=booked["start"], fixed_end=booked["end"], duration_min=booked["end"] - booked["start"])
+            start, end = booked_interval(context, booked)
+            row.update(fixed_start=start, fixed_end=end, duration_min=end - start)
         old = next((old for old in original if old["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"]) and old["date"] == row["date"]), None)
         extension = next((entry for entry in context.get("stay_extensions", [])
                           if entry["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"])), None)

@@ -358,10 +358,30 @@ def test_review_rejects_a_replan_that_moves_a_booking(planning_sessions, plannin
     schedule = review_schedule(snapshot, [{key: row[key] for key in ("activity_id", "start", "end", "date", "meal_need_id") if key in row}
                                           for day in saved.days for row in day["activities"]])
     assert "commitment_mismatch" not in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
-    for row in schedule:
-        if row["activity_id"] in {item["activity_id"] for item in snapshot["planner_input"]["activities"] if item["item_id"] == "vendor:vendor1"}:
-            row.update(start=row["start"] + 15, end=row["end"] + 15)
-    assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
+    booked_ids = {item["activity_id"] for item in snapshot["planner_input"]["activities"] if item["item_id"] == "vendor:vendor1"}
+    for shift in ({"end": -15}, {"start": 15, "end": 15}):
+        moved = deepcopy(schedule)
+        for row in moved:
+            if row["activity_id"] in booked_ids:
+                row.update({key: row[key] + minutes for key, minutes in shift.items()})
+        assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, moved)["issues"]}, shift
+
+
+def test_a_booked_next_stop_can_still_be_extended(planning_sessions):
+    # A longer stay the traveller asks for moves the booked end with it; the start stays where it was booked.
+    candidate, _ = formal(planning_sessions, [("vendor:vendor1", "must")],
+                          document(meal_authorizations=lunch()), commitments=[("vendor:vendor1", DAY)])
+    booked = next(row for row in candidate.day["activities"] if row["item_id"] == "vendor:vendor1")
+    with planning_sessions.begin() as session:
+        job, _ = jobs.create_job(session, candidate.trip_id, OWNER_REF, schemas.CreateJob(
+            kind="replan", idempotency_key=uuid4().hex,
+            scope={"dates": [str(DAY)], "anchor": {"time": "09:00", "place_id": "start"},
+                   "stay_extensions": [{"activity_id": booked["activity_id"], "minutes": 30, "quote": "多待半小时"}]}))
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    kept = next(row for row in saved.days[0]["activities"] if row["item_id"] == "vendor:vendor1")
+    assert (kept["start"], kept["end"]) == (booked["start"], booked["end"] + 30)
 
 
 def test_review_rejects_a_replan_that_moves_a_booked_dish_to_another_shop(planning_sessions):
@@ -382,17 +402,20 @@ def test_review_rejects_a_replan_that_moves_a_booked_dish_to_another_shop(planni
     assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
 
 
-@pytest.mark.parametrize("case", ["kept", "moved"])
+@pytest.mark.parametrize("case", ["kept", "moved", "shortened"])
 def test_booked_show_keeps_the_session_it_was_booked_in(planning_sessions, planning_catalog, case):
     # 12-08 review: a show booked as an activity got a 15:00 session as well. Every session took the booked 10:00 time,
     # the later one then started before its 14:50 admission deadline, and the whole replan failed as invalid input.
-    # Sessions keep their own times; when none starts at the booked time any more the booking is unavailable.
+    # Sessions keep their own times; when none matches the booked start and end any more the booking is unavailable,
+    # never quietly moved or shortened (second 12-08 review).
     candidate, _ = formal(planning_sessions, [("place:park", "must"), ("program:show1", "must")], commitments=[("program:show1", DAY)])
     show = next(row for row in candidate.day["activities"] if row["item_id"] == "program:show1")
     assert (show["start"], show["end"]) == (10 * 60, 10 * 60 + 30)
     planning_catalog.show_session("show1", "15:00", "15:30").admission_deadline = at("14:50")
     if case == "moved":
         planning_catalog.session.delete(planning_catalog.session.get(content.ShowSession, f"show:show1:{DAY}:10:00"))
+    if case == "shortened":
+        planning_catalog.session.get(content.ShowSession, f"show:show1:{DAY}:10:00").ends_at = at("10:20")
     planning_catalog.session.flush()
     job = replan(planning_sessions, candidate.trip_id, anchor="09:00")
     worker(planning_sessions).run_once(job_id=job.job_id)

@@ -223,6 +223,10 @@ def test_end_named_in_chat_without_location_waits_for_a_point_or_the_start(clien
     assert card["start_label"] == "请自行到达第一站" and {"field": "end_point", "suggestion": None} in card["pending_fields"]
     same = preview(client, trip, date=tomorrow, duration="half_day", end_point="same")
     assert same["can_submit"] and same["end_point"] == same["start_point"] and same["end_label"] == "回到起点"
+    # Returning to the start by a latest time: the start is the end the arrival time applies to.
+    back = preview(client, trip, date=tomorrow, start="16:00", arrive_by="18:00", start_point=STATION, end_point="same")
+    assert back["end_point"] == back["start_point"] and back["start_point"]["place_id"] == "station"
+    assert back["window"] == {"start": "16:00", "end": "18:00"}
 
 
 def test_ready_multiday_booked_hotel_only_creates_initial_job(client, db_session, arrange):

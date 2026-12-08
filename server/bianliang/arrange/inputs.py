@@ -154,6 +154,8 @@ class Conditions:
         for name in ("start_point", "end_point", "transport_modes", "meal_authorizations"):
             if (field := getattr(inputs, name)) is not None and not isinstance(field, str):
                 self.set(name, field.model_dump(mode="json"))
+        if inputs.end_point == "same" and (start := value(self.document, "start_point")):
+            self.set("end_point", start)
         if inputs.arrive_by and not value(self.document, "end_point"):
             raise RequirementError(422, "arrive_by_requires_endpoint")
         party = value(self.document, "party")

@@ -190,7 +190,7 @@ class Review:
                 self.issue("required_activity_missing", activity_id=activity.activity_id)
         replan = self.snapshot.get("replan")
         if replan:
-            from bianliang.planning.replan import booked_slot, booked_vendor
+            from bianliang.planning.replan import booked_interval, booked_slot, booked_vendor
         for commitment in self.snapshot.get("commitments", []):
             if commitment["kind"] not in ("booked_session", "booked_activity"):
                 continue
@@ -201,12 +201,12 @@ class Review:
                 continue
             row = matching[0]
             activity = self.activities[row.activity_id]
-            # A replan keeps an activity booking at its confirmed start and shop, even if a candidate lost the lock.
+            # A replan keeps an activity booking at its confirmed times and shop, even if a candidate lost the lock.
             booked = booked_slot(replan, commitment) if replan else None
             shop = booked and booked_vendor(replan, booked)
             if (str(activity.date or self.problem.day.date) != commitment["date"]
                     or (commitment["kind"] == "booked_session" and self.details[row.activity_id].get("session_id") != commitment["session_id"])
-                    or (booked and row.start != booked["start"])
+                    or (booked and (row.start, row.end) != booked_interval(replan, booked))
                     or (shop and self.details[row.activity_id].get("vendor_id") != shop)):
                 self.issue("commitment_mismatch", row)
 
