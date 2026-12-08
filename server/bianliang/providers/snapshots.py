@@ -29,6 +29,7 @@ class SnapshotStore:
         self.persist = persist
         self.read_cache = read_cache
         self._prefetched_routes = {}
+        self._prefetched_keys = set()
         self.trip_route_hits = 0
         self.public_route_hits = 0
 
@@ -52,8 +53,11 @@ class SnapshotStore:
 
     def prefetch_routes(self, keys):
         self._prefetched_routes.clear()
+        self._prefetched_keys = set()
         if not keys or not (self.persist or self.read_cache):
             return
+        # Keys checked in this batch: one with nothing usable is fetched without asking the database again.
+        self._prefetched_keys = set(keys)
         all_keys = {key for key, _ in keys}
         public_keys = {key for key, public in keys if public}
         visible = ProviderSnapshot.trip_id == self.trip_id
@@ -75,6 +79,8 @@ class SnapshotStore:
         cached = None
         if provider == "amap" and capability == "route":
             cached = self._prefetched_routes.get((cache_key, public))
+            if cached is None and (cache_key, public) in self._prefetched_keys:
+                return None
         if cached is None or cached[1]["valid_until"] <= self.now():
             visible = ProviderSnapshot.trip_id == self.trip_id
             if public:
@@ -131,10 +137,12 @@ class SnapshotStore:
             session.flush()
             fields = self.fields(row)
         if capability == "route" and fields["valid_until"] is not None:
-            # A new trip-owned quote may now outrank a public quote for the same coordinates.
-            self._prefetched_routes.pop((cache_key, True), None)
+            # The new quote is the latest for the lookups that can see it: a public one only for public legs, one
+            # owned by this trip for this trip's legs too.
+            entry = None if public else self.trip_id, fields
+            self._prefetched_routes[(cache_key, True)] = entry
             if not public:
-                self._prefetched_routes.pop((cache_key, False), None)
+                self._prefetched_routes[(cache_key, False)] = entry
         return self.result(fields, source, False)
 
     @staticmethod

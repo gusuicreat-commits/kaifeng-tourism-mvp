@@ -30,10 +30,14 @@ def point_text(point):
     return f"{point[0]:.6f},{point[1]:.6f}" if point is not None else None
 
 
-def route_parameters(origin, destination, mode, day, departure):
+def route_parameters(origin, destination, mode, day, departure, *, public=False):
     bucket = departure.replace(minute=departure.minute//30*30, second=0, microsecond=0).strftime("%H:%M")
     params = {"origin": point_text(origin), "destination": point_text(destination), "mode": mode,
               "date": day.isoformat(), "time": bucket if mode != "walk" else None}
+    if public and mode != "transit":
+        # A shared record keeps no traveller's date or start time. Only transit queries need them, and for transit
+        # they are part of the cache key, so only someone asking for that same date and time can read them.
+        params = {name: params[name] for name in ("origin", "destination", "mode")}
     if origin is None or destination is None:
         return params, params, timedelta(0)
     cache_params = params if mode == "transit" else {name: params[name] for name in ("origin", "destination", "mode")}
@@ -111,7 +115,7 @@ class AmapProvider:
 
     def route(self, origin, destination, mode: Mode, day: date, departure: time, *, public=False,
               before_send=None, before_retry=None) -> ProviderResult:
-        params, cache_params, ttl = route_parameters(origin, destination, mode, day, departure)
+        params, cache_params, ttl = route_parameters(origin, destination, mode, day, departure, public=public)
         if origin is None or destination is None:
             return self.coordinate_gap("route", params, route_source(mode), public=public)
         return self.store.query("amap", "route", params, route_source(mode), ttl,
@@ -239,7 +243,7 @@ class AmapTransferProvider:
                 continue
             for mode in modes:
                 if mode in PATHS and not (mode == "taxi" and "drive" in modes):
-                    _, cache_params, _ = route_parameters(first, second, mode, day, departure)
+                    _, cache_params, _ = route_parameters(first, second, mode, day, departure, public=public)
                     keys.add((self.amap.store.cache_key(cache_params), public))
         self.amap.store.prefetch_routes(keys)
 

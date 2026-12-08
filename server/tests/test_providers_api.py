@@ -9,6 +9,9 @@ import pytest
 from sqlalchemy import func, select
 
 from bianliang.content.models import Place
+from bianliang.planner.contract import Location
+from bianliang.providers.amap import AmapTransferProvider
+from bianliang.workspace.models import Trip
 from bianliang.providers.api import get_providers
 from bianliang.providers.models import ProviderSnapshot
 from tests.planning_helpers import DAY
@@ -145,6 +148,30 @@ def test_route_and_weather_api_use_known_coordinates_and_reuse_snapshot(provider
     weather = provider_client.get(f"/api/v2/providers/weather?place_id=start&date={DAY}").json()
     assert weather["status"] == "ok" and weather["data"]["temp_min"] == "6"
     assert len(providers.calls) == db_session.scalar(select(func.count()).select_from(ProviderSnapshot)) == 2
+
+
+def test_a_shared_route_keeps_no_travellers_date_or_time(client, db_session, planning_catalog, providers):
+    # 12-08 review: a planned trip's catalog leg is shared across trips, so its record must not carry that trip's
+    # date and start time, which anyone asking for the same leg would otherwise read back.
+    from bianliang.main import app
+
+    ends = []
+    for identity, lon, lat in (("start", 114.347, 34.809), ("end", 114.354, 34.788)):
+        place = db_session.get(Place, identity)
+        place.longitude, place.latitude, place.coordinate_system = lon, lat, "gcj02"
+        ends.append(Location(loc_id=f"place:{identity}", place_id=identity, label=identity, lon=lon, lat=lat, coordinate_system="gcj02"))
+    trip = Trip(owner_ref="traveller")
+    db_session.add(trip)
+    db_session.flush()
+    planned = AmapTransferProvider(providers(trip_id=trip.trip_id).amap, departure_time=time(8, 40)).estimate(*ends, ["drive"], DAY)
+    row = db_session.get(ProviderSnapshot, UUID(planned.source_ref["snapshot_id"]))
+    assert row.trip_id is None and row.params == {"origin": "114.347000,34.809000", "destination": "114.354000,34.788000", "mode": "drive"}
+    app.dependency_overrides[get_providers] = lambda: providers()
+    later = client.get(f"/api/v2/providers/route?from_place_id=start&to_place_id=end&mode=drive&date={DAY + timedelta(days=1)}&time=14:00").json()
+    assert later["from_cache"] and later["snapshot_id"] == str(row.snapshot_id) and later["params"] == row.params
+    walk = client.get(f"/api/v2/providers/route?from_place_id=end&to_place_id=start&mode=walk&date={DAY}&time=09:00").json()
+    assert walk["status"] == "ok" and "date" not in db_session.get(ProviderSnapshot, UUID(walk["snapshot_id"])).params
+    assert len(providers.calls) == 2
 
 
 def test_poi_and_hotels_api_return_candidates_without_mutating_public_data(provider_client, db_session, planning_catalog):

@@ -55,7 +55,8 @@ def private_regeo(lon: Annotated[float, Query(ge=-180, le=180)], lat: Annotated[
 def route(from_place_id: PlaceId, to_place_id: PlaceId, mode: Mode, date: CalendarDate,
           time: ClockTime, service: Providers, session: DatabaseSession):
     origin, destination = (session.get(Place, identity) for identity in (from_place_id, to_place_id))
-    result = service.amap.route(place_point(origin), place_point(destination), mode, date, time)
+    # Both ends are catalog places: the record is shared and keeps no asker's date or time.
+    result = service.amap.route(place_point(origin), place_point(destination), mode, date, time, public=True)
     session.commit()
     return result
 

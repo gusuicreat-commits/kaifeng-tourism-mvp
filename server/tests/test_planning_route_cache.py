@@ -174,6 +174,31 @@ def test_fully_cached_day_uses_one_select_and_only_progress_heartbeats(db_sessio
     assert [call.kwargs["progress"]["done"] for call in heartbeat.call_args_list] == list(range(0, segments + 1, 10))
 
 
+def test_cold_prefetch_asks_the_database_once_and_remembers_new_quotes(db_session, providers):
+    # 12-08 review: keys the batch found nothing for were looked up again one by one before being fetched.
+    trip = Trip(owner_ref="cold")
+    db_session.add(trip)
+    db_session.flush()
+    provider = AmapTransferProvider(providers(trip_id=trip.trip_id).amap, departure_time=time(9))
+    points = [location(f"p{i}", 114.33 + i * .006, public=i != 0) for i in range(4)]
+    legs = [(a, b, ["walk"]) for a in points for b in points if a is not b]
+    statements = []
+    def count_select(conn, cursor, sql, params, context, many):
+        if sql.lstrip().upper().startswith("SELECT") and "FROM provider_snapshots" in sql:
+            statements.append(sql)
+
+    connection = db_session.get_bind()
+    event.listen(connection, "before_cursor_execute", count_select)
+    try:
+        provider.prefetch(legs, DAY)
+        first = [provider.estimate(a, b, modes, DAY) for a, b, modes in legs]
+        again = [provider.estimate(a, b, modes, DAY) for a, b, modes in legs]
+    finally:
+        event.remove(connection, "before_cursor_execute", count_select)
+    assert len(statements) == 1
+    assert again == first and len(providers.calls) == len(legs)
+
+
 @pytest.mark.parametrize("prefetch", [False, True])
 def test_same_coordinates_respect_scope_order_and_expiry(db_session, providers, prefetch):
     a, b = Trip(owner_ref="a"), Trip(owner_ref="b")
