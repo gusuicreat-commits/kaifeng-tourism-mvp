@@ -176,13 +176,36 @@ test('a latest arrival time goes with the chosen end point, and waits for one wh
   await expect.poll(() => previews.length).toBe(2)
   expect(previews[1].inputs).toEqual({ arrive_by: '17:30', end_point: 'same' })
   await expect(go).toBeEnabled()
-  // 还没有终点：不核对，也不能按旧条件生成
-  inputs = { party_size: 2 }
-  await page.goto('/trip/arrange')
-  await arriveBy.check()
-  await expect(page.getByRole('region', { name: '生成行程' })).toContainText('先选一下要回到哪里')
-  await expect(go).toBeDisabled()
+  // 还没有终点，或从第一站开始、没有起点可回：不核对，也不能按旧条件生成
+  for (const missing of [{ party_size: 2 }, { party_size: 2, start_point: 'first_stop', end_point: 'same' }]) {
+    inputs = missing
+    await page.goto('/trip/arrange')
+    await arriveBy.check()
+    await expect(page.getByRole('region', { name: '生成行程' })).toContainText('先选一下要回到哪里')
+    await expect(go).toBeDisabled()
+  }
   expect(previews).toHaveLength(2)
+})
+
+test('a change that fails to check keeps the old card from being submitted until it is fixed', async ({ page }) => {
+  await ready(page)
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, end_point: 'same', arrive_by: '18:00' } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    if (body.inputs.arrive_by === '15:00') return route.fulfill({ status: 422, json: { detail: 'invalid_arrange_window' } })
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  const go = page.getByRole('button', { name: '用这些生成行程' })
+  const bar = page.getByRole('region', { name: '生成行程' })
+  await page.goto('/trip/arrange')
+  await expect(go).toBeEnabled()
+  await page.getByLabel('最晚到达时间').fill('15:00')
+  await expect(bar).toContainText('结束时间要晚于开始时间')
+  await expect(bar).toContainText('刚改的条件没有生效')
+  await expect(go).toBeDisabled()
+  await page.getByLabel('最晚到达时间').fill('18:30')
+  await expect(go).toBeEnabled()
+  await expect(bar).not.toContainText('刚改的条件没有生效')
 })
 
 test('no feasible recommendation shows the reason; a stale submit refreshes the card', async ({ page }) => {

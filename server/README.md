@@ -365,7 +365,7 @@ cd server
 
 `GET /api/v2/maps/config` 返回 JS API 2.0 的公开浏览器 Key 和同站 `service_host`。进程环境中的 `AMAP_JS_KEY` 与 `AMAP_JS_SECURITY_CODE` 须为 32 位十六进制字符串，JS Key 须与 `AMAP_WEB_SERVICE_KEY` 不同。`GET /api/v2/maps/_AMapService/{path}` 仅转发白名单路径，在服务端追加安全密钥，校验同站请求，按进程与客户端 IP 每分钟限 120 次。未配置时，有 GCJ-02 坐标的地点可在高德地图中打开确认。
 
-起终点和住宿 `Endpoint` 支持可选 `address`、`poi_id`、`source`。`catalog` 需要 `place_id`，`amap_poi` 需要 `poi_id` 和 GCJ-02 经纬度，`map_pick` 需要 GCJ-02 经纬度。旧值可省略这三个字段。只有名字、既没有 `place_id` 也没有经纬度的起终点（如对话里说的“从开封站出发”）照常保存，但仍计入 `missing_key_requirements`，不能开始规划；条件页、对话卡片和省力模式卡片把这个名字填进搜索框、先列目录地点，用户点“搜索高德地点”或改了搜索词（输入法组词完成后才算）才查高德，选定位置后才算填好；对话卡片里没选定位置的起终点不算答案，只有它时“保存答案”不可点。省力模式卡片不沿用这类起终点，也不自动改成从第一站出发或回到起点：卡片 `inputs.start_point`、`inputs.end_point` 传选定的地点，或明确传 `"first_stop"`（从第一站开始）、`"same"`（回到起点），否则 `can_submit` 为 false；`"same"` 可以和 `arrive_by` 一起传，起点已定时终点定为起点。页面勾了“赶时间回去”而卡片还没有最晚到达时，不能生成。地点提示与逆地理地址用于位置确认，不构成公共资料核验。
+起终点和住宿 `Endpoint` 支持可选 `address`、`poi_id`、`source`。`catalog` 需要 `place_id`，`amap_poi` 需要 `poi_id` 和 GCJ-02 经纬度，`map_pick` 需要 GCJ-02 经纬度。旧值可省略这三个字段。只有名字、既没有 `place_id` 也没有经纬度的起终点（如对话里说的“从开封站出发”）照常保存，但仍计入 `missing_key_requirements`，不能开始规划；条件页、对话卡片和省力模式卡片把这个名字填进搜索框、先列目录地点，用户点“搜索高德地点”或改了搜索词（输入法组词完成后才算）才查高德，选定位置后才算填好；对话卡片里没选定位置的起终点不算答案，只有它时“保存答案”不可点。省力模式卡片不沿用这类起终点，也不自动改成从第一站出发或回到起点：卡片 `inputs.start_point`、`inputs.end_point` 传选定的地点，或明确传 `"first_stop"`（从第一站开始）、`"same"`（回到起点），否则 `can_submit` 为 false；`"same"` 可以和 `arrive_by` 一起传，起点已定时终点定为起点；从第一站开始时页面不传 `"same"`，要另选终点。页面勾了“赶时间回去”而卡片还没有最晚到达，或刚改的条件预览失败（输入框已是新值、卡片仍是旧的）时，不能生成，改好并预览成功后恢复。地点提示与逆地理地址用于位置确认，不构成公共资料核验。
 
 ## 资料维护与补齐续接（S11）
 

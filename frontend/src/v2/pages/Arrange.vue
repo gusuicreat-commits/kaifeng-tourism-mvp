@@ -19,6 +19,8 @@ const card = ref<ArrangeCard | null>(null)
 const loadError = ref('')
 const notice = ref('')
 const error = ref('')
+// 刚改的条件没核对成功（输入框里已是新值，卡片还是旧的）：改好或改回、核对成功前不能按旧卡片生成
+const unchecked = ref(false)
 const busy = ref(false)
 const submitting = ref(false)
 const places = ref<CatalogItem[]>([])
@@ -44,6 +46,7 @@ const hint = computed(() => {
   if (!card.value) return ''
   if (dateAsk.value != null) return '先选一下哪天'
   if (unpicked.value.length) return `在地图上选定${unpicked.value.map((name) => (name === 'start_point' ? '起点' : '终点')).join('和')}`
+  if (unchecked.value) return '刚改的条件没有生效，改好后再生成'
   // 勾了“赶时间回去”但卡片里还没有最晚到达：按旧卡片生成会漏掉这个条件
   if (arriveByOn.value && !card.value.inputs.arrive_by) return '先选一下要回到哪里'
   return missingHint(card.value)
@@ -124,9 +127,15 @@ async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
   const seq = ++previewSeq
   try {
     const next = await api.value.preview(base, change)
-    if (seq === previewSeq) adopt(next)
+    if (seq === previewSeq) {
+      adopt(next)
+      unchecked.value = false
+    }
   } catch (problem) {
-    if (seq === previewSeq) handleError(problem)
+    if (seq === previewSeq) {
+      handleError(problem)
+      unchecked.value = !(problem instanceof ApiError && problem.data?.card)
+    }
   } finally {
     if (seq === previewSeq) busy.value = false
   }
@@ -182,9 +191,10 @@ function setArriveBy(event: Event) {
   if (!on && card.value?.inputs.arrive_by) void edit({}, ['arrive_by', 'end_point'])
   else if (on) setArriveTime()
 }
-// 已选了终点或“回到起点”，就连同最晚到达时间一起核对（“回到起点”由后端定为起点）
+// 已选了终点或“回到起点”，就连同最晚到达时间一起核对（“回到起点”由后端定为起点；从第一站开始时没有起点可回，要另选终点）
 function setArriveTime() {
-  const end = endPoint.value ?? (card.value?.inputs.end_point === 'same' ? 'same' : null)
+  const back = card.value?.inputs.end_point === 'same' && card.value.inputs.start_point !== 'first_stop'
+  const end = endPoint.value ?? (back ? 'same' : null)
   if (end && draftArrive.value) void edit({ arrive_by: draftArrive.value, end_point: end })
 }
 function setArrivePoint(point: Endpoint) {
