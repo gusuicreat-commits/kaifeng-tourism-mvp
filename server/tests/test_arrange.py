@@ -109,6 +109,53 @@ def test_empty_half_day_submit_then_lost_response(client, db_session, arrange):
     assert counts(db_session) == (1, 3, 1, 1, 1)
 
 
+def test_card_preview_reads_other_trips_public_routes_without_http(client, db_session, arrange, monkeypatch):
+    from datetime import time
+    import httpx
+
+    from bianliang.planner.contract import Location
+    from bianliang.providers.amap import AmapTransferProvider
+    from bianliang.providers.models import ProviderSnapshot
+    from bianliang.providers.service import ProviderService
+    from bianliang.providers.snapshots import SnapshotStore
+    from bianliang.workspace.models import Trip
+    from tests.provider_helpers import settings, success_response
+
+    trip, _ = arrange
+    writer = Trip(owner_ref="another-owner")
+    db_session.add(writer)
+    places = []
+    for index, identity in enumerate(("qmg", "b", "c")):
+        place = db_session.get(Place, identity)
+        place.longitude, place.latitude, place.coordinate_system = 114.34 + index * .002, 34.8, "gcj02"
+        places.append(Location(loc_id=f"place:{identity}", place_id=identity, label=identity,
+                               lon=place.longitude, lat=place.latitude, coordinate_system="gcj02"))
+    db_session.flush()
+    day = DAY + timedelta(days=1)
+    requests = []
+
+    def upstream(request):
+        requests.append(request)
+        return success_response(request)
+
+    with httpx.Client(transport=httpx.MockTransport(upstream)) as http:
+        def service(store):
+            return ProviderService(store, settings=settings(), client=http)
+
+        routes = AmapTransferProvider(service(SnapshotStore(session=db_session, trip_id=writer.trip_id)).amap,
+                                      departure_time=time(9))
+        for first, second in zip(places, [*places[1:], places[0]]):
+            routes.estimate(first, second, ["walk"], day)
+        assert len(requests) == 3
+        del app.dependency_overrides[api.travel_source]
+        app.dependency_overrides[starter_sets] = lambda: [SAMPLE[0]]
+        monkeypatch.setattr(api, "ProviderService", service)
+        card = preview(client, trip, date=str(day), duration="half_day", transport_modes=["walk"])
+    assert card["recommendation"]["set_id"] == "three"
+    assert len(requests) == 3
+    assert db_session.scalar(select(func.count()).select_from(ProviderSnapshot)) == 3
+
+
 @pytest.mark.parametrize("mode", ["adopt", "exclude", "replace"])
 def test_arrange_date_consumes_pending_period_and_replays_receipt(client, arrange, monkeypatch, mode):
     trip, _ = arrange

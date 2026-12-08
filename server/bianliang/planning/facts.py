@@ -53,6 +53,7 @@ class Facts:
     def __init__(self, rows: dict):
         self.rows = rows
         self.used: dict[str, dict] = {}
+        self._indexes = {}
 
     def get(self, kind, identity):
         row = self.rows.get(kind, {}).get(str(identity))
@@ -61,8 +62,26 @@ class Facts:
         return row
 
     def find(self, kind, **filters):
-        return [self.get(kind, identity) for identity, row in self.rows.get(kind, {}).items()
-                if all(row.get(field) == value for field, value in filters.items())]
+        fields = tuple(filters)
+        values = tuple(filters.values())
+        rows = self.rows.get(kind, {})
+        try:
+            hash(values)
+        except TypeError:
+            return [self.get(kind, identity) for identity, row in rows.items()
+                    if all(row.get(field) == value for field, value in filters.items())]
+        key = (kind, fields)
+        if key not in self._indexes:
+            index = defaultdict(list)
+            for identity, row in rows.items():
+                row_values = tuple(row.get(field) for field in fields)
+                try:
+                    index[row_values].append(identity)
+                except TypeError:
+                    # JSON arrays and objects can only match through the scan above.
+                    continue
+            self._indexes[key] = index
+        return [self.get(kind, identity) for identity in self._indexes[key].get(values, ())]
 
     def diet_labels(self, food_id):
         return (self.get("food", food_id) or {}).get("diet_labels")

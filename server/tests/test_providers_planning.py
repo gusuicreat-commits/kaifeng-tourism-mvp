@@ -90,7 +90,7 @@ def test_amap_transfer_applies_taxi_wait_before_mode_selection_and_weather(provi
     (["taxi", "walk"], {"walk": 9, "taxi": 4}, ("walk", 9), "小雨", ("taxi", 9)),
 ])
 def test_transfer_mode_tiebreak(modes, route_minutes, expected, forecast, expected_after_weather):
-    def route(origin, destination, mode, day, departure, *, before_retry):
+    def route(origin, destination, mode, day, departure, *, before_send, before_retry, public):
         return SimpleNamespace(status="ok", snapshot_id=f"{mode}-snapshot",
                                data={"modes": {mode: {"minutes": route_minutes[mode], "distance_m": 500}}})
 

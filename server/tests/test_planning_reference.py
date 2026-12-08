@@ -18,6 +18,39 @@ from tests.planning_helpers import DAY, document, enqueue, entries, prepared, wo
 from tests.test_workspace import OWNER
 
 
+def test_find_matches_scan_order_and_used_with_mixed_json_values():
+    rows = {"evidence": {"z": {"target": None, "field": "name"}, "b": {"field": "name"},
+                         "d": {"target": "park", "field": []}, "a": {"target": "park", "field": {"n": 1}}}}
+    indexed, scanned = Facts(rows), Facts(rows)
+    for kind, filters in [
+        ("missing", {}), ("evidence", {"target": None}), ("evidence", {"target": None, "field": "name"}),
+        ("evidence", {"field": "name", "target": None}), ("evidence", {"field": []}),
+        ("evidence", {"field": {"n": 1}}), ("evidence", {"target": "absent"}), ("evidence", {}),
+    ]:
+        expected = [scanned.get(kind, identity) for identity, row in rows.get(kind, {}).items()
+                    if all(row.get(field) == value for field, value in filters.items())]
+        assert indexed.find(kind, **filters) == expected
+        assert indexed.used == scanned.used
+        assert list(indexed.used.get(kind, {})) == list(scanned.used.get(kind, {}))
+
+
+def test_find_scans_evidence_once_per_field_tuple():
+    class Evidence(dict):
+        scans = 0
+
+        def items(self):
+            self.scans += 1
+            return super().items()
+
+    evidence = Evidence((str(i), {"object_id": str(i), "field": "name"}) for i in range(40))
+    facts = Facts({"evidence": evidence})
+    assert not evidence.scans
+    for i in range(40):
+        assert facts.find("evidence", object_id=str(i)) == [evidence[str(i)]]
+        assert facts.find("evidence", object_id=str(i), field="name") == [evidence[str(i)]]
+    assert evidence.scans == 2
+
+
 @pytest.mark.parametrize("model, identity, item_id", [
     (m.Place, "park", "place:park"),
     (m.Vendor, "vendor1", "vendor:vendor1"),

@@ -71,6 +71,7 @@ class JobContext:
     def __init__(self, worker: "Worker", claim: Claim):
         self._worker, self._claim = worker, claim
         self._save_result = None
+        self.timing = None
         with worker.sessions() as session:
             self.job = session.get(PlanningJob, claim.job_id)
             if self.job is None:
@@ -191,17 +192,17 @@ class Worker:
             return Claim(job.job_id, job.trip_id, self.worker_id, job.attempt)
 
     def _finish(self, claim: Claim, *, outcome: HandlerOutcome | None = None, failure: dict | None = None,
-                save_result: Callable[[Session], None] | None = None) -> None:
+                save_result: Callable[[Session], None] | None = None) -> bool:
         if self.stopping.is_set():
-            return
+            return False
         with self.sessions.begin() as session:
             trip = session.scalar(select(Trip).where(Trip.trip_id == claim.trip_id).with_for_update())
             if trip is None:
-                return
+                return False
             job = _lock_job(session, claim.job_id)
             now = _now(session)
             if not _owns(job, claim, now):
-                return
+                return False
             snapshot = session.get(PlanningInputSnapshot, job.input_snapshot_id)
             stop_status = _stop_status(job, snapshot, trip)
             if stop_status is not None:
@@ -223,6 +224,8 @@ class Worker:
                 if save_result is not None:
                     save_result(session)
                 transition(job, "succeeded", **outcome.model_dump(mode="json"), error=None)
+                return True
+        return False
 
     def execute(self, claim: Claim) -> None:
         try:
@@ -235,7 +238,9 @@ class Worker:
                 self._finish(claim)
                 return
             outcome = HandlerOutcome.model_validate(handler(ctx))
-            self._finish(claim, outcome=outcome, save_result=ctx._save_result)
+            succeeded = self._finish(claim, outcome=outcome, save_result=ctx._save_result)
+            if succeeded and ctx.timing is not None:
+                ctx.timing.log(ctx.job)
         except (LeaseLost, WorkerStopping):
             return
         except JobInterrupted:
@@ -273,6 +278,8 @@ class Worker:
 
 
 def main() -> None:
+    logging.basicConfig()
+    logging.getLogger("bianliang.planning.handler").setLevel(logging.INFO)
     parser = argparse.ArgumentParser(description="Run the persistent planning worker")
     parser.add_argument("--once", action="store_true")
     parser.add_argument("--lease-seconds", type=float, default=60)

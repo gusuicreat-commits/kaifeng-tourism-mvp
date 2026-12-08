@@ -1,0 +1,223 @@
+from datetime import time, timedelta
+from functools import partial
+import logging
+import re
+from types import SimpleNamespace
+from unittest.mock import Mock
+from uuid import UUID
+
+import httpx
+import pytest
+from sqlalchemy import event, select
+
+from bianliang.jobs.errors import JobInterrupted
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.planner.contract import Location
+from bianliang.planning.prepare import Preparation
+from bianliang.planning.route_progress import RouteProgressReporter
+from bianliang.planning.handler import PlanningTiming
+from bianliang.providers.amap import AmapTransferProvider
+from bianliang.providers.models import ProviderSnapshot
+from bianliang.workspace.models import Trip
+from bianliang.workspace.purge import deletion_preview, purge_trip
+from tests.planning_helpers import DAY, document, enqueue, worker
+from tests.provider_helpers import PROVIDER_NOW, success_response
+from tests.test_providers import providers  # noqa: F401
+from tests.test_providers_planning import locate_catalog
+
+
+def location(identity, longitude, *, public=True):
+    return Location(loc_id=identity, place_id=identity if public else None, label=identity,
+                    lon=longitude, lat=34.8, coordinate_system="gcj02")
+
+
+def test_timing_separates_route_batches_and_accumulates_solves(monkeypatch, caplog):
+    now = [0.0]
+    monkeypatch.setattr("bianliang.planning.handler.monotonic", lambda: now[0])
+    caplog.set_level(logging.INFO, logger="bianliang.planning.handler")
+    timing = PlanningTiming()
+    now[0] = 1.0
+    timing.route_progress(1, 2, 0, 5)
+    now[0] += 2.0
+    timing.route_progress(1, 2, 5, 5)
+    with timing.solving():  # Provisional solve during preparation
+        now[0] += 3.0
+    timing.route_progress(2, 2, 0, 2)
+    now[0] += 4.0
+    timing.route_progress(2, 2, 2, 2)
+    now[0] += 1.5
+    timing.prepared()
+    for seconds in (2.0, 5.0):  # Main solve and alternative comparisons
+        with timing.solving():
+            now[0] += seconds
+    timing.log(SimpleNamespace(job_id=7, kind="initial"))
+    assert caplog.messages == ["planning_timing job_id=7 kind=initial total_s=18.5 prepare_s=2.5 segments=7 "
+                               "network_queries=0 trip_cache_hits=0 public_cache_hits=0 route_s=6.0 solve_s=10.0"]
+
+
+def test_two_owners_share_only_catalog_legs_and_keep_them_after_deletion(
+        planning_sessions, db_session, providers, caplog):
+    locate_catalog(db_session)
+    endpoint = {"source": "map_pick", "label": "游客选择的起点", "lon": 114.377123, "lat": 34.811456,
+                "coordinate_system": "gcj02"}
+    choices = [("place:park", "must"), ("place:otherpark", "must")]
+    caplog.set_level(logging.INFO, logger="bianliang.planning.handler")
+
+    def run(owner, trip_id=None):
+        with planning_sessions.begin() as session:
+            job = enqueue(session, choices, document(start_point=endpoint) if trip_id is None else None,
+                          owner=owner, trip_id=trip_id)
+        service = providers(trip_id=job.trip_id)
+        transfers = AmapTransferProvider(service.amap, departure_time=time(9))
+        before = len(providers.calls)
+        assert worker(planning_sessions, provider=transfers).run_once(job_id=job.job_id)
+        with planning_sessions() as session:
+            assert session.get(PlanningJob, job.job_id).business_result == "feasible"
+            frozen = session.get(PlanningInputSnapshot, job.input_snapshot_id).fact_snapshot
+        requests = providers.calls[before:]
+        messages = [r.getMessage() for r in caplog.records if r.name == "bianliang.planning.handler"
+                    and str(job.job_id) in r.getMessage()]
+        message, = messages
+        queries, trip_hits, public_hits = service.amap.route_counts()
+        assert re.fullmatch(
+            rf"planning_timing job_id={job.job_id} kind=initial total_s=\d+\.\d prepare_s=\d+\.\d "
+            rf"segments={len(frozen['transfers'])} network_queries={len(requests)} trip_cache_hits={trip_hits} "
+            rf"public_cache_hits={public_hits} route_s=\d+\.\d solve_s=\d+\.\d", message)
+        assert all(value not in message for value in (endpoint["label"], "114.377123", "34.811456", "otherpark"))
+        assert queries == len(requests)
+        return job.trip_id, frozen["transfers"], requests, (trip_hits, public_hits)
+
+    trip_a, first, cold, first_hits = run("owner-a")
+    trip_b, second, mixed, second_hits = run("owner-b")
+    assert len(first) == len(second) == len(cold)
+    assert first_hits == (0, 0)
+    private_ids, public_ids = set(), set()
+    for a, b in zip(first, second):
+        assert (a["from_loc"], a["to_loc"], a["mode"], a["minutes"]) == (b["from_loc"], b["to_loc"], b["mode"], b["minutes"])
+        identity = UUID(a["source_ref"]["snapshot_id"])
+        if a["from_loc"].startswith("coordinates:"):
+            private_ids.add(identity)
+            assert a["source_ref"]["snapshot_id"] != b["source_ref"]["snapshot_id"]
+        else:
+            public_ids.add(identity)
+            assert a == b
+    assert public_ids and len(mixed) == len(private_ids) > 0
+    assert second_hits == (0, len(public_ids))
+    assert all(r.url.params["origin"] == "114.377123,34.811456" for r in mixed)
+    assert {row.snapshot_id for row in db_session.scalars(select(ProviderSnapshot).where(
+        ProviderSnapshot.trip_id == trip_a))} == private_ids
+    trip = db_session.get(Trip, trip_a)
+    assert deletion_preview(db_session, trip)["private_query_count"] == len(private_ids)
+    purge_trip(db_session, trip)
+    remaining = set(db_session.scalars(select(ProviderSnapshot.snapshot_id)))
+    assert public_ids <= remaining and not remaining & private_ids
+    _, after_purge, warm, warm_hits = run("owner-b", trip_b)
+    assert after_purge == second and warm == []
+    assert warm_hits == (len(private_ids), len(public_ids))
+
+
+def test_fully_cached_day_uses_one_select_and_only_progress_heartbeats(db_session, providers, monkeypatch):
+    trip = Trip(owner_ref="test-owner")
+    db_session.add(trip)
+    db_session.flush()
+    points = [location(f"place-{i}", 114.33 + i * .006, public=i != 0) for i in range(7)]
+    modes = ["drive", "taxi", "transit"]
+    # A no-route result stays in the comparison too, including the original failure references.
+    def upstream(request):
+        if request.url.params["destination"] == "114.348000,34.800000":
+            return httpx.Response(200, json={"status": "1", "route": {"paths": [], "transits": []}})
+        return success_response(request)
+
+    should_stop = Mock(return_value=False)
+    heartbeat = Mock()
+    def before_query():
+        if should_stop():
+            raise JobInterrupted()
+        heartbeat()
+
+    def run(*, prefetch):
+        service = providers(upstream, trip_id=trip.trip_id)
+        provider = AmapTransferProvider(service.amap, departure_time=time(9), before_query=before_query)
+        if not prefetch:
+            provider = SimpleNamespace(estimate=provider.estimate)
+        prep = Preparation("comparison", [], document(transport_modes=modes), [], DAY, {}, provider)
+        prep.locations = {point.loc_id: point for point in points}
+        prep.activities = [SimpleNamespace(loc_id=p.loc_id, parent_activity_id=None, kind="visit") for p in points[1:-1]]
+        progress = partial(RouteProgressReporter(heartbeat), 1, 1)
+        prep.transfer_estimates(points[0], points[-1], progress)
+        return prep.transfers, prep.gaps
+
+    monkeypatch.setattr("bianliang.planning.route_progress.monotonic", lambda: 1.0)
+    run(prefetch=False)
+    reference = run(prefetch=False)
+    assert reference[0] and reference[1]
+    should_stop.reset_mock()
+    heartbeat.reset_mock()
+    before = len(providers.calls)
+    statements = []
+    def count_select(conn, cursor, sql, params, context, many):
+        if sql.lstrip().upper().startswith("SELECT") and "FROM provider_snapshots" in sql:
+            statements.append(sql)
+
+    connection = db_session.get_bind()
+    event.listen(connection, "before_cursor_execute", count_select)
+    try:
+        actual = run(prefetch=True)
+    finally:
+        event.remove(connection, "before_cursor_execute", count_select)
+    assert actual == reference
+    assert len(providers.calls) == before
+    assert len(statements) == 1 and "ANY" in statements[0]
+    should_stop.assert_not_called()
+    segments = len(actual[0]) + len(actual[1])
+    assert segments >= 30
+    assert [call.kwargs["progress"]["done"] for call in heartbeat.call_args_list] == list(range(0, segments + 1, 10))
+
+
+@pytest.mark.parametrize("prefetch", [False, True])
+def test_same_coordinates_respect_scope_order_and_expiry(db_session, providers, prefetch):
+    a, b = Trip(owner_ref="a"), Trip(owner_ref="b")
+    db_session.add_all([a, b])
+    db_session.flush()
+    now = [PROVIDER_NOW]
+    def routes(trip):
+        return AmapTransferProvider(providers(now=lambda: now[0], trip_id=trip.trip_id).amap, departure_time=time(9))
+    first, second = location("catalog-a", 114.33), location("catalog-b", 114.35)
+    picked = first.model_copy(update={"loc_id": "coordinates:same", "place_id": None})
+    legs = [(point, second, ["walk"]) for point in (picked, first)]
+    # Both editions are created at the same instant. The existing UUID tie-breaker decides public reads.
+    shared = routes(a).estimate(first, second, ["walk"], DAY)
+    private = routes(b).estimate(picked, second, ["walk"], DAY)
+    assert shared != private and len(providers.calls) == 2
+    reader = routes(b)
+    if prefetch:
+        reader.prefetch(legs, DAY)
+    latest = max((private, shared), key=lambda quote: quote.source_ref["snapshot_id"])
+    assert reader.estimate(first, second, ["walk"], DAY) == latest
+    assert reader.estimate(picked, second, ["walk"], DAY) == private
+    assert routes(a).estimate(first, second, ["walk"], DAY) == shared
+    assert len(providers.calls) == 2
+    now[0] += timedelta(days=7)
+    assert reader.estimate(first, second, ["walk"], DAY) not in (shared, private)
+    assert len(providers.calls) == 3
+
+
+@pytest.mark.parametrize("status", ["empty", "unavailable"])
+def test_public_gap_ownership_and_deleted_trip_write_guard(db_session, providers, status):
+    def upstream(request):
+        return (httpx.Response(503) if status == "unavailable" else
+                httpx.Response(200, json={"status": "1", "route": {"paths": []}}))
+
+    trip = Trip(owner_ref="a")
+    db_session.add(trip)
+    db_session.flush()
+    routes = AmapTransferProvider(providers(upstream, trip_id=trip.trip_id).amap, departure_time=time(9))
+    a, b = location("a", 114.33), location("b", 114.35)
+    gap = routes.estimate(a, b, ["walk"], DAY)
+    failure, = gap.source_ref["failures"]
+    row = db_session.get(ProviderSnapshot, UUID(failure["snapshot_id"]))
+    assert row.status == status and row.trip_id is None
+    purge_trip(db_session, trip)
+    with pytest.raises(JobInterrupted):
+        routes.estimate(b, a, ["walk"], DAY)
+    assert db_session.scalars(select(ProviderSnapshot.snapshot_id)).all() == [row.snapshot_id]

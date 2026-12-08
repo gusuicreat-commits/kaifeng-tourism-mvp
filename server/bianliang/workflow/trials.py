@@ -72,13 +72,14 @@ def run_trial(ctx, engine):
         lodging=ctx.input_snapshot.lodging_snapshot, expense_context=frozen.get("expense_context"),
         replan=ctx.input_snapshot.context.get("replan"),
         coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
-        interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id))
+        interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id), report_routes=ctx.timing.route_progress)
     def freeze(session):
         row = session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id)
         if not row.fact_snapshot:
             row.fact_snapshot = prepared
         return deepcopy(row.fact_snapshot)
     prepared = ctx.checkpoint(freeze)
+    ctx.timing.prepared()
     if not prepared.get("opening_issues"):
         require_capabilities(engine, prepared, trial=True)
     ctx.advance("solving")

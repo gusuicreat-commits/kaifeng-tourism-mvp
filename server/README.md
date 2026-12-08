@@ -98,7 +98,7 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 
 | 方法与路径（前缀 `/api/v2`） | 请求与响应 |
 | --- | --- |
-| `GET /trips/{trip_id}/deletion-preview` | 返回 `trip_id`、`lifecycle`、`expected_version` 和整数计数 `route_count`、`candidate_count`、`expense_count`、`progress_count`、`message_count`、`personal_point_count`、`private_query_count`、`job_count`。路线按正式版本计，对话按双方消息计。个人选点按各次条件修订的起终点及已选住宿地点的不同地点对象计。 |
+| `GET /trips/{trip_id}/deletion-preview` | 返回 `trip_id`、`lifecycle`、`expected_version` 和整数计数 `route_count`、`candidate_count`、`expense_count`、`progress_count`、`message_count`、`personal_point_count`、`private_query_count`、`job_count`。路线按正式版本计，对话按双方消息计，`private_query_count` 只数本行程名下的私有查询。个人选点按各次条件修订的起终点及已选住宿地点的不同地点对象计。 |
 | `DELETE /trips/{trip_id}?expected_version=…` | 用户核对预览后原样回传版本。成功 204。旅行已删除或归属不符为 404，预览已变化为 409 `deletion_preview_changed`，此时重新预览并确认。 |
 | `POST /auth/me/deletion-preview` | JSON `{"current_password":"…"}`。成功返回 `trip_count`、`confirmation_token` 和 `expires_at`。凭据绑定当前设备会话，有效期 5 分钟。 |
 | `DELETE /auth/me` | JSON `{"confirmation_token":"…"}`。成功 204，清除账号、旅行、未挂旅行的对话和全部设备会话。密码错误或未登录为 401，确认凭据无效为 403，待删旅行集合已变化为 409。 |
@@ -328,11 +328,11 @@ AgentResult 的 `replan_request` 支持 `dates` 或 `day_refs`（`today` / `tomo
 | `/weather` | `place_id`、`date=YYYY-MM-DD` |
 | `/hotels` | `check_in`、`check_out`、`adults`、可选 `max_price`（人民币元） |
 
-迁移 `0006_provider_snapshots` 新建快照表，`0014_amap_regeo` 增加逆地理编码能力。数据库触发器禁止修改、删除快照。仅复用同缓存键、未过期的 ok/empty；命中返回原 snapshot_id、获取时间及 `from_cache=true`，不追加。步行缓存 7 天，驾车/打车/公交、POI 和逆地理编码 1 天，天气 3 小时，酒店 3 分钟。步行、驾车、打车的路线键按有方向的地点对和方式计算，可以跨日复用；公交键还包含日期和半小时时段。快照参数仍保留首次查询的日期和原有时间字段。路线和逆地理查询坐标保留 6 位，天气坐标保留 2 位。
+迁移 `0006_provider_snapshots` 新建快照表，`0014_amap_regeo` 增加逆地理编码能力。数据库触发器禁止修改快照，只允许在清理对应行程时删除其私有记录。仅复用同缓存键、未过期的 ok/empty；命中返回原 snapshot_id、获取时间及 `from_cache=true`，不追加。规划和省力模式共用两头都是目录地点的公共路段快照。这些新记录不归某个行程，可跨行程复用，删除行程时保留。查公共路段时，从公共记录和本行程的历史记录中取最新一条。涉及游客坐标、地图选点或高德 POI 的路段仍只查本行程，保存的快照随行程删除。步行缓存 7 天，驾车/打车/公交、POI 和逆地理编码 1 天，天气 3 小时，酒店 3 分钟。步行、驾车、打车的路线键按有方向的地点对和方式计算，可以跨日复用；公交键还包含日期和半小时时段。快照参数仍保留首次查询的日期和原有时间字段。路线和逆地理查询坐标保留 6 位，天气坐标保留 2 位。
 
 路线 `data.modes` 保存各方式分钟、米数、计价单位和快照引用，含“参考估计”说明。缺价保留 null/known=false。无可用坐标返回 empty/coordinate_unavailable，S5 中记录对应 transfer 缺口；不以直线距离代替交通。坐标系标签去除首尾空白且不区分大小写；WGS84 本地转 GCJ02，其他坐标系不查询。旧资料导入统一写小写，未知标签写 unknown 并将原值保存在 unresolved_refs 和原始快照中。公交按人、打车按车计价，驾车的完整费用仍未知。
 
-S5 以当日时间窗起点作为各地点对的参考出发时刻（`source_ref.departure_basis=day_window_start`），保留估时及失败引用，选最快的可用方式。用时相同时优先步行，其他方式打平时按游客填写顺序选择。直线距离超过 3 公里且允许打车或驾车时先省去步行查询，低于 1 公里且允许步行时先省去公交查询。保留的方式均无估时时补查一次省去的方式，两次都无估时才记缺口。仅作为同一个餐次的系统补餐候选的两个地点之间不查路程，不生成缺口。打车按高德估时加 5 分钟等车参与比较和排程，选中时记录 `source_ref.taxi_wait_min`，时间线据此显示等车时间。高德快照、资料问答和车费沿用原值。drive/taxi 共用一次请求。查询间检查取消并续租；同一 park_visit 内不查询外部交通。补餐每顿最多 5 家，按与已选景区/门店及起终点的最小直线距离排序、无坐标在后、vendor_id 破同序；只作候选筛选，并在 assumptions 中说明。起终点反向地点对不查，缺口按五字段去重。
+S5 以当日时间窗起点作为各地点对的参考出发时刻（`source_ref.departure_basis=day_window_start`），保留估时及失败引用，选最快的可用方式。用时相同时优先步行，其他方式打平时按游客填写顺序选择。直线距离超过 3 公里且允许打车或驾车时先省去步行查询，低于 1 公里且允许步行时先省去公交查询。保留的方式均无估时时补查一次省去的方式，两次都无估时才记缺口。仅作为同一个餐次的系统补餐候选的两个地点之间不查路程，不生成缺口。打车按高德估时加 5 分钟等车参与比较和排程，选中时记录 `source_ref.taxi_wait_min`，时间线据此显示等车时间。高德快照、资料问答和车费沿用原值。drive/taxi 共用一次请求。联网查高德前检查取消并续租，限流重试时继续检查；命中缓存时由路段进度上报检查取消并续租（每 10 段或超过 5 秒）；同一 park_visit 内不查询外部交通。补餐每顿最多 5 家，按与已选景区/门店及起终点的最小直线距离排序、无坐标在后、vendor_id 破同序；只作候选筛选，并在 assumptions 中说明。起终点反向地点对不查，缺口按五字段去重。
 
 天气缺字段保留 null，不推断停演。酒店 `data.hotels` 保留展示起价、可解析的人民币分、经纬度和评分；`booked=false`、`occupancy_verified=false`。人数进入查询依据和缓存键，当前官方 CLI 参数不证明人数适配，也不锁定库存。
 
