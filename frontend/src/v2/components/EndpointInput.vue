@@ -22,7 +22,8 @@ const legacyCoordinates = computed(() => !props.modelValue?.source && props.mode
 // 对话里只记下名字、还没有位置的起终点：把名字填进搜索框、先列目录里的地点，让用户选定具体地点；
 // 查高德要等用户自己改搜索词或点“搜索高德地点”，不替他把对话里的地址发出去
 const unlocated = computed(() => !props.allowNameOnly && !!props.modelValue?.label?.trim() && !endpointLocated(props.modelValue))
-const held = ref(false)
+// 暂不拿去查高德的那个名字。输入法组词时搜索词还没变，不算改了搜索词
+const held = ref<string | null>(null)
 const searching = computed(() => (!props.modelValue?.label?.trim() && !legacyCoordinates.value) || unlocated.value)
 const listVisible = computed(() => searching.value && showResults.value && results.value.length > 0)
 const catalogLocation = ref<CatalogLocation | null>(null)
@@ -38,7 +39,7 @@ watch([query, searching, held], ([text, isSearching, waiting], _, onCleanup) => 
   activeIndex.value = -1
   pois.value = []
   searchStatus.value = 'idle'
-  if (!isSearching || waiting || text.trim().length < 2) return
+  if (!isSearching || text.trim() === waiting || text.trim().length < 2) return
   let current = true
   searchStatus.value = 'loading'
   const timer = setTimeout(async () => {
@@ -58,7 +59,7 @@ watch([query, searching, held], ([text, isSearching, waiting], _, onCleanup) => 
 
 watch(() => unlocated.value ? props.modelValue?.label?.trim() ?? '' : '', (label) => {
   if (!label) return
-  held.value = true
+  held.value = label
   query.value = label
   showResults.value = true
 }, { immediate: true })
@@ -92,7 +93,7 @@ const sourceLabel = computed(() => {
 
 function replace(value: Endpoint) {
   pickRevision++
-  held.value = false
+  held.value = null
   regeoPending.value = regeoMissing.value = mapFailed.value = false
   emit('update:modelValue', value)
   query.value = ''
@@ -209,7 +210,7 @@ onBeforeUnmount(() => { pickRevision++ })
           :aria-label="`搜索${prefix}`" :aria-expanded="listVisible" :aria-controls="listVisible ? listId : undefined"
           aria-autocomplete="list" :aria-activedescendant="listVisible && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined"
           placeholder="搜索地点，例如：开封北站、鼓楼、如家酒店"
-          @input="showResults = true; held = false" @keydown.down="moveSelection($event, 1)" @keydown.up="moveSelection($event, -1)"
+          @input="showResults = true" @keydown.down="moveSelection($event, 1)" @keydown.up="moveSelection($event, -1)"
           @keydown.enter="confirmSelection" @keydown.esc.stop="showResults = false" />
       </label>
       <ul v-if="listVisible" :id="listId" class="v2-endpoint-results" role="listbox" :aria-label="`${prefix}搜索结果`">
@@ -221,7 +222,7 @@ onBeforeUnmount(() => { pickRevision++ })
           </span>
         </li>
       </ul>
-      <button v-if="held && query.trim().length >= 2" type="button" class="button v2-endpoint-action" @click="held = false">搜索高德地点</button>
+      <button v-if="held && held.length >= 2 && query.trim() === held" type="button" class="button v2-endpoint-action" @click="held = null">搜索高德地点</button>
       <p v-if="searchStatus === 'loading'" class="v2-muted" role="status">正在搜索高德地点…</p>
       <p v-else-if="searchStatus === 'unavailable'" class="v2-muted" role="status">高德搜索暂时不可用</p>
       <p v-else-if="searchStatus === 'ready' && !results.length" class="v2-muted" role="status">没有找到地点，试试其他名称</p>

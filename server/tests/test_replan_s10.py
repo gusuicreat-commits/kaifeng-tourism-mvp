@@ -254,15 +254,19 @@ def test_replan_gives_a_confirmed_activity_to_one_candidate_per_day(planning_ses
     assert len(identities) == 2 and identities.count(confirmed) == 1
 
 
-@pytest.mark.parametrize("anchor", ["before", "after"])
-def test_booked_dish_keeps_its_time_when_its_meal_is_dropped(planning_sessions, anchor):
-    # The booked dish was confirmed as lunch. Without lunch no candidate is that same activity: the same vendor's
-    # candidate takes over its ID, every candidate of the dish keeps the booked time, and a booked time already past
-    # is a conflict, never a move.
+def booked_dish(planning_sessions):
     doc = document(visit_durations={"place:park": {"minutes": 180}}, meal_authorizations=lunch(substitute="food:cake"))
     candidate, _ = formal(planning_sessions, [("place:park", "must"), ("food:cake", "must")], doc, commitments=[("food:cake", DAY)])
     cake = next(row for row in candidate.day["activities"] if row["item_id"] == "food:cake")
-    vendor = frozen(planning_sessions, candidate.job_id)["activity_details"][cake["activity_id"]]
+    return candidate, cake, frozen(planning_sessions, candidate.job_id)["activity_details"][cake["activity_id"]]
+
+
+@pytest.mark.parametrize("anchor", ["before", "after"])
+def test_booked_dish_keeps_its_time_and_shop_when_its_meal_is_dropped(planning_sessions, anchor):
+    # The booked dish was confirmed as lunch at one shop. Without lunch no candidate is that same activity: the same
+    # shop's candidate takes over its ID and every candidate there keeps the booked time. The other shop selling the
+    # dish is not the booking (12-08 review), and a booked time already past is a conflict, never a move.
+    candidate, cake, vendor = booked_dish(planning_sessions)
     assert vendor["estimated_meal"] == "lunch"
     with planning_sessions.begin() as session:
         trip = session.get(Trip, candidate.trip_id)
@@ -273,8 +277,8 @@ def test_booked_dish_keeps_its_time_when_its_meal_is_dropped(planning_sessions, 
     snapshot = frozen(planning_sessions, job.job_id)
     rows = [row for row in snapshot["planner_input"]["activities"] if row["item_id"] == "food:cake"]
     assert {(row["fixed_start"], row["fixed_end"]) for row in rows} == {(cake["start"], cake["end"])}
-    heir = next(row for row in rows if row["activity_id"] == cake["activity_id"])
-    assert snapshot["activity_details"][heir["activity_id"]]["vendor_id"] == vendor["vendor_id"]
+    assert {snapshot["activity_details"][row["activity_id"]]["vendor_id"] for row in rows} == {vendor["vendor_id"]}
+    assert cake["activity_id"] in {row["activity_id"] for row in rows}
     saved = saved_candidate(planning_sessions, job)
     if anchor == "before":
         assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
@@ -357,6 +361,24 @@ def test_review_rejects_a_replan_that_moves_a_booking(planning_sessions, plannin
     for row in schedule:
         if row["activity_id"] in {item["activity_id"] for item in snapshot["planner_input"]["activities"] if item["item_id"] == "vendor:vendor1"}:
             row.update(start=row["start"] + 15, end=row["end"] + 15)
+    assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
+
+
+def test_review_rejects_a_replan_that_moves_a_booked_dish_to_another_shop(planning_sessions):
+    # 12-08 review: with both shops at the booked time, the solver could take the nearer shop while the booking stays
+    # at the first one. The final review checks the shop as well as the start.
+    candidate, cake, vendor = booked_dish(planning_sessions)
+    job = replan(planning_sessions, candidate.trip_id, anchor="09:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    snapshot = deepcopy(frozen(planning_sessions, job.job_id))
+    schedule = review_schedule(snapshot, [{key: row[key] for key in ("activity_id", "start", "end", "date", "meal_need_id") if key in row}
+                                          for day in saved.days for row in day["activities"]])
+    assert "commitment_mismatch" not in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
+    kept = next(row for row in schedule if snapshot["activity_details"].get(row["activity_id"], {}).get("food_id") == "cake")
+    assert snapshot["activity_details"][kept["activity_id"]]["vendor_id"] == vendor["vendor_id"]
+    snapshot["activity_details"][kept["activity_id"]]["vendor_id"] = ({"vendor1", "vendor2"} - {vendor["vendor_id"]}).pop()
     assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
 
 

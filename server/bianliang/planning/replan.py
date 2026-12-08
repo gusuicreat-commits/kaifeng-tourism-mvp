@@ -249,6 +249,11 @@ def booked_slot(context, commitment):
                  and not keep_activity(row, context)), None)
 
 
+def booked_vendor(context, booked):
+    """The shop a booked activity was confirmed at, if any: a dish booked at one shop is not kept by another (§8)."""
+    return context["base_preparation"]["activity_details"].get(booked["activity_id"], {}).get("vendor_id")
+
+
 def protect_and_rename(snapshot, context):
     history = preserved(context)
     historical_ids = {row["activity_id"] for row in history}
@@ -265,12 +270,17 @@ def protect_and_rename(snapshot, context):
         return next((booked for commitment, booked in bookings
                      if row["item_id"] == commitment["item_id"] and row["date"] == commitment["date"]), None)
 
-    def other_session(row):
-        # A show keeps its own session time (§4.1), so only a session starting at the booked time can be the booking.
+    def not_booked(row):
+        # Only what was booked keeps the booking: a show keeps its own session time (§4.1) and a dish stays at the shop
+        # it was booked at, so another session or shop is not the booking (§8).
         booked = booking(row)
-        return row["kind"] == "session" and booked is not None and row["fixed_start"] != booked["start"]
+        if booked is None:
+            return False
+        shop = booked_vendor(context, booked)
+        return ((row["kind"] == "session" and row["fixed_start"] != booked["start"])
+                or (shop is not None and snapshot["activity_details"][row["activity_id"]].get("vendor_id") != shop))
 
-    snapshot["activities"] = [row for row in snapshot["activities"] if not other_session(row)
+    snapshot["activities"] = [row for row in snapshot["activities"] if not not_booked(row)
                               and snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]
     mapping = previous_activity_ids(snapshot["activities"], snapshot["activity_details"], original,
                                     context["base_preparation"], historical_ids)
