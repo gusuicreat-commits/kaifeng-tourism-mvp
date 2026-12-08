@@ -360,6 +360,36 @@ def test_review_rejects_a_replan_that_moves_a_booking(planning_sessions, plannin
     assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
 
 
+@pytest.mark.parametrize("case", ["kept", "moved"])
+def test_booked_show_keeps_the_session_it_was_booked_in(planning_sessions, planning_catalog, case):
+    # 12-08 review: a show booked as an activity got a 15:00 session as well. Every session took the booked 10:00 time,
+    # the later one then started before its 14:50 admission deadline, and the whole replan failed as invalid input.
+    # Sessions keep their own times; when none starts at the booked time any more the booking is unavailable.
+    candidate, _ = formal(planning_sessions, [("place:park", "must"), ("program:show1", "must")], commitments=[("program:show1", DAY)])
+    show = next(row for row in candidate.day["activities"] if row["item_id"] == "program:show1")
+    assert (show["start"], show["end"]) == (10 * 60, 10 * 60 + 30)
+    planning_catalog.show_session("show1", "15:00", "15:30").admission_deadline = at("14:50")
+    if case == "moved":
+        planning_catalog.session.delete(planning_catalog.session.get(content.ShowSession, f"show:show1:{DAY}:10:00"))
+    planning_catalog.session.flush()
+    job = replan(planning_sessions, candidate.trip_id, anchor="09:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    result = job_result(planning_sessions, job)
+    snapshot = frozen(planning_sessions, job.job_id)
+    rows = [row for row in snapshot["activities"] if row["item_id"] == "program:show1"]
+    saved = saved_candidate(planning_sessions, job)
+    if case == "kept":
+        assert saved and saved.status == "confirmable", result
+        assert {snapshot["activity_details"][row["activity_id"]]["session_id"] for row in rows} == {f"show:show1:{DAY}:10:00"}
+        assert {(row["fixed_start"], row["fixed_end"]) for row in rows} == {(show["start"], show["end"])}
+        kept = next(row for row in saved.days[0]["activities"] if row["item_id"] == "program:show1")
+        assert (kept["start"], kept["end"]) == (show["start"], show["end"])
+    else:
+        assert result["status"] == "succeeded" and result["business_result"] == "need_facts", result
+        assert not rows and saved is None
+        assert "committed_activity_unavailable" in {gap["reason"] for gap in snapshot["gaps"]}
+
+
 def test_capability_declaration_cannot_drop_fixed_activities(planning_sessions):
     candidate, _ = formal(planning_sessions)
     job = replan(planning_sessions, candidate.trip_id)

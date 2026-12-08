@@ -201,7 +201,7 @@ class Review:
                 continue
             row = matching[0]
             activity = self.activities[row.activity_id]
-            # A replan keeps a booking at its confirmed start, even if a candidate somehow lost the time lock.
+            # A replan keeps an activity booking at its confirmed start, even if a candidate somehow lost the time lock.
             booked = booked_slot(replan, commitment) if replan else None
             if (str(activity.date or self.problem.day.date) != commitment["date"]
                     or (commitment["kind"] == "booked_session" and self.details[row.activity_id].get("session_id") != commitment["session_id"])
