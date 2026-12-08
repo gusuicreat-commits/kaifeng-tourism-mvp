@@ -114,6 +114,10 @@ class Conditions:
                 raise RequirementError(422, "arrange_day_outside_trip")
             dates = {"start_date": day, "end_date": day}
             self.set("dates", dates)
+        if inputs.arrive_by and day != dates["end_date"]:
+            # The end point is where the trip ends: earlier days end where the night is spent, so a latest arrival set
+            # there would be applied to the hotel instead of the station.
+            raise RequirementError(422, "arrive_by_last_day_only")
         windows = effective_value(self.document, "day_windows")
         pending = (service.pending_free_periods(service.current_revision(self.session, self.trip))
                    if service.dates_value(self.previous) is None else {})

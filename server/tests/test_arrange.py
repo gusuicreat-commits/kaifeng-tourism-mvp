@@ -227,6 +227,14 @@ def test_end_named_in_chat_without_location_waits_for_a_point_or_the_start(clien
     back = preview(client, trip, date=tomorrow, start="16:00", arrive_by="18:00", start_point=STATION, end_point="same")
     assert back["end_point"] == back["start_point"] and back["start_point"]["place_id"] == "station"
     assert back["window"] == {"start": "16:00", "end": "18:00"}
+    # Third 12-08 review: on a two-day trip the first day ends at the hotel, so a latest arrival is for the last day only.
+    patch(client, trip, [change("dates", {"start_date": tomorrow, "end_date": str(DAY + timedelta(days=2))})])
+    for end_point in ("same", STATION):
+        first_day = request(client, trip, "card/preview", {"inputs": {"date": tomorrow, "start": "16:00", "arrive_by": "18:00",
+                                                                      "start_point": STATION, "end_point": end_point}}, status=422)
+        assert first_day["detail"] == "arrive_by_last_day_only"
+    last = preview(client, trip, date=str(DAY + timedelta(days=2)), start="16:00", arrive_by="18:00", start_point=STATION, end_point="same")
+    assert last["end_point"]["place_id"] == "station" and last["window"] == {"start": "16:00", "end": "18:00"}
 
 
 def test_ready_multiday_booked_hotel_only_creates_initial_job(client, db_session, arrange):

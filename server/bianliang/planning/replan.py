@@ -261,6 +261,12 @@ def booked_vendor(booked):
     return (booked.get("selected_vendor") or booked.get("dining") or {}).get("vendor_id")
 
 
+def booked_session(booked):
+    """The show session a booked activity was confirmed in, if any: another session of the same show at the same
+    times (another stage, say) is not the booking (§2, §8). Read from the confirmed row, as the shop is."""
+    return booked.get("session_id")
+
+
 def protect_and_rename(snapshot, context):
     history = preserved(context)
     historical_ids = {row["activity_id"] for row in history}
@@ -280,14 +286,16 @@ def protect_and_rename(snapshot, context):
                      if row["item_id"] == commitment["item_id"] and row["date"] == commitment["date"]), None)
 
     def not_booked(row):
-        # Only what was booked keeps the booking: a show keeps its own session time (§4.1) and a dish stays at the shop
-        # it was booked at, so another session, a session whose times changed, or another shop is not the booking (§8).
+        # Only what was booked keeps the booking: a show keeps its own session and its times (§4.1) and a dish stays at
+        # the shop it was booked at, so another session, a session whose times changed, or another shop is not it (§8).
         booked = booking(row)
         if booked is None:
             return False
-        shop = booked_vendor(booked)
+        shop, session = booked_vendor(booked), booked_session(booked)
+        details = snapshot["activity_details"][row["activity_id"]]
         return ((row["kind"] == "session" and (row["fixed_start"], row["fixed_end"]) != booked_interval(context, booked))
-                or (shop is not None and snapshot["activity_details"][row["activity_id"]].get("vendor_id") != shop))
+                or (shop is not None and details.get("vendor_id") != shop)
+                or (session is not None and details.get("session_id") != session))
 
     snapshot["activities"] = [row for row in snapshot["activities"] if not not_booked(row)
                               and snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]

@@ -19,8 +19,10 @@ const card = ref<ArrangeCard | null>(null)
 const loadError = ref('')
 const notice = ref('')
 const error = ref('')
-// 刚改的条件没核对成功（输入框里已是新值，卡片还是旧的）：改好或改回、核对成功前不能按旧卡片生成
+// 刚改的条件没核对成功（输入框里已是新值，卡片还是旧的）：改好或改回、核对成功前不能按旧卡片生成；
+// 这次修改带进下一次核对，免得改别的选项时被旧卡片悄悄盖掉
 const unchecked = ref(false)
+let failed: { change: ArrangeInputs; drop: (keyof ArrangeInputs)[] } | null = null
 const busy = ref(false)
 const submitting = ref(false)
 const places = ref<CatalogItem[]>([])
@@ -114,6 +116,11 @@ function hasPendingPeriod(date: string) {
 }
 async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
   if (!card.value || !api.value) return
+  if (failed) {
+    const kept = Object.fromEntries(Object.entries(failed.change).filter(([key]) => !drop.includes(key as keyof ArrangeInputs)))
+    change = { ...kept, ...change }
+    drop = [...failed.drop.filter((key) => !(key in change)), ...drop]
+  }
   const base = { ...(busy.value && intended ? intended : card.value.inputs) }
   if (change.date && hasPendingPeriod(change.date) &&
       (change.date !== base.date || (change.departure === 'specified' && base.departure !== 'specified')))
@@ -130,11 +137,14 @@ async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
     if (seq === previewSeq) {
       adopt(next)
       unchecked.value = false
+      failed = null
     }
   } catch (problem) {
     if (seq === previewSeq) {
       handleError(problem)
-      unchecked.value = !(problem instanceof ApiError && problem.data?.card)
+      const refreshed = problem instanceof ApiError && Boolean(problem.data?.card)
+      unchecked.value = !refreshed
+      failed = refreshed ? null : { change, drop }
     }
   } finally {
     if (seq === previewSeq) busy.value = false
@@ -145,6 +155,7 @@ onBeforeUnmount(() => { previewSeq++ })
 const ERRORS: Record<string, string> = {
   invalid_arrange_window: '结束时间要晚于开始时间',
   arrive_by_requires_endpoint: '先选一下要回到哪里',
+  arrive_by_last_day_only: '最晚到达只能设在行程最后一天',
   arrange_day_outside_trip: '这一天不在这趟行程的日期里',
   arrange_inputs_incomplete: '还有条件没填好，请再核对一下',
   invalid_arrange_input: '这一项填得不对，请再看一下',

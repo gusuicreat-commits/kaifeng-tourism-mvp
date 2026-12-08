@@ -189,9 +189,11 @@ test('a latest arrival time goes with the chosen end point, and waits for one wh
 
 test('a change that fails to check keeps the old card from being submitted until it is fixed', async ({ page }) => {
   await ready(page)
+  const previews: any[] = []
   await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, end_point: 'same', arrive_by: '18:00' } }) }))
   await page.route('**/arrange/card/preview', async (route) => {
     const body = route.request().postDataJSON()
+    previews.push(body)
     if (body.inputs.arrive_by === '15:00') return route.fulfill({ status: 422, json: { detail: 'invalid_arrange_window' } })
     await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
   })
@@ -203,9 +205,27 @@ test('a change that fails to check keeps the old card from being submitted until
   await expect(bar).toContainText('结束时间要晚于开始时间')
   await expect(bar).toContainText('刚改的条件没有生效')
   await expect(go).toBeDisabled()
+  // 改别的选项时，没核对成功的那次修改一起带上，不会被旧卡片悄悄盖掉
+  const sent = (index: number) => ({ ...previews[index].base_inputs, ...previews[index].inputs })
+  await page.getByRole('radiogroup', { name: '几个人去' }).getByText('3 人').click()
+  await expect.poll(() => previews.length).toBe(2)
+  expect(sent(1)).toMatchObject({ arrive_by: '15:00', end_point: 'same', party_size: 3 })
+  await expect(bar).toContainText('结束时间要晚于开始时间')
+  await expect(go).toBeDisabled()
   await page.getByLabel('最晚到达时间').fill('18:30')
+  await expect.poll(() => previews.length).toBe(3)
+  expect(sent(2)).toMatchObject({ arrive_by: '18:30', end_point: 'same', party_size: 3 })
   await expect(go).toBeEnabled()
   await expect(bar).not.toContainText('刚改的条件没有生效')
+  // 撤掉“赶时间回去”时，不再带上之前没核对成功的最晚到达
+  await page.getByLabel('最晚到达时间').fill('15:00')
+  await expect.poll(() => previews.length).toBe(4)
+  await expect(bar).toContainText('结束时间要晚于开始时间')
+  await page.getByRole('checkbox', { name: /要在某个时间前回到某地/ }).uncheck()
+  await expect.poll(() => previews.length).toBe(5)
+  expect(sent(4).arrive_by).toBeUndefined()
+  expect(sent(4).party_size).toBe(3)
+  await expect(go).toBeEnabled()
 })
 
 test('no feasible recommendation shows the reason; a stale submit refreshes the card', async ({ page }) => {

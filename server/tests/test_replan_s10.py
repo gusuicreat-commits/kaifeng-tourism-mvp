@@ -427,7 +427,7 @@ def test_review_rejects_a_replan_that_moves_a_booked_dish_to_another_shop(planni
     assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
 
 
-@pytest.mark.parametrize("case", ["kept", "moved", "shortened"])
+@pytest.mark.parametrize("case", ["kept", "moved", "shortened", "same_time_elsewhere"])
 def test_booked_show_keeps_the_session_it_was_booked_in(planning_sessions, planning_catalog, case):
     # 12-08 review: a show booked as an activity got a 15:00 session as well. Every session took the booked 10:00 time,
     # the later one then started before its 14:50 admission deadline, and the whole replan failed as invalid input.
@@ -441,6 +441,9 @@ def test_booked_show_keeps_the_session_it_was_booked_in(planning_sessions, plann
         planning_catalog.session.delete(planning_catalog.session.get(content.ShowSession, f"show:show1:{DAY}:10:00"))
     if case == "shortened":
         planning_catalog.session.get(content.ShowSession, f"show:show1:{DAY}:10:00").ends_at = at("10:20")
+    if case == "same_time_elsewhere":
+        # Third 12-08 review: another session at the very same times is still not the booked one.
+        planning_catalog.show_session("show1", "10:00", "10:30", identity=f"show:show1:{DAY}:10:00:east")
     planning_catalog.session.flush()
     job = replan(planning_sessions, candidate.trip_id, anchor="09:00")
     worker(planning_sessions).run_once(job_id=job.job_id)
@@ -448,12 +451,19 @@ def test_booked_show_keeps_the_session_it_was_booked_in(planning_sessions, plann
     snapshot = frozen(planning_sessions, job.job_id)
     rows = [row for row in snapshot["activities"] if row["item_id"] == "program:show1"]
     saved = saved_candidate(planning_sessions, job)
-    if case == "kept":
+    if case in ("kept", "same_time_elsewhere"):
         assert saved and saved.status == "confirmable", result
         assert {snapshot["activity_details"][row["activity_id"]]["session_id"] for row in rows} == {f"show:show1:{DAY}:10:00"}
         assert {(row["fixed_start"], row["fixed_end"]) for row in rows} == {(show["start"], show["end"])}
         kept = next(row for row in saved.days[0]["activities"] if row["item_id"] == "program:show1")
-        assert (kept["start"], kept["end"]) == (show["start"], show["end"])
+        assert (kept["start"], kept["end"], kept["session_id"]) == (show["start"], show["end"], f"show:show1:{DAY}:10:00")
+        # The final review also rejects the same times in another session.
+        snapshot = deepcopy(snapshot)
+        schedule = review_schedule(snapshot, [{key: row[key] for key in ("activity_id", "start", "end", "date", "meal_need_id") if key in row}
+                                              for day in saved.days for row in day["activities"]])
+        assert "commitment_mismatch" not in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
+        snapshot["activity_details"][kept["activity_id"]]["session_id"] = f"show:show1:{DAY}:10:00:east"
+        assert "commitment_mismatch" in {issue["code"] for issue in review(snapshot, schedule)["issues"]}
     else:
         assert result["status"] == "succeeded" and result["business_result"] == "need_facts", result
         assert not rows and saved is None
