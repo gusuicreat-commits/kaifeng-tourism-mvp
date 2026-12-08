@@ -120,12 +120,15 @@ class SnapshotStore:
         if capability == "route" and data is not None:
             for estimate in data["modes"].values():
                 estimate["source_ref"] = str(snapshot_id)
+        valid_until = fetched_at + ttl if outcome.status in ("ok", "empty") and ttl.total_seconds() > 0 else None
+        # Only a reusable answer is shared. A failure stays with the trip that hit it, to be checked and deleted with it.
+        public = public and valid_until is not None
         row = ProviderSnapshot(
             trip_id=None if public else self.trip_id,
             snapshot_id=snapshot_id, provider=provider, capability=capability, cache_key=cache_key,
             params=params, status=outcome.status, data=data,
             error=redactor.clean(outcome.error.model_dump()) if outcome.error else None, fetched_at=fetched_at,
-            valid_until=fetched_at + ttl if outcome.status in ("ok", "empty") and ttl.total_seconds() > 0 else None,
+            valid_until=valid_until,
         )
         if not persist:
             return self.result(self.fields(row), source, False)

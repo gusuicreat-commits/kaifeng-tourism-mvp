@@ -174,6 +174,30 @@ def test_a_shared_route_keeps_no_travellers_date_or_time(client, db_session, pla
     assert len(providers.calls) == 2
 
 
+def test_a_planned_transit_leg_stays_with_its_trip(client, db_session, planning_catalog, providers):
+    # 12-09 review: a transit quote is keyed by date and start time. Shared, the public route lookup would show that
+    # someone planned that catalog leg for that date and time, so the planned one stays with its trip.
+    from bianliang.main import app
+
+    ends = []
+    for identity, lon, lat in (("start", 114.347, 34.809), ("end", 114.354, 34.788)):
+        place = db_session.get(Place, identity)
+        place.longitude, place.latitude, place.coordinate_system = lon, lat, "gcj02"
+        ends.append(Location(loc_id=f"place:{identity}", place_id=identity, label=identity, lon=lon, lat=lat, coordinate_system="gcj02"))
+    trip = Trip(owner_ref="traveller")
+    db_session.add(trip)
+    db_session.flush()
+    routes = AmapTransferProvider(providers(trip_id=trip.trip_id).amap, departure_time=time(8, 40))
+    routes.prefetch([(*ends, ["transit"])], DAY)
+    planned = routes.estimate(*ends, ["transit"], DAY)
+    row = db_session.get(ProviderSnapshot, UUID(planned.source_ref["snapshot_id"]))
+    assert row.trip_id == trip.trip_id and row.params["date"] == str(DAY)
+    app.dependency_overrides[get_providers] = lambda: providers()
+    asked = client.get(f"/api/v2/providers/route?from_place_id=start&to_place_id=end&mode=transit&date={DAY}&time=08:40").json()
+    assert asked["status"] == "ok" and not asked["from_cache"] and asked["snapshot_id"] != str(row.snapshot_id)
+    assert len(providers.calls) == 2
+
+
 def test_poi_and_hotels_api_return_candidates_without_mutating_public_data(provider_client, db_session, planning_catalog):
     count = db_session.scalar(select(func.count()).select_from(Place))
     poi = provider_client.get("/api/v2/providers/poi", params={"keywords": "开封北站"}).json()

@@ -50,6 +50,12 @@ def route_points(origin, destination):
             bool(origin.place_id and destination.place_id))
 
 
+def shared_leg(catalog_leg, mode):
+    # A planned transit quote is keyed by the trip's date and start time, so sharing it would show anyone asking for
+    # that leg, date and time that a traveller planned it. Only the other modes are shared between trips.
+    return catalog_leg and mode != "transit"
+
+
 def cost(amount=None, *, unit="vehicle"):
     return {"amount_minor": amount, "unit": unit, "known": amount is not None}
 
@@ -243,8 +249,9 @@ class AmapTransferProvider:
                 continue
             for mode in modes:
                 if mode in PATHS and not (mode == "taxi" and "drive" in modes):
-                    _, cache_params, _ = route_parameters(first, second, mode, day, departure, public=public)
-                    keys.add((self.amap.store.cache_key(cache_params), public))
+                    shared = shared_leg(public, mode)
+                    _, cache_params, _ = route_parameters(first, second, mode, day, departure, public=shared)
+                    keys.add((self.amap.store.cache_key(cache_params), shared))
         self.amap.store.prefetch_routes(keys)
 
     def estimate(self, origin: Location, destination: Location, modes: list[str], day: date) -> Estimate | Gap:
@@ -261,7 +268,7 @@ class AmapTransferProvider:
                 continue
             if mode == "taxi" and "drive" in requested:
                 continue
-            result = self.amap.route(first, second, mode, day, departure, public=public,
+            result = self.amap.route(first, second, mode, day, departure, public=shared_leg(public, mode),
                                      before_send=self.before_query, before_retry=self.before_query)
             if result.status != "ok":
                 affected = ["drive", "taxi"] if mode == "drive" and "taxi" in requested else [mode]

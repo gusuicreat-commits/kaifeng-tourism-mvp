@@ -241,8 +241,9 @@ def test_public_gap_ownership_and_deleted_trip_write_guard(db_session, providers
     gap = routes.estimate(a, b, ["walk"], DAY)
     failure, = gap.source_ref["failures"]
     row = db_session.get(ProviderSnapshot, UUID(failure["snapshot_id"]))
-    assert row.status == status and row.trip_id is None
+    # An empty answer can be reused and is shared; a failure stays with the trip that hit it and goes with it.
+    assert row.status == status and row.trip_id == (None if status == "empty" else trip.trip_id)
     purge_trip(db_session, trip)
     with pytest.raises(JobInterrupted):
         routes.estimate(b, a, ["walk"], DAY)
-    assert db_session.scalars(select(ProviderSnapshot.snapshot_id)).all() == [row.snapshot_id]
+    assert db_session.scalars(select(ProviderSnapshot.snapshot_id)).all() == ([row.snapshot_id] if status == "empty" else [])
