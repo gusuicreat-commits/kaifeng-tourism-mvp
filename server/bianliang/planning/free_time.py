@@ -5,6 +5,7 @@ from sqlalchemy import select
 
 from bianliang.content.diet import DishDiet
 from bianliang.content.opening import REGULAR_NOTE
+from bianliang.jobs.errors import error_trace
 from bianliang.planner.meals import serves_meal
 from bianliang.planner.policy import MEAL_SUGGESTIONS
 from bianliang.planning.availability import available_on, available_supply, opening_window
@@ -220,7 +221,7 @@ def annotate_days(session, days, snapshot, input_snapshot):
                 dining.extend(problem.get("occupied_dining", []))
                 by_date = {day["date"]: suggestions(day, windows[day["date"]], facts, input_snapshot.requirement_document, excluded, dining)
                            for day in days_with_windows}
-    except Exception:
-        LOGGER.warning("Optional free-time suggestions unavailable", exc_info=True)
+    except Exception as error:
+        LOGGER.warning("Optional free-time suggestions unavailable\n%s", error_trace(error))
     for day in days_with_windows:
         day["free_time_suggestions"] = by_date.get(day["date"], [])

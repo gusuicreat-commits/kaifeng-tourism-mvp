@@ -195,14 +195,34 @@ def test_preserve_manual_and_reject_stale_card(client, db_session, arrange):
     assert all(kept[row["item_id"]]["source"] == "assistant_recommended" for row in result["added_items"])
 
 
-
-def test_start_named_in_chat_without_location_does_not_block_the_card(client, arrange):
+def test_start_named_in_chat_without_location_waits_for_a_point_or_the_first_stop(client, arrange):
+    # The named start cannot anchor the route: the card recommends from the first stop but is not submitted until
+    # the visitor picks a point or chooses the first stop, which then replaces the name.
     trip, _ = arrange
     patch(client, trip, [change("start_point", {"label": "开封站", "coordinate_system": "unknown"})])
-    card = preview(client, trip, date=str(DAY + timedelta(days=1)), duration="half_day")
-    assert card["recommendation"]["set_id"] == "three" and card["start_label"] == "请自行到达第一站"
-    assert "start_point" not in card["known"]
-    assert "start_point" in [row["field"] for row in card["pending_fields"]]
+    tomorrow = str(DAY + timedelta(days=1))
+    card = preview(client, trip, date=tomorrow, duration="half_day")
+    assert card["recommendation"]["set_id"] == "three" and card["start_point"] is None and card["start_label"] is None
+    assert "start_point" not in card["known"] and card["can_submit"] is False
+    assert {"field": "start_point", "suggestion": None} in card["pending_fields"]
+    assert request(client, trip, "submit", submission(card), status=422)["detail"] == "arrange_inputs_incomplete"
+    picked = preview(client, trip, date=tomorrow, duration="half_day", start_point=STATION)
+    assert picked["can_submit"] and picked["start_label"] == "你选的起点" and picked["end_point"]["place_id"] == "station"
+    first = preview(client, trip, date=tomorrow, duration="half_day", start_point="first_stop")
+    assert first["can_submit"] and first["start_label"] == "请自行到达第一站" and first["end_label"] == "回到起点"
+    request(client, trip, "submit", submission(first))
+    assert requirements(client, trip)["fields"]["start_point"]["value"] == first["start_point"]
+
+
+def test_end_named_in_chat_without_location_waits_for_a_point_or_the_start(client, arrange):
+    trip, _ = arrange
+    patch(client, trip, [change("end_point", {"label": "开封站", "coordinate_system": "unknown"})])
+    tomorrow = str(DAY + timedelta(days=1))
+    card = preview(client, trip, date=tomorrow, duration="half_day")
+    assert card["can_submit"] is False and card["end_point"] is None and card["end_label"] is None
+    assert card["start_label"] == "请自行到达第一站" and {"field": "end_point", "suggestion": None} in card["pending_fields"]
+    same = preview(client, trip, date=tomorrow, duration="half_day", end_point="same")
+    assert same["can_submit"] and same["end_point"] == same["start_point"] and same["end_label"] == "回到起点"
 
 
 def test_ready_multiday_booked_hotel_only_creates_initial_job(client, db_session, arrange):

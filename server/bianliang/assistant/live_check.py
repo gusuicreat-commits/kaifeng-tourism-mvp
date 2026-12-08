@@ -17,7 +17,7 @@ from uuid import UUID, uuid4
 import psycopg
 from fastapi.encoders import jsonable_encoder
 from psycopg import sql
-from sqlalchemy import create_engine, select
+from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.sql.ddl import sort_tables
 import yaml
@@ -27,7 +27,7 @@ from bianliang.assistant.dialog_regression import resolve_case_dates
 from bianliang.config import Settings
 from bianliang.content import models as content
 from bianliang.content.repo import list_catalog
-from bianliang.db import Base
+from bianliang.db import Base, make_engine
 from bianliang.itinerary.confirmation import confirm
 from bianliang.itinerary.schemas import ConfirmItinerary
 from bianliang.jobs.schemas import CreateJob
@@ -66,7 +66,7 @@ def temporary_database():
             env = {**os.environ, "BL_DATABASE_URL": url, "PYTHONDONTWRITEBYTECODE": "1"}
             subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT / "server", env=env,
                            check=True, capture_output=True)
-            engine = create_engine(url)
+            engine = make_engine(url)
             yield engine
         finally:
             if engine is not None:
@@ -75,7 +75,7 @@ def temporary_database():
 
 
 def copy_public_catalog(source_url, target):
-    source = create_engine(source_url)
+    source = make_engine(source_url)
     if source.url.host != "127.0.0.1" or source.url.port != 5433:
         source.dispose()
         raise ValueError("local_catalog_required")

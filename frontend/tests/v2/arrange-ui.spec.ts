@@ -113,10 +113,20 @@ test('choosing a start point, then going back to the first stop, drops it from t
   expect(previews[0].base_inputs.start_point).toBeUndefined()
 })
 
-test('a start point named in chat without a location opens the start picker with that name', async ({ page }) => {
+test('a start point named in chat without a location waits for a picked point or the first stop', async ({ page }) => {
   await ready(page)
   await mockEndpoints(page, [station])
-  await page.route('**/arrange/card', (route) => route.fulfill({ json: card() }))
+  const previews: any[] = []
+  const pois: string[] = []
+  page.on('request', (request) => { if (/providers\/poi\?/.test(request.url())) pois.push(request.url()) })
+  // 后端对只有名字的起点：不沿用、不补第一站，卡片不能提交
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: {
+    ...card({ inputs: { party_size: 2 }, can_submit: false }), start_point: null, start_label: null } }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
   await page.goto('/trip/requirements')
   await expect(page.getByRole('link', { name: '填写起点 →' })).toBeVisible()
   const { owner, trip } = await page.evaluate(() => ({
@@ -128,9 +138,21 @@ test('a start point named in chat without a location opens the start picker with
   } })
   expect(saved.ok()).toBe(true)
   await page.goto('/trip/arrange')
-  await expect(page.getByRole('radiogroup', { name: '起点' }).getByRole('radio', { name: '选一个起点' })).toBeChecked()
+  const start = page.getByRole('radiogroup', { name: '起点' })
+  const go = page.getByRole('button', { name: '用这些生成行程' })
+  await expect(start.getByRole('radio', { name: '选一个起点' })).toBeChecked()
   await expect(page.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue(station.name)
+  await expect(go).toBeDisabled()
+  await expect(page.getByRole('region', { name: '生成行程' })).toContainText('在地图上选定起点')
+  await page.waitForTimeout(800)
+  expect(pois).toEqual([])
+  await page.getByRole('button', { name: '搜索高德地点' }).click()
   await expect(page.getByRole('option', { name: `${station.name} 高德地点` })).toBeVisible()
+  expect(pois).toHaveLength(1)
+  await start.getByText('从第一站开始').click()
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].inputs).toEqual({ start_point: 'first_stop' })
+  await expect(go).toBeEnabled()
 })
 
 test('no feasible recommendation shows the reason; a stale submit refreshes the card', async ({ page }) => {

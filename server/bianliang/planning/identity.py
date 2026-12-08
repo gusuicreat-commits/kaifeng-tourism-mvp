@@ -111,11 +111,6 @@ def previous_match(row, detail, original, details, mapping, matched_meal_ids, in
         matches = [old for old in matches if old["date"] == row["date"] and all(
             details.get(old["activity_id"], {}).get(key) == detail.get(key)
             for key in ("food_id", "opening_rule_id", "estimated_meal"))]
-    elif row["kind"] == "food":
-        # A basket dish becomes one candidate per vendor, opening rule and meal; only the same one keeps the old ID.
-        matches = [old for old in matches if all(
-            details.get(old["activity_id"], {}).get(key) == detail.get(key)
-            for key in ("vendor_id", "opening_rule_id", "estimated_meal"))]
     elif row["kind"] == "meal" and (parent := row.get("parent_activity_id")):
         # Match the day's meal needs and remapped park, reserving incoming IDs for their own candidates.
         parent = mapping.get(parent, parent)
@@ -138,6 +133,10 @@ def previous_match(row, detail, original, details, mapping, matched_meal_ids, in
     return next((old for old in matches if old["date"] == row["date"]), matches[0] if matches else None)
 
 
+def _similarity(detail, old_detail):
+    return sum(detail.get(key) == old_detail.get(key) for key in ("vendor_id", "opening_rule_id", "estimated_meal"))
+
+
 def revised_id(identity: str, original: list[dict]) -> str:
     root = identity.split("#r")[0]
     highest = max((int(old["activity_id"].split("#r")[-1]) for old in original
@@ -152,8 +151,21 @@ def previous_activity_ids(activities, activity_details, original, previous_prepa
     incoming_park_meals = {row["activity_id"] for row in activities if row["kind"] == "meal" and row.get("parent_activity_id")}
     matched_meal_ids = set()
     mapping = {}
+    heirs = {}
+    for row in activities:
+        # One confirmed visit or dish matches a candidate per opening rule, vendor and meal. Only the most similar
+        # candidate on each day keeps its ID, and with it a booked time; the others get new IDs.
+        if row["kind"] != "meal" and (old := previous_match(row, activity_details[row["activity_id"]], original, details,
+                                                           mapping, matched_meal_ids, incoming_park_meals, previous_dishes)):
+            score = _similarity(activity_details[row["activity_id"]], details.get(old["activity_id"], {}))
+            key = (old["activity_id"], row["date"])
+            if key not in heirs or score > heirs[key][0]:
+                heirs[key] = (score, row["activity_id"])
+    heir_ids = {identity for _, identity in heirs.values()}
     for row in activities:
         before = row["activity_id"]
+        if row["kind"] != "meal" and before not in heir_ids:
+            continue
         old = previous_match(row, activity_details[before], original, details, mapping,
                              matched_meal_ids, incoming_park_meals, previous_dishes)
         if old is None:

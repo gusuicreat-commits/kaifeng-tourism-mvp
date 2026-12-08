@@ -198,7 +198,7 @@ PATCH 对最终同名项逐项校验，先采用 dates，再校验依赖日期�
 ../.venv/bin/python -m bianliang.jobs.worker --once
 ```
 
-worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired 再排队、领取；每次领取增加 attempt，超过 max_attempts 明确失败。可重试异常先排队，`not_before` 至少延后 `2^attempt` 秒。提交时按 trips → planning_jobs 加锁，重新检查领取者、attempt 和租约期限，再检查取消和冻结版本；已被接管的执行者不写任何结果或事件，取消、失效结果只在事件的 discarded_result 留档。异常只保存固定的安全文案，不保存异常原文；原因和堆栈只写进 worker 进程日志（只记警告以上，避免打出带密钥的请求地址）。SIGTERM/SIGINT 停止领取，正在执行的任务保留原状态，等待租约到期恢复。
+worker 用 `FOR UPDATE SKIP LOCKED` 领取，到期任务先追加 lease_expired 再排队、领取；每次领取增加 attempt，超过 max_attempts 明确失败。可重试异常先排队，`not_before` 至少延后 `2^attempt` 秒。提交时按 trips → planning_jobs 加锁，重新检查领取者、attempt 和租约期限，再检查取消和冻结版本；已被接管的执行者不写任何结果或事件，取消、失效结果只在事件的 discarded_result 留档。异常只保存固定的安全文案，不保存异常原文。worker 进程日志只记警告以上（避免打出带密钥的请求地址），失败时只记异常类型和出错的代码行，不记异常原文和 SQL 参数（可能带游客的地点或接口密钥）；规划输入被拒时附求解器的固定原因码。数据库连接设了 `hide_parameters`，报错文本不带 SQL 参数。SIGTERM/SIGINT 停止领取，正在执行的任务保留原状态，等待租约到期恢复。
 
 处理器通过 `bianliang.jobs.handlers.registry.register("plan", handler)` 注册，kind 映射到 plan；同步 `handler(ctx) -> HandlerOutcome` 使用 `ctx.job`、`ctx.input_snapshot`、`ctx.advance("preparing"/"solving"/"reviewing")`、`ctx.heartbeat()`、`ctx.should_stop()`。领取时已进入 preparing，相同阶段 advance 仅续租，完成前必须顺序经过 solving、reviewing。处理器运行期间不持有数据库事务，推进与心跳各自开短事务；耗时操作须主动续租并检查停止请求。`HandlerOutcome` 包含 business_result 和可空 result_ref；`RetryableJobError` 触发有界自动重试。S5 已接入正式 initial 处理器；显式传入空注册表时仍明确失败为 handler_not_registered。
 
@@ -294,7 +294,7 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 
 ## 途中重排与冲突协商（S10）
 
-`POST /api/v2/trips/{id}/planning-jobs` 支持 `replan` 和 `alternative`。重排须已有正式版本，`scope.dates` 为旅行内不早于今天的连续日期；包含今天时必须提供 `scope.anchor.time` 和地点 ID 或带坐标系的经纬度。只为范围内剩余目标准备资料，保留完成、跳过、进行中记录、预约、住宿边界和范围外日期；跳过必去仍需另排，新实例使用 `#r<n>`。素材篮里的一道菜会按门店、营业规则和餐段展开成多个候选，重排时只有同店、同规则、同餐段的那一个沿用原编号。候选 `diff` 返回新增、移除、跨日、时间、费用和软目标取舍。确认沿用正式确认接口，进度、输入或锚点变化后拒绝旧候选。
+`POST /api/v2/trips/{id}/planning-jobs` 支持 `replan` 和 `alternative`。重排须已有正式版本，`scope.dates` 为旅行内不早于今天的连续日期；包含今天时必须提供 `scope.anchor.time` 和地点 ID 或带坐标系的经纬度。只为范围内剩余目标准备资料，保留完成、跳过、进行中记录、预约、住宿边界和范围外日期；跳过必去仍需另排，新实例使用 `#r<n>`。一个已确认的活动在新资料里可能对应多个候选（景点每段营业时间各一个，菜和门店按门店、营业规则、餐段各一个），重排时每天只由最相近的一个沿用原编号（门店、营业规则、餐段相同的越多越优先，同样相近取第一个），已约活动的原时间也锁在它身上，排不进原时间就报冲突，不挪动。候选 `diff` 返回新增、移除、跨日、时间、费用和软目标取舍。确认沿用正式确认接口，进度、输入或锚点变化后拒绝旧候选。
 
 改期时，移出旅行范围的日期只保留有有效到达、开始、完成或跳过记录的活动及原排程时段。其余活动按新日期重排，旧日期原计划的转场、过夜和相应估价从候选移除，已支付费用仍按原记录核算。明确修改休息条件后，未发生的休息按新条件生成，已记录进度的休息继续保留。
 
@@ -365,7 +365,7 @@ cd server
 
 `GET /api/v2/maps/config` 返回 JS API 2.0 的公开浏览器 Key 和同站 `service_host`。进程环境中的 `AMAP_JS_KEY` 与 `AMAP_JS_SECURITY_CODE` 须为 32 位十六进制字符串，JS Key 须与 `AMAP_WEB_SERVICE_KEY` 不同。`GET /api/v2/maps/_AMapService/{path}` 仅转发白名单路径，在服务端追加安全密钥，校验同站请求，按进程与客户端 IP 每分钟限 120 次。未配置时，有 GCJ-02 坐标的地点可在高德地图中打开确认。
 
-起终点和住宿 `Endpoint` 支持可选 `address`、`poi_id`、`source`。`catalog` 需要 `place_id`，`amap_poi` 需要 `poi_id` 和 GCJ-02 经纬度，`map_pick` 需要 GCJ-02 经纬度。旧值可省略这三个字段。只有名字、既没有 `place_id` 也没有经纬度的起终点（如对话里说的“从开封站出发”）照常保存，但仍计入 `missing_key_requirements`，不能开始规划；条件页和对话卡片会用这个名字直接搜索，选定位置后才算填好。省力模式卡片不沿用这类起终点。地点提示与逆地理地址用于位置确认，不构成公共资料核验。
+起终点和住宿 `Endpoint` 支持可选 `address`、`poi_id`、`source`。`catalog` 需要 `place_id`，`amap_poi` 需要 `poi_id` 和 GCJ-02 经纬度，`map_pick` 需要 GCJ-02 经纬度。旧值可省略这三个字段。只有名字、既没有 `place_id` 也没有经纬度的起终点（如对话里说的“从开封站出发”）照常保存，但仍计入 `missing_key_requirements`，不能开始规划；条件页、对话卡片和省力模式卡片把这个名字填进搜索框、先列目录地点，用户点“搜索高德地点”或改了搜索词才查高德，选定位置后才算填好。省力模式卡片不沿用这类起终点，也不自动改成从第一站出发或回到起点：卡片 `inputs.start_point`、`inputs.end_point` 传选定的地点，或明确传 `"first_stop"`（从第一站开始）、`"same"`（回到起点），否则 `can_submit` 为 false。地点提示与逆地理地址用于位置确认，不构成公共资料核验。
 
 ## 资料维护与补齐续接（S11）
 

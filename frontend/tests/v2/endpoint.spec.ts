@@ -139,7 +139,9 @@ test('legacy coordinates open in the saved-location card with a link only for GC
   await expect(end.getByRole('combobox', { name: '搜索终点' })).toBeFocused()
 })
 
-test('a start point named in chat without a location stays pending and searches that name', async ({ page }) => {
+test('a start point named in chat without a location stays pending and searches the map only when asked', async ({ page }) => {
+  const pois: string[] = []
+  page.on('request', (request) => { if (/providers\/poi\?/.test(request.url())) pois.push(request.url()) })
   await openRequirements(page)
   const { owner, trip } = await currentTrip(page)
   const response = await page.request.patch(`/api/v2/trips/${trip}/requirements`, {
@@ -155,7 +157,12 @@ test('a start point named in chat without a location stays pending and searches 
   const start = page.locator('#start_point')
   await expect(start.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue(station.name)
   await expect(start.locator('.v2-field-heading')).toContainText('待填写')
+  // 对话里说的名字只填进搜索框，用户点了才拿去查高德
+  await page.waitForTimeout(800)
+  expect(pois).toEqual([])
+  await start.getByRole('button', { name: '搜索高德地点' }).click()
   await start.getByRole('option', { name: `${station.name} 高德地点` }).click()
+  expect(pois).toHaveLength(1)
   await expect(start.locator('.v2-endpoint-confirmation')).toContainText(station.address!)
   await expect(start.locator('.v2-field-heading')).toContainText('已填写')
   await saveRequirements(page)

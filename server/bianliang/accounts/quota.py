@@ -3,12 +3,13 @@ from functools import lru_cache
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.pool import NullPool
 
 from bianliang.accounts.config import AccountSettings
 from bianliang.accounts.models import Account, AssistantUsage
+from bianliang.db import make_engine
 
 
 class DailyLimitExceeded(Exception):
@@ -24,7 +25,7 @@ def beijing_today(now=None):
 
 @lru_cache(maxsize=1)
 def usage_engine(url):
-    return create_engine(url, poolclass=NullPool, connect_args={"connect_timeout": 3})
+    return make_engine(url, poolclass=NullPool, connect_args={"connect_timeout": 3})
 
 
 def count_turn(session, owner):
