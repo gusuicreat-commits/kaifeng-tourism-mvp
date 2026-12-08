@@ -111,6 +111,11 @@ def previous_match(row, detail, original, details, mapping, matched_meal_ids, in
         matches = [old for old in matches if old["date"] == row["date"] and all(
             details.get(old["activity_id"], {}).get(key) == detail.get(key)
             for key in ("food_id", "opening_rule_id", "estimated_meal"))]
+    elif row["kind"] == "food":
+        # A basket dish becomes one candidate per vendor, opening rule and meal; only the same one keeps the old ID.
+        matches = [old for old in matches if all(
+            details.get(old["activity_id"], {}).get(key) == detail.get(key)
+            for key in ("vendor_id", "opening_rule_id", "estimated_meal"))]
     elif row["kind"] == "meal" and (parent := row.get("parent_activity_id")):
         # Match the day's meal needs and remapped park, reserving incoming IDs for their own candidates.
         parent = mapping.get(parent, parent)

@@ -245,8 +245,10 @@ class Worker:
         except UnsupportedCapability as error:
             self._finish(claim, failure={**_failure("capability_not_supported"), "detail": error.detail})
         except InvalidPlannerInput:
+            logger.exception("Planning job %s was rejected by the planner input checks", claim.job_id)
             self._finish(claim, failure=_failure("planner_invalid_input"))
         except Exception:
+            logger.exception("Planning job %s failed", claim.job_id)
             self._finish(claim, failure=_failure("handler_failed"))
 
     def run_once(self, *, job_id: UUID | None = None) -> bool:
@@ -281,6 +283,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.lease_seconds <= 0 or args.poll_seconds <= 0:
         parser.error("Worker intervals must be positive")
+    # Warnings only: request logs at INFO would print provider URLs that carry API keys.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     worker = Worker(worker_id=args.worker_id, lease_seconds=args.lease_seconds, poll_seconds=args.poll_seconds)
     signal.signal(signal.SIGTERM, worker.request_stop)
     signal.signal(signal.SIGINT, worker.request_stop)

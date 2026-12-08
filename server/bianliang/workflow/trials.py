@@ -98,7 +98,7 @@ def run_trial(ctx, engine):
             raise UnsupportedCapability(result.stop_reason)
         if result.status == "invalid_input":
             from bianliang.jobs.errors import InvalidPlannerInput
-            raise InvalidPlannerInput()
+            raise InvalidPlannerInput(result.stop_reason)
         business_result = result.status
         if result.status == "feasible":
             checked = review(prepared, result.schedule)

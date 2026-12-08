@@ -207,6 +207,28 @@ def test_new_anchor_invalidates_prior_replan_and_its_candidate(client, planning_
     assert result.status_code == 409
 
 
+
+def test_replan_with_basket_dish_served_by_two_vendors(planning_sessions):
+    # 12-07: a dish sold by several vendors made every vendor's candidate inherit the confirmed ID (duplicate_identity).
+    def frozen(job_id):
+        with planning_sessions() as session:
+            return session.get(PlanningInputSnapshot, session.get(PlanningJob, job_id).input_snapshot_id).fact_snapshot
+
+    candidate, _ = formal(planning_sessions, [("place:park", "must"), ("food:cake", "must")])
+    cake = next(row for row in candidate.day["activities"] if row["item_id"] == "food:cake")
+    confirmed_vendor = frozen(candidate.job_id)["activity_details"][cake["activity_id"]]["vendor_id"]
+    job = replan(planning_sessions, candidate.trip_id, anchor="12:00")
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    snapshot = frozen(job.job_id)
+    vendors = {snapshot["activity_details"][row["activity_id"]]["vendor_id"]: row["activity_id"]
+               for row in snapshot["planner_input"]["activities"] if row["item_id"] == "food:cake"}
+    assert set(vendors) == {"vendor1", "vendor2"}
+    assert vendors[confirmed_vendor] == cake["activity_id"]
+    assert vendors[({"vendor1", "vendor2"} - {confirmed_vendor}).pop()] != cake["activity_id"]
+
+
 def test_capability_declaration_cannot_drop_fixed_activities(planning_sessions):
     candidate, _ = formal(planning_sessions)
     job = replan(planning_sessions, candidate.trip_id)

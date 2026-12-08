@@ -14,7 +14,7 @@ VALUES = {
     "day_assignments": {},
     "dates": DATES,
     "day_windows": {"default": WINDOW, "overrides": {"2026-11-18": {"start": "10:00", "end": "17:00"}}},
-    "start_point": {"label": "起点", "coordinate_system": "unknown"},
+    "start_point": {"label": "起点", "coordinate_system": "gcj02", "lat": 34.79, "lon": 114.35},
     "end_point": {"label": "终点", "coordinate_system": "wgs84", "lat": 34.8, "lon": 114.3},
     "party": {"size": 2},
     "transport_modes": ["walk", "transit", "walk"],
@@ -112,6 +112,20 @@ def test_fields_can_be_explicitly_unset(client, dated_trip, name):
     assert result["fields"][name]["value"] is result["fields"][name]["strength"] is None
     if FIELD_REGISTRY[name].key:
         assert name in result["missing_key_requirements"]
+
+
+
+@pytest.mark.parametrize(("point", "missing"), [
+    ({"label": "开封站", "coordinate_system": "unknown"}, True),
+    ({"label": "开封站", "coordinate_system": "gcj02", "lat": 34.77, "lon": 114.35}, False),
+    ({"label": "园门", "place_id": "p1", "coordinate_system": "unknown"}, False),
+])
+@pytest.mark.parametrize("name", ["start_point", "end_point"])
+def test_endpoint_named_without_location_is_still_missing(client, dated_trip, imported_data, name, point, missing):
+    # 12-07: “从开封站出发”只存了名字，页面和小汴梁都说条件已齐，规划跑完才报缺起点。
+    result = patch(client, dated_trip, [change(name, point)])
+    assert result["fields"][name]["state"] == "value" and result["fields"][name]["value"]["label"] == point["label"]
+    assert (name in result["missing_key_requirements"]) is missing
 
 
 INVALID_VALUES = [

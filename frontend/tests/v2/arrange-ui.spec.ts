@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { mockEndpoints, station } from './endpoint-helpers'
 
 // 省力模式页面（SM2）：测试后端离线、查不到路程，推荐必然为空；推荐列表、换一项、方向这些显示用拦截的卡片验证。
 // 字段形状照 SM1 报告里的真实响应。
@@ -110,6 +111,26 @@ test('choosing a start point, then going back to the first stop, drops it from t
   await page.getByRole('radiogroup', { name: '起点' }).getByText('从第一站开始').click()
   await expect.poll(() => previews.length).toBe(1)
   expect(previews[0].base_inputs.start_point).toBeUndefined()
+})
+
+test('a start point named in chat without a location opens the start picker with that name', async ({ page }) => {
+  await ready(page)
+  await mockEndpoints(page, [station])
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card() }))
+  await page.goto('/trip/requirements')
+  await expect(page.getByRole('link', { name: '填写起点 →' })).toBeVisible()
+  const { owner, trip } = await page.evaluate(() => ({
+    owner: localStorage.getItem('bl-v2-test-owner')!, trip: localStorage.getItem('bl-v2-trip')!,
+  }))
+  const saved = await page.request.patch(`/api/v2/trips/${trip}/requirements`, { headers: { 'X-BL-Owner': owner }, data: {
+    expected_revision: 0, changes: [{ field: 'start_point', state: 'value', strength: null, provenance: { channel: 'text' },
+      value: { label: station.name, coordinate_system: 'unknown' } }],
+  } })
+  expect(saved.ok()).toBe(true)
+  await page.goto('/trip/arrange')
+  await expect(page.getByRole('radiogroup', { name: '起点' }).getByRole('radio', { name: '选一个起点' })).toBeChecked()
+  await expect(page.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue(station.name)
+  await expect(page.getByRole('option', { name: `${station.name} 高德地点` })).toBeVisible()
 })
 
 test('no feasible recommendation shows the reason; a stale submit refreshes the card', async ({ page }) => {

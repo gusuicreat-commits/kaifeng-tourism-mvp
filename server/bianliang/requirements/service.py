@@ -82,8 +82,18 @@ def needs_recheck(document: dict[str, Any]) -> list[schemas.Recheck]:
     return result
 
 
+def located(point: dict[str, Any] | None) -> bool:
+    return bool(point and (point.get("place_id") or (point.get("lat") is not None and point.get("lon") is not None)))
+
+
+def unlocated_endpoints(document: dict[str, Any]) -> list[str]:
+    """Start and end points named in chat but not yet picked on the map cannot be planned from."""
+    return [name for name in ("start_point", "end_point")
+            if document[name]["state"] == "value" and not located(document[name]["value"])]
+
+
 def missing_fields(document: dict[str, Any]) -> list[str]:
-    stale = {entry.field for entry in needs_recheck(document)}
+    stale = {entry.field for entry in needs_recheck(document)} | set(unlocated_endpoints(document))
     return [name for name, spec in FIELD_REGISTRY.items()
             if (spec.key and (document[name]["state"] == "unset" or name in stale))
             or (name == "meal_authorizations" and name in stale)]

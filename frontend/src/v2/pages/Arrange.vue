@@ -11,6 +11,7 @@ import {
   dayLabel, focusMissedHint, missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
   arrangePrefill, type ArrangeAlternative, type ArrangeCard, type ArrangeDuration, type ArrangeInputs, type ArrangeItem,
 } from '../arrange'
+import { endpointLocated } from '../endpoint'
 import type { CatalogItem, Endpoint } from '../types'
 
 const router = useRouter()
@@ -63,6 +64,12 @@ function adopt(next: ArrangeCard) {
   draftDate.value = dateAsk.value != null ? '' : next.date
 }
 
+// 对话里只记下名字、还没定位的起终点：卡片不沿用它，直接展开选点并按这个名字搜索
+function unlocatedSaved(name: 'start_point' | 'end_point'): Endpoint | null {
+  const field = travel.state.requirements?.fields[name]
+  return field?.state === 'value' && !endpointLocated(field.value) ? field.value as Endpoint : null
+}
+
 async function load() {
   loadError.value = ''
   try {
@@ -72,6 +79,8 @@ async function load() {
     arrangePrefill.inputs = null
     arrangePrefill.dateAsk = null
     adopt(await (prefill && Object.keys(prefill).length ? api.value!.preview(prefill, {}) : api.value!.card()))
+    pickStart.value = Boolean(unlocatedSaved('start_point'))
+    pickEnd.value = Boolean(unlocatedSaved('end_point'))
   } catch (problem) {
     loadError.value = problem instanceof Error ? problem.message : '暂时打不开，请稍后再试'
   }
@@ -429,7 +438,7 @@ async function submit() {
                 <label><input type="radio" name="arrange-start" :checked="pickStart || Boolean(card.inputs.start_point)" :disabled="busy" @change="setStartChoice('point')" />选一个起点</label>
               </div>
               <p v-if="!pickStart && !card.inputs.start_point" class="v2-muted">时间和费用从{{ card.start_point?.label || '第一站' }}入口算起，到第一站的路需要你自己安排。</p>
-              <EndpointInput v-else name="start_point" :model-value="card.inputs.start_point ?? null" :places="places"
+              <EndpointInput v-else name="start_point" :model-value="card.inputs.start_point ?? unlocatedSaved('start_point')" :places="places"
                 @update:model-value="edit({ start_point: $event })" />
             </template>
           </div>
@@ -441,7 +450,7 @@ async function submit() {
                 <label><input type="radio" name="arrange-end" :checked="!pickEnd && !card.inputs.end_point" :disabled="busy" @change="setEnd('same')" />回到起点</label>
                 <label><input type="radio" name="arrange-end" :checked="pickEnd || Boolean(card.inputs.end_point)" :disabled="busy" @change="setEnd('point')" />另选终点</label>
               </div>
-              <EndpointInput v-if="pickEnd || card.inputs.end_point" name="end_point" :model-value="card.inputs.end_point ?? null" :places="places"
+              <EndpointInput v-if="pickEnd || card.inputs.end_point" name="end_point" :model-value="card.inputs.end_point ?? unlocatedSaved('end_point')" :places="places"
                 :start-point="card.start_point" @update:model-value="edit({ end_point: $event })" />
             </template>
           </div>

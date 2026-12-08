@@ -57,6 +57,22 @@ def detailed_trip(client, planning_catalog):
     return put_item(client, create_trip(client), "place:park", priority="want")
 
 
+
+def test_start_named_in_chat_asks_for_its_location_before_planning(client, db_session, planning_catalog):
+    # 12-07: “从开封站出发”只记下名字，小汴梁说条件已齐，规划跑完才报缺起点。
+    trip = trip_with_interests(db_session)
+    patch(client, {"trip_id": str(trip.trip_id)}, [change(name, VALUES[name]) for name in ("dates", "party", "end_point", "budget")])
+    result, _ = send(client, {"intents": [{"kind": "requirement_update"}], "requirement_changes": [
+        {"field": "start_point", "state": "value", "value": {"label": "开封站", "coordinate_system": "unknown"},
+         "quote": "从开封站出发"}]}, text="从开封站出发", trip=trip.trip_id)
+    saved = requirements(client, {"trip_id": str(trip.trip_id)})
+    assert saved["fields"]["start_point"]["value"]["label"] == "开封站"
+    assert saved["missing_key_requirements"] == ["start_point"]
+    question, = result["questions"]
+    assert (question["card"]["title"], question["fields"]) == (TRANSPORT[0], ["start_point"])
+    assert not any(row.get("action") == "generate_plan" for row in result["outcome_lines"])
+
+
 @pytest.mark.parametrize("confirmed", [False, True])
 def test_answered_conversation_cards_continue_without_model_and_restore_next_step(client, db_session, planning_catalog, confirmed):
     trip_id = (trip_with_interests(db_session).trip_id if confirmed else

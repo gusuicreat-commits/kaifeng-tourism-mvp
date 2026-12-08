@@ -195,6 +195,16 @@ def test_preserve_manual_and_reject_stale_card(client, db_session, arrange):
     assert all(kept[row["item_id"]]["source"] == "assistant_recommended" for row in result["added_items"])
 
 
+
+def test_start_named_in_chat_without_location_does_not_block_the_card(client, arrange):
+    trip, _ = arrange
+    patch(client, trip, [change("start_point", {"label": "开封站", "coordinate_system": "unknown"})])
+    card = preview(client, trip, date=str(DAY + timedelta(days=1)), duration="half_day")
+    assert card["recommendation"]["set_id"] == "three" and card["start_label"] == "请自行到达第一站"
+    assert "start_point" not in card["known"]
+    assert "start_point" in [row["field"] for row in card["pending_fields"]]
+
+
 def test_ready_multiday_booked_hotel_only_creates_initial_job(client, db_session, arrange):
     trip, _ = arrange
     confirm(client, put_item(client, trip, PARK, priority="must"))

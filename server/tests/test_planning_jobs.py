@@ -350,7 +350,7 @@ def test_default_cli_handler_uses_unavailable_provider_without_network(planning_
 
 @pytest.mark.parametrize("mode,expected", [("invalid_input", "planner_invalid_input"), ("timeout_error", "handler_failed"),
                                            ("mutated_identity", "handler_failed")])
-def test_engine_failures_do_not_become_business_conflicts(planning_sessions, mode, expected):
+def test_engine_failures_do_not_become_business_conflicts(planning_sessions, mode, expected, caplog):
     with planning_sessions.begin() as session:
         job = enqueue(session, [("place:park", "must")])
 
@@ -367,6 +367,11 @@ def test_engine_failures_do_not_become_business_conflicts(planning_sessions, mod
     view = outcome(planning_sessions, job.job_id)
     assert view["status"] == "failed" and view["error"]["code"] == expected
     assert view["business_result"] is None and candidate(planning_sessions, job.job_id) is None
+    # The worker keeps the cause in its log; the stored error stays generic for travellers.
+    logged = [record for record in caplog.records if record.name == "bianliang.jobs.worker" and str(job.job_id) in record.getMessage()]
+    reason = {"invalid_input": "model_invalid", "timeout_error": "synthetic engine exception",
+              "mutated_identity": "does not match frozen input"}[mode]
+    assert len(logged) == 1 and logged[0].exc_info and reason in str(logged[0].exc_info[1])
 
 
 def test_heartbeat_renews_lease_during_independent_engine_call(planning_database):

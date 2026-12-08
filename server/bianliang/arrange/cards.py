@@ -11,7 +11,7 @@ from bianliang.planning.facts import load_facts
 from bianliang.planning.meals import effective_meals
 from bianliang.planning.prepare import value
 from bianliang.requirements.defaults import DEFAULT_VALUES
-from bianliang.requirements.service import current_document, missing_fields
+from bianliang.requirements.service import current_document, missing_fields, unlocated_endpoints
 from bianliang.workspace.lodging import choices, commitments, columns
 from bianliang.workspace.models import InterestSnapshot
 from bianliang.workspace.service import _active_items, needs_interest_confirmation
@@ -46,6 +46,9 @@ class Card:
     def __init__(self, session, trip, inputs: Inputs, now, starters, routes):
         document = current_document(session, trip)
         missing = missing_fields(document)
+        for name in unlocated_endpoints(document):
+            # A place named in chat but not picked on the map cannot anchor the route; the card asks for it instead.
+            document[name] = {"state": "unset", "value": None, "strength": None}
         snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
         basket, pending = interests(session, trip, snapshot)
         confirmed = bool(snapshot and snapshot.participating_groups and not needs_interest_confirmation(trip, snapshot))

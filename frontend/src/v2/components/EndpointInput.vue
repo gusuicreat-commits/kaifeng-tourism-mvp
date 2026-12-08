@@ -4,7 +4,7 @@ import EndpointMap from './EndpointMap.vue'
 import { locateAmap } from '../amap'
 import { LOCATION_FAILED, LOCATION_ROUGH, locationUsable } from '../mapLocation'
 import { travel } from '../store'
-import { amapMarkerLink, emptyEndpoint, endpointFromMap, endpointFromResult, gcjPoint, searchResults } from '../endpoint'
+import { amapMarkerLink, emptyEndpoint, endpointFromMap, endpointFromResult, endpointLocated, gcjPoint, searchResults } from '../endpoint'
 import type { AmapPoi, CatalogLocation, MapPoint, SearchResult } from '../endpoint'
 import type { CatalogItem, Endpoint } from '../types'
 
@@ -19,7 +19,9 @@ const query = ref(''), pois = ref<AmapPoi[]>([]), activeIndex = ref(-1), showRes
 const searchStatus = ref<'idle' | 'loading' | 'ready' | 'unavailable'>('idle')
 const results = computed(() => searchResults(query.value, props.places, pois.value))
 const legacyCoordinates = computed(() => !props.modelValue?.source && props.modelValue?.lon != null && props.modelValue?.lat != null)
-const searching = computed(() => !props.modelValue?.label?.trim() && !legacyCoordinates.value)
+// 对话里只记下名字、还没有位置的起终点，直接按这个名字搜索，让用户选定具体地点
+const unlocated = computed(() => !props.allowNameOnly && !!props.modelValue?.label?.trim() && !endpointLocated(props.modelValue))
+const searching = computed(() => (!props.modelValue?.label?.trim() && !legacyCoordinates.value) || unlocated.value)
 const listVisible = computed(() => searching.value && showResults.value && results.value.length > 0)
 const catalogLocation = ref<CatalogLocation | null>(null)
 const mapFailed = ref(false), regeoPending = ref(false), regeoMissing = ref(false)
@@ -51,6 +53,12 @@ watch([query, searching], ([text, isSearching], _, onCleanup) => {
   }, 400)
   onCleanup(() => { current = false; clearTimeout(timer) })
 }, { flush: 'sync' })
+
+watch(() => unlocated.value ? props.modelValue?.label?.trim() ?? '' : '', (label) => {
+  if (!label) return
+  query.value = label
+  showResults.value = true
+}, { immediate: true })
 
 watch(() => props.modelValue?.place_id, async (id, _, onCleanup) => {
   catalogLocation.value = null

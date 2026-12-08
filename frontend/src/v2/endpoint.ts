@@ -28,6 +28,11 @@ export function hasMapCoordinates(location?: PlaceLocation | null): boolean {
     gcjPoint({ ...location, coordinate_system: 'gcj02' }))))
 }
 
+/** 起终点要有目录地点或坐标才能规划；对话里只说了名字的，还要在地图上选定。 */
+export function endpointLocated(point?: { place_id?: string | null; lon?: number | null; lat?: number | null } | null): boolean {
+  return !!point && (!!point.place_id || (typeof point.lon === 'number' && typeof point.lat === 'number'))
+}
+
 export function searchResults(query: string, places: CatalogItem[], pois: AmapPoi[]): SearchResult[] {
   const keyword = query.trim().toLowerCase()
   if (keyword.length < 2) return []

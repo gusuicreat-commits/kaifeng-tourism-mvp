@@ -139,6 +139,31 @@ test('legacy coordinates open in the saved-location card with a link only for GC
   await expect(end.getByRole('combobox', { name: '搜索终点' })).toBeFocused()
 })
 
+test('a start point named in chat without a location stays pending and searches that name', async ({ page }) => {
+  await openRequirements(page)
+  const { owner, trip } = await currentTrip(page)
+  const response = await page.request.patch(`/api/v2/trips/${trip}/requirements`, {
+    headers: { 'X-BL-Owner': owner },
+    data: { expected_revision: 0, changes: [
+      { field: 'start_point', state: 'value', value: { label: station.name, coordinate_system: 'unknown' },
+        strength: null, provenance: { channel: 'text' } },
+    ] },
+  })
+  expect(response.ok()).toBe(true)
+  expect((await response.json()).missing_key_requirements).toContain('start_point')
+  await page.reload()
+  const start = page.locator('#start_point')
+  await expect(start.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue(station.name)
+  await expect(start.locator('.v2-field-heading')).toContainText('待填写')
+  await start.getByRole('option', { name: `${station.name} 高德地点` }).click()
+  await expect(start.locator('.v2-endpoint-confirmation')).toContainText(station.address!)
+  await expect(start.locator('.v2-field-heading')).toContainText('已填写')
+  await saveRequirements(page)
+  expect((await savedRequirements(page)).start_point.value).toMatchObject({
+    label: station.name, poi_id: station.poi_id, source: 'amap_poi', lon: 114.35, lat: 34.8,
+  })
+})
+
 test('map picking and dragging preserve the SDK container and map instance', async ({ page }) => {
   await page.route('**/api/v2/maps/config', (route) => route.fulfill({ json: {
     configured: true, version: '2.0', key: 'fixture', service_host: '/api/v2/maps/_AMapService', reason: null,
