@@ -505,7 +505,8 @@ def walk_cache_report(samples):
                 ProviderSnapshot.provider == "amap", ProviderSnapshot.capability == "route", ProviderSnapshot.status == "ok",
                 ProviderSnapshot.params["mode"].astext == "walk",
             ).order_by(ProviderSnapshot.fetched_at, ProviderSnapshot.snapshot_id))
-            cached = {(params["date"], params["origin"], params["destination"]): walk["distance_m"] for params, data in rows
+            # 步行距离与日期无关；公共路程记录也不存日期
+            cached = {(params["origin"], params["destination"]): walk["distance_m"] for params, data in rows
                       if type((walk := data.get("modes", {}).get("walk", {})).get("distance_m")) is int}
     finally:
         engine.dispose()
@@ -516,7 +517,7 @@ def walk_cache_report(samples):
             continue
         totals = {}
         for variant in ("A", *VARIANTS):
-            estimates = [cached.get((day["date"], location(edge["from_loc"]), location(edge["to_loc"])))
+            estimates = [cached.get((location(edge["from_loc"]), location(edge["to_loc"])))
                          for day in sample["runs"][variant]["days"] for leg in day["transfers"]
                          if (edge := leg["estimate"]) and edge["mode"] == "walk"]
             walks.update(all=len(estimates), matched=sum(value is not None for value in estimates))
@@ -525,7 +526,7 @@ def walk_cache_report(samples):
             if None not in (totals["A"], totals[variant]) and (totals["A"] or totals[variant]):
                 deltas[variant].append(totals["A"] - totals[variant])
     yield "\n## 步行缓存交叉核对\n"
-    yield (f"生成且成对最优的四组已排步行腿共 {walks['all']} 次，按同日及相同有向坐标匹配本地路线缓存 "
+    yield (f"生成且成对最优的四组已排步行腿共 {walks['all']} 次，按相同有向坐标匹配本地路线缓存（步行距离与日期无关） "
            f"{walks['matched']} 次。不改变求解输入，未匹配的路段不以 0 补齐。")
     yield "\n| 对照 | 两边步行腿全有缓存且至少一边走路 | 差值中位 / P90 / 最大（米） |"
     yield "| --- | ---: | ---: |"
