@@ -73,6 +73,26 @@ def test_unproven_pace_baseline_still_includes_a_want_within_the_threshold(monke
     assert (stage.status, stage.value, stage.retained_incumbent) == ("feasible", int(include), not include)
     assert "detour" not in result.interest_reasons
 
+
+def test_unranked_want_admitted_against_unproven_baseline_survives_a_fruitless_count_search(monkeypatch):
+    original = Stages.run
+
+    def unproven(stages, objective, **options):
+        solver, status = original(stages, objective, **options)
+        if stages.active_stage in ("pace_cost", "rank:detour") and status == cp_model.OPTIMAL:
+            return solver, cp_model.FEASIBLE
+        if stages.active_stage == "unranked_count":
+            return solver, cp_model.UNKNOWN
+        return solver, status
+
+    monkeypatch.setattr(Stages, "run", unproven)
+    request = problem([fixed("required", 540, 570), activity("detour", 30, loc_id="away")],
+                      priorities={"detour": "want"}, pace="balanced", default_rest=False,
+                      transfers=[leg("here", "away", 27), leg("away", "here", 28)])
+    result = solve(request)
+    assert "detour" in ids(result)
+    assert [(row.status, row.value) for row in result.stage_report if row.name == "unranked_count"] == [("optimal", 1)]
+
 @pytest.mark.parametrize("walking_m,expected", [(5, 25), (150, 25), (350, 30)])
 def test_relaxed_omission_minutes_round_up_above_inclusive_limit(walking_m, expected):
     request = problem([fixed("required", 540, 570), activity("detour", 30, loc_id="away")],
