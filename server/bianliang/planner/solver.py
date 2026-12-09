@@ -74,8 +74,6 @@ class Model:
                 first = max(first, need.window_start + row.duration_min)
                 last = min(last, need.window_end - row.duration_min)
             bounds.append((first, last, keys))
-        bounds.extend((rest.window_start + rest.duration_min, rest.window_end - rest.duration_min, set())
-                      for rest in self.problem.rests if self.object_dates[rest.rest_id] == day.date)
         return bounds
 
     def interval(self, identity, duration, earliest, latest, fixed_start=None, fixed_end=None, variable=False):
@@ -437,18 +435,11 @@ class Model:
         cp = self.cp
         top = [a for a in self.problem.activities if a.parent_activity_id is None
                and self.object_dates[a.activity_id] == day.date]
-        location_ids = sorted({day.start.loc_id, day.end.loc_id} | {a.loc_id for a in top})
-        loc_index = {identity: index for index, identity in enumerate(location_ids)}
-        locations = [loc_index[day.start.loc_id], loc_index[day.end.loc_id]] + [loc_index[a.loc_id] for a in top]
+        locations = [day.start.loc_id, day.end.loc_id] + [a.loc_id for a in top]
         intervals = [None, None] + [self.intervals[a.activity_id] for a in top]
-        is_rest = [False] * len(locations)
-        for rest in self.problem.rests:
-            if self.object_dates[rest.rest_id] != day.date:
-                continue
-            locations.append(cp.new_int_var(0, len(location_ids) - 1, f"rest_location:{rest.rest_id}"))
-            intervals.append(self.intervals[rest.rest_id])
-            is_rest.append(True)
-        cp.add_no_overlap([interval.interval for interval in intervals[2:]])
+        day_rests = [rest for rest in self.problem.rests if self.object_dates[rest.rest_id] == day.date]
+        cp.add_no_overlap([interval.interval for interval in intervals[2:]]
+                          + [self.intervals[rest.rest_id].interval for rest in day_rests])
         transfers = {(t.from_loc, t.to_loc): t.minutes for t in self.problem.transfers
                      if (t.date or self.problem.day.date) == day.date}
         scoped_transfers = [t for t in self.problem.transfers if (t.date or self.problem.day.date) == day.date]
@@ -496,26 +487,68 @@ class Model:
             cp.add(used == interval.size).only_enforce_if(interval.present)
             cp.add(used == 0).only_enforce_if(~interval.present)
             occupied.append(used)
+        departures = {}
+        rest_at_start = None
+        if day_rests:
+            # 休息不是路线上的一站：就地接在前一站（或出发点）之后，休息完再出发去下一站（总纲第 10 节）。
+            attached = {rest.rest_id: [] for rest in day_rests}
+            for index in [0, *range(2, len(intervals))]:
+                node_end = day.window_start if index == 0 else intervals[index].end
+                ends = [node_end]
+                for rest in day_rests:
+                    interval = self.intervals[rest.rest_id]
+                    after = cp.new_bool_var(f"rest_after:{rest.rest_id}:{index}")
+                    attached[rest.rest_id].append((index, after))
+                    if index:
+                        cp.add_implication(after, intervals[index].present)
+                    cp.add(interval.start >= node_end).only_enforce_if(after)
+                    rest_end = cp.new_int_var(0, 1440, f"rest_end:{rest.rest_id}:{index}")
+                    cp.add(rest_end == interval.end).only_enforce_if(after)
+                    cp.add(rest_end == 0).only_enforce_if(~after)
+                    ends.append(rest_end)
+                departure = cp.new_int_var(0, 1440, f"departure:{day.date}:{index}")
+                cp.add_max_equality(departure, ends)
+                departures[index] = departure
+            for rest in day_rests:
+                interval = self.intervals[rest.rest_id]
+                cp.add(sum(after for _, after in attached[rest.rest_id]) == interval.present)
+                used = cp.new_int_var(0, day.window_end - day.window_start, f"occupied:{rest.rest_id}")
+                cp.add(used == interval.size).only_enforce_if(interval.present)
+                cp.add(used == 0).only_enforce_if(~interval.present)
+                occupied.append(used)
+            if self.current:
+                at_start = [after for rest in day_rests for index, after in attached[rest.rest_id] if index == 0]
+                rest_at_start = cp.new_bool_var(f"rest_at_start:{day.date}")
+                cp.add_max_equality(rest_at_start, at_start)
+                starts = []
+                for rest in day_rests:
+                    after = next(after for index, after in attached[rest.rest_id] if index == 0)
+                    start = cp.new_int_var(0, 1440, f"first_rest_start:{rest.rest_id}")
+                    cp.add(start == self.intervals[rest.rest_id].start).only_enforce_if(after)
+                    cp.add(start == 1440).only_enforce_if(~after)
+                    starts.append(start)
+                earliest = cp.new_int_var(0, 1440, f"first_rest:{day.date}")
+                cp.add_min_equality(earliest, starts)
+                cp.add(first_wait == earliest - day.window_start).only_enforce_if(rest_at_start)
         for source in [0, *range(2, len(intervals))]:
             for target in [1, *range(2, len(intervals))]:
                 if source == target:
                     continue
                 if bounds and (bounds[source][2] & bounds[target][2] or bounds[source][0] > bounds[target][1]):
                     continue
-                travel = self.arc_travel(source, target, locations, is_rest, location_ids, transfers)
+                travel = self.arc_travel(source, target, locations, transfers)
                 if travel is None:
                     continue
                 if bounds and isinstance(travel, int) and bounds[source][0] + travel > bounds[target][1]:
                     continue
                 arc = cp.new_bool_var(f"arc:{source}:{target}")
                 arcs.append((source, target, arc))
-                if is_rest[target]:
-                    cp.add(locations[target] == locations[source]).only_enforce_if(arc)
-                source_end = day.window_start if source == 0 else intervals[source].end
+                source_end = departures.get(source, day.window_start if source == 0 else intervals[source].end)
                 target_start = day.window_end if target == 1 else intervals[target].start
                 cp.add(target_start >= source_end + travel).only_enforce_if(arc)
                 if self.current and source == 0:
-                    cp.add(first_wait == (0 if target == 1 else target_start - source_end - travel)).only_enforce_if(arc)
+                    condition = [arc] if rest_at_start is None else [arc, ~rest_at_start]
+                    cp.add(first_wait == (0 if target == 1 else target_start - source_end - travel)).only_enforce_if(condition)
                 cost = self.arc_value(arc, travel, day.window_end - day.window_start)
                 self.travel_minutes.append(cost)
                 if target == 1:
@@ -523,13 +556,13 @@ class Model:
                 else:
                     inbound_travel.append(cost)
                 if hard_walking or prefer_walking:
-                    distance = self.arc_travel(source, target, locations, is_rest, location_ids, walking)
+                    distance = self.arc_travel(source, target, locations, walking)
                     distances.append(self.arc_value(arc, distance, walk_bound))
                 if self.current and price_bound:
-                    price = self.arc_travel(source, target, locations, is_rest, location_ids, prices)
+                    price = self.arc_travel(source, target, locations, prices)
                     self.transfer_cost.append(self.arc_value(arc, price, price_bound))
                 if full_bound and self.problem.cost_rules and self.problem.cost_rules.remaining_minor is not None:
-                    full_price = self.arc_travel(source, target, locations, is_rest, location_ids, full_prices)
+                    full_price = self.arc_travel(source, target, locations, full_prices)
                     self.full_transfer_cost.append(self.arc_value(arc, full_price, full_bound))
         cp.add_circuit(arcs)
         idle = cp.new_int_var(0, day.window_end - day.window_start, f"idle:{day.date}")
@@ -572,19 +605,11 @@ class Model:
         self.cp.add(result == 0).only_enforce_if(~arc)
         return result
 
-    def arc_travel(self, source, target, locations, is_rest, location_ids, transfers):
-        if is_rest[target]:
+    @staticmethod
+    def arc_travel(source, target, locations, transfers):
+        if locations[source] == locations[target]:
             return 0
-        target_loc = location_ids[locations[target]]
-        if not is_rest[source]:
-            source_loc = location_ids[locations[source]]
-            return 0 if source_loc == target_loc else transfers.get((source_loc, target_loc))
-        values = [0 if loc == target_loc else transfers.get((loc, target_loc), 100_000) for loc in location_ids]
-        low = min(v if isinstance(v, int) else v.proto.domain[0] for v in values)
-        high = max(v if isinstance(v, int) else v.proto.domain[-1] for v in values)
-        travel = self.cp.new_int_var(low, high, f"rest_transfer:{source}:{target}")
-        self.cp.add_element(locations[source], values, travel)
-        return travel
+        return transfers.get((locations[source], locations[target]))
 
     def conflict(self, solver):
         core = [self.assumptions[index] for index in solver.sufficient_assumptions_for_infeasibility()
