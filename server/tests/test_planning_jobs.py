@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from pathlib import Path
 from threading import Event
 from uuid import UUID, uuid4
 
@@ -350,13 +351,14 @@ def test_default_cli_handler_uses_unavailable_provider_without_network(planning_
 
 @pytest.mark.parametrize("mode,expected", [("invalid_input", "planner_invalid_input"), ("timeout_error", "handler_failed"),
                                            ("mutated_identity", "handler_failed")])
-def test_engine_failures_do_not_become_business_conflicts(planning_sessions, mode, expected):
+def test_engine_failures_do_not_become_business_conflicts(planning_sessions, mode, expected, caplog):
     with planning_sessions.begin() as session:
         job = enqueue(session, [("place:park", "must")])
+    private = "开封市测试小区 3 号楼"
 
     def invalid(problem):
         if mode == "timeout_error":
-            raise TimeoutError("synthetic engine exception")
+            raise TimeoutError(private)
         if mode == "mutated_identity":
             problem.input_snapshot_id = "wrong-snapshot"
             return solve(problem)
@@ -367,6 +369,30 @@ def test_engine_failures_do_not_become_business_conflicts(planning_sessions, mod
     view = outcome(planning_sessions, job.job_id)
     assert view["status"] == "failed" and view["error"]["code"] == expected
     assert view["business_result"] is None and candidate(planning_sessions, job.job_id) is None
+    # The worker log names the failure type and its code lines, never the exception text, which can carry a
+    # traveller's places; only the planner's fixed rejection code is shown.
+    logged = [record for record in caplog.records if record.name == "bianliang.jobs.worker" and str(job.job_id) in record.getMessage()]
+    assert len(logged) == 1 and not logged[0].exc_info
+    kind = {"invalid_input": "InvalidPlannerInput", "timeout_error": "TimeoutError", "mutated_identity": "ValueError"}[mode]
+    message = logged[0].getMessage()
+    assert kind in message and "bianliang/planning/service.py" in message and private not in message
+    assert ("(model_invalid)" in message) == (mode == "invalid_input")
+
+
+def test_service_database_errors_never_show_values():
+    # Request and worker logs print database errors, and the values in them can be a traveller's places. The test
+    # database swaps the service engine, so check the one place every service engine is made.
+    import bianliang
+    from bianliang.accounts.quota import usage_engine
+    from bianliang.db import make_engine
+
+    url = "postgresql+psycopg://check@127.0.0.1:1/check"
+    assert make_engine(url).hide_parameters and usage_engine(url).hide_parameters
+    root = Path(bianliang.__file__).parent
+    calls = [f"{path.relative_to(root)}:{number}" for path in sorted(root.rglob("*.py"))
+             for number, line in enumerate(path.read_text().splitlines(), 1) if "create_engine(" in line]
+    assert len(calls) == 1 and calls[0].startswith("db.py:"), (
+        f"Make database engines with bianliang.db.make_engine, which hides values in error text: {calls}")
 
 
 def test_heartbeat_renews_lease_during_independent_engine_call(planning_database):

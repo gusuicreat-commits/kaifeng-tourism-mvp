@@ -11,7 +11,8 @@ from bianliang.planning.facts import load_facts
 from bianliang.planning.meals import effective_meals
 from bianliang.planning.prepare import value
 from bianliang.requirements.defaults import DEFAULT_VALUES
-from bianliang.requirements.service import current_document, missing_fields
+from bianliang.requirements.fields import Endpoint
+from bianliang.requirements.service import current_document, missing_fields, unlocated_endpoints
 from bianliang.workspace.lodging import choices, commitments, columns
 from bianliang.workspace.models import InterestSnapshot
 from bianliang.workspace.service import _active_items, needs_interest_confirmation
@@ -45,6 +46,13 @@ def interests(session, trip, snapshot):
 class Card:
     def __init__(self, session, trip, inputs: Inputs, now, starters, routes):
         document = current_document(session, trip)
+        unlocated = unlocated_endpoints(document)
+        # A place named in chat but not picked on the map cannot anchor the route: the card plans without it and waits
+        # for a picked point, or an explicit "first_stop" / "same" that takes the default like an unset point does.
+        waiting = [name for name in unlocated if getattr(inputs, name) is None]
+        for name in ("start_point", "end_point"):
+            if name in unlocated or isinstance(getattr(inputs, name), str):
+                document[name] = {"state": "unset", "value": None, "strength": None}
         missing = missing_fields(document)
         snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
         basket, pending = interests(session, trip, snapshot)
@@ -59,7 +67,7 @@ class Card:
         offer, rejected = None, {}
         self.recommendations = None
         start_label = "你之前填的" if value(document, "start_point") else None
-        if inputs.start_point:
+        if isinstance(inputs.start_point, Endpoint):
             start_label = "你选的起点"
         if not direct and cond.valid_window:
             excluded = {row["item_id"] for row in basket if row["priority"] == "backup"}
@@ -72,12 +80,13 @@ class Card:
                     daily["end_point"] = {"state": "value", "value": night["place"]}
             self.recommendations = Recommendations(starters, daily, cond.day, load_facts(session), routes(cond.window["start"]), excluded, bookings)
             offer, rejected = self.recommendations.choose(inputs)
-            if not value(cond.document, "start_point"):
+            if not value(cond.document, "start_point") and "start_point" not in waiting:
                 point = offer["first_point"] if offer else self.basket_endpoint(basket)
                 if point:
                     cond.set("start_point", point)
                     start_label = "请自行到达第一站"
-            if not value(cond.document, "end_point") and (point := value(cond.document, "start_point")):
+            if (not value(cond.document, "end_point") and "end_point" not in waiting
+                    and (point := value(cond.document, "start_point"))):
                 cond.set("end_point", point)
         added = [row for row in offer["items"] if row["item_id"] not in {item["item_id"] for item in basket}] if offer else []
         suggestions = {raw["field"]: {key: raw[key] for key in ("state", "value", "strength")} for raw in cond.changes}
@@ -115,10 +124,11 @@ class Card:
         adopted = {"add_items": added, "confirm_changes": pending, "conditions": suggestions}
         fingerprint = digest([state, str(cond.day), cond.window, adopted, offer and
                               [offer["set_id"], [row["item_id"] for row in offer["items"]]], unresolved])
+        end_label = None if isinstance(inputs.end_point, Endpoint) or value(document, "end_point") or "end_point" in waiting else "回到起点"
         self.view = {"card_id": f"{now:%Y%m%d%H%M%S}.{version(session, trip)}.{fingerprint}", "state": state,
                      "inputs": echoes, "known": known, "date": str(cond.day), "window": cond.window,
                      "start_point": value(cond.document, "start_point"), "start_label": start_label,
-                     "end_point": value(cond.document, "end_point"), "end_label": "回到起点" if not inputs.end_point and not value(document, "end_point") else None,
+                     "end_point": value(cond.document, "end_point"), "end_label": end_label,
                      "pending_fields": [{"field": name, "suggestion": pending_suggestions.get(name)} for name in fields],
                      "options": {"departure": ["now", "specified"], "duration": ["2h", "half_day", "custom"],
                                  "party_size": [1, 2, 3, "more"], "party_range": [1, 20]},

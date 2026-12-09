@@ -369,7 +369,7 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
     if result.status == "unsupported":
         raise UnsupportedCapability(result.stop_reason)
     if result.status == "invalid_input":
-        raise InvalidPlannerInput()
+        raise InvalidPlannerInput(result.stop_reason)
     ctx.advance("reviewing")
     references.update({"engine_version": result.engine_version, "policy_version": result.policy_version,
                        "contract_version": result.contract_version, "stop_reason": result.stop_reason,

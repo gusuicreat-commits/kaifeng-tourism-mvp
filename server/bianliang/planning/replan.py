@@ -238,29 +238,78 @@ def preserved_meals(context, new_meals):
             yield {**meal, "activity_ids": rows}
 
 
+def booked_slot(context, commitment):
+    """The base itinerary's pending activity for an activity booking on a replanned day. Its time stays whatever ID the
+    new candidates carry, because matching them to confirmed activities can fail when the facts change (总纲 §8). A
+    booked session follows its session, as in a first plan (§2)."""
+    if commitment["kind"] != "booked_activity":
+        return None
+    return next((row for day in base_days(context) for row in day["activities"]
+                 if row["item_id"] == commitment["item_id"] and row["date"] == commitment["date"]
+                 and not keep_activity(row, context)), None)
+
+
+def booked_interval(context, booked):
+    """The booked start and end (§8); a longer stay the traveller asked for moves the end with it."""
+    extra = sum(entry["minutes"] for entry in context.get("stay_extensions", []) if entry["activity_id"] == booked["activity_id"])
+    return booked["start"], booked["end"] + extra
+
+
+def booked_vendor(booked):
+    """The shop a booked activity was confirmed at, if any: a dish booked at one shop is not kept by another (§8). It
+    is read from the confirmed row itself: another day's candidate can share its ID, and with it the details entry."""
+    return (booked.get("selected_vendor") or booked.get("dining") or {}).get("vendor_id")
+
+
+def booked_session(booked):
+    """The show session a booked activity was confirmed in, if any: another session of the same show at the same
+    times (another stage, say) is not the booking (§2, §8). Read from the confirmed row, as the shop is."""
+    return booked.get("session_id")
+
+
 def protect_and_rename(snapshot, context):
     history = preserved(context)
     historical_ids = {row["activity_id"] for row in history}
     original = [row for day in base_days(context) for row in day["activities"]]
     details = context["base_preparation"]["activity_details"]
-    used_sessions = {details.get(row["activity_id"], {}).get("session_id") for row in history if row["kind"] == "session"}
+    # A confirmed row names its own session; its ID may also stand for another day's candidate in the details.
+    used_sessions = {row.get("session_id") or details.get(row["activity_id"], {}).get("session_id")
+                     for row in history if row["kind"] == "session"}
     diet = DishDiet(snapshot.get("document", {}))
     facts = Facts(snapshot.get("facts", {}))
     original = [row for row in original if not ((row.get("dining") or row["kind"] in ("meal", "food"))
                 and diet.excludes(facts.diet_labels(details.get(row["activity_id"], {}).get("food_id"))))]
-    snapshot["activities"] = [row for row in snapshot["activities"]
-                              if snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]
+    bookings = [(commitment, booked) for commitment in snapshot["commitments"] if (booked := booked_slot(context, commitment))]
+
+    def booking(row):
+        return next((booked for commitment, booked in bookings
+                     if row["item_id"] == commitment["item_id"] and row["date"] == commitment["date"]), None)
+
+    def not_booked(row):
+        # Only what was booked keeps the booking: a show keeps its own session and its times (§4.1) and a dish stays at
+        # the shop it was booked at, so another session, a session whose times changed, or another shop is not it (§8).
+        booked = booking(row)
+        if booked is None:
+            return False
+        shop, session = booked_vendor(booked), booked_session(booked)
+        details = snapshot["activity_details"][row["activity_id"]]
+        return ((row["kind"] == "session" and (row["fixed_start"], row["fixed_end"]) != booked_interval(context, booked))
+                or (shop is not None and details.get("vendor_id") != shop)
+                or (session is not None and details.get("session_id") != session))
+
+    snapshot["activities"] = [row for row in snapshot["activities"] if not not_booked(row)
+                              and snapshot["activity_details"][row["activity_id"]].get("session_id") not in used_sessions - {None}]
     mapping = previous_activity_ids(snapshot["activities"], snapshot["activity_details"], original,
                                     context["base_preparation"], historical_ids)
     stable_ids = distinguish_duplicate_ids(snapshot["activities"], snapshot["activity_details"], mapping)
     for row in snapshot["activities"]:
         row["parent_activity_id"] = mapping.get(row["parent_activity_id"], row["parent_activity_id"])
+        # The booking's other candidates keep its date, item and time; the solver schedules exactly one of them.
+        booked = booking(row)
+        if booked and row["kind"] != "session":
+            start, end = booked_interval(context, booked)
+            row.update(fixed_start=start, fixed_end=end, duration_min=end - start)
         old = next((old for old in original if old["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"]) and old["date"] == row["date"]), None)
-        fixed = old and any(
-            commitment["kind"] in ("booked_activity", "booked_session") and commitment["item_id"] == old["item_id"]
-            and commitment["date"] == old["date"] for commitment in snapshot["commitments"])
-        if fixed:
-            row.update(optional=False, fixed_start=old["start"], fixed_end=old["end"], duration_min=old["end"] - old["start"])
         extension = next((entry for entry in context.get("stay_extensions", [])
                           if entry["activity_id"] == stable_ids.get(row["activity_id"], row["activity_id"])), None)
         if extension and old:

@@ -13,7 +13,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from bianliang.db import SessionLocal
-from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, LeaseLost, RetryableJobError, UnsupportedCapability, WorkerStopping
+from bianliang.jobs.errors import (InvalidPlannerInput, JobInterrupted, LeaseLost, RetryableJobError, UnsupportedCapability,
+                                   WorkerStopping, error_trace)
 from bianliang.jobs.handlers import HandlerOutcome, HandlerRegistry, registry
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.service import is_current_input
@@ -244,9 +245,11 @@ class Worker:
             self._finish(claim, failure=_failure("retryable_handler_error", retryable=True))
         except UnsupportedCapability as error:
             self._finish(claim, failure={**_failure("capability_not_supported"), "detail": error.detail})
-        except InvalidPlannerInput:
+        except InvalidPlannerInput as error:
+            logger.error("Planning job %s was rejected by the planner input checks (%s)\n%s", claim.job_id, error, error_trace(error))
             self._finish(claim, failure=_failure("planner_invalid_input"))
-        except Exception:
+        except Exception as error:
+            logger.error("Planning job %s failed\n%s", claim.job_id, error_trace(error))
             self._finish(claim, failure=_failure("handler_failed"))
 
     def run_once(self, *, job_id: UUID | None = None) -> bool:
@@ -281,6 +284,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.lease_seconds <= 0 or args.poll_seconds <= 0:
         parser.error("Worker intervals must be positive")
+    # Warnings only: request logs at INFO would print provider URLs that carry API keys.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     worker = Worker(worker_id=args.worker_id, lease_seconds=args.lease_seconds, poll_seconds=args.poll_seconds)
     signal.signal(signal.SIGTERM, worker.request_stop)
     signal.signal(signal.SIGINT, worker.request_stop)

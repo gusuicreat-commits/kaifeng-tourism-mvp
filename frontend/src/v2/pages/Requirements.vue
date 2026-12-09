@@ -272,7 +272,10 @@ function draftValue(name: string): Json {
 }
 function validDraft(name: string) {
   if (errors.value[name]?.length) return false
-  if (!dirty.has(name) || fields[name].state !== 'value') return true
+  if (fields[name].state !== 'value') return true
+  // 对话里只记下名字的起终点也要显示待填写，不等用户先动它
+  if (name === 'start_point' || name === 'end_point') return validFieldValue(name, fields[name].value)
+  if (!dirty.has(name)) return true
   const value = draftValue(name)
   switch (name) {
     case 'visit_durations': return Object.values(value).every((duration) => {

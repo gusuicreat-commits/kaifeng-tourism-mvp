@@ -15,8 +15,8 @@ JOBS = "/api/v2/planning-jobs"
 def key_changes():
     return [
         change("dates", DATES), change("day_windows", {"default": WINDOW}),
-        change("start_point", {"label": "Start", "coordinate_system": "unknown"}),
-        change("end_point", {"label": "End", "coordinate_system": "unknown"}),
+        change("start_point", {"label": "Start", "lat": 34.79, "lon": 114.35, "coordinate_system": "gcj02"}),
+        change("end_point", {"label": "End", "lat": 34.80, "lon": 114.36, "coordinate_system": "gcj02"}),
         change("party", {"size": 2}), change("transport_modes", ["walk"]),
         change("meal_authorizations", state="unlimited"), change("budget", state="unlimited"),
     ]

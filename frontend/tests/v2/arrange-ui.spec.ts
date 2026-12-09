@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises'
 import { expect, test, type Page, type Route } from '@playwright/test'
+import { mockEndpoints, station } from './endpoint-helpers'
 
 // 省力模式页面（SM2）：测试后端离线、查不到路程，推荐必然为空；推荐列表、换一项、方向这些显示用拦截的卡片验证。
 // 字段形状照 SM1 报告里的真实响应。
@@ -110,6 +111,121 @@ test('choosing a start point, then going back to the first stop, drops it from t
   await page.getByRole('radiogroup', { name: '起点' }).getByText('从第一站开始').click()
   await expect.poll(() => previews.length).toBe(1)
   expect(previews[0].base_inputs.start_point).toBeUndefined()
+})
+
+test('a start point named in chat without a location waits for a picked point or the first stop', async ({ page }) => {
+  await ready(page)
+  await mockEndpoints(page, [station])
+  const previews: any[] = []
+  const pois: string[] = []
+  page.on('request', (request) => { if (/providers\/poi\?/.test(request.url())) pois.push(request.url()) })
+  // 后端对只有名字的起点：不沿用、不补第一站，卡片不能提交
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: {
+    ...card({ inputs: { party_size: 2 }, can_submit: false }), start_point: null, start_label: null } }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  await page.goto('/trip/requirements')
+  await expect(page.getByRole('link', { name: '填写起点 →' })).toBeVisible()
+  const { owner, trip } = await page.evaluate(() => ({
+    owner: localStorage.getItem('bl-v2-test-owner')!, trip: localStorage.getItem('bl-v2-trip')!,
+  }))
+  const saved = await page.request.patch(`/api/v2/trips/${trip}/requirements`, { headers: { 'X-BL-Owner': owner }, data: {
+    expected_revision: 0, changes: [{ field: 'start_point', state: 'value', strength: null, provenance: { channel: 'text' },
+      value: { label: station.name, coordinate_system: 'unknown' } }],
+  } })
+  expect(saved.ok()).toBe(true)
+  await page.goto('/trip/arrange')
+  const start = page.getByRole('radiogroup', { name: '起点' })
+  const go = page.getByRole('button', { name: '用这些生成行程' })
+  await expect(start.getByRole('radio', { name: '选一个起点' })).toBeChecked()
+  await expect(page.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue(station.name)
+  await expect(go).toBeDisabled()
+  await expect(page.getByRole('region', { name: '生成行程' })).toContainText('在地图上选定起点')
+  await page.waitForTimeout(800)
+  expect(pois).toEqual([])
+  await page.getByRole('button', { name: '搜索高德地点' }).click()
+  await expect(page.getByRole('option', { name: `${station.name} 高德地点` })).toBeVisible()
+  expect(pois).toHaveLength(1)
+  await start.getByText('从第一站开始').click()
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].inputs).toEqual({ start_point: 'first_stop' })
+  await expect(go).toBeEnabled()
+})
+
+test('a latest arrival time goes with the chosen end point, and waits for one when there is none', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  let inputs: Record<string, unknown> = { party_size: 2, end_point: 'same' }
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  const arriveBy = page.getByRole('checkbox', { name: /要在某个时间前回到某地/ })
+  const go = page.getByRole('button', { name: '用这些生成行程' })
+  // 选过“回到起点”：一勾上就按“回到起点”和显示的时间核对，改时间也跟着重新核对
+  await page.goto('/trip/arrange')
+  await arriveBy.check()
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].inputs).toEqual({ arrive_by: '18:00', end_point: 'same' })
+  await page.getByLabel('最晚到达时间').fill('17:30')
+  await expect.poll(() => previews.length).toBe(2)
+  expect(previews[1].inputs).toEqual({ arrive_by: '17:30', end_point: 'same' })
+  await expect(go).toBeEnabled()
+  // 还没有终点，或从第一站开始、没有起点可回：不核对，也不能按旧条件生成
+  for (const missing of [{ party_size: 2 }, { party_size: 2, start_point: 'first_stop', end_point: 'same' }]) {
+    inputs = missing
+    await page.goto('/trip/arrange')
+    await arriveBy.check()
+    await expect(page.getByRole('region', { name: '生成行程' })).toContainText('先选一下要回到哪里')
+    await expect(go).toBeDisabled()
+  }
+  expect(previews).toHaveLength(2)
+})
+
+test('a change that fails to check keeps the old card from being submitted until it is fixed', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, end_point: 'same', arrive_by: '18:00' } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    if (body.inputs.arrive_by === '15:00') return route.fulfill({ status: 422, json: { detail: 'invalid_arrange_window' } })
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  const go = page.getByRole('button', { name: '用这些生成行程' })
+  const bar = page.getByRole('region', { name: '生成行程' })
+  await page.goto('/trip/arrange')
+  await expect(go).toBeEnabled()
+  await page.getByLabel('最晚到达时间').fill('15:00')
+  await expect(bar).toContainText('结束时间要晚于开始时间')
+  await expect(bar).toContainText('刚改的条件没有生效')
+  await expect(go).toBeDisabled()
+  // 改别的选项时，没核对成功的那次修改一起带上，不会被旧卡片悄悄盖掉
+  const sent = (index: number) => ({ ...previews[index].base_inputs, ...previews[index].inputs })
+  await page.getByRole('radiogroup', { name: '几个人去' }).getByText('3 人').click()
+  await expect.poll(() => previews.length).toBe(2)
+  expect(sent(1)).toMatchObject({ arrive_by: '15:00', end_point: 'same', party_size: 3 })
+  await expect(bar).toContainText('结束时间要晚于开始时间')
+  await expect(go).toBeDisabled()
+  await page.getByLabel('最晚到达时间').fill('18:30')
+  await expect.poll(() => previews.length).toBe(3)
+  expect(sent(2)).toMatchObject({ arrive_by: '18:30', end_point: 'same', party_size: 3 })
+  await expect(go).toBeEnabled()
+  await expect(bar).not.toContainText('刚改的条件没有生效')
+  // 撤掉“赶时间回去”时，不再带上之前没核对成功的最晚到达
+  await page.getByLabel('最晚到达时间').fill('15:00')
+  await expect.poll(() => previews.length).toBe(4)
+  await expect(bar).toContainText('结束时间要晚于开始时间')
+  await page.getByRole('checkbox', { name: /要在某个时间前回到某地/ }).uncheck()
+  await expect.poll(() => previews.length).toBe(5)
+  expect(sent(4).arrive_by).toBeUndefined()
+  expect(sent(4).party_size).toBe(3)
+  await expect(go).toBeEnabled()
 })
 
 test('no feasible recommendation shows the reason; a stale submit refreshes the card', async ({ page }) => {

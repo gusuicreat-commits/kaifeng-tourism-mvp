@@ -24,8 +24,10 @@ class Inputs(RequestBody):
     start: fields.ClockTime | None = None
     end: fields.EndTime | None = None
     arrive_by: fields.ClockTime | None = None
-    start_point: fields.Endpoint | None = None
-    end_point: fields.Endpoint | None = None
+    # "first_stop" / "same": start at the first stop / end where the day starts, instead of a saved point. A start
+    # or end named in chat without a location waits for a picked point or one of these.
+    start_point: fields.Endpoint | Literal["first_stop"] | None = None
+    end_point: fields.Endpoint | Literal["same"] | None = None
     party_size: Annotated[int, Field(strict=True, ge=1, le=20)] | None = None
     budget: fields.Budget | Literal["unlimited"] | None = None
     budget_strength: Literal["hard", "soft"] | None = None
@@ -112,6 +114,10 @@ class Conditions:
                 raise RequirementError(422, "arrange_day_outside_trip")
             dates = {"start_date": day, "end_date": day}
             self.set("dates", dates)
+        if inputs.arrive_by and day != dates["end_date"]:
+            # The end point is where the trip ends: earlier days end where the night is spent, so a latest arrival set
+            # there would be applied to the hotel instead of the station.
+            raise RequirementError(422, "arrive_by_last_day_only")
         windows = effective_value(self.document, "day_windows")
         pending = (service.pending_free_periods(service.current_revision(self.session, self.trip))
                    if service.dates_value(self.previous) is None else {})
@@ -150,8 +156,10 @@ class Conditions:
                 updated, _, _ = pending_periods.resolve(self.document, pending, overrides)
                 self.document["day_windows"] = {**self.document["day_windows"], "value": updated}
         for name in ("start_point", "end_point", "transport_modes", "meal_authorizations"):
-            if (field := getattr(inputs, name)) is not None:
+            if (field := getattr(inputs, name)) is not None and not isinstance(field, str):
                 self.set(name, field.model_dump(mode="json"))
+        if inputs.end_point == "same" and (start := value(self.document, "start_point")):
+            self.set("end_point", start)
         if inputs.arrive_by and not value(self.document, "end_point"):
             raise RequirementError(422, "arrive_by_requires_endpoint")
         party = value(self.document, "party")

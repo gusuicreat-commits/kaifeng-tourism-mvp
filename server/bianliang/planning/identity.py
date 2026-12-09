@@ -133,6 +133,19 @@ def previous_match(row, detail, original, details, mapping, matched_meal_ids, in
     return next((old for old in matches if old["date"] == row["date"]), matches[0] if matches else None)
 
 
+def _root(identity):
+    # Inherited IDs can carry a revision (#rN) or day (@date) suffix that candidates' own IDs never have.
+    return identity.split("@")[0].split("#r")[0] if identity else identity
+
+
+def _likeness(row, detail, old, old_detail):
+    """How close a candidate is to the confirmed activity it matches: same ID, then same parent (a show copied into
+    each opening of its park), then same vendor, opening rule and meal."""
+    return (_root(row["activity_id"]) == _root(old["activity_id"]),
+            _root(row.get("parent_activity_id")) == _root(old.get("parent_activity_id")),
+            sum(detail.get(key) == old_detail.get(key) for key in ("vendor_id", "opening_rule_id", "estimated_meal")))
+
+
 def revised_id(identity: str, original: list[dict]) -> str:
     root = identity.split("#r")[0]
     highest = max((int(old["activity_id"].split("#r")[-1]) for old in original
@@ -147,8 +160,24 @@ def previous_activity_ids(activities, activity_details, original, previous_prepa
     incoming_park_meals = {row["activity_id"] for row in activities if row["kind"] == "meal" and row.get("parent_activity_id")}
     matched_meal_ids = set()
     mapping = {}
+    own_ids = {(row["activity_id"], row["date"]) for row in activities}
+    heirs = {}
+    for row in activities:
+        # One confirmed visit, show or dish matches a candidate per opening rule, parent, vendor and meal. Only the
+        # most alike candidate on each day keeps its ID; an ID a candidate already carries stays with that candidate.
+        if row["kind"] != "meal" and (old := previous_match(row, activity_details[row["activity_id"]], original, details,
+                                                           mapping, matched_meal_ids, incoming_park_meals, previous_dishes)):
+            key = (old["activity_id"], row["date"])
+            if old["activity_id"] != row["activity_id"] and key in own_ids:
+                continue
+            rank = _likeness(row, activity_details[row["activity_id"]], old, details.get(old["activity_id"], {}))
+            if key not in heirs or rank > heirs[key][0]:
+                heirs[key] = (rank, row["activity_id"])
+    heir_ids = {identity for _, identity in heirs.values()}
     for row in activities:
         before = row["activity_id"]
+        if row["kind"] != "meal" and before not in heir_ids:
+            continue
         old = previous_match(row, activity_details[before], original, details, mapping,
                              matched_meal_ids, incoming_park_meals, previous_dishes)
         if old is None:

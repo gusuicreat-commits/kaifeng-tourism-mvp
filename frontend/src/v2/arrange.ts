@@ -14,8 +14,9 @@ export interface ArrangeInputs {
   start?: string
   end?: string
   arrive_by?: string
-  start_point?: Endpoint
-  end_point?: Endpoint
+  // 对话里只记下名字的起终点：选定地点，或明说 first_stop（从第一站开始）/ same（回到起点）后卡片才能提交
+  start_point?: Endpoint | 'first_stop'
+  end_point?: Endpoint | 'same'
   party_size?: number
   budget?: 'unlimited' | ArrangeBudget
   focus?: ArrangeFocus

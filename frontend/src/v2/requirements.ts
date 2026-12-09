@@ -1,5 +1,6 @@
 import type { FieldState, FieldValue, Json, Requirements } from './types'
 import { localDate } from './utils'
+import { endpointLocated } from './endpoint'
 
 export const REQUIRED_FIELDS = new Set([
   'dates',
@@ -161,6 +162,8 @@ export function validFieldValue(name: string, value: Json): boolean {
     }
     case 'budget': return value.amount_minor > 0 && !!value.per && !!value.period && !!value.mode
     case 'walking_limit': return value.max_km > 0
+    case 'start_point':
+    case 'end_point': return endpointLocated(value)
     case 'meal_authorizations': return value.meals.every((meal: Json) =>
       validWindow(meal.window) && Number.isInteger(meal.stay_min) && meal.stay_min > 0,
     )

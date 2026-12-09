@@ -139,6 +139,68 @@ test('legacy coordinates open in the saved-location card with a link only for GC
   await expect(end.getByRole('combobox', { name: '搜索终点' })).toBeFocused()
 })
 
+async function saveNameOnlyStart(page: Page) {
+  const { owner, trip } = await currentTrip(page)
+  const response = await page.request.patch(`/api/v2/trips/${trip}/requirements`, {
+    headers: { 'X-BL-Owner': owner },
+    data: { expected_revision: 0, changes: [
+      { field: 'start_point', state: 'value', value: { label: station.name, coordinate_system: 'unknown' },
+        strength: null, provenance: { channel: 'text' } },
+    ] },
+  })
+  expect(response.ok()).toBe(true)
+  expect((await response.json()).missing_key_requirements).toContain('start_point')
+  await page.reload()
+}
+
+function poiRequests(page: Page) {
+  const keywords: string[] = []
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname.endsWith('/providers/poi')) keywords.push(url.searchParams.get('keywords') ?? '')
+  })
+  return keywords
+}
+
+test('a start point named in chat without a location stays pending and searches the map only when asked', async ({ page }) => {
+  const pois = poiRequests(page)
+  await openRequirements(page)
+  await saveNameOnlyStart(page)
+  const start = page.locator('#start_point')
+  await expect(start.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue(station.name)
+  await expect(start.locator('.v2-field-heading')).toContainText('待填写')
+  // 对话里说的名字只填进搜索框，用户点了才拿去查高德
+  await page.waitForTimeout(800)
+  expect(pois).toEqual([])
+  await start.getByRole('button', { name: '搜索高德地点' }).click()
+  await start.getByRole('option', { name: `${station.name} 高德地点` }).click()
+  expect(pois).toHaveLength(1)
+  await expect(start.locator('.v2-endpoint-confirmation')).toContainText(station.address!)
+  await expect(start.locator('.v2-field-heading')).toContainText('已填写')
+  await saveRequirements(page)
+  expect((await savedRequirements(page)).start_point.value).toMatchObject({
+    label: station.name, poi_id: station.poi_id, source: 'amap_poi', lon: 114.35, lat: 34.8,
+  })
+})
+
+test('typing over a chat name with an input method searches only the new words', async ({ page }) => {
+  // 12-08 审查：组词时搜索词还没变，却已解除暂缓，过 400 毫秒就拿对话里的原名字去查了高德
+  const pois = poiRequests(page)
+  await openRequirements(page)
+  await saveNameOnlyStart(page)
+  const box = page.locator('#start_point').getByRole('combobox', { name: '搜索起点', exact: true })
+  await expect(box).toHaveValue(station.name)
+  await box.selectText()
+  const ime = await page.context().newCDPSession(page)
+  await ime.send('Input.imeSetComposition', { text: 'bianliang', selectionStart: 9, selectionEnd: 9 })
+  await page.waitForTimeout(800)
+  expect(pois).toEqual([])
+  await ime.send('Input.insertText', { text: inn.name })
+  await expect(box).toHaveValue(inn.name)
+  await expect.poll(() => pois).toEqual([inn.name])
+  await expect(page.locator('#start_point').getByRole('option', { name: `${inn.name} 高德地点` })).toBeVisible()
+})
+
 test('map picking and dragging preserve the SDK container and map instance', async ({ page }) => {
   await page.route('**/api/v2/maps/config', (route) => route.fulfill({ json: {
     configured: true, version: '2.0', key: 'fixture', service_host: '/api/v2/maps/_AMapService', reason: null,
