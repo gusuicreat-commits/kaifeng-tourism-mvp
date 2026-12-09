@@ -30,6 +30,32 @@ def point_text(point):
     return f"{point[0]:.6f},{point[1]:.6f}" if point is not None else None
 
 
+def route_parameters(origin, destination, mode, day, departure, *, public=False):
+    bucket = departure.replace(minute=departure.minute//30*30, second=0, microsecond=0).strftime("%H:%M")
+    params = {"origin": point_text(origin), "destination": point_text(destination), "mode": mode,
+              "date": day.isoformat(), "time": bucket if mode != "walk" else None}
+    if public and mode != "transit":
+        # A shared record keeps no traveller's date or start time. Only transit queries need them, and for transit
+        # they are part of the cache key, so only someone asking for that same date and time can read them.
+        params = {name: params[name] for name in ("origin", "destination", "mode")}
+    if origin is None or destination is None:
+        return params, params, timedelta(0)
+    cache_params = params if mode == "transit" else {name: params[name] for name in ("origin", "destination", "mode")}
+    return params, cache_params, timedelta(days=7 if mode == "walk" else 1)
+
+
+def route_points(origin, destination):
+    return (gcj02_point(origin.lon, origin.lat, origin.coordinate_system),
+            gcj02_point(destination.lon, destination.lat, destination.coordinate_system),
+            bool(origin.place_id and destination.place_id))
+
+
+def shared_leg(catalog_leg, mode):
+    # A planned transit quote is keyed by the trip's date and start time, so sharing it would show anyone asking for
+    # that leg, date and time that a traveller planned it. Only the other modes are shared between trips.
+    return catalog_leg and mode != "transit"
+
+
 def cost(amount=None, *, unit="vehicle"):
     return {"amount_minor": amount, "unit": unit, "known": amount is not None}
 
@@ -45,10 +71,14 @@ class AmapProvider:
         self.store, self.client, self.settings = store, client, settings
         self.key = settings.amap_web_service_key.get_secret_value()
         self.limiter = limiter if limiter is not None else amap_limiter(settings.amap_qps)
+        self.route_requests = 0
         protect_http_logs(self.key)
 
-    def request(self, path, params, *, before_retry=None):
-        outcome = self.request_once(path, params)
+    def route_counts(self):
+        return self.route_requests, self.store.trip_route_hits, self.store.public_route_hits
+
+    def request(self, path, params, *, before_send=None, before_retry=None):
+        outcome = self.request_once(path, params, before_send=before_send)
         for delay in RETRY_DELAYS:
             if (not isinstance(outcome, Outcome) or outcome.status != "rate_limited"
                     or outcome.error is None or not outcome.error.retryable):
@@ -72,6 +102,8 @@ class AmapProvider:
         self.limiter.acquire()
         if before_send is not None:
             before_send()
+        if path in PATHS.values():
+            self.route_requests += 1
         payload = get_json(self.client, "https://restapi.amap.com" + path,
                            params={**params, "key": self.key}, timeout=self.settings.provider_timeout_seconds)
         if isinstance(payload, Outcome):
@@ -83,28 +115,26 @@ class AmapProvider:
             return failure("rate_limited" if code in RATE_CODES else "upstream_error", code, code in RATE_CODES)
         return payload
 
-    def coordinate_gap(self, capability, params, source):
+    def coordinate_gap(self, capability, params, source, *, public=False):
         return self.store.query("amap", capability, params, source, timedelta(0),
-                                lambda: failure("empty", "coordinate_unavailable"))
+                                lambda: failure("empty", "coordinate_unavailable"), public=public)
 
-    def route(self, origin, destination, mode: Mode, day: date, departure: time, *, before_retry=None) -> ProviderResult:
-        bucket = departure.replace(minute=departure.minute//30*30, second=0, microsecond=0).strftime("%H:%M")
-        params = {"origin": point_text(origin), "destination": point_text(destination), "mode": mode,
-                  "date": day.isoformat(), "time": bucket if mode != "walk" else None}
+    def route(self, origin, destination, mode: Mode, day: date, departure: time, *, public=False,
+              before_send=None, before_retry=None) -> ProviderResult:
+        params, cache_params, ttl = route_parameters(origin, destination, mode, day, departure, public=public)
         if origin is None or destination is None:
-            return self.coordinate_gap("route", params, route_source(mode))
-        ttl = timedelta(days=7 if mode == "walk" else 1)
-        cache_params = None if mode == "transit" else {name: params[name] for name in ("origin", "destination", "mode")}
+            return self.coordinate_gap("route", params, route_source(mode), public=public)
         return self.store.query("amap", "route", params, route_source(mode), ttl,
-                                lambda: self.fetch_route(params, before_retry=before_retry), configured=bool(self.key),
-                                cache_params=cache_params)
+                                lambda: self.fetch_route(params, before_send=before_send, before_retry=before_retry),
+                                configured=bool(self.key),
+                                cache_params=cache_params, public=public)
 
-    def fetch_route(self, params, *, before_retry=None):
+    def fetch_route(self, params, *, before_send=None, before_retry=None):
         mode = params["mode"]
         query = {"origin": params["origin"], "destination": params["destination"], "show_fields": "cost"}
         if mode == "transit":
             query.update(city1="410200", city2="410200", date=params["date"], time=params["time"])
-        payload = self.request(PATHS[mode], query, before_retry=before_retry)
+        payload = self.request(PATHS[mode], query, before_send=before_send, before_retry=before_retry)
         if isinstance(payload, Outcome):
             return payload
         try:
@@ -207,12 +237,28 @@ class AmapTransferProvider:
         self.before_query = before_query
         self.departure_by_date = departure_by_date or {}
 
+    def prefetch(self, legs, day):
+        # Offline replay providers expose route() only.
+        if not isinstance(self.amap, AmapProvider) or not self.amap.key:
+            return
+        departure = self.departure_by_date.get(str(day), self.departure_time)
+        keys = set()
+        for origin, destination, modes in legs:
+            first, second, public = route_points(origin, destination)
+            if first is None or second is None:
+                continue
+            for mode in modes:
+                if mode in PATHS and not (mode == "taxi" and "drive" in modes):
+                    shared = shared_leg(public, mode)
+                    _, cache_params, _ = route_parameters(first, second, mode, day, departure, public=shared)
+                    keys.add((self.amap.store.cache_key(cache_params), shared))
+        self.amap.store.prefetch_routes(keys)
+
     def estimate(self, origin: Location, destination: Location, modes: list[str], day: date) -> Estimate | Gap:
         departure = self.departure_by_date.get(str(day), self.departure_time)
-        first = gcj02_point(origin.lon, origin.lat, origin.coordinate_system)
-        second = gcj02_point(destination.lon, destination.lat, destination.coordinate_system)
+        first, second, public = route_points(origin, destination)
         if first is None or second is None:
-            result = self.amap.route(first, second, "walk", day, departure)
+            result = self.amap.route(first, second, "walk", day, departure, public=public)
             return Gap("coordinate_unavailable", {"snapshot_id": str(result.snapshot_id)})
         estimates, failures = {}, []
         requested = list(dict.fromkeys(modes))
@@ -222,9 +268,8 @@ class AmapTransferProvider:
                 continue
             if mode == "taxi" and "drive" in requested:
                 continue
-            if self.before_query is not None:
-                self.before_query()
-            result = self.amap.route(first, second, mode, day, departure, before_retry=self.before_query)
+            result = self.amap.route(first, second, mode, day, departure, public=shared_leg(public, mode),
+                                     before_send=self.before_query, before_retry=self.before_query)
             if result.status != "ok":
                 affected = ["drive", "taxi"] if mode == "drive" and "taxi" in requested else [mode]
                 failures.extend({"mode": item, "status": result.status, "snapshot_id": str(result.snapshot_id)} for item in affected)

@@ -151,8 +151,7 @@ def prepared(session, selections, doc=None, provider=None):
                    provider if provider is not None else FixtureTransferProvider(default_minutes=5))
 
 
-def enqueue(session, selections, doc=None, *, trip_id=None, key=None):
-    owner = OWNER["X-BL-Owner"]
+def enqueue(session, selections, doc=None, *, trip_id=None, key=None, owner=OWNER["X-BL-Owner"]):
     trip = workspace.create_trip(session, owner, "kaifeng") if trip_id is None else workspace.get_trip(session, trip_id, owner)
     if trip_id is None:
         for identity, priority, *rank in selections:

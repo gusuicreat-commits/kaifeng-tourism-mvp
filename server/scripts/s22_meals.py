@@ -51,7 +51,8 @@ class CachedRoutes:
         self.rows = {}
         for row in rows:
             params = row["params"]
-            key = route_key(params["origin"], params["destination"], params["mode"], params["date"], params["time"])
+            # 公共路程记录不存日期和时段（只有公交按日期和时段区分）
+            key = route_key(params["origin"], params["destination"], params["mode"], params.get("date"), params.get("time"))
             self.rows[key] = SimpleNamespace(snapshot_id=row["snapshot_id"], status="ok", data={"modes": row["modes"]})
 
     def route(self, origin, destination, mode, day, departure, **_):

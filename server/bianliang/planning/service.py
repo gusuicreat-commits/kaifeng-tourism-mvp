@@ -1,6 +1,7 @@
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from copy import deepcopy
 from datetime import date
+from functools import partial
 from time import monotonic
 from uuid import uuid4
 
@@ -81,7 +82,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     replan = ctx.input_snapshot.context.get("replan")
     opening_issues = check_openings(entries, document, facts, lodging, replan)
     model_estimates, show_estimates = {}, {}
-    report_routes = RouteProgressReporter(ctx.heartbeat)
+    report_routes = partial(ctx.timing.route_progress, report=RouteProgressReporter(ctx.heartbeat))
 
     def build(lodging, *, provisional=False, failures=None):
         return prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
@@ -141,7 +142,8 @@ def with_heartbeat(ctx, function, *args):
 
 
 def call_engine(ctx, engine, problem):
-    return PlannerResult.model_validate(with_heartbeat(ctx, engine, problem))
+    with ctx.timing.solving():
+        return PlannerResult.model_validate(with_heartbeat(ctx, engine, problem))
 
 
 def interest_outcomes(snapshot, result, pace_notes=None):
@@ -344,6 +346,7 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
     dates = value(ctx.input_snapshot.requirement_document, "dates")
     ctx.advance("preparing")
     snapshot = prepare_snapshot(ctx, provider, weather, hotels=hotels, engine=engine, model_client=model_client)
+    ctx.timing.prepared()
     from bianliang.planning.capabilities import require_capabilities
 
     if not snapshot.get("opening_issues"):
@@ -403,7 +406,8 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
 
         alternatives, pace_notes = {}, {}
         if engine is solve and ctx.job.kind != "trial" and checked["confirmable"]:
-            alternatives, pace_notes = with_heartbeat(ctx, candidate_comparisons, snapshot, problem, result, deadline)
+            with ctx.timing.solving():
+                alternatives, pace_notes = with_heartbeat(ctx, candidate_comparisons, snapshot, problem, result, deadline)
             for kind, (alternate, *_) in alternatives.items():
                 references[f"{kind}_stage_report"] = [row.model_dump() for row in alternate.stage_report]
         ctx.save_on_success(lambda session: save_candidate(session, ctx, snapshot, result, candidate_id, checked,

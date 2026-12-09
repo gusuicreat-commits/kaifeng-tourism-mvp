@@ -452,9 +452,15 @@ class Preparation:
         total = len(pairs)
         if report_routes is not None:
             report_routes(0, total)
-        for done, (origin, destination) in enumerate(pairs, 1):
+        legs = []
+        for origin, destination in pairs:
             first, second = self.locations[origin], self.locations[destination]
-            selected_modes = transfer_modes(first, second, modes)
+            legs.append((first, second, transfer_modes(first, second, modes)))
+        prefetch = getattr(self.provider, "prefetch", None)
+        if prefetch is not None:
+            prefetch(legs, self.day)
+        for done, (first, second, selected_modes) in enumerate(legs, 1):
+            origin, destination = first.loc_id, second.loc_id
             estimate = self.provider.estimate(first, second, selected_modes, self.day)
             if isinstance(estimate, Gap) and len(selected_modes) < len(modes):
                 pruned_modes = [mode for mode in modes if mode not in selected_modes]
