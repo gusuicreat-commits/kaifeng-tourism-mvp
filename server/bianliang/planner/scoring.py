@@ -178,6 +178,8 @@ class Stages:
         self.ranked = []
         self.reasons = {}
         self.deferred = []
+        # False only when compare() included a want against a baseline not proven least tiring.
+        self.comparison_certain = True
         self.best = None
         self.meals = sum(model.meal_hits.values())
         self.meal_guard = None
@@ -389,6 +391,7 @@ class Stages:
     def compare(self, interest, baseline):
         selected = self.model.selected[interest.item_id]
         present = baseline.boolean_value(selected)
+        self.comparison_certain = True
         if present and (self.limit is None or self.pace_proven):
             return True, baseline, None
         opposite, status = self.run(self.cost if self.limit is not None else 0,
@@ -406,7 +409,10 @@ class Stages:
             return True, included, None
         exclusion = pace_exclusion(self.limit, delta)
         if status != cp_model.OPTIMAL or not self.pace_proven:
-            if not present and self.pace_proven and exclusion is None:
+            if not present and exclusion is None:
+                # The plans actually found decide even when the baseline is not proven least tiring (总纲 5.2);
+                # the choice is then recorded as feasible, not optimal.
+                self.comparison_certain = self.pace_proven
                 return True, included, None
             if present and status == cp_model.OPTIMAL and exclusion is None:
                 return True, included, None
@@ -620,7 +626,7 @@ class Stages:
             proven &= self.pace_proven
         elif not proven:
             self.pace_proven = False
-        self.record(name, started, 'optimal' if proven else 'feasible', int(chosen), not proven)
+        self.record(name, started, 'optimal' if proven and self.comparison_certain else 'feasible', int(chosen), not proven)
         return True
 
     def choose_unranked(self, interests):
@@ -631,16 +637,19 @@ class Stages:
         incumbent_eligible = True
         if self.limit is not None:
             eligibility = []
+            found = []
             for interest in interests:
                 name = f'rank:{interest.item_id}'
                 started = self.begin(name)
                 if self.stage_deadline <= started:
                     return False
-                chosen, _, hit = self.compare(interest, self.best)
+                chosen, included, hit = self.compare(interest, self.best)
                 proven = chosen is not None
                 if chosen is None:
                     chosen = self.best.boolean_value(self.model.selected[interest.item_id])
-                self.record(name, started, 'optimal' if proven else 'feasible', int(chosen), not proven)
+                elif not self.comparison_certain:
+                    found.append(included)
+                self.record(name, started, 'optimal' if proven and self.comparison_certain else 'feasible', int(chosen), not proven)
                 eligibility.append((interest, chosen, hit))
             for interest, chosen, hit in eligibility:
                 selected = self.model.selected[interest.item_id]
@@ -648,8 +657,19 @@ class Stages:
                     self.fix(selected == 0, f"unranked_excluded:{interest.item_id}")
                 elif hit is not None:
                     self.cp.add(hit >= 1).only_enforce_if(selected)
-                if self.best.boolean_value(selected) and (not chosen or (hit is not None and not self.best.value(hit))):
-                    incumbent_eligible = False
+
+            def admissible(solution):
+                return not any(solution.boolean_value(self.model.selected[row.item_id])
+                               and (not chosen or (hit is not None and not solution.value(hit)))
+                               for row, chosen, hit in eligibility)
+
+            # A plan that let a want in against an unproven baseline already meets every earlier layer; counting
+            # starts from it, so a search that finds nothing better still keeps that want (总纲 5.2).
+            options = [solution for solution in (self.best, *found) if admissible(solution)]
+            if options:
+                self.best = max(options, key=lambda solution: solution.value(count))
+            else:
+                incumbent_eligible = False
             upper = sum(chosen for _, chosen, _ in eligibility)
         if self.limit is None or self.meal_guard is not None:
             self.deferred.extend((row.item_id, self.model.selected[row.item_id], self.fixed.copy(), self.ranked.copy())
@@ -657,7 +677,7 @@ class Stages:
         if incumbent_eligible and upper == self.best.value(count) and any(stage.status == 'feasible' for stage in self.report.values()):
             started = self.begin('unranked_count')
             self.record('unranked_count', started, 'optimal', upper)
-        elif self.advance('unranked_count', count, maximize=True, bound=upper, incumbent_valid=False) not in SOLUTIONS:
+        elif self.advance('unranked_count', count, maximize=True, bound=upper, incumbent_valid=incumbent_eligible) not in SOLUTIONS:
             return False
         self.fix(count == self.best.value(count), "unranked_count")
         return True

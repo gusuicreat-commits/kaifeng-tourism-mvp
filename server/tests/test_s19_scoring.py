@@ -1,10 +1,14 @@
+from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
+from ortools.sat.python import cp_model
 
 from bianliang.planner.contract import PlannerInput, default_rests
 from bianliang.planner.policy import ranked_key
+from bianliang.planner import scoring, solver
+from bianliang.planner.scoring import Stages
 from bianliang.planner.solver import solve
 from bianliang.planning.review import Review, review
 from bianliang.planning.service import omission_text
@@ -44,6 +48,81 @@ def test_pace_boundaries_include_round_trip_and_use_inclusive_limit(pace, delta,
     if not include:
         assert result.interest_reasons["detour"] == {"reason": "pace_cost_exceeded", "delta_minutes": delta}
 
+
+
+@pytest.mark.parametrize("ranked", [True, False])
+@pytest.mark.parametrize("delta,include", [(55, True), (70, False)])
+def test_unproven_pace_baseline_still_includes_a_want_within_the_threshold(monkeypatch, ranked, delta, include):
+    """Dense trips seldom prove the pace baseline; the found plans still decide against the threshold (总纲 5、5.2)."""
+    original = Stages.run
+
+    def unproven(stages, objective, **options):
+        solver, status = original(stages, objective, **options)
+        if stages.active_stage in ("pace_cost", "rank:detour") and status == cp_model.OPTIMAL:
+            return solver, cp_model.FEASIBLE
+        return solver, status
+
+    monkeypatch.setattr(Stages, "run", unproven)
+    request = problem([fixed("required", 540, 570), activity("detour", 30, loc_id="away")],
+                      priorities={"detour": "want"}, pace="balanced", default_rest=False,
+                      transfers=[leg("here", "away", delta // 2), leg("away", "here", delta - delta // 2)])
+    if ranked:
+        request.interests[1].rank = 1
+    result = solve(request)
+    assert ("detour" in ids(result)) is include
+    stage = next(row for row in result.stage_report if row.name == "rank:detour")
+    # The baseline is unproven, so neither choice is certified and no "too tiring" reason is claimed.
+    assert (stage.status, stage.value, stage.retained_incumbent) == ("feasible", int(include), not include)
+    assert "detour" not in result.interest_reasons
+
+
+def test_unranked_want_admitted_against_unproven_baseline_survives_a_fruitless_count_search(monkeypatch):
+    original = Stages.run
+
+    def unproven(stages, objective, **options):
+        solver, status = original(stages, objective, **options)
+        if stages.active_stage in ("pace_cost", "rank:detour") and status == cp_model.OPTIMAL:
+            return solver, cp_model.FEASIBLE
+        if stages.active_stage == "unranked_count":
+            return solver, cp_model.UNKNOWN
+        return solver, status
+
+    monkeypatch.setattr(Stages, "run", unproven)
+    request = problem([fixed("required", 540, 570), activity("detour", 30, loc_id="away")],
+                      priorities={"detour": "want"}, pace="balanced", default_rest=False,
+                      transfers=[leg("here", "away", 27), leg("away", "here", 28)])
+    result = solve(request)
+    assert "detour" in ids(result)
+    assert [(row.status, row.value) for row in result.stage_report if row.name == "unranked_count"] == [("optimal", 1)]
+
+
+def test_count_search_that_finds_only_a_smaller_plan_keeps_the_admissible_incumbent(monkeypatch):
+    """A and B fit together; C passes the threshold but clashes with both. A worse count must not replace A + B."""
+    monkeypatch.setattr(solver, "POLICY", replace(solver.POLICY, dense_route_pairs=0))
+    monkeypatch.setattr(scoring, "pattern_solution", lambda stages, **options: None)
+    original = Stages.run
+
+    def steered(stages, objective, **options):
+        picked = stages.model.selected
+        if stages.active_stage == "pace_cost":
+            found, status = original(stages, objective, **{**options, "extra": [picked["a"], picked["b"]]})
+            return found, cp_model.FEASIBLE if status == cp_model.OPTIMAL else status
+        if stages.active_stage == "rank:c":
+            found, status = original(stages, objective, **options)
+            return found, cp_model.FEASIBLE if status == cp_model.OPTIMAL else status
+        if stages.active_stage == "unranked_count":
+            found, status = original(stages, objective, **{**options, "extra": [picked["c"]]})
+            return found, cp_model.FEASIBLE if status == cp_model.OPTIMAL else status
+        return original(stages, objective, **options)
+
+    monkeypatch.setattr(Stages, "run", steered)
+    request = problem([fixed("required", 540, 570), fixed("a", 600, 630), fixed("b", 640, 670),
+                       fixed("c", 600, 670, loc_id="away")],
+                      priorities=dict.fromkeys(["a", "b", "c"], "want"), pace="balanced", default_rest=False,
+                      transfers=[leg("here", "away", 20), leg("away", "here", 20)])
+    result = solve(request)
+    assert ids(result) == {"required", "a", "b"}
+    assert [(row.status, row.value) for row in result.stage_report if row.name == "unranked_count"] == [("feasible", 2)]
 
 @pytest.mark.parametrize("walking_m,expected", [(5, 25), (150, 25), (350, 30)])
 def test_relaxed_omission_minutes_round_up_above_inclusive_limit(walking_m, expected):
