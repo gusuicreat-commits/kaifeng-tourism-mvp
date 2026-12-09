@@ -218,7 +218,7 @@ export const OUTCOME_LABELS: Record<string, string> = {
   user_info_missing: '还需要你补充一些信息',
   facts_missing: '我们还缺这一项的资料',
   proven_conflict: '按现在的条件排不下',
-  not_selected_soft: '这次时间排不下，优先安排了其他想去的地方',
+  not_selected_soft: '这次没排进去',
   review_rejected: '这个方案有问题，暂时不能确认',
   not_found_yet: '还在安排中',
 }

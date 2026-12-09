@@ -178,6 +178,8 @@ class Stages:
         self.ranked = []
         self.reasons = {}
         self.deferred = []
+        # False only when compare() included a want against a baseline not proven least tiring.
+        self.comparison_certain = True
         self.best = None
         self.meals = sum(model.meal_hits.values())
         self.meal_guard = None
@@ -389,6 +391,7 @@ class Stages:
     def compare(self, interest, baseline):
         selected = self.model.selected[interest.item_id]
         present = baseline.boolean_value(selected)
+        self.comparison_certain = True
         if present and (self.limit is None or self.pace_proven):
             return True, baseline, None
         opposite, status = self.run(self.cost if self.limit is not None else 0,
@@ -406,7 +409,10 @@ class Stages:
             return True, included, None
         exclusion = pace_exclusion(self.limit, delta)
         if status != cp_model.OPTIMAL or not self.pace_proven:
-            if not present and self.pace_proven and exclusion is None:
+            if not present and exclusion is None:
+                # The plans actually found decide even when the baseline is not proven least tiring (总纲 5.2);
+                # the choice is then recorded as feasible, not optimal.
+                self.comparison_certain = self.pace_proven
                 return True, included, None
             if present and status == cp_model.OPTIMAL and exclusion is None:
                 return True, included, None
@@ -620,7 +626,7 @@ class Stages:
             proven &= self.pace_proven
         elif not proven:
             self.pace_proven = False
-        self.record(name, started, 'optimal' if proven else 'feasible', int(chosen), not proven)
+        self.record(name, started, 'optimal' if proven and self.comparison_certain else 'feasible', int(chosen), not proven)
         return True
 
     def choose_unranked(self, interests):
@@ -640,7 +646,7 @@ class Stages:
                 proven = chosen is not None
                 if chosen is None:
                     chosen = self.best.boolean_value(self.model.selected[interest.item_id])
-                self.record(name, started, 'optimal' if proven else 'feasible', int(chosen), not proven)
+                self.record(name, started, 'optimal' if proven and self.comparison_certain else 'feasible', int(chosen), not proven)
                 eligibility.append((interest, chosen, hit))
             for interest, chosen, hit in eligibility:
                 selected = self.model.selected[interest.item_id]

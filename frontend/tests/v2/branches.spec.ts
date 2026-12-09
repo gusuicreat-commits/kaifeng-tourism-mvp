@@ -525,7 +525,7 @@ test('candidate explains interest outcomes and review problems without internal 
   })
   await page.goto('/trip/candidates/traveler-notes')
   const main = page.locator('.v2-narrow')
-  await expect(main).toContainText('这次时间排不下，优先安排了其他想去的地方')
+  await expect(main).toContainText('这次没排进去')
   await expect(main).toContainText('候补未用')
   await expect(main).toContainText('这家店是否符合你的忌口还不确定')
   const interests = page.getByRole('region', { name: '兴趣去向' })
