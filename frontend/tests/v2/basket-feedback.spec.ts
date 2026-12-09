@@ -234,3 +234,17 @@ test('fixed basket stays in the upper-right after scrolling and clears navigatio
   } else expect(nav.right).toBeLessThanOrEqual(before.left)
   await screenshot(page, info, 'scrolled')
 })
+
+test('an empty basket tier links straight to the matching catalog list', async ({ page }) => {
+  await openPark(page)
+  await page.getByRole('button', { name: '加入素材篮', exact: true }).click()
+  await expect(page.getByRole('button', { name: '✓ 已加入', exact: true })).toBeVisible()
+  await page.goto('/basket')
+  const play = page.getByRole('region', { name: '玩 · 此行风景' })
+  await expect(play.getByRole('link', { name: '去挑景点 →' })).toHaveCount(2)
+  const eat = page.getByRole('region', { name: '吃 · 此行风味' })
+  await expect(eat.getByRole('link', { name: '去挑美食 →' })).toHaveCount(3)
+  await eat.getByRole('link', { name: '去挑美食 →' }).first().click()
+  await expect(page).toHaveURL(/\/catalog\?type=food$/)
+  await expect(page.getByRole('button', { name: '美食', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})

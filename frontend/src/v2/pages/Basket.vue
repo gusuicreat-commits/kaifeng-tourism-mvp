@@ -44,8 +44,8 @@ function confirm() {
       <RouterLink class="button" to="/catalog">去发现开封</RouterLink>
     </section>
     <div v-if="travel.state.trip && count" class="v2-two-columns">
-      <section v-for="group in groups" :key="group" class="v2-panel">
-        <h2>{{ group === 'play' ? '玩 · 此行风景' : '吃 · 此行风味' }}</h2>
+      <section v-for="group in groups" :key="group" class="v2-panel" :aria-labelledby="`v2-basket-${group}`">
+        <h2 :id="`v2-basket-${group}`">{{ group === 'play' ? '玩 · 此行风景' : '吃 · 此行风味' }}</h2>
         <div v-for="priority in priorities" :key="priority" class="v2-basket-tier">
           <h3>
             {{
@@ -67,7 +67,8 @@ function confirm() {
             :group="group"
           />
           <p v-if="!travel.state.trip.basket[group][priority].length" class="v2-muted">
-            还没有添加
+            还没有添加，<RouterLink class="text-link" :to="`/catalog?type=${group === 'eat' ? 'food' : 'place'}`"
+              >去挑{{ group === 'eat' ? '美食' : '景点' }} →</RouterLink>
           </p>
         </div>
       </section>
