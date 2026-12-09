@@ -245,7 +245,7 @@ def booked_slot(context, commitment):
     if commitment["kind"] != "booked_activity":
         return None
     return next((row for day in base_days(context) for row in day["activities"]
-                 if row["item_id"] == commitment["item_id"] and row["date"] == commitment["date"]
+                 if commitment["item_id"] in (row.get("satisfies_items") or [row["item_id"]]) and row["date"] == commitment["date"]
                  and not keep_activity(row, context)), None)
 
 
@@ -283,7 +283,8 @@ def protect_and_rename(snapshot, context):
 
     def booking(row):
         return next((booked for commitment, booked in bookings
-                     if row["item_id"] == commitment["item_id"] and row["date"] == commitment["date"]), None)
+                     if commitment["item_id"] in (row.get("satisfies_items") or [row["item_id"]])
+                     and row["date"] == commitment["date"]), None)
 
     def not_booked(row):
         # Only what was booked keeps the booking: a show keeps its own session and its times (§4.1) and a dish stays at

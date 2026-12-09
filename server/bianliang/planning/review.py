@@ -195,7 +195,7 @@ class Review:
             if commitment["kind"] not in ("booked_session", "booked_activity"):
                 continue
             matching = [row for row in self.schedule if (activity := self.activities.get(row.activity_id))
-                        and activity.item_id == commitment["item_id"]]
+                        and commitment["item_id"] in activity.satisfies_items]
             if len(matching) != 1:
                 self.issue("commitment_not_scheduled", commitment_id=commitment["commitment_id"])
                 continue

@@ -64,7 +64,7 @@ class Preparation:
         self.parks = {}
         self.effective_meals = effective_meals(self.document, self.day)
         self.entries_by_item = {entry["item_id"]: entry for entry in entries}
-        self.dish_pairs, self.paired_dishes_covered = {}, set()
+        self.dish_pairs = {}
         self.backup_vendors = {
             item["vendor_id"] for entry in entries if entry["priority"] == "backup"
             if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"
@@ -401,7 +401,6 @@ class Preparation:
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
                 dining={"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)},
             )
-            self.paired_dishes_covered.update(extra_items)
             self.add(activity, title=title, place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
                      **opening_identity(rule), supply_id=supply["supply_id"] if supply else None,
                      food_id=food_id, visit_duration=estimate, estimated_meal=meal_name,
@@ -409,7 +408,8 @@ class Preparation:
                                                     "title": self.locations[activity.loc_id].label})
 
     def pair_dishes_with_vendors(self, assigned):
-        """篮子里同时有一道菜和卖这道菜的店：在这家店吃这道菜，一站同时算两项（总纲第 6 节，用户 2026-12-09 同意）。"""
+        """篮子里同时有一道菜和卖这道菜的店：多生成一个“在这家店吃这道菜”的一站，同时算两项（总纲第 6 节，用户 2026-12-09 同意）。
+        这道菜在别家的选项照常保留；去了这家店就只能在这家吃这道菜，由求解器约束（planner/solver.py companions）。"""
         active = {}
         for entry in self.entries:
             item = self.facts.get("catalog", entry["item_id"])
@@ -426,9 +426,6 @@ class Preparation:
                 vendor_item = vendors.get(supply["vendor_id"])
                 if vendor_item and available_supply(self.facts, supply, self.day):
                     self.dish_pairs.setdefault(vendor_item, {}).setdefault(item_id, supply)
-
-    def paired_food(self, entry):
-        return any(entry["item_id"] in dishes for dishes in self.dish_pairs.values())
 
     def eat(self, entry, item):
         if item["item_type"] == "vendor":
@@ -523,7 +520,6 @@ class Preparation:
                 self.place(entry, item)
         self.nest_place_projects()
         self.pair_dishes_with_vendors(assigned)
-        paired_foods = []
         for entry in self.entries:
             if entry["item_id"] in assigned and assigned[entry["item_id"]] != str(self.day):
                 continue
@@ -534,13 +530,7 @@ class Preparation:
                 continue
             if item["item_type"] == "program":
                 self.program(entry, item)
-            elif item["item_type"] == "food" and self.paired_food(entry):
-                paired_foods.append((entry, item))
             elif item["item_type"] in ("food", "vendor"):
-                self.eat(entry, item)
-        for entry, item in paired_foods:
-            # 已在篮子里的店一起吃到的菜不再另排别家；这些店当天都排不了时照常由系统挑店。
-            if entry["item_id"] not in self.paired_dishes_covered:
                 self.eat(entry, item)
         self.set_park_project_durations()
         add_meal_candidates(self, value=value, diet_issues=diet_issues,

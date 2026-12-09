@@ -84,13 +84,14 @@ async function write(button: HTMLButtonElement, priority: Priority) {
   pendingBasketItem.value = itemId
   try {
     const saved = await travel.run(async () => {
+      // 先放菜再放店：店那一步失败时篮子里只多一道菜（系统照常挑店），不会只剩一家没说吃什么的店。
+      if (companion) await travel.basketWrite(companion, { priority })
       if (!upgrade || item.value!.priority !== priority) {
         await travel.basketWrite(itemId, upgrade ? { priority }
           : fromSuggestion
             ? { priority, rank: null, expression: { channel: 'card', quote: '来自空闲建议' } }
             : { priority })
       }
-      if (companion) await travel.basketWrite(companion, { priority })
       travel.state.notice = ''
       return basketItems.value.get(itemId)
     })

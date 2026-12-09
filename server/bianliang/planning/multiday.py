@@ -88,7 +88,7 @@ def fixed_commitments(snapshot, snapshot_id):
         remove = set()
         options = []
         for activity in snapshot["activities"]:
-            if activity["item_id"] != item_id:
+            if item_id not in activity["satisfies_items"]:
                 continue
             detail = snapshot["activity_details"][activity["activity_id"]]
             match = activity["date"] == commitment["date"]

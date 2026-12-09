@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from bianliang.calendar_types import CalendarDate
 from bianliang.content.models import CatalogItem
+from bianliang.itinerary.models import ItineraryVersion
 from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.jobs.models import PlanningJob
@@ -82,6 +83,19 @@ def create_initial_job(session, trip, owner, turn_id, *, refresh_candidate):
             if workspace.needs_interest_confirmation(trip, snapshot):
                 workspace.confirm_interests(session, trip.trip_id, owner, trip.basket_revision)
         return jobs.create_job(session, trip.trip_id, owner, job_schemas.CreateJob(kind="initial", idempotency_key=str(turn_id)))
+
+
+def same_stop_items(session, trip, item_id):
+    """当前行程和最新方案里，以 item_id 为主项的一站还同时算作哪些篮子项。"""
+    days = []
+    if trip.current_itinerary_version_id:
+        days.extend(session.get(ItineraryVersion, trip.current_itinerary_version_id).content.get("days", []))
+    latest = session.scalar(select(CandidatePlan).where(CandidatePlan.trip_id == trip.trip_id)
+                            .order_by(CandidatePlan.created_at.desc()).limit(1))
+    if latest is not None:
+        days.extend(latest.days or [])
+    return {item for day in days for row in day.get("activities", []) if row.get("item_id") == item_id
+            for item in row.get("satisfies_items") or [] if item != item_id}
 
 
 def stop_values(document, name, updates):
@@ -159,9 +173,10 @@ def apply_stop_adjustment(session, trip_id, owner, body):
     entry = workspace.active_item(session, trip_id, body.item_id)
     if entry is None:
         raise WorkspaceError(422, "只能调整素材篮里的景点、演出或美食")
-    companions = [workspace.active_item(session, trip_id, item_id)
-                  for item_id in dict.fromkeys(body.with_item_ids) if item_id != body.item_id]
-    companions = [row for row in companions if row is not None]
+    wanted = [item_id for item_id in dict.fromkeys(body.with_item_ids) if item_id != body.item_id]
+    if wanted and not set(wanted) <= same_stop_items(session, trip, body.item_id):
+        raise WorkspaceError(422, "这一站不包含所选的其他项目，请刷新后再试")
+    companions = [row for item_id in wanted if (row := workspace.active_item(session, trip_id, item_id)) is not None]
     if trip.lifecycle == "finished":
         raise WorkspaceError(409, "旅行已结束")
     document = requirements.current_document(session, trip)
