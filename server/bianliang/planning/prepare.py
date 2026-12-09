@@ -117,8 +117,10 @@ class Preparation:
         return "place_closed" if (rules and any(rule.get("segment", 1) == 1 for rule in rules)
                                   and all(confirmed_closed(self.facts, rule, self.day) for rule in rules)) else missing
 
-    def duration(self, entry):
-        return user_estimate(value(self.document, "visit_durations", {}).get(entry["item_id"]))
+    def duration(self, entry, extra_items=()):
+        saved = value(self.document, "visit_durations", {})
+        estimates = [estimate for item_id in [entry["item_id"], *extra_items] if (estimate := user_estimate(saved.get(item_id)))]
+        return max(estimates, key=lambda estimate: estimate["minutes"], default=None)
 
     def add(self, activity, **detail):
         activity.date = self.day
@@ -367,9 +369,9 @@ class Preparation:
         for vendor, supply, rule, opens, closes, last in valid:
             self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items)
 
-    def vendor_visit_options(self, entry, vendor, opens, closes, last, food_id):
+    def vendor_visit_options(self, entry, vendor, opens, closes, last, food_id, extra_items=()):
         place = self.facts.get("place", vendor["place_id"])
-        override = self.duration(entry)
+        override = self.duration(entry, extra_items)
         duration = override or data_estimate(place or {})
         options = [(None, opens, closes, duration or vendor_estimate(vendor, place))]
         if override is None:
@@ -383,7 +385,7 @@ class Preparation:
         return options
 
     def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items=()):
-        for meal_name, start, end, estimate in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id):
+        for meal_name, start, end, estimate in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id, extra_items):
             evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
             if supply:
                 evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
@@ -417,15 +419,19 @@ class Preparation:
                     and item is not None and item["publish_status"] == "published"):
                 active[entry["item_id"]] = item
         vendors = {item["vendor_id"]: item_id for item_id, item in active.items() if item["item_type"] == "vendor"}
+        priorities = {entry["item_id"]: entry["priority"] for entry in self.entries}
         for item_id, item in sorted(active.items()):
             if item["item_type"] != "food" or not usable(self.facts.get("food", item["food_id"])):
                 continue
             if self.diet.excludes(self.facts.diet_labels(item["food_id"])):
                 continue
-            for supply in sorted(self.facts.find("supply", food_id=item["food_id"]), key=lambda row: row["supply_id"]):
-                vendor_item = vendors.get(supply["vendor_id"])
-                if vendor_item and available_supply(self.facts, supply, self.day):
-                    self.dish_pairs.setdefault(vendor_item, {}).setdefault(item_id, supply)
+            # 一道菜只和篮子里的一家店合并（必吃的店优先）；篮子里另几家卖它的店照常单独安排。
+            sellers = sorted(((priorities[vendors[supply["vendor_id"]]] != "must", vendors[supply["vendor_id"]], supply["supply_id"]), supply)
+                             for supply in self.facts.find("supply", food_id=item["food_id"])
+                             if supply["vendor_id"] in vendors and available_supply(self.facts, supply, self.day))
+            if sellers:
+                (_, vendor_item, _), supply = sellers[0]
+                self.dish_pairs.setdefault(vendor_item, {})[item_id] = supply
 
     def eat(self, entry, item):
         if item["item_type"] == "vendor":

@@ -101,8 +101,14 @@ def delete_trip(trip_id: UUID, expected_version: Annotated[str, Query(pattern=r'
 @router.put("/{trip_id}/basket/items/{item_id}", response_model=schemas.TripView)
 def put_item(
     trip_id: UUID, item_id: str, body: schemas.BasketItemWrite, owner_ref: OwnerRef, session: DatabaseSession,
+    with_item_id: Annotated[str | None, Query(min_length=1)] = None,
 ) -> schemas.TripView:
+    # with_item_id：美食页「去这家吃」把这道菜和这家店一起放进篮子（总纲第 6 节），同一事务里两项都成或都不成。
     with transaction(session):
+        if with_item_id and with_item_id != item_id and service.active_item(session, trip_id, with_item_id) is None:
+            trip = service.put_item(session, trip_id, owner_ref, with_item_id, schemas.BasketItemWrite(
+                expected_revision=body.expected_revision, priority=body.priority))
+            body = body.model_copy(update={"expected_revision": trip.basket_revision})
         trip = service.put_item(session, trip_id, owner_ref, item_id, body)
         return service.trip_view(session, trip)
 

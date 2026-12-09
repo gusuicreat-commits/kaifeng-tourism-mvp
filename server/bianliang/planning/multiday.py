@@ -81,11 +81,12 @@ def merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
 
 def fixed_commitments(snapshot, snapshot_id):
     required_options = []
+    # 一站可能同时算几项（总纲第 6 节），先汇总所有预订要去掉的活动，再给每个预订列可选活动，免得前一个预订的选项被后一个删掉。
+    bookings, remove = [], set()
     for commitment in snapshot["commitments"]:
         if commitment["kind"] not in ("booked_session", "booked_activity"):
             continue
         item_id = commitment["item_id"]
-        remove = set()
         options = []
         for activity in snapshot["activities"]:
             if item_id not in activity["satisfies_items"]:
@@ -98,7 +99,11 @@ def fixed_commitments(snapshot, snapshot_id):
                 options.append(activity["activity_id"])
             else:
                 remove.add(activity["activity_id"])
-        snapshot["activities"] = [row for row in snapshot["activities"] if row["activity_id"] not in remove]
+        bookings.append((commitment, options))
+    snapshot["activities"] = [row for row in snapshot["activities"] if row["activity_id"] not in remove]
+    for commitment, options in bookings:
+        item_id = commitment["item_id"]
+        options = [identity for identity in options if identity not in remove]
         if options:
             required_options.append(options)
         else:

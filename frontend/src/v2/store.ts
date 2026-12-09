@@ -224,13 +224,13 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       state.busy = false
     }
   }
-  async function basketWrite(item: string, values: Partial<BasketItem> | null) {
+  async function basketWrite(item: string, values: Partial<BasketItem> | null, withItem?: string) {
     await ensureTrip()
     const path = `/trips/${tripId}/basket/items/${encodeURIComponent(item)}`
     state.trip =
       values === null
         ? await request<Trip>(`${path}?expected_revision=${state.trip!.basket_revision}`, 'DELETE')
-        : await request<Trip>(path, 'PUT', {
+        : await request<Trip>(withItem ? `${path}?with_item_id=${encodeURIComponent(withItem)}` : path, 'PUT', {
             ...values,
             expected_revision: state.trip!.basket_revision,
           })
