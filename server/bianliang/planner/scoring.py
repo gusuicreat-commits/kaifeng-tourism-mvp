@@ -264,7 +264,9 @@ class Stages:
             return now
         self.active_stage = name
         if self.model.dense:
-            remaining = len(self.report) - list(self.report).index(name)
+            # 第 15 层（rest_pieces）只用前面各层剩下的工作量，不参与前面各层的份额分配。
+            names = [stage for stage in self.report if stage != 'rest_pieces' or stage == name]
+            remaining = len(names) - names.index(name)
             weight = 2 if self.best is None else 1
             share = weight / (weight + remaining - 1)
             self.stage_work = self.work_left * share
