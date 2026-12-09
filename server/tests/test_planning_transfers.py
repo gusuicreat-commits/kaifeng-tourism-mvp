@@ -66,3 +66,35 @@ def test_transfer_estimates_excludes_only_same_single_meal_pairs(extra_use):
     assert not preparation.gaps
     assert len(preparation.transfers) == len(calls)
     assert progress == [(done, len(calls)) for done in range(len(calls) + 1)]
+
+
+@pytest.mark.parametrize("extra_use", [None, "vendor_item", "system_meal", "start", "end"])
+def test_transfer_estimates_skip_pairs_that_only_offer_one_item(extra_use):
+    """同一道菜的几家店最多只选一家，店与店之间不查路程；某家店还有别的用处时照查。"""
+    provider = FixtureTransferProvider(default_minutes=5)
+    preparation = Preparation("mock", [], document(transport_modes=["taxi"]), [], DAY, {}, provider)
+    preparation.locations = {identity: point(identity, 100 * index) for index, identity in
+                             enumerate(("shop_a", "shop_b", "park", "start", "end"))}
+
+    def dish(location, identity, needs=()):
+        return activity(location, kind="food", identity=identity, needs=needs).model_copy(
+            update={"item_id": "food:x", "satisfies_items": ["food:x"]})
+
+    preparation.activities = [dish("shop_a", "a_snack"), dish("shop_a", "a_lunch", ["lunch"]),
+                              dish("shop_b", "b_snack"), activity("park", kind="visit", identity="park").model_copy(
+                                  update={"item_id": "place:p", "satisfies_items": ["place:p"]})]
+    if extra_use == "vendor_item":
+        preparation.activities.append(activity("shop_a", kind="visit", identity="vendor").model_copy(
+            update={"item_id": "vendor:a", "satisfies_items": ["vendor:a"]}))
+    elif extra_use == "system_meal":
+        preparation.activities.append(activity("shop_a", needs=["dinner"], identity="supper"))
+
+    start = preparation.locations["shop_a" if extra_use == "start" else "start"]
+    end = preparation.locations["shop_a" if extra_use == "end" else "end"]
+    preparation.transfer_estimates(start, end)
+
+    calls = {(origin, destination) for origin, destination, _, _ in provider.calls}
+    shared = extra_use is None
+    assert (("shop_a", "shop_b") in calls) == (not shared and extra_use != "end")
+    assert (("shop_b", "shop_a") in calls) == (not shared and extra_use != "start")
+    assert {("shop_b", "park"), ("park", "shop_b")} <= calls

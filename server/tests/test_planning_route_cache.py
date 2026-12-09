@@ -142,7 +142,8 @@ def test_fully_cached_day_uses_one_select_and_only_progress_heartbeats(db_sessio
             provider = SimpleNamespace(estimate=provider.estimate)
         prep = Preparation("comparison", [], document(transport_modes=modes), [], DAY, {}, provider)
         prep.locations = {point.loc_id: point for point in points}
-        prep.activities = [SimpleNamespace(loc_id=p.loc_id, parent_activity_id=None, kind="visit") for p in points[1:-1]]
+        prep.activities = [SimpleNamespace(loc_id=p.loc_id, parent_activity_id=None, kind="visit", satisfies_items=[p.loc_id])
+                           for p in points[1:-1]]
         progress = partial(RouteProgressReporter(heartbeat), 1, 1)
         prep.transfer_estimates(points[0], points[-1], progress)
         return prep.transfers, prep.gaps
