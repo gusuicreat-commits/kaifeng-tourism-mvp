@@ -111,6 +111,9 @@ def test_estimated_park_total_includes_fixed_programs(db_session, planning_catal
 
 def test_authorized_meal_and_snack_defaults(db_session, planning_catalog):
     db_session.get(content.Vendor, "vendor2").cuisine = "小吃"
+    # vendor1 也卖 cake 时两项会合成一站（总纲第 6 节）；这里只看 vendor2 的小吃默认时长，所以去掉 vendor1 的供应。
+    db_session.delete(db_session.get(content.FoodSupply, "supply:cake:vendor1"))
+    db_session.flush()
     selections = [("vendor:vendor1", "must"), ("food:cake", "must")]
     snapshot = prepared(db_session, selections, document(visit_durations={}, meal_authorizations=lunch(stay=35)))
     choices = [(row, snapshot["activity_details"][row["activity_id"]]) for row in snapshot["activities"]]

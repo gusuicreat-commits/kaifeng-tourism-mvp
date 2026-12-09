@@ -89,12 +89,32 @@ for (const entry of [
   })
 }
 
-test('food shop shortcut adds the named shop at the selected priority', async ({ page }) => {
+test('food shop shortcut adds the named shop and the dish at the selected priority', async ({ page }) => {
   await page.goto('/item/food:f8_served')
   const title = '第一楼 · F8 用例'
+  const dish = await page.locator('.v2-detail-hero h1').textContent()
   const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: title }) })
   await page.getByLabel('兴趣等级').selectOption('must')
-  await verifyAdd(page, card, '去这家吃', title, 'must', '必吃')
+  const count = Number(await badge(page).textContent())
+  await card.getByRole('button', { name: '去这家吃', exact: true }).click()
+  await expect(toast(page)).toHaveText('已加入素材篮 · 必吃 · 就在这家吃这道菜')
+  await expect(badge(page)).toHaveText(String(count + 2))
+  await expect(page.locator('.v2-detail-hero').getByRole('button', { name: '✓ 已在素材篮', exact: true })).toBeVisible()
+  await page.goto('/basket')
+  await expect(page.getByLabel(`${title}优先级`)).toHaveValue('must')
+  await expect(page.getByLabel(`${dish!.trim()}优先级`)).toHaveValue('must')
+})
+
+test('a shop already in the basket still brings in the dish from its food page', async ({ page }) => {
+  await page.goto('/item/vendor:f8_first')
+  await page.locator('.v2-detail-hero').getByRole('button', { name: '加入素材篮', exact: true }).click()
+  await expect(toast(page)).toHaveText('已加入素材篮 · 想吃')
+  await page.goto('/item/food:f8_served')
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name: '第一楼 · F8 用例' }) })
+  await expect(card.getByRole('button', { name: '✓ 已在素材篮', exact: true })).toBeVisible()
+  await card.getByRole('button', { name: '✓ 已在素材篮', exact: true }).click()
+  await expect(toast(page)).toHaveText('已加入素材篮 · 想吃 · 就在这家吃这道菜')
+  await expect(page.locator('.v2-detail-hero').getByRole('button', { name: '✓ 已在素材篮', exact: true })).toBeVisible()
 })
 
 test('park program row adds the program at the selected priority', async ({ page }) => {

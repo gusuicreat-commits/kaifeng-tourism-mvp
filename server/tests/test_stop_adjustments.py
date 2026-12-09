@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.requirements import service as requirements
 from bianliang.workspace import lodging, schemas, service as workspace
 from bianliang.workspace.lodging_schemas import OvernightWrite
 from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
@@ -183,3 +184,29 @@ def test_today_without_anchor_saves_change_and_asks_location(client, db_session,
     response = adjust(client, trip, "duration", {"minutes": 35})
     assert response.status_code == 200 and response.json()["job_id"] is None
     assert "告诉小汴梁你现在在哪里" in response.json()["applied"]
+
+
+def test_a_stop_that_also_counts_a_basket_dish_removes_or_moves_both(client, db_session, planning_catalog):
+    # 在篮子里的店吃篮子里的菜时一站算两项（总纲第 6 节）：删掉、挪天连同这道菜一起处理。
+    selections = [("vendor:vendor1", "want"), ("food:cake", "want"), ("place:park", "want")]
+    job = enqueue(db_session, selections, document(dates={"start_date": str(DAY), "end_date": str(THIRD)}))
+    trip = workspace.get_trip(db_session, job.trip_id, OWNER_REF)
+    together = {"with_item_ids": ["food:cake"]}
+
+    response = adjust(client, trip, "duration", {"minutes": 50, **together}, item_id="vendor:vendor1")
+    assert response.status_code == 422
+
+    response = adjust(client, trip, "move_day", {"date": str(THIRD), **together}, item_id="vendor:vendor1")
+    assert response.status_code == 200, response.text
+    db_session.expire_all()
+    trip = workspace.get_trip(db_session, job.trip_id, OWNER_REF)
+    assignments = requirements.current_document(db_session, trip)["day_assignments"]["value"]
+    assert assignments == {"vendor:vendor1": str(THIRD), "food:cake": str(THIRD)}
+
+    response = adjust(client, trip, "remove", together, item_id="vendor:vendor1")
+    assert response.status_code == 200, response.text
+    assert response.json()["applied"].startswith("已从素材篮移除vendor1、cake")
+    db_session.expire_all()
+    active = db_session.scalars(select(BasketItem.item_id).where(BasketItem.trip_id == job.trip_id,
+                                                                 BasketItem.removed_at.is_(None))).all()
+    assert sorted(active) == ["place:park"]

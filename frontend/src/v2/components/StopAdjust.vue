@@ -28,7 +28,10 @@ const note = computed(() => props.stage === 'candidate'
 
 function submit(op: StopAdjustOp, extra: { date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' } = {}) {
   void travel.run(async () => {
-    const result = await travel.adjustStop({ op, item_id: props.activity.item_id!, ...extra })
+    // 在篮子里的店吃篮子里的菜时，这一站同时算几项：删掉、挪天要一起处理（总纲第 6 节）。
+    const companions = (props.activity.satisfies_items || []).filter((item) => item !== props.activity.item_id)
+    const together = (op === 'remove' || op === 'move_day') && companions.length ? { with_item_ids: companions } : {}
+    const result = await travel.adjustStop({ op, item_id: props.activity.item_id!, ...together, ...extra })
     open.value = confirmRemove.value = false
     if (result.job_id) await router.push(`/trip/jobs/${result.job_id}`)
   })

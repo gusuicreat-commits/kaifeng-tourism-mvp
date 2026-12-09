@@ -222,6 +222,7 @@ export interface Activity extends Json {
   schedule_basis?: 'dated' | 'regular'
   schedule_note?: string | null
   item_id?: string | null
+  satisfies_items?: string[]
   place?: Endpoint | null
   visit_duration?: VisitDuration | null
   suggest_park_projects?: boolean

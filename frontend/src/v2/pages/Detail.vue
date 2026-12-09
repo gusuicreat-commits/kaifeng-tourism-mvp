@@ -156,7 +156,7 @@ void initialize().catch((e) => {
             ><AddBasketButton class="primary" :item-id="detail.item_id" :priority="priority" :media="cover" />
           </div>
           <small v-if="detail.item_type === 'food'" class="v2-block v2-muted">
-            「加入素材篮」和下面的「去这家吃」选一个就行：前者由系统挑顺路的店，后者就去指定的这家。两个都点会当成两项，可能排成两顿饭。
+            「加入素材篮」由系统挑顺路的店；点下面某家店的「去这家吃」，这道菜和这家店会一起放进素材篮，排行程时就在这家吃这道菜。
           </small>
           <RouterLink class="text-link" to="/basket">查看旅行素材篮 →</RouterLink>
         </div>
@@ -199,7 +199,7 @@ void initialize().catch((e) => {
             <SupplyBasis :evidence="evidence" />
             <div class="v2-inline v2-food-actions">
               <AddBasketButton v-if="detail.item_type === 'food'" class="primary" label="去这家吃"
-                :item-id="`vendor:${entry.vendor_id}`" :priority="priority" />
+                :item-id="`vendor:${entry.vendor_id}`" :with-item-id="detail.item_id" :priority="priority" />
               <RouterLink class="button" :to="{
                 path: `/item/${detail.item_type === 'food' ? 'vendor:' + entry.vendor_id : 'food:' + entry.food_id}`,
                 query: { date },

@@ -236,7 +236,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
           })
     state.notice = '素材篮已更新'
   }
-  async function adjustStop(body: { op: StopAdjustOp; item_id: string; date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' }) {
+  async function adjustStop(body: { op: StopAdjustOp; item_id: string; with_item_ids?: string[]; date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' }) {
     await ensureTrip()
     if (!state.requirements) await refresh({ includeCandidate: false })
     const expected = body.op === 'remove' || body.op === 'period' ? state.trip!.basket_revision : state.requirements!.revision
