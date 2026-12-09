@@ -211,7 +211,7 @@ def test_catalog_lists_popular_items_first_then_foods_by_vendor_count(client, db
     db_session.add(m.Food(food_id="lonely", name="无门店", **COMMON))
     db_session.flush()
     db_session.add(m.CatalogItem(item_id="food:lonely", item_type="food", title="无门店", food_id="lonely", sort_order=0))
-    for item_id, title in (("place:orphan", "清明上河园"), ("place:night", "万岁山武侠城")):
+    for item_id, title in (("place:orphan", " 清明上河园 "), ("place:night", "万岁山武侠城")):
         db_session.execute(update(m.CatalogItem).where(m.CatalogItem.item_id == item_id).values(title=title))
     db_session.flush()
 
@@ -228,6 +228,9 @@ def test_catalog_lists_popular_items_first_then_foods_by_vendor_count(client, db
     assert order() == ["place:orphan", "food:lonely", "place:night", "place:p1", "food:f1",
                        "program:pr1", "program:pr2", "vendor:v1"]
     assert order(limit=2, offset=1) == ["food:lonely", "place:night"]
+    db_session.execute(update(m.CatalogItem).where(m.CatalogItem.item_id == "vendor:v1").values(sort_order=0))
+    db_session.flush()
+    assert order()[-3:] == ["program:pr1", "program:pr2", "vendor:v1"]
 
 
 def test_food_vendor_details_use_s14_rules_and_preserve_evidence(client, db_session, imported_data):
