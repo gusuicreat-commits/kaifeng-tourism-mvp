@@ -581,7 +581,7 @@ def planner_costs(snapshot):
         options[identity] = []
         for candidate in priced:
             item = {"known": True, "amount_minor": 0} if candidate.held else candidate.price
-            covered = {"covered_items": row["satisfies_items"]} if len(row["satisfies_items"]) > 1 else {}
+            covered = {"covered_items": row["satisfies_items"]} if len(row.get("satisfies_items") or []) > 1 else {}
             cost = apply_payments([{**item, "item_id": row["item_id"], **covered, "date": str(day), "category": category}], records)[0]
             options[identity].append({"ticket": candidate.ticket, "known_minor": included_cost(cost, categories),
                                       "validity_days": candidate.validity_days,
