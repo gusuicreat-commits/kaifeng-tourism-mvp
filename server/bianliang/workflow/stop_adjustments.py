@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from bianliang.calendar_types import CalendarDate
 from bianliang.content.models import CatalogItem
+from bianliang.itinerary.models import ItineraryVersion
 from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.errors import JobError
 from bianliang.jobs.models import PlanningJob
@@ -35,6 +36,8 @@ class StopAdjustment(RequestBody):
     date: CalendarDate | None = None
     minutes: VisitMinutes | None = None
     period: Literal["morning", "afternoon", "evening"] | None = None
+    # 同一站还算作的其他篮子项（在篮子里的店吃篮子里的菜，总纲第 6 节）：删掉、挪天时一起处理。
+    with_item_ids: list[str] = Field(default_factory=list, max_length=10)
     expected_revision: Revision
 
     @model_validator(mode="wrap")
@@ -45,11 +48,14 @@ class StopAdjustment(RequestBody):
         except ValidationError as error:
             messages = {"op": "未知的调整操作", "period": "请选择上午、下午或晚上", "date": "请填写有效的年月日",
                         "minutes": "停留时长须为 10 到 600 之间的整数分钟", "item_id": "请选择素材篮中的目标",
+                        "with_item_ids": "请选择素材篮中的目标",
                         "expected_revision": "请提供当前版本号"}
             location = error.errors()[0]["loc"]
             message = messages.get(location[0] if location else None, "调整请求含不支持的参数")
             raise PydanticCustomError("invalid_stop_adjustment", message) from error
-        provided = body.model_fields_set - {"op", "item_id", "expected_revision"}
+        if body.with_item_ids and body.op not in ("remove", "move_day"):
+            raise PydanticCustomError("invalid_stop_adjustment", "调整操作与所填参数不匹配")
+        provided = body.model_fields_set - {"op", "item_id", "expected_revision", "with_item_ids"}
         required = {"remove": set(), "move_day": {"date"}, "duration": {"minutes"}, "period": {"period"}}[body.op]
         allowed = required | ({"date"} if body.op == "period" else set())
         if not required <= provided <= allowed or any(getattr(body, key) is None for key in provided):
@@ -77,6 +83,19 @@ def create_initial_job(session, trip, owner, turn_id, *, refresh_candidate):
             if workspace.needs_interest_confirmation(trip, snapshot):
                 workspace.confirm_interests(session, trip.trip_id, owner, trip.basket_revision)
         return jobs.create_job(session, trip.trip_id, owner, job_schemas.CreateJob(kind="initial", idempotency_key=str(turn_id)))
+
+
+def same_stop_items(session, trip, item_id):
+    """当前行程和最新方案里，以 item_id 为主项的一站还同时算作哪些篮子项。"""
+    days = []
+    if trip.current_itinerary_version_id:
+        days.extend(session.get(ItineraryVersion, trip.current_itinerary_version_id).content.get("days", []))
+    latest = session.scalar(select(CandidatePlan).where(CandidatePlan.trip_id == trip.trip_id)
+                            .order_by(CandidatePlan.created_at.desc()).limit(1))
+    if latest is not None:
+        days.extend(latest.days or [])
+    return {item for day in days for row in day.get("activities", []) if row.get("item_id") == item_id
+            for item in row.get("satisfies_items") or [] if item != item_id}
 
 
 def stop_values(document, name, updates):
@@ -154,6 +173,10 @@ def apply_stop_adjustment(session, trip_id, owner, body):
     entry = workspace.active_item(session, trip_id, body.item_id)
     if entry is None:
         raise WorkspaceError(422, "只能调整素材篮里的景点、演出或美食")
+    wanted = [item_id for item_id in dict.fromkeys(body.with_item_ids) if item_id != body.item_id]
+    if wanted and not set(wanted) <= same_stop_items(session, trip, body.item_id):
+        raise WorkspaceError(422, "这一站不包含所选的其他项目，请刷新后再试")
+    companions = [row for item_id in wanted if (row := workspace.active_item(session, trip_id, item_id)) is not None]
     if trip.lifecycle == "finished":
         raise WorkspaceError(409, "旅行已结束")
     document = requirements.current_document(session, trip)
@@ -162,14 +185,15 @@ def apply_stop_adjustment(session, trip_id, owner, body):
     catalog = session.get(CatalogItem, body.item_id)
     if body.op != "remove" and catalog.publish_status != "published":
         raise WorkspaceError(422, "这项目标已下架，只能从素材篮移除")
-    title = catalog.title
+    title = "、".join([catalog.title, *(session.get(CatalogItem, row.item_id).title for row in companions)])
     day = f"{body.date.month}月{body.date.day}日" if body.date else ""
     changes, interests = [], []
     if body.op in STOP_FIELDS:
         name = STOP_FIELDS[body.op]
         update = str(body.date) if body.op == "move_day" else {"minutes": body.minutes}
         text = f"已把{title}挪到{day}" if body.op == "move_day" else f"已把{title}的停留时长改为{body.minutes}分钟"
-        changes.append({"field": name, "state": "value", "value": stop_values(document, name, {body.item_id: update}),
+        targets = [body.item_id, *(row.item_id for row in companions)] if body.op == "move_day" else [body.item_id]
+        changes.append({"field": name, "state": "value", "value": stop_values(document, name, dict.fromkeys(targets, update)),
                         "provenance": {"channel": "card"}})
     else:
         change = {"item_id": body.item_id, "action": "remove", "priority": entry.priority, "rank": entry.rank,
@@ -184,6 +208,10 @@ def apply_stop_adjustment(session, trip_id, owner, body):
             change.update(action="add", timing=timing, quote=f"改到{day}{label}", timing_quote=f"{day}{label}")
             text = f"已把{title}的时段偏好改为{day}{label}"
         interests.append({"from": {"expression": entry.expression}, "change": change})
+        if body.op == "remove":
+            interests.extend({"from": {"expression": row.expression},
+                              "change": {**change, "item_id": row.item_id, "priority": row.priority, "rank": row.rank}}
+                             for row in companions)
     saved = save_plan_inputs(session, trip, owner, changes, interests, channel="card")
     if saved.rejected:
         raise WorkspaceError(422, "当前行程条件不支持这项调整")

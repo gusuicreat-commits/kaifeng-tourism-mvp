@@ -13,6 +13,8 @@ const props = withDefaults(defineProps<{
   accessibleName?: string
   media?: Media
   fromSuggestion?: boolean
+  // 一起收下的另一项：美食页的「去这家吃」把这道菜也放进篮子，排行程时就在这家店吃这道菜（总纲第 6 节）。
+  withItemId?: string
 }>(), { priority: 'want', label: '加入素材篮' })
 
 const router = useRouter()
@@ -64,6 +66,10 @@ async function add(event: MouseEvent) {
     return
   }
   if (item.value) {
+    if (props.withItemId && !basketItems.value.has(props.withItemId)) {
+      await write(event.currentTarget as HTMLButtonElement, item.value.priority)
+      return
+    }
     basketFeedback.value = { kind: 'duplicate', message: '已在素材篮里' }
     return
   }
@@ -71,16 +77,18 @@ async function add(event: MouseEvent) {
 }
 
 async function write(button: HTMLButtonElement, priority: Priority) {
-  const { itemId, fromSuggestion, media } = props
+  const { itemId, fromSuggestion, media, withItemId } = props
   const upgrade = !!item.value
-  if (upgrade && item.value!.priority === priority) return
+  const companion = withItemId && !basketItems.value.has(withItemId) ? withItemId : null
+  if (upgrade && item.value!.priority === priority && !companion) return
   pendingBasketItem.value = itemId
   try {
     const saved = await travel.run(async () => {
+      // 菜和店由后端在同一次写入里一起保存，任何一项失败都不会只留下半套。
       await travel.basketWrite(itemId, upgrade ? { priority }
         : fromSuggestion
           ? { priority, rank: null, expression: { channel: 'card', quote: '来自空闲建议' } }
-          : { priority })
+          : { priority }, companion ?? undefined)
       travel.state.notice = ''
       return basketItems.value.get(itemId)
     })
@@ -94,7 +102,8 @@ async function write(button: HTMLButtonElement, priority: Priority) {
     basketFeedback.value = {
       kind: 'added', itemId, media, must: priority === 'must',
       origin: button.isConnected ? button.getBoundingClientRect() : undefined,
-      message: upgrade ? `已改为${priorityLabel(saved)}` : `已加入素材篮 · ${priorityLabel(saved)}`,
+      message: companion ? `已加入素材篮 · ${priorityLabel(saved)} · 就在这家吃这道菜`
+        : upgrade ? `已改为${priorityLabel(saved)}` : `已加入素材篮 · ${priorityLabel(saved)}`,
     }
   } finally {
     pendingBasketItem.value = null

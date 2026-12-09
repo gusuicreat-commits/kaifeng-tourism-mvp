@@ -224,19 +224,19 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       state.busy = false
     }
   }
-  async function basketWrite(item: string, values: Partial<BasketItem> | null) {
+  async function basketWrite(item: string, values: Partial<BasketItem> | null, withItem?: string) {
     await ensureTrip()
     const path = `/trips/${tripId}/basket/items/${encodeURIComponent(item)}`
     state.trip =
       values === null
         ? await request<Trip>(`${path}?expected_revision=${state.trip!.basket_revision}`, 'DELETE')
-        : await request<Trip>(path, 'PUT', {
+        : await request<Trip>(withItem ? `${path}?with_item_id=${encodeURIComponent(withItem)}` : path, 'PUT', {
             ...values,
             expected_revision: state.trip!.basket_revision,
           })
     state.notice = '素材篮已更新'
   }
-  async function adjustStop(body: { op: StopAdjustOp; item_id: string; date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' }) {
+  async function adjustStop(body: { op: StopAdjustOp; item_id: string; with_item_ids?: string[]; date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' }) {
     await ensureTrip()
     if (!state.requirements) await refresh({ includeCandidate: false })
     const expected = body.op === 'remove' || body.op === 'period' ? state.trip!.basket_revision : state.requirements!.revision

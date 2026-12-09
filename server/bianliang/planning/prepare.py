@@ -64,6 +64,7 @@ class Preparation:
         self.parks = {}
         self.effective_meals = effective_meals(self.document, self.day)
         self.entries_by_item = {entry["item_id"]: entry for entry in entries}
+        self.dish_pairs = {}
         self.backup_vendors = {
             item["vendor_id"] for entry in entries if entry["priority"] == "backup"
             if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"
@@ -116,8 +117,10 @@ class Preparation:
         return "place_closed" if (rules and any(rule.get("segment", 1) == 1 for rule in rules)
                                   and all(confirmed_closed(self.facts, rule, self.day) for rule in rules)) else missing
 
-    def duration(self, entry):
-        return user_estimate(value(self.document, "visit_durations", {}).get(entry["item_id"]))
+    def duration(self, entry, extra_items=()):
+        saved = value(self.document, "visit_durations", {})
+        estimates = [estimate for item_id in [entry["item_id"], *extra_items] if (estimate := user_estimate(saved.get(item_id)))]
+        return max(estimates, key=lambda estimate: estimate["minutes"], default=None)
 
     def add(self, activity, **detail):
         activity.date = self.day
@@ -316,7 +319,7 @@ class Preparation:
             else:
                 self.gap("session_time", "no_usable_session_time", entry=entry)
 
-    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False):
+    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False, extra_items=()):
         valid, diet_rejected, unauthorized = [], [], []
         for vendor_id, supply in vendor_ids:
             vendor = self.facts.get("vendor", vendor_id)
@@ -364,11 +367,11 @@ class Preparation:
                          rejected_conditions=sorted(set(diet_rejected)))
         catalog = self.facts.get("catalog", entry["item_id"])
         for vendor, supply, rule, opens, closes, last in valid:
-            self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id)
+            self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items)
 
-    def vendor_visit_options(self, entry, vendor, opens, closes, last, food_id):
+    def vendor_visit_options(self, entry, vendor, opens, closes, last, food_id, extra_items=()):
         place = self.facts.get("place", vendor["place_id"])
-        override = self.duration(entry)
+        override = self.duration(entry, extra_items)
         duration = override or data_estimate(place or {})
         options = [(None, opens, closes, duration or vendor_estimate(vendor, place))]
         if override is None:
@@ -381,8 +384,8 @@ class Preparation:
                     options.append((meal["meal"], start, end, meal_estimate(meal)))
         return options
 
-    def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id):
-        for meal_name, start, end, estimate in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id):
+    def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items=()):
+        for meal_name, start, end, estimate in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id, extra_items):
             evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
             if supply:
                 evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
@@ -390,10 +393,12 @@ class Preparation:
             title = catalog["title"]
             if catalog["item_type"] == "vendor" and food_id:
                 identity = f"{identity}:{food_id}"
-                title = f"{title} · {self.facts.get('food', food_id)['name']}"
+                dishes = [self.facts.get("catalog", item_id)["title"] for item_id in extra_items]
+                title = f"{title} · {'、'.join(dishes or [self.facts.get('food', food_id)['name']])}"
             activity = Activity(
                 activity_id=identity,
-                kind="food" if food_id else "visit", item_id=entry["item_id"], satisfies_items=[entry["item_id"]],
+                kind="food" if food_id else "visit", item_id=entry["item_id"],
+                satisfies_items=[entry["item_id"], *extra_items],
                 loc_id=self.location(vendor["place_id"]), earliest_start=start, latest_end=end, last_entry=last,
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
                 dining={"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)},
@@ -404,8 +409,36 @@ class Preparation:
                      selected_vendor={"vendor_id": vendor["vendor_id"], "place_id": vendor["place_id"],
                                                     "title": self.locations[activity.loc_id].label})
 
+    def pair_dishes_with_vendors(self, assigned):
+        """篮子里同时有一道菜和卖这道菜的店：多生成一个“在这家店吃这道菜”的一站，同时算两项（总纲第 6 节，用户 2026-12-09 同意）。
+        这道菜在别家的选项照常保留；去了这家店就只能在这家吃这道菜，由求解器约束（planner/solver.py companions）。"""
+        active = {}
+        for entry in self.entries:
+            item = self.facts.get("catalog", entry["item_id"])
+            if (entry["priority"] != "backup" and assigned.get(entry["item_id"], str(self.day)) == str(self.day)
+                    and item is not None and item["publish_status"] == "published"):
+                active[entry["item_id"]] = item
+        vendors = {item["vendor_id"]: item_id for item_id, item in active.items() if item["item_type"] == "vendor"}
+        priorities = {entry["item_id"]: entry["priority"] for entry in self.entries}
+        for item_id, item in sorted(active.items()):
+            if item["item_type"] != "food" or not usable(self.facts.get("food", item["food_id"])):
+                continue
+            if self.diet.excludes(self.facts.diet_labels(item["food_id"])):
+                continue
+            # 一道菜只和篮子里的一家店合并（必吃的店优先）；篮子里另几家卖它的店照常单独安排。
+            sellers = sorted(((priorities[vendors[supply["vendor_id"]]] != "must", vendors[supply["vendor_id"]], supply["supply_id"]), supply)
+                             for supply in self.facts.find("supply", food_id=item["food_id"])
+                             if supply["vendor_id"] in vendors and available_supply(self.facts, supply, self.day))
+            if sellers:
+                (_, vendor_item, _), supply = sellers[0]
+                self.dish_pairs.setdefault(vendor_item, {})[item_id] = supply
+
     def eat(self, entry, item):
         if item["item_type"] == "vendor":
+            pairs = self.dish_pairs.get(entry["item_id"], {})
+            if pairs:
+                supply = next(iter(pairs.values()))
+                self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"], extra_items=list(pairs))
             if self.diet.keys:
                 available = {}
                 supplies = self.facts.find("supply", vendor_id=item["vendor_id"])
@@ -413,7 +446,8 @@ class Preparation:
                     food = self.facts.get("food", supply["food_id"])
                     if usable(food) and available_supply(self.facts, supply, self.day):
                         available.setdefault(supply["food_id"], supply)
-                eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))]
+                eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))
+                            and not (pairs and food_id == next(iter(pairs.values()))["food_id"])]
                 if eligible:
                     for supply in eligible:
                         self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"])
@@ -491,6 +525,7 @@ class Preparation:
             elif item_type == "place":
                 self.place(entry, item)
         self.nest_place_projects()
+        self.pair_dishes_with_vendors(assigned)
         for entry in self.entries:
             if entry["item_id"] in assigned and assigned[entry["item_id"]] != str(self.day):
                 continue

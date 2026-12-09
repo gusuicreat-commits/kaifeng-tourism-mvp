@@ -343,6 +343,8 @@ def activity_costs(snapshot, activities):
         in_park_meal = is_in_park_meal(row)
         category = "food" if in_park_meal or detail.get("vendor_id") else "tickets"
         item = {"activity_id": identity, "item_id": row["item_id"], "date": str(day), "category": category}
+        if len(row.get("satisfies_items") or []) > 1:
+            item["covered_items"] = row["satisfies_items"]
         items[identity] = item
         if in_park_meal:
             item.update(frozen_in_park_dining_cost(detail, party["size"]))
@@ -473,7 +475,8 @@ def apply_payments(items, records):
     for item in items:
         matching = [payment for payment in payments if payment.net_minor > 0 and payment.effective.category == item["category"]
                     and (not payment.effective.covered_dates or item["date"] in payment.effective.covered_dates)
-                    and ((payment.effective.covered_item_id and payment.effective.covered_item_id == item.get("item_id"))
+                    and ((payment.effective.covered_item_id
+                          and payment.effective.covered_item_id in (item.get("covered_items") or [item.get("item_id")]))
                          or (item["category"] == "lodging" and payment.effective.covered_dates
                              and item["date"] in payment.effective.covered_dates))]
         if not matching:
@@ -578,7 +581,8 @@ def planner_costs(snapshot):
         options[identity] = []
         for candidate in priced:
             item = {"known": True, "amount_minor": 0} if candidate.held else candidate.price
-            cost = apply_payments([{**item, "item_id": row["item_id"], "date": str(day), "category": category}], records)[0]
+            covered = {"covered_items": row["satisfies_items"]} if len(row.get("satisfies_items") or []) > 1 else {}
+            cost = apply_payments([{**item, "item_id": row["item_id"], **covered, "date": str(day), "category": category}], records)[0]
             options[identity].append({"ticket": candidate.ticket, "known_minor": included_cost(cost, categories),
                                       "validity_days": candidate.validity_days,
                                       "held": candidate.held,

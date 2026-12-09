@@ -70,9 +70,10 @@ class Review:
             if window is not None and window[2] is not None and row.start > window[2]:
                 self.issue("last_entry", row)
         if activity.item_id and activity.kind in ("park_visit", "visit", "food"):
-            duration = value(self.document, "visit_durations", {}).get(activity.item_id)
-            if duration and row.end - row.start < duration["minutes"]:
-                self.issue("user_duration", row, activity.item_id)
+            for item_id in activity.satisfies_items or [activity.item_id]:
+                duration = value(self.document, "visit_durations", {}).get(item_id)
+                if duration and row.end - row.start < duration["minutes"]:
+                    self.issue("user_duration", row, item_id)
 
     def check_session(self, row, activity):
         detail = self.details[row.activity_id]
@@ -195,7 +196,7 @@ class Review:
             if commitment["kind"] not in ("booked_session", "booked_activity"):
                 continue
             matching = [row for row in self.schedule if (activity := self.activities.get(row.activity_id))
-                        and activity.item_id == commitment["item_id"]]
+                        and commitment["item_id"] in activity.satisfies_items]
             if len(matching) != 1:
                 self.issue("commitment_not_scheduled", commitment_id=commitment["commitment_id"])
                 continue

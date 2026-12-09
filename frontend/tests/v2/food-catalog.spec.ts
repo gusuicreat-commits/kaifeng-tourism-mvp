@@ -62,12 +62,12 @@ test('food discovery links both ways and saves the selected dish or shop', async
   const write = (itemId: string) => page.waitForResponse((response) =>
     response.request().method() === 'PUT' && decodeURIComponent(new URL(response.url()).pathname).endsWith(`/basket/items/${itemId}`),
   )
+  // 菜和店在同一次写入里一起保存（with_item_id）。
   const shopWrite = write('vendor:f8_first')
   await shopCard.getByRole('button', { name: '去这家吃', exact: true }).click()
-  expect((await shopWrite).ok()).toBe(true)
-  const foodWrite = write('food:f8_served')
-  await page.getByRole('button', { name: '加入素材篮', exact: true }).click()
-  expect((await foodWrite).ok()).toBe(true)
+  const saved = await shopWrite
+  expect(saved.ok()).toBe(true)
+  expect(new URL(saved.url()).searchParams.get('with_item_id')).toBe('food:f8_served')
 
   await shopCard.getByRole('link', { name: '门店详情' }).click()
   await expect(page).toHaveURL(/\/item\/vendor:f8_first/)

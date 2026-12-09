@@ -148,6 +148,7 @@ class Model:
                     self.objective.append(interest_score(interest, self.problem.play_eat_focus) * sum(options))
             if interest.timing and interest.priority != "backup":
                 self.preferred_timing(interest)
+        self.companions()
         for index, options in enumerate(self.problem.required_options):
             cp.add(sum(self.intervals[identity].present for identity in options) == 1).only_enforce_if(
                 self.assumption("commitment", str(index)))
@@ -155,6 +156,18 @@ class Model:
         self.meals()
         if self.current:
             self.coverage_and_free_days()
+
+    def companions(self):
+        """一站同时算几项时（在篮子里的店吃篮子里的菜，总纲第 6 节）：去了这一站的主项，同站的其他项就只能在这一站完成。"""
+        pairs = sorted({(row.item_id, item) for row in self.problem.activities if row.item_id and len(row.satisfies_items) > 1
+                        for item in row.satisfies_items if item != row.item_id})
+        for primary, companion in pairs:
+            elsewhere = [self.intervals[row.activity_id].present for row in self.problem.activities
+                         if companion in row.satisfies_items and primary not in row.satisfies_items]
+            at_primary = [self.intervals[row.activity_id].present for row in self.problem.activities
+                          if primary in row.satisfies_items]
+            if elsewhere:
+                self.cp.add(sum(elsewhere) + sum(at_primary) <= 1)
 
     def coverage_and_free_days(self):
         interests = {row.item_id: row for row in self.problem.interests if row.priority != "backup"}

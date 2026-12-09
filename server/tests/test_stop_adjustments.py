@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from bianliang.jobs import schemas as job_schemas, service as jobs
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
+from bianliang.requirements import service as requirements
 from bianliang.workspace import lodging, schemas, service as workspace
 from bianliang.workspace.lodging_schemas import OvernightWrite
 from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
@@ -183,3 +184,43 @@ def test_today_without_anchor_saves_change_and_asks_location(client, db_session,
     response = adjust(client, trip, "duration", {"minutes": 35})
     assert response.status_code == 200 and response.json()["job_id"] is None
     assert "告诉小汴梁你现在在哪里" in response.json()["applied"]
+
+
+def test_a_stop_that_also_counts_a_basket_dish_removes_or_moves_both(client, db_session, planning_catalog, planning_sessions):
+    # 在篮子里的店吃篮子里的菜时一站算两项（总纲第 6 节）：删掉、挪天连同这道菜一起处理。
+    planning_catalog.opening("restaurant1", day=SECOND)
+    planning_catalog.session.commit()
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("vendor:vendor1", "want"), ("food:cake", "want"), ("place:park", "want")],
+                      document(dates={"start_date": str(DAY), "end_date": str(SECOND)}))
+        trip = session.get(Trip, job.trip_id)
+        lodging.put_overnight(session, trip.trip_id, OWNER_REF, DAY, OvernightWrite(
+            expected_lodging_revision=trip.lodging_revision, kind="custom_location",
+            place={"place_id": "start", "label": "Hotel", "coordinate_system": "unknown"}, provenance={"channel": "card"}))
+        job, _ = jobs.create_job(session, trip.trip_id, OWNER_REF, job_schemas.CreateJob(kind="initial", idempotency_key=uuid4().hex))
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    stop, = [row for day in candidate.days for row in day["activities"] if row.get("item_id") == "vendor:vendor1"]
+    assert stop["satisfies_items"] == ["vendor:vendor1", "food:cake"]
+    trip = workspace.get_trip(db_session, job.trip_id, OWNER_REF)
+    together = {"with_item_ids": ["food:cake"]}
+
+    assert adjust(client, trip, "duration", {"minutes": 50, **together}, item_id="vendor:vendor1").status_code == 422
+    # 不在这一站里的项目不能顺带删掉或挪走。
+    assert adjust(client, trip, "remove", {"with_item_ids": ["place:park"]}, item_id="vendor:vendor1").status_code == 422
+
+    moved_to = str(SECOND) if stop["date"] == str(DAY) else str(DAY)
+    response = adjust(client, trip, "move_day", {"date": moved_to, **together}, item_id="vendor:vendor1")
+    assert response.status_code == 200, response.text
+    db_session.expire_all()
+    trip = workspace.get_trip(db_session, job.trip_id, OWNER_REF)
+    assignments = requirements.current_document(db_session, trip)["day_assignments"]["value"]
+    assert assignments == {"vendor:vendor1": moved_to, "food:cake": moved_to}
+
+    response = adjust(client, trip, "remove", together, item_id="vendor:vendor1")
+    assert response.status_code == 200, response.text
+    assert response.json()["applied"].startswith("已从素材篮移除vendor1、cake")
+    db_session.expire_all()
+    active = db_session.scalars(select(BasketItem.item_id).where(BasketItem.trip_id == job.trip_id,
+                                                                 BasketItem.removed_at.is_(None))).all()
+    assert sorted(active) == ["place:park"]
