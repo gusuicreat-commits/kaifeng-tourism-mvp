@@ -22,7 +22,7 @@ BL_AUTH_ENV=development ../.venv/bin/python -m uvicorn bianliang.main:app --port
 ../.venv/bin/python -m pytest -q -p no:cacheprovider
 ```
 
-接口为 `GET /api/v2/health`、`GET /api/v2/catalog?type=place&q=&limit=50&offset=0` 和 `GET /api/v2/catalog/place:<place_id>?date=YYYY-MM-DD`。节目、菜品、门店分别使用 `program:`、`food:`、`vendor:`。目录详情在顶层返回对象字段及 `status`、`sources`；日期默认上海当天，时间使用 `+08:00`。未发布目录项不开放浏览。
+接口为 `GET /api/v2/health`、`GET /api/v2/catalog?type=place&q=&limit=50&offset=0` 和 `GET /api/v2/catalog/place:<place_id>?date=YYYY-MM-DD`。节目、菜品、门店分别使用 `program:`、`food:`、`vendor:`。目录详情在顶层返回对象字段及 `status`、`sources`；日期默认上海当天，时间使用 `+08:00`。未发布目录项不开放浏览。列表热门优先：`content/popularity.py` 名单内的景点、美食按名单顺序在前（同名次景点在前），之后景点、美食、节目、门店依次，名单外的美食按在卖门店数多少排。暂无评分和客流数据，不显示热度数字。
 
 `GET /api/v2/catalog/{item_id}/stages` 按舞台列出该地点及其下级地点有场次记录的已发布节目。`seen_on` 取该舞台与节目的逐日场次业务日期、常规场次上海观察日期中的较晚日期，同日取逐日场次。只有缺少观察时间的常规场次时，`seen_on` 为 `null`。`basis` 用 `dated` 或 `regular` 标出记录类型。
 

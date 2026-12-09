@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
 from bianliang.content.opening import REGULAR_KIND, local_datetime, opening_for_place, opening_record
+from bianliang.content.popularity import popularity_order
 from bianliang.content.program_duration_facts import load_show_duration_facts
 from bianliang.content.show_schedule import SHOW_KIND, SHOW_NOTE, regular_selection, sessions_on
 from bianliang.planning.facts import Facts
@@ -155,7 +156,8 @@ def list_catalog(session: Session, item_type: str | None, q: str | None, limit: 
             (m.CatalogItem.item_type == "food") & alias_matches(m.Food.aliases, pattern),
         ))
     total = session.scalar(select(func.count()).select_from(query.subquery()))
-    rows = session.execute(query.order_by(m.CatalogItem.sort_order.asc().nulls_last(), m.CatalogItem.item_id)
+    order = (*popularity_order(counts.c.vendor_count), m.CatalogItem.sort_order.asc().nulls_last(), m.CatalogItem.item_id)
+    rows = session.execute(query.order_by(*order)
                            .limit(limit).offset(offset)).all()
     facts = [fact for _, *objects, _ in rows for fact in objects if fact is not None]
     sources = evidence_map(session, facts)
