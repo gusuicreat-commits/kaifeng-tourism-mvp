@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -6,6 +7,7 @@ from ortools.sat.python import cp_model
 
 from bianliang.planner.contract import PlannerInput, default_rests
 from bianliang.planner.policy import ranked_key
+from bianliang.planner import scoring, solver
 from bianliang.planner.scoring import Stages
 from bianliang.planner.solver import solve
 from bianliang.planning.review import Review, review
@@ -92,6 +94,35 @@ def test_unranked_want_admitted_against_unproven_baseline_survives_a_fruitless_c
     result = solve(request)
     assert "detour" in ids(result)
     assert [(row.status, row.value) for row in result.stage_report if row.name == "unranked_count"] == [("optimal", 1)]
+
+
+def test_count_search_that_finds_only_a_smaller_plan_keeps_the_admissible_incumbent(monkeypatch):
+    """A and B fit together; C passes the threshold but clashes with both. A worse count must not replace A + B."""
+    monkeypatch.setattr(solver, "POLICY", replace(solver.POLICY, dense_route_pairs=0))
+    monkeypatch.setattr(scoring, "pattern_solution", lambda stages, **options: None)
+    original = Stages.run
+
+    def steered(stages, objective, **options):
+        picked = stages.model.selected
+        if stages.active_stage == "pace_cost":
+            found, status = original(stages, objective, **{**options, "extra": [picked["a"], picked["b"]]})
+            return found, cp_model.FEASIBLE if status == cp_model.OPTIMAL else status
+        if stages.active_stage == "rank:c":
+            found, status = original(stages, objective, **options)
+            return found, cp_model.FEASIBLE if status == cp_model.OPTIMAL else status
+        if stages.active_stage == "unranked_count":
+            found, status = original(stages, objective, **{**options, "extra": [picked["c"]]})
+            return found, cp_model.FEASIBLE if status == cp_model.OPTIMAL else status
+        return original(stages, objective, **options)
+
+    monkeypatch.setattr(Stages, "run", steered)
+    request = problem([fixed("required", 540, 570), fixed("a", 600, 630), fixed("b", 640, 670),
+                       fixed("c", 600, 670, loc_id="away")],
+                      priorities=dict.fromkeys(["a", "b", "c"], "want"), pace="balanced", default_rest=False,
+                      transfers=[leg("here", "away", 20), leg("away", "here", 20)])
+    result = solve(request)
+    assert ids(result) == {"required", "a", "b"}
+    assert [(row.status, row.value) for row in result.stage_report if row.name == "unranked_count"] == [("feasible", 2)]
 
 @pytest.mark.parametrize("walking_m,expected", [(5, 25), (150, 25), (350, 30)])
 def test_relaxed_omission_minutes_round_up_above_inclusive_limit(walking_m, expected):

@@ -677,7 +677,7 @@ class Stages:
         if incumbent_eligible and upper == self.best.value(count) and any(stage.status == 'feasible' for stage in self.report.values()):
             started = self.begin('unranked_count')
             self.record('unranked_count', started, 'optimal', upper)
-        elif self.advance('unranked_count', count, maximize=True, bound=upper, incumbent_valid=False) not in SOLUTIONS:
+        elif self.advance('unranked_count', count, maximize=True, bound=upper, incumbent_valid=incumbent_eligible) not in SOLUTIONS:
             return False
         self.fix(count == self.best.value(count), "unranked_count")
         return True
