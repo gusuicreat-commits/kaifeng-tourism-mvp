@@ -37,7 +37,7 @@ MONEY_CASES = (0, 1, 3, 5, 7, 9, 15, 30, 51)
 # 总纲第 5 节的层序。rank:<item> 可以有多个，ties 在最后。
 LAYER_ORDER = ("stated_preferences", "meal_count", "pace_cost", "rank:*", "unranked_count", "afternoon_rest",
                "interest_day_coverage", "heavy_meal_repeats", "avoid_duplicate_meals", "light_meal_repeats",
-               "route_cost", "session_delays", "known_cost", "park_meal_arrivals")
+               "route_cost", "session_delays", "known_cost", "park_meal_arrivals", "rest_pieces")
 
 
 def layer_position(name):
