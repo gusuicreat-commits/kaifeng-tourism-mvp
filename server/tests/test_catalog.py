@@ -202,6 +202,8 @@ def test_vendor_detail_includes_coordinates_without_a_place_catalog_item(client,
     db_session.execute(update(m.Place).where(m.Place.place_id == "restaurant").values(publish_status="withdrawn"))
     hidden = get_json(client, "/api/v2/catalog/vendor:v1")["place"]
     assert (hidden["longitude"], hidden["latitude"], hidden["address"], hidden["has_coordinates"]) == (None, None, None, False)
+    supply = get_json(client, "/api/v2/catalog/food:f1")["supplies"][0]
+    assert supply["address"] is None and supply["place"]["address"] is None
 
 
 def test_vendor_count_filters_before_pagination_and_keeps_vendor_search(client, db_session, imported_data):

@@ -171,17 +171,21 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
         : null,
       trip.latest_job ? request<Job>(`/planning-jobs/${trip.latest_job.job_id}`) : null,
       trip.current_itinerary_version_id ? request<Itinerary>(`/trips/${id}/itinerary`) : null,
+      // 旧候选读不到时不连累行程、条件和费用的更新：候选留着原样，读完其余的再报错。
       includeCandidate && candidate?.trip_id === id
-        ? request<Candidate>(`/candidates/${encodeURIComponent(candidate.candidate_id)}`) : null,
+        ? request<Candidate>(`/candidates/${encodeURIComponent(candidate.candidate_id)}`)
+          .catch((failure: unknown) => ({ failure })) : null,
     ])
     if (!isCurrent()) return
     appliedRefresh = sequence
     // 预算等组件观察条件版本时，也要同时读到候选的最新有效性。
+    const failed = updatedCandidate && 'failure' in updatedCandidate ? updatedCandidate.failure : null
     Object.assign(state, {
       trip, requirements, snapshot, job, itinerary,
       questions: (requirements.open_questions || []).filter((question) => question.status === 'open'),
-      candidate: state.candidate?.candidate_id === candidate?.candidate_id ? updatedCandidate : state.candidate,
+      candidate: state.candidate?.candidate_id === candidate?.candidate_id && !failed ? updatedCandidate : state.candidate,
     })
+    if (failed) throw failed
   }
   async function ensureTrip() {
     // 先等开站识别（账号、换设备接上原行程）完成，再决定要不要新建，避免两处同时读写。
@@ -240,6 +244,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
             ...values,
             expected_revision: state.trip!.basket_revision,
           })
+    // 正在进行的刷新读到的是写入前的素材篮，不再拿它覆盖。
+    appliedRefresh = ++refreshSequence
     state.notice = '素材篮已更新'
   }
   async function adjustStop(body: { op: StopAdjustOp; item_id: string; with_item_ids?: string[]; date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' }) {

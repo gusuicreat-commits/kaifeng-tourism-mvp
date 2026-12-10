@@ -457,7 +457,7 @@ def food_supplies(session: Session, food_id: str, business_date: date | None = N
                 for place in {place for _, _, place in rows if place is not None}} if business_date else {}
     return [{"supply_id": supply.supply_id, "vendor_id": vendor.vendor_id,
              "vendor_name": place.name if place else vendor.vendor_id, "place": place_ref(place, sources),
-             **({"address": place.address if place else None, "price_band_text": vendor.price_band_text,
+             **({"address": place.address if place and place.publish_status == "published" else None, "price_band_text": vendor.price_band_text,
                  "opening": openings.get(vendor.place_id), "planning_note": supply.planning_note} if business_date else {}),
              "evidence_note": supply.evidence_note, **fact_ref(supply, sources)} for supply, vendor, place in rows]
 

@@ -636,3 +636,27 @@ test('store publishes a candidate and its requirements together across overlappi
   expect(store.state.snapshot?.snapshot_id).toBe('s2')
   expect(store.state.candidate).toMatchObject({ is_current_input: false, confirmable: false })
 })
+
+test('store keeps trip and expense updates when the old candidate cannot be read', async () => {
+  const persistence = safeStorage(() => { throw new Error('blocked') })
+  persistence.set('bl-v2-trip', 't')
+  let expense = 1, candidateDown = false
+  const fetcher: typeof fetch = async (url) => {
+    const path = String(url).replace('/api/v2', '')
+    if (path === '/auth/me') return Response.json(null)
+    if (path.endsWith('/requirements')) return Response.json({ revision: 1, fields: {}, applied: [], rejected: [] })
+    if (path.startsWith('/candidates/')) {
+      if (candidateDown) return Response.json({ detail: { code: 'unavailable' } }, { status: 503 })
+      return Response.json({ candidate_id: 'preview', trip_id: 't', is_current_input: true, confirmable: true })
+    }
+    return Response.json({ trip_id: 't', basket_revision: 1, expense_revision: expense, current_interest_snapshot: null, latest_job: null })
+  }
+  const store = createTravelStore(fetcher, persistence)
+  await store.ensureTrip()
+  await store.loadCandidate('preview')
+  expense = 2
+  candidateDown = true
+  await expect(store.refresh()).rejects.toThrow()
+  expect(store.state.trip?.expense_revision).toBe(2)
+  expect(store.state.candidate?.candidate_id).toBe('preview')
+})
