@@ -47,21 +47,32 @@ def price(facts, kind, identity, day, party):
         choices = [row for row in rules if row["audience"] == audience and row["unit"] in ("person", "ticket")]
         return min(choices, key=lambda row: (row["amount_minor"], row["price_rule_id"])) if choices else None
 
-    # 按年龄分的成人、儿童、老人各按自己的票价；其中的学生先算在成人里，再算在儿童里，
-    # 每个学生按学生票和自己年龄票里便宜的算，没有学生票时按年龄票。
+    # 按年龄分的成人、儿童、老人各按自己的票价；学生按学生票和自己年龄票里便宜的算，没有学生票时按年龄票。
+    # 不知道学生是成人还是儿童，就先算在学生票省得少的那组里，估价宁高勿低（成人、儿童省得一样时先算成人）。
     breakdown = party["breakdown"]
     student, students = cheapest("student"), breakdown.get("student") or 0
+
+    def for_students(own):
+        return min((row for row in (own, student) if row), default=None,
+                   key=lambda row: (row["amount_minor"], row["price_rule_id"]))
+
+    def saving(audience):
+        own = cheapest(audience)
+        best = for_students(own)
+        return own["amount_minor"] - best["amount_minor"] if own and best else 0
+
+    studying = {}
+    for audience in sorted(("adult", "child"), key=saving):
+        studying[audience] = min(students, breakdown.get(audience) or 0)
+        students -= studying[audience]
     total, identities = 0, []
     for audience in ("adult", "child", "senior"):
         count = breakdown.get(audience) or 0
         if not count:
             continue
-        studying = 0 if audience == "senior" else min(students, count)
-        students -= studying
         own = cheapest(audience)
-        best_for_students = min((row for row in (own, student) if row), default=None,
-                                key=lambda row: (row["amount_minor"], row["price_rule_id"]))
-        for selected, quantity in ((own, count - studying), (best_for_students, studying)):
+        studied = studying.get(audience, 0)
+        for selected, quantity in ((own, count - studied), (for_students(own), studied)):
             if not quantity:
                 continue
             if selected is None:

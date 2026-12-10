@@ -156,9 +156,10 @@ export function validFieldValue(name: string, value: Json): boolean {
     case 'party': {
       if (!Number.isInteger(value.size) || value.size < 1 || value.size > 20) return false
       if (!value.breakdown) return true
-      const counts = Object.values<number>(value.breakdown).map((count) => count ?? 0)
-      return counts.every((count) => Number.isInteger(count) && count >= 0) &&
-        counts.reduce((total, count) => total + count, 0) === value.size
+      // 成人、儿童、老人按年龄分，加起来等于总人数；学生算在成人或儿童里。
+      const [adult, child, senior, student] = ['adult', 'child', 'senior', 'student'].map((key) => value.breakdown[key] ?? 0)
+      return [adult, child, senior, student].every((count) => Number.isInteger(count) && count >= 0) &&
+        adult + child + senior === value.size && student <= adult + child
     }
     case 'budget': return value.amount_minor > 0 && !!value.per && !!value.period && !!value.mode
     case 'walking_limit': return value.max_km > 0

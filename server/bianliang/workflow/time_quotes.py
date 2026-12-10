@@ -33,7 +33,7 @@ def quoted_party(value, message):
     for group, count in value["breakdown"].items():
         if count is None or group not in names:
             continue
-        number_first = rf"(?<![\d{NONZERO}十百])({NUMBER}|俩)(?:个|名|位)?(?:{names[group]})"
+        number_first = rf"(?<![\d{NONZERO}十百])({NUMBER}|俩)(?:个|名|位)?是?(?:{names[group]})"
         role_first = rf"(?:{names[group]})[:：]?({NUMBER}|俩)(?:个|名|位|人)?(?=$|[，。；、,;和与])"
         mentions = re.findall(number_first, text) + re.findall(role_first, text)
         if not any((2 if mention == "俩" else number(mention)) == count for mention in mentions):

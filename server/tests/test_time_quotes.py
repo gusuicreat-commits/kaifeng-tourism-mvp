@@ -4,7 +4,7 @@ import pytest
 
 from bianliang.requirements.errors import InvalidChange
 from bianliang.workflow.time_quotes import (
-    clock_grounded, quoted_free_periods, retain_quoted_day_windows, retain_quoted_rest, spoken_clocks,
+    clock_grounded, quoted_free_periods, quoted_party, retain_quoted_day_windows, retain_quoted_rest, spoken_clocks,
 )
 
 PREVIOUS = {"default": {"start": "09:00", "end": "21:30"}, "overrides": {}}
@@ -107,3 +107,13 @@ def test_removed_override_cannot_silently_change_its_effective_clocks():
         retain_quoted_day_windows(previous, proposed, "玩一天")
     assert retain_quoted_day_windows(previous, proposed, "第三天九点出发") == (proposed, [{"date": None, "edge": "end"}])
     assert retain_quoted_day_windows(previous, proposed, "晚上六点回来") == (previous, [{"date": None, "edge": "start"}])
+
+
+@pytest.mark.parametrize("message,kept", [
+    ("两个人，两个成人，其中一位是大学生", True),
+    ("两个成人，一个学生", True),
+    ("两个人，其中一个学生", False),
+])
+def test_quoted_party_keeps_spoken_student_subset(message, kept):
+    value = {"size": 2, "breakdown": {"adult": 2, "student": 1}}
+    assert ("breakdown" in quoted_party(value, message)) is kept

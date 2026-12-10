@@ -230,6 +230,11 @@ def test_audience_ticket_estimate_counts_as_known_for_budget_and_keeps_advisory(
     # 成人不够时剩下的学生算在儿童里，儿童票更便宜就按儿童票。
     ([("adult", "person", 12000), ("child", "person", 3000), ("student", "person", 6000)],
      {"adult": 1, "child": 1, "student": 2}, 9000, None, None),
+    # 不知道学生是谁时，算在学生票省得少的那组，估价宁高勿低。
+    ([("adult", "person", 12000), ("child", "person", 3000), ("student", "person", 6000)],
+     {"adult": 1, "child": 1, "student": 1}, 15000, None, None),
+    ([("adult", "person", 12000), ("child", "person", 8000), ("student", "person", 6000)],
+     {"adult": 1, "child": 1, "student": 1}, 18000, None, None),
 ])
 def test_place_price_rules_for_parties(db_session, planning_catalog, rules, breakdown, amount, rule_id, reason):
     for audience, unit, minor in rules:

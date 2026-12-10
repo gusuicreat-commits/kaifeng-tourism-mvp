@@ -282,6 +282,7 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
   await expect(page.locator('#party')).toContainText('成人（18–59 岁）')
   await fill(page, '学生人数', '1')
   await expect(breakdown).toBeChecked()
+  await expect(page.getByLabel('人数状态：已填写')).toBeAttached()
   await selectEndpoint(page.locator('#start_point'), '起点', station.name, '高德地点')
   await selectEndpoint(page.locator('#end_point'), '终点', home.name, '高德地点')
   await expect(page.locator('#start_point')).toContainText(station.name)
