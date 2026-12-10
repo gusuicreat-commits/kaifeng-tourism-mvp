@@ -27,6 +27,10 @@
   {
    "date": "2026-12-09",
    "note": "2026-12-09 用户同意：RS1 轻松默认休息两段不在同一站连着歇、同分排一整段（新增第 15 层 rest_pieces）；control:relaxed 回到午休 1×60"
+  },
+  {
+   "date": "2026-12-10",
+   "note": "2026-12-10 用户同意：求解上限 19 秒改 25 秒，大小行程统一给 8 个工作量（WB1，总纲第 10 节）"
   }
  ],
  "cases": {
@@ -21908,7 +21912,6 @@
   },
   "policy": {
    "dense_route_pairs": 4096,
-   "deterministic_work_per_second": 0.2,
    "empty_interest_day_weight": 1,
    "empty_park_max_min": 240,
    "entry_overhead_min": 20,
@@ -21917,7 +21920,7 @@
    "in_park_meal_penalty_min": 30,
    "in_park_transition_min": 15,
    "max_adjustments_per_kind": 3,
-   "max_seconds": 19.0,
+   "max_seconds": 25.0,
    "max_trials": 6,
    "meal_min_vendors": 6,
    "meal_nearby_limit": 3,
@@ -21935,12 +21938,12 @@
    "session_start_tiebreak": 1,
    "session_window_miss_penalty": 500,
    "solve_cleanup_seconds": 0.12,
-   "sparse_work_per_second": 0.9,
    "station_penalty": 1,
    "system_station_penalty": 10,
    "travel_minute_penalty": 2,
    "walking_meter_penalty": 1,
    "want_base": 10000,
+   "work_per_second": 0.32,
    "workers": 1
   },
   "policy_version": "s19-v2"

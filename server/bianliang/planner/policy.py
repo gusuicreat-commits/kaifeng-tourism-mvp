@@ -6,19 +6,19 @@ POLICY_VERSION = "s19-v2"
 STAGED_POLICY_VERSIONS = (POLICY_VERSION, "s19-v1")
 PREVIOUS_POLICY_VERSION = "s18-v2"
 LEGACY_POLICY_VERSION = "s18-v1"
-ENGINE_VERSION = "cpsat-rs1-1"
+ENGINE_VERSION = "cpsat-wb1-1"
 PACE_LIMIT = {"more": None, "balanced": 60, "relaxed": 20}
 
 
 @dataclass(frozen=True)
 class PlanningPolicy:
     policy_version: str = POLICY_VERSION
-    max_seconds: float = 19.0
+    max_seconds: float = 25.0
     workers: int = 1
     dense_route_pairs: int = 4096
     seed_time_share: float = 0.55
-    deterministic_work_per_second: float = 0.2
-    sparse_work_per_second: float = 0.9
+    # 大小行程同一计算量（25 秒 × 0.32 = 8）：再多只多证明最优、排法不变；稠密只决定搜索方式（总纲第 10 节）。
+    work_per_second: float = 0.32
     solve_cleanup_seconds: float = 0.12
     max_adjustments_per_kind: int = 3
     max_trials: int = 6

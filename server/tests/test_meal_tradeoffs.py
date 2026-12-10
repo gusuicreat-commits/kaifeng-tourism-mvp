@@ -5,6 +5,8 @@ from uuid import UUID
 
 import pytest
 
+from bianliang.planner.policy import POLICY
+
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.solver import solve
 from bianliang.planning import tradeoffs
@@ -67,11 +69,14 @@ def test_meal_search_cannot_drop_a_wanted_stop():
     assert not tradeoffs.optional_tradeoffs(snapshot, problem, result)
 
 
-@pytest.mark.parametrize(('meal_seconds', 'money_left'), [(5, 10), (15, None)])
-def test_comparisons_share_one_deadline_and_meal_goes_first(monkeypatch, meal_seconds, money_left):
+@pytest.mark.parametrize('meal_uses_all', [False, True])
+def test_comparisons_share_one_deadline_and_meal_goes_first(monkeypatch, meal_uses_all):
+    # 两项比较共用求解的总时限（POLICY.max_seconds，请求的 30 秒更长也不超过它），先比吃饭，剩下的才给省钱。
     snapshot, problem, result = primary(2)
     now = [100.0]
     budgets = []
+    total = POLICY.max_seconds - 4
+    meal_seconds = total if meal_uses_all else 5
 
     def probe(kind, seconds):
         def compare(snapshot, problem, result, deadline):
@@ -86,7 +91,7 @@ def test_comparisons_share_one_deadline_and_meal_goes_first(monkeypatch, meal_se
     problem.budget.max_seconds = 30
     result.solve_seconds = 4
     choices = tradeoffs.optional_tradeoffs(snapshot, problem, result)
-    expected = [('meal', 15)] + ([('money', money_left)] if money_left else [])
+    expected = [('meal', total)] + ([] if meal_uses_all else [('money', total - 5)])
     assert budgets == expected and list(choices) == [name for name, _ in expected]
 
 

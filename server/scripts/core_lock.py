@@ -100,7 +100,7 @@ def regular_show_case(number):
     return PlannerInput(input_snapshot_id=f"regular_show:{number}", policy_version=POLICY_VERSION,
                         day=dict(date=day, start=point, end=point, window_start=540, window_end=1320),
                         interests=[dict(item_id="show", item_type="program", group="play", priority="must")],
-                        activities=activities, transfers=[], participating_groups=["play"], budget=dict(workers=1, max_seconds=19))
+                        activities=activities, transfers=[], participating_groups=["play"], budget=dict(workers=1, max_seconds=POLICY.max_seconds))
 
 
 def in_park_price_case(index):
