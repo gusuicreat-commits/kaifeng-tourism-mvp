@@ -66,3 +66,64 @@ def test_transfer_estimates_excludes_only_same_single_meal_pairs(extra_use):
     assert not preparation.gaps
     assert len(preparation.transfers) == len(calls)
     assert progress == [(done, len(calls)) for done in range(len(calls) + 1)]
+
+
+@pytest.mark.parametrize("extra_use", [None, "vendor_item", "system_meal", "start", "end"])
+def test_transfer_estimates_skip_pairs_that_only_offer_one_item(extra_use):
+    """同一道菜的几家店最多只选一家，店与店之间不查路程；某家店还有别的用处时照查。"""
+    provider = FixtureTransferProvider(default_minutes=5)
+    preparation = Preparation("mock", [], document(transport_modes=["taxi"]), [], DAY, {}, provider)
+    preparation.locations = {identity: point(identity, 100 * index) for index, identity in
+                             enumerate(("shop_a", "shop_b", "park", "start", "end"))}
+
+    def dish(location, identity, needs=()):
+        return activity(location, kind="food", identity=identity, needs=needs).model_copy(
+            update={"item_id": "food:x", "satisfies_items": ["food:x"]})
+
+    preparation.activities = [dish("shop_a", "a_snack"), dish("shop_a", "a_lunch", ["lunch"]),
+                              dish("shop_b", "b_snack"), activity("park", kind="visit", identity="park").model_copy(
+                                  update={"item_id": "place:p", "satisfies_items": ["place:p"]})]
+    if extra_use == "vendor_item":
+        preparation.activities.append(activity("shop_a", kind="visit", identity="vendor").model_copy(
+            update={"item_id": "vendor:a", "satisfies_items": ["vendor:a"]}))
+    elif extra_use == "system_meal":
+        preparation.activities.append(activity("shop_a", needs=["dinner"], identity="supper"))
+
+    start = preparation.locations["shop_a" if extra_use == "start" else "start"]
+    end = preparation.locations["shop_a" if extra_use == "end" else "end"]
+    preparation.transfer_estimates(start, end)
+
+    calls = {(origin, destination) for origin, destination, _, _ in provider.calls}
+    shared = extra_use is None
+    assert (("shop_a", "shop_b") in calls) == (not shared and extra_use != "end")
+    assert (("shop_b", "shop_a") in calls) == (not shared and extra_use != "start")
+    assert {("shop_b", "park"), ("park", "shop_b")} <= calls
+
+
+def test_unqueried_shop_to_shop_leg_keeps_walking_preference():
+    """同一道菜两家店之间的路段不查，也就不会因为它“步行米数未知”而关掉少走路（总纲第 2 节）。"""
+    from bianliang.planner.solver import solve
+    from bianliang.planning.transfers import Estimate
+    from tests.test_planner import problem
+
+    def leg(minutes, mode, walking=None):
+        return Estimate(minutes, mode, {"kind": "fixture", **({"walking_m": walking} if walking is not None else {})})
+
+    estimates = {("here", "shop_a"): leg(5, "walk", 1500), ("shop_a", "here"): leg(5, "walk", 1500),
+                 ("here", "shop_b"): leg(10, "taxi"), ("shop_b", "here"): leg(10, "taxi"),
+                 ("shop_a", "shop_b"): leg(15, "transit"), ("shop_b", "shop_a"): leg(15, "transit")}
+    provider = FixtureTransferProvider(estimates)
+    preparation = Preparation("mock", [], document(transport_modes=["walk", "taxi", "transit"]), [], DAY, {}, provider)
+    preparation.locations = {identity: point(identity, meters) for identity, meters in
+                             (("here", 0), ("shop_a", 300), ("shop_b", 600))}
+    preparation.activities = [activity(shop, kind="food", identity=shop).model_copy(
+        update={"item_id": "food:x", "satisfies_items": ["food:x"], "satisfies_meals": []}) for shop in ("shop_a", "shop_b")]
+    preparation.transfer_estimates(preparation.locations["here"], preparation.locations["here"])
+    assert {(row.from_loc, row.to_loc) for row in preparation.transfers} == {
+        ("here", "shop_a"), ("shop_a", "here"), ("here", "shop_b"), ("shop_b", "here")}
+
+    request = problem([row.model_dump(mode="json") | {"item_id": "food:x"} for row in preparation.activities],
+                      transfers=[row.model_dump(mode="json") for row in preparation.transfers],
+                      reduce_walking_dates=[DAY], walking_limit_m=1000)
+    result = solve(request)
+    assert [row.activity_id for row in result.schedule] == ["shop_b"]

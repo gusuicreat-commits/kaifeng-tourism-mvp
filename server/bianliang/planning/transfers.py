@@ -69,13 +69,21 @@ def transfer_pairs(activities: list[Activity], start: Location | None, end: Loca
             other_uses.add(activity.loc_id)
     single_meals = {identity: next(iter(needs)) for identity, needs in meal_needs.items()
                     if len(needs) == 1 and identity not in other_uses}
+    # 一个地点上的所有活动都是某一项（如同一道菜）的候选时，记下这些项；两地共有其中一项就最多只会选一处，互相之间不查路程。
+    only_items = {}
+    for activity in activities:
+        items = set(activity.satisfies_items)
+        only_items[activity.loc_id] = only_items[activity.loc_id] & items if activity.loc_id in only_items else items
+    for identity in (start_id, end_id):
+        only_items[identity] = set()
     origins = (routes | {start_id}) - {None}
     destinations = (routes | {end_id}) - {None}
     if start_id != end_id:
         origins.discard(end_id)
         destinations.discard(start_id)
     return [(origin, destination) for origin in sorted(origins) for destination in sorted(destinations)
-            if origin != destination and (origin not in single_meals or single_meals[origin] != single_meals.get(destination))]
+            if origin != destination and (origin not in single_meals or single_meals[origin] != single_meals.get(destination))
+            and not only_items.get(origin, set()) & only_items.get(destination, set())]
 
 
 def classify_transfer_gaps(snapshot, entries, required_options):
