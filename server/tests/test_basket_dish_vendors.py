@@ -13,13 +13,15 @@ from bianliang.planner.contract import PlannerInput
 from bianliang.planner.solver import solve
 from bianliang.planning import prepare as prepare_module
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
+from bianliang.providers.schemas import Outcome
 from bianliang.workflow.models import ChangeProposal
 from bianliang.workspace import lodging
 from bianliang.workspace.lodging_schemas import CommitmentWrite
 from bianliang.workspace.models import FactGap, Trip
 from tests.planning_helpers import DAY, at, document, enqueue, prepared, worker
-from tests.test_multiday import overnight, trip_prepared
+from tests.test_multiday import overnight, trip_document, trip_prepared
 from tests.test_multiday_costs import BUDGET, price
+from tests.test_system_lodging import Hotels, run_job, hotel as system_hotel
 from tests.test_replan_s10 import OWNER_REF, fixed_today, formal, frozen, job_result, saved_candidate  # noqa: F401
 
 
@@ -132,16 +134,16 @@ def run_and_record(sessions, job, provider=None):
     return attempts
 
 
-def assert_sixth_shop(sessions, job, attempts):
-    assert [result.status for _, result in attempts] == ["proven_conflict", "feasible"]
+def assert_sixth_shop(sessions, job, attempts, first="proven_conflict"):
+    assert [result.status for _, result in attempts][-2:] == [first, "feasible"]
     assert [{row.dining.vendor_id for row in problem.activities if row.item_id == "food:cake"}
-            for problem, _ in attempts] == [{f"vendor{i}" for i in range(1, n + 1)} for n in (5, 6)]
+            for problem, _ in attempts[-2:]] == [{f"vendor{i}" for i in range(1, n + 1)} for n in (5, 6)]
     snapshot = frozen(sessions, job.job_id)
-    assert PlannerInput.model_validate(snapshot["planner_input"]) == attempts[1][0]
-    assert solve(PlannerInput.model_validate(snapshot["planner_input"])).schedule == attempts[1][1].schedule
+    assert PlannerInput.model_validate(snapshot["planner_input"]) == attempts[-1][0]
+    assert solve(PlannerInput.model_validate(snapshot["planner_input"])).schedule == attempts[-1][1].schedule
     candidate = saved_candidate(sessions, job)
     assert job_result(sessions, job)["business_result"] == "feasible"
-    assert candidate.review["confirmable"]
+    assert candidate.review["confirmable"], (candidate.review, candidate.day["activities"])
     assert any(row["code"] == "basket_dish_vendors_retried" for row in candidate.assumptions)
     cake = next(row for row in candidate.day["activities"] if row["item_id"] == "food:cake")
     assert cake["selected_vendor"]["vendor_id"] == "vendor6"
@@ -216,6 +218,45 @@ def test_hard_limits_retry_for_the_only_compliant_shop(planning_sessions, six_sh
         job = enqueue(session, [("food:cake", "must")], doc)
     attempts = run_and_record(planning_sessions, job, FixtureTransferProvider(estimates, default_minutes=5))
     assert_sixth_shop(planning_sessions, job, attempts)
+
+
+def test_unpriced_shop_under_hard_budget_retries_for_a_confirmable_plan(planning_sessions, six_shops):
+    # 前五家里最快的第一家缺价：筛店后排得出但复核不能确认（缺价碰上硬预算），不筛店重排选更快的第六家。
+    estimates = {}
+    for index in range(1, 7):
+        if index > 1:
+            price(six_shops, f"price:vendor{index}", "vendor", f"vendor{index}", 2000)
+        minutes = {1: 6, 6: 1}.get(index, 12)
+        for pair in [("place:start", f"place:restaurant{index}"), (f"place:restaurant{index}", "place:end")]:
+            estimates[pair] = Estimate(minutes, "walk", {"walking_m": 100})
+    doc = document(party={"size": 1, "breakdown": None}, budget={"state": "value", "strength": "hard",
+                   "value": {**BUDGET, "amount_minor": 12000, "categories": ["food"]}})
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("food:cake", "must")], doc)
+    attempts = run_and_record(planning_sessions, job, FixtureTransferProvider(estimates, default_minutes=5))
+    first = next(row.dining.vendor_id for row in attempts[0][0].activities
+                 if any(slot.activity_id == row.activity_id for slot in attempts[0][1].schedule))
+    assert first == "vendor1"
+    assert_sixth_shop(planning_sessions, job, attempts, first="feasible")
+
+
+def test_retry_picks_the_system_hotel_again_with_all_shops(planning_sessions, six_shops):
+    # 两天行程，餐饮和住宿合计 120 元硬预算：近的五家店各 150 元，只有第六家 20 元能配上 90 元的酒店。
+    second = DAY + timedelta(days=1)
+    for index in range(1, 7):
+        six_shops.opening(f"restaurant{index}", day=second)
+        price(six_shops, f"price:vendor{index}", "vendor", f"vendor{index}", 2000 if index == 6 else 15000)
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [
+        system_hotel("near", 11000, lon=114.30), system_hotel("cheap", 9000, lon=114.31)]}))
+    doc = trip_document(party={"size": 1, "breakdown": None}, budget={"state": "value", "strength": "hard",
+                                "value": {**BUDGET, "amount_minor": 12000, "categories": ["food", "lodging"]}})
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("food:cake", "must")], doc)
+    result, candidate = run_job(planning_sessions, hotels, job.job_id)
+    assert job_result(planning_sessions, job)["business_result"] == "feasible", (result.result_ref, hotels.calls)
+    assert candidate.review["confirmable"]
+    assert any(row["code"] == "basket_dish_vendors_retried" for row in candidate.assumptions)
+    assert [row["hotel_id"] for row in frozen(planning_sessions, job.job_id)["overnights"]] == ["cheap"]
 
 
 def test_conflict_without_pruning_solves_once(planning_sessions):

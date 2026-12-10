@@ -66,7 +66,8 @@ def freeze_preparation(session: Session, ctx, prepared: dict) -> dict:
 
 def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, model_client=None, prune_vendors=True,
                      previous=None) -> dict:
-    # previous：同一任务里筛店后排不出、不筛店重新准备时，沿用第一次准备的资料、费用和住宿，不再查酒店。
+    # previous：同一任务里筛店后的结果不能确认、不筛店重新准备时，沿用第一次准备的资料和费用；
+    # 系统推荐的住宿按全部门店重新挑（筛店时挑的可能是按排不出的空行程选的）。
     from bianliang.planning.multiday import commitment_entries, trip_dates
 
     with ctx.sessions() as session:
@@ -82,8 +83,6 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     document = ctx.input_snapshot.requirement_document
     day = date.fromisoformat(value(document, "dates")["start_date"])
     lodging = ctx.input_snapshot.lodging_snapshot or {}
-    if previous:
-        lodging = {**lodging, "overnights": previous["overnights"]}
     replan = ctx.input_snapshot.context.get("replan")
     opening_issues = check_openings(entries, document, facts, lodging, replan)
     model_estimates, show_estimates = {}, {}
@@ -103,7 +102,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
     show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, trip_dates(document), facts, model_client)
     failures = None
-    if not previous and hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts"):
+    if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts"):
         from bianliang.planning.lodging import recommend, search_missing
         from bianliang.planning.multiday import trip_dates
 
@@ -163,7 +162,8 @@ def solve_frozen(ctx, engine, snapshot):
 
 
 def prepare_and_solve(ctx, engine, build):
-    """准备、冻结、求解。篮子里的菜筛过店且排不出时，不筛店重新准备再排一次；准备结果只冻结最后用的那一份。"""
+    """准备、冻结、求解。篮子里的菜筛过店、结果又不能确认（排不出或复核不过）时，不筛店重新准备再排一次；
+    准备结果只冻结最后用的那一份。"""
     ctx.advance("preparing")
     with ctx.sessions() as session:
         frozen = deepcopy(session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id).fact_snapshot)
@@ -172,12 +172,14 @@ def prepare_and_solve(ctx, engine, build):
             row["code"] == "basket_dish_vendors_pruned" for row in prepared["assumptions"]):
         require_capabilities(engine, prepared, trial=ctx.job.kind == "trial")
         ctx.advance("solving")
+        started = monotonic()
         result = solve_frozen(ctx, engine, prepared)
-        if result.status == "proven_conflict":
+        if result.status == "proven_conflict" or (
+                result.status == "feasible" and not review(prepared, result.schedule)["confirmable"]):
             first = prepared
             prepared, result = build(prune_vendors=False, previous=first), None
             prepared["assumptions"].append({"code": "basket_dish_vendors_retried",
-                                            "detail": "筛店后排不出，已用全部可选门店重新规划。"})
+                                            "detail": "只排最顺路的几家店时结果不能确认，已用全部可选门店重新规划。"})
     snapshot = prepared if frozen else ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
     ctx.timing.prepared()
     if not snapshot.get("opening_issues"):
@@ -186,9 +188,11 @@ def prepare_and_solve(ctx, engine, build):
     if snapshot["business_result"]:
         return snapshot, None, None, None
     problem = PlannerInput.model_validate(snapshot["planner_input"])
-    deadline = monotonic() + min(POLICY.max_seconds, problem.budget.max_seconds)
     if result is None or snapshot["planner_input"] != prepared["planner_input"]:
+        started = monotonic()
         result = solve_frozen(ctx, engine, snapshot)
+    # 备选比较只用主求解剩下的时间。
+    deadline = started + min(POLICY.max_seconds, problem.budget.max_seconds)
     return snapshot, result, problem, deadline
 
 
