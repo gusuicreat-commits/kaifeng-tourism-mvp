@@ -57,3 +57,21 @@ def test_rest_pieces_already_at_zero_is_not_solved_again(monkeypatch):
     stages = {row.name: row for row in result.stage_report}
     assert (stages['rest_pieces'].value, stages['rest_pieces'].status) == (0, 'optimal')
     assert 'rest_pieces' not in solved
+
+
+def test_rest_pieces_at_zero_stays_optimal_when_time_runs_out(monkeypatch):
+    # 进入第 15 层时墙钟刚好用完：当前已是一整段，仍记为最优，整份结果不降成“限时可行”。
+    original = Stages.begin
+
+    def expire(stages, name):
+        started = original(stages, name)
+        if name == 'rest_pieces':
+            stages.stage_deadline = started
+        return started
+
+    monkeypatch.setattr(Stages, 'begin', expire)
+    result = solve(relaxed_day(activity('a', 60, earliest_start=720, latest_end=780),
+                               activity('b', 60, earliest_start=840, latest_end=900)))
+    stages = {row.name: row for row in result.stage_report}
+    assert (stages['rest_pieces'].value, stages['rest_pieces'].status) == (0, 'optimal')
+    assert result.stop_reason == 'optimal'
