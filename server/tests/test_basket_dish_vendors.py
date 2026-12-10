@@ -1,14 +1,26 @@
 """篮子里的一道菜能去的店太多时只留最顺路的几家（总纲第 6 节）。"""
 from dataclasses import replace
+from datetime import timedelta
+from uuid import uuid4
 
 import pytest
+from sqlalchemy import select
 
 from bianliang.content import models as content
+from bianliang.jobs import schemas, service as jobs
+from bianliang.jobs.models import PlanningJob
+from bianliang.planner.contract import PlannerInput
+from bianliang.planner.solver import solve
 from bianliang.planning import prepare as prepare_module
-from tests.planning_helpers import DAY, document, prepared
-from tests.test_multiday_costs import BUDGET
-from tests.test_replan_s10 import fixed_today, formal, job_result, replan, saved_candidate  # noqa: F401
-from tests.planning_helpers import worker
+from bianliang.planning.transfers import Estimate, FixtureTransferProvider
+from bianliang.workflow.models import ChangeProposal
+from bianliang.workspace import lodging
+from bianliang.workspace.lodging_schemas import CommitmentWrite
+from bianliang.workspace.models import FactGap, Trip
+from tests.planning_helpers import DAY, at, document, enqueue, prepared, worker
+from tests.test_multiday import overnight, trip_prepared
+from tests.test_multiday_costs import BUDGET, price
+from tests.test_replan_s10 import OWNER_REF, fixed_today, formal, frozen, job_result, saved_candidate  # noqa: F401
 
 
 def place_at(catalog, place_id, lat, lon):
@@ -74,24 +86,156 @@ def test_shops_closed_during_the_day_do_not_take_the_places(db_session, planning
     assert snapshot["planner_input"] is not None
 
 
-@pytest.mark.parametrize("field", ["budget", "walking_limit"])
-def test_hard_limits_keep_every_shop(db_session, planning_catalog, limit, field):
-    # 有硬预算或硬步行上限时不筛：最顺路的店可能都超预算或走得太远，唯一合规的那家不能先被筛掉。
+def test_booked_place_only_anchors_its_own_day(db_session, planning_catalog, limit):
+    second = DAY + timedelta(days=1)
+    for place in ("start", "end"):
+        place_at(planning_catalog, place, 34.79, 114.30)
+    # 没有东边的景点作锚点时店 2 最近；去东边时店 1 正好在路上。
+    for place, lat, lon in (("park", 34.79, 114.40), ("restaurant1", 34.79, 114.35),
+                            ("restaurant2", 34.80, 114.30)):
+        place_at(planning_catalog, place, lat, lon)
+        planning_catalog.opening(place, day=second)
     limit(1)
-    doc = document(**{field: {"state": "value", "strength": "hard", "value": {**BUDGET, "categories": ["food"]}
-                              if field == "budget" else {"max_km": 1.2}}})
-    assert cake_vendors(prepared(db_session, [("place:park", "must"), ("food:cake", "must")], doc)) == {"vendor1", "vendor2"}
+    booking = {"kind": "booked_activity", "item_id": "place:park", "date": str(second)}
+    snapshot = trip_prepared(db_session, [("food:cake", "must"), ("place:park", "must")],
+                             commitments=[booking], nights=[overnight()])
+    assert {(row["date"], row["dining"]["vendor_id"]) for row in snapshot["activities"]
+            if row["item_id"] == "food:cake"} == {(str(DAY), "vendor2"), (str(second), "vendor1")}
+
+
+@pytest.fixture
+def six_shops(planning_catalog):
+    catalog = planning_catalog
+    for place in ("start", "end"):
+        place_at(catalog, place, 34.79, 114.30)
+    for index in range(1, 7):
+        place, vendor = f"restaurant{index}", f"vendor{index}"
+        if index > 2:
+            catalog.place(place, "restaurant", catalog=False)
+            catalog.opening(place)
+            catalog.vendor(vendor, place)
+            catalog.add(content.FoodSupply, supply_id=f"supply:cake:{vendor}", food_id="cake", vendor_id=vendor,
+                        evidence_note="synthetic supplier evidence")
+        place_at(catalog, place, 34.79 + index * .001, 114.30)
+    return catalog
+
+
+def run_and_record(sessions, job, provider=None):
+    attempts = []
+
+    def record(problem):
+        result = solve(problem)
+        attempts.append((problem, result))
+        return result
+
+    assert worker(sessions, engine=record, provider=provider).run_once(job_id=job.job_id)
+    return attempts
+
+
+def assert_sixth_shop(sessions, job, attempts):
+    assert [result.status for _, result in attempts] == ["proven_conflict", "feasible"]
+    assert [{row.dining.vendor_id for row in problem.activities if row.item_id == "food:cake"}
+            for problem, _ in attempts] == [{f"vendor{i}" for i in range(1, n + 1)} for n in (5, 6)]
+    snapshot = frozen(sessions, job.job_id)
+    assert PlannerInput.model_validate(snapshot["planner_input"]) == attempts[1][0]
+    assert solve(PlannerInput.model_validate(snapshot["planner_input"])).schedule == attempts[1][1].schedule
+    candidate = saved_candidate(sessions, job)
+    assert job_result(sessions, job)["business_result"] == "feasible"
+    assert candidate.review["confirmable"]
+    assert any(row["code"] == "basket_dish_vendors_retried" for row in candidate.assumptions)
+    cake = next(row for row in candidate.day["activities"] if row["item_id"] == "food:cake")
+    assert cake["selected_vendor"]["vendor_id"] == "vendor6"
+    return cake
+
+
+def booked_show_job(sessions, catalog, day_end):
+    catalog.place("theatre", "stage", catalog=False)
+    catalog.program("morning", "theatre", "09:05", "11:00")
+    for index in range(1, 7):
+        rule = catalog.session.get(content.OpeningRule, f"open:restaurant{index}:{DAY}")
+        if index < 6:
+            rule.closes_at = at("10:54")
+        else:
+            rule.opens_at, rule.closes_at = at("12:00"), at("12:30")
+    # 一个缺营业资料的想去项目，借此核对正式任务两轮冻结只留下第二轮的缺口。
+    catalog.place("unknown_hours")
+    catalog.session.flush()
+    selections = [("program:morning", "must"), ("food:cake", "must"), ("place:unknown_hours", "want", 1)]
+    doc = document(visit_durations={"food:cake": {"minutes": 30}},
+                   day_windows={"default": {"start": "09:00", "end": day_end}, "overrides": {}})
+    with sessions.begin() as session:
+        job = enqueue(session, selections, doc)
+        trip = session.get(Trip, job.trip_id)
+        lodging.put_commitment(session, trip.trip_id, OWNER_REF, uuid4(), CommitmentWrite(
+            expected_lodging_revision=trip.lodging_revision, kind="booked_session", item_id="program:morning",
+            session_id=f"show:morning:{DAY}:09:05", date=DAY, provenance={"channel": "card"}))
+        return jobs.create_job(session, trip.trip_id, OWNER_REF, schemas.CreateJob(
+            kind="initial", idempotency_key=uuid4().hex))[0]
+
+
+def test_booked_show_retries_and_freezes_lunch_at_the_sixth_shop(planning_sessions, six_shops):
+    job = booked_show_job(planning_sessions, six_shops, "18:00")
+    attempts = run_and_record(planning_sessions, job)
+    cake = assert_sixth_shop(planning_sessions, job, attempts)
+    assert (cake["start"], cake["end"]) == (720, 750)
+    gaps = frozen(planning_sessions, job.job_id)["gaps"]
+    assert gaps and gaps == job_result(planning_sessions, job)["result_ref"]["gaps"]
+    with planning_sessions() as session:
+        ids = session.scalars(select(FactGap.gap_id).where(FactGap.job_ref == str(job.job_id)))
+        assert {str(identity) for identity in ids} == {row["gap_id"] for row in gaps}
+
+
+def test_window_extension_trial_retries_with_frozen_routes(planning_sessions, six_shops):
+    # 12:30 前必须返程时六家都排不进；试算延长到 13:00，仅第六家可行。
+    job = booked_show_job(planning_sessions, six_shops, "12:30")
+    attempts = run_and_record(planning_sessions, job)
+    assert [result.status for _, result in attempts] == ["proven_conflict", "proven_conflict"]
+    with planning_sessions() as session:
+        trial_id = next(p.trial_job_id for p in session.scalars(select(ChangeProposal).where(
+            ChangeProposal.trip_id == job.trip_id)) if p.payload.get("end") == "13:00")
+        trial = session.get(PlanningJob, trial_id)
+    attempts = run_and_record(planning_sessions, trial)
+    assert_sixth_shop(planning_sessions, trial, attempts)
+    with planning_sessions() as session:
+        proposal = session.scalar(select(ChangeProposal).where(ChangeProposal.trial_job_id == trial_id))
+        assert proposal.validation_status == "verified_feasible"
+        assert session.scalar(select(FactGap.gap_id).where(FactGap.job_ref == str(trial_id))) is None
+
+
+@pytest.mark.parametrize("field", ["budget", "walking_limit"])
+def test_hard_limits_retry_for_the_only_compliant_shop(planning_sessions, six_shops, field):
+    estimates = {}
+    for index in range(1, 7):
+        vendor, place = f"vendor{index}", f"place:restaurant{index}"
+        price(six_shops, f"price:{vendor}", "vendor", vendor, 500 if index == 6 else 5000)
+        for pair in [("place:start", place), (place, "place:end")]:
+            estimates[pair] = Estimate(5, "walk", {"walking_m": 300 if index == 6 else 1000})
+    cap = {**BUDGET, "amount_minor": 3000, "categories": ["food"]} if field == "budget" else {"max_km": 1.2}
+    doc = document(**{field: {"state": "value", "strength": "hard", "value": cap}})
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("food:cake", "must")], doc)
+    attempts = run_and_record(planning_sessions, job, FixtureTransferProvider(estimates, default_minutes=5))
+    assert_sixth_shop(planning_sessions, job, attempts)
+
+
+def test_conflict_without_pruning_solves_once(planning_sessions):
+    doc = document(day_windows={"default": {"start": "09:00", "end": "10:00"}, "overrides": {}},
+                   visit_durations={"food:cake": {"minutes": 45}, "place:park": {"minutes": 45}})
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("food:cake", "must"), ("place:park", "must")], doc)
+    assert [result.status for _, result in run_and_record(planning_sessions, job)] == ["proven_conflict"]
+    assert job_result(planning_sessions, job)["business_result"] == "proven_conflict"
 
 
 @pytest.mark.parametrize("booked", [True, False])
 def test_replan_keeps_the_shop_a_dish_is_planned_at(planning_sessions, planning_catalog, limit, booked):
     # 已约好的、或只是原行程里排在这家店的（延长停留等操作都指向它），重排筛店时都保留。
-    candidate, _ = formal(planning_sessions, [("place:park", "must"), ("food:cake", "must")], document(),
+    candidate, _ = formal(planning_sessions, [("food:cake", "must")], document(),
                           commitments=[("food:cake", DAY)] if booked else ())
     cake = next(row for row in candidate.day["activities"] if row["item_id"] == "food:cake")
-    booked = cake["selected_vendor"]["vendor_id"]
-    other = {"vendor1": "restaurant2", "vendor2": "restaurant1"}[booked]
-    booked_place = {"vendor1": "restaurant1", "vendor2": "restaurant2"}[booked]
+    original_vendor = cake["selected_vendor"]["vendor_id"]
+    other = {"vendor1": "restaurant2", "vendor2": "restaurant1"}[original_vendor]
+    booked_place = {"vendor1": "restaurant1", "vendor2": "restaurant2"}[original_vendor]
     # 重排时另一家店正好在路上、约好的那家变得最绕；只留一家时也必须留约好的那家。
     with planning_sessions.begin() as session:
         for place_id, lat, lon in (("start", 34.79, 114.30), ("end", 34.79, 114.30), ("park", 34.79, 114.30),
@@ -99,9 +243,14 @@ def test_replan_keeps_the_shop_a_dish_is_planned_at(planning_sessions, planning_
             row = session.get(content.Place, place_id)
             row.latitude, row.longitude, row.coordinate_system = lat, lon, "gcj02"
     limit(1)
-    job = replan(planning_sessions, candidate.trip_id, anchor="09:00", location={"place_id": "start"})
+    with planning_sessions.begin() as session:
+        job, _ = jobs.create_job(session, candidate.trip_id, OWNER_REF, schemas.CreateJob(
+            kind="replan", idempotency_key=uuid4().hex,
+            scope={"dates": [str(DAY)], "anchor": {"time": "09:00", "place_id": "start"},
+                   "stay_extensions": [{"activity_id": cake["activity_id"], "minutes": 30, "quote": "多待半小时"}]}))
     worker(planning_sessions).run_once(job_id=job.job_id)
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)["business_result"]
     kept = next(row for row in saved.day["activities"] if row["item_id"] == "food:cake")
-    assert kept["selected_vendor"]["vendor_id"] == booked
+    assert kept["selected_vendor"]["vendor_id"] == original_vendor
+    assert kept["end"] - kept["start"] == cake["end"] - cake["start"] + 30

@@ -50,7 +50,7 @@ def diet_issues(document, vendor):
 
 class Preparation:
     def __init__(self, snapshot_id, entries, document, groups, day, rows, provider, model_estimates=None, show_estimates=None,
-                 planned_vendors=None):
+                 planned_vendors=None, *, prune_vendors: bool = True, booked_elsewhere=()):
         self.snapshot_id, self.entries, self.document = snapshot_id, entries, deepcopy(document)
         self.groups, self.day, self.facts, self.provider = groups, day, Facts(rows), provider
         self.diet = DishDiet(document)
@@ -69,6 +69,8 @@ class Preparation:
         self.dish_pairs = {}
         # 途中修改时原行程里这道菜所在的店（菜品 → 店，含已约好的），筛店时一定保留。
         self.planned_vendors = planned_vendors or {}
+        self.prune_vendors = prune_vendors
+        self.booked_elsewhere = booked_elsewhere
         self.backup_vendors = {
             item["vendor_id"] for entry in entries if entry["priority"] == "backup"
             if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"
@@ -369,7 +371,7 @@ class Preparation:
                 self.gap("diet_unverified" if diet_rejected else "opening_rules",
                          "no_verified_diet_option" if diet_rejected else "no_usable_vendor", entry=entry,
                          rejected_conditions=sorted(set(diet_rejected)))
-        if on_the_way:
+        if on_the_way and self.prune_vendors:
             valid = self.on_the_way(entry, valid, food_id)
         catalog = self.facts.get("catalog", entry["item_id"])
         for vendor, supply, rule, opens, closes, last in valid:
@@ -377,8 +379,7 @@ class Preparation:
 
     def on_the_way(self, entry, valid, food_id):
         """篮子里的一道菜能去的店多于 POLICY.basket_dish_vendor_limit 家时，只留离当天行程最顺路的几家（总纲第 6 节）。
-        顺路 = 从当天任意两个锚点（起终点、篮子里当天的景点和店）之间插进这家店多绕的直线距离；途中修改时原行程里的店一定保留；
-        硬预算时不筛。"""
+        顺路 = 从当天任意两个锚点（起终点、篮子里当天的景点和店）之间插进这家店多绕的直线距离；途中修改时原行程里的店一定保留。"""
         window = daily_window(self.document, self.day)
         day_start, day_end = clock_minute(window["start"]), clock_minute(window["end"])
 
@@ -392,10 +393,7 @@ class Preparation:
         for vendor, _, _, opens, closes, last in valid:
             if any(reachable(option, last) for option in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id)):
                 vendors.setdefault(vendor["vendor_id"], vendor)
-        hard = [name for name in ("budget", "walking_limit")
-                if (self.document.get(name) or {}).get("state") == "value" and self.document[name].get("strength") == "hard"]
-        if len(vendors) <= POLICY.basket_dish_vendor_limit or hard:
-            # 有硬预算或硬步行上限时不筛：最顺路的几家可能都超预算或走得太远，唯一合规的那家不能先被筛掉。
+        if len(vendors) <= POLICY.basket_dish_vendor_limit:
             return valid
         anchors = day_anchors(self, value, this_day_only=True)
         booked = self.planned_vendors.get(entry["item_id"], set())
@@ -410,6 +408,8 @@ class Preparation:
 
         ranked = sorted(vendors.values(), key=lambda vendor: (vendor["vendor_id"] not in booked, detour(vendor), vendor["vendor_id"]))
         kept = {vendor["vendor_id"] for vendor in ranked[:POLICY.basket_dish_vendor_limit]} | booked
+        if all(row[0]["vendor_id"] in kept for row in valid):
+            return valid
         self.assumptions.append({
             "code": "basket_dish_vendors_pruned", "item_id": entry["item_id"], "available_vendors": len(vendors),
             "vendors": len(kept), "limit": POLICY.basket_dish_vendor_limit,
@@ -651,7 +651,7 @@ class Preparation:
 def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: date, facts: dict,
             provider: TransferProvider, *, lodging=None, expense_context=None, weather=None, replan=None,
             coverage_exceptions=(), interest_snapshot_id=None, lodging_failures=None, provisional=False,
-            model_estimates=None, show_estimates=None, report_routes=None, opening_issues=None) -> dict:
+            model_estimates=None, show_estimates=None, report_routes=None, opening_issues=None, prune_vendors: bool = True) -> dict:
     from .multiday import prepare_trip
     from .opening_checks import apply_opening_issues, check_openings
 
@@ -661,7 +661,8 @@ def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: 
     snapshot = prepare_trip(snapshot_id, entries, document, groups, day, facts, None if opening_issues else provider,
                             lodging=lodging or {}, expense_context=expense_context, weather=None if opening_issues else weather,
                             replan=replan, lodging_failures=lodging_failures, provisional=provisional or bool(opening_issues),
-                            model_estimates=model_estimates, show_estimates=show_estimates, report_routes=report_routes)
+                            model_estimates=model_estimates, show_estimates=show_estimates, report_routes=report_routes,
+                            prune_vendors=prune_vendors)
     if opening_issues:
         apply_opening_issues(snapshot, opening_issues)
     elif any(entry["priority"] == "want" for entry in entries):

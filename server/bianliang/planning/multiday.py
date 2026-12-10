@@ -39,7 +39,8 @@ def commitment_entries(entries, commitments, facts):
 
 
 def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider, replan=None,
-                model_estimates=None, show_estimates=None, report_routes=None, *, basket_dishes, occupied_dishes, planned_vendors=None):
+                model_estimates=None, show_estimates=None, report_routes=None, *, basket_dishes, occupied_dishes, planned_vendors=None,
+                booked_dates, prune_vendors):
     parts = []
     for day_index, current in enumerate(dates, 1):
         daily = deepcopy(document)
@@ -54,7 +55,8 @@ def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, pr
             daily = daily_document(daily, replan, current)
         daily_progress = partial(report_routes, day_index, len(dates)) if report_routes is not None else None
         part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider, model_estimates, show_estimates,
-                           planned_vendors=(planned_vendors or {}).get(str(current))).build(
+                           planned_vendors=(planned_vendors or {}).get(str(current)), prune_vendors=prune_vendors,
+                           booked_elsewhere={item for item, days in booked_dates.items() if str(current) not in days}).build(
             report_routes=daily_progress, basket_dishes=basket_dishes, occupied_dishes=occupied_dishes,
         )
         parts.append(part)
@@ -116,10 +118,14 @@ def fixed_commitments(snapshot, snapshot_id):
 
 def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *, lodging, expense_context, weather,
                  replan=None, lodging_failures=None, provisional=False, model_estimates=None, show_estimates=None,
-                 report_routes=None):
+                 report_routes=None, prune_vendors: bool = True):
     dates = trip_dates(document)
     nights = {row["night_date"]: row for row in lodging.get("overnights", [])}
     missing = [str(day) for day in dates[:-1] if str(day) not in nights]
+    booked_dates = {}
+    for booking in lodging.get("commitments", []):
+        if booking["kind"] in ("booked_activity", "booked_session"):
+            booked_dates.setdefault(booking["item_id"], set()).add(booking["date"])
     original_entries = entries
     occupied = []
     if replan:
@@ -144,7 +150,8 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider,
                         replan, model_estimates, show_estimates, report_routes,
                         basket_dishes=basket_dish_ids(original_entries, facts.get("catalog", {})),
-                        occupied_dishes={row.get("dish_id") for row in occupied}, planned_vendors=planned)
+                        occupied_dishes={row.get("dish_id") for row in occupied}, planned_vendors=planned,
+                        booked_dates=booked_dates, prune_vendors=prune_vendors)
     snapshot = merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
     if replan:
         from bianliang.planning.replan import protect_and_rename
