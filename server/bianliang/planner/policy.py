@@ -54,7 +54,7 @@ class PlanningPolicy:
 POLICY = PlanningPolicy()
 MEAL_SUGGESTIONS = {
     "breakfast": {"window": {"start": "07:00", "end": "08:30"}, "stay_min": 30},
-    "lunch": {"window": {"start": "11:00", "end": "12:30"}, "stay_min": 60},
+    "lunch": {"window": {"start": "11:00", "end": "13:30"}, "stay_min": 60},
     "dinner": {"window": {"start": "17:00", "end": "19:00"}, "stay_min": 60},
 }
 

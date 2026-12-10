@@ -18,9 +18,9 @@ from tests.test_planner import activity, problem
 
 
 @pytest.mark.parametrize("start,end,expected", [
-    ("09:00", "18:00", [("lunch", 660, 750, 60), ("dinner", 1020, 1080, 60)]),
-    ("09:00", "17:59", [("lunch", 660, 750, 60)]),
-    ("08:00", "21:00", [("breakfast", 480, 510, 30), ("lunch", 660, 750, 60), ("dinner", 1020, 1140, 60)]),
+    ("09:00", "18:00", [("lunch", 660, 810, 60), ("dinner", 1020, 1080, 60)]),
+    ("09:00", "17:59", [("lunch", 660, 810, 60)]),
+    ("08:00", "21:00", [("breakfast", 480, 510, 30), ("lunch", 660, 810, 60), ("dinner", 1020, 1140, 60)]),
 ])
 def test_default_meals_fit_each_day(start, end, expected):
     doc = document(meal_authorizations={"state": "unset"}, day_windows={"default": {"start": "07:00", "end": "21:00"},
@@ -36,7 +36,7 @@ def test_unlimited_disables_meals_and_explicit_meals_inherit_each_missing_parame
         {"date": str(DAY), "meal": "dinner", "window": {"start": "16:00", "end": "18:00"}},
     ]})
     assert [(row["meal"], row["start"], row["end"], row["stay_min"]) for row in effective_meals(doc, DAY)] == [
-        ("lunch", 660, 750, 45), ("dinner", 960, 1080, 60),
+        ("lunch", 660, 810, 45), ("dinner", 960, 1080, 60),
     ]
 
 
@@ -330,7 +330,7 @@ def test_noncovering_basket_snack_after_same_store_dinner():
         ("lunch", ["lunch"]), ("meal", ["dinner"]), ("snack", [])]
     assert [(stage.name, stage.value) for stage in result.stage_report if stage.name.endswith("meal_repeats")] == [
         ("heavy_meal_repeats", 0), ("light_meal_repeats", 1)]
-    assert [row.get("meal_note") for row in meals] == [None, "11月17日也安排了这家店", None]
+    assert [row.get("meal_note") for row in meals] == [None, "11月17日也安排了这家店", "不算正餐，算加餐"]
 
 
 @pytest.mark.parametrize("second_start,heavy", [(720, 2), (840, 0)])
@@ -343,7 +343,7 @@ def test_overlapping_meal_windows_require_two_distinct_covering_activities(secon
     result = solve(request)
     assert next(stage.value for stage in result.stage_report if stage.name == "heavy_meal_repeats") == heavy
     notes = [row.get("meal_note") for row in shown_dining(request, result.schedule)]
-    assert notes == (["午饭和晚饭都在同一家店"] * 2 if heavy else [None, None])
+    assert notes == (["午饭和晚饭都在同一家店"] * 2 if heavy else [None, "不算正餐，算加餐"])
 
 
 @pytest.mark.parametrize("same_store_dish,has_alternative,dinner_id,notes", [

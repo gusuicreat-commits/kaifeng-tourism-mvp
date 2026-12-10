@@ -252,7 +252,7 @@ def test_missing_meal_parameters_use_defaults(db_session, planning_catalog):
     assert snapshot["business_result"] is None
     assert not snapshot["needs"]
     meal, = snapshot["planner_input"]["meal_needs"]
-    assert (meal["window_start"], meal["window_end"], meal["stay_min"]) == (660, 750, 60)
+    assert (meal["window_start"], meal["window_end"], meal["stay_min"]) == (660, 810, 60)
 
 
 @pytest.mark.parametrize("field", ["start_point", "end_point"])
