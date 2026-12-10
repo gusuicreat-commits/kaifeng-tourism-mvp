@@ -25,11 +25,14 @@ def test_split_rest_only_when_whole_does_not_fit_and_never_back_to_back():
 
 
 def test_whole_rest_preferred_when_split_scores_the_same():
-    # 两站都在午后，拆成两段与一整段在前面各层同分：选一整段。
+    # 三站分别固定在 12、14、16 点，拆成两段（13 点、15 点各歇 30 分钟）与一整段在前 14 层同分
+    # （路程层都是 21000）：选一整段。
     result = solve(relaxed_day(activity('a', 60, earliest_start=720, latest_end=780),
-                               activity('b', 60, earliest_start=840, latest_end=900)))
+                               activity('b', 60, earliest_start=840, latest_end=900),
+                               activity('c', 60, earliest_start=960, latest_end=1020)))
     assert result.status == 'feasible'
     assert [piece for piece, _, _ in rests(result)] == ['0']
+    assert next(row.value for row in result.stage_report if row.name == 'route_cost') == 21000
     stages = {row.name: row for row in result.stage_report}
     assert (stages['rest_pieces'].value, stages['rest_pieces'].status) == (0, 'optimal')
 
