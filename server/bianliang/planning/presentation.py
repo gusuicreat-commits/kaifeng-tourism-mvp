@@ -84,6 +84,9 @@ def _scheduled_date(snapshot, activity, scheduled):
     return (activity or {}).get("date") or str(scheduled.date or snapshot["date"])
 
 
+OFF_MEAL_NOTE = "不算正餐，算加餐"
+
+
 def _daily_meal_notes(rows, needs, seen, previous_days, day):
     dining = [row for row in rows if row.get("dining")]
     for index, row in enumerate(dining):
@@ -96,6 +99,9 @@ def _daily_meal_notes(rows, needs, seen, previous_days, day):
         if shared:
             shared.update(needs[slot].meal for slot in slots)
         row['meal_note'] = _meal_note(row, seen if ranked else previous_days, keys, shared)
+        if not slots and row.get("origin") == "basket" and any(str(need.date) == str(day) for need in needs.values()):
+            # 不在饭点（或这顿已由别的站吃过）的那一站不算正餐，和餐次统计对得上。
+            row['meal_note'] = "；".join(filter(None, [OFF_MEAL_NOTE, row['meal_note']]))
         if ranked:
             _remember_dining(seen, keys, day, needs[slots[0]].meal if slots else None)
     for row in dining:

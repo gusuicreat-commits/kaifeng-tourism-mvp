@@ -207,7 +207,8 @@ def test_replan_can_omit_lunch_after_its_window(client, planning_sessions):
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
     meal, = saved.meals
-    assert not meal["satisfied"] and meal["reason"] == "meal_not_fit"
+    assert not meal["satisfied"] and meal["reason"] == "meal_outside_replan"
+    assert meal["reason_text"] == "饭点不在这次调整的剩余时间里，未安排午饭"
     assert any(row["item_id"] == "place:park" for row in saved.day["activities"])
 
 
