@@ -78,8 +78,14 @@ class Card:
         nights = {night["date"]: night["place"] for night in lodgings if str(first) <= night["date"] < str(last)}
         unset = {"state": "unset", "value": None, "strength": None}
         trip_start = value(cond.document, "start_point")
+        free_days = set(value(cond.document, "free_days") or [])
         for day in cond.days:
             offer, rejected = None, {}
+            if str(day) in free_days:
+                # 留作自由活动的那天不推荐地点，免得采纳后变成那天必去。
+                days.append({"date": str(day), "window": cond.windows[day], "recommendation": None, "rejected_sets": {},
+                             "note": "这天留作自由活动，不推荐地点。"})
+                continue
             if not direct and cond.valid_window:
                 excluded = {row["item_id"] for row in basket if row["priority"] == "backup"}
                 excluded.update(diff["before"]["item_id"] for diff in pending if diff["action"] == "remove")
@@ -149,6 +155,8 @@ class Card:
         echoes.pop("picks", None)
         if not direct and cond.valid_window:
             echoes.update(date=str(first), return_date=str(last))
+            if cond.time_date:
+                echoes["time_date"] = str(cond.time_date)
             if cond.departed_at:
                 echoes["depart_at"] = cond.departed_at
             if inputs.departure == "now":
@@ -163,6 +171,8 @@ class Card:
                     continue
                 elif pick.skip_sets:
                     picks[row["date"]] = {"skip_sets": pick.skip_sets}
+                if row["note"]:
+                    continue
                 row["note"] = ("这个时段能排下的组合都看过了，可以从头再看，或换日期、延长时间。" if pick.skip_sets and not pick.set_id
                                else "这段时间排不下合适的地点，可以换个日期、延长时间，或去「自己细选」。")
             if picks:

@@ -23,7 +23,7 @@ class Pick(RequestBody):
     skip_sets: list[str] = Field(default_factory=list, max_length=40)
 
 
-TIME_INPUTS = ("date", "return_date", "departure", "duration", "start", "end", "depart_at", "arrive_by")
+TIME_INPUTS = ("date", "return_date", "departure", "duration", "start", "end", "depart_at", "arrive_by", "time_date")
 
 
 class Inputs(RequestBody):
@@ -39,6 +39,8 @@ class Inputs(RequestBody):
     depart_at: fields.ClockTime | None = None
     # 返程那天最晚几点到终点。
     arrive_by: fields.ClockTime | None = None
+    # start / end / duration 只管这一天（对话里说“第二天下午”这类已填多天行程里的某一天）；缺省时管每天。
+    time_date: fields.CalendarDate | None = None
     # "first_stop" / "same": start at the first stop / end where the day starts, instead of a saved point. A start
     # or end named in chat without a location waits for a picked point or one of these.
     start_point: fields.Endpoint | Literal["first_stop"] | None = None
@@ -62,6 +64,9 @@ class Preview(RequestBody):
         edits = self.inputs.model_dump(mode="json", exclude_unset=True)
         if "duration" in edits:
             base.pop("end", None)
+        # 卡片上改日期或“每天”的时间，就不再只管对话里说的那一天。
+        if any(name in edits for name in ("date", "return_date", "departure", "start", "end", "duration")):
+            base.pop("time_date", None)
         if edits.get("departure") == "now":
             for name in ("date", "start", "end", "depart_at"):
                 base.pop(name, None)
@@ -132,9 +137,11 @@ class Conditions:
         else:
             first = inputs.date or (today if saved is None else Date.fromisoformat(saved["start_date"]))
         last = inputs.return_date
+        self.time_date = inputs.time_date
         if (last is None and inputs.departure != "now" and saved and saved["start_date"] != saved["end_date"]
-                and saved["start_date"] <= str(first) <= saved["end_date"]):
-            # 对话里说“第二天”这类已填行程里的某一天：整趟日期不变，卡片照常列出每一天。
+                and saved["start_date"] < str(first) <= saved["end_date"]):
+            # 对话里说“第二天”这类已填行程里后面的某一天：整趟日期不变，卡片照常列出每一天，说的时间只管那一天。
+            self.time_date = first
             first = Date.fromisoformat(saved["start_date"])
         if last is None:
             # 没说返程：出发那天在已填的日期里就沿用已填的返程日，否则当天往返。
@@ -151,6 +158,8 @@ class Conditions:
         if dates != saved:
             self.set("dates", dates)
         self.days = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
+        if self.time_date not in self.days:
+            self.time_date = None
         windows = effective_value(self.document, "day_windows")
         pending = (service.pending_free_periods(service.current_revision(self.session, self.trip))
                    if service.dates_value(self.previous) is None else {})
@@ -168,7 +177,8 @@ class Conditions:
             if day == first and is_now and (not has_windows or inputs.departure == "now") and not inputs.start:
                 start = min(1380, (now.hour * 60 + now.minute + bool(now.second or now.microsecond) + 14) // 15 * 15)
                 self.departed_at = clock(start)
-            if inputs.start:
+            timed = self.time_date in (None, day)
+            if inputs.start and timed:
                 start = clock_minute(inputs.start)
             if day == first and inputs.depart_at:
                 start = clock_minute(inputs.depart_at)
@@ -177,9 +187,9 @@ class Conditions:
             moved = not has_windows and start != clock_minute(previous[day]["start"])
             derived = not keep_window or moved
             end = window_end(start, "day") if derived else clock_minute(previous[day]["end"])
-            if inputs.duration in ("2h", "half_day", "day"):
+            if inputs.duration in ("2h", "half_day", "day") and timed:
                 end = window_end(start, inputs.duration)
-            if inputs.end:
+            if inputs.end and timed:
                 end, derived = clock_minute(inputs.end), False
             if day == last and inputs.arrive_by:
                 end, derived = clock_minute(inputs.arrive_by), False

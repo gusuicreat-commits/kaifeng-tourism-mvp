@@ -333,6 +333,33 @@ def test_shortened_trip_drops_stale_nights_and_assignments(client, db_session, a
     assert [row["night_date"] for row in nights] == [str(DAY)]
 
 
+def test_chat_day_free_day_and_cleared_dates(client, arrange):
+    trip, _ = arrange
+    second = str(DAY + timedelta(days=1))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": second}),
+                         change("day_windows", {"default": {"start": "09:00", "end": "21:30"},
+                                                "overrides": {str(DAY): {"start": "09:00", "end": "12:00"}}})])
+    # 对话里说“第二天下午半天”：只改第二天的时间，第一天已填的 09:00–12:00 不动；改别的条件也照旧。
+    card = preview(client, trip, date=second, start="13:00", duration="half_day")
+    assert [row["window"] for row in card["days"]] == [{"start": "09:00", "end": "12:00"}, {"start": "13:00", "end": "17:00"}]
+    assert card["inputs"]["time_date"] == second
+    again = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"party_size": 2}})
+    assert [row["window"] for row in again["days"]] == [row["window"] for row in card["days"]]
+    # 卡片上改“每天几点开始”就管每一天。
+    every = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"start": "10:00"}})
+    assert [row["window"]["start"] for row in every["days"]] == ["10:00", "10:00"] and "time_date" not in every["inputs"]
+    # 留作自由活动的那天不推荐地点，也不写进分日安排。
+    patch(client, trip, [change("free_days", [second], strength="soft")])
+    free = preview(client, trip, date=str(DAY), return_date=second, duration="day")
+    assert free["days"][1]["recommendation"] is None and free["days"][1]["note"] == "这天留作自由活动，不推荐地点。"
+    assigned = free["adoption_preview"]["conditions"].get("day_assignments", {}).get("value", {})
+    assert second not in assigned.values()
+    # 清空日期时分日安排留着，等日期补齐再核对。
+    patch(client, trip, [change("day_assignments", {PARK: second})])
+    patch(client, trip, [change("dates", None, state="unset")])
+    assert requirements(client, trip)["fields"]["day_assignments"]["value"] == {PARK: second}
+
+
 def test_now_round_cap_evening_and_closed_day(client, db_session, arrange):
     trip, _ = arrange
     # 没说玩多久按全天：从现在玩到 21:30。

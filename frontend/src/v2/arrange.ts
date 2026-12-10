@@ -22,6 +22,8 @@ export interface ArrangeInputs {
   // “现在出发”的卡回显：出发那天从几点开始
   depart_at?: string
   arrive_by?: string
+  // 对话里说“第二天下午”这类已填多天行程里的某一天：start / end / duration 只管这一天
+  time_date?: string
   // 对话里只记下名字的起终点：选定地点，或明说 first_stop（从第一站开始）/ same（回到起点）后卡片才能提交
   start_point?: Endpoint | 'first_stop'
   end_point?: Endpoint | 'same'
