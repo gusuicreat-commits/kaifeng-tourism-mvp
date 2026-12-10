@@ -77,9 +77,11 @@ class Endpoint(ValueModel):
 
 
 class PartyBreakdown(ValueModel):
+    # 按年龄分：成人 18–59 岁、儿童 18 岁以下、老人 60 岁及以上，三者加起来等于总人数。
     adult: NonnegativeInt | None = None
     child: NonnegativeInt | None = None
     senior: NonnegativeInt | None = None
+    # 其中的学生人数（已算在成人或儿童里），只用来按学生票估价。
     student: NonnegativeInt | None = None
 
 
@@ -89,8 +91,13 @@ class Party(ValueModel):
 
     @model_validator(mode="after")
     def check_breakdown(self):
-        if self.breakdown is not None and sum(value or 0 for value in self.breakdown.model_dump().values()) != self.size:
-            raise PydanticCustomError("party_breakdown_mismatch", "Breakdown must sum to party size")
+        if self.breakdown is None:
+            return self
+        ages = [self.breakdown.adult or 0, self.breakdown.child or 0, self.breakdown.senior or 0]
+        if sum(ages) != self.size:
+            raise PydanticCustomError("party_breakdown_mismatch", "Adults, children and seniors must sum to party size")
+        if (self.breakdown.student or 0) > ages[0] + ages[1]:
+            raise PydanticCustomError("party_students_exceed", "Students are counted among adults and children")
         return self
 
 

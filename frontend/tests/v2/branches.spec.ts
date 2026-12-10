@@ -655,7 +655,7 @@ test('form preserves default meals, partial adoption and prerequisites links', a
   await page.getByLabel('成人' + '人数').fill('1')
   await expect(page.locator('#meal_authorizations').getByLabel('午餐', { exact: true }).first()).toBeChecked()
   await page.getByRole('button', { name: '保存出行条件' }).click()
-  await expect(page.locator('#party')).toContainText('人群构成之和须等于人数')
+  await expect(page.locator('#party')).toContainText('成人、儿童、老人加起来要等于总人数')
   const trip = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
   const owner = await page.evaluate(() => localStorage.getItem('bl-v2-test-owner'))
   let saved = await (

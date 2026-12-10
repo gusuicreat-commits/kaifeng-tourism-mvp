@@ -43,16 +43,32 @@ def price(facts, kind, identity, day, party):
         return {"amount_minor": selected["amount_minor"] * party["size"], "unit": selected["unit"],
                 "quantity": party["size"], "known": True, "price_rule_ids": [selected["price_rule_id"]],
                 "estimate_basis": FULL_PRICE_NO_BREAKDOWN, "reason": FULL_PRICE_NO_BREAKDOWN}
+    def cheapest(audience):
+        choices = [row for row in rules if row["audience"] == audience and row["unit"] in ("person", "ticket")]
+        return min(choices, key=lambda row: (row["amount_minor"], row["price_rule_id"])) if choices else None
+
+    # 按年龄分的成人、儿童、老人各按自己的票价；其中的学生先算在成人里，再算在儿童里，
+    # 每个学生按学生票和自己年龄票里便宜的算，没有学生票时按年龄票。
+    breakdown = party["breakdown"]
+    student, students = cheapest("student"), breakdown.get("student") or 0
     total, identities = 0, []
-    for audience, count in party["breakdown"].items():
+    for audience in ("adult", "child", "senior"):
+        count = breakdown.get(audience) or 0
         if not count:
             continue
-        choices = [row for row in rules if row["audience"] == audience and row["unit"] in ("person", "ticket")]
-        if not choices:
-            return unknown("audience_price_missing", "person", party["size"])
-        selected = min(choices, key=lambda row: (row["amount_minor"], row["price_rule_id"]))
-        identities.append(selected["price_rule_id"])
-        total += selected["amount_minor"] * count
+        studying = 0 if audience == "senior" else min(students, count)
+        students -= studying
+        own = cheapest(audience)
+        best_for_students = min((row for row in (own, student) if row), default=None,
+                                key=lambda row: (row["amount_minor"], row["price_rule_id"]))
+        for selected, quantity in ((own, count - studying), (best_for_students, studying)):
+            if not quantity:
+                continue
+            if selected is None:
+                return unknown("audience_price_missing", "person", party["size"])
+            if selected["price_rule_id"] not in identities:
+                identities.append(selected["price_rule_id"])
+            total += selected["amount_minor"] * quantity
     return {"amount_minor": total, "unit": "person", "quantity": party["size"], "known": True, "price_rule_ids": identities}
 
 
