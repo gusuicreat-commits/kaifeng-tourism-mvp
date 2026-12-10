@@ -132,6 +132,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   let tripId = persistence.get('bl-v2-trip')
   let loading: Promise<void> | null = null
   let conversationLoading: Promise<void> | null = null
+  let refreshSequence = 0
+  let appliedRefresh = 0
+  const readBudget = createClient({ owner: () => state.owner, testOwner: () => testOwner, fetcher })
+  const pendingBudgetSummaries = new Map<string, Promise<BudgetSummary>>()
   const request = createClient({
     owner: () => state.owner,
     testOwner: () => testOwner,
@@ -150,32 +154,34 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     },
   })
   async function refresh({ includeCandidate = true } = {}) {
-    if (!tripId) return
+    const id = tripId
+    if (!id) return
+    const owner = state.owner
+    const sequence = ++refreshSequence
+    const isCurrent = () => tripId === id && state.owner === owner && sequence > appliedRefresh
     const [trip, requirements] = await Promise.all([
-      request<Trip>(`/trips/${tripId}`),
-      request<Requirements>(`/trips/${tripId}/requirements`),
+      request<Trip>(`/trips/${id}`),
+      request<Requirements>(`/trips/${id}/requirements`),
     ])
-    state.trip = trip
-    state.requirements = requirements
-    state.questions = (requirements.open_questions || []).filter(
-      (question) => question.status === 'open',
-    )
-    state.snapshot = trip.current_interest_snapshot
-      ? await request<Snapshot>(
-          `/trips/${tripId}/interests/snapshots/${trip.current_interest_snapshot.snapshot_id}`,
-        )
-      : null
-    state.job = trip.latest_job
-      ? await request<Job>(`/planning-jobs/${trip.latest_job.job_id}`)
-      : null
-    state.itinerary = trip.current_itinerary_version_id
-      ? await request<Itinerary>(`/trips/${tripId}/itinerary`)
-      : null
+    if (!isCurrent()) return
     const candidate = state.candidate
-    if (includeCandidate && candidate) {
-      const updated = await request<Candidate>(`/candidates/${candidate.candidate_id}`)
-      if (state.candidate === candidate) state.candidate = updated
-    }
+    const [snapshot, job, itinerary, updatedCandidate] = await Promise.all([
+      trip.current_interest_snapshot
+        ? request<Snapshot>(`/trips/${id}/interests/snapshots/${trip.current_interest_snapshot.snapshot_id}`)
+        : null,
+      trip.latest_job ? request<Job>(`/planning-jobs/${trip.latest_job.job_id}`) : null,
+      trip.current_itinerary_version_id ? request<Itinerary>(`/trips/${id}/itinerary`) : null,
+      includeCandidate && candidate?.trip_id === id
+        ? request<Candidate>(`/candidates/${encodeURIComponent(candidate.candidate_id)}`) : null,
+    ])
+    if (!isCurrent()) return
+    appliedRefresh = sequence
+    // 预算等组件观察条件版本时，也要同时读到候选的最新有效性。
+    Object.assign(state, {
+      trip, requirements, snapshot, job, itinerary,
+      questions: (requirements.open_questions || []).filter((question) => question.status === 'open'),
+      candidate: state.candidate?.candidate_id === candidate?.candidate_id ? updatedCandidate : state.candidate,
+    })
   }
   async function ensureTrip() {
     // 先等开站识别（账号、换设备接上原行程）完成，再决定要不要新建，避免两处同时读写。
@@ -244,7 +250,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       ...body,
       expected_revision: expected,
     })
-    await refresh({ includeCandidate: false })
+    await refresh()
     state.notice = result.applied
     return result
   }
@@ -255,8 +261,13 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       'POST',
       { expected_revision: state.trip!.basket_revision },
     )
-    state.trip = result.trip
-    state.snapshot = result.snapshot
+    if (result.trip.trip_id !== tripId) return
+    appliedRefresh = ++refreshSequence
+    const candidate = state.candidate
+    if (candidate?.trip_id === tripId && candidate.interest_snapshot_id !== result.snapshot.snapshot_id) {
+      state.candidate = { ...candidate, is_current_input: false, confirmable: false, budget_summary: undefined }
+    }
+    Object.assign(state, { trip: result.trip, snapshot: result.snapshot })
     state.notice = '此行兴趣点已确认'
   }
   async function saveRequirements(changes: Json[], removePendingFreePeriods: string[] = []) {
@@ -270,7 +281,6 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
         ...(removePendingFreePeriods.length ? { remove_pending_free_periods: removePendingFreePeriods } : {}),
       },
     )
-    state.requirements = result
     await refresh()
     const saved = result.rejected.length ? '部分条件已保存，请检查标注的项目。'
       : removePendingFreePeriods.length ? '已删除待生效的时间' : '出行条件已保存'
@@ -350,9 +360,18 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function budgetSummary(candidateId?: string) {
     await ensureTrip()
+    const trip = state.trip!
+    const key = JSON.stringify([state.owner, trip.trip_id, candidateId, state.requirements?.revision,
+      trip.expense_revision, trip.lodging_revision, trip.current_interest_snapshot?.snapshot_id,
+      trip.current_itinerary_version_id, trip.progress_version])
+    const pending = pendingBudgetSummaries.get(key)
+    if (pending) return pending
+
     const query = candidateId ? `?candidate_id=${encodeURIComponent(candidateId)}` : ''
-    const read = createClient({ owner: () => state.owner, testOwner: () => testOwner, fetcher })
-    return read<BudgetSummary>(`/trips/${tripId}/budget-summary${query}`)
+    const summary = readBudget<BudgetSummary>(`/trips/${trip.trip_id}/budget-summary${query}`)
+      .finally(() => pendingBudgetSummaries.delete(key))
+    pendingBudgetSummaries.set(key, summary)
+    return summary
   }
   async function loadJob(id: string) {
     state.job = await request<Job>(`/planning-jobs/${id}`)
@@ -574,7 +593,6 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     state.answerRejections = result.rejected
     const { next_question, next_step, follow_up_message_id } = result
     if (next_question || next_step) {
-      state.requirements = result
       state.questions = state.questions.filter((question) => question.question_id !== id)
       if (next_question && !state.questions.some((question) => question.question_id === next_question.question_id))
         state.questions.push(next_question)

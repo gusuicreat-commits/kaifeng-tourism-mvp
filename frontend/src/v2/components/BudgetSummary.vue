@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { ApiError } from '../client'
 import { travel } from '../store'
 import { budgetBalanceLine, CATEGORY_LABELS, formatMoney, pendingPriceText } from '../tripDetails'
 import type { BudgetSummary, Costs } from '../types'
 const props = defineProps<{ candidateId?: string; stale?: boolean; planSummary?: BudgetSummary; costs?: Costs }>()
 const fetched = ref<BudgetSummary | null>(null), error = ref(''), loading = ref(false)
+const candidateExpired = ref(false)
+const stale = computed(() => props.stale || candidateExpired.value)
 const summary = computed(() => props.planSummary ?? fetched.value)
 const hasBudget = computed(() => (props.planSummary?.budget ?? travel.state.requirements?.fields.budget)?.state === 'value')
 const balance = computed(() => summary.value && budgetBalanceLine(summary.value))
@@ -23,19 +26,32 @@ const showPending = computed(() => {
     pending.known_total_minor !== props.costs.known_total_minor || pending.unknown_count !== props.costs.unknown_count)
 })
 let generation = 0
-watch(() => [props.candidateId, props.stale, props.planSummary, hasBudget.value, travel.state.trip?.trip_id,
-  travel.state.requirements?.revision, travel.state.trip?.expense_revision, travel.state.trip?.lodging_revision], async () => {
+watch([
+  () => props.candidateId,
+  () => props.stale,
+  () => props.planSummary,
+  hasBudget,
+  () => travel.state.trip?.trip_id,
+  () => travel.state.requirements?.revision,
+  () => travel.state.trip?.expense_revision,
+  () => travel.state.trip?.lodging_revision,
+], async () => {
   const current = ++generation
   fetched.value = null
   error.value = ''
   loading.value = false
+  candidateExpired.value = false
   if (props.planSummary || !hasBudget.value || !travel.state.trip || props.stale) return
   loading.value = true
   try {
     const result = await travel.budgetSummary(props.candidateId)
     if (current === generation) fetched.value = result
   } catch (failure) {
-    if (current === generation) error.value = (failure as Error).message
+    if (current === generation) {
+      if (failure instanceof ApiError && failure.status === 409 && failure.code === 'candidate_not_current')
+        candidateExpired.value = true
+      else error.value = (failure as Error).message
+    }
   } finally {
     if (current === generation) loading.value = false
   }

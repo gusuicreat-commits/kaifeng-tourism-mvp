@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { watch } from 'vue'
 import { ApiError, createClient, errorMessage } from '../../src/v2/client'
 import { clockToMinute, FIELD_LABELS, fieldLabel, minuteToClock, OUTCOME_LABELS } from '../../src/v2/utils'
 import { createTravelStore, safeStorage } from '../../src/v2/store'
@@ -564,4 +565,74 @@ test('store restores latest job and conflict refresh adopts latest revision with
   expect(writes).toBe(1)
   expect(store.state.trip?.basket_revision).toBe(2)
   expect(store.state.notice).toBe('内容已在别处更新，已刷新')
+})
+
+test('store publishes a candidate and its requirements together across overlapping refreshes', async () => {
+  const persistence = safeStorage(() => { throw new Error('blocked') })
+  persistence.set('bl-v2-trip', 't')
+  let revision = 1, snapshotId = 's1', candidateReads = 0
+  const trip = () => ({ trip_id: 't', basket_revision: 1,
+    current_interest_snapshot: { snapshot_id: snapshotId }, latest_job: { job_id: `j${revision}` } })
+  const requirements = () => ({ revision, fields: {}, applied: [], rejected: [] })
+  function deferred() {
+    let release!: () => void
+    const promise = new Promise<void>((resolve) => { release = resolve })
+    return { promise, release }
+  }
+  const reads = Array.from({ length: 2 }, () => ({ started: deferred(), finished: deferred() }))
+  const fetcher: typeof fetch = async (url, init) => {
+    const path = String(url).replace('/api/v2', '')
+    if (path === '/auth/me') return Response.json(null)
+    if (path.endsWith('/requirements')) {
+      if (init?.method === 'PATCH') revision++
+      return Response.json(requirements())
+    }
+    if (path.startsWith('/candidates/')) {
+      const id = path.split('/').at(-1)!
+      const current = id === 'replacement' || revision === 1
+      const data = { candidate_id: id, trip_id: 't', is_current_input: current, confirmable: current,
+        interest_snapshot_id: snapshotId }
+      const read = id === 'preview' && reads[candidateReads++ - 1]
+      if (read) {
+        read.started.release()
+        await read.finished.promise
+      }
+      return Response.json(data)
+    }
+    if (path.endsWith('/interests/confirm')) {
+      snapshotId = 's2'
+      return Response.json({ trip: trip(), snapshot: { snapshot_id: snapshotId, entries: [] } })
+    }
+    if (path.includes('/interests/snapshots/')) return Response.json({ snapshot_id: snapshotId, entries: [] })
+    if (path.startsWith('/planning-jobs/')) return Response.json({ job_id: path.split('/').at(-1) })
+    return Response.json(trip())
+  }
+  const store = createTravelStore(fetcher, persistence)
+  await store.ensureTrip()
+  await store.loadCandidate('preview')
+  const updates: unknown[] = []
+  const unwatch = watch([
+    () => store.state.requirements?.revision,
+    () => store.state.job?.job_id,
+    () => store.state.candidate?.is_current_input,
+  ], (state) => updates.push(state))
+
+  const prior = store.refresh()
+  await reads[0].started.promise
+  const saving = store.saveRequirements([])
+  await reads[1].started.promise
+  expect(store.state.requirements?.revision).toBe(1)
+  reads[0].finished.release()
+  await prior
+  expect(updates).toEqual([])
+  reads[1].finished.release()
+  await saving
+  expect(updates).toEqual([[2, 'j2', false]])
+  unwatch()
+
+  await store.loadCandidate('replacement')
+  expect(store.state.candidate?.is_current_input).toBe(true)
+  await store.confirmInterests()
+  expect(store.state.snapshot?.snapshot_id).toBe('s2')
+  expect(store.state.candidate).toMatchObject({ is_current_input: false, confirmable: false })
 })

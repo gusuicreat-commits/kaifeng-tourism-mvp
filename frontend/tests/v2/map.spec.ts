@@ -138,7 +138,14 @@ async function mockTrip(page: Page, { formal = true, question = false, itinerary
           coordinate_system: 'gcj02', status: {} }
         break
       case '/catalog/vendor:shop':
-        json = { item_type: 'vendor', item_id: 'vendor:shop', title: '测试门店', status: {} }
+        json = { item_type: 'vendor', item_id: 'vendor:shop', title: '测试门店', status: {},
+          place: { place_id: 'shop', name: '测试门店', longitude: null, latitude: null,
+            coordinate_system: 'unknown', address: null, has_coordinates: false } }
+        break
+      case '/catalog/vendor:located-shop':
+        json = { item_type: 'vendor', item_id: 'vendor:located-shop', title: '已定位门店', status: {},
+          place: { place_id: 'located-shop', name: '已定位门店', longitude: 114.35, latitude: 34.79,
+            coordinate_system: 'gcj02', address: '测试门店地址', has_coordinates: true } }
         break
       case '/catalog': json = { items: [], total: 0 }; break
       case '/trips/map-trip/providers/poi':
@@ -521,4 +528,21 @@ test('detail maps use catalog coordinates or scoped Amap name search', async ({ 
   const searchDirections = map.getByRole('link', { name: '在高德搜索路线' })
   await expect(searchDirections).toHaveAttribute('href', (await position.getAttribute('href'))!)
   await expect(directions).toHaveCount(0)
+})
+
+test('vendor detail uses its place coordinates without a catalog place or POI lookup', async ({ page }) => {
+  await mockTrip(page, { formal: false })
+  await mockAmap(page)
+  const lookups: string[] = []
+  page.on('request', (request) => {
+    const path = decodeURIComponent(new URL(request.url()).pathname)
+    if (path.startsWith('/api/v2/catalog/place:') || path === '/api/v2/providers/poi') lookups.push(path)
+  })
+  await page.goto('/item/vendor:located-shop')
+  const map = page.getByRole('region', { name: '地点地图' })
+  await expect(map.locator('[data-marker-title="已定位门店"]')).toHaveCount(1)
+  expect((await navigation(map.getByRole('link', { name: '高德位置' }))).get('position')).toBe('114.35,34.79')
+  expect((await navigation(map.getByRole('link', { name: '前往路线' }))).get('to')).toBe('114.35,34.79,已定位门店')
+  await expect(map.getByText('位置与入口以高德搜索结果为准')).toHaveCount(0)
+  expect(lookups).toEqual([])
 })

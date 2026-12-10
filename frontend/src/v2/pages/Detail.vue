@@ -13,10 +13,10 @@ import SupplyBasis from '../components/SupplyBasis.vue'
 import { foodPriceText, type SupplyEvidence } from '../foodDetail'
 import { travel } from '../store'
 import { closedLabel, dateTime, localDate, timeOf, TYPE_LABELS } from '../utils'
-import type { Json, Priority } from '../types'
+import type { CatalogDetail, Json, Priority } from '../types'
 const route = useRoute(),
   router = useRouter(),
-  detail = ref<Json | null>(null),
+  detail = ref<CatalogDetail | null>(null),
   error = ref(''),
   busy = ref(false)
 const date = ref(
@@ -49,7 +49,7 @@ const foodEntries = computed(() => {
   }))
 })
 let initialized = false
-const eat = computed(() => ['food', 'vendor'].includes(detail.value?.item_type))
+const eat = computed(() => detail.value?.item_type === 'food' || detail.value?.item_type === 'vendor')
 const vendorPrice = computed(() => detail.value?.item_type === 'vendor'
   ? foodPriceText(detail.value.price_band_text)
   : '')
@@ -69,7 +69,7 @@ async function load() {
   error.value = ''
   if (!keepPlace) detail.value = null
   try {
-    const data = await travel.request(
+    const data = await travel.request<CatalogDetail>(
       `/catalog/${encodeURIComponent(itemId)}?date=${date.value}&include_program_sessions=true`,
     )
     if (id !== generation) return
@@ -164,9 +164,7 @@ void initialize().catch((e) => {
       <ParkAtlasLink v-if="detail.item_id === WANSUI_ITEM_ID" from="detail" />
       <DetailMap v-if="detail.item_type === 'place' || detail.item_type === 'vendor'"
         :key="detail.item_id" :name="detail.title"
-        :coordinates="detail.item_type === 'place' ? { longitude: detail.longitude, latitude: detail.latitude,
-          coordinate_system: detail.coordinate_system, address: detail.address } : null"
-        :place-id="detail.item_type === 'vendor' && detail.place?.has_coordinates ? detail.place.place_id : null" />
+        :coordinates="detail.item_type === 'place' ? detail : detail.place" />
       <section v-if="eat" class="v2-detail-section" aria-labelledby="v2-food-heading">
         <h2 id="v2-food-heading">{{ detail.item_type === 'food' ? '哪里能吃到' : '招牌菜' }}</h2>
         <p v-if="!foodEntries.length" class="v2-muted">{{ detail.item_type === 'food' ? '还没有收录供应这道菜的门店' : '还没有收录这家店供应的菜品' }}</p>

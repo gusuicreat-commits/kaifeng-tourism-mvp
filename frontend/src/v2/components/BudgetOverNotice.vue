@@ -11,7 +11,14 @@ const props = defineProps<{ candidateId?: string | null; items?: CostItem[] }>()
 const summary = ref<BudgetSummary | null>(null)
 const budget = computed(() => travel.state.requirements?.fields.budget)
 let generation = 0
-watch(() => [props.candidateId, budget.value?.state, travel.state.requirements?.revision, travel.state.trip?.expense_revision], async () => {
+watch([
+  () => props.candidateId,
+  () => budget.value?.state,
+  () => travel.state.trip?.trip_id,
+  () => travel.state.requirements?.revision,
+  () => travel.state.trip?.expense_revision,
+  () => travel.state.trip?.lodging_revision,
+], async () => {
   const current = ++generation
   summary.value = null
   if (!props.candidateId || budget.value?.state !== 'value' || !travel.state.trip) return

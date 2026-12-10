@@ -5,8 +5,8 @@ import { locateAmap } from '../amap'
 import { LOCATION_FAILED, LOCATION_ROUGH, locationUsable } from '../mapLocation'
 import { travel } from '../store'
 import { amapMarkerLink, emptyEndpoint, endpointFromMap, endpointFromResult, endpointLocated, gcjPoint, searchResults } from '../endpoint'
-import type { AmapPoi, CatalogLocation, MapPoint, SearchResult } from '../endpoint'
-import type { CatalogItem, Endpoint } from '../types'
+import type { AmapPoi, MapPoint, SearchResult } from '../endpoint'
+import type { CatalogItem, CatalogLocation, Endpoint } from '../types'
 
 const props = defineProps<{
   name: string; modelValue?: Endpoint | null; places: CatalogItem[]; startPoint?: Endpoint | null; allowNameOnly?: boolean

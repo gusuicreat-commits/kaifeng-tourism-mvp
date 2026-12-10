@@ -2,7 +2,6 @@ import type { CatalogItem, Endpoint } from './types'
 
 export type MapPoint = [longitude: number, latitude: number]
 export type PlaceLocation = { lon?: number | null; lat?: number | null; coordinate_system: string }
-export type CatalogLocation = { longitude: number | null; latitude: number | null; coordinate_system: string; address: string | null }
 export interface AmapPoi {
   name: string
   address: string | null

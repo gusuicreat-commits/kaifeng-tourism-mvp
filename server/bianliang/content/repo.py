@@ -80,6 +80,8 @@ def place_ref(place: m.Place | None, sources: dict) -> dict[str, Any] | None:
     if place is None:
         return None
     return {"place_id": place.place_id, "name": place.name,
+            "longitude": place.longitude, "latitude": place.latitude,
+            "coordinate_system": place.coordinate_system, "address": place.address,
             "has_coordinates": has_coordinates(place), **fact_ref(place, sources)}
 
 
