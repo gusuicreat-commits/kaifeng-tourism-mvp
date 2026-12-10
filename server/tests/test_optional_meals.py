@@ -192,3 +192,12 @@ def test_basket_dining_outside_meal_times_is_marked_as_a_snack(planning_sessions
     row, = [row for row in saved.day["activities"] if row["item_id"] == "vendor:ven_tea"]
     assert row["satisfies_meals"] == [] and "不算正餐，算加餐" in row["meal_note"]
     assert all(row["activity_id"] not in meal["activity_ids"] for meal in saved.meals)
+
+
+def test_default_meal_partly_inside_the_day_is_still_listed(planning_sessions):
+    # 17:30 收尾：晚饭和出游时间还重叠 17:00–17:30，只是放不下一顿，仍要提示。
+    doc = document(day_windows={"default": {"start": "09:00", "end": "17:30"}, "overrides": {}},
+                   meal_authorizations={"state": "unset"})
+    saved = _meal_plan(planning_sessions, [("place:park", "must")], doc)
+    dinner, = [meal for meal in saved.meals if meal["meal"] == "dinner"]
+    assert not dinner["satisfied"] and dinner["reason"] == "meal_not_fit"
