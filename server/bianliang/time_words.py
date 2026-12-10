@@ -41,8 +41,7 @@ TIME_WORDS = (
              show_period="evening", show_window=("18:00", "24:00")),
     TimeWord(("夜里", "夜宵"), ("20:00", "24:00"), arrange_period="evening", show_period="evening"),
     TimeWord(("半天",), duration=("half_day", 240)),
-    TimeWord(("一天", "全天"), free="free_days", arrange_period="day", arrange_defaults=ArrangeTime("day"),
-             duration=("day", 720)),
+    TimeWord(("一天", "全天"), free="free_days", arrange_period="day", arrange_defaults=ArrangeTime("day")),
     TimeWord(("整天", "一整天"), arrange_period="day"),
     TimeWord(("两小时",), duration=("2h", 120)),
 )

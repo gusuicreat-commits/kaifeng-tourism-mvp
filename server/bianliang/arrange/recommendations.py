@@ -56,35 +56,34 @@ class Recommendations:
                 "items": rows, "reason": reason, "first_point": as_endpoint(fit.first),
                 "finish_by": f"{fit.finish_minute // 60:02d}:{fit.finish_minute % 60:02d}"}, None
 
-    def choose(self, inputs):
-        if inputs.replacements and not inputs.set_id:
+    def choose(self, inputs, pick):
+        if pick.replacements and not pick.set_id:
             raise RequirementError(422, "arrange_set_required")
-        skipped = set() if inputs.set_id else set(inputs.skip_sets)
-        candidates = [starter for starter in self.starters if (not inputs.set_id or starter.set_id == inputs.set_id)
-                      and starter.set_id not in skipped]
-        if inputs.set_id and not candidates:
+        pinned = next((starter for starter in self.starters if starter.set_id == pick.set_id), None)
+        if pick.set_id and not pinned:
             raise RequirementError(422, "unknown_arrange_set")
         rejected = {}
-        for starter in sorted(candidates, key=lambda row: self.rank(row, inputs)):
-            offer, reason = self.offer(starter, self.resolve(starter, inputs.replacements))
+        if pinned:
+            offer, reason = self.offer(pinned, self.resolve(pinned, pick.replacements))
+            if offer:
+                return offer, rejected
+            rejected[pinned.set_id] = reason
+        # 钉住的组合排不下了（改了时间，或被前一天用掉了地点）就按顺序找下一组；跳过已看过的和含被换掉地点的组合。
+        for starter in sorted(self.starters, key=lambda row: self.rank(row, inputs)):
+            if (starter.set_id in rejected or starter.set_id in pick.skip_sets
+                    or any(item.item_id in pick.replacements for item in starter.items)):
+                continue
+            offer, reason = self.offer(starter, starter.items)
             if offer:
                 return offer, rejected
             rejected[starter.set_id] = reason
-        if inputs.replacements:
-            for starter in sorted(self.starters, key=lambda row: self.rank(row, inputs)):
-                if starter.set_id in rejected or any(item.item_id in inputs.replacements for item in starter.items):
-                    continue
-                offer, reason = self.offer(starter, starter.items)
-                if offer:
-                    return offer, rejected
-                rejected[starter.set_id] = reason
         return None, rejected
 
-    def alternatives(self, inputs, offer, target):
+    def alternatives(self, pick, offer, target):
         if not offer or target not in {item["item_id"] for item in offer["items"]}:
             raise RequirementError(422, "not_in_arrange_recommendation")
         starter = next(starter for starter in self.starters if starter.set_id == offer["set_id"])
-        applied = inputs.replacements if inputs.set_id == starter.set_id else {}
+        applied = pick.replacements if pick.set_id == starter.set_id else {}
         selected = self.resolve(starter, applied)
         index = next(index for index, item in enumerate(selected) if item.item_id == target)
         original = starter.items[index].item_id

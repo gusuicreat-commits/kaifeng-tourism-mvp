@@ -9,7 +9,7 @@ from bianliang.jobs import schemas
 from bianliang.jobs.errors import JobError
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.state import ACTIVE, transition
-from bianliang.requirements.service import current_document, missing_fields
+from bianliang.requirements.service import current_document, dates_value, missing_fields
 from bianliang.workspace.models import InterestSnapshot, Trip
 from bianliang.workspace.service import get_trip, needs_interest_confirmation
 
@@ -166,8 +166,11 @@ def create_job(
     from bianliang.workspace.coverage import active_exceptions
     from bianliang.planning.facts import json_value
 
+    dates = dates_value(document)
+    # 只带新日期范围里还要过夜的住处：缩短行程后留下的旧住处不能当成某天的终点。
     lodging = {"overnights": [{key: json_value(val) for key, val in columns(row).items()}
-                              for row in choices(session, trip_id)],
+                              for row in choices(session, trip_id)
+                              if dates and dates["start_date"] <= str(row.night_date) < dates["end_date"]],
                "commitments": [{key: json_value(val) for key, val in columns(row).items()}
                                for row in commitments(session, trip_id)]}
     snapshot = PlanningInputSnapshot(

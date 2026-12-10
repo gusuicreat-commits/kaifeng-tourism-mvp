@@ -63,7 +63,7 @@ async function expand(page: Page, field: string) {
 test('F23 saves today from the conditions page without touching either date', async ({ page }) => {
   await openRequirements(page)
   const dates = page.locator('#dates')
-  const hint = dates.getByText('已按今天填好，去几天就改结束日期', { exact: true })
+  const hint = dates.getByText('已按今天填好，玩多天就改结束日期（最多 3 天）', { exact: true })
   const missingDate = page.getByRole('link', { name: '填写日期 →', exact: true })
   const freeDays = page.locator('#free_days').getByRole('checkbox')
   const meals = page.locator('#meal_authorizations').getByLabel('午餐', { exact: true })

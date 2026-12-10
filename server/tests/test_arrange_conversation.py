@@ -58,7 +58,7 @@ def test_arrange_from_browse_with_party_replay_and_preview(client, db_session, s
     repeat, model = send(client, payload, text=text, conversation=result["conversation_id"], event="arrange-once")
     assert repeat == result and not model.calls
     view = preview(client, result, card["inputs"])
-    assert view["date"] == "2026-12-01" and view["window"] == {"start": "13:00", "end": "17:00"}
+    assert view["dates"]["start_date"] == "2026-12-01" and view["days"][0]["window"] == {"start": "13:00", "end": "17:00"}
     assert view["known"]["party"]["value"]["size"] == 2
     assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 0
     assert db_session.scalar(select(func.count()).select_from(Question)) == 0
@@ -301,16 +301,23 @@ def test_individually_ground_and_preview_fields(client, shanghai_clock, text, fi
     assert card["kind"] == "arrange_card" and bool(card["heard"]) == bool(expected)
     view = preview(client, result, card["inputs"])
     if "start" in expected:
-        assert view["window"]["start"] == expected["start"]
+        assert view["days"][0]["window"]["start"] == expected["start"]
     if "end" in expected:
-        assert view["window"]["end"] == expected["end"]
+        assert view["days"][0]["window"]["end"] == expected["end"]
 
 
 def test_trip_day_and_outside_multiday_span(client, shanghai_clock):
     trip = create_trip(client)
     patch(client, trip, [change("dates", {"start_date": "2026-12-05", "end_date": "2026-12-07"})])
     result = arrange_message(client, "第二天玩", trip=trip["trip_id"], date_quote="第二天")
-    assert result["applied"][0]["inputs"] == {"date": "2026-12-06", "departure": "specified"}
+    assert result["applied"][0]["inputs"] == {"date": "2026-12-06", "departure": "specified", "time_date": "2026-12-06"}
+    # 说第一天下午：只改第一天的时间，后面两天不动。
+    result = arrange_message(client, "第一天下午逛逛", trip=trip["trip_id"], date_quote="第一天", period="afternoon")
+    inputs = result["applied"][0]["inputs"]
+    assert inputs["date"] == inputs["time_date"] == "2026-12-05"
+    view = preview(client, result, inputs)
+    assert view["days"][0]["window"]["start"] == "13:00"
+    assert [row["window"] for row in view["days"][1:]] == [{"start": "09:00", "end": "21:30"}] * 2
     result = arrange_message(client, "明天下午逛逛", trip=trip["trip_id"], day_ref="tomorrow", period="afternoon")
     assert result["applied"][0] == {"kind": "arrange_card", "heard": [], "inputs": {}, "date_unconfirmed": "明天"}
 

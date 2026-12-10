@@ -39,9 +39,9 @@ function dayText(date: string) {
 }
 async function chooseDay(page: Page, date: string) {
   await page.getByRole('radiogroup', { name: '什么时候出发' }).getByText('指定日期').click()
-  await expect(page.getByLabel('出游日期')).toBeVisible()
-  await page.getByLabel('出游日期').fill(date)
-  await page.getByLabel('出游日期').dispatchEvent('change')
+  await expect(page.getByLabel('出发日期')).toBeVisible()
+  await page.getByLabel('出发日期').fill(date)
+  await page.getByLabel('出发日期').dispatchEvent('change')
   const [, month, day] = date.split('-').map(Number)
   await expect(page.getByTestId('arrange-window')).toContainText(`${month} 月 ${day} 日`)
   await page.getByLabel('开始时间').fill('09:00')
@@ -64,7 +64,7 @@ test('home entry → arrange card → submit creates a planning job and the deta
 
   const day = daysAhead(7)
   await chooseDay(page, day)
-  await page.getByRole('radiogroup', { name: '玩多久' }).getByText('半天').click()
+  await page.getByRole('radiogroup', { name: '每天玩多久' }).getByText('半天').click()
   await expect(page.getByTestId('arrange-window')).toHaveText(`${dayText(day)} 09:00–13:00`)
   const go = page.getByRole('button', { name: '用这些生成行程' })
   await expect(page.getByRole('region', { name: '生成行程' })).toContainText('选一下几个人去')

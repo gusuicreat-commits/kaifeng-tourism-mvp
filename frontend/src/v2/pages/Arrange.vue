@@ -7,11 +7,13 @@ import EndpointInput from '../components/EndpointInput.vue'
 import { travel } from '../store'
 import { ApiError } from '../client'
 import {
-  DURATION_LABELS, FOCUS_LABELS, PARTY_CHOICES, adoptionSummary, arrangeApi, changeText, durationOf, echoRows, itemKind,
-  dayLabel, focusMissedHint, missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
-  arrangePrefill, type ArrangeAlternative, type ArrangeCard, type ArrangeDuration, type ArrangeInputs, type ArrangeItem,
+  DURATION_LABELS, FOCUS_LABELS, MAX_DAYS, PARTY_CHOICES, addDays, adoptionSummary, arrangeApi, changeText, dayWindowLabel,
+  durationOf, echoRows, itemKind, dayLabel, focusMissedHint, missingHint, partyKnown, partySize, submissionIdFor, windowLabel,
+  arrangePrefill, type ArrangeAlternative, type ArrangeCard, type ArrangeDay, type ArrangeDuration, type ArrangeInputs,
+  type ArrangeItem,
 } from '../arrange'
 import { endpointLocated } from '../endpoint'
+import { localDate } from '../utils'
 import type { CatalogItem, Endpoint } from '../types'
 
 const router = useRouter()
@@ -34,13 +36,14 @@ const pickStart = ref(false)
 const pickEnd = ref(false)
 const customBudget = ref(false)
 const draftDate = ref('')
+const draftReturn = ref('')
 // 小汴梁没对上游客说的日期时（总纲 v1.7 第 7.2 节）：日期留空、不默认今天，游客选好日期（或改成现在出发）才能生成。
 const dateAsk = ref<string | null>(null)
 const dateAskText = computed(() => dateAsk.value
   ? `你说的“${dateAsk.value}”我没对上具体日期，请在下面选一下哪天。` : '日期我没对上，请在下面选一下哪天。')
 const draftArrive = ref('18:00')
 const draftBudget = ref<number | null>(null)
-const swapping = ref<{ item_id: string; options: ArrangeAlternative[] | null } | null>(null)
+const swapping = ref<{ date: string; item_id: string; options: ArrangeAlternative[] | null } | null>(null)
 let previewSeq = 0
 
 const api = computed(() => (travel.state.trip ? arrangeApi(travel.request, travel.state.trip.trip_id) : null))
@@ -54,7 +57,25 @@ const hint = computed(() => {
   return missingHint(card.value)
 })
 const summary = computed(() => (card.value ? adoptionSummary(card.value) : ''))
-const duration = computed<ArrangeDuration>(() => (customDuration.value ? 'custom' : card.value ? durationOf(card.value) : 'half_day'))
+const duration = computed<ArrangeDuration>(() => (customDuration.value ? 'custom' : card.value ? durationOf(card.value) : 'day'))
+const tripDays = computed(() => card.value?.days.length ?? 1)
+const multiDay = computed(() => tripDays.value > 1)
+// 每天的开始、结束：不看按“现在出发”算的头一天、按“赶时间回去”算的返程那天。
+function ordinaryDay(edge: 'start' | 'end') {
+  const c = card.value
+  if (!c) return undefined
+  const last = c.days.length - 1
+  return (c.days.find((_, index) => !(edge === 'start' && index === 0 && c.inputs.depart_at) &&
+    !(edge === 'end' && index === last && c.inputs.arrive_by)) ?? c.days[0]).window[edge]
+}
+const dailyStart = computed(() => ordinaryDay('start'))
+const dailyEnd = computed(() => ordinaryDay('end'))
+const returnLabel = computed(() => (card.value ? dayLabel(card.value.dates.end_date) : ''))
+// 最后一天写明到哪儿（终点就是起点时也是这个地方）；中间几天只说几点结束。
+function finishWords(dayIndex: number) {
+  const end = card.value?.end_point?.label
+  return dayIndex === tripDays.value - 1 && end ? `到${end}` : '结束'
+}
 const departure = computed(() => (dateAsk.value != null || card.value?.inputs.departure === 'specified' ? 'specified' : 'now'))
 const party = computed(() => (card.value && partyKnown(card.value) ? partySize(card.value) : null))
 const budgetChoice = computed(() => {
@@ -73,7 +94,8 @@ function adopt(next: ArrangeCard) {
   if (next.inputs.arrive_by) draftArrive.value = next.inputs.arrive_by
   // 选了日期后要等按那天算好的新卡回来再撤掉“日期待选”，否则重算期间会闪出按“现在”算的旧时间。
   if (dateAsk.value != null && next.inputs.departure === 'specified' && next.inputs.date) dateAsk.value = null
-  draftDate.value = dateAsk.value != null ? '' : next.date
+  draftDate.value = dateAsk.value != null ? '' : next.dates.start_date
+  draftReturn.value = next.dates.end_date
 }
 
 // 对话里只记下名字、还没定位的起终点：卡片不沿用它，展开选点并预填这个名字；
@@ -126,7 +148,8 @@ async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
       (change.date !== base.date || (change.departure === 'specified' && base.departure !== 'specified')))
     drop = [...drop, 'start', 'end', 'duration', 'arrive_by']
   for (const key of drop) delete base[key]
-  intended = { ...base, ...change }
+  // 每天的推荐按日期合并：改了某一天，别的天保持原样
+  intended = { ...base, ...change, ...(change.picks ? { picks: { ...base.picks, ...change.picks } } : {}) }
   error.value = ''
   notice.value = ''
   swapping.value = null
@@ -155,8 +178,9 @@ onBeforeUnmount(() => { previewSeq++ })
 const ERRORS: Record<string, string> = {
   invalid_arrange_window: '结束时间要晚于开始时间',
   arrive_by_requires_endpoint: '先选一下要回到哪里',
-  arrive_by_last_day_only: '最晚到达只能设在行程最后一天',
   arrange_day_outside_trip: '这一天不在这趟行程的日期里',
+  arrange_return_before_departure: '返程日期不能早于出发日期',
+  arrange_trip_too_long: `最多连续玩 ${MAX_DAYS} 天`,
   arrange_inputs_incomplete: '还有条件没填好，请再核对一下',
   invalid_arrange_input: '这一项填得不对，请再看一下',
   not_in_arrange_recommendation: '推荐已经变了，请在新的推荐里再换',
@@ -172,17 +196,24 @@ function handleError(problem: unknown) {
     : problem instanceof Error ? problem.message : '操作未完成，请稍后再试'
 }
 
+// 改出发日期（含改成现在出发）时保持玩几天不变，返程日跟着挪。
+function returnFor(date: string) {
+  return addDays(date, tripDays.value - 1)
+}
 function setDeparture(value: 'now' | 'specified') {
   if (value === 'now') {
     dateAsk.value = null
-    void edit({ departure: 'now' })
-  } else if (dateAsk.value == null) pickDate(draftDate.value || card.value!.date)
+    void edit({ departure: 'now', return_date: returnFor(localDate()) })
+  } else if (dateAsk.value == null) pickDate(draftDate.value || card.value!.dates.start_date)
+}
+function setReturn(date: string) {
+  if (date && date !== card.value?.dates.end_date) void edit({ return_date: date })
 }
 // 时长以游客最后选的为准（预览在途时卡片还是旧的）。
 function chosenDuration(): ArrangeDuration {
   if (customDuration.value) return 'custom'
   const pending = busy.value ? intended?.duration : undefined
-  return pending === '2h' || pending === 'half_day' ? pending : duration.value
+  return pending === 'half_day' || pending === 'day' ? pending : duration.value
 }
 function setDuration(value: ArrangeDuration) {
   customDuration.value = value === 'custom'
@@ -236,14 +267,14 @@ function saveBudget() {
 function setFocus(focus: 'none' | 'show' | 'food') {
   if ((card.value?.inputs.focus ?? 'none') !== focus) void edit({ focus })
 }
-// 换一组：把当前这组加进跳过列表，后端推荐下一组排得下的；都看过后可从头再看。
-function nextSet() {
-  const c = card.value
-  if (!c?.recommendation) return
-  void edit({ skip_sets: [...(c.inputs.skip_sets ?? []), c.recommendation.set_id] })
+// 换一组：把这天当前这组加进跳过列表，后端推荐下一组排得下的；都看过后可从头再看。
+function nextSet(day: ArrangeDay) {
+  if (!day.recommendation) return
+  const seen = card.value?.inputs.picks?.[day.date]?.skip_sets ?? []
+  void edit({ picks: { [day.date]: { skip_sets: [...seen, day.recommendation.set_id] } } })
 }
-function restartSets() {
-  void edit({ skip_sets: [] })
+function restartSets(day: ArrangeDay) {
+  void edit({ picks: { [day.date]: { skip_sets: [] } } })
 }
 // “现在出发”的开始时间是按此刻算的（深夜会是 00:30）；游客没自己改过开始时间、也没有填过每日时间时，
 // 换到别的日期就从上午 9 点开始。
@@ -252,31 +283,32 @@ function pickDate(date: string) {
   const c = card.value!
   const fresh = !hasPendingPeriod(date) && !startTouched.value &&
     (c.known.day_windows?.state ?? 'unset') === 'unset' && dayLabel(date) !== '今天'
-  // 晚上“现在出发”的卡会被截到 23:00，看起来像“自选”时长；游客没自己选过自选时，换日期按 2 小时算，不沿用截出来的结束时间。
+  // 晚上“现在出发”的卡会被截到 23:00，看起来像“自选”时长；游客没自己选过自选时，换日期按全天算，不沿用截出来的结束时间。
   const chosen = chosenDuration()
-  const length = chosen === 'custom' && !customDuration.value && c.inputs.duration !== 'custom' ? '2h' : chosen
-  void edit(fresh ? { departure: 'specified', date, start: '09:00', ...(length === 'custom' ? {} : { duration: length }) }
-    : { departure: 'specified', date })
+  const length = chosen === 'custom' && !customDuration.value && c.inputs.duration !== 'custom' ? 'day' : chosen
+  const dates = { departure: 'specified' as const, date, return_date: returnFor(date) }
+  void edit(fresh ? { ...dates, start: '09:00', ...(length === 'custom' ? {} : { duration: length }) } : dates)
 }
 // 选了 2 小时 / 半天时，改开始时间要连同时长一起发，结束时间跟着重算；只有“自选”才保留原来的结束时间。
 function setStart(start: string) {
   // 等预览时输入框会按旧卡片重绘，再触发一次 change 就是旧值；和卡上一样的值不再发。
-  const current = busy.value && intended?.start ? intended.start : card.value?.window.start
+  const current = busy.value && intended?.start ? intended.start : dailyStart.value
   if (!start || start === current) return
   startTouched.value = true
   const length = chosenDuration()
-  void edit(length === 'custom' ? { start } : { start, duration: length })
+  // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推。
+  void edit(length === 'custom' ? { start, duration: 'custom', end: dailyEnd.value } : { start, duration: length })
 }
 function clockOf(event: Event) {
   return (event.target as HTMLInputElement).value
 }
 
-async function openSwap(item: ArrangeItem) {
+async function openSwap(day: ArrangeDay, item: ArrangeItem) {
   if (!card.value || !api.value) return
   if (swapping.value?.item_id === item.item_id) { swapping.value = null; return }
-  swapping.value = { item_id: item.item_id, options: null }
+  swapping.value = { date: day.date, item_id: item.item_id, options: null }
   try {
-    const { alternatives } = await api.value.alternatives(card.value.inputs, item.item_id)
+    const { alternatives } = await api.value.alternatives(card.value.inputs, item.item_id, day.date)
     if (swapping.value?.item_id === item.item_id) swapping.value.options = alternatives
   } catch (problem) {
     swapping.value = null
@@ -284,7 +316,7 @@ async function openSwap(item: ArrangeItem) {
   }
 }
 function swap(option: ArrangeAlternative) {
-  void edit({ set_id: option.set_id, replacements: option.replacements })
+  if (swapping.value) void edit({ picks: { [swapping.value.date]: { set_id: option.set_id, replacements: option.replacements } } })
 }
 
 async function submit() {
@@ -352,27 +384,39 @@ async function submit() {
               <label><input type="radio" name="arrange-departure" :checked="departure === 'now'" :disabled="busy" @change="setDeparture('now')" />现在出发</label>
               <label><input type="radio" name="arrange-departure" :checked="departure === 'specified'" :disabled="busy" @change="setDeparture('specified')" />指定日期</label>
             </div>
-            <label v-if="departure === 'specified'" class="v2-arrange-inline">日期
-              <input v-model="draftDate" type="date" aria-label="出游日期" @change="draftDate && pickDate(draftDate)" /></label>
+            <label v-if="departure === 'specified'" class="v2-arrange-inline">出发日期
+              <input v-model="draftDate" type="date" aria-label="出发日期" @change="draftDate && pickDate(draftDate)" /></label>
+          </div>
+          <div v-if="dateAsk == null" class="v2-field-row">
+            <div class="v2-field-heading"><h2>返程</h2></div>
+            <label class="v2-arrange-inline">返程日期
+              <input v-model="draftReturn" type="date" aria-label="返程日期" :min="card.dates.start_date"
+                :max="addDays(card.dates.start_date, MAX_DAYS - 1)" :disabled="busy" @change="setReturn(draftReturn)" /></label>
+            <p class="v2-muted">{{ multiDay ? '每天各推荐一组地点。' : `只玩 1 天；玩多天就改返程日期，最多 ${MAX_DAYS} 天。` }}</p>
           </div>
           <div class="v2-field-row">
-            <div class="v2-field-heading"><h2>玩多久</h2></div>
-            <div class="v2-segment" role="radiogroup" aria-label="玩多久">
+            <div class="v2-field-heading"><h2>每天玩多久</h2></div>
+            <div class="v2-segment" role="radiogroup" aria-label="每天玩多久">
               <label v-for="(label, value) in DURATION_LABELS" :key="value">
                 <input type="radio" name="arrange-duration" :checked="duration === value" :disabled="busy" @change="setDuration(value)" />{{ label }}</label>
             </div>
             <!-- 日期待选时卡片是按“现在”算的，开始时间和推荐都不作数，先不显示，选好日期再按那天重算。 -->
             <p v-if="dateAsk != null" class="v2-muted" data-testid="arrange-wait-date">选好日期后再定开始时间。</p>
-            <div v-else class="v2-arrange-times">
-              <label>开始<input type="time" :value="card.window.start" aria-label="开始时间" @change="setStart(clockOf($event))" /></label>
-              <label v-if="duration === 'custom'">结束<input type="time" :value="card.window.end" aria-label="结束时间" @change="edit({ end: clockOf($event) })" /></label>
-            </div>
+            <template v-else>
+              <div class="v2-arrange-times">
+                <label>{{ !multiDay ? '开始' : card.inputs.depart_at ? '第 2 天起几点开始' : '每天几点开始' }}<input type="time" :value="dailyStart" aria-label="开始时间" @change="setStart(clockOf($event))" /></label>
+                <label v-if="duration === 'custom' && !(arriveByOn && !multiDay)">{{ multiDay ? '每天几点结束' : '结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event), duration: 'custom' })" /></label>
+              </div>
+              <ul v-if="multiDay" class="v2-arrange-day-windows" data-testid="arrange-day-windows">
+                <li v-for="day in card.days" :key="day.date">{{ dayWindowLabel(day) }}</li>
+              </ul>
+            </template>
           </div>
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>赶时间回去</h2></div>
-            <label class="v2-check"><input type="checkbox" :checked="arriveByOn" @change="setArriveBy" />要在某个时间前回到某地（比如赶火车）</label>
+            <label class="v2-check"><input type="checkbox" :checked="arriveByOn" @change="setArriveBy" />{{ multiDay ? '返程那天' : '' }}要按时到车站或别处（比如赶火车）</label>
             <template v-if="arriveByOn">
-              <label class="v2-arrange-inline">最晚几点到<input v-model="draftArrive" type="time" aria-label="最晚到达时间" @change="setArriveTime" /></label>
+              <label class="v2-arrange-inline">{{ returnLabel }}最晚几点到<input v-model="draftArrive" type="time" aria-label="最晚到达时间" @change="setArriveTime" /></label>
               <p class="v2-muted">坐火车的话，填你最晚要几点到车站，不是开车时间。</p>
               <EndpointInput name="end_point" :model-value="card.inputs.arrive_by ? card.end_point : null" :places="places"
                 :start-point="card.start_point" @update:model-value="setArrivePoint" />
@@ -427,39 +471,43 @@ async function submit() {
           </ul>
 
           <p v-if="dateAsk != null" class="v2-arrange-empty">选好日期后，小汴梁再按那天的时间推荐。</p>
-          <div v-else class="v2-arrange-group" :aria-busy="busy">
-            <div class="v2-arrange-rec-head">
-              <h3><Sparkles :size="15" aria-hidden="true" />{{ card.recommendation?.title || '小汴梁推荐' }}</h3>
-              <button v-if="card.recommendation" type="button" class="v2-arrange-next" :disabled="busy" @click="nextSet">
-                <RefreshCw :size="14" aria-hidden="true" />换一组</button>
-              <button v-else-if="card.inputs.skip_sets?.length" type="button" class="v2-arrange-next" :disabled="busy" @click="restartSets">
-                <RefreshCw :size="14" aria-hidden="true" />从头再看</button>
-            </div>
+          <template v-else>
             <p v-if="focusMissedHint(card)" class="v2-arrange-focus-miss" role="note">{{ focusMissedHint(card) }}</p>
-            <p v-if="card.recommendation?.reason" class="v2-muted">{{ card.recommendation.reason }}</p>
-            <p v-if="!card.recommendation" class="v2-arrange-empty">{{ card.notes.find((note) => note.includes('没有能核对') || note.includes('都看过了')) || '这个时段没有排得下的推荐，换个时间或延长一点试试。' }}</p>
-            <template v-else>
-              <ol class="v2-arrange-items">
-                <li v-for="(item, index) in card.recommendation.items" :key="item.item_id" data-testid="arrange-recommended">
-                  <div class="v2-arrange-thumb"><Cover :media="null" :title="item.title" :type="itemKind(item)" /></div>
-                  <div>
-                    <strong>{{ item.title }}</strong>
-                    <small>{{ index === 0 && card.start_label === '请自行到达第一站' ? '第一站 · 请自行到达' : item.group === 'eat' ? '必吃' : '必去' }}</small>
-                    <p v-if="item.reason && item.reason !== card.recommendation.reason">{{ item.reason }}</p>
-                  </div>
-                  <button type="button" class="button v2-arrange-swap" :aria-expanded="swapping?.item_id === item.item_id"
-                    :aria-label="`换掉${item.title}`" :disabled="busy" @click="openSwap(item)"><Shuffle :size="14" aria-hidden="true" />换一个</button>
-                  <div v-if="swapping?.item_id === item.item_id" class="v2-arrange-options">
-                    <p v-if="swapping.options === null" class="v2-muted">正在找排得下的替换……</p>
-                    <p v-else-if="!swapping.options.length" class="v2-muted">这个时段没有能替换它、又排得下的地方。</p>
-                    <button v-for="option in swapping.options ?? []" :key="option.item_id" type="button" class="v2-arrange-option"
-                      @click="swap(option)"><strong>{{ option.title }}</strong><small v-if="option.finish_by">约 {{ option.finish_by }} 回到终点</small></button>
-                  </div>
-                </li>
-              </ol>
-              <p v-if="card.recommendation.finish_by" class="v2-muted v2-arrange-finish">按这组走，约 {{ card.recommendation.finish_by }} 回到终点。</p>
-            </template>
-          </div>
+            <div v-for="(day, dayIndex) in card.days" :key="day.date" class="v2-arrange-group" :aria-busy="busy" data-testid="arrange-day">
+              <div class="v2-arrange-rec-head">
+                <h3><Sparkles :size="15" aria-hidden="true" />{{ multiDay ? `第 ${dayIndex + 1} 天 · ${dayLabel(day.date)}` : day.recommendation?.title || '小汴梁推荐' }}</h3>
+                <button v-if="day.recommendation" type="button" class="v2-arrange-next" :disabled="busy"
+                  :aria-label="multiDay ? `第 ${dayIndex + 1} 天换一组` : undefined" @click="nextSet(day)">
+                  <RefreshCw :size="14" aria-hidden="true" />换一组</button>
+                <button v-else-if="card.inputs.picks?.[day.date]?.skip_sets?.length" type="button" class="v2-arrange-next" :disabled="busy" @click="restartSets(day)">
+                  <RefreshCw :size="14" aria-hidden="true" />从头再看</button>
+              </div>
+              <p v-if="day.recommendation?.reason" class="v2-muted">{{ day.recommendation.reason }}</p>
+              <p v-if="!day.recommendation" class="v2-arrange-empty">{{ day.note || '这个时段没有排得下的推荐，换个时间或延长一点试试。' }}</p>
+              <template v-else>
+                <ol class="v2-arrange-items">
+                  <li v-for="(item, index) in day.recommendation.items" :key="item.item_id" data-testid="arrange-recommended">
+                    <div class="v2-arrange-thumb"><Cover :media="null" :title="item.title" :type="itemKind(item)" /></div>
+                    <div>
+                      <strong>{{ item.title }}</strong>
+                      <small>{{ dayIndex === 0 && index === 0 && card.start_label === '请自行到达第一站' ? '第一站 · 请自行到达' : item.group === 'eat' ? '必吃' : '必去' }}</small>
+                      <p v-if="item.reason && item.reason !== day.recommendation.reason">{{ item.reason }}</p>
+                    </div>
+                    <button type="button" class="button v2-arrange-swap" :aria-expanded="swapping?.item_id === item.item_id"
+                      :aria-label="`换掉${item.title}`" :disabled="busy" @click="openSwap(day, item)"><Shuffle :size="14" aria-hidden="true" />换一个</button>
+                    <div v-if="swapping?.item_id === item.item_id" class="v2-arrange-options">
+                      <p v-if="swapping.options === null" class="v2-muted">正在找排得下的替换……</p>
+                      <p v-else-if="!swapping.options.length" class="v2-muted">这个时段没有能替换它、又排得下的地方。</p>
+                      <button v-for="option in swapping.options ?? []" :key="option.item_id" type="button" class="v2-arrange-option"
+                        @click="swap(option)"><strong>{{ option.title }}</strong><small v-if="option.finish_by">约 {{ option.finish_by }} {{ finishWords(dayIndex) }}</small></button>
+                    </div>
+                  </li>
+                </ol>
+                <p v-if="day.recommendation.finish_by" class="v2-muted v2-arrange-finish">
+                  按这组走，约 {{ day.recommendation.finish_by }} {{ finishWords(dayIndex) }}。</p>
+              </template>
+            </div>
+          </template>
         </div>
       </section>
 

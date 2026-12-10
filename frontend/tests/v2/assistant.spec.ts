@@ -399,7 +399,7 @@ test('SM5 a date the card cannot pin down stays empty instead of defaulting to t
   await expect(page.getByTestId('arrange-date-ask')).toHaveText('你说的“周末”我没对上具体日期，请在下面选一下哪天。')
   await expect(page.getByTestId('arrange-window')).toHaveText('日期待选')
   await expect(page.getByRole('radiogroup', { name: '什么时候出发' }).getByLabel('指定日期')).toBeChecked()
-  await expect(page.getByLabel('出游日期')).toHaveValue('')
+  await expect(page.getByLabel('出发日期')).toHaveValue('')
   // 日期待选时卡片是按“现在”算的：开始时间和推荐都先不显示。
   await expect(page.getByLabel('开始时间')).toHaveCount(0)
   await expect(page.getByTestId('arrange-recommended')).toHaveCount(0)
@@ -413,7 +413,7 @@ test('SM5 a date the card cannot pin down stays empty instead of defaulting to t
   let release = () => {}
   const held = new Promise<void>((resolve) => { release = resolve })
   await page.route(/\/arrange\/card\/preview$/, async (route) => { await held; await route.continue() })
-  await page.getByLabel('出游日期').fill(iso)
+  await page.getByLabel('出发日期').fill(iso)
   await expect(page.getByRole('button', { name: /用这些生成行程/ })).toBeDisabled()
   await expect(page.getByTestId('arrange-window')).toHaveText('日期待选')
   await expect(page.getByTestId('arrange-date-ask')).toBeVisible()
@@ -453,7 +453,7 @@ test('F23 a partial question answer saves prefilled dates and omits the cleared 
   const card = chat.getByTestId('assistant-question')
   const party = card.getByLabel('人数', { exact: true })
   await expect(card.getByRole('button', { name: '保存答案' })).toBeEnabled()
-  await expect(card.getByText('已按今天填好，去几天就改结束日期')).toBeVisible()
+  await expect(card.getByText('已按今天填好，玩多天就改结束日期（最多 3 天）')).toBeVisible()
   await expect(card.getByLabel('开始日期')).toHaveValue('2026-10-27')
   await expect(card.getByLabel('结束日期')).toHaveValue('2026-10-27')
   await expect(card.getByLabel('开始日期')).toHaveAttribute('min', '2026-10-27')

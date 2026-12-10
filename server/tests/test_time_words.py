@@ -161,7 +161,8 @@ def test_date_words_do_not_guess_from_suffixes_of_unknown_dates(text):
      ("evening", "custom", "18:00", "21:30"), ("18:00", "24:00"), None),
     (("夜里", "夜宵"), ("20:00", "24:00"), None, None, ("18:00", "24:00"), None),
     (("半天",), None, None, None, None, ("half_day", 240)),
-    (("一天", "全天"), None, "free_days", ("day", "day", None, None), None, ("day", 720)),
+    # 全天不是固定时长：「帮我安排」卡玩到 21:30（arrange/inputs.py 的 window_end）。
+    (("一天", "全天"), None, "free_days", ("day", "day", None, None), None, None),
 ])
 def test_dialog_rules_section_six(words, window, free, arrange, show, minutes):
     for word in words:
