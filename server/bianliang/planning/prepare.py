@@ -378,13 +378,22 @@ class Preparation:
     def on_the_way(self, entry, valid, food_id):
         """篮子里的一道菜能去的店多于 POLICY.basket_dish_vendor_limit 家时，只留离当天行程最顺路的几家（总纲第 6 节）。
         顺路 = 从当天任意两个锚点（起终点、篮子里的景点和店）之间插进这家店多绕的直线距离；途中修改时已约好的店一定保留。"""
+        window = daily_window(self.document, self.day)
+        day_start, day_end = clock_minute(window["start"]), clock_minute(window["end"])
+
+        def reachable(option, last):
+            # 当天出行时段内放得下一次停留（含最晚入店）；关门或时段不合的店不占名额。
+            _, start, end, estimate = option
+            begin = max(start, day_start)
+            return begin + estimate["minutes"] <= min(end, day_end) and (last is None or begin <= last)
+
         vendors = {}
         for vendor, _, _, opens, closes, last in valid:
-            if self.vendor_visit_options(entry, vendor, opens, closes, last, food_id):
+            if any(reachable(option, last) for option in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id)):
                 vendors.setdefault(vendor["vendor_id"], vendor)
         if len(vendors) <= POLICY.basket_dish_vendor_limit:
             return valid
-        anchors = day_anchors(self, value)
+        anchors = day_anchors(self, value, this_day_only=True)
         booked = self.booked_vendors.get(entry["item_id"], set())
 
         def detour(vendor):
@@ -396,7 +405,7 @@ class Preparation:
                         for first in anchors for second in anchors), default=0)
 
         ranked = sorted(vendors.values(), key=lambda vendor: (vendor["vendor_id"] not in booked, detour(vendor), vendor["vendor_id"]))
-        kept = {vendor["vendor_id"] for vendor in ranked[:POLICY.basket_dish_vendor_limit]} | (booked & set(vendors))
+        kept = {vendor["vendor_id"] for vendor in ranked[:POLICY.basket_dish_vendor_limit]} | booked
         self.assumptions.append({
             "code": "basket_dish_vendors_pruned", "item_id": entry["item_id"], "available_vendors": len(vendors),
             "vendors": len(kept), "limit": POLICY.basket_dish_vendor_limit,

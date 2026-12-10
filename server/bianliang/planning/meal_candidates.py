@@ -21,10 +21,12 @@ if TYPE_CHECKING:
     from bianliang.planning.prepare import Preparation
 
 
-def day_anchors(preparation, value):
+def day_anchors(preparation, value, *, this_day_only=False):
+    """当天锚点：篮子里的景点和店 + 起终点。this_day_only 时跳过明确分到别的日子的项目（VP1 筛店用）。"""
     anchors = []
+    assigned = value(preparation.document, "day_assignments", {}) if this_day_only else {}
     for entry in preparation.entries:
-        if entry["priority"] == "backup":
+        if entry["priority"] == "backup" or assigned.get(entry["item_id"], str(preparation.day)) != str(preparation.day):
             continue
         item = preparation.facts.get("catalog", entry["item_id"])
         if item and item["item_type"] in ("place", "vendor"):

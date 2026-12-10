@@ -51,6 +51,28 @@ def test_keeps_the_shops_on_the_way_not_the_nearest(db_session, planning_catalog
     assert (note["item_id"], note["available_vendors"], note["vendors"]) == ("food:cake", 3, 2)
 
 
+def test_shops_closed_during_the_day_do_not_take_the_places(db_session, planning_catalog, limit):
+    # 最顺路的两家（店 1、店 3）上午 11 点就关门，游客 12 点才出门：名额给当天去得了的店 2。
+    for place_id in ("start", "end"):
+        place_at(planning_catalog, place_id, 34.79, 114.30)
+    place_at(planning_catalog, "park", 34.79, 114.40)
+    place_at(planning_catalog, "restaurant1", 34.79, 114.35)
+    place_at(planning_catalog, "restaurant2", 34.85, 114.30)
+    planning_catalog.place("restaurant3", "restaurant", catalog=False)
+    place_at(planning_catalog, "restaurant3", 34.80, 114.40)
+    planning_catalog.session.delete(planning_catalog.session.get(content.OpeningRule, f"open:restaurant1:{DAY}"))
+    planning_catalog.opening("restaurant1", "08:00", "11:00", identity="open:restaurant1:morning")
+    planning_catalog.opening("restaurant3", "08:00", "11:00")
+    planning_catalog.vendor("vendor3", "restaurant3")
+    planning_catalog.add(content.FoodSupply, supply_id="supply:cake:vendor3", food_id="cake", vendor_id="vendor3",
+                         evidence_note="synthetic supplier evidence")
+    limit(1)
+    doc = document(day_windows={"default": {"start": "12:00", "end": "18:00"}, "overrides": {}})
+    snapshot = prepared(db_session, [("place:park", "must"), ("food:cake", "must")], doc)
+    assert "vendor2" in cake_vendors(snapshot)
+    assert snapshot["planner_input"] is not None
+
+
 def test_replan_keeps_the_shop_a_dish_is_booked_at(planning_sessions, planning_catalog, limit):
     candidate, _ = formal(planning_sessions, [("place:park", "must"), ("food:cake", "must")], document(),
                           commitments=[("food:cake", DAY)])
