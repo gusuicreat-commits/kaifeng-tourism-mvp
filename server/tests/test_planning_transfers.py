@@ -98,3 +98,32 @@ def test_transfer_estimates_skip_pairs_that_only_offer_one_item(extra_use):
     assert (("shop_a", "shop_b") in calls) == (not shared and extra_use != "end")
     assert (("shop_b", "shop_a") in calls) == (not shared and extra_use != "start")
     assert {("shop_b", "park"), ("park", "shop_b")} <= calls
+
+
+def test_unqueried_shop_to_shop_leg_keeps_walking_preference():
+    """同一道菜两家店之间的路段不查，也就不会因为它“步行米数未知”而关掉少走路（总纲第 2 节）。"""
+    from bianliang.planner.solver import solve
+    from bianliang.planning.transfers import Estimate
+    from tests.test_planner import problem
+
+    def leg(minutes, mode, walking=None):
+        return Estimate(minutes, mode, {"kind": "fixture", **({"walking_m": walking} if walking is not None else {})})
+
+    estimates = {("here", "shop_a"): leg(5, "walk", 1500), ("shop_a", "here"): leg(5, "walk", 1500),
+                 ("here", "shop_b"): leg(10, "taxi"), ("shop_b", "here"): leg(10, "taxi"),
+                 ("shop_a", "shop_b"): leg(15, "transit"), ("shop_b", "shop_a"): leg(15, "transit")}
+    provider = FixtureTransferProvider(estimates)
+    preparation = Preparation("mock", [], document(transport_modes=["walk", "taxi", "transit"]), [], DAY, {}, provider)
+    preparation.locations = {identity: point(identity, meters) for identity, meters in
+                             (("here", 0), ("shop_a", 300), ("shop_b", 600))}
+    preparation.activities = [activity(shop, kind="food", identity=shop).model_copy(
+        update={"item_id": "food:x", "satisfies_items": ["food:x"], "satisfies_meals": []}) for shop in ("shop_a", "shop_b")]
+    preparation.transfer_estimates(preparation.locations["here"], preparation.locations["here"])
+    assert {(row.from_loc, row.to_loc) for row in preparation.transfers} == {
+        ("here", "shop_a"), ("shop_a", "here"), ("here", "shop_b"), ("shop_b", "here")}
+
+    request = problem([row.model_dump(mode="json") | {"item_id": "food:x"} for row in preparation.activities],
+                      transfers=[row.model_dump(mode="json") for row in preparation.transfers],
+                      reduce_walking_dates=[DAY], walking_limit_m=1000)
+    result = solve(request)
+    assert [row.activity_id for row in result.schedule] == ["shop_b"]
