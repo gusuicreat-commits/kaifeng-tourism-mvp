@@ -345,6 +345,14 @@ def test_chat_day_free_day_and_cleared_dates(client, arrange):
     assert card["inputs"]["time_date"] == second
     again = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"party_size": 2}})
     assert [row["window"] for row in again["days"]] == [row["window"] for row in card["days"]]
+    # 只改返程日期：仍只管第二天；第二天移出日期范围时，那天的时间一起作废。
+    third = str(DAY + timedelta(days=2))
+    longer = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"return_date": third}})
+    assert [row["window"] for row in longer["days"]] == [
+        {"start": "09:00", "end": "12:00"}, {"start": "13:00", "end": "17:00"}, {"start": "09:00", "end": "21:30"}]
+    shorter = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"return_date": str(DAY)}})
+    assert [row["window"] for row in shorter["days"]] == [{"start": "09:00", "end": "12:00"}]
+    assert not {"time_date", "start", "duration"} & set(shorter["inputs"])
     # 卡片上改“每天几点开始”就管每一天。
     every = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"start": "10:00"}})
     assert [row["window"]["start"] for row in every["days"]] == ["10:00", "10:00"] and "time_date" not in every["inputs"]

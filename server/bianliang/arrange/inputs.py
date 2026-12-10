@@ -64,8 +64,8 @@ class Preview(RequestBody):
         edits = self.inputs.model_dump(mode="json", exclude_unset=True)
         if "duration" in edits:
             base.pop("end", None)
-        # 卡片上改日期或“每天”的时间，就不再只管对话里说的那一天。
-        if any(name in edits for name in ("date", "return_date", "departure", "start", "end", "duration")):
+        # 卡片上改“每天”的时间或改成现在出发，就不再只管对话里说的那一天；只改日期时照旧只管那一天。
+        if any(name in edits for name in ("start", "end", "duration")) or edits.get("departure") == "now":
             base.pop("time_date", None)
         if edits.get("departure") == "now":
             for name in ("date", "start", "end", "depart_at"):
@@ -160,7 +160,9 @@ class Conditions:
         if dates != saved:
             self.set("dates", dates)
         self.days = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
-        if self.time_date not in self.days:
+        # 说的那一天已不在新日期里：那天的时间也一起作废，不铺到每一天。
+        self.time_dropped = self.time_date is not None and self.time_date not in self.days
+        if self.time_dropped:
             self.time_date = None
         windows = effective_value(self.document, "day_windows")
         pending = (service.pending_free_periods(service.current_revision(self.session, self.trip))
@@ -179,7 +181,7 @@ class Conditions:
             if day == first and is_now and (not has_windows or inputs.departure == "now") and not inputs.start:
                 start = min(1380, (now.hour * 60 + now.minute + bool(now.second or now.microsecond) + 14) // 15 * 15)
                 self.departed_at = clock(start)
-            timed = self.time_date in (None, day)
+            timed = not self.time_dropped and self.time_date in (None, day)
             if inputs.start and timed:
                 start = clock_minute(inputs.start)
             if day == first and inputs.depart_at:

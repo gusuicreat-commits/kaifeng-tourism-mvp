@@ -157,6 +157,9 @@ class Card:
             echoes.update(date=str(first), return_date=str(last))
             if cond.time_date:
                 echoes["time_date"] = str(cond.time_date)
+            elif cond.time_dropped:
+                for name in ("time_date", "start", "end", "duration"):
+                    echoes.pop(name, None)
             if cond.departed_at:
                 echoes["depart_at"] = cond.departed_at
             if inputs.departure == "now":
