@@ -282,6 +282,17 @@ def test_hotel_over_budget_with_the_pruned_shops_retries(planning_sessions, six_
     assert cake["selected_vendor"]["vendor_id"] == "vendor6"
 
 
+def test_gap_recheck_looks_at_every_shop(planning_sessions, six_shops):
+    # 续跑前核对旧缺口时按全部门店：筛掉的店的路段缺口不能被当成已不适用。
+    from bianliang.planning.gap_recheck import prepare_current
+
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("food:cake", "must")], document())
+        trip = session.get(Trip, job.trip_id)
+        snapshot = prepare_current(session, trip)
+    assert cake_vendors(snapshot) == {f"vendor{i}" for i in range(1, 7)}
+
+
 def test_conflict_without_pruning_solves_once(planning_sessions):
     doc = document(day_windows={"default": {"start": "09:00", "end": "10:00"}, "overrides": {}},
                    visit_durations={"food:cake": {"minutes": 45}, "place:park": {"minutes": 45}})
