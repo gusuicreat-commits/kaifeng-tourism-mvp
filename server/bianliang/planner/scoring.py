@@ -174,7 +174,7 @@ class Stages:
     def __init__(self, model, started):
         self.model = model
         self.cp = model.cp
-        self.deadline = started + min(model.problem.budget.max_seconds, 20)
+        self.deadline = started + min(model.problem.budget.max_seconds, POLICY.max_seconds)
         self.cleanup_seconds = min(POLICY.solve_cleanup_seconds, model.problem.budget.max_seconds / 100)
         self.base = list(model.assumptions)
         self.fixed = []
@@ -207,8 +207,7 @@ class Stages:
         self.report = {name: StageResult(name=name) for name in self.stage_names()}
         self.stage_deadline = self.deadline
         self.safety_deadline = self.deadline - self.cleanup_seconds
-        rate = POLICY.deterministic_work_per_second if model.dense else POLICY.sparse_work_per_second
-        self.work_left = min(20, model.problem.budget.max_seconds) * rate
+        self.work_left = min(POLICY.max_seconds, model.problem.budget.max_seconds) * POLICY.work_per_second
         self.stage_work = self.work_left
         self.wall_stopped = False
         self.search_bound = None

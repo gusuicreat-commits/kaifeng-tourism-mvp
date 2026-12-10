@@ -36,7 +36,7 @@ PLANNER_CLOCK_MODULES = ("solver", "scoring", "pattern_scoring", "money", "pace_
 def unhurried_planner_clock(monkeypatch):
     """规划引擎的墙钟只走十分之一速度。
 
-    引擎按确定性工作量分预算，19 秒墙钟只是兜底；云端检查机器较慢，耗时长的求解会碰到兜底，
+    引擎按确定性工作量分预算，25 秒墙钟只是兜底；云端检查机器较慢，耗时长的求解会碰到兜底，
     改变停止原因。断言“按工作量求解的结果”的长求解用例用这个夹具，不受机器快慢影响。
     """
     import time

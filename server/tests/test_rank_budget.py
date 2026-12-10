@@ -41,7 +41,7 @@ def test_unresolved_suffix_preserves_work_for_first_missing_rank(monkeypatch):
     request = problem(visits, priorities={row['item_id']: 'want' for row in visits}, pace='more', default_rest=False)
     for index, item in enumerate(request.interests, 1):
         item.rank = index
-    monkeypatch.setattr(scoring, 'POLICY', replace(scoring.POLICY, sparse_work_per_second=0.01))
+    monkeypatch.setattr(scoring, 'POLICY', replace(scoring.POLICY, work_per_second=0.01))
     result = solve(request)
     ranks = [(stage.value, stage.status) for stage in result.stage_report if stage.name.startswith('rank:')]
     assert ranks[:2] == [(1, 'optimal'), (1, 'optimal')]
@@ -169,7 +169,7 @@ def test_unproven_pace_leaves_work_for_all_three_repeat_layers(monkeypatch):
                  for right, target in enumerate(locations) if source != target]
     request = problem(visits, priorities=dict.fromkeys(interests, 'want'), meal_needs=needs, transfers=transfers,
                       budget={'max_seconds': 19, 'workers': 1})
-    monkeypatch.setattr(scoring, 'POLICY', replace(scoring.POLICY, sparse_work_per_second=1.44 / 19))
+    monkeypatch.setattr(scoring, 'POLICY', replace(scoring.POLICY, work_per_second=1.44 / 19))
     result = solve(request)
     stages = {stage.name: (stage.status, stage.value) for stage in result.stage_report}
     assert stages['pace_cost'][0] == 'feasible'
@@ -177,3 +177,18 @@ def test_unproven_pace_leaves_work_for_all_three_repeat_layers(monkeypatch):
     assert [stages[name] for name in ('heavy_meal_repeats', 'avoid_duplicate_meals', 'light_meal_repeats')] == [
         ('optimal', 0), ('optimal', 2), ('optimal', 0)]
     assert not any(stage.wall_limit_reached for stage in result.stage_report)
+
+
+@pytest.mark.parametrize('threshold', [0, 10 ** 9])
+def test_dense_and_sparse_trips_get_the_same_work(monkeypatch, threshold):
+    # 总纲第 10 节：“稠密”只决定怎么搜，计算量大小行程一样，不在门槛处骤降；墙钟最多 25 秒。
+    from bianliang.planner import solver
+    monkeypatch.setattr(solver, 'POLICY', replace(solver.POLICY, dense_route_pairs=threshold))
+    request = problem([activity('visit-a', 30), activity('visit-b', 30)], priorities={'visit-a': 'want', 'visit-b': 'want'},
+                      budget={'max_seconds': 60, 'workers': 1})
+    model = build_model(request)
+    assert model.dense == (threshold == 0)
+    started = monotonic()
+    stages = scoring.Stages(model, started)
+    assert stages.work_left == pytest.approx(8)
+    assert stages.deadline == pytest.approx(started + 25)

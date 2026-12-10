@@ -50,7 +50,7 @@ def overlap_case(index):
     activities.extend({**first, 'activity_id': f'closed:{number}', 'earliest_start': 0, 'latest_end': 60}
                       for number in range(62))
     return PlannerInput.model_validate(dict(input_snapshot_id=f'overlap:{index}', policy_version=POLICY.policy_version,
-        budget=dict(workers=1, max_seconds=19), day=days[0], days=days, interests=interests, activities=activities,
+        budget=dict(workers=1, max_seconds=POLICY.max_seconds), day=days[0], days=days, interests=interests, activities=activities,
         meal_needs=needs, transfers=[], participating_groups=['eat'] if interests else [], pace='more'))
 
 
@@ -157,7 +157,7 @@ def make_case(index, control=None):
             satisfies_items=['item-0'], origin='basket', loc_id='base', earliest_start=0, latest_end=90, duration_min=30))
     groups = sorted({row['group'] for row in interests})
     data = dict(input_snapshot_id=f's29-{index}-{control}', interest_snapshot_id='basket', policy_version=POLICY.policy_version,
-        budget=dict(workers=1, max_seconds=19), day=daily[0], days=daily, interests=interests, activities=activities,
+        budget=dict(workers=1, max_seconds=POLICY.max_seconds), day=daily[0], days=daily, interests=interests, activities=activities,
         transfers=transfers, meal_needs=needs, participating_groups=groups, play_eat_focus=('play','eat','balanced')[index//5 % 3],
         is_replan=index % 4 == 0 or control in ('free', 'walk', 'budget', 'threshold'), pace='balanced' if index % 2 or control else 'more')
     if not control and index % 5 == 2:
