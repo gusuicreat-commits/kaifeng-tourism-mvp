@@ -392,9 +392,10 @@ class Preparation:
         for vendor, _, _, opens, closes, last in valid:
             if any(reachable(option, last) for option in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id)):
                 vendors.setdefault(vendor["vendor_id"], vendor)
-        budget = self.document.get("budget") or {}
-        if len(vendors) <= POLICY.basket_dish_vendor_limit or (budget.get("state") == "value" and budget.get("strength") == "hard"):
-            # 硬预算时不筛：最顺路的几家可能都超预算，便宜的那家不能先被筛掉。
+        hard = [name for name in ("budget", "walking_limit")
+                if (self.document.get(name) or {}).get("state") == "value" and self.document[name].get("strength") == "hard"]
+        if len(vendors) <= POLICY.basket_dish_vendor_limit or hard:
+            # 有硬预算或硬步行上限时不筛：最顺路的几家可能都超预算或走得太远，唯一合规的那家不能先被筛掉。
             return valid
         anchors = day_anchors(self, value, this_day_only=True)
         booked = self.planned_vendors.get(entry["item_id"], set())

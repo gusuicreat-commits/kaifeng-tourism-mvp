@@ -74,10 +74,12 @@ def test_shops_closed_during_the_day_do_not_take_the_places(db_session, planning
     assert snapshot["planner_input"] is not None
 
 
-def test_hard_budget_keeps_every_shop(db_session, planning_catalog, limit):
-    # 硬预算时不筛：最顺路的店可能都超预算，便宜的那家不能先被筛掉。
+@pytest.mark.parametrize("field", ["budget", "walking_limit"])
+def test_hard_limits_keep_every_shop(db_session, planning_catalog, limit, field):
+    # 有硬预算或硬步行上限时不筛：最顺路的店可能都超预算或走得太远，唯一合规的那家不能先被筛掉。
     limit(1)
-    doc = document(budget={"state": "value", "value": {**BUDGET, "categories": ["food"]}, "strength": "hard"})
+    doc = document(**{field: {"state": "value", "strength": "hard", "value": {**BUDGET, "categories": ["food"]}
+                              if field == "budget" else {"max_km": 1.2}}})
     assert cake_vendors(prepared(db_session, [("place:park", "must"), ("food:cake", "must")], doc)) == {"vendor1", "vendor2"}
 
 
