@@ -550,3 +550,20 @@ test('leaving the page while a save is in flight still keeps the newest edit', a
   await page.goto('/trip/requirements')
   await expect(page.getByLabel('人数', { exact: true })).toHaveValue('4')
 })
+
+test('auto-save leaves remaining budgets for an explicit save', async ({ page }) => {
+  await openRequirements(page)
+  const bodies: Record<string, unknown>[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) bodies.push(request.postDataJSON())
+  })
+  await fill(page, '人数', '3')
+  await expect.poll(() => bodies.length).toBe(1)
+  // 剩余预算每次保存都会重定费用基准：输入途中不自动保存。
+  await page.locator('#budget details.v2-budget-more summary').click()
+  await page.getByLabel('总预算还是剩余预算', { exact: true }).selectOption('remaining')
+  await fill(page, '预算金额', '1000')
+  await page.waitForTimeout(900)
+  expect(bodies.flatMap((body) => body.changes as { field: string }[]).map((row) => row.field)).not.toContain('budget')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存')
+})

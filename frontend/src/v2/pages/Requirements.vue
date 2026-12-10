@@ -387,10 +387,17 @@ function isAutoSaveable(name: string) {
   if (name === 'dates' && Boolean(fields.dates.value.start_date) !== Boolean(fields.dates.value.end_date)) {
     return false
   }
+  // 已记下待生效时段（如对话里说的“明天下午自由活动”）时，页面自动带出的日期不自动保存，免得按它把那些时段清掉。
+  if (name === 'dates' && isPrefilledDates(fields.dates) && travel.state.requirements?.pending_free_periods?.length) return false
+  // 随日期裁剪的自由活动日，要等日期本身能保存时一起保存。
+  if (name === 'free_days' && dirty.has('dates') && !isAutoSaveable('dates')) return false
   const { field, change, error } = prepareFieldChange(name)
   if (error) return false
   if (field.state === 'unset' && !clearedByUser.has(name)) return false
   if (name === 'dates' && field.state === 'value' && dropsDayAssignments(field.value)) return false
+  // 剩余预算每次保存都会重定费用基准，输入中途的金额不能自动存，等游客点保存。
+  if (name === 'budget' && (field.value?.mode === 'remaining'
+    || travel.state.requirements?.fields.budget?.value?.mode === 'remaining')) return false
   if (field.state === 'value') {
     if (name === 'visit_durations') {
       const valid = Object.values(field.value).every((duration) => {
@@ -552,6 +559,13 @@ async function ensureDatesSaved() {
   if (inFlightSave) await inFlightSave
   if (datesSaved.value) return true
   if (!datesValid.value) return false
+  if (autoPaused.value) {
+    travel.state.notice = `日期还没保存：${autoPaused.value}`
+    return false
+  }
+  // 点“查询酒店”就是选定了这几天，页面带出的日期也一起保存。
+  if (isPrefilledDates(fields.dates)) fields.dates.state = 'value'
+
   const targetFields = ['dates', ...(dirty.has('free_days') ? ['free_days'] : [])]
   await commitSave({ auto: true, fieldsOnly: targetFields })
   // 其余待保存的条件照常继续自动保存。
@@ -562,11 +576,13 @@ onUnmounted(() => {
   unmounted = true
   clearAutoSaveTimer()
   if (!loaded.value || hasItinerary.value || autoPaused.value) return
-  // 离开页面时补存还没存的有效修改；有请求在途就等它结束再发，按离开时的最新值。
+  // 离开页面时补存还没存的有效修改；有请求在途就等它结束再发，按离开时的最新值，只写回这趟行程。
   const changes = [...dirty].filter(isAutoSaveable).map((name) => prepareFieldChange(name).change)
-  if (!changes.length) return
+  const tripId = travel.state.trip?.trip_id
+  if (!changes.length || !tripId) return
   void (inFlightSave ?? Promise.resolve())
-    .then(() => travel.saveRequirements(changes, [], { quiet: true, draftOnly: true }))
+    .then(() => autoPaused.value ? undefined
+      : travel.saveRequirements(changes, [], { quiet: true, draftOnly: true, tripId }))
     .catch(() => {})
 })
 watch(errors, (value) => {

@@ -279,9 +279,11 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   async function saveRequirements(
     changes: Json[],
     removePendingFreePeriods: string[] = [],
-    options: { quiet?: boolean; draftOnly?: boolean } = {},
+    options: { quiet?: boolean; draftOnly?: boolean; tripId?: string } = {},
   ) {
     await ensureTrip()
+    // 离页补存只写回原来那趟行程；已切到别的行程就不写。
+    if (options.tripId && options.tripId !== tripId) throw new Error('trip_changed')
     const result = await request<Requirements & { applied: Json[]; rejected: Json[] }>(
       `/trips/${tripId}/requirements`,
       'PATCH',
