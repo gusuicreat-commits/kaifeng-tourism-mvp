@@ -235,6 +235,11 @@ def test_audience_ticket_estimate_counts_as_known_for_budget_and_keeps_advisory(
      {"adult": 1, "child": 1, "student": 1}, 15000, None, None),
     ([("adult", "person", 12000), ("child", "person", 8000), ("student", "person", 6000)],
      {"adult": 1, "child": 1, "student": 1}, 18000, None, None),
+    # 学生可能是成人时，缺儿童票价就不能算成已知；两人都是学生时只需学生票。
+    ([("adult", "person", 6500), ("student", "person", 3200)],
+     {"adult": 1, "child": 1, "student": 1}, None, None, "audience_price_missing"),
+    ([("adult", "person", 6500), ("student", "person", 3200)],
+     {"adult": 1, "child": 1, "student": 2}, 6400, None, None),
 ])
 def test_place_price_rules_for_parties(db_session, planning_catalog, rules, breakdown, amount, rule_id, reason):
     for audience, unit, minor in rules:

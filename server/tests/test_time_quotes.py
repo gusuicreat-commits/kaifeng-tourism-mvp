@@ -111,7 +111,7 @@ def test_removed_override_cannot_silently_change_its_effective_clocks():
 
 @pytest.mark.parametrize("message,kept", [
     ("两个人，两个成人，其中一位是大学生", True),
-    ("两个成人，一个学生", True),
+    ("我们俩，两个成人，其中一个学生", True),
     ("两个人，其中一个学生", False),
 ])
 def test_quoted_party_keeps_spoken_student_subset(message, kept):

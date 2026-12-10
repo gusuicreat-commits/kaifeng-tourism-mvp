@@ -61,6 +61,12 @@ def price(facts, kind, identity, day, party):
         best = for_students(own)
         return own["amount_minor"] - best["amount_minor"] if own and best else 0
 
+    # 某组里可能有不是学生的人（学生不一定都在这组），这组就必须有自己的票价，否则价格未知。
+    for audience, other in (("adult", "child"), ("child", "adult")):
+        count = breakdown.get(audience) or 0
+        forced = max(0, students - (breakdown.get(other) or 0))
+        if count > forced and cheapest(audience) is None:
+            return unknown("audience_price_missing", "person", party["size"])
     studying = {}
     for audience in sorted(("adult", "child"), key=saving):
         studying[audience] = min(students, breakdown.get(audience) or 0)
