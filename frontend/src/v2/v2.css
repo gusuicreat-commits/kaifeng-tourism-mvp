@@ -930,6 +930,11 @@ html:has(.v2-shell) {
   display: grid;
   gap: 12px;
 }
+.v2-link-grid .v2-link-button {
+  justify-self: start;
+  padding: 0;
+  text-align: left;
+}
 .v2-gallery {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

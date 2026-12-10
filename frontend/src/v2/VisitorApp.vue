@@ -12,6 +12,8 @@ import {
 import AssistantChat from './components/AssistantChat.vue'
 import BrandSeal from './components/BrandSeal.vue'
 import BasketAccess from './components/BasketAccess.vue'
+import Onboarding from './components/Onboarding.vue'
+import { onboardingDone, onboardingOpen } from './onboarding'
 import { pendingBasketItem } from './basketFeedback'
 import { travel } from './store'
 const festival = festivalOn(new Date())
@@ -29,6 +31,8 @@ watch(
         ...(route.query.date ? { date: String(route.query.date) } : {}),
       }
     else assistantOpen.value = false
+    // 第一次来到首页时自动讲一遍；看完或跳过后不再出现，可以在“我的”里重看。
+    if (['/', '/catalog'].includes(route.path) && !onboardingDone()) onboardingOpen.value = true
   },
   { immediate: true },
 )
@@ -110,5 +114,6 @@ function reconnect() {
     >
       <AssistantChat @close="closeAssistant" />
     </aside>
+    <Onboarding v-if="onboardingOpen && ['/', '/catalog'].includes(route.path)" />
   </div>
 </template>

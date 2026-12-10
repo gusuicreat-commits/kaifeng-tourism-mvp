@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
+import { tourSeen } from '../../playwright.v2.config'
 
 // 真实账号流程：不设测试身份，全部走服务端发放的 Cookie（游客 → 注册 → 邮件验证 → 登录 → 换设备 → 退出）。
 const OUTBOX = path.resolve('test-results/v2-outbox')
@@ -67,7 +68,7 @@ test('guest trial carries into a verified account, follows to a second device an
   await expect(page.getByTestId('my-trip')).toContainText('正在看')
   expect(await page.evaluate(() => localStorage.getItem('bl-v2-trip'))).toBe(tripId)
 
-  const other = await browser.newContext({ baseURL })
+  const other = await browser.newContext({ baseURL, storageState: tourSeen })
   const device = await other.newPage()
   await device.goto('/')
   await expect(device.getByRole('heading', { level: 1 })).toBeVisible()
@@ -76,7 +77,7 @@ test('guest trial carries into a verified account, follows to a second device an
   await expect.poll(() => device.evaluate(() => localStorage.getItem('bl-v2-trip'))).toBe(tripId)
   await expect(device.getByTestId('my-trip')).toContainText('正在看')
 
-  const stranger = await browser.newContext({ baseURL })
+  const stranger = await browser.newContext({ baseURL, storageState: tourSeen })
   const strangerPage = await stranger.newPage()
   await guestTrip(strangerPage)
   const peek = await strangerPage.request.get(`/api/v2/trips/${tripId}`)
@@ -109,7 +110,7 @@ test('password reset link sets a new password and signs out other devices', asyn
   await page.goto(await mailTo(email, 'verify-email'))
   await expect(page.getByTestId('auth-link-done')).toBeVisible()
 
-  const other = await browser.newContext({ baseURL })
+  const other = await browser.newContext({ baseURL, storageState: tourSeen })
   const device = await other.newPage()
   await login(device, email, 'first-pass-1')
   await expect(device.getByTestId('account-summary')).toContainText(email)
@@ -154,7 +155,7 @@ test('a trip deletion previews what goes and closing the account signs out every
   await page.goto('/me')
   await expect(page.getByTestId('my-trip')).toHaveCount(2)
 
-  const other = await browser.newContext({ baseURL })
+  const other = await browser.newContext({ baseURL, storageState: tourSeen })
   const device = await other.newPage()
   await login(device, email, password)
   await expect(device.getByTestId('account-summary')).toContainText(email)

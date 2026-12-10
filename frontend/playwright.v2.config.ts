@@ -4,6 +4,11 @@ import { browserLaunchOptions } from './playwright.runtime'
 const frontendPort = Number(process.env.BL_TEST_FRONTEND_PORT || 5178)
 const frontendURL = `http://127.0.0.1:${frontendPort}`
 export const outbox = path.resolve('test-results/v2-outbox')
+// 已看过新手引导：其余用例不被首页引导挡住；引导本身在 onboarding.spec.ts 里从空白状态测。
+export const tourSeen = {
+  cookies: [],
+  origins: [{ origin: frontendURL, localStorage: [{ name: 'bl-onboarding-done', value: '1' }] }],
+}
 
 export default defineConfig({
   testDir: './tests/v2',
@@ -16,6 +21,7 @@ export default defineConfig({
   outputDir: './test-results/v2-runs',
   use: {
     baseURL: frontendURL,
+    storageState: tourSeen,
     headless: true,
     launchOptions: browserLaunchOptions,
     trace: 'retain-on-failure',
