@@ -137,7 +137,7 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 | 方法和后缀 | 调用约定 |
 | --- | --- |
 | `GET /card` | 读取已有条件、待确认的素材变化、建议和采纳预览。`ready` 时可直接提交。`needs_input` 时以 `can_submit` 判断条件和素材是否足够。 |
-| `POST /card/preview` | 用 `base_inputs` 传上一张卡的 `inputs`，用 `inputs` 传本次修改。响应为重算后的整张卡，`days[]` 按天给出时段、推荐组合和排不下的原因。`date` 是出发那天，`return_date` 是返程那天（缺省时沿用已填日期或当天往返，最多连续 3 天；对话里说的那天落在已填的多天行程里时整趟日期不变，说的 `start`、`end`、`duration` 只管那一天，回显为 `time_date`，卡片上改日期或每天的时间后不再单管那一天）。`duration`（`half_day`、`day`、`custom`，对话里说“两小时”仍可传 `2h`）和 `start`、`end` 是每天的时长和钟点，“全天”玩到 21:30、开始得晚时至少 2 小时；`arrive_by` 只管返程那天。“现在出发”的卡回显 `depart_at`，之后改别的条件（多天时包括“第 2 天起几点开始”）时出发那天的开始时间不变。改日期或时间会重新推荐，游客换过地点的那天保留。 |
+| `POST /card/preview` | 用 `base_inputs` 传上一张卡的 `inputs`，用 `inputs` 传本次修改。响应为重算后的整张卡，`days[]` 按天给出时段、推荐组合和排不下的原因。`date` 是出发那天，`return_date` 是返程那天（缺省时沿用已填日期或当天往返，最多连续 3 天；对话里说的那天落在已填的多天行程里时整趟日期不变，说的 `start`、`end`、`duration` 只管那一天（对话里说的日期在已填多天行程里时会带上 `time_date`，第一天也一样），回显为 `time_date`，卡片上改日期或每天的时间后不再单管那一天）。`duration`（`half_day`、`day`、`custom`，对话里说“两小时”仍可传 `2h`）和 `start`、`end` 是每天的时长和钟点，“全天”玩到 21:30、开始得晚时至少 2 小时；`arrive_by` 只管返程那天。“现在出发”的卡回显 `depart_at`，之后改别的条件（多天时包括“第 2 天起几点开始”）时出发那天的开始时间不变。改日期或时间会重新推荐，游客换过地点的那天保留。 |
 | `POST /alternatives` | 同样传入当前输入，再传要换的 `item_id` 和它所在的 `date`。最多返回五项，不含别的天已推荐的地点。把选中项的 `set_id` 和 `replacements` 按日期放进 `inputs.picks` 传给预览接口，游客看过更新后的整组再提交。 |
 | `POST /submit` | 传最终卡的 `card_id`、完整 `inputs` 和客户端生成的 UUID `submission_id`。返回 `job`、`added_items`、`requirement_revision`。丢包重试保留这三个请求字段。`409 arrange_card_stale` 的 `card` 供重新核对。 |
 

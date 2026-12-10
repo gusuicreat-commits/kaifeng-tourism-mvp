@@ -310,7 +310,14 @@ def test_trip_day_and_outside_multiday_span(client, shanghai_clock):
     trip = create_trip(client)
     patch(client, trip, [change("dates", {"start_date": "2026-12-05", "end_date": "2026-12-07"})])
     result = arrange_message(client, "第二天玩", trip=trip["trip_id"], date_quote="第二天")
-    assert result["applied"][0]["inputs"] == {"date": "2026-12-06", "departure": "specified"}
+    assert result["applied"][0]["inputs"] == {"date": "2026-12-06", "departure": "specified", "time_date": "2026-12-06"}
+    # 说第一天下午：只改第一天的时间，后面两天不动。
+    result = arrange_message(client, "第一天下午逛逛", trip=trip["trip_id"], date_quote="第一天", period="afternoon")
+    inputs = result["applied"][0]["inputs"]
+    assert inputs["date"] == inputs["time_date"] == "2026-12-05"
+    view = preview(client, result, inputs)
+    assert view["days"][0]["window"]["start"] == "13:00"
+    assert [row["window"] for row in view["days"][1:]] == [{"start": "09:00", "end": "21:30"}] * 2
     result = arrange_message(client, "明天下午逛逛", trip=trip["trip_id"], day_ref="tomorrow", period="afternoon")
     assert result["applied"][0] == {"kind": "arrange_card", "heard": [], "inputs": {}, "date_unconfirmed": "明天"}
 

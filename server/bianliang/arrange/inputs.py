@@ -139,9 +139,11 @@ class Conditions:
         last = inputs.return_date
         self.time_date = inputs.time_date
         if (last is None and inputs.departure != "now" and saved and saved["start_date"] != saved["end_date"]
-                and saved["start_date"] < str(first) <= saved["end_date"]):
-            # 对话里说“第二天”这类已填行程里后面的某一天：整趟日期不变，卡片照常列出每一天，说的时间只管那一天。
-            self.time_date = first
+                and saved["start_date"] <= str(first) <= saved["end_date"]):
+            # 对话里说“第二天”这类已填多天行程里的某一天：整趟日期不变，卡片照常列出每一天，说的时间只管那一天
+            # （对话会明着传 time_date，第一天也一样；没传时后面的某一天也按这样算）。
+            if str(first) != saved["start_date"]:
+                self.time_date = self.time_date or first
             first = Date.fromisoformat(saved["start_date"])
         if last is None:
             # 没说返程：出发那天在已填的日期里就沿用已填的返程日，否则当天往返。

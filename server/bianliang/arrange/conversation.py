@@ -136,6 +136,10 @@ def arrange_card_if_eligible(session, trip, request, message, *, now, day_window
         day, date_quote = grounded_date(request, message, document["dates"]["value"], now.date())
         if day:
             date_inputs = {"date": day, "departure": "specified"}
+            saved = document["dates"]["value"]
+            if saved and saved["start_date"] != saved["end_date"] and saved["start_date"] <= day <= saved["end_date"]:
+                # 已填的多天行程里的某一天：说的时间只管那一天。
+                date_inputs["time_date"] = day
             date_heard = [f"{int(day[5:7])}月{int(day[8:])}日"]
         elif date_quote is not None:
             card["date_unconfirmed"] = date_quote
