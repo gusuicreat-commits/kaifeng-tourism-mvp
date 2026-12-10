@@ -20,6 +20,9 @@ def conjunction(cp, conditions, name):
     return result
 
 
+# 第 11 层路程之后的打平层，按顺序（总纲第 5 节第 12–15 层）。
+TIE_STAGES = ('session_delays', 'known_cost', 'park_meal_arrivals', 'rest_pieces')
+
 class SavedAssignment:
     def __init__(self, response):
         self.response_proto = response
@@ -197,6 +200,8 @@ class Stages:
                      ('park_meal_arrivals', sum(model.park_meal_arrivals))]
         if model.problem.cost_rules and model.problem.cost_rules.remaining_minor is not None:
             self.ties.pop(1)
+        # 打平用：轻松默认休息能一整段就不拆两段（总纲第 5 节第 15 层）。
+        self.ties.append(('rest_pieces', sum(model.intervals[first].present for first, _ in model.split_rests.values())))
         self.ties = [(name, objective) for name, objective in self.ties if not isinstance(objective, int)]
         self.vendor_groups = daily_vendor_groups(model)
         self.report = {name: StageResult(name=name) for name in self.stage_names()}
@@ -259,7 +264,9 @@ class Stages:
             return now
         self.active_stage = name
         if self.model.dense:
-            remaining = len(self.report) - list(self.report).index(name)
+            # 第 15 层（rest_pieces）只用前面各层剩下的工作量，不参与前面各层的份额分配。
+            names = [stage for stage in self.report if stage != 'rest_pieces' or stage == name]
+            remaining = len(names) - names.index(name)
             weight = 2 if self.best is None else 1
             share = weight / (weight + remaining - 1)
             self.stage_work = self.work_left * share
@@ -335,7 +342,7 @@ class Stages:
         quick_tail = (not self.model.dense and hint is not None and assumptions is None and not extra
                       and not conflict_core and 'heavy_meal_repeats' in self.report
                       and self.active_stage in ('heavy_meal_repeats', 'avoid_duplicate_meals', 'light_meal_repeats',
-                                                'route_cost', 'session_delays', 'known_cost', 'park_meal_arrivals')
+                                                'route_cost', *TIE_STAGES)
                       and any(stage.status == 'feasible' for stage in self.report.values()))
         self.cp.clear_assumptions()
         for index in [*(self.base + self.fixed if assumptions is None else assumptions), *extra]:
@@ -355,7 +362,7 @@ class Stages:
             self.cp.minimize(objective)
         deadline = self.deadline if assumptions is not None or conflict_core else self.stage_deadline
         neighborhood = self.neighborhood
-        local_route = quick_tail and self.active_stage in ('route_cost', 'session_delays', 'known_cost', 'park_meal_arrivals')
+        local_route = quick_tail and self.active_stage in ('route_cost', *TIE_STAGES)
         if local_route:
             neighborhood = [interval.present for interval in self.model.intervals.values()]
         if (not self.model.dense and not local_route) or assumptions is not None or conflict_core:
@@ -530,6 +537,11 @@ class Stages:
 
     def advance(self, name, objective, *, maximize=False, bound=None, incumbent_valid=True):
         started = self.begin(name)
+        if (name == 'rest_pieces' and incumbent_valid and self.best is not None
+                and self.best.value(objective) == bound):
+            # 第 15 层只用前面剩下的工作量：当前方案已是一整段时不再求解，工作量或时间用完也不会把最优降成“可行”。
+            self.record(name, started, 'optimal', bound, False, bound)
+            return cp_model.OPTIMAL
         if self.first is not None and self.stage_deadline <= started:
             return cp_model.UNKNOWN
         target = -objective if maximize else objective

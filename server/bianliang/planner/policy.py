@@ -6,7 +6,7 @@ POLICY_VERSION = "s19-v2"
 STAGED_POLICY_VERSIONS = (POLICY_VERSION, "s19-v1")
 PREVIOUS_POLICY_VERSION = "s18-v2"
 LEGACY_POLICY_VERSION = "s18-v1"
-ENGINE_VERSION = "cpsat-sn1-1"
+ENGINE_VERSION = "cpsat-rs1-1"
 PACE_LIMIT = {"more": None, "balanced": 60, "relaxed": 20}
 
 

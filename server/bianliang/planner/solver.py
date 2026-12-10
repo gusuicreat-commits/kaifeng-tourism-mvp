@@ -43,6 +43,7 @@ class Model:
         self.selected = {}
         self.preference_by_item = {}
         self.rest_hits = []
+        self.split_rests = {}
         self.walking_cost = []
         self.transfer_cost = []
         self.cost = 0
@@ -130,6 +131,7 @@ class Model:
                     cp.add(first.present == second.present)
                     cp.add(whole.present + first.present == 1).only_enforce_if(self.assumption("default_rest", str(day)))
                     cp.add(first.end < second.start).only_enforce_if(first.present, second.present)
+                    self.split_rests[day] = (defaults[1].rest_id, defaults[2].rest_id)
         for interest in self.problem.interests:
             options = [self.intervals[a.activity_id].present for a in self.problem.activities
                        if interest.item_id in a.satisfies_items]
@@ -509,6 +511,11 @@ class Model:
                 departure = cp.new_int_var(0, 1440, f"departure:{day.date}:{index}")
                 cp.add_max_equality(departure, ends)
                 departures[index] = departure
+            if day.date in self.split_rests:
+                # 轻松默认休息拆成两段时，两段分别接在不同的站之后；同一站连着歇就是一整段（总纲第 2 节）。
+                first, second = self.split_rests[day.date]
+                for (_, first_after), (_, second_after) in zip(attached[first], attached[second]):
+                    cp.add(first_after + second_after <= 1)
             for rest in day_rests:
                 interval = self.intervals[rest.rest_id]
                 cp.add(sum(after for _, after in attached[rest.rest_id]) == interval.present)

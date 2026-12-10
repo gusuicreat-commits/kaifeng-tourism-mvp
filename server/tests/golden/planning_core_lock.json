@@ -23,6 +23,10 @@
   {
    "date": "2026-12-09",
    "note": "2026-12-09 用户同意：SN1 休息就地进行，不再算路线一站；control:relaxed 同分换成等价安排（午休 1×60 改为 2×30）"
+  },
+  {
+   "date": "2026-12-09",
+   "note": "2026-12-09 用户同意：RS1 轻松默认休息两段不在同一站连着歇、同分排一整段（新增第 15 层 rest_pieces）；control:relaxed 回到午休 1×60"
   }
  ],
  "cases": {
@@ -633,16 +637,10 @@
      690
     ],
     [
-     "rest:default:2026-11-25:1",
+     "rest:default:2026-11-25:0",
      "2026-11-25",
      720,
-     750
-    ],
-    [
-     "rest:default:2026-11-25:2",
-     "2026-11-25",
-     751,
-     781
+     780
     ],
     [
      "item-2:0",
@@ -710,6 +708,11 @@
     [
      "known_cost",
      56,
+     "optimal"
+    ],
+    [
+     "rest_pieces",
+     0,
      "optimal"
     ]
    ],
@@ -21871,7 +21874,8 @@
    "route_cost",
    "session_delays",
    "known_cost",
-   "park_meal_arrivals"
+   "park_meal_arrivals",
+   "rest_pieces"
   ],
   "meal_suggestions": {
    "breakfast": {

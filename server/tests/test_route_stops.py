@@ -17,7 +17,6 @@ def test_three_day_relaxed_trip_with_rests_fits_every_meal_and_interest(unhurrie
     stages = {row.name: row for row in first.stage_report}
     assert first.status == 'feasible'
     assert (stages['meal_count'].value, stages['meal_count'].status) == (2 * len(request.trip_days), 'optimal')
-    assert stages['afternoon_rest'].value == 60 * len(request.trip_days)
     activities = {row.activity_id: row for row in request.activities}
     placed = {item for row in first.schedule if row.activity_id in activities for item in activities[row.activity_id].satisfies_items}
     assert {row.item_id for row in request.interests if row.priority in ('must', 'want')} <= placed

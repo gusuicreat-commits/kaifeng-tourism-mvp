@@ -65,6 +65,11 @@ def money_solution(problem, primary, mode_choices, full_cost_rules, *, budget_se
         report = []
         for name, objective in objectives:
             before = monotonic()
+            if name == 'rest_pieces' and solver is not None and solver.value(objective) == 0:
+                # 与主方案相同：已是一整段时直接记最优，不再花剩余预算。
+                report.append(StageResult(name=name, status='optimal', value=0, best_bound=0, seconds=monotonic() - before))
+                model.cp.add(objective == 0)
+                continue
             model.cp.minimize(objective)
             trial, status = stages.search(model.cp, stages.safety_deadline, quick=model.dense)
             if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
