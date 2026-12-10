@@ -539,6 +539,11 @@ class Stages:
         started = self.begin(name)
         if self.first is not None and self.stage_deadline <= started:
             return cp_model.UNKNOWN
+        if (name == 'rest_pieces' and incumbent_valid and self.best is not None
+                and self.best.value(objective) == bound):
+            # 第 15 层只用前面剩下的工作量：当前方案已是一整段时不再求解，剩余工作量用完也不会把最优降成“可行”。
+            self.record(name, started, 'optimal', bound, False, bound)
+            return cp_model.OPTIMAL
         target = -objective if maximize else objective
         solver, status = self.run(target, hint=self.best)
         if (name == 'meal_count' and self.model.dense and status == cp_model.FEASIBLE
