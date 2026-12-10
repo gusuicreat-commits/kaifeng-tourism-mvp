@@ -2,9 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError } from '../client'
+import { onboardingOpen } from '../onboarding'
 import { travel, type AccountDeletionPreview, type TripDeletionPreview, type TripSummary } from '../store'
 
 const router = useRouter()
+function replayOnboarding() {
+  onboardingOpen.value = true
+  void router.push('/')
+}
 const trips = ref<TripSummary[] | null>(null)
 const listError = ref('')
 const passwordOpen = ref(false)
@@ -265,7 +270,8 @@ async function changePassword() {
         v-if="travel.state.trip?.latest_job"
         :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
         >恢复上次任务 →</RouterLink
-      ><RouterLink to="/assistant">问小汴梁 →</RouterLink>
+      ><RouterLink to="/assistant">问小汴梁 →</RouterLink
+      ><button type="button" class="v2-link-button" @click="replayOnboarding">重看新手引导 →</button>
     </section>
     <p class="v2-legal-links">
       <RouterLink to="/legal/terms">用户协议</RouterLink> · <RouterLink to="/legal/privacy">隐私政策</RouterLink>
