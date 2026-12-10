@@ -9,8 +9,15 @@ import type { LodgingDraft } from '../tripDetails'
 import type { CatalogItem, HotelOption, HotelOptions, Overnight } from '../types'
 
 const props = defineProps<{
-  night: string; choice?: Overnight; places: CatalogItem[]; datesSaved: boolean; adultCount?: number | null
+  night: string
+  choice?: Overnight
+  places: CatalogItem[]
+  datesSaved: boolean
+  datesActionable?: boolean
+  ensureDatesSaved?: () => Promise<boolean>
+  adultCount?: number | null
 }>()
+const actionable = computed(() => props.datesActionable ?? props.datesSaved)
 const draft = reactive<LodgingDraft>({
   kind: 'hotel_candidate', place: emptyEndpoint(), price: '',
 })
@@ -40,16 +47,22 @@ function changeKind() {
   errors.value = []
   draft.place = props.choice?.kind === draft.kind ? { ...props.choice.place } : emptyEndpoint()
 }
+async function readyForDates() {
+  if (props.datesSaved) return true
+  if (!actionable.value || !props.ensureDatesSaved) return false
+  return props.ensureDatesSaved()
+}
 async function search() {
   errors.value = []
   if (props.night < localDate()) { errors.value = [pastMessage]; return }
-  if (!props.datesSaved) return
+  if (!actionable.value) return
   if (!Number.isInteger(Number(adults.value)) || Number(adults.value) < 1 || Number(adults.value) > 20) {
     errors.value = ['请填写入住成人数（1–20），不默认将同行人数视为成人']; return
   }
   if (String(maxPrice.value).trim() && (moneyToMinor(maxPrice.value) === null || Number(maxPrice.value) <= 0)) {
     errors.value = ['酒店最高展示价须为正金额，最多两位小数']; return
   }
+  if (!(await readyForDates())) return
   result.value = null
   searched.value = false
   result.value = await travel.hotelOptions(props.night, Number(adults.value), maxPrice.value)
@@ -57,16 +70,23 @@ async function search() {
 }
 async function save() {
   errors.value = validateLodging(draft)
-  if (errors.value.length || !props.datesSaved) return
+  if (errors.value.length || !actionable.value) return
+  if (!(await readyForDates())) return
   await travel.saveOvernight(props.night, lodgingValues(draft))
 }
 function remove() {
-  void travel.run(() => travel.saveOvernight(props.night, null))
+  void travel.run(async () => {
+    if (!(await readyForDates())) return
+    await travel.saveOvernight(props.night, null)
+  })
 }
 function chooseHotel(hotel: HotelOption) {
   if (!result.value) return
   const values = hotelValues(hotel, result.value.snapshot_id, result.value.data?.price_basis)
-  void travel.run(() => travel.saveOvernight(props.night, values))
+  void travel.run(async () => {
+    if (!(await readyForDates())) return
+    await travel.saveOvernight(props.night, values)
+  })
 }
 </script>
 <template>
@@ -79,7 +99,7 @@ function chooseHotel(hotel: HotelOption) {
         <p>{{ lodgingPriceText(choice.quote, '价格未知，不视为免费') }}</p>
       </div>
       <div class="v2-lodging-saved-actions">
-        <button class="v2-lodging-remove v2-form-action" type="button" :disabled="travel.state.busy || !datesSaved"
+        <button class="v2-lodging-remove v2-form-action" type="button" :disabled="travel.state.busy || !actionable"
           @click="remove">删除该晚住宿</button>
       </div>
     </template>
@@ -97,7 +117,7 @@ function chooseHotel(hotel: HotelOption) {
               <label class="v2-polished-field">成人数<input v-model="adults" type="number" min="1" max="20" inputmode="numeric" aria-label="入住成人数" /></label>
               <label class="v2-polished-field"><span>最高价（元）<small>选填</small></span><input v-model="maxPrice" type="number" min="0.01" step="0.01" inputmode="decimal" aria-label="酒店最高展示价" /></label>
             </div>
-            <button class="button secondary v2-form-action" type="submit" :disabled="travel.state.busy || !datesSaved">查询酒店</button>
+            <button class="button secondary v2-form-action" type="submit" :disabled="travel.state.busy || !actionable">查询酒店</button>
           </form>
           <p v-if="searched && !pricedHotels.length" class="v2-notice" role="status">
             {{ providerReason(result?.status === 'ok' ? 'hotel_no_quote' : result?.reason || result?.error?.code || result?.status) }}
@@ -111,7 +131,7 @@ function chooseHotel(hotel: HotelOption) {
                 <p v-if="!hotel.location || hotel.location.coordinate_system === 'unknown'" class="v2-form-hint">位置待补，可能需要手动选点。</p>
                 <div class="v2-lodging-result-footer">
                   <p class="v2-lodging-quote"><span>{{ price }}</span><small v-if="source">{{ source }}</small></p>
-                  <button class="button secondary v2-form-action" type="button" :disabled="travel.state.busy || !datesSaved"
+                  <button class="button secondary v2-form-action" type="button" :disabled="travel.state.busy || !actionable"
                     @click="chooseHotel(hotel)">选择此酒店</button>
                 </div>
               </li>
@@ -125,7 +145,7 @@ function chooseHotel(hotel: HotelOption) {
           <label class="v2-polished-field"><span>每间每晚（元）<small>选填</small></span><input v-model="draft.price" type="number" min="0" step="0.01" inputmode="decimal" aria-label="住宿每晚价格" /></label>
           <small class="v2-form-hint">填写房价不会记为已付。</small>
         </div>
-        <button class="button primary v2-form-action" type="submit" :disabled="travel.state.busy || !datesSaved">保存该晚住宿</button>
+        <button class="button primary v2-form-action" type="submit" :disabled="travel.state.busy || !actionable">保存该晚住宿</button>
       </form>
     </div>
     <p v-for="error in errors" :key="error" class="v2-error" role="alert">{{ error }}</p>

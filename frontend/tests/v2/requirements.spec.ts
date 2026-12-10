@@ -415,3 +415,72 @@ test('F23 submits prefilled dates together with a checked optional preference', 
     }),
   ]))
 })
+
+test('draft condition edits auto-save without clicking save and skip incomplete drafts', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', day)
+  await fill(page, '人数', '2')
+  await selectEndpoint(page.locator('#start_point'), '起点', station.name, '高德地点')
+  await selectEndpoint(page.locator('#end_point'), '终点', home.name, '高德地点')
+  await page.getByLabel('预算不限', { exact: true }).check()
+
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存，可以生成方案')
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '生成方案', exact: true })).toBeEnabled()
+  await expect(page.locator('.v2-missing')).toHaveCount(0)
+
+  let patches = 0
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) patches++
+  })
+  await page.getByLabel('填写人群构成（可不填）', { exact: true }).check()
+  await fill(page, '成人人数', '1')
+  await page.waitForTimeout(900)
+  expect(patches).toBe(0)
+  await expect(page.locator('#party')).not.toContainText('加起来要等于总人数')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存')
+
+  await fill(page, '成人人数', '2')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存，可以生成方案')
+  expect(patches).toBe(1)
+
+  await page.reload()
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('2')
+  await expect(page.getByLabel('成人人数', { exact: true })).toHaveValue('2')
+  await expect(page.locator('#start_point')).toContainText(station.name)
+  await expect(page.locator('#end_point')).toContainText(home.name)
+})
+
+test('editing a field while auto-save is in flight keeps and saves the newer value', async ({ page }) => {
+  await openRequirements(page)
+  let releaseFirst!: () => void
+  const heldFirst = new Promise<void>((resolve) => { releaseFirst = resolve })
+  let firstStarted!: () => void
+  const startedFirst = new Promise<void>((resolve) => { firstStarted = resolve })
+  let patchCount = 0
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      patchCount++
+      if (patchCount === 1) {
+        firstStarted()
+        await heldFirst
+      }
+    }
+    await route.continue()
+  })
+  try {
+    await fill(page, '人数', '2')
+    await startedFirst
+    await fill(page, '人数', '4')
+    releaseFirst()
+    await expect.poll(() => patchCount).toBe(2)
+    await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+    await expect(page.getByLabel('人数', { exact: true })).toHaveValue('4')
+    await page.reload()
+    await expect(page.getByLabel('人数', { exact: true })).toHaveValue('4')
+  } finally {
+    releaseFirst?.()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  }
+})

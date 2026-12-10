@@ -276,7 +276,11 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     Object.assign(state, { trip: result.trip, snapshot: result.snapshot })
     state.notice = '此行兴趣点已确认'
   }
-  async function saveRequirements(changes: Json[], removePendingFreePeriods: string[] = []) {
+  async function saveRequirements(
+    changes: Json[],
+    removePendingFreePeriods: string[] = [],
+    options: { quiet?: boolean } = {},
+  ) {
     await ensureTrip()
     const result = await request<Requirements & { applied: Json[]; rejected: Json[] }>(
       `/trips/${tripId}/requirements`,
@@ -290,8 +294,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     await refresh()
     const saved = result.rejected.length ? '部分条件已保存，请检查标注的项目。'
       : removePendingFreePeriods.length ? '已删除待生效的时间' : '出行条件已保存'
-    state.notice = [result.rejected.length ? saved : '', result.adjustment?.text, ...(result.free_period_notices || [])]
-      .filter(Boolean).join(' ') || saved
+    const extras = [result.rejected.length ? saved : '', result.adjustment?.text, ...(result.free_period_notices || [])]
+      .filter(Boolean).join(' ')
+    if (extras || !options.quiet) state.notice = extras || saved
     return result
   }
   async function startJob(retryId?: string, key = uuid()) {

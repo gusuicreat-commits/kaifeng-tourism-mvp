@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { flyKite, kiteOrigin, type KiteOrigin } from '../effects'
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown } from 'lucide-vue-next'
 import FieldCard from '../components/FieldCard.vue'
@@ -39,7 +39,16 @@ const fields = reactive(emptyFormFields()),
   errors = ref<Record<string, string[]>>({})
 const places = ref<CatalogItem[]>([]),
   reasons = ref<Json[]>([]),
-  saving = ref(false)
+  saving = ref(false),
+  autoSaving = ref(false),
+  autoSaved = ref(false)
+const AUTO_SAVE_DELAY = 600
+let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+let inFlightSave: Promise<void> | null = null
+let pendingAfterFlight = false
+let conflictRetried = false
+let unmounted = false
+const rejectedPayloads = new Map<string, string>()
 const taste = ref(''),
   exclusions = ref(''),
   breakdown = ref(false)
@@ -61,6 +70,8 @@ const datesSaved = computed(() => fields.dates.state === 'value' && !dirty.has('
   travel.state.requirements?.fields.dates?.state === 'value' &&
   travel.state.requirements.fields.dates.value.start_date === fields.dates.value.start_date &&
   travel.state.requirements.fields.dates.value.end_date === fields.dates.value.end_date)
+const datesValid = computed(() => fields.dates.state === 'value' && !startPassed.value && days.value.length > 1)
+const datesActionable = computed(() => datesSaved.value || (!hasItinerary.value && datesValid.value))
 const partyNeeded = computed(() => !travel.state.requirements?.fields.party?.value?.breakdown &&
   needsPartyBreakdown(travel.state.candidate, travel.state.job, travel.state.itinerary))
 const outdatedWindows = computed(() =>
@@ -141,11 +152,12 @@ const hasItinerary = computed(() => !!travel.state.trip?.current_itinerary_versi
 const missing = computed(() => requirements.value?.missing_key_requirements || [])
 const barStatus = computed(() => {
   if (!loaded.value) return '正在读取已保存的条件…'
+  if (autoSaving.value) return '正在自动保存…'
   if (dirty.size) return `有 ${dirty.size} 项修改还没保存${keptEdits.value ? '（别处的更新已载入，你的修改已保留）' : ''}`
   if (startPassed.value) return '开始日期已经过去，请先改日期'
-  if (missing.value.length) return `还缺：${missing.value.map(fieldLabel).join('、')}`
+  if (missing.value.length) return `${autoSaved.value ? '已自动保存 · ' : ''}还缺：${missing.value.map(fieldLabel).join('、')}`
   if (hasItinerary.value) return '条件已保存'
-  return '条件已齐，可以生成方案'
+  return autoSaved.value ? '已自动保存，可以生成方案' : '条件已齐，可以生成方案'
 })
 // keepEdits: the saved conditions changed elsewhere (for example through the assistant) while this page had
 // unsaved edits. Load the new values but put the user's own edits back on top instead of silently dropping them.
@@ -289,7 +301,9 @@ function edit(name: string) {
   if (UNLIMITED_LABELS[name] && fields[name].state === 'unlimited') return
   fields[name].state = draftState(name, draftValue(name))
   delete errors.value[name]
+  rejectedPayloads.delete(name)
   dirty.add(name)
+  scheduleAutoSave()
 }
 function matchesEntryAuthorization(entry: Json, gap: Gap) {
   return entry.place_id === gap.place_id && entry.date === gap.date && entry.for_item_id === gap.for_item_id
@@ -317,7 +331,9 @@ function removePendingPeriod(day: string) {
 function toggleUnlimited(name: string, checked: boolean) {
   fields[name].state = draftState(name, draftValue(name), checked)
   delete errors.value[name]
+  rejectedPayloads.delete(name)
   dirty.add(name)
+  scheduleAutoSave()
 }
 function clearField(name: string) {
   fields[name] = emptyFormFields(defaultValues.value)[name]
@@ -325,6 +341,7 @@ function clearField(name: string) {
   if (name === 'free_days') fields.free_days.state = 'unlimited'
   expanded.delete(name)
   delete errors.value[name]
+  rejectedPayloads.delete(name)
   if (name === 'party') {
     breakdown.value = false
     Object.assign(breakdownValues, { adult: 0, child: 0, senior: 0, student: 0 })
@@ -336,54 +353,199 @@ function clearField(name: string) {
     ensureMeals()
   }
   dirty.add(name)
+  scheduleAutoSave()
 }
 function setStrength(name: string, strength: string) {
   fields[name].strength = strength as 'hard' | 'soft'
   edit(name)
 }
-async function save() {
-  reasons.value = []
-  errors.value = {}
-  const changes: Json[] = []
-  for (const name of dirty) {
-    const field: FieldValue = { ...fields[name] }
-    if (name === 'dates' && isPrefilledDates(field)) field.state = 'value'
-    if (field.state === 'value') field.value = draftValue(name)
-    if (name === 'dates' && field.state === 'value') {
-      if (field.value.start_date < localDate()) errors.value.dates = ['开始日期不能早于今天']
-      else if (!validFieldValue(name, field.value)) errors.value.dates = ['请选择连续 1–3 天']
-      if (errors.value.dates) continue
+function prepareFieldChange(name: string) {
+  const field: FieldValue = { ...fields[name] }
+  if (name === 'dates' && isPrefilledDates(field)) field.state = 'value'
+  if (field.state === 'value') field.value = draftValue(name)
+  let error: string | null = null
+  if (name === 'dates' && field.state === 'value') {
+    if (field.value.start_date < localDate()) error = '开始日期不能早于今天'
+    else if (!validFieldValue(name, field.value)) error = '请选择连续 1–3 天'
+  }
+  return { field, change: JSON.parse(JSON.stringify(fieldChange(name, field))) as Json, error }
+}
+function isAutoSaveable(name: string) {
+  if (!dirty.has(name)) return false
+  if (name === 'dates' && Boolean(fields.dates.value.start_date) !== Boolean(fields.dates.value.end_date)) {
+    return false
+  }
+  const { field, change, error } = prepareFieldChange(name)
+  if (error) return false
+  if (field.state === 'value') {
+    if (name === 'visit_durations') {
+      const valid = Object.values(field.value).every((duration) => {
+        const minutes = (duration as Json).minutes
+        return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600
+      })
+      if (!valid) return false
+    } else if (!validFieldValue(name, field.value)) {
+      return false
     }
-    changes.push(JSON.parse(JSON.stringify(fieldChange(name, field))))
+  }
+  return rejectedPayloads.get(name) !== JSON.stringify(change)
+}
+function clearAutoSaveTimer() {
+  if (autoSaveTimer !== null) {
+    clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
+  }
+}
+function scheduleAutoSave(delay = AUTO_SAVE_DELAY, { fromConflict = false } = {}) {
+  autoSaved.value = false
+  if (!fromConflict) conflictRetried = false
+  if (unmounted || !loaded.value || hasItinerary.value) return
+  if (saving.value) {
+    pendingAfterFlight = true
+    return
+  }
+  clearAutoSaveTimer()
+  if (![...dirty].some(isAutoSaveable)) return
+  autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = null
+    void flushAutoSave()
+  }, delay)
+}
+async function flushAutoSave() {
+  if (unmounted || !loaded.value || hasItinerary.value) return
+  if (travel.state.busy || saving.value) {
+    scheduleAutoSave(300, { fromConflict: conflictRetried })
+    return
+  }
+  await commitSave({ auto: true })
+}
+async function commitSave({ auto = false, fieldsOnly = null as string[] | null } = {}) {
+  if (!auto) {
+    clearAutoSaveTimer()
+    conflictRetried = false
+  }
+  const awaitedInFlight = !!inFlightSave
+  if (inFlightSave) {
+    if (auto && !fieldsOnly) {
+      pendingAfterFlight = true
+      return
+    }
+    await inFlightSave
+  }
+  if (!auto) {
+    reasons.value = []
+    errors.value = {}
+  }
+  const namesToSave = [...dirty].filter((name) => {
+    if (fieldsOnly && !fieldsOnly.includes(name)) return false
+    return auto ? isAutoSaveable(name) : true
+  })
+  const changes: Json[] = []
+  const sentPayloads = new Map<string, string>()
+  for (const name of namesToSave) {
+    const { change, error } = prepareFieldChange(name)
+    if (error) {
+      if (!auto) errors.value[name] = [error]
+      continue
+    }
+    changes.push(change)
+    sentPayloads.set(name, JSON.stringify(change))
   }
   if (!changes.length) {
-    if (!dirty.size) travel.state.notice = '没有未保存的条件'
+    if (!auto && !fieldsOnly && !dirty.size) {
+      travel.state.notice = awaitedInFlight && !Object.keys(errors.value).length
+        ? '出行条件已保存'
+        : '没有未保存的条件'
+    }
     return
   }
   saving.value = true
-  try {
-    const result = await travel.saveRequirements(changes)
-    if (!result.rejected.length) keptEdits.value = false
-    for (const applied of result.applied as Json[]) {
-      dirty.delete(applied.field)
-      if (applied.field === 'dates' && isPrefilledDates(fields.dates)) fields.dates.state = 'value'
-      if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
-        fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
-    }
-    if (result.free_period_notices?.length) hydrate(true)
-    for (const rejected of result.rejected)
-      errors.value[rejected.field] = [errorMessage(rejected.reason)]
-  } catch (error) {
-    if (error instanceof ApiError) {
-      for (const rejected of error.data.rejected || [])
+  if (auto) autoSaving.value = true
+  let retryForConflict = false
+  const task = (async () => {
+    try {
+      const result = await travel.saveRequirements(changes, [], { quiet: auto })
+      conflictRetried = false
+      for (const applied of result.applied as Json[]) {
+        const currentPayload = JSON.stringify(prepareFieldChange(applied.field).change)
+        rejectedPayloads.delete(applied.field)
+        delete errors.value[applied.field]
+        if (currentPayload === sentPayloads.get(applied.field)) {
+          dirty.delete(applied.field)
+          if (applied.field === 'dates' && isPrefilledDates(fields.dates)) fields.dates.state = 'value'
+          if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
+            fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
+        }
+      }
+      if (!result.rejected.length && !dirty.size) {
+        keptEdits.value = false
+        if (auto) autoSaved.value = true
+      }
+      if (result.free_period_notices?.length) hydrate(true)
+      for (const rejected of result.rejected) {
         errors.value[rejected.field] = [errorMessage(rejected.reason)]
-      if (error.status === 409) hydrate()
+        const payload = sentPayloads.get(rejected.field)
+        if (payload) rejectedPayloads.set(rejected.field, payload)
+      }
+    } catch (error) {
+      if (error instanceof ApiError) {
+        for (const rejected of error.data.rejected || []) {
+          errors.value[rejected.field] = [errorMessage(rejected.reason)]
+          const payload = sentPayloads.get(rejected.field)
+          if (payload) rejectedPayloads.set(rejected.field, payload)
+        }
+        if (error.status === 409) {
+          if (auto && !conflictRetried) {
+            conflictRetried = true
+            retryForConflict = true
+            hydrate(true)
+            if (!fieldsOnly) pendingAfterFlight = true
+            return
+          }
+          hydrate()
+        }
+      }
+      if (!auto) throw error
+      if (!(error instanceof ApiError && (error.data.rejected?.length || error.status === 409))) {
+        travel.state.error = error instanceof Error ? error.message : '自动保存失败'
+      }
+    } finally {
+      saving.value = false
+      autoSaving.value = false
+      inFlightSave = null
+      if (pendingAfterFlight && !unmounted && !hasItinerary.value) {
+        pendingAfterFlight = false
+        scheduleAutoSave(200, { fromConflict: retryForConflict })
+      }
     }
-    throw error
-  } finally {
-    saving.value = false
-  }
+  })()
+  inFlightSave = task
+  await task
 }
+async function save() {
+  await commitSave({ auto: false })
+}
+async function ensureDatesSaved() {
+  clearAutoSaveTimer()
+  if (inFlightSave) await inFlightSave
+  if (datesSaved.value) return true
+  if (!datesValid.value) return false
+  const targetFields = ['dates', ...(dirty.has('free_days') ? ['free_days'] : [])]
+  await commitSave({ auto: true, fieldsOnly: targetFields })
+  if (!datesSaved.value && datesValid.value && !errors.value.dates?.length && conflictRetried) {
+    await commitSave({ auto: true, fieldsOnly: targetFields })
+  }
+  return datesSaved.value
+}
+onUnmounted(() => {
+  unmounted = true
+  const hadPending = autoSaveTimer !== null
+  clearAutoSaveTimer()
+  if (hadPending && loaded.value && !hasItinerary.value && !saving.value && !travel.state.busy) {
+    const changes = [...dirty].filter(isAutoSaveable).map((name) => prepareFieldChange(name).change)
+    if (changes.length) void travel.saveRequirements(changes, [], { quiet: true }).catch(() => {})
+  }
+})
 watch(errors, (value) => {
   if (Object.keys(value).some((name) => MORE_FIELDS.includes(name))) moreOpen.value = true
 })
@@ -472,7 +634,8 @@ void loadPlaces().catch((error) => {
         </button>
       </div>
       <div v-if="section.id === 'lodging'" class="v2-req-card">
-        <LodgingCard :days="days" :places="places" :dates-saved="datesSaved" :adult-count="fields.party.value.breakdown?.adult" />
+        <LodgingCard :days="days" :places="places" :dates-saved="datesSaved" :dates-actionable="datesActionable"
+          :ensure-dates-saved="ensureDatesSaved" :adult-count="fields.party.value.breakdown?.adult" />
       </div>
       <form v-else v-show="section.id !== 'more' || moreOpen" :id="section.id === 'more' ? 'v2-req-more-body' : `v2-requirements-${section.id}`"
         class="v2-req-card" novalidate @submit.prevent="travel.run(save)">
