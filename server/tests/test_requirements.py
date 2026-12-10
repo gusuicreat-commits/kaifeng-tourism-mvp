@@ -147,6 +147,9 @@ INVALID_VALUES = [
     ("party", {"size": 0}, "invalid_value"), ("party", {"size": 21}, "invalid_value"),
     ("party", {"size": True}, "invalid_value"), ("party", {"size": "2"}, "invalid_value"),
     ("party", {"size": 2, "breakdown": {"adult": 1}}, "party_breakdown_mismatch"),
+    # 学生算在成人或儿童里，不单独占人数。
+    ("party", {"size": 2, "breakdown": {"adult": 1, "student": 1}}, "party_breakdown_mismatch"),
+    ("party", {"size": 2, "breakdown": {"adult": 1, "senior": 1, "student": 2}}, "party_students_exceed"),
     ("party", {"size": 2, "breakdown": {"adult": 3, "child": -1}}, "invalid_value"),
     ("transport_modes", [], "invalid_value"), ("transport_modes", ["flight"], "invalid_value"),
     ("transport_modes", "walk", "invalid_value"),

@@ -278,7 +278,11 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
   await breakdown.check()
   await fill(page, '人数', '2')
   await fill(page, '成人人数', '2')
+  // 学生算在年龄里，不单独占人数。
+  await expect(page.locator('#party')).toContainText('成人（18–59 岁）')
+  await fill(page, '学生人数', '1')
   await expect(breakdown).toBeChecked()
+  await expect(page.getByLabel('人数状态：已填写')).toBeAttached()
   await selectEndpoint(page.locator('#start_point'), '起点', station.name, '高德地点')
   await selectEndpoint(page.locator('#end_point'), '终点', home.name, '高德地点')
   await expect(page.locator('#start_point')).toContainText(station.name)
@@ -302,7 +306,7 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
     day_windows: { state: 'value', value: {
       default: { start: '09:00', end: '21:00' }, overrides: { [day]: { start: '09:00', end: '20:00' } },
     } },
-    party: { state: 'value', value: { size: 2, breakdown: { adult: 2 } } },
+    party: { state: 'value', value: { size: 2, breakdown: { adult: 2, student: 1 } } },
     start_point: { state: 'value', value: { poi_id: station.poi_id } },
     end_point: { state: 'value', value: { poi_id: home.poi_id } },
     meal_authorizations: { state: 'value', value: {

@@ -578,23 +578,25 @@ void loadPlaces().catch((error) => {
             <label class="v2-check"
               ><input v-model="breakdown" type="checkbox" />填写人群构成（可不填）</label
             >
-            <div v-if="breakdown" class="v2-form-grid">
-              <label
-                v-for="[key, label] in Object.entries({
-                  adult: '成人',
-                  child: '儿童',
-                  senior: '老人',
-                  student: '学生',
-                })"
-                :key="key"
-                >{{ label
-                }}<input
-                  v-model.number="breakdownValues[key]"
-                  type="number"
-                  min="0"
-                  :aria-label="label + '人数'"
-              /></label></div
-          ></template>
+            <template v-if="breakdown">
+              <p class="v2-muted">按年龄分，三栏加起来等于总人数；学生也算在年龄里。</p>
+              <div class="v2-form-grid">
+                <label
+                  v-for="[key, label, name] in [
+                    ['adult', '成人（18–59 岁）', '成人'],
+                    ['child', '儿童（18 岁以下）', '儿童'],
+                    ['senior', '老人（60 岁及以上）', '老人'],
+                    ['student', '其中学生', '学生'],
+                  ]"
+                  :key="key"
+                  >{{ label
+                  }}<input
+                    v-model.number="breakdownValues[key]"
+                    type="number"
+                    min="0"
+                    :aria-label="name + '人数'"
+                /></label></div
+            ></template></template>
           <template v-else-if="name === 'rest' && fields.pace.value === 'relaxed'">
             <p>轻松节奏每天最多 4 站，系统安排的正餐除外。没有固定休息要求时，默认休息共 60 分钟，优先安排在 12:00–17:00。</p>
             <label v-if="!fields.rest.value.needed" class="v2-check">

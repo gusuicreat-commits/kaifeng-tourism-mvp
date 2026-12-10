@@ -209,7 +209,7 @@ def test_audience_ticket_estimate_counts_as_known_for_budget_and_keeps_advisory(
     result = solve(request)
     assert result.status == "proven_conflict" and "budget:known_cost" in result.conflict.constraints
 
-    snapshot = prepared(db_session, selections, document(party={"size": 2, "breakdown": {"adult": 1, "student": 1}}))
+    snapshot = prepared(db_session, selections, document(party={"size": 2, "breakdown": {"adult": 2, "student": 1}}))
     items, costs = priced(snapshot)
     item = items["place:park"]
     assert item["known"] and item["amount_minor"] == 18000
@@ -223,7 +223,23 @@ def test_audience_ticket_estimate_counts_as_known_for_budget_and_keeps_advisory(
     ([("child", "person", 3000), ("senior", "ticket", 5000)], None, 10000, "senior", "full_price_no_breakdown"),
     ([("general", "person", 24900)], None, 49800, "general", None),
     ([("adult", "group", 9000)], None, None, None, "party_breakdown_needed"),
-    ([("child", "person", 3000)], {"child": 1, "student": 1}, None, None, "audience_price_missing"),
+    ([("child", "person", 3000)], {"child": 1, "adult": 1}, None, None, "audience_price_missing"),
+    # 学生算在成人里：按学生票和成人票里便宜的；没有学生票时按成人票。
+    ([("adult", "person", 12000), ("student", "person", 6000)], {"adult": 2, "student": 1}, 18000, None, None),
+    ([("adult", "person", 12000)], {"adult": 2, "student": 2}, 24000, "adult", None),
+    # 成人不够时剩下的学生算在儿童里，儿童票更便宜就按儿童票。
+    ([("adult", "person", 12000), ("child", "person", 3000), ("student", "person", 6000)],
+     {"adult": 1, "child": 1, "student": 2}, 9000, None, None),
+    # 不知道学生是谁时，算在学生票省得少的那组，估价宁高勿低。
+    ([("adult", "person", 12000), ("child", "person", 3000), ("student", "person", 6000)],
+     {"adult": 1, "child": 1, "student": 1}, 15000, None, None),
+    ([("adult", "person", 12000), ("child", "person", 8000), ("student", "person", 6000)],
+     {"adult": 1, "child": 1, "student": 1}, 18000, None, None),
+    # 学生可能是成人时，缺儿童票价就不能算成已知；两人都是学生时只需学生票。
+    ([("adult", "person", 6500), ("student", "person", 3200)],
+     {"adult": 1, "child": 1, "student": 1}, None, None, "audience_price_missing"),
+    ([("adult", "person", 6500), ("student", "person", 3200)],
+     {"adult": 1, "child": 1, "student": 2}, 6400, None, None),
 ])
 def test_place_price_rules_for_parties(db_session, planning_catalog, rules, breakdown, amount, rule_id, reason):
     for audience, unit, minor in rules:

@@ -26,7 +26,7 @@ quote 逐字摘自本轮原话，日期、钟点、数字、人数、金额、�
 | 一天、全天 | — | 整天空出（free_days） | — |
 
 条件见 requirement_schema。Workflow 分组问必填缺口，不自选必填 questions。先答本轮问题、回应同行顾虑，照记节奏、步行、休息；可据 missing_key_requirements、next_gap_group 引导。
-party.size 记人数，party.breakdown 只填明说的分类人数，不能从身份推算。避人多记 crowd_preferences。
+party.size 记人数，party.breakdown 只填明说的分类人数，不能从身份推算：adult、child、senior 按年龄分，三者之和等于 size；student 是其中的学生，也要算在 adult 或 child 里，只说学生没说年龄时不填 breakdown。避人多记 crowd_preferences。
 day_windows 的 quote 含每个改动的完整钟点。只说一端沿用另一端（单日可沿用默认），缺端由卡片补，保留其他日期。某天留空只给该日 overrides 和改动端（见时段对照），quote 含日期及留空原话。仅日期或时段不明才问，不追问是否取消景点或晚饭。
 已有候选或正式行程，点名把篮中某站挪到某天用 day_assignments，只填有上下文依据的 item_id 和新日期；“第二天”从旅行首日算，“12月3日”按行程日期换算，同 day_windows。
 点名给篮中某站多待、少待或待几个小时用 visit_durations，按原话填总分钟数，相对增减从候选或正式活动读取该站当前停留分钟数（结束减开始）再加减，读不到时只采纳原话明确的绝对时长，否则追问；删站、换时段仍用 interest_changes 的 remove、add，这四种微调会自动重排，无需另给 replan_request。

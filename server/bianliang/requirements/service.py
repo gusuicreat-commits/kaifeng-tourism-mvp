@@ -19,6 +19,7 @@ from bianliang.workspace.service import get_trip
 
 VALUE_REASONS = {
     "invalid_date_range", "window_crosses_midnight", "coordinates_need_pair", "party_breakdown_mismatch",
+    "party_students_exceed",
     "rest_windows_not_allowed", "substitution_needs_meal", "unsupported_currency",
 }
 
