@@ -21,10 +21,16 @@ if TYPE_CHECKING:
     from bianliang.planning.prepare import Preparation
 
 
-def _meal_anchors(preparation, value):
+def day_anchors(preparation, value, *, this_day_only=False):
+    """当天锚点：篮子里的景点和店 + 起终点。this_day_only 时跳过明确分到别的日子的项目（VP1 筛店用）。"""
     anchors = []
+    excluded = set()
+    if this_day_only:
+        assigned = value(preparation.document, "day_assignments", {})
+        excluded.update(item for item, day in assigned.items() if day != str(preparation.day))
+        excluded.update(preparation.booked_elsewhere)
     for entry in preparation.entries:
-        if entry["priority"] == "backup":
+        if entry["priority"] == "backup" or entry["item_id"] in excluded:
             continue
         item = preparation.facts.get("catalog", entry["item_id"])
         if item and item["item_type"] in ("place", "vendor"):
@@ -86,7 +92,7 @@ def basket_visit_fits_meal(meal, opens, closes, last, duration_min, *, basis, es
 
 
 def _available_ranked_candidates(preparation, meal, *, value, diet_issues):
-    anchors = _meal_anchors(preparation, value)
+    anchors = day_anchors(preparation, value)
     candidates = {}
     diet_excluded = False
     spicy = likes_spicy(value(preparation.document, "taste_preferences", []))

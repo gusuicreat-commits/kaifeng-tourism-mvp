@@ -14,6 +14,7 @@ from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
 from bianliang.planner.policy import POLICY
+from bianliang.planning.capabilities import require_capabilities
 from bianliang.planning.facts import load_facts
 from bianliang.planning.free_time import annotate_days
 from bianliang.planning.meals import MEAL_LABELS
@@ -49,33 +50,36 @@ def freeze_preparation(session: Session, ctx, prepared: dict) -> dict:
     if snapshot.fact_snapshot:
         return deepcopy(snapshot.fact_snapshot)
     prepared = deepcopy(prepared)
-    for gap in prepared["gaps"]:
-        row = record_gap(
-            session, ctx.job.trip_id, object_type=gap["object_type"], object_id=gap["object_id"],
-            field=gap["field"], reason=gap["reason"], requirement=gap["requirement"],
-            job_ref=str(ctx.job.job_id), input_ref=str(snapshot.input_snapshot_id), target_date=date.fromisoformat(gap["date"]),
-        )
-        gap["gap_id"] = str(row.gap_id)
+    if ctx.job.kind != "trial":
+        for gap in prepared["gaps"]:
+            row = record_gap(
+                session, ctx.job.trip_id, object_type=gap["object_type"], object_id=gap["object_id"],
+                field=gap["field"], reason=gap["reason"], requirement=gap["requirement"],
+                job_ref=str(ctx.job.job_id), input_ref=str(snapshot.input_snapshot_id), target_date=date.fromisoformat(gap["date"]),
+            )
+            gap["gap_id"] = str(row.gap_id)
     prepared["needs"] = [gap for gap in prepared["gaps"] if gap["kind"] == "user_info"]
     snapshot.fact_snapshot = prepared
     session.flush()
     return prepared
 
 
-def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, model_client=None) -> dict:
+def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, model_client=None, prune_vendors=True,
+                     previous=None) -> dict:
+    # previous：同一任务里筛店后的结果不能确认、不筛店重新准备时，沿用第一次准备的资料和费用；
+    # 系统推荐的住宿按全部门店重新挑（筛店时挑的可能是按排不出的空行程选的）。
     from bianliang.planning.multiday import commitment_entries, trip_dates
 
     with ctx.sessions() as session:
         snapshot = session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id)
-        if snapshot.fact_snapshot:
-            return deepcopy(snapshot.fact_snapshot)
         interests = session.get(InterestSnapshot, snapshot.interest_snapshot_id)
         entries, groups = deepcopy(interests.entries), list(interests.participating_groups)
-        facts = load_facts(session)
+        facts = previous["available_facts"] if previous else load_facts(session)
         from bianliang.expenses.service import frozen_expenses
         from bianliang.workspace.models import Trip
 
-        expenses = frozen_expenses(session, session.get(Trip, snapshot.trip_id), snapshot.expense_revision)
+        expenses = previous["expense_context"] if previous else frozen_expenses(
+            session, session.get(Trip, snapshot.trip_id), snapshot.expense_revision)
     document = ctx.input_snapshot.requirement_document
     day = date.fromisoformat(value(document, "dates")["start_date"])
     lodging = ctx.input_snapshot.lodging_snapshot or {}
@@ -88,13 +92,12 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
         return prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
                        lodging=lodging, expense_context=expenses, weather=None if provisional else weather,
                        replan=replan, lodging_failures=failures, provisional=provisional, opening_issues=opening_issues,
-                       model_estimates=model_estimates, show_estimates=show_estimates,
+                       model_estimates=model_estimates, show_estimates=show_estimates, prune_vendors=prune_vendors,
                        coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
                        interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id), report_routes=report_routes)
 
     if opening_issues:
-        prepared = build(lodging)
-        return ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
+        return build(lodging)
     estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
     model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
     show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, trip_dates(document), facts, model_client)
@@ -122,8 +125,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
             selected, selection_failures = recommend(options, days, document, expenses, candidate_costs(draft, days))
             lodging = {**lodging, "overnights": [*lodging.get("overnights", []), *selected]}
             failures.update(selection_failures)
-    prepared = build(lodging, failures=failures)
-    return ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
+    return build(lodging, failures=failures)
 
 
 def with_heartbeat(ctx, function, *args):
@@ -144,6 +146,58 @@ def with_heartbeat(ctx, function, *args):
 def call_engine(ctx, engine, problem):
     with ctx.timing.solving():
         return PlannerResult.model_validate(with_heartbeat(ctx, engine, problem))
+
+
+def solve_frozen(ctx, engine, snapshot):
+    frozen = snapshot["planner_input"]
+    result = call_engine(ctx, engine, PlannerInput.model_validate(frozen))
+    # 和冻结的输入比，不和交给引擎的对象比（引擎可能改动它）。
+    if result.input_snapshot_id != frozen["input_snapshot_id"] or result.policy_version != frozen["policy_version"]:
+        raise ValueError("trial_result_input_mismatch" if ctx.job.kind == "trial" else "Planner result does not match frozen input")
+    if result.status == "unsupported":
+        raise UnsupportedCapability(result.stop_reason)
+    if result.status == "invalid_input":
+        raise InvalidPlannerInput(result.stop_reason)
+    return result
+
+
+def prepare_and_solve(ctx, engine, build):
+    """准备、冻结、求解。篮子里的菜筛过店、结果又不是可确认的行程（缺资料、要游客补信息、排不出或复核不过）时，
+    不筛店重新准备再排一次，结果和不筛店时一样；准备结果只冻结最后用的那一份。"""
+    ctx.advance("preparing")
+    with ctx.sessions() as session:
+        frozen = deepcopy(session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id).fact_snapshot)
+    prepared, result = frozen or build(), None
+    if not frozen and any(row["code"] == "basket_dish_vendors_pruned" for row in prepared["assumptions"]):
+        keep = False
+        # 有餐次找不到能用的店（可能因忌口把必吃的一顿降成可选）时，筛掉的店里也许就有能用的，直接按全部门店重来。
+        if not prepared["business_result"] and not any(gap["field"] == "meal_vendor" for gap in prepared["gaps"]):
+            require_capabilities(engine, prepared, trial=ctx.job.kind == "trial")
+            ctx.advance("solving")
+            started = monotonic()
+            result = solve_frozen(ctx, engine, prepared)
+            # 还没找到方案时不重来：店更多只会更难找，和不筛店时结果一样。
+            keep = result.status == "not_found_yet" or (
+                result.status == "feasible" and review(prepared, result.schedule)["confirmable"])
+        if not keep:
+            first = prepared
+            prepared, result = build(prune_vendors=False, previous=first), None
+            prepared["assumptions"].append({"code": "basket_dish_vendors_retried",
+                                            "detail": "只排最顺路的几家店时结果不能确认，已用全部可选门店重新规划。"})
+    snapshot = prepared if frozen else ctx.checkpoint(lambda session: freeze_preparation(session, ctx, prepared))
+    ctx.timing.prepared()
+    if not snapshot.get("opening_issues"):
+        require_capabilities(engine, snapshot, trial=ctx.job.kind == "trial")
+    ctx.advance("solving")
+    if snapshot["business_result"]:
+        return snapshot, None, None, None
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    if result is None or snapshot["planner_input"] != prepared["planner_input"]:
+        started = monotonic()
+        result = solve_frozen(ctx, engine, snapshot)
+    # 备选比较只用主求解剩下的时间。
+    deadline = started + min(POLICY.max_seconds, problem.budget.max_seconds)
+    return snapshot, result, problem, deadline
 
 
 def interest_outcomes(snapshot, result, pace_notes=None):
@@ -343,15 +397,8 @@ def save_conflict(session, ctx, snapshot, result, report_id):
 
 
 def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None) -> HandlerOutcome:
-    dates = value(ctx.input_snapshot.requirement_document, "dates")
-    ctx.advance("preparing")
-    snapshot = prepare_snapshot(ctx, provider, weather, hotels=hotels, engine=engine, model_client=model_client)
-    ctx.timing.prepared()
-    from bianliang.planning.capabilities import require_capabilities
-
-    if not snapshot.get("opening_issues"):
-        require_capabilities(engine, snapshot)
-    ctx.advance("solving")
+    build = partial(prepare_snapshot, ctx, provider, weather, hotels=hotels, engine=engine, model_client=model_client)
+    snapshot, result, problem, deadline = prepare_and_solve(ctx, engine, build)
     references = {"gaps": snapshot["gaps"], "needs": snapshot["needs"],
                   "visit_duration_estimates": duration_suggestions(snapshot)}
     if snapshot["business_result"] == "proven_conflict":
@@ -362,17 +409,6 @@ def plan(ctx, provider, engine, weather=None, *, hotels=None, model_client=None)
             references["opening_issues"] = snapshot["opening_issues"]
         ctx.advance("reviewing")
         return HandlerOutcome(business_result=snapshot["business_result"], result_ref=references)
-    else:
-        problem = PlannerInput.model_validate(snapshot["planner_input"])
-        deadline = monotonic() + min(POLICY.max_seconds, problem.budget.max_seconds)
-        result = call_engine(ctx, engine, problem)
-        frozen = snapshot["planner_input"]
-        if result.input_snapshot_id != frozen["input_snapshot_id"] or result.policy_version != frozen["policy_version"]:
-            raise ValueError("Planner result does not match frozen input")
-    if result.status == "unsupported":
-        raise UnsupportedCapability(result.stop_reason)
-    if result.status == "invalid_input":
-        raise InvalidPlannerInput(result.stop_reason)
     ctx.advance("reviewing")
     references.update({"engine_version": result.engine_version, "policy_version": result.policy_version,
                        "contract_version": result.contract_version, "stop_reason": result.stop_reason,

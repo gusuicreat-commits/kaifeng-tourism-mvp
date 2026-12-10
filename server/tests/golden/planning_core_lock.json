@@ -31,6 +31,10 @@
   {
    "date": "2026-12-10",
    "note": "2026-12-10 用户同意：求解上限 19 秒改 25 秒，大小行程统一给 8 个工作量（WB1，总纲第 10 节）"
+  },
+  {
+   "date": "2026-12-10",
+   "note": "2026-12-10 用户同意：篮子里的一道菜能去的店多于 5 家时只排最顺路的 5 家（VP1，总纲第 6 节）"
   }
  ],
  "cases": {
@@ -21911,6 +21915,7 @@
    "relaxed": 20
   },
   "policy": {
+   "basket_dish_vendor_limit": 5,
    "dense_route_pairs": 4096,
    "empty_interest_day_weight": 1,
    "empty_park_max_min": 240,

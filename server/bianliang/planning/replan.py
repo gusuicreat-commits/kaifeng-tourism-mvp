@@ -261,6 +261,18 @@ def booked_vendor(booked):
     return (booked.get("selected_vendor") or booked.get("dining") or {}).get("vendor_id")
 
 
+def planned_vendors(context):
+    """原行程里每天每道菜所在的店（含已约好的）：重排筛店时一定保留，延长停留、预订都还指向这家（总纲第 6、8 节）。"""
+    pinned = {}
+    for day in base_days(context):
+        for row in day["activities"]:
+            shop = booked_vendor(row)
+            if shop:
+                for item in row.get("satisfies_items") or [row["item_id"]]:
+                    pinned.setdefault(row["date"], {}).setdefault(item, set()).add(shop)
+    return pinned
+
+
 def booked_session(booked):
     """The show session a booked activity was confirmed in, if any: another session of the same show at the same
     times (another stage, say) is not the booking (§2, §8). Read from the confirmed row, as the shop is."""

@@ -56,7 +56,9 @@ def prepare_current(session, trip, *, snapshot_id="resume-preflight", replan_sco
                                             for row in commitments(session, trip.trip_id)]}, replan=replan,
                    # The resumed worker looks up missing hotels before asking the visitor to choose.
                    provisional=True, coverage_exceptions=active_exceptions(session, trip),
-                   interest_snapshot_id=str(trip.current_interest_snapshot_id))
+                   interest_snapshot_id=str(trip.current_interest_snapshot_id),
+                   # 判断旧缺口还在不在要看全部门店：筛掉的店的缺口不能当成已不适用。
+                   prune_vendors=False)
 
 
 def target_key(gap, rows):
@@ -200,7 +202,7 @@ def check_gap(session, gap, rows, prepared_cache):
                                        lodging=snapshot.lodging_snapshot, expense_context=frozen.get("expense_context"),
                                        coverage_exceptions=snapshot.context.get("coverage_exceptions", []),
                                        interest_snapshot_id=str(snapshot.interest_snapshot_id),
-                                       replan=snapshot.context.get("replan"))
+                                       replan=snapshot.context.get("replan"), prune_vendors=False)
     prepared = prepared_cache[cache_key]
     old = original_gap(snapshot, gap)
     pending = matching_gaps(prepared, old)

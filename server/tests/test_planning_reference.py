@@ -7,7 +7,7 @@ from bianliang.content.opening import effective_opening_rules
 from bianliang.content.program_duration_facts import load_show_duration_facts
 from bianliang.planning.costs import price, ticket_coverage
 from bianliang.planning.facts import Facts, load_facts, usable
-from bianliang.planning.meal_candidates import _meal_anchors
+from bianliang.planning.meal_candidates import day_anchors
 from bianliang.planning.prepare import Preparation, value
 from bianliang.planning.show_durations import ShowDurations
 from bianliang.planning.transfers import FixtureTransferProvider
@@ -178,7 +178,7 @@ def test_candidate_parent_revision_does_not_affect_visit_estimate_context(db_ses
     assert context["parent"] is None and versions["parent"] is None
 
 
-def test_candidate_endpoints_and_meal_anchors_do_not_use_catalog_coordinates(db_session, planning_catalog):
+def test_candidate_endpoints_and_day_anchors_do_not_use_catalog_coordinates(db_session, planning_catalog):
     for identity in ("park", "restaurant1", "start"):
         row = db_session.get(m.Place, identity)
         row.longitude, row.latitude, row.coordinate_system = 114.3, 34.8, "gcj02"
@@ -188,7 +188,7 @@ def test_candidate_endpoints_and_meal_anchors_do_not_use_catalog_coordinates(db_
     selected = entries(db_session, [("place:park", "must"), ("vendor:vendor1", "want")])
     preparation = Preparation("reference-test", selected, document(), ["play", "eat"], DAY, load_facts(db_session),
                               FixtureTransferProvider(default_minutes=5))
-    assert _meal_anchors(preparation, value) == []
+    assert day_anchors(preparation, value) == []
     assert preparation.endpoint("start_point") is None
     assert preparation.gaps[0]["reason"] == "location_unresolved"
 
