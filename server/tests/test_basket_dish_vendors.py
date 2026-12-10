@@ -259,6 +259,29 @@ def test_retry_picks_the_system_hotel_again_with_all_shops(planning_sessions, si
     assert [row["hotel_id"] for row in frozen(planning_sessions, job.job_id)["overnights"]] == ["cheap"]
 
 
+def test_hotel_over_budget_with_the_pruned_shops_retries(planning_sessions, six_shops):
+    # 前五家店单独吃得起（60 元），加上 90 元的酒店才超 120 元；第六家 20 元配这家酒店正好。
+    second = DAY + timedelta(days=1)
+    for index in range(1, 7):
+        six_shops.opening(f"restaurant{index}", day=second)
+        price(six_shops, f"price:vendor{index}", "vendor", f"vendor{index}", 2000 if index == 6 else 6000)
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [system_hotel("only", 9000, lon=114.30)]}))
+    estimates = {pair: Estimate(1 if index == 6 else 12, "walk", {"walking_m": 100}) for index in range(1, 7)
+                 for pair in [("place:start", f"place:restaurant{index}"), (f"place:restaurant{index}", "place:end")]}
+    doc = trip_document(party={"size": 1, "breakdown": None}, budget={"state": "value", "strength": "hard",
+                        "value": {**BUDGET, "amount_minor": 12000, "categories": ["food", "lodging"]}})
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("food:cake", "must")], doc)
+    result, candidate = run_job(planning_sessions, hotels, job.job_id,
+                                provider=FixtureTransferProvider(estimates, default_minutes=5))
+    assert job_result(planning_sessions, job)["business_result"] == "feasible"
+    assert candidate.review["confirmable"]
+    assert any(row["code"] == "basket_dish_vendors_retried" for row in candidate.assumptions)
+    assert [row["hotel_id"] for row in frozen(planning_sessions, job.job_id)["overnights"]] == ["only"]
+    cake = next(row for day in candidate.days for row in day["activities"] if row["item_id"] == "food:cake")
+    assert cake["selected_vendor"]["vendor_id"] == "vendor6"
+
+
 def test_conflict_without_pruning_solves_once(planning_sessions):
     doc = document(day_windows={"default": {"start": "09:00", "end": "10:00"}, "overrides": {}},
                    visit_durations={"food:cake": {"minutes": 45}, "place:park": {"minutes": 45}})

@@ -162,20 +162,23 @@ def solve_frozen(ctx, engine, snapshot):
 
 
 def prepare_and_solve(ctx, engine, build):
-    """准备、冻结、求解。篮子里的菜筛过店、结果又不能确认（排不出或复核不过）时，不筛店重新准备再排一次；
-    准备结果只冻结最后用的那一份。"""
+    """准备、冻结、求解。篮子里的菜筛过店、结果又不是可确认的行程（缺资料、要游客补信息、排不出或复核不过）时，
+    不筛店重新准备再排一次，结果和不筛店时一样；准备结果只冻结最后用的那一份。"""
     ctx.advance("preparing")
     with ctx.sessions() as session:
         frozen = deepcopy(session.get(PlanningInputSnapshot, ctx.input_snapshot.input_snapshot_id).fact_snapshot)
     prepared, result = frozen or build(), None
-    if not frozen and not prepared["business_result"] and any(
-            row["code"] == "basket_dish_vendors_pruned" for row in prepared["assumptions"]):
-        require_capabilities(engine, prepared, trial=ctx.job.kind == "trial")
-        ctx.advance("solving")
-        started = monotonic()
-        result = solve_frozen(ctx, engine, prepared)
-        if result.status == "proven_conflict" or (
-                result.status == "feasible" and not review(prepared, result.schedule)["confirmable"]):
+    if not frozen and any(row["code"] == "basket_dish_vendors_pruned" for row in prepared["assumptions"]):
+        keep = False
+        if not prepared["business_result"]:
+            require_capabilities(engine, prepared, trial=ctx.job.kind == "trial")
+            ctx.advance("solving")
+            started = monotonic()
+            result = solve_frozen(ctx, engine, prepared)
+            # 还没找到方案时不重来：店更多只会更难找，和不筛店时结果一样。
+            keep = result.status == "not_found_yet" or (
+                result.status == "feasible" and review(prepared, result.schedule)["confirmable"])
+        if not keep:
             first = prepared
             prepared, result = build(prune_vendors=False, previous=first), None
             prepared["assumptions"].append({"code": "basket_dish_vendors_retried",
