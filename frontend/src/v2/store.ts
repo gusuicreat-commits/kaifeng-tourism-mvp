@@ -279,7 +279,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   async function saveRequirements(
     changes: Json[],
     removePendingFreePeriods: string[] = [],
-    options: { quiet?: boolean } = {},
+    options: { quiet?: boolean; draftOnly?: boolean } = {},
   ) {
     await ensureTrip()
     const result = await request<Requirements & { applied: Json[]; rejected: Json[] }>(
@@ -289,6 +289,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
         expected_revision: state.requirements!.revision,
         changes,
         ...(removePendingFreePeriods.length ? { remove_pending_free_periods: removePendingFreePeriods } : {}),
+        ...(options.draftOnly ? { draft_only: true } : {}),
       },
     )
     await refresh()

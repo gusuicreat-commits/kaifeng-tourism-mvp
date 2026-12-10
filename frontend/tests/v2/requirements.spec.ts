@@ -484,3 +484,69 @@ test('editing a field while auto-save is in flight keeps and saves the newer val
     await page.unrouteAll({ behavior: 'ignoreErrors' })
   }
 })
+
+test('auto-save never sends a field the traveller only emptied while typing, and marks itself draft-only', async ({ page }) => {
+  await openRequirements(page)
+  const bodies: Record<string, unknown>[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) bodies.push(request.postDataJSON())
+  })
+  await fill(page, '预算金额', '800')
+  await expect.poll(() => bodies.length).toBe(1)
+  expect(bodies[0]).toMatchObject({ draft_only: true, changes: expect.arrayContaining([
+    expect.objectContaining({ field: 'budget', state: 'value' })]) })
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  // 改金额时先删空：不能自动存成“未设置”，否则剩余预算会按新预算重算。
+  await fill(page, '预算金额', '')
+  await page.waitForTimeout(900)
+  expect(bodies).toHaveLength(1)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存')
+  await fill(page, '预算金额', '900')
+  await expect.poll(() => bodies.length).toBe(2)
+  expect(bodies[1]).toMatchObject({ changes: [expect.objectContaining({ field: 'budget', state: 'value',
+    value: expect.objectContaining({ amount_minor: 90000 }) })] })
+})
+
+test('a conflicting update elsewhere pauses auto-save instead of overwriting it', async ({ page }) => {
+  await openRequirements(page)
+  let patches = 0
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() !== 'PATCH') return route.continue()
+    patches++
+    return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'revision_conflict' }) })
+  })
+  await fill(page, '人数', '3')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('别处刚更新过条件，核对后点保存')
+  await fill(page, '人数', '4')
+  await page.waitForTimeout(900)
+  expect(patches).toBe(1)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('还没保存')
+  await page.reload()
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('4')
+})
+
+test('leaving the page while a save is in flight still keeps the newest edit', async ({ page }) => {
+  await openRequirements(page)
+  let releaseFirst!: () => void
+  const heldFirst = new Promise<void>((resolve) => { releaseFirst = resolve })
+  let patchCount = 0
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH' && ++patchCount === 1) await heldFirst
+    await route.continue()
+  })
+  try {
+    await fill(page, '人数', '2')
+    await expect.poll(() => patchCount).toBe(1)
+    await fill(page, '人数', '4')
+    await page.getByRole('link', { name: '发现', exact: true }).click()
+    releaseFirst()
+    await expect.poll(() => patchCount).toBe(2)
+  } finally {
+    releaseFirst?.()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  }
+  await page.goto('/trip/requirements')
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('4')
+})

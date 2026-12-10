@@ -20,6 +20,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   arrange_card_stale: '这趟行程刚有变化，卡片已刷新，请再核对一下',
   catalog_item_not_found: '这条资料暂不可用',
   revision_conflict: '内容已在别处更新，已刷新',
+  itinerary_already_confirmed: '行程已在别处确认，条件修改需要点保存才会生效',
   lodging_revision_conflict: '住宿已在别处更新，已刷新，请重新确认',
   expense_revision_conflict: '费用已在别处更新，已刷新，请重新确认',
   night_in_past: '该晚已过，无法查询在售酒店，可选择“我已订好”',

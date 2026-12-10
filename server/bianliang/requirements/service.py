@@ -376,6 +376,8 @@ def apply_changes(
 
 def patch_requirements(session: Session, trip_id: UUID, owner_ref: str, body: schemas.PatchRequirements) -> schemas.PatchResult:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
+    if body.draft_only and trip.current_itinerary_version_id is not None:
+        raise RequirementError(409, "itinerary_already_confirmed")
     return apply_changes(session, trip, body.expected_revision, body.changes,
                          remove_pending_free_periods=body.remove_pending_free_periods)
 

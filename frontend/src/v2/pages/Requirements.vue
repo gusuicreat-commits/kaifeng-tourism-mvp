@@ -46,9 +46,12 @@ const AUTO_SAVE_DELAY = 600
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
 let inFlightSave: Promise<void> | null = null
 let pendingAfterFlight = false
-let conflictRetried = false
 let unmounted = false
 const rejectedPayloads = new Map<string, string>()
+// 只有点了“清空”才自动保存“未设置”；输入框暂时删空（如改预算金额）不算，免得重置预算基准。
+const clearedByUser = new Set<string>()
+// 自动保存遇到别处的更新或行程已确认时停下，改为等游客核对后手动保存。
+const autoPaused = ref('')
 const taste = ref(''),
   exclusions = ref(''),
   breakdown = ref(false)
@@ -153,6 +156,7 @@ const missing = computed(() => requirements.value?.missing_key_requirements || [
 const barStatus = computed(() => {
   if (!loaded.value) return '正在读取已保存的条件…'
   if (autoSaving.value) return '正在自动保存…'
+  if (dirty.size && autoPaused.value) return `有 ${dirty.size} 项修改还没保存：${autoPaused.value}`
   if (dirty.size) return `有 ${dirty.size} 项修改还没保存${keptEdits.value ? '（别处的更新已载入，你的修改已保留）' : ''}`
   if (startPassed.value) return '开始日期已经过去，请先改日期'
   if (missing.value.length) return `${autoSaved.value ? '已自动保存 · ' : ''}还缺：${missing.value.map(fieldLabel).join('、')}`
@@ -244,14 +248,14 @@ const suggestedMinutes = computed(() => {
   const minutes = Number(route.query.duration_minutes)
   return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : ''
 })
-async function focusField(name: string, itemId: string | null = null) {
+async function focusField(name: string, itemId: string | null = null): Promise<boolean> {
   if (itemId || Object.hasOwn(defaultValues.value, name)) expanded.add(name)
   if (MORE_FIELDS.includes(name)) moreOpen.value = true
   if (name === 'end_point') showEndEditor.value = true
   await nextTick()
-  if (typeof document === 'undefined') return
+  if (typeof document === 'undefined') return false
   const card = document.getElementById(name)
-  if (!card) return
+  if (!card) return false
   card.scrollIntoView({ block: 'start' })
   const itemInput = itemId && [...card.querySelectorAll<HTMLInputElement>('[data-duration-item]')]
     .find((input) => input.dataset.durationItem === itemId)
@@ -260,10 +264,15 @@ async function focusField(name: string, itemId: string | null = null) {
   ) || card.querySelector<HTMLElement>('button:not(:disabled)')
   const target = control || card
   target.focus({ preventScroll: true })
+  return !!control
 }
+// 同一个锚点只聚焦一次：自动保存后条件版本变了，也不把光标拉回来。
+let focusedAnchor = ''
 watch([() => route.hash, adjustedItem, () => travel.state.requirements?.revision, durationTargets], ([hash, itemId]) => {
-  if (hash && (!itemId || durationTargets.value.some((target) => target.item_id === itemId)))
-    void focusField(hash.slice(1), itemId)
+  const anchor = `${hash}|${itemId || ''}`
+  if (anchor !== focusedAnchor) focusedAnchor = ''
+  if (hash && !focusedAnchor && (!itemId || durationTargets.value.some((target) => target.item_id === itemId)))
+    void focusField(hash.slice(1), itemId).then((done) => { if (done) focusedAnchor = anchor })
 }, { immediate: true })
 
 function splitEntries(text: string) {
@@ -302,6 +311,7 @@ function edit(name: string) {
   fields[name].state = draftState(name, draftValue(name))
   delete errors.value[name]
   rejectedPayloads.delete(name)
+  clearedByUser.delete(name)
   dirty.add(name)
   scheduleAutoSave()
 }
@@ -332,6 +342,7 @@ function toggleUnlimited(name: string, checked: boolean) {
   fields[name].state = draftState(name, draftValue(name), checked)
   delete errors.value[name]
   rejectedPayloads.delete(name)
+  clearedByUser.delete(name)
   dirty.add(name)
   scheduleAutoSave()
 }
@@ -342,6 +353,7 @@ function clearField(name: string) {
   expanded.delete(name)
   delete errors.value[name]
   rejectedPayloads.delete(name)
+  clearedByUser.add(name)
   if (name === 'party') {
     breakdown.value = false
     Object.assign(breakdownValues, { adult: 0, child: 0, senior: 0, student: 0 })
@@ -377,6 +389,8 @@ function isAutoSaveable(name: string) {
   }
   const { field, change, error } = prepareFieldChange(name)
   if (error) return false
+  if (field.state === 'unset' && !clearedByUser.has(name)) return false
+  if (name === 'dates' && field.state === 'value' && dropsDayAssignments(field.value)) return false
   if (field.state === 'value') {
     if (name === 'visit_durations') {
       const valid = Object.values(field.value).every((duration) => {
@@ -390,16 +404,21 @@ function isAutoSaveable(name: string) {
   }
   return rejectedPayloads.get(name) !== JSON.stringify(change)
 }
+// 改短日期会删掉已指定到其他日子的地点：这种改动不自动保存，等游客点保存。
+function dropsDayAssignments(dates: Json) {
+  const saved = travel.state.requirements?.fields.day_assignments
+  if (saved?.state !== 'value') return false
+  return Object.values<string>(saved.value || {}).some((day) => day < dates.start_date || day > dates.end_date)
+}
 function clearAutoSaveTimer() {
   if (autoSaveTimer !== null) {
     clearTimeout(autoSaveTimer)
     autoSaveTimer = null
   }
 }
-function scheduleAutoSave(delay = AUTO_SAVE_DELAY, { fromConflict = false } = {}) {
+function scheduleAutoSave(delay = AUTO_SAVE_DELAY) {
   autoSaved.value = false
-  if (!fromConflict) conflictRetried = false
-  if (unmounted || !loaded.value || hasItinerary.value) return
+  if (unmounted || !loaded.value || hasItinerary.value || autoPaused.value) return
   if (saving.value) {
     pendingAfterFlight = true
     return
@@ -412,9 +431,9 @@ function scheduleAutoSave(delay = AUTO_SAVE_DELAY, { fromConflict = false } = {}
   }, delay)
 }
 async function flushAutoSave() {
-  if (unmounted || !loaded.value || hasItinerary.value) return
+  if (unmounted || !loaded.value || hasItinerary.value || autoPaused.value) return
   if (travel.state.busy || saving.value) {
-    scheduleAutoSave(300, { fromConflict: conflictRetried })
+    scheduleAutoSave(300)
     return
   }
   await commitSave({ auto: true })
@@ -422,7 +441,7 @@ async function flushAutoSave() {
 async function commitSave({ auto = false, fieldsOnly = null as string[] | null } = {}) {
   if (!auto) {
     clearAutoSaveTimer()
-    conflictRetried = false
+    autoPaused.value = ''
   }
   const awaitedInFlight = !!inFlightSave
   if (inFlightSave) {
@@ -461,11 +480,9 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
   }
   saving.value = true
   if (auto) autoSaving.value = true
-  let retryForConflict = false
   const task = (async () => {
     try {
-      const result = await travel.saveRequirements(changes, [], { quiet: auto })
-      conflictRetried = false
+      const result = await travel.saveRequirements(changes, [], { quiet: auto, draftOnly: auto })
       for (const applied of result.applied as Json[]) {
         const currentPayload = JSON.stringify(prepareFieldChange(applied.field).change)
         rejectedPayloads.delete(applied.field)
@@ -494,12 +511,17 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
           const payload = sentPayloads.get(rejected.field)
           if (payload) rejectedPayloads.set(rejected.field, payload)
         }
+        if (auto && error.code === 'itinerary_already_confirmed') {
+          // 别处已确认行程：改条件会触发重排，保留修改，等游客点保存。
+          autoPaused.value = '行程已在别处确认，核对后点保存才会生效'
+          await travel.refresh().catch(() => {})
+          return
+        }
         if (error.status === 409) {
-          if (auto && !conflictRetried) {
-            conflictRetried = true
-            retryForConflict = true
+          if (auto) {
+            // 别处刚改过条件：载入新值并保留这边的修改，不自动重试，免得盖掉别处的改动。
+            autoPaused.value = '别处刚更新过条件，核对后点保存'
             hydrate(true)
-            if (!fieldsOnly) pendingAfterFlight = true
             return
           }
           hydrate()
@@ -515,7 +537,7 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
       inFlightSave = null
       if (pendingAfterFlight && !unmounted && !hasItinerary.value) {
         pendingAfterFlight = false
-        scheduleAutoSave(200, { fromConflict: retryForConflict })
+        scheduleAutoSave(200)
       }
     }
   })()
@@ -532,19 +554,20 @@ async function ensureDatesSaved() {
   if (!datesValid.value) return false
   const targetFields = ['dates', ...(dirty.has('free_days') ? ['free_days'] : [])]
   await commitSave({ auto: true, fieldsOnly: targetFields })
-  if (!datesSaved.value && datesValid.value && !errors.value.dates?.length && conflictRetried) {
-    await commitSave({ auto: true, fieldsOnly: targetFields })
-  }
+  // 其余待保存的条件照常继续自动保存。
+  scheduleAutoSave()
   return datesSaved.value
 }
 onUnmounted(() => {
   unmounted = true
-  const hadPending = autoSaveTimer !== null
   clearAutoSaveTimer()
-  if (hadPending && loaded.value && !hasItinerary.value && !saving.value && !travel.state.busy) {
-    const changes = [...dirty].filter(isAutoSaveable).map((name) => prepareFieldChange(name).change)
-    if (changes.length) void travel.saveRequirements(changes, [], { quiet: true }).catch(() => {})
-  }
+  if (!loaded.value || hasItinerary.value || autoPaused.value) return
+  // 离开页面时补存还没存的有效修改；有请求在途就等它结束再发，按离开时的最新值。
+  const changes = [...dirty].filter(isAutoSaveable).map((name) => prepareFieldChange(name).change)
+  if (!changes.length) return
+  void (inFlightSave ?? Promise.resolve())
+    .then(() => travel.saveRequirements(changes, [], { quiet: true, draftOnly: true }))
+    .catch(() => {})
 })
 watch(errors, (value) => {
   if (Object.keys(value).some((name) => MORE_FIELDS.includes(name))) moreOpen.value = true

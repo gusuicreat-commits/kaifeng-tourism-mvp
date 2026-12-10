@@ -155,7 +155,7 @@ SMTP 授权码或独立 SMTP 密码与邮箱、云账号的网页登录密码分
 | --- | --- |
 | `GET /trips/{trip_id}/requirements` | 全部注册字段、当前修订、关键条件缺口、open 问题、待复查字段和 `pending_free_periods` |
 | `GET /trips/{trip_id}/requirements/revisions/{revision_no}` | 不可变修订全文，包含 document、changes 和 rejected |
-| `PATCH /trips/{trip_id}/requirements` | `{expected_revision, changes:[{field,state,value?,strength?,provenance:{channel,quote?}}], remove_pending_free_periods?:[日期]}` |
+| `PATCH /trips/{trip_id}/requirements` | `{expected_revision, changes:[{field,state,value?,strength?,provenance:{channel,quote?}}], remove_pending_free_periods?:[日期], draft_only?:bool}`；`draft_only` 为真时已有正式行程返回 409 `itinerary_already_confirmed`（条件页自动保存用） |
 | `GET /trips/{trip_id}/questions?status=open` | `{questions:[…]}`；也可查询 answered/superseded/cancelled |
 | `POST /questions/{question_id}/answers` | `{expected_revision, answers:[{field,state,value?,strength?}]}`；服务端写 card 依据 |
 | `POST /trips/{trip_id}/expenses` | `{expected_expense_revision,kind,amount_minor,currency,category,…,provenance}`；返回记录、费用版本和预算汇总 |

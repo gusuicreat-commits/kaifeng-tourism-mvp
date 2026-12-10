@@ -29,6 +29,8 @@ class PatchRequirements(RequestBody):
     expected_revision: Revision
     changes: list[Any]
     remove_pending_free_periods: list[CalendarDate] = []
+    # 自动保存只在还没有正式行程时写入；已确认后改条件会触发重排，必须由游客点保存。
+    draft_only: bool = False
 
 
 class AnswerQuestion(RequestBody):
