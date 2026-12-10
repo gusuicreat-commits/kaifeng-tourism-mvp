@@ -79,10 +79,12 @@ def has_coordinates(place: m.Place | None) -> bool:
 def place_ref(place: m.Place | None, sources: dict) -> dict[str, Any] | None:
     if place is None:
         return None
+    # 维护员撤回或尚未发布的地点不公开坐标和地址（门店仍可公开时也一样）。
+    public = place.publish_status == "published"
     return {"place_id": place.place_id, "name": place.name,
-            "longitude": place.longitude, "latitude": place.latitude,
-            "coordinate_system": place.coordinate_system, "address": place.address,
-            "has_coordinates": has_coordinates(place), **fact_ref(place, sources)}
+            "longitude": place.longitude if public else None, "latitude": place.latitude if public else None,
+            "coordinate_system": place.coordinate_system, "address": place.address if public else None,
+            "has_coordinates": public and has_coordinates(place), **fact_ref(place, sources)}
 
 
 def catalog_fields(item: m.CatalogItem) -> dict[str, Any]:

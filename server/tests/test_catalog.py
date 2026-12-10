@@ -198,6 +198,10 @@ def test_vendor_detail_includes_coordinates_without_a_place_catalog_item(client,
     food = get_json(client, "/api/v2/catalog/food:f1")
     assert food["supplies"][0]["place"] == vendor["place"]
     assert food["supplies"][0]["address"] == expected["address"]
+    # 撤回的地点不公开坐标和地址。
+    db_session.execute(update(m.Place).where(m.Place.place_id == "restaurant").values(publish_status="withdrawn"))
+    hidden = get_json(client, "/api/v2/catalog/vendor:v1")["place"]
+    assert (hidden["longitude"], hidden["latitude"], hidden["address"], hidden["has_coordinates"]) == (None, None, None, False)
 
 
 def test_vendor_count_filters_before_pagination_and_keeps_vendor_search(client, db_session, imported_data):
