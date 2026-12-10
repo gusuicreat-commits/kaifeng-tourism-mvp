@@ -69,6 +69,10 @@ class PlaceRef(FactRef):
     place_id: str
     name: str
     has_coordinates: bool
+    longitude: float | None
+    latitude: float | None
+    coordinate_system: str
+    address: str | None
 
 
 class DataLevel(BaseModel):

@@ -398,12 +398,31 @@ test('estimated duration links to adjustment; changing date still exposes missin
 test('AJ1 stop adjustments on the candidate re-plan through the shared endpoint', async ({ page }, info) => {
   const { park } = await interests(page)
   await conditions(page, park, true)
+  await page.getByLabel('预算不限', { exact: true }).uncheck()
+  await page.getByLabel('预算金额', { exact: true }).fill('1000')
+  await page.getByRole('button', { name: '保存出行条件' }).click()
+  await expect(page.getByRole('status')).toContainText('出行条件已保存')
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
   await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
   const tripId = await page.evaluate(() => localStorage.getItem('bl-v2-trip'))
+  const budgetRequests: string[] = [], budgetStatuses: number[] = []
+  const budgetPath = `/api/v2/trips/${tripId}/budget-summary`
+  page.on('request', (request) => {
+    const url = new URL(request.url())
+    if (url.pathname === budgetPath) budgetRequests.push(url.searchParams.get('candidate_id') || '')
+  })
+  page.on('response', (response) => {
+    if (new URL(response.url()).pathname === budgetPath) budgetStatuses.push(response.status())
+  })
+  const viewedCandidates: string[] = []
+  async function preview() {
+    await page.getByRole('link', { name: '预览方案' }).click()
+    await expect(page.getByTestId('budget-summary').locator('dl')).toBeVisible()
+    viewedCandidates.push(new URL(page.url()).pathname.split('/').at(-1)!)
+  }
   const parkStop = page.locator('.v2-station').filter({ has: page.getByRole('heading', { name: park.title, exact: true }) }).first()
   // 改停留时长
-  await page.getByRole('link', { name: '预览方案' }).click()
+  await preview()
   await parkStop.getByRole('button', { name: '调整这一站' }).click()
   await expect(parkStop.getByText('改动后会重新安排整份方案')).toBeVisible()
   await parkStop.getByLabel('停留分钟数').fill('180')
@@ -414,19 +433,21 @@ test('AJ1 stop adjustments on the candidate re-plan through the shared endpoint'
   const requirements = await api(page, `/trips/${tripId}/requirements`)
   expect(requirements.fields.visit_durations.value[park.item_id].minutes).toBe(180)
   // 改到下午
-  await page.getByRole('link', { name: '预览方案' }).click()
+  await preview()
   await parkStop.getByRole('button', { name: '调整这一站' }).click()
   await parkStop.getByRole('group', { name: '改到哪个时段' }).getByRole('button', { name: '下午' }).click()
   await expect(page).toHaveURL(/\/trip\/jobs\//)
   await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
   expect(JSON.stringify((await api(page, `/trips/${tripId}`)).basket)).toContain('"time_label":"下午"')
   // 删掉这一站
-  await page.getByRole('link', { name: '预览方案' }).click()
+  await preview()
   await parkStop.getByRole('button', { name: '调整这一站' }).click()
   await parkStop.getByRole('button', { name: '删掉这一站' }).click()
   await parkStop.getByRole('button', { name: '确认删掉' }).click()
   await expect(page).toHaveURL(/\/trip\/jobs\//)
   expect(JSON.stringify((await api(page, `/trips/${tripId}`)).basket)).not.toContain(park.item_id)
+  expect(budgetRequests).toEqual(viewedCandidates)
+  expect(budgetStatuses).toEqual([200, 200, 200])
 })
 
 test('scripted show estimates and project totals stay readable on the candidate and itinerary', async ({ page }, info) => {

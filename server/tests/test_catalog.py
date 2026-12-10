@@ -183,6 +183,29 @@ def test_food_and_vendor_follow_only_supply_relationships(client, imported_data)
     assert vendor["foods"][0]["supply"]["evidence_note"] == supply["evidence_note"]
 
 
+def test_vendor_detail_includes_coordinates_without_a_place_catalog_item(client, db_session, imported_data):
+    db_session.execute(update(m.Place).where(m.Place.place_id == "restaurant").values(
+        longitude=114.350617, latitude=34.799345, coordinate_system="gcj02", address="测试店地址",
+    ))
+    assert client.get("/api/v2/catalog/place:restaurant").status_code == 404
+
+    expected = {"place_id": "restaurant", "name": "测试店", "has_coordinates": True,
+                "longitude": 114.350617, "latitude": 34.799345, "coordinate_system": "gcj02", "address": "测试店地址"}
+    vendor = get_json(client, "/api/v2/catalog/vendor:v1")
+    assert {field: vendor["place"][field] for field in expected} == expected
+    page = get_json(client, "/api/v2/catalog", type="vendor")
+    assert page["items"][0]["place"] == vendor["place"]
+    food = get_json(client, "/api/v2/catalog/food:f1")
+    assert food["supplies"][0]["place"] == vendor["place"]
+    assert food["supplies"][0]["address"] == expected["address"]
+    # 撤回的地点不公开坐标和地址。
+    db_session.execute(update(m.Place).where(m.Place.place_id == "restaurant").values(publish_status="withdrawn"))
+    hidden = get_json(client, "/api/v2/catalog/vendor:v1")["place"]
+    assert (hidden["longitude"], hidden["latitude"], hidden["address"], hidden["has_coordinates"]) == (None, None, None, False)
+    supply = get_json(client, "/api/v2/catalog/food:f1")["supplies"][0]
+    assert supply["address"] is None and supply["place"]["address"] is None
+
+
 def test_vendor_count_filters_before_pagination_and_keeps_vendor_search(client, db_session, imported_data):
     db_session.add_all([
         m.Food(food_id="lonely", name="无门店", **COMMON),

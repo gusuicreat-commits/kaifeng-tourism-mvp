@@ -8,6 +8,17 @@ export interface Media {
   usage_scope?: string | null
   caption?: string | null
 }
+export interface CatalogLocation {
+  longitude: number | null
+  latitude: number | null
+  coordinate_system: string
+  address: string | null
+}
+export interface CatalogPlaceRef extends CatalogLocation {
+  place_id: string
+  name: string
+  has_coordinates: boolean
+}
 export interface CatalogItem {
   item_id: string
   item_type: ItemType
@@ -18,8 +29,13 @@ export interface CatalogItem {
   vendor_count?: number | null
   program_count?: number | null
   status: Json
-  place: { place_id: string; name: string } | null
+  place: CatalogPlaceRef | null
 }
+export type CatalogDetail = Json & { item_id: string; title: string } & (
+  | (CatalogLocation & { item_type: 'place' })
+  | { item_type: 'vendor' | 'program'; place: CatalogPlaceRef | null }
+  | { item_type: 'food' }
+)
 export interface ParkSession {
   session_id: string
   business_date: string
@@ -388,8 +404,10 @@ export interface Candidate extends Json {
   job_id: string
   trip_id: string
   status: string
+  interest_snapshot_id?: string | null
   is_current_input: boolean
   confirmable: boolean
+  budget_summary?: BudgetSummary
   day: { date: string; activities: Activity[]; transfers?: Transfer[] | null }
   days?: PlanDay[]
   weather?: Weather[]

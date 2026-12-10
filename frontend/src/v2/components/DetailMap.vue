@@ -2,37 +2,22 @@
 import { computed, shallowRef, watch } from 'vue'
 import { gcjPosition } from '../amap'
 import { useMap } from '../mapView'
-import { gcjPoint, hasMapCoordinates, type AmapPoi, type CatalogLocation, type MapPoint } from '../endpoint'
+import { gcjPoint, hasMapCoordinates, type AmapPoi, type MapPoint } from '../endpoint'
 import { amapSearchUrl, markerUrl } from '../mapLocation'
 import { travel } from '../store'
+import type { CatalogLocation } from '../types'
 import NavigationLink from './NavigationLink.vue'
 
-const props = defineProps<{ name: string; coordinates?: CatalogLocation | null; placeId?: string | null }>()
+const props = defineProps<{ name: string; coordinates: CatalogLocation | null }>()
 const { container, map, sdk, error } = useMap()
 const point = shallowRef<MapPoint>()
-const lookup = shallowRef<CatalogLocation | null>()
-const result = computed(() => props.coordinates ?? lookup.value)
-const coordinate = computed(() => result.value ? {
-  lon: result.value.longitude, lat: result.value.latitude, coordinate_system: result.value.coordinate_system,
+const coordinate = computed(() => props.coordinates ? {
+  lon: props.coordinates.longitude, lat: props.coordinates.latitude, coordinate_system: props.coordinates.coordinate_system,
 } : null)
-const fallback = computed(() => result.value !== undefined && !hasMapCoordinates(coordinate.value)
-  ? amapSearchUrl(props.name) : undefined)
+const fallback = computed(() => hasMapCoordinates(coordinate.value) ? undefined : amapSearchUrl(props.name))
 const positionLink = computed(() => point.value ? markerUrl(point.value, props.name) : fallback.value)
 const searchNotice = shallowRef('')
 let marker: object | undefined
-
-watch(() => props.placeId, async (id, _, onCleanup) => {
-  lookup.value = id ? undefined : null
-  if (!id) return
-  let current = true
-  onCleanup(() => { current = false })
-  try {
-    const place = await travel.request<CatalogLocation>(`/catalog/${encodeURIComponent(`place:${id}`)}`)
-    if (current) lookup.value = place
-  } catch {
-    if (current) lookup.value = null
-  }
-}, { immediate: true })
 
 watch([map, sdk, coordinate, fallback, () => props.name], async ([view, amap, location, search], _, onCleanup) => {
   point.value = undefined

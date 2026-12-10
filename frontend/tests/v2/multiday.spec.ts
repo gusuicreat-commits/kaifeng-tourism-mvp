@@ -62,6 +62,49 @@ test('BG1 over-budget preview says at the top that the must-go items alone excee
   await screenshot(page, info, 'budget-over')
 })
 
+test('candidate budget shows its stale state when inputs change before the budget read', async ({ page }) => {
+  const travel = await seedPage(page, '2031-11-19', '2031-11-20')
+  await travel.saveOvernight('2031-11-19', lodging)
+  await page.goto('/trip/requirements')
+  await generate(page)
+  const budget = page.getByTestId('budget-summary')
+  await expect(budget.locator('dl')).toBeVisible()
+
+  const budgetPath = `/api/v2/trips/${travel.state.trip!.trip_id}/budget-summary`
+  const includesBudget = (url: URL) => url.pathname === budgetPath && url.searchParams.has('candidate_id')
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (includesBudget(new URL(request.url()))) requests.push(request.url())
+  })
+  await page.evaluate(async () => {
+    const storePath = '/src/v2/store.ts'
+    const { travel } = await import(storePath)
+    await travel.refresh()
+  })
+  expect(requests).toEqual([])
+
+  // 候选读取成功后，另一客户端先保存预算，预算请求随后由后端判为过期。
+  await page.route(includesBudget, async (route) => {
+    const updated = { ...travel.state.requirements!.fields.budget.value, amount_minor: 200000 }
+    const result = await travel.saveRequirements([fieldChange('budget', { state: 'value', value: updated, strength: 'soft' })])
+    expect(result.rejected).toEqual([])
+    await route.continue()
+  }, { times: 1 })
+  const conflict = page.waitForResponse((response) => includesBudget(new URL(response.url())))
+  await page.reload()
+  expect((await conflict).status()).toBe(409)
+  await expect(budget).toContainText('安排所用的信息有变化，请重新安排行程再看预算。')
+  await expect(budget).not.toContainText('方案已失效或已确认，请重新查看')
+
+  await page.evaluate(async () => {
+    const storePath = '/src/v2/store.ts'
+    const { travel } = await import(storePath)
+    await travel.refresh()
+  })
+  await expect(page.getByText('条件已变化，此结果作废')).toBeVisible()
+  expect(requests).toHaveLength(1)
+})
+
 test('R1 adjusts only the second day through chat and confirms the new version', async ({ page }) => {
   const travel = await seedPage(page, '2031-11-19', '2031-11-20')
   await travel.saveOvernight('2031-11-19', lodging)
