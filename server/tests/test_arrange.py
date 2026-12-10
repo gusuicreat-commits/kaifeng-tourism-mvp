@@ -12,7 +12,7 @@ from bianliang.arrange.catalog import STARTERS, Starter, starter_sets
 from bianliang.arrange.models import ArrangeReceipt
 from bianliang.content.models import OpeningRule, Place, ShowSession
 from bianliang.jobs.errors import JobError
-from bianliang.jobs.models import PlanningJob
+from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.main import app
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider, Gap
 from bianliang.requirements.models import RequirementRevision
@@ -308,6 +308,31 @@ def test_ready_multiday_booked_hotel_only_creates_initial_job(client, db_session
     assert request(client, trip, "submit", submission(card), status=409)["card"]["state"] == "ready"
 
 
+def test_shortened_trip_drops_stale_nights_and_assignments(client, db_session, arrange):
+    trip, _ = arrange
+    second, third = str(DAY + timedelta(days=1)), str(DAY + timedelta(days=2))
+    confirm(client, put_item(client, trip, PARK, priority="must"))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": third}),
+                         change("start_point", STATION), change("end_point", STATION), change("party", {"size": 2}),
+                         change("budget", BUDGET, strength="hard")])
+    # 对话里说“第二天”：整趟三天不变。
+    assert preview(client, trip, date=second)["dates"] == {"start_date": str(DAY), "end_date": third}
+    patch(client, trip, [change("day_assignments", {PARK: third})])
+    for night, revision in ((str(DAY), 0), (second, 1)):
+        hotel = client.put(f"/api/v2/trips/{trip['trip_id']}/overnights/{night}", headers=OWNER, json={
+            "expected_lodging_revision": revision, "kind": "user_booked", "place": {"place_id": "cafe", "label": "旅馆", "coordinate_system": "unknown"}, "provenance": {"channel": "card"}})
+        assert hotel.status_code == 200, hotel.text
+    # 改成两天：第三天的分日安排作废，第二晚的住处不再当成返程那天的终点。
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": second})])
+    assert requirements(client, trip)["fields"]["day_assignments"]["value"] == {}
+    card = request(client, trip, "card")
+    assert card["state"] == "ready" and card["dates"] == {"start_date": str(DAY), "end_date": second}
+    request(client, trip, "submit", submission(card))
+    job = db_session.scalar(select(PlanningJob).where(PlanningJob.trip_id == trip["trip_id"]))
+    nights = db_session.get(PlanningInputSnapshot, job.input_snapshot_id).lodging_snapshot["overnights"]
+    assert [row["night_date"] for row in nights] == [str(DAY)]
+
+
 def test_now_round_cap_evening_and_closed_day(client, db_session, arrange):
     trip, _ = arrange
     # 没说玩多久按全天：从现在玩到 21:30。
@@ -400,6 +425,10 @@ def test_multiday_now_departure_and_limits(client, arrange):
     app.dependency_overrides[api.local_now] = lambda: at("08:15", tomorrow)
     edited = request(client, trip, "card/preview", {"base_inputs": now["inputs"], "inputs": {"party_size": 3}})
     assert edited["dates"] == now["dates"] and edited["days"][0]["window"] == now["days"][0]["window"]
+    # 改“第 2 天起几点开始”不动首日的出发时间。
+    later = request(client, trip, "card/preview", {"base_inputs": now["inputs"], "inputs": {"start": "10:00"}})
+    assert [row["window"]["start"] for row in later["days"]] == ["15:15", "10:00"]
+    assert later["inputs"]["depart_at"] == "15:15"
     # 晚上现在出发、没说玩多久：第一天按全天至少玩 2 小时（截到 23:00），不沿用默认的 21:30。
     app.dependency_overrides[api.local_now] = lambda: at("21:07")
     late = preview(client, trip, departure="now", return_date=str(tomorrow))

@@ -411,6 +411,11 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   await page.getByRole('button', { name: '换掉书店街夜市' }).click()
   await expect.poll(() => alternatives.length).toBe(1)
   expect(alternatives[0]).toMatchObject({ item_id: 'place:c', date: '2026-11-30' })
+  // 自选时只改开始，结束照旧，不按之前的时长往后推。
+  await length.getByRole('radio', { name: '自选' }).click()
+  await page.getByLabel('开始时间').fill('10:00')
+  await expect.poll(() => previews.length).toBe(3)
+  expect(previews[2].inputs).toEqual({ start: '10:00', duration: 'custom', end: '21:30' })
   // 赶时间回去写明是返程那天。
   await page.getByRole('checkbox', { name: '返程那天要按时到车站或别处（比如赶火车）' }).check()
   await expect(page.getByText('明天最晚几点到')).toBeVisible()

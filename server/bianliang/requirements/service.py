@@ -311,6 +311,16 @@ def apply_changes(
                              "reason": error.reason, "change": raw})
     applied = [entry for _, entry in sorted(applied)]
     rejected.sort(key=lambda entry: entry["index"])
+    if any(row["field"] == "dates" for row in applied) and document["day_assignments"]["state"] == "value":
+        # 改了日期后，落在新日期外的分日安排作废；素材和优先级不动，生成时重新安排到哪天。
+        new_dates = dates_value(document)
+        kept = {item: day for item, day in document["day_assignments"]["value"].items() if not outside_dates([day], new_dates)}
+        if kept != document["day_assignments"]["value"]:
+            document["day_assignments"] = {**document["day_assignments"], "value": kept,
+                                           "updated_revision": trip.requirement_revision + 1}
+            applied = [row for row in applied if row["field"] != "day_assignments"]
+            applied.append({"field": "day_assignments", **document["day_assignments"]})
+            changed = True
     if not applied and (rejected or not (defer_free_periods or remove_pending_free_periods)):
         raise RequirementError(422, "no_valid_changes", rejected=rejected)
     notices = []

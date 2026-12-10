@@ -296,7 +296,8 @@ function setStart(start: string) {
   if (!start || start === current) return
   startTouched.value = true
   const length = chosenDuration()
-  void edit(length === 'custom' ? { start } : { start, duration: length })
+  // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推。
+  void edit(length === 'custom' ? { start, duration: 'custom', end: dailyEnd.value } : { start, duration: length })
 }
 function clockOf(event: Event) {
   return (event.target as HTMLInputElement).value
@@ -404,7 +405,7 @@ async function submit() {
             <template v-else>
               <div class="v2-arrange-times">
                 <label>{{ !multiDay ? '开始' : card.inputs.depart_at ? '第 2 天起几点开始' : '每天几点开始' }}<input type="time" :value="dailyStart" aria-label="开始时间" @change="setStart(clockOf($event))" /></label>
-                <label v-if="duration === 'custom'">{{ multiDay ? '每天几点结束' : '结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event) })" /></label>
+                <label v-if="duration === 'custom'">{{ multiDay ? '每天几点结束' : '结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event), duration: 'custom' })" /></label>
               </div>
               <ul v-if="multiDay" class="v2-arrange-day-windows" data-testid="arrange-day-windows">
                 <li v-for="day in card.days" :key="day.date">{{ dayWindowLabel(day) }}</li>

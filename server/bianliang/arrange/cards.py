@@ -74,7 +74,8 @@ class Card:
         if isinstance(inputs.start_point, Endpoint):
             start_label = "你选的起点"
         first, last = cond.days[0], cond.days[-1]
-        nights = {night["date"]: night["place"] for night in lodgings}
+        # 只用新日期范围里还要过夜的那几晚（缩短行程后，最后一天及以后的住处不再算）。
+        nights = {night["date"]: night["place"] for night in lodgings if str(first) <= night["date"] < str(last)}
         unset = {"state": "unset", "value": None, "strength": None}
         trip_start = value(cond.document, "start_point")
         for day in cond.days:
@@ -119,7 +120,9 @@ class Card:
         added = [row for offer in offers.values() for row in offer["items"] if row["item_id"] not in basket_ids]
         if len(cond.days) > 1 and added:
             # 多天时每一组是按那天的时间核对的，采纳后固定在那天。
-            assigned = {**(value(cond.document, "day_assignments") or {}),
+            dates = value(cond.document, "dates")
+            assigned = {**{item: key for item, key in (value(cond.document, "day_assignments") or {}).items()
+                           if dates["start_date"] <= key <= dates["end_date"]},
                         **{row["item_id"]: key for key, offer in offers.items() for row in offer["items"] if row["item_id"] not in basket_ids}}
             cond.set("day_assignments", assigned)
         suggestions = {raw["field"]: {key: raw[key] for key in ("state", "value", "strength")} for raw in cond.changes}

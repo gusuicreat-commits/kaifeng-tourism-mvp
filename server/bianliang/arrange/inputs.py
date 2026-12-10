@@ -67,7 +67,9 @@ class Preview(RequestBody):
                 base.pop(name, None)
         elif "date" in edits and "departure" not in edits:
             base["departure"] = "specified"
-        if any(name in edits for name in ("date", "start", "departure")):
+        # 多天时“现在出发”的首日开始时间单独记着，改“第 2 天起几点开始”不动首日。
+        multiday = edits.get("return_date", base.get("return_date")) not in (None, edits.get("date", base.get("date")))
+        if any(name in edits for name in ("date", "departure")) or ("start" in edits and not multiday):
             base.pop("depart_at", None)
         picks = base.pop("picks", {})
         if "focus" in edits:
@@ -130,6 +132,10 @@ class Conditions:
         else:
             first = inputs.date or (today if saved is None else Date.fromisoformat(saved["start_date"]))
         last = inputs.return_date
+        if (last is None and inputs.departure != "now" and saved and saved["start_date"] != saved["end_date"]
+                and saved["start_date"] <= str(first) <= saved["end_date"]):
+            # 对话里说“第二天”这类已填行程里的某一天：整趟日期不变，卡片照常列出每一天。
+            first = Date.fromisoformat(saved["start_date"])
         if last is None:
             # 没说返程：出发那天在已填的日期里就沿用已填的返程日，否则当天往返。
             # 已填的是多天行程、说的那天又不在里面时（多半是对话里没对上日期），不擅自改成当天往返。
