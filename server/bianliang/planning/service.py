@@ -170,7 +170,8 @@ def prepare_and_solve(ctx, engine, build):
     prepared, result = frozen or build(), None
     if not frozen and any(row["code"] == "basket_dish_vendors_pruned" for row in prepared["assumptions"]):
         keep = False
-        if not prepared["business_result"]:
+        # 有餐次找不到能用的店（可能因忌口把必吃的一顿降成可选）时，筛掉的店里也许就有能用的，直接按全部门店重来。
+        if not prepared["business_result"] and not any(gap["field"] == "meal_vendor" for gap in prepared["gaps"]):
             require_capabilities(engine, prepared, trial=ctx.job.kind == "trial")
             ctx.advance("solving")
             started = monotonic()

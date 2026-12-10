@@ -293,6 +293,38 @@ def test_gap_recheck_looks_at_every_shop(planning_sessions, six_shops):
     assert cake_vendors(snapshot) == {f"vendor{i}" for i in range(1, 7)}
 
 
+def test_required_lunch_waived_by_diet_after_pruning_retries(planning_sessions, six_shops):
+    # 必吃午饭用篮子里不含猪肉的菜代餐：最顺路的五家只在上午营业，第六家午饭时段营业；榜单里的菜都含猪肉。
+    from bianliang.content.models import Food
+    from tests.planning_helpers import lunch
+    for index in range(1, 7):
+        rule = six_shops.session.get(content.OpeningRule, f"open:restaurant{index}:{DAY}")
+        rule.opens_at, rule.closes_at = (at("11:30"), at("14:00")) if index == 6 else (at("08:00"), at("10:30"))
+    # 午饭时段营业的榜单店只卖含猪肉的灌汤包。
+    six_shops.place("restaurant7", "restaurant", catalog=False)
+    six_shops.opening("restaurant7", "11:30", "14:00")
+    six_shops.vendor("vendor7", "restaurant7")
+    six_shops.add(content.FoodSupply, supply_id="supply:dumplings:vendor7", food_id="food_wb_000001", vendor_id="vendor7",
+                  evidence_note="synthetic supplier evidence")
+    place_at(six_shops, "restaurant7", 34.79, 114.301)
+    for food in six_shops.session.scalars(select(Food)):
+        food.diet_labels = {"tags": {"pork": "absent" if food.food_id == "cake" else "contains"}}
+    six_shops.session.flush()
+    authorization = lunch(substitute="food:cake")
+    authorization["meals"][0]["required"] = True
+    doc = document(meal_authorizations=authorization,
+                   dietary_exclusions={"state": "value", "strength": "hard",
+                                       "value": [{"tag": "dislike", "text": "不吃猪肉", "excludes": ["pork"]}]})
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("food:cake", "want")], doc)
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    assert candidate and candidate.review["confirmable"]
+    assert any(row["code"] == "basket_dish_vendors_retried" for row in candidate.assumptions)
+    lunch_stop = next(row for row in candidate.day["activities"] if row["satisfies_meals"])
+    assert lunch_stop["selected_vendor"]["vendor_id"] == "vendor6"
+
+
 def test_conflict_without_pruning_solves_once(planning_sessions):
     doc = document(day_windows={"default": {"start": "09:00", "end": "10:00"}, "overrides": {}},
                    visit_durations={"food:cake": {"minutes": 45}, "place:park": {"minutes": 45}})
