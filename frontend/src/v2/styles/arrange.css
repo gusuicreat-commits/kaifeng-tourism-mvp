@@ -2,10 +2,11 @@
 .v2-arrange-lead { margin: 0 0 10px; color: var(--muted, #8a7b67); font-size: 14px; line-height: 1.8; }
 .v2-arrange-switch { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .v2-arrange-notice { margin: 0 0 20px; padding: 10px 14px; border: 1px solid #e0cfa8; border-radius: 4px; background: #fbf1dc; color: #7d6236; font-size: 13px; }
-.v2-arrange-inline { display: flex !important; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
-.v2-arrange-inline input { max-width: 180px; }
+.v2-arrange-inline { display: flex !important; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; white-space: nowrap; }
+.v2-arrange-inline input { max-width: 180px; min-width: 0; }
 .v2-arrange-times { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
-.v2-arrange-times label { display: flex !important; align-items: center; gap: 8px; font-size: 13px; }
+.v2-arrange-times label { display: flex !important; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+.v2-arrange-day-windows { display: grid; gap: 2px; margin: 10px 0 0; padding-left: 18px; color: #8a6f49; font-size: 13px; line-height: 1.8; }
 .v2-arrange-where { padding-top: 18px; padding-bottom: 18px; }
 .v2-arrange-focus { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px; }
 .v2-arrange-focus button { min-height: 36px; padding: 6px 15px; border: 1px solid var(--req-chip); border-radius: 999px; background: var(--req-card); color: var(--ink); font-size: 13px; }

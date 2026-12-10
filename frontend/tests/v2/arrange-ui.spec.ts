@@ -12,19 +12,22 @@ const C = ITEM('place:c', '书店街夜市', '最后走书店街')
 const D = ITEM('vendor:d', '第一楼', '灌汤包老店', 'eat')
 const POINT = { place_id: 'pa', label: '山陕甘会馆', coordinate_system: 'gcj02', source: 'catalog' }
 
+const SET = (items: any[], set_id = 'guild-food') =>
+  ({ set_id, title: '会馆、四味菜与书店街', reason: '先逛会馆，再吃饭，最后走书店街。', items, finish_by: '18:40' })
+
 function card(over: Record<string, any> = {}) {
   const items = over.items ?? [A, B, C]
+  const days = over.days ?? [{ date: '2026-11-29', window: over.window ?? { start: '15:15', end: '19:15' },
+    recommendation: over.recommendation === null ? null : SET(items), note: over.note ?? null }]
   return {
     card_id: over.card_id ?? '20261129090000.' + 'a'.repeat(32) + '.' + 'b'.repeat(32),
     state: over.state ?? 'needs_input',
     inputs: { date: '2026-11-29', start: '15:15', end: '19:15', ...(over.inputs ?? {}) },
-    known: over.known ?? {}, date: '2026-11-29', window: { start: '15:15', end: '19:15' },
+    known: over.known ?? {}, dates: { start_date: days[0].date, end_date: days.at(-1).date }, days,
     start_point: POINT, start_label: '请自行到达第一站', end_point: POINT, end_label: '回到起点',
     basket: over.basket ?? [], pending_changes: [],
-    recommendation: over.recommendation === null ? null
-      : { set_id: 'guild-food', title: '会馆、四味菜与书店街', reason: '先逛会馆，再吃饭，最后走书店街。', items, finish_by: '18:40' },
-    adoption_preview: { add_items: over.recommendation === null ? [] : items, confirm_changes: [], conditions: {} },
-    notes: over.notes ?? ['暂不设硬预算，显示费用估算。'], suggested_edits: [], can_submit: over.can_submit ?? true,
+    adoption_preview: { add_items: days.flatMap((day: any) => day.recommendation?.items ?? []), confirm_changes: [], conditions: {} },
+    notes: over.notes ?? ['暂不设硬预算，显示费用估算。'], can_submit: over.can_submit ?? true,
   }
 }
 
@@ -46,7 +49,7 @@ test('arrange card: pick party, swap one stop, change focus, submit the card inp
     const body = route.request().postDataJSON()
     previews.push(body)
     const inputs = { ...body.base_inputs, ...body.inputs }
-    const items = inputs.replacements?.['vendor:b'] === 'vendor:d' ? [A, D, C] : [A, B, C]
+    const items = inputs.picks?.['2026-11-29']?.replacements?.['vendor:b'] === 'vendor:d' ? [A, D, C] : [A, B, C]
     await route.fulfill({ json: card({ inputs, items }) })
   })
   await page.route('**/arrange/alternatives', (route) => route.fulfill({ json: { item_id: 'vendor:b',
@@ -62,7 +65,7 @@ test('arrange card: pick party, swap one stop, change focus, submit the card inp
   const recs = page.getByTestId('arrange-recommended')
   await expect(recs).toHaveCount(3)
   await expect(recs.first()).toContainText('第一站 · 请自行到达')
-  await expect(page.getByText('按这组走，约 18:40 回到终点。')).toBeVisible()
+  await expect(page.getByText('按这组走，约 18:40 到山陕甘会馆。')).toBeVisible()
   const go = page.getByRole('button', { name: '用这些生成行程' })
   await expect(go).toBeDisabled()
   await expect(page.getByRole('region', { name: '生成行程' })).toContainText('选一下几个人去')
@@ -76,7 +79,7 @@ test('arrange card: pick party, swap one stop, change focus, submit the card inp
   await page.getByRole('button', { name: '换掉李记四味菜馆' }).click()
   await page.getByRole('button', { name: /第一楼/ }).click()
   await expect.poll(() => previews.length).toBe(2)
-  expect(previews[1].inputs).toEqual({ set_id: 'guild-food', replacements: { 'vendor:b': 'vendor:d' } })
+  expect(previews[1].inputs).toEqual({ picks: { '2026-11-29': { set_id: 'guild-food', replacements: { 'vendor:b': 'vendor:d' } } } })
   expect(previews[1].base_inputs.party_size).toBe(2)
   await expect(recs.nth(1)).toContainText('第一楼')
 
@@ -165,7 +168,7 @@ test('a latest arrival time goes with the chosen end point, and waits for one wh
     previews.push(body)
     await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
   })
-  const arriveBy = page.getByRole('checkbox', { name: /要在某个时间前回到某地/ })
+  const arriveBy = page.getByRole('checkbox', { name: /要按时到车站或别处/ })
   const go = page.getByRole('button', { name: '用这些生成行程' })
   // 选过“回到起点”：一勾上就按“回到起点”和显示的时间核对，改时间也跟着重新核对
   await page.goto('/trip/arrange')
@@ -221,7 +224,7 @@ test('a change that fails to check keeps the old card from being submitted until
   await page.getByLabel('最晚到达时间').fill('15:00')
   await expect.poll(() => previews.length).toBe(4)
   await expect(bar).toContainText('结束时间要晚于开始时间')
-  await page.getByRole('checkbox', { name: /要在某个时间前回到某地/ }).uncheck()
+  await page.getByRole('checkbox', { name: /要按时到车站或别处/ }).uncheck()
   await expect.poll(() => previews.length).toBe(5)
   expect(sent(4).arrive_by).toBeUndefined()
   expect(sent(4).party_size).toBe(3)
@@ -230,14 +233,14 @@ test('a change that fails to check keeps the old card from being submitted until
 
 test('no feasible recommendation shows the reason; a stale submit refreshes the card', async ({ page }) => {
   await ready(page)
-  const note = '这个时段没有能核对完整往返的组合，可以换日期、延长时间，或进入自己细选。'
+  const note = '这段时间排不下合适的地点，可以换个日期、延长时间，或去「自己细选」。'
   let stale = true
   await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2 } }) }))
   await page.route('**/arrange/submit', async (route) => {
     if (!stale) return route.fulfill({ json: { job: { job_id: '00000000-0000-4000-8000-000000000002' }, added_items: [], requirement_revision: 1 } })
     stale = false
     await route.fulfill({ status: 409, json: { detail: 'arrange_card_stale',
-      card: card({ recommendation: null, notes: [note], can_submit: false, inputs: { party_size: 3 } }) } })
+      card: card({ recommendation: null, note, can_submit: false, inputs: { party_size: 3 } }) } })
   })
   await page.goto('/trip/arrange')
   await page.getByRole('button', { name: '用这些生成行程' }).click()
@@ -255,7 +258,8 @@ test('late at night, picking another day starts at 09:00 instead of the current 
   })
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   const previews: any[] = []
-  const night = (inputs: Record<string, any>) => ({ ...card({ inputs }), window: { start: inputs.start ?? '00:30', end: inputs.end ?? '02:30' }, date: inputs.date ?? '2026-11-29' })
+  const night = (inputs: Record<string, any>) => card({ inputs, days: [{ date: inputs.date ?? '2026-11-29',
+    window: { start: inputs.start ?? '00:30', end: inputs.end ?? '02:30' }, recommendation: SET([A, B, C]), note: null }] })
   await page.route('**/arrange/card', (route) => route.fulfill({ json: night({ date: '2026-11-29', start: '00:30', end: '02:30' }) }))
   await page.route('**/arrange/card/preview', async (route) => {
     const body = route.request().postDataJSON()
@@ -266,10 +270,11 @@ test('late at night, picking another day starts at 09:00 instead of the current 
   })
   await page.goto('/trip/arrange')
   await page.getByRole('radiogroup', { name: '什么时候出发' }).getByText('指定日期').click()
-  await page.getByLabel('出游日期').fill('2026-12-05')
-  await page.getByLabel('出游日期').dispatchEvent('change')
+  await page.getByLabel('出发日期').fill('2026-12-05')
+  await page.getByLabel('出发日期').dispatchEvent('change')
   await expect(page.getByTestId('arrange-window')).toHaveText('12 月 5 日 09:00–11:00')
-  expect(previews.at(-1).inputs).toEqual({ departure: 'specified', date: '2026-12-05', start: '09:00', duration: '2h' })
+  // 换日期按全天、当天往返。
+  expect(previews.at(-1).inputs).toEqual({ departure: 'specified', date: '2026-12-05', return_date: '2026-12-05', start: '09:00', duration: 'day' })
   // 再把开始时间填成卡上已有的值，不应再发一次预览。
   const sent = previews.length
   await page.getByLabel('开始时间').fill('09:00')
@@ -286,7 +291,8 @@ test('in the evening, a now-card cut off at 23:00 does not carry its end time to
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
   const previews: any[] = []
   // 与 12-03 演示实测一致：“现在出发”卡的输入里带着后端算出的起止（22:30–23:00 这类被截到 23:00 的窗口）。
-  const evening = (inputs: Record<string, any>) => ({ ...card({ inputs }), window: { start: inputs.start, end: inputs.end }, date: inputs.date })
+  const evening = (inputs: Record<string, any>) => card({ inputs, days: [{ date: inputs.date,
+    window: { start: inputs.start, end: inputs.end }, recommendation: SET([A, B, C]), note: null }] })
   await page.route('**/arrange/card', (route) => route.fulfill({ json: evening({ date: '2026-11-29', start: '21:45', end: '23:00' }) }))
   await page.route('**/arrange/card/preview', async (route) => {
     const body = route.request().postDataJSON()
@@ -295,16 +301,16 @@ test('in the evening, a now-card cut off at 23:00 does not carry its end time to
     const base = { ...body.base_inputs }
     if ('duration' in body.inputs) delete base.end
     const inputs = { ...base, ...body.inputs }
-    if (inputs.duration === '2h' && !('end' in body.inputs)) inputs.end = `${String(Number(inputs.start.slice(0, 2)) + 2).padStart(2, '0')}${inputs.start.slice(2)}`
+    if (inputs.duration === 'day' && !('end' in body.inputs)) inputs.end = '21:30'
     await route.fulfill({ json: evening(inputs) })
   })
   await page.goto('/trip/arrange')
   await expect(page.getByTestId('arrange-window')).toHaveText('今天 21:45–23:00')
   await page.getByRole('radiogroup', { name: '什么时候出发' }).getByText('指定日期').click()
-  await page.getByLabel('出游日期').fill('2026-12-05')
-  await page.getByLabel('出游日期').dispatchEvent('change')
-  await expect(page.getByTestId('arrange-window')).toHaveText('12 月 5 日 09:00–11:00')
-  expect(previews.at(-1).inputs).toEqual({ departure: 'specified', date: '2026-12-05', start: '09:00', duration: '2h' })
+  await page.getByLabel('出发日期').fill('2026-12-05')
+  await page.getByLabel('出发日期').dispatchEvent('change')
+  await expect(page.getByTestId('arrange-window')).toHaveText('12 月 5 日 09:00–21:30')
+  expect(previews.at(-1).inputs).toEqual({ departure: 'specified', date: '2026-12-05', return_date: '2026-12-05', start: '09:00', duration: 'day' })
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
@@ -330,17 +336,17 @@ test('next set skips the shown set; after all are seen, start over clears the sk
     const body = route.request().postDataJSON()
     previews.push(body)
     const inputs = { ...body.base_inputs, ...body.inputs }
-    const empty = (inputs.skip_sets ?? []).length > 0
-    await route.fulfill({ json: empty ? card({ inputs, recommendation: null, notes: [seen], can_submit: false }) : card({ inputs }) })
+    const empty = (inputs.picks?.['2026-11-29']?.skip_sets ?? []).length > 0
+    await route.fulfill({ json: empty ? card({ inputs, recommendation: null, note: seen, can_submit: false }) : card({ inputs }) })
   })
   await page.goto('/trip/arrange')
   await page.getByRole('button', { name: '换一组' }).click()
   await expect.poll(() => previews.length).toBe(1)
-  expect(previews[0].inputs).toEqual({ skip_sets: ['guild-food'] })
+  expect(previews[0].inputs).toEqual({ picks: { '2026-11-29': { skip_sets: ['guild-food'] } } })
   await expect(page.locator('.v2-arrange-empty')).toHaveText(seen)
   await page.getByRole('button', { name: '从头再看' }).click()
   await expect.poll(() => previews.length).toBe(2)
-  expect(previews[1].inputs).toEqual({ skip_sets: [] })
+  expect(previews[1].inputs).toEqual({ picks: { '2026-11-29': { skip_sets: [] } } })
   await expect(page.getByTestId('arrange-recommended')).toHaveCount(3)
 })
 
@@ -355,11 +361,59 @@ test('editing again while a preview is in flight keeps the earlier choice instea
     await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) }).catch(() => {})
   })
   await page.goto('/trip/arrange')
-  await page.getByRole('radiogroup', { name: '玩多久' }).getByText('半天').click()
+  await page.getByRole('radiogroup', { name: '每天玩多久' }).getByText('半天').click()
   await expect.poll(() => previews.length).toBe(1)
   await page.getByLabel('开始时间').fill('13:00')
   await page.getByLabel('开始时间').dispatchEvent('change')
   await expect.poll(() => previews.length).toBe(2)
   expect(previews[1].inputs).toEqual({ start: '13:00', duration: 'half_day' })
   expect(previews[1].base_inputs.duration).toBe('half_day')
+})
+
+test('a return date makes a multi-day card: one set per day, each day swapped on its own, arrival on the return day', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  const alternatives: any[] = []
+  const twoDays = (inputs: Record<string, any>) => card({ inputs, days: [
+    { date: '2026-11-29', window: { start: '15:15', end: '21:30' }, recommendation: SET([A, B]), note: null },
+    { date: '2026-11-30', window: { start: '09:00', end: inputs.arrive_by ?? '21:30' }, recommendation: SET([C, D], 'old-town'), note: null },
+  ] })
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, duration: 'day' }, window: { start: '15:15', end: '21:30' } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: twoDays({ ...body.base_inputs, ...body.inputs }) })
+  })
+  await page.route('**/arrange/alternatives', async (route) => {
+    alternatives.push(route.request().postDataJSON())
+    await route.fulfill({ json: { item_id: 'place:c', alternatives: [] } })
+  })
+  await page.goto('/trip/arrange')
+  // 每天玩多久：半天、全天、自选，没有 2 小时。
+  const length = page.getByRole('radiogroup', { name: '每天玩多久' })
+  await expect(length.getByRole('radio')).toHaveCount(3)
+  await expect(length.getByRole('radio', { name: '全天' })).toBeChecked()
+  await expect(page.getByLabel('返程日期')).toHaveAttribute('max', '2026-12-01')
+  await page.getByLabel('返程日期').fill('2026-11-30')
+  await page.getByLabel('返程日期').dispatchEvent('change')
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].inputs).toEqual({ return_date: '2026-11-30' })
+  await expect(page.getByTestId('arrange-window')).toHaveText('今天–明天，共 2 天')
+  await expect(page.getByTestId('arrange-day-windows')).toHaveText(['今天 15:15–21:30', '明天 09:00–21:30'].join(''))
+  const days = page.getByTestId('arrange-day')
+  await expect(days).toHaveCount(2)
+  await expect(days.nth(0).getByRole('heading')).toHaveText('第 1 天 · 今天')
+  await expect(days.nth(1)).toContainText('按这组走，约 18:40 到山陕甘会馆。')
+  await expect(days.nth(0)).toContainText('按这组走，约 18:40 结束。')
+  await page.getByRole('button', { name: '第 2 天换一组' }).click()
+  await expect.poll(() => previews.length).toBe(2)
+  expect(previews[1].inputs).toEqual({ picks: { '2026-11-30': { skip_sets: ['old-town'] } } })
+  await page.getByRole('button', { name: '换掉书店街夜市' }).click()
+  await expect.poll(() => alternatives.length).toBe(1)
+  expect(alternatives[0]).toMatchObject({ item_id: 'place:c', date: '2026-11-30' })
+  // 赶时间回去写明是返程那天。
+  await page.getByRole('checkbox', { name: '返程那天要按时到车站或别处（比如赶火车）' }).check()
+  await expect(page.getByText('明天最晚几点到')).toBeVisible()
+  const width = await page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollWidth])
+  expect(width[1]).toBe(width[0])
 })

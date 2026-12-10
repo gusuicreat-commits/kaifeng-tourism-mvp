@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { defaultFields, isPrefilledDates } from '../requirements'
 import { BUDGET_CATEGORIES, CATEGORY_LABELS } from '../tripDetails'
 import type { FieldValue } from '../types'
-import { localDate } from '../utils'
+import { MAX_TRIP_DAYS, addDays, localDate } from '../utils'
 
 const props = defineProps<{ name: string; field: FieldValue; question?: boolean }>()
 const emit = defineEmits<{ edit: []; strength: [value: string] }>()
@@ -31,6 +31,8 @@ function changeStart() {
 function changeEnd() {
   const minimum = value.value.start_date || today
   if (value.value.end_date && value.value.end_date < minimum) value.value.end_date = minimum
+  const maximum = value.value.start_date && addDays(value.value.start_date, MAX_TRIP_DAYS - 1)
+  if (maximum && value.value.end_date > maximum) value.value.end_date = maximum
 }
 function removeRest(index: string | number) {
   value.value.windows.splice(Number(index), 1)
@@ -46,9 +48,10 @@ function addRest() {
   <template v-if="name === 'dates'">
     <div class="v2-form-grid">
       <label>开始日期<input v-model="value.start_date" type="date" aria-label="开始日期" :min="today" @change="changeStart" /></label>
-      <label>结束日期<input v-model="value.end_date" type="date" aria-label="结束日期" :min="value.start_date || today" @change="changeEnd" /></label>
+      <label>结束日期<input v-model="value.end_date" type="date" aria-label="结束日期" :min="value.start_date || today"
+        :max="value.start_date ? addDays(value.start_date, MAX_TRIP_DAYS - 1) : undefined" @change="changeEnd" /></label>
     </div>
-    <small v-if="isPrefilledDates(field)" class="v2-muted">已按今天填好，去几天就改结束日期</small>
+    <small v-if="isPrefilledDates(field)" class="v2-muted">已按今天填好，玩多天就改结束日期（最多 {{ MAX_TRIP_DAYS }} 天）</small>
   </template>
   <template v-else-if="name === 'day_windows'">
     <div class="v2-form-grid">

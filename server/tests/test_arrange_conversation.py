@@ -58,7 +58,7 @@ def test_arrange_from_browse_with_party_replay_and_preview(client, db_session, s
     repeat, model = send(client, payload, text=text, conversation=result["conversation_id"], event="arrange-once")
     assert repeat == result and not model.calls
     view = preview(client, result, card["inputs"])
-    assert view["date"] == "2026-12-01" and view["window"] == {"start": "13:00", "end": "17:00"}
+    assert view["dates"]["start_date"] == "2026-12-01" and view["days"][0]["window"] == {"start": "13:00", "end": "17:00"}
     assert view["known"]["party"]["value"]["size"] == 2
     assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 0
     assert db_session.scalar(select(func.count()).select_from(Question)) == 0
@@ -301,9 +301,9 @@ def test_individually_ground_and_preview_fields(client, shanghai_clock, text, fi
     assert card["kind"] == "arrange_card" and bool(card["heard"]) == bool(expected)
     view = preview(client, result, card["inputs"])
     if "start" in expected:
-        assert view["window"]["start"] == expected["start"]
+        assert view["days"][0]["window"]["start"] == expected["start"]
     if "end" in expected:
-        assert view["window"]["end"] == expected["end"]
+        assert view["days"][0]["window"]["end"] == expected["end"]
 
 
 def test_trip_day_and_outside_multiday_span(client, shanghai_clock):

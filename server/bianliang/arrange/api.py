@@ -13,7 +13,7 @@ from starlette.exceptions import HTTPException
 from bianliang.accounts.identity import get_existing_owner
 from bianliang.arrange.cards import Card, version
 from bianliang.arrange.catalog import starter_sets
-from bianliang.arrange.inputs import Alternatives, Inputs, Preview, Submit
+from bianliang.arrange.inputs import Alternatives, Inputs, Pick, Preview, Submit
 from bianliang.arrange.models import ArrangeReceipt
 from bianliang.content.opening import SHANGHAI
 from bianliang.jobs import service as jobs
@@ -99,10 +99,12 @@ def preview_card(body: Preview, factory: Factory):
 def alternatives(body: Alternatives, factory: Factory):
     inputs = body.merged()
     card = factory.card(factory.trip(), inputs)
-    if not card.recommendations:
+    recommender = card.recommenders.get(body.date)
+    if not recommender:
         raise RequirementError(422, "not_in_arrange_recommendation")
-    items = card.recommendations.alternatives(inputs, card.view["recommendation"], body.item_id)
-    return {"item_id": body.item_id, "alternatives": items}
+    offer = next(row["recommendation"] for row in card.view["days"] if row["date"] == str(body.date))
+    items = recommender.alternatives(inputs.picks.get(body.date, Pick()), offer, body.item_id)
+    return {"item_id": body.item_id, "date": str(body.date), "alternatives": items}
 
 
 def result(session, trip, receipt):

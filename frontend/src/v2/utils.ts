@@ -45,6 +45,12 @@ export function clockToMinute(clock: string): number | null {
   const [hour, minute] = clock.split(':').map(Number)
   return hour * 60 + minute
 }
+export function addDays(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+// 一趟行程最多连续 3 天（后端 Dates 校验同一规则）。
+export const MAX_TRIP_DAYS = 3
 export function localDate(): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date())
 }
