@@ -39,7 +39,7 @@ def commitment_entries(entries, commitments, facts):
 
 
 def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider, replan=None,
-                model_estimates=None, show_estimates=None, report_routes=None, *, basket_dishes, occupied_dishes, booked_vendors=None):
+                model_estimates=None, show_estimates=None, report_routes=None, *, basket_dishes, occupied_dishes, planned_vendors=None):
     parts = []
     for day_index, current in enumerate(dates, 1):
         daily = deepcopy(document)
@@ -54,7 +54,7 @@ def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, pr
             daily = daily_document(daily, replan, current)
         daily_progress = partial(report_routes, day_index, len(dates)) if report_routes is not None else None
         part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider, model_estimates, show_estimates,
-                           booked_vendors=(booked_vendors or {}).get(str(current))).build(
+                           planned_vendors=(planned_vendors or {}).get(str(current))).build(
             report_routes=daily_progress, basket_dishes=basket_dishes, occupied_dishes=occupied_dishes,
         )
         parts.append(part)
@@ -136,15 +136,15 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
                    "commitments": [row for row in lodging.get("commitments", [])
                                    if row["date"] in replan["scope"]["dates"] and row["item_id"] not in covered]}
     augmented = commitment_entries(entries, lodging.get("commitments", []), facts)
-    booked = {}
+    planned = {}
     if replan:
-        from bianliang.planning.replan import booked_vendors
+        from bianliang.planning.replan import planned_vendors
 
-        booked = booked_vendors(replan, lodging.get("commitments", []))
+        planned = planned_vendors(replan)
     parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider,
                         replan, model_estimates, show_estimates, report_routes,
                         basket_dishes=basket_dish_ids(original_entries, facts.get("catalog", {})),
-                        occupied_dishes={row.get("dish_id") for row in occupied}, booked_vendors=booked)
+                        occupied_dishes={row.get("dish_id") for row in occupied}, planned_vendors=planned)
     snapshot = merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
     if replan:
         from bianliang.planning.replan import protect_and_rename

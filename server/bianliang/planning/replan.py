@@ -261,13 +261,15 @@ def booked_vendor(booked):
     return (booked.get("selected_vendor") or booked.get("dining") or {}).get("vendor_id")
 
 
-def booked_vendors(context, commitments):
-    """每天每道已约好在某家店吃的菜 → 那家店：重排筛店时一定保留（总纲第 6、8 节）。"""
+def planned_vendors(context):
+    """原行程里每天每道菜所在的店（含已约好的）：重排筛店时一定保留，延长停留、预订都还指向这家（总纲第 6、8 节）。"""
     pinned = {}
-    for commitment in commitments:
-        shop = booked_vendor(booked) if (booked := booked_slot(context, commitment)) else None
-        if shop:
-            pinned.setdefault(commitment["date"], {}).setdefault(commitment["item_id"], set()).add(shop)
+    for day in base_days(context):
+        for row in day["activities"]:
+            shop = booked_vendor(row)
+            if shop:
+                for item in row.get("satisfies_items") or [row["item_id"]]:
+                    pinned.setdefault(row["date"], {}).setdefault(item, set()).add(shop)
     return pinned
 
 

@@ -50,7 +50,7 @@ def diet_issues(document, vendor):
 
 class Preparation:
     def __init__(self, snapshot_id, entries, document, groups, day, rows, provider, model_estimates=None, show_estimates=None,
-                 booked_vendors=None):
+                 planned_vendors=None):
         self.snapshot_id, self.entries, self.document = snapshot_id, entries, deepcopy(document)
         self.groups, self.day, self.facts, self.provider = groups, day, Facts(rows), provider
         self.diet = DishDiet(document)
@@ -67,8 +67,8 @@ class Preparation:
         self.effective_meals = effective_meals(self.document, self.day)
         self.entries_by_item = {entry["item_id"]: entry for entry in entries}
         self.dish_pairs = {}
-        # 途中修改时已约好的店（菜品 → 店），筛店时一定保留。
-        self.booked_vendors = booked_vendors or {}
+        # 途中修改时原行程里这道菜所在的店（菜品 → 店，含已约好的），筛店时一定保留。
+        self.planned_vendors = planned_vendors or {}
         self.backup_vendors = {
             item["vendor_id"] for entry in entries if entry["priority"] == "backup"
             if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"
@@ -377,7 +377,8 @@ class Preparation:
 
     def on_the_way(self, entry, valid, food_id):
         """篮子里的一道菜能去的店多于 POLICY.basket_dish_vendor_limit 家时，只留离当天行程最顺路的几家（总纲第 6 节）。
-        顺路 = 从当天任意两个锚点（起终点、篮子里的景点和店）之间插进这家店多绕的直线距离；途中修改时已约好的店一定保留。"""
+        顺路 = 从当天任意两个锚点（起终点、篮子里当天的景点和店）之间插进这家店多绕的直线距离；途中修改时原行程里的店一定保留；
+        硬预算时不筛。"""
         window = daily_window(self.document, self.day)
         day_start, day_end = clock_minute(window["start"]), clock_minute(window["end"])
 
@@ -391,10 +392,12 @@ class Preparation:
         for vendor, _, _, opens, closes, last in valid:
             if any(reachable(option, last) for option in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id)):
                 vendors.setdefault(vendor["vendor_id"], vendor)
-        if len(vendors) <= POLICY.basket_dish_vendor_limit:
+        budget = self.document.get("budget") or {}
+        if len(vendors) <= POLICY.basket_dish_vendor_limit or (budget.get("state") == "value" and budget.get("strength") == "hard"):
+            # 硬预算时不筛：最顺路的几家可能都超预算，便宜的那家不能先被筛掉。
             return valid
         anchors = day_anchors(self, value, this_day_only=True)
-        booked = self.booked_vendors.get(entry["item_id"], set())
+        booked = self.planned_vendors.get(entry["item_id"], set())
 
         def detour(vendor):
             place = self.facts.get("place", vendor["place_id"])

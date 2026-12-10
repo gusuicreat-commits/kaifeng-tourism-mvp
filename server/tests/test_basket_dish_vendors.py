@@ -6,6 +6,7 @@ import pytest
 from bianliang.content import models as content
 from bianliang.planning import prepare as prepare_module
 from tests.planning_helpers import DAY, document, prepared
+from tests.test_multiday_costs import BUDGET
 from tests.test_replan_s10 import fixed_today, formal, job_result, replan, saved_candidate  # noqa: F401
 from tests.planning_helpers import worker
 
@@ -73,9 +74,18 @@ def test_shops_closed_during_the_day_do_not_take_the_places(db_session, planning
     assert snapshot["planner_input"] is not None
 
 
-def test_replan_keeps_the_shop_a_dish_is_booked_at(planning_sessions, planning_catalog, limit):
+def test_hard_budget_keeps_every_shop(db_session, planning_catalog, limit):
+    # 硬预算时不筛：最顺路的店可能都超预算，便宜的那家不能先被筛掉。
+    limit(1)
+    doc = document(budget={"state": "value", "value": {**BUDGET, "categories": ["food"]}, "strength": "hard"})
+    assert cake_vendors(prepared(db_session, [("place:park", "must"), ("food:cake", "must")], doc)) == {"vendor1", "vendor2"}
+
+
+@pytest.mark.parametrize("booked", [True, False])
+def test_replan_keeps_the_shop_a_dish_is_planned_at(planning_sessions, planning_catalog, limit, booked):
+    # 已约好的、或只是原行程里排在这家店的（延长停留等操作都指向它），重排筛店时都保留。
     candidate, _ = formal(planning_sessions, [("place:park", "must"), ("food:cake", "must")], document(),
-                          commitments=[("food:cake", DAY)])
+                          commitments=[("food:cake", DAY)] if booked else ())
     cake = next(row for row in candidate.day["activities"] if row["item_id"] == "food:cake")
     booked = cake["selected_vendor"]["vendor_id"]
     other = {"vendor1": "restaurant2", "vendor2": "restaurant1"}[booked]
