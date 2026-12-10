@@ -261,6 +261,16 @@ def booked_vendor(booked):
     return (booked.get("selected_vendor") or booked.get("dining") or {}).get("vendor_id")
 
 
+def booked_vendors(context, commitments):
+    """每天每道已约好在某家店吃的菜 → 那家店：重排筛店时一定保留（总纲第 6、8 节）。"""
+    pinned = {}
+    for commitment in commitments:
+        shop = booked_vendor(booked) if (booked := booked_slot(context, commitment)) else None
+        if shop:
+            pinned.setdefault(commitment["date"], {}).setdefault(commitment["item_id"], set()).add(shop)
+    return pinned
+
+
 def booked_session(booked):
     """The show session a booked activity was confirmed in, if any: another session of the same show at the same
     times (another stage, say) is not the booking (§2, §8). Read from the confirmed row, as the shop is."""

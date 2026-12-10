@@ -9,13 +9,14 @@ from bianliang.planner.policy import POLICY
 from bianliang.planning.availability import available_supply, confirmed_closed, dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts, reference_eligible, usable
 from bianliang.planning.identity import eat_id, entry_id, nested_visit_id, rest_id, session_id, visit_id
-from bianliang.planning.meal_candidates import add_meal_candidates, basket_visit_fits_meal
+from bianliang.planning.meal_candidates import add_meal_candidates, basket_visit_fits_meal, day_anchors
 from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import clock_minute, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
 from bianliang.planning.transfers import Gap, TransferProvider, transfer_modes, transfer_pairs
 from bianliang.planning.visit_durations import data_estimate, matches_meal, meal_estimate, place_estimate, user_estimate, vendor_estimate
+from bianliang.providers.coordinates import distance_m, gcj02_point
 from bianliang.requirements.defaults import daily_window, effective_value
 
 SPICINESS = {"none": 0, "mild": 1, "hot": 2}
@@ -48,7 +49,8 @@ def diet_issues(document, vendor):
 
 
 class Preparation:
-    def __init__(self, snapshot_id, entries, document, groups, day, rows, provider, model_estimates=None, show_estimates=None):
+    def __init__(self, snapshot_id, entries, document, groups, day, rows, provider, model_estimates=None, show_estimates=None,
+                 booked_vendors=None):
         self.snapshot_id, self.entries, self.document = snapshot_id, entries, deepcopy(document)
         self.groups, self.day, self.facts, self.provider = groups, day, Facts(rows), provider
         self.diet = DishDiet(document)
@@ -65,6 +67,8 @@ class Preparation:
         self.effective_meals = effective_meals(self.document, self.day)
         self.entries_by_item = {entry["item_id"]: entry for entry in entries}
         self.dish_pairs = {}
+        # 途中修改时已约好的店（菜品 → 店），筛店时一定保留。
+        self.booked_vendors = booked_vendors or {}
         self.backup_vendors = {
             item["vendor_id"] for entry in entries if entry["priority"] == "backup"
             if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"
@@ -319,7 +323,7 @@ class Preparation:
             else:
                 self.gap("session_time", "no_usable_session_time", entry=entry)
 
-    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False, extra_items=()):
+    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False, extra_items=(), on_the_way=False):
         valid, diet_rejected, unauthorized = [], [], []
         for vendor_id, supply in vendor_ids:
             vendor = self.facts.get("vendor", vendor_id)
@@ -365,9 +369,40 @@ class Preparation:
                 self.gap("diet_unverified" if diet_rejected else "opening_rules",
                          "no_verified_diet_option" if diet_rejected else "no_usable_vendor", entry=entry,
                          rejected_conditions=sorted(set(diet_rejected)))
+        if on_the_way:
+            valid = self.on_the_way(entry, valid, food_id)
         catalog = self.facts.get("catalog", entry["item_id"])
         for vendor, supply, rule, opens, closes, last in valid:
             self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items)
+
+    def on_the_way(self, entry, valid, food_id):
+        """篮子里的一道菜能去的店多于 POLICY.basket_dish_vendor_limit 家时，只留离当天行程最顺路的几家（总纲第 6 节）。
+        顺路 = 从当天任意两个锚点（起终点、篮子里的景点和店）之间插进这家店多绕的直线距离；途中修改时已约好的店一定保留。"""
+        vendors = {}
+        for vendor, _, _, opens, closes, last in valid:
+            if self.vendor_visit_options(entry, vendor, opens, closes, last, food_id):
+                vendors.setdefault(vendor["vendor_id"], vendor)
+        if len(vendors) <= POLICY.basket_dish_vendor_limit:
+            return valid
+        anchors = day_anchors(self, value)
+        booked = self.booked_vendors.get(entry["item_id"], set())
+
+        def detour(vendor):
+            place = self.facts.get("place", vendor["place_id"])
+            point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"]) if place else None
+            if point is None:
+                return float("inf")
+            return min((distance_m(first, point) + distance_m(point, second) - distance_m(first, second)
+                        for first in anchors for second in anchors), default=0)
+
+        ranked = sorted(vendors.values(), key=lambda vendor: (vendor["vendor_id"] not in booked, detour(vendor), vendor["vendor_id"]))
+        kept = {vendor["vendor_id"] for vendor in ranked[:POLICY.basket_dish_vendor_limit]} | (booked & set(vendors))
+        self.assumptions.append({
+            "code": "basket_dish_vendors_pruned", "item_id": entry["item_id"], "available_vendors": len(vendors),
+            "vendors": len(kept), "limit": POLICY.basket_dish_vendor_limit,
+            "detail": f"能吃到这道菜的店有 {len(vendors)} 家，只安排离当天行程最顺路的 {len(kept)} 家。",
+        })
+        return [row for row in valid if row[0]["vendor_id"] in kept]
 
     def vendor_visit_options(self, entry, vendor, opens, closes, last, food_id, extra_items=()):
         place = self.facts.get("place", vendor["place_id"])
@@ -462,7 +497,8 @@ class Preparation:
         if not supplies and not excluded:
             self.gap("supply", "supply_missing", entry=entry)
             return
-        self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"], excluded=excluded)
+        self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"], excluded=excluded,
+                            on_the_way=True)
 
     def endpoint(self, name):
         point = value(self.document, name, {})

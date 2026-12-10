@@ -30,6 +30,7 @@ class PlanningPolicy:
     meal_ranked_vendors_per_dish: int = 2
     meal_nearby_limit: int = 3
     meal_min_vendors: int = 6
+    basket_dish_vendor_limit: int = 5
     meal_rank_step_min: int = 15
     in_park_meal_penalty_min: int = 30
     # Rank rewards dwarf minute-level travel preferences; none of these relax hard constraints.

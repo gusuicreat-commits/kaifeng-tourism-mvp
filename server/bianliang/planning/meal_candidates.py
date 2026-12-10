@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from bianliang.planning.prepare import Preparation
 
 
-def _meal_anchors(preparation, value):
+def day_anchors(preparation, value):
     anchors = []
     for entry in preparation.entries:
         if entry["priority"] == "backup":
@@ -86,7 +86,7 @@ def basket_visit_fits_meal(meal, opens, closes, last, duration_min, *, basis, es
 
 
 def _available_ranked_candidates(preparation, meal, *, value, diet_issues):
-    anchors = _meal_anchors(preparation, value)
+    anchors = day_anchors(preparation, value)
     candidates = {}
     diet_excluded = False
     spicy = likes_spicy(value(preparation.document, "taste_preferences", []))
