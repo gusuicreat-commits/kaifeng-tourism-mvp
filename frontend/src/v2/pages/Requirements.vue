@@ -886,6 +886,7 @@ void loadPlaces().catch((error) => {
             :name="name"
             :places="places"
             :start-point="fields.start_point.state === 'value' ? fields.start_point.value : null"
+            shortcuts
             @input="$event.stopPropagation()"
             @update:model-value="fields[name].value = $event; edit(name)"
           />

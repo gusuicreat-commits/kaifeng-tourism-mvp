@@ -54,7 +54,7 @@ function toggleMeal(date: string, meal: string, enabled: boolean) {
     <template v-else-if="name === 'start_point' || name === 'end_point'">
       <p v-if="loadError" class="v2-error">{{ loadError }}</p>
       <EndpointInput :model-value="field.value" :name="name" :places="places"
-        :allow-location="allowLocation"
+        :allow-location="allowLocation" :shortcuts="!allowLocation"
         :start-point="startPoint === undefined ? travel.state.requirements?.fields.start_point?.value : startPoint"
         @input="$event.stopPropagation()" @update:model-value="field.value = $event; emit('edit')" />
     </template>

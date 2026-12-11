@@ -418,7 +418,7 @@ async function submit() {
             <template v-if="arriveByOn">
               <label class="v2-arrange-inline">{{ returnLabel }}最晚几点到<input v-model="draftArrive" type="time" aria-label="最晚到达时间" @change="setArriveTime" /></label>
               <p class="v2-muted">坐火车的话，填你最晚要几点到车站，不是开车时间。</p>
-              <EndpointInput name="end_point" :model-value="card.inputs.arrive_by ? card.end_point : null" :places="places"
+              <EndpointInput name="end_point" :model-value="card.inputs.arrive_by ? card.end_point : null" :places="places" shortcuts
                 :start-point="card.start_point" @update:model-value="setArrivePoint" />
             </template>
           </div>
@@ -527,7 +527,7 @@ async function submit() {
                 <label><input type="radio" name="arrange-start" :checked="pickStart || Boolean(startPoint)" :disabled="busy" @change="setStartChoice('point')" />选一个起点</label>
               </div>
               <p v-if="!pickStart && !startPoint" class="v2-muted">时间和费用从{{ card.start_point?.label || '第一站' }}入口算起，到第一站的路需要你自己安排。</p>
-              <EndpointInput v-else name="start_point" :model-value="startPoint ?? unlocatedSaved('start_point')" :places="places"
+              <EndpointInput v-else name="start_point" :model-value="startPoint ?? unlocatedSaved('start_point')" :places="places" shortcuts
                 @update:model-value="edit({ start_point: $event })" />
             </template>
           </div>
@@ -539,7 +539,7 @@ async function submit() {
                 <label><input type="radio" name="arrange-end" :checked="!pickEnd && !endPoint" :disabled="busy" @change="setEnd('same')" />回到起点</label>
                 <label><input type="radio" name="arrange-end" :checked="pickEnd || Boolean(endPoint)" :disabled="busy" @change="setEnd('point')" />另选终点</label>
               </div>
-              <EndpointInput v-if="pickEnd || endPoint" name="end_point" :model-value="endPoint ?? unlocatedSaved('end_point')" :places="places"
+              <EndpointInput v-if="pickEnd || endPoint" name="end_point" :model-value="endPoint ?? unlocatedSaved('end_point')" :places="places" shortcuts
                 :start-point="card.start_point" @update:model-value="edit({ end_point: $event })" />
             </template>
           </div>
