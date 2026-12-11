@@ -546,6 +546,12 @@ class Preparation:
         legs = []
         for origin, destination in pairs:
             if is_open_endpoint(origin) or is_open_endpoint(destination):
+                # 不查路，但停靠点本身要能定位：没有坐标的地点和以前一样记路线缺口，不能悄悄排进行程
+                stop = next((self.locations[loc] for loc in (origin, destination) if not is_open_endpoint(loc)), None)
+                if stop is not None and gcj02_point(stop.lon, stop.lat, stop.coordinate_system) is None:
+                    self.gap("transfer", "coordinate_unavailable", object_type="location_pair",
+                             object_id=f"{origin}->{destination}", from_loc=origin, to_loc=destination, blocking=False)
+                    continue
                 self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=0,
                                                mode="open_endpoint", walking_m=0, source_ref={"kind": "open_endpoint"}))
                 continue

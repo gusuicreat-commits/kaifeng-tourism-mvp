@@ -24,6 +24,7 @@ from bianliang.planning.availability import available_program_inclusions
 from bianliang.planning.facts import TABLES, Facts, json_value
 from bianliang.planning.meals import frozen_meal_content
 from bianliang.planning.models import CandidatePlan
+from bianliang.planning.prepare import value
 from bianliang.planning.replan import open_start_before_departure
 from bianliang.planning.review import review
 from bianliang.requirements.service import current_document
@@ -277,9 +278,12 @@ def publish(session, trip, candidate, snapshot, refs, body):
 
 
 def stale_open_start(dates, document, lifecycle, now):
-    """没有当前位置的重排方案：要重排的日子已经过去，或今天已出发、已过出发时刻，就不能再确认，要按当前位置重排。"""
+    """出发前按“从首个景点开始”、没有当前位置重排的首日方案：首日已经过去，或已出发、已过出发时刻，就不能再确认，要按当前位置重排。"""
+    first = (value(document, "dates") or {}).get("start_date")
+    if document.get("start_point", {}).get("state") != "unlimited" or first not in dates:
+        return False
     today = str(now.date())
-    return any(day < today for day in dates) or (today in dates and not open_start_before_departure(document, lifecycle, now))
+    return first < today or (first == today and not open_start_before_departure(document, lifecycle, now))
 
 
 def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary, *,

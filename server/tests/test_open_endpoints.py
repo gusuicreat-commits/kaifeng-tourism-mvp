@@ -289,6 +289,17 @@ def test_timing_notice_return_bound_includes_only_real_travel(city, open_end):
     assert return_bound(snapshot, day, [option], {}, 900, 920) == 930 + (0 if open_end else 7)
 
 
+def test_a_shop_without_coordinates_is_not_planned_between_open_endpoints(city):
+    # 起终点都不固定也不查路，但唯一的店没有坐标、没法导航：和以前一样算缺资料，不排进行程
+    shops(city, count=1)
+    city["place"]["shop0"].update(longitude=None, latitude=None)
+    doc = document(start_point=OPEN, end_point=OPEN, meal_authorizations=OPEN)
+    entries = [{"item_id": "food:food_wb_000001", "interest_group": "eat", "priority": "must"}]
+    snapshot = prepare("no-coordinates", entries, doc, ["eat"], DAY, city, FixtureTransferProvider(default_minutes=7))
+    assert {gap["reason"] for gap in snapshot["gaps"] if gap["field"] == "transfer"} == {"coordinate_unavailable"}
+    assert snapshot["business_result"] == "need_facts"
+
+
 @pytest.mark.parametrize(("priority", "requirement"), [("must", "blocking"), ("want", "advisory")])
 def test_open_endpoints_classify_only_interstop_transfer_gaps(city, priority, requirement):
     doc = document(start_point=OPEN, end_point=OPEN)
