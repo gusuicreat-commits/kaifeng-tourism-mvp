@@ -99,7 +99,7 @@ function adopt(next: ArrangeCard) {
 }
 
 // 对话里只记下名字、还没定位的起终点：卡片不沿用它，展开选点并预填这个名字；
-// 游客选定地点，或改选“从第一站开始”“回到起点”之前，不能生成
+// 游客选定地点，或改选“从首个景点开始游玩”“回到出发地点”之前，不能生成
 function unlocatedSaved(name: 'start_point' | 'end_point'): Endpoint | null {
   const field = travel.state.requirements?.fields[name]
   return field?.state === 'value' && !endpointLocated(field.value) ? field.value as Endpoint : null
@@ -134,7 +134,7 @@ void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
   .then((data) => { places.value = data.items })
   .catch(() => undefined)
 
-// 改一项就让后端按“上一张卡的输入 + 这次改动”重算；drop 撤掉上一张卡里的某个选择（如改回“从第一站开始”）。
+// 改一项就让后端按“上一张卡的输入 + 这次改动”重算；drop 撤掉上一张卡里的某个选择（如改回“从首个景点开始游玩”）。
 // 预览返回前游客可能接着改（真实路程核对要一两秒）。后一次修改要叠在“游客最后想要的条件”上，
 // 不能从还没刷新的旧卡片出发，否则刚选的时长、日期会被旧值冲掉；只采用最后一次请求的结果。
 let intended: ArrangeInputs | null = null
@@ -247,7 +247,7 @@ function setArriveTime() {
 function setArrivePoint(point: Endpoint) {
   void edit({ arrive_by: draftArrive.value || '18:00', end_point: point })
 }
-// 对话里只记下名字的起终点：“从第一站开始”“回到起点”要明说给后端；改回自己选点时撤掉这个选择
+// 对话里只记下名字的起终点：“从首个景点开始游玩”“回到出发地点”要明说给后端；改回自己选点时撤掉这个选择
 function setStartChoice(choice: 'first_stop' | 'point') {
   pickStart.value = choice === 'point'
   const current = card.value?.inputs.start_point

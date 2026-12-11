@@ -12,7 +12,7 @@ from bianliang.jobs.state import ACTIVE
 from bianliang.planning.meals import authorized_meals
 from bianliang.planning.multiday import trip_dates
 from bianliang.planning.prepare import value
-from bianliang.planning.replan import base_days
+from bianliang.planning.replan import base_days, before_departure, open_start_before_departure
 from bianliang.requirements.defaults import daily_window, effective_value
 from bianliang.requirements.service import current_document
 
@@ -64,22 +64,13 @@ def only_reversed_free_days(session, trip, job, cancelled):
     ))
 
 
-def departure_time(document, day):
-    return daily_window(document, day)["start"]
-
-
-def before_departure(document, now):
-    start = departure_time(document, str(now.date()))
-    return bool(start and now.strftime("%H:%M") <= start)
-
-
 def planned_start_anchor(document, base, now):
     today = str(now.date())
     original = next((day for day in base_days({"base": base.content}) if day["date"] == today), None)
-    if original and before_departure(document, now):
+    if original and original["start"] is not None and before_departure(document, now):
         point = original["start"]
         return {**{key: point[key] for key in ("place_id", "label", "lat", "lon", "coordinate_system") if key in point},
-                "time": departure_time(document, today)}
+                "time": daily_window(document, today)["start"]}
     return None
 
 
@@ -208,11 +199,12 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
     if today in selected:
         days = base_days({"base": base.content})
         anchor = current_location(session, trip, [row for day in days for row in day["activities"]], now, notices=notices)
-        if not anchor and (trip.lifecycle == "confirmed" or free_days):
+        open_start = open_start_before_departure(document, trip.lifecycle, now)
+        if not anchor and not open_start and (trip.lifecycle == "confirmed" or free_days):
             anchor = planned_start_anchor(document, base, now)
         if anchor:
             scope["anchor"] = anchor
-        else:
+        elif not open_start:
             selected.remove(today)
             needs_location = True
     if not selected:
@@ -233,7 +225,7 @@ def queue_adjustment(session, trip, *, requirements_before=None, interests_befor
         with session.begin_nested():
             job, created = jobs.create_job(session, trip.trip_id, trip.owner_ref, schemas.CreateJob(
                 kind="replan", scope=scope, idempotency_key=str(uuid4())),
-                accepted_adjustment=bool(trip.current_interest_snapshot_id), today=now.date())
+                accepted_adjustment=bool(trip.current_interest_snapshot_id), now=now)
     except JobError as error:
         return {"detail": error.body["detail"]}
     receipt = adjustment_receipt(job, created, dates[0], global_change, needs_location=needs_location, free_days=free_days)

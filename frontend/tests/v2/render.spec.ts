@@ -782,6 +782,25 @@ test('multiday rendering keeps endpoints, lodging transfer legs, weather and all
   expect(result).toContain('href="/trip/requirements#party" class="text-link">填写人群构成，按优惠票价估算 →</a>')
 })
 
+test('a day starting at its first stop gives a route to that stop and shows no start or end row', async () => {
+  const place = (lon: number) => ({ label: '清明上河园', lon, lat: 34.81, coordinate_system: 'gcj02' })
+  const activities = [
+    { ...transferActivities[0], place: place(114.33) },
+    { ...transferActivities[2], place: { ...place(114.35), label: '鼓楼夜市' } },
+  ]
+  const component = (await server.ssrLoadModule('/src/v2/components/Timeline.vue')).default
+  const open = await renderToString(createSSRApp(component, { activities, start: null, end: null }))
+  expect(open.match(/data-testid="first-stop-route"/g)).toHaveLength(1)
+  expect(open).toMatch(/data-testid="first-stop-route"[\s\S]*自行前往第一站[\s\S]*清明上河园/)
+  expect(open).not.toContain('data-testid="day-start"')
+  expect(open).not.toContain('data-testid="day-end"')
+  // 有具体起点的天，或旧行程没有起点字段：不出这条导航
+  for (const start of [{ label: '开封北站' }, undefined]) {
+    const html = await renderToString(createSSRApp(component, { activities, start }))
+    expect(html).not.toContain('first-stop-route')
+  }
+})
+
 test('known full-price ticket estimates explain discounts and link to the party field', async () => {
   const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:pathMatch(.*)*', component: { render: () => null } }] })

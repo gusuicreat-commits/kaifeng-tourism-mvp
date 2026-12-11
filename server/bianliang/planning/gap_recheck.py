@@ -48,7 +48,7 @@ def prepare_current(session, trip, *, snapshot_id="resume-preflight", replan_sco
     if replan_scope:
         from bianliang.planning.replan import freeze_context, validate_scope
 
-        replan = freeze_context(session, trip, validate_scope(replan_scope, document))
+        replan = freeze_context(session, trip, validate_scope(replan_scope, document, lifecycle=trip.lifecycle))
     return prepare(snapshot_id, interests.entries, document, interests.participating_groups,
                    date.fromisoformat(dates["start_date"]), load_facts(session), FrozenTransfers({}),
                    lodging={"overnights": [{key: json_value(val) for key, val in columns(row).items()}

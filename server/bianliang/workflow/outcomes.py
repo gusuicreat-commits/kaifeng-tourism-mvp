@@ -1,7 +1,7 @@
 from bianliang.content.diet import ALLERGY_NOTE
 from bianliang.content.models import CatalogItem
 from bianliang.requirements.defaults import DEFAULT_VALUES, TRANSPORT_LABELS, window_for_day
-from bianliang.requirements.fields import budget_categories
+from bianliang.requirements.fields import OPEN_ENDPOINT_LABELS, budget_categories
 from bianliang.workflow.budget import BUDGET_PARTS
 from bianliang.workflow.gaps import BEFORE_DEPARTURE, planning_next_step
 from bianliang.workspace.traveler_notes import ADD_KIND, NOTE_EFFECTS, NOTE_FIELDS
@@ -169,7 +169,7 @@ STOP_REASONS = {"time_budget": "查询超时", "model_error": "小汴梁暂时�
 def field_text(field, condition, name=lambda item: item):
     label, render = FIELD_TEMPLATES[field]
     state = condition["state"]
-    brief = {"unset": "未填写", "unlimited": "不限"}.get(state)
+    brief = {"unset": "未填写", "unlimited": OPEN_ENDPOINT_LABELS.get(field, "不限")}.get(state)
     if field == "meal_authorizations":
         brief = {"unset": "默认安排早、中、晚三餐", "unlimited": "你自己安排用餐"}.get(state)
     if state == "value":

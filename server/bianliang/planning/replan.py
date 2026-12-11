@@ -15,7 +15,7 @@ from bianliang.planning.identity import (
 )
 from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import authorized_meals, frozen_meal_content
-from bianliang.requirements.defaults import effective_value, window_for_day
+from bianliang.requirements.defaults import daily_window, effective_value, window_for_day
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
 from bianliang.planner.contract import StayExtension
@@ -23,6 +23,16 @@ from bianliang.planner.contract import StayExtension
 
 def local_today():
     return datetime.now(ZoneInfo("Asia/Shanghai")).date()
+
+
+def before_departure(document, now):
+    start = daily_window(document, now.date())["start"]
+    return bool(start and now.strftime("%H:%M") <= start)
+
+
+def open_start_before_departure(document, lifecycle, now):
+    return (lifecycle == "confirmed" and document.get("start_point", {}).get("state") == "unlimited"
+            and value(document, "dates", {}).get("start_date") == str(now.date()) and before_departure(document, now))
 
 
 class Anchor(Endpoint):
@@ -48,13 +58,13 @@ class Scope(ValueModel):
     overnight_nights: list[CalendarDate] = Field(default_factory=list, max_length=2)
 
 
-def validate_scope(raw, document, *, today=None):
+def validate_scope(raw, document, *, lifecycle=None, today=None, now=None):
     try:
         scope = Scope.model_validate(raw)
     except ValidationError as error:
         raise JobError(422, "invalid_scope", fields=[list(row["loc"]) for row in error.errors()]) from error
     dates = sorted(set(scope.dates))
-    today = today or local_today()
+    today = today or (now.date() if now else local_today())
     allowed = value(document, "dates")
     if (len(dates) != len(scope.dates) or any(day < today or not allowed["start_date"] <= str(day) <= allowed["end_date"] for day in dates)
             or (not scope.input_changes and any(right != left + timedelta(days=1) for left, right in zip(dates, dates[1:])))
@@ -62,7 +72,9 @@ def validate_scope(raw, document, *, today=None):
             or (scope.walking_dates is not None and (not scope.walking or not set(scope.walking_dates) <= set(dates)))):
         raise JobError(422, "invalid_scope")
     if today in dates and scope.anchor is None:
-        raise JobError(422, "anchor_required", fields=["scope.anchor.time", "scope.anchor.place_id or lat/lon+coordinate_system"])
+        now = now or datetime.now(ZoneInfo("Asia/Shanghai"))
+        if now.date() != today or not open_start_before_departure(document, lifecycle, now):
+            raise JobError(422, "anchor_required", fields=["scope.anchor.time", "scope.anchor.place_id or lat/lon+coordinate_system"])
     return {"dates": [str(day) for day in dates], **({"anchor": scope.anchor.model_dump(mode="json")} if scope.anchor else {}),
             **({"walking": scope.walking} if scope.walking else {}),
             **({"walking_dates": sorted(set(map(str, scope.walking_dates)))} if scope.walking_dates is not None else {}),
@@ -177,7 +189,12 @@ def daily_document(document, context, day):
             edge = "start_date" if key == "start" else "end_date"
             if old_dates.get(edge) != new_dates.get(edge) and str(day) in (old_dates.get(edge), new_dates.get(edge)):
                 continue
-            if (str(day) == old_dates.get(edge) and value(context["base_document"], field) != value(document, field)):
+            if str(day) == old_dates.get(edge):
+                before, after = context["base_document"].get(field, {}), document.get(field, {})
+                if any(before.get(key) != after.get(key) for key in ("state", "value")):
+                    continue
+            if original[key] is None:
+                daily[field] = {"state": "unlimited", "value": None, "strength": None}
                 continue
             point = {name: val for name, val in original[key].items() if name in Endpoint.model_fields}
             daily[field] = {"state": "value", "value": point, "strength": None}

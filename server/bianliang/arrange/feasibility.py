@@ -36,6 +36,8 @@ class Feasibility:
         self.bookings = {row["item_id"]: row for row in bookings if row["kind"] in ("booked_session", "booked_activity")}
 
     def travel(self, origin, destination):
+        if origin is None or destination is None:
+            return 0
         if origin.loc_id == destination.loc_id:
             return TRANSFER_MARGIN
         key = (origin.loc_id, destination.loc_id)
@@ -132,7 +134,7 @@ class Feasibility:
 
         def visit(index, minute, previous, first):
             if index == len(options):
-                leg = self.travel(previous, end or start or first)
+                leg = self.travel(previous, end)
                 if leg is not None and minute + leg <= self.end:
                     return Fit(first, minute + leg)
                 failures.add("missing_route" if leg is None else "too_long")
@@ -141,7 +143,7 @@ class Feasibility:
                 if activity.parent_activity_id:
                     continue
                 location = prep.locations[activity.loc_id]
-                leg = self.travel(previous or start or location, location)
+                leg = self.travel(previous or start, location)
                 if leg is None:
                     failures.add("missing_route")
                     continue

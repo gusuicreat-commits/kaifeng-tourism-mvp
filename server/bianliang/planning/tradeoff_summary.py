@@ -6,6 +6,7 @@ from bianliang.planner.park_time import breakdown, transition_minutes
 from bianliang.planner.policy import POLICY
 from bianliang.planning.meals import MEAL_LABELS
 from bianliang.planning.timing_notices import clock_text
+from bianliang.planning.transfers import is_open_endpoint
 
 
 # PLANNING_RULES.md 5.1: offer the cheaper plan whenever it saves at least 20 yuan of known cost;
@@ -81,8 +82,11 @@ def _park_wait(park, children):
 
 
 def _day_times(day, frozen):
-    if any(day[edge]["loc_id"] != frozen[edge]["loc_id"] for edge in ("start", "end")):
-        return None
+    for edge in ("start", "end"):
+        expected = frozen[edge]["loc_id"]
+        actual = (day[edge] or {}).get("loc_id")
+        if actual != (None if is_open_endpoint(expected) else expected):
+            return None
     legs = {}
     for leg in day["transfers"]:
         estimate = leg["estimate"]
@@ -98,7 +102,7 @@ def _day_times(day, frozen):
         parent = row.get("parent_activity_id")
         (children[parent] if parent is not None else top).append(row)
 
-    location = day["start"]["loc_id"]
+    location = (day["start"] or {}).get("loc_id")
     previous, end = None, frozen["window_start"]
     moving = waiting = 0
     for position, row in enumerate(sorted(top, key=lambda row: row["start"])):
@@ -108,7 +112,7 @@ def _day_times(day, frozen):
         travel = 0
         if row["kind"] != "rest":
             identity, destination = row["activity_id"], row["loc_id"]
-            if destination != location:
+            if location is not None and destination != location:
                 travel = legs.pop((previous, identity), None)
                 if travel is None or travel > gap:
                     return None
@@ -124,7 +128,9 @@ def _day_times(day, frozen):
             moving += transition_minutes(len(projects))
             waiting += _park_wait(row, projects)
 
-    back = 0 if location == day["end"]["loc_id"] else legs.pop((previous, None), None)
+    back = 0
+    if day["end"] and location is not None and location != day["end"]["loc_id"]:
+        back = legs.pop((previous, None), None)
     if back is None or legs or end + back > frozen["window_end"]:
         return None
     # Include the return leg, not the remaining time until the end of the day window.

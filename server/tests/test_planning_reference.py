@@ -7,7 +7,7 @@ from bianliang.content.opening import effective_opening_rules
 from bianliang.content.program_duration_facts import load_show_duration_facts
 from bianliang.planning.costs import price, ticket_coverage
 from bianliang.planning.facts import Facts, load_facts, usable
-from bianliang.planning.meal_candidates import day_anchors
+from bianliang.planning.meal_candidates import KAIFENG_CENTER_GCJ02, day_anchors
 from bianliang.planning.prepare import Preparation, value
 from bianliang.planning.show_durations import ShowDurations
 from bianliang.planning.transfers import FixtureTransferProvider
@@ -188,7 +188,8 @@ def test_candidate_endpoints_and_day_anchors_do_not_use_catalog_coordinates(db_s
     selected = entries(db_session, [("place:park", "must"), ("vendor:vendor1", "want")])
     preparation = Preparation("reference-test", selected, document(), ["play", "eat"], DAY, load_facts(db_session),
                               FixtureTransferProvider(default_minutes=5))
-    assert day_anchors(preparation, value) == []
+    # 候选资料不当锚点；当天没有别的锚点时只剩鼓楼一带的参考点
+    assert day_anchors(preparation, value) == [KAIFENG_CENTER_GCJ02]
     assert preparation.endpoint("start_point") is None
     assert preparation.gaps[0]["reason"] == "location_unresolved"
 

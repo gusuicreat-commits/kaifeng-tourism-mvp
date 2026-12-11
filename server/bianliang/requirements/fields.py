@@ -12,6 +12,7 @@ from bianliang.planner.meals import MealName
 BudgetCategory = Literal["tickets", "food", "local_transport", "lodging", "shopping", "other"]
 ExpenseCategory = Literal[BudgetCategory, "intercity_transport"]
 DEFAULT_CATEGORIES: list[BudgetCategory] = ["tickets", "food", "local_transport", "lodging"]
+OPEN_ENDPOINT_LABELS = {"start_point": "从首个景点开始游玩", "end_point": "在最后一个景点结束"}
 
 
 def budget_categories(categories: Iterable[ExpenseCategory] | None = None) -> list[BudgetCategory]:
@@ -274,8 +275,8 @@ class FieldSpec:
 FIELD_REGISTRY: dict[str, FieldSpec] = {
     "dates": FieldSpec(Dates, key=True, allow_unlimited=False),
     "day_windows": FieldSpec(DayWindows, allow_unlimited=False),
-    "start_point": FieldSpec(Endpoint, key=True, allow_unlimited=False),
-    "end_point": FieldSpec(Endpoint, key=True, allow_unlimited=False),
+    "start_point": FieldSpec(Endpoint, key=True),
+    "end_point": FieldSpec(Endpoint, key=True),
     "party": FieldSpec(Party, key=True, allow_unlimited=False),
     "transport_modes": FieldSpec(TransportModes, allow_unlimited=False),
     "pace": FieldSpec(Pace, strength="soft"),

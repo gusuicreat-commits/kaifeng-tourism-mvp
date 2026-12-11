@@ -21,11 +21,16 @@ if TYPE_CHECKING:
     from bianliang.planning.prepare import Preparation
 
 
+# 开封鼓楼一带的 GCJ-02 参考点（经度、纬度），仅在当天无锚点时用于门店排序。
+KAIFENG_CENTER_GCJ02 = (114.3536, 34.7925)
+
+
 def day_anchors(preparation, value, *, this_day_only=False):
-    """当天锚点：篮子里的景点和店 + 起终点。this_day_only 时跳过明确分到别的日子的项目（VP1 筛店用）。"""
+    """从篮子景点、门店和已定位的起终点取锚点。筛顺路店或两端均不固定时只取当天的项目。"""
     anchors = []
     excluded = set()
-    if this_day_only:
+    if this_day_only or all(preparation.document.get(name, {}).get("state") == "unlimited"
+                            for name in ("start_point", "end_point")):
         assigned = value(preparation.document, "day_assignments", {})
         excluded.update(item for item, day in assigned.items() if day != str(preparation.day))
         excluded.update(preparation.booked_elsewhere)
@@ -41,7 +46,9 @@ def day_anchors(preparation, value, *, this_day_only=False):
                 if point:
                     anchors.append(point)
     for name in ("start_point", "end_point"):
-        endpoint = value(preparation.document, name, {})
+        endpoint = value(preparation.document, name)
+        if not endpoint:
+            continue
         place = preparation.facts.get("place", endpoint.get("place_id"))
         if place is not None and not reference_eligible(place):
             continue
@@ -49,7 +56,7 @@ def day_anchors(preparation, value, *, this_day_only=False):
             endpoint.get("lon"), endpoint.get("lat"), endpoint.get("coordinate_system"))
         if point:
             anchors.append(point)
-    return anchors
+    return anchors or [KAIFENG_CENTER_GCJ02]
 
 
 def _unavailable_ranking(preparation, meal, list_name, rank, dish, vendor_id=None):
@@ -120,7 +127,7 @@ def _available_ranked_candidates(preparation, meal, *, value, diet_issues):
                 continue
             place, rules = option
             point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"])
-            distance = min((distance_m(point, anchor) for anchor in anchors), default=0) if point else float("inf")
+            distance = min(distance_m(point, anchor) for anchor in anchors) if point else float("inf")
             candidates[key] = (rank, distance, vendor_id, place, rules, list_name, dish, supply)
     return candidates, diet_excluded
 

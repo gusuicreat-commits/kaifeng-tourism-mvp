@@ -10,6 +10,10 @@ Duration = Annotated[int, Field(strict=True, gt=0, le=1440)]
 Group = Literal["play", "eat"]
 
 
+def is_open_endpoint(loc_id):
+    return loc_id in ("open:start_point", "open:end_point")
+
+
 class ContractModel(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 

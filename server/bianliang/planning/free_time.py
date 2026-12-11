@@ -37,9 +37,15 @@ def free_periods(day, window):
     rows = [row for row in day["activities"] if row.get("parent_activity_id") is None]
     cursor, previous = window["window_start"], day["start"]
     periods = []
-    for row in [*rows, {"activity_id": None, "start": window["window_end"], "place": day["end"]}]:
+    if day["end"] is not None:
+        rows.append({"activity_id": None, "start": window["window_end"], "place": day["end"]})
+    else:
+        # 末站之后即结束，即使最后还排有原地休息，也不在这段时间推荐新地点。
+        while rows and not rows[-1].get("place"):
+            rows.pop()
+    for row in rows:
         row_start = row["start"]
-        if row_start >= window["window_start"]:
+        if previous is not None and row_start >= window["window_start"]:
             end = min(row_start, window["window_end"]) - legs.get(row["activity_id"], {}).get("minutes", 0)
             if end - cursor >= MIN_FREE_MINUTES:
                 periods.append((cursor, end, previous, row.get("place")))

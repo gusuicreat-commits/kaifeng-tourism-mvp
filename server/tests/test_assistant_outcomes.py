@@ -30,6 +30,7 @@ def test_templates_cover_every_registered_field_and_persisted_proposal_kind():
     assert set(FIELD_TEMPLATES) == set(FIELD_REGISTRY) == set(VALUES)
     constraint = next(check for check in ChangeProposal.__table__.constraints if check.name == "ck_proposal_kind")
     assert set(PROPOSAL_TEMPLATES) == set(re.findall(r"'([^']+)'", str(constraint.sqltext)))
+    unlimited = {"meal_authorizations": "你自己安排用餐", "start_point": "从首个景点开始游玩", "end_point": "在最后一个景点结束"}
     for field, spec in FIELD_REGISTRY.items():
         value = spec.value_model.model_validate(VALUES[field]).model_dump(mode="json")
         text = field_text(field, {"state": "value", "value": value, "strength": "hard"}, lambda _: "目标")
@@ -38,7 +39,7 @@ def test_templates_cover_every_registered_field_and_persisted_proposal_kind():
             assert field_text(field, {"state": "unset"}) == "交给我们安排的餐次：默认安排早、中、晚三餐"
         else:
             assert "未填写" in field_text(field, {"state": "unset"})
-        assert ("你自己安排用餐" if field == "meal_authorizations" else "不限") in field_text(field, {"state": "unlimited"})
+        assert field_text(field, {"state": "unlimited"}) == FIELD_TEMPLATES[field][0] + "：" + unlimited.get(field, "不限")
 
 
 def test_non_value_condition_with_content_explains_rejection():

@@ -89,7 +89,9 @@ def test_empty_half_day_submit_then_lost_response(client, db_session, arrange):
     assert counts(db_session) == (0, 0, 0, 0, 0)
     assert card["days"][0]["window"] == {"start": "09:00", "end": "13:00"}
     assert card["options"]["party_size"] == [1, 2, 3, "more"]
-    assert card["start_label"] == "请自行到达第一站" and card["days"][0]["recommendation"]["set_id"] == "three"
+    assert card["start_point"] is None and card["start_label"] == "从首个景点开始游玩"
+    assert card["end_point"] is None and card["end_label"] == "在最后一个景点结束"
+    assert card["days"][0]["recommendation"]["set_id"] == "three"
     assert all(item["reason"] for item in card["days"][0]["recommendation"]["items"])
     body = submission(card)
     first = request(client, trip, "submit", body)
@@ -258,10 +260,15 @@ def test_start_named_in_chat_without_location_waits_for_a_point_or_the_first_sto
     assert request(client, trip, "submit", submission(card), status=422)["detail"] == "arrange_inputs_incomplete"
     picked = preview(client, trip, date=tomorrow, duration="half_day", start_point=STATION)
     assert picked["can_submit"] and picked["start_label"] == "你选的起点" and picked["end_point"]["place_id"] == "station"
-    first = preview(client, trip, date=tomorrow, duration="half_day", start_point="first_stop")
-    assert first["can_submit"] and first["start_label"] == "请自行到达第一站" and first["end_label"] == "回到起点"
+    first = preview(client, trip, date=tomorrow, duration="half_day", start_point="first_stop", end_point="same")
+    assert first["can_submit"] and first["start_point"] is first["end_point"] is None
     request(client, trip, "submit", submission(first))
-    assert requirements(client, trip)["fields"]["start_point"]["value"] == first["start_point"]
+    stored = requirements(client, trip)["fields"]
+    reopened = request(client, trip, "card")
+    for name in ("start_point", "end_point"):
+        assert stored[name]["state"] == reopened["known"][name]["state"] == "unlimited"
+        assert stored[name]["value"] is reopened[name] is None
+    assert reopened["start_label"] == "从首个景点开始游玩" and reopened["end_label"] == "在最后一个景点结束"
 
 
 def test_end_named_in_chat_without_location_waits_for_a_point_or_the_start(client, arrange):
@@ -270,9 +277,9 @@ def test_end_named_in_chat_without_location_waits_for_a_point_or_the_start(clien
     tomorrow = str(DAY + timedelta(days=1))
     card = preview(client, trip, date=tomorrow, duration="half_day")
     assert card["can_submit"] is False and card["end_point"] is None and card["end_label"] is None
-    assert card["start_label"] == "请自行到达第一站" and {"field": "end_point", "suggestion": None} in card["pending_fields"]
+    assert card["start_label"] == "从首个景点开始游玩" and {"field": "end_point", "suggestion": None} in card["pending_fields"]
     same = preview(client, trip, date=tomorrow, duration="half_day", end_point="same")
-    assert same["can_submit"] and same["end_point"] == same["start_point"] and same["end_label"] == "回到起点"
+    assert same["can_submit"] and same["end_point"] is same["start_point"] is None and same["end_label"] == "在最后一个景点结束"
     # Returning to the start by a latest time: the start is the end the arrival time applies to.
     back = preview(client, trip, date=tomorrow, start="16:00", arrive_by="18:00", start_point=STATION, end_point="same")
     assert back["end_point"] == back["start_point"] and back["start_point"]["place_id"] == "station"
@@ -476,12 +483,13 @@ def test_multiday_now_departure_and_limits(client, arrange):
         assert request(client, trip, "card/preview", body, status=422)["detail"] == code
 
 
-def test_first_replacement_moves_endpoints_and_rechecks_on_time_edit(client, arrange):
+def test_first_replacement_keeps_open_endpoints_and_rechecks_on_time_edit(client, arrange):
     trip, _ = arrange
     changed = preview(client, trip, date=str(DAY), duration="half_day", set_id="three", replacements={PARK: "place:d"})
-    assert changed["start_point"] == changed["end_point"] and changed["start_point"]["place_id"] == "d"
+    assert changed["start_point"] is changed["end_point"] is None
+    assert changed["days"][0]["recommendation"]["items"][0]["item_id"] == "place:d"
     evening = request(client, trip, "card/preview", {"base_inputs": changed["inputs"], "inputs": {"start": "17:30", "end": "19:30"}})
-    assert evening["days"][0]["recommendation"]["set_id"] == "night" and evening["start_point"]["place_id"] == "night"
+    assert evening["days"][0]["recommendation"]["set_id"] == "night" and evening["start_point"] is evening["end_point"] is None
     assert [item["item_id"] for item in request(client, trip, "submit", submission(evening))["added_items"]] == ["place:night"]
 
 

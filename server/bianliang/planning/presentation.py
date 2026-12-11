@@ -8,6 +8,7 @@ from bianliang.planner.park_time import breakdown
 from bianliang.planning.lodging import planned_stay
 from bianliang.planning.meals import MEAL_LABELS, assigned_meal
 from bianliang.planning.park_durations import park_estimate
+from bianliang.planning.transfers import is_open_endpoint
 from bianliang.content.show_schedule import SHOW_NOTE
 from bianliang.planning.visit_durations import estimate
 
@@ -182,17 +183,18 @@ def candidate_days(snapshot, schedule):
             row["suggest_park_projects"] = not has_projects
         transfers = {(row["from_loc"], row["to_loc"]): row for row in snapshot["transfers"]
                      if (row.get("date") or snapshot["date"]) == day["date"]}
-        legs, location, previous = [], day["start"]["loc_id"], None
+        start = None if is_open_endpoint(day["start"]["loc_id"]) else day["start"]
+        end = None if is_open_endpoint(day["end"]["loc_id"]) else day["end"]
+        legs, location, previous = [], start["loc_id"] if start else None, None
         for row in [row for row in rows if row.get("parent_activity_id") is None and row["kind"] not in ("rest", "unknown")]:
             destination = row["loc_id"]
-            if location != destination:
+            if location is not None and location != destination:
                 legs.append({"from_activity_id": previous, "to_activity_id": row["activity_id"],
                              "estimate": transfers.get((location, destination))})
             location, previous = destination, row["activity_id"]
-        destination = day["end"]["loc_id"]
-        if location != destination:
-            legs.append({"from_activity_id": previous, "to_activity_id": None, "estimate": transfers.get((location, destination))})
-        result.append({"date": day["date"], "activities": rows, "transfers": legs, "start": day["start"], "end": day["end"],
+        if end and location is not None and location != end["loc_id"]:
+            legs.append({"from_activity_id": previous, "to_activity_id": None, "estimate": transfers.get((location, end["loc_id"]))})
+        result.append({"date": day["date"], "activities": rows, "transfers": legs, "start": start, "end": end,
                        **({"diet_notes": diet.general_notes} if diet.general_notes and not dining else {}),
                        **({"overnight": stays[day["date"]]} if day["date"] in stays else {})})
     return result

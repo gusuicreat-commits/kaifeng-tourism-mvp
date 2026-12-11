@@ -6,7 +6,7 @@ from bianliang.planner.contract import Interest, PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planning.meal_candidates import basket_dish_ids
 from bianliang.planning.prepare import Preparation, value
-from bianliang.planning.transfers import classify_transfer_gaps
+from bianliang.planning.transfers import classify_transfer_gaps, is_open_endpoint
 from bianliang.planning.weather_rules import apply_weather
 from bianliang.requirements.defaults import default_assumptions
 
@@ -223,15 +223,19 @@ def planner_timing(entry, document):
 
 
 def daily_weather(day, part, weather):
+    from bianliang.providers.coordinates import gcj02_point
+
     location = part["trip_day"]["start"] if part["trip_day"] else None
-    if not location or location.get("lat") is None or location.get("lon") is None:
+    if location and is_open_endpoint(location["loc_id"]):
+        locations = (part["locations"][row["loc_id"]] for row in part["activities"] if not row["parent_activity_id"])
+        location = next((place for place in locations if gcj02_point(place["lon"], place["lat"], place["coordinate_system"])),
+                        part["trip_day"]["end"])
+    elif not location or location.get("lat") is None or location.get("lon") is None:
         park = next((row for row in part["activities"] if row["kind"] == "park_visit"
                      and part["locations"][row["loc_id"]].get("lat") is not None), None)
         location = part["locations"][park["loc_id"]] if park else location
     if weather is None:
         return {"date": str(day), "status": "unavailable", "reason": "provider_unavailable", "data": None}
-    from bianliang.providers.coordinates import gcj02_point
-
     point = gcj02_point(location.get("lon"), location.get("lat"), location.get("coordinate_system")) if location else None
     result = weather.qweather_daily(*point, day) if point else weather.coordinate_gap(None, day)
     row = result.model_dump(mode="json")

@@ -3,7 +3,7 @@ from collections import Counter
 from bianliang.content.diet import DishDiet
 from bianliang.content.opening import matches_opening
 from bianliang.content.show_schedule import regular_selection, sessions_on
-from bianliang.planner.contract import PlannerInput, ScheduledActivity
+from bianliang.planner.contract import PlannerInput, ScheduledActivity, is_open_endpoint
 from bianliang.planner.meals import covers_meal_window, matches_meal_need, meal_satisfied, serves_meal
 from bianliang.planner.policy import POLICY, POLICY_VERSION, STAGED_POLICY_VERSIONS
 from bianliang.planning.availability import dated_minute, opening_window, session_window
@@ -249,7 +249,8 @@ class Review:
                 self.issue("top_level_overlap", row)
             if row.activity_id in self.rests:
                 rest = self.rests[row.activity_id]
-                if (row.start < max(rest.window_start, day.window_start) or row.end > min(rest.window_end, day.window_end)
+                if (is_open_endpoint(location) or row.start < max(rest.window_start, day.window_start)
+                        or row.end > min(rest.window_end, day.window_end)
                         or row.end - row.start != rest.duration_min or (row.date and row.date != day.date)):
                     self.issue("rest_window", row)
             else:

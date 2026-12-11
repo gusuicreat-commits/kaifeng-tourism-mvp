@@ -14,10 +14,11 @@ from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import clock_minute, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
-from bianliang.planning.transfers import Gap, TransferProvider, transfer_modes, transfer_pairs
+from bianliang.planning.transfers import Gap, TransferProvider, is_open_endpoint, transfer_modes, transfer_pairs
 from bianliang.planning.visit_durations import data_estimate, matches_meal, meal_estimate, place_estimate, user_estimate, vendor_estimate
 from bianliang.providers.coordinates import distance_m, gcj02_point
 from bianliang.requirements.defaults import daily_window, effective_value
+from bianliang.requirements.fields import OPEN_ENDPOINT_LABELS
 
 SPICINESS = {"none": 0, "mild": 1, "hot": 2}
 
@@ -409,8 +410,8 @@ class Preparation:
             point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"]) if place else None
             if point is None:
                 return float("inf")
-            return min((distance_m(first, point) + distance_m(point, second) - distance_m(first, second)
-                        for first in anchors for second in anchors), default=0)
+            return min(distance_m(first, point) + distance_m(point, second) - distance_m(first, second)
+                       for first in anchors for second in anchors)
 
         ranked = sorted(vendors.values(), key=lambda vendor: (vendor["vendor_id"] not in booked, detour(vendor), vendor["vendor_id"]))
         kept = {vendor["vendor_id"] for vendor in ranked[:POLICY.basket_dish_vendor_limit]} | booked
@@ -520,6 +521,10 @@ class Preparation:
                             on_the_way=True)
 
     def endpoint(self, name):
+        if self.document.get(name, {}).get("state") == "unlimited":
+            loc = Location(loc_id=f"open:{name}", place_id=None, label=OPEN_ENDPOINT_LABELS[name])
+            self.locations[loc.loc_id] = loc
+            return loc
         point = value(self.document, name, {})
         place_id = point.get("place_id")
         place = self.facts.get("place", place_id) if place_id else None
@@ -538,13 +543,17 @@ class Preparation:
     def transfer_estimates(self, start, end, report_routes=None):
         modes = effective_value(self.document, "transport_modes")
         pairs = transfer_pairs(self.activities, start, end)
-        total = len(pairs)
-        if report_routes is not None:
-            report_routes(0, total)
         legs = []
         for origin, destination in pairs:
+            if is_open_endpoint(origin) or is_open_endpoint(destination):
+                self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=0,
+                                               mode="open_endpoint", walking_m=0, source_ref={"kind": "open_endpoint"}))
+                continue
             first, second = self.locations[origin], self.locations[destination]
             legs.append((first, second, transfer_modes(first, second, modes)))
+        total = len(legs)
+        if report_routes is not None:
+            report_routes(0, total)
         prefetch = getattr(self.provider, "prefetch", None)
         if prefetch is not None:
             prefetch(legs, self.day)
