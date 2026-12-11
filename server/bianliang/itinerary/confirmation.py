@@ -145,6 +145,8 @@ def check_freshness(session, refs, snapshot=None, candidate=None):
             changes.append({"type": "ticket_coverage", "id": ref["id"], "expected_revision": ref["revision"],
                             "current_revision": current.revision if current else None})
     for kind, (model, identity) in TABLES.items():
+        if kind == "program_ticket_inclusion" and snapshot is not None and candidate is not None:
+            continue
         expected = {ref["id"]: ref["revision"] for ref in refs if ref["type"] == kind}
         if not expected:
             continue

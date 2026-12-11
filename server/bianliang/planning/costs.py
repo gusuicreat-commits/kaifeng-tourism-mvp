@@ -2,7 +2,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from functools import cache
-from itertools import combinations
+from itertools import combinations, product
 
 from bianliang.content.opening import REGULAR_KIND
 from bianliang.planner.contract import is_in_park_meal_row
@@ -215,7 +215,7 @@ def ticket_candidates(facts, detail, day, party, held, *, coverage, prices, chil
                 if not ticket_explicitly_excluded(*match_program_inclusion(own_inclusions, ticket), ticket)
             }
     available = {ticket for ticket in covering if ticket_available(products[ticket], day)}
-    held_ticket = min(available & held, default=None)
+    held_set = available & held
     for ticket in sorted(covering):
         cost = None
         if ticket in available:
@@ -229,7 +229,7 @@ def ticket_candidates(facts, detail, day, party, held, *, coverage, prices, chil
                 continue
             if ticket in child_tickets or status == "included_in_park_ticket":
                 covered_children.append(identity)
-        candidates.append(TicketCandidate(ticket, cost, products[ticket].get("validity_days", 1), ticket == held_ticket,
+        candidates.append(TicketCandidate(ticket, cost, products[ticket].get("validity_days", 1), ticket in held_set,
                                           tuple(covered_children)))
     return candidates
 
@@ -241,9 +241,16 @@ class TicketVisit:
     direct: dict
     covering: set[str]
     available: set[str]
-    held: str | None
+    held: tuple[str, ...] = ()
     inclusions: tuple[dict, ...] = ()
     paid_in_full: bool = False
+
+
+def payment_targets(item):
+    if item.get("covered_items"):
+        return item["covered_items"]
+    target = item.get("item_id") or item.get("payment_item_id")
+    return [target] if target else []
 
 
 def active_payments(records):
@@ -256,7 +263,9 @@ def active_payments(records):
 def has_full_ticket_payment(item, payments):
     if item.get("category") != "tickets":
         return False
-    targets = item.get("covered_items") or [item.get("item_id")]
+    targets = payment_targets(item)
+    if not targets:
+        return False
     return any(
         payment.net_minor > 0
         and payment.effective.payment_scope == "full"
@@ -306,39 +315,44 @@ class TicketCosts:
         self.validity.update((candidate.ticket, candidate.validity_days) for candidate in candidates)
         covering = {candidate.ticket for candidate in candidates}
         available = {candidate.ticket for candidate in candidates if candidate.price is not None}
-        held_ticket = next((candidate.ticket for candidate in candidates if candidate.held), None)
+        held_tickets_for_visit = tuple(candidate.ticket for candidate in candidates if candidate.held)
         inclusions = tuple(available_program_inclusions(self.facts, detail["program_id"], day)) if detail.get("program_id") else ()
-        return TicketVisit(item, parent, direct.price, covering, available, held_ticket, inclusions, paid_in_full)
+        return TicketVisit(item, parent, direct.price, covering, available, held_tickets_for_visit, inclusions, paid_in_full)
 
     def active_on(self, active, day):
         return {ticket: start for ticket, start in active.items() if (day - start).days < self.validity[ticket]}
 
-    def visit_cost(self, visit, day, active, purchase, parent, *, parent_paid_in_full=False):
+    def visit_cost(self, visit, day, active, purchase, parent, *, parent_paid_in_full=False, chosen_held=None):
         parent_known = bool(parent and parent["known"])
+        parent_held = bool(parent and parent.get("reason") == "held_ticket")
         parent_valid = parent_known or parent_paid_in_full
         parent_ticket = parent.get("ticket_product_id") if parent_known else None
+        credential_ticket = parent_ticket if (not parent_paid_in_full or parent_held) else None
         status, inclusion = (
-            match_program_inclusion(visit.inclusions, parent_ticket)
+            match_program_inclusion(visit.inclusions, credential_ticket)
             if parent_valid and visit.inclusions else (None, None)
         )
         if purchase:
             return {**self.prices[purchase, day], "ticket_product_id": purchase}
         if status == "conflict":
             return unknown("ticket_inclusion_conflict", "person", self.party["size"])
-        if parent_ticket in visit.covering and not ticket_explicitly_excluded(status, inclusion, parent_ticket):
-            start = active.get(parent_ticket)
+        if credential_ticket in visit.covering and not ticket_explicitly_excluded(status, inclusion, credential_ticket):
+            start = active.get(credential_ticket)
             if start is None or start == day:
-                return {**self.free, "covered_by": parent_ticket, "reason": "included_in_park_ticket"}
+                return {**self.free, "covered_by": credential_ticket, "reason": "included_in_park_ticket"}
         if status == "included_in_park_ticket":
-            return {**self.free, "covered_by": parent_ticket or visit.parent,
+            return {**self.free, "covered_by": credential_ticket or visit.parent,
                     "reason": "included_in_park_ticket", "inclusion_id": inclusion["inclusion_id"]}
         if visit.held:
-            return {**self.free, "ticket_product_id": visit.held, "reason": "held_ticket", "label": "已持票"}
+            held_ticket = chosen_held if chosen_held in visit.held else visit.held[0]
+            return {**self.free, "ticket_product_id": held_ticket, "reason": "held_ticket", "label": "已持票"}
         if visit.direct["amount_minor"] == 0:
             return visit.direct
+        excluded_parent = parent_ticket if (parent_paid_in_full and not parent_held) else None
         eligible_active = {
             key: start for key, start in active.items()
             if key in visit.covering
+            and key != excluded_parent
             and not ticket_explicitly_excluded(*match_program_inclusion(visit.inclusions, key), key)
         }
         ticket = min(eligible_active.keys(), key=lambda key: (eligible_active[key], key), default=None)
@@ -356,7 +370,7 @@ class TicketCosts:
                 return {**self.prices[ticket, day], "ticket_product_id": ticket}
         return visit.direct
 
-    def day_costs(self, visits, day, active, owners):
+    def _day_costs_with_held(self, visits, day, active, owners, held_choices):
         result = {}
         by_id = {visit.item["activity_id"]: visit for visit in visits}
         for index, visit in enumerate(visits):
@@ -365,9 +379,27 @@ class TicketCosts:
             cost = self.visit_cost(
                 visit, day, active, owners.get(index), parent,
                 parent_paid_in_full=bool(parent_visit and parent_visit.paid_in_full),
+                chosen_held=held_choices.get(index),
             )
             result[visit.item["activity_id"]] = {**visit.item, **cost}
         return list(result.values())
+
+    def day_costs(self, visits, day, active, owners):
+        parent_ids = {visit.parent for visit in visits if visit.parent}
+        multi_held = [
+            (index, visit.held) for index, visit in enumerate(visits)
+            if len(visit.held) > 1 and visit.item["activity_id"] in parent_ids
+        ]
+        if not multi_held:
+            return self._day_costs_with_held(visits, day, active, owners, {})
+        best = None
+        indices = [index for index, _ in multi_held]
+        for combo in product(*(tickets for _, tickets in multi_held)):
+            rows = self._day_costs_with_held(visits, day, active, owners, dict(zip(indices, combo)))
+            score = (sum(not row["known"] for row in rows), sum(row["amount_minor"] or 0 for row in rows), combo)
+            if best is None or score < best[0]:
+                best = score, rows
+        return best[1]
 
     def greedy(self, days, day, active, candidates):
         def score(purchases):
@@ -483,6 +515,8 @@ def activity_costs(snapshot, activities):
         item = {"activity_id": identity, "item_id": row["item_id"], "date": str(day), "category": category}
         if len(row.get("satisfies_items") or []) > 1:
             item["covered_items"] = row["satisfies_items"]
+        elif row["item_id"] is None and detail.get("payment_item_id"):
+            item["payment_item_id"] = detail["payment_item_id"]
         items[identity] = item
         if in_park_meal:
             item.update(frozen_in_park_dining_cost(detail, party["size"]))
@@ -614,17 +648,16 @@ def cost_items(snapshot, days):
 
 
 def apply_payments(items, records):
-    from types import SimpleNamespace
-    from bianliang.expenses.service import effective_payments
-
-    payments = effective_payments([SimpleNamespace(**record) for record in records]).values()
+    payments = active_payments(records)
     for item in items:
+        targets = payment_targets(item)
         matching = [payment for payment in payments if payment.net_minor > 0 and payment.effective.category == item["category"]
-                    and (not payment.effective.covered_dates or item["date"] in payment.effective.covered_dates)
+                    and (not payment.effective.covered_dates
+                         or item["date"] in {str(day) for day in payment.effective.covered_dates})
                     and ((payment.effective.covered_item_id
-                          and payment.effective.covered_item_id in (item.get("covered_items") or [item.get("item_id")]))
+                          and payment.effective.covered_item_id in targets)
                          or (item["category"] == "lodging" and payment.effective.covered_dates
-                             and item["date"] in payment.effective.covered_dates))]
+                             and item["date"] in {str(day) for day in payment.effective.covered_dates}))]
         if not matching:
             continue
         item["covered_by_expense_id"] = matching[0].original.expense_id
@@ -719,20 +752,26 @@ def planner_costs(snapshot):
             children_details=((child, details[child]) for child in children.get(identity, [])),
         )
         available = [candidate for candidate in candidates if candidate.price is not None]
-        held_option = next((candidate for candidate in available if candidate.held), None)
-        if held_option:
-            priced = [held_option]
+        held_options = [candidate for candidate in available if candidate.held]
+        if held_options:
+            priced = held_options
         else:
             known = [candidate for candidate in [*available, direct] if candidate.price["known"]]
             priced = known or available or [direct]
         options[identity] = []
-        covered = {"covered_items": row["satisfies_items"]} if len(row.get("satisfies_items") or []) > 1 else {}
+        covered = (
+            {"covered_items": row["satisfies_items"]} if len(row.get("satisfies_items") or []) > 1
+            else ({"payment_item_id": detail["payment_item_id"]} if row["item_id"] is None and detail.get("payment_item_id") else {})
+        )
         row_item = {"item_id": row["item_id"], **covered, "date": str(day), "category": category}
         paid_in_full = has_full_ticket_payment(row_item, payments)
         for candidate in priced:
             item = {"known": True, "amount_minor": 0} if candidate.held else candidate.price
             cost = apply_payments([{**item, **row_item}], records)[0]
-            covers = list(candidate.covers) if item["known"] else (list(direct.covers) if paid_in_full else [])
+            if paid_in_full and not candidate.held:
+                covers = list(direct.covers)
+            else:
+                covers = list(candidate.covers) if item["known"] else []
             options[identity].append({"ticket": candidate.ticket, "known_minor": included_cost(cost, categories),
                                       "validity_days": candidate.validity_days,
                                       "held": candidate.held,
@@ -740,14 +779,14 @@ def planner_costs(snapshot):
                                       "covers": covers})
             if candidate.ticket and item["known"] and not candidate.held:
                 purchase_dates[candidate.ticket].add(day)
-        if held_option is None:
+        if not held_options:
             for candidate in candidates:
                 if candidate.price is not None and candidate.price["known"]:
                     continue
                 if any(0 < (day - start).days < candidate.validity_days for start in purchase_dates[candidate.ticket]):
                     options[identity].append({"ticket": candidate.ticket, "known_minor": 0,
                                               "validity_days": candidate.validity_days, "reuse_only": True,
-                                              "covers": list(candidate.covers)})
+                                              "covers": list(direct.covers) if paid_in_full else list(candidate.covers)})
     for leg in snapshot["transfers"]:
         leg["known_cost_minor"] = included_cost({**transfer_cost(leg, party), "category": "local_transport"}, categories)
     return {"activity_options": options, "fixed_minor": sum(included_cost(item, categories) for item in fixed),

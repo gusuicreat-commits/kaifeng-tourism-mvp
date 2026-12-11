@@ -213,6 +213,11 @@ class Preparation:
         if not rules:
             self.gap("opening_rules", self.opening_gap_reason(park["place_id"], "dated_rule_missing"),
                      entry=entry, object_type="place", object_id=park["place_id"])
+        catalog_items = [
+            row["item_id"] for row in self.facts.find("catalog", item_type="place", place_id=park["place_id"])
+            if row.get("publish_status", "published") == "published"
+        ]
+        payment_item_id = min(catalog_items) if catalog_items else None
         result = []
         for rule, opens, closes, last in rules:
             activity = Activity(
@@ -223,7 +228,8 @@ class Preparation:
                 evidence=self.facts.reference("place", park["place_id"]) + self.facts.opening_references(rule),
             )
             self.add(activity, title=park["name"], place_id=park["place_id"], **opening_identity(rule),
-                     for_item_id=entry["item_id"], entry_only=True)
+                     for_item_id=entry["item_id"], entry_only=True,
+                     **({"payment_item_id": payment_item_id} if payment_item_id else {}))
             result.append(activity)
         return result
 

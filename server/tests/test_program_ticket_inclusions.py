@@ -730,4 +730,188 @@ def test_catalog_detail_excludes_ticket_expiring_at_day_midnight(client, db_sess
     assert detail["ticket_inclusions"] == []
 
 
+def test_full_payment_without_ticket_product_does_not_trigger_vip_only_waiver(db_session, planning_catalog):
+    # Park has two same-price tickets: ordinary (no show waiver) and vip (includes show1).
+    # Tourist only recorded a generic full payment for the park (no held_ticket credential).
+    ticket(planning_catalog, "ordinary-ticket", [("place", "park")], 12000)
+    ticket(planning_catalog, "vip-ticket", [("place", "park")], 12000)
+    price(planning_catalog, "show1-direct", "program", "show1", 5000)
+    include(planning_catalog, "pti_vip_only", "show1", "included_in_park_ticket", ticket_product_id="vip-ticket")
+    db_session.commit()
+
+    full_payment = {
+        "expense_id": "exp-park-generic-full",
+        "expense_revision": 1,
+        "kind": "payment",
+        "amount_minor": 12000,
+        "currency": "CNY",
+        "category": "tickets",
+        "covered_dates": [str(DAY)],
+        "covered_item_id": "place:park",
+        "covered_label": "Park",
+        "payment_scope": "full",
+        "outstanding_minor": None,
+        "corrects_expense_id": None,
+        "refund_of_expense_id": None,
+    }
+    snapshot = trip_prepared(
+        db_session,
+        [("place:park", "must"), ("program:show1", "must")],
+        document(),
+        expense_context={"records": [full_payment]},
+    )
+    items, costs = priced(snapshot)
+    assert items["place:park"]["reason"] == "covered_by_expense"
+    assert items["place:park"]["amount_minor"] == 0
+    assert items["place:park"]["estimated_before_payment_minor"] == 24000
+    # Show1 MUST remain payable (2 people * 50 CNY = 10000), NOT waived via estimated vip-ticket
+    assert items["program:show1"]["amount_minor"] == 10000
+    assert items["program:show1"].get("reason") != "included_in_park_ticket"
+    assert costs["by_category"]["tickets"]["known_total_minor"] == 10000
+
+    # Solver options MUST NOT let estimated vip-ticket cover vip-only show1
+    rules = planner_costs(snapshot)
+    park_act = next(row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "place:park")
+    show1_acts = {row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "program:show1"}
+    park_opts = rules["activity_options"][park_act]
+    assert not (show1_acts & set().union(*(set(opt["covers"]) for opt in park_opts)))
+
+
+def test_show_only_entry_recognizes_full_park_payment_for_generic_inclusion(db_session, planning_catalog):
+    # Park has NO catalog price; tourist only selects show1, authorizes park entry, and records full park payment.
+    price(planning_catalog, "show1-direct", "program", "show1", 5000)
+    include(planning_catalog, "pti_generic_entry_only", "show1", "included_in_park_ticket")
+    db_session.commit()
+
+    full_payment = {
+        "expense_id": "exp-entry-park-full",
+        "expense_revision": 1,
+        "kind": "payment",
+        "amount_minor": 12000,
+        "currency": "CNY",
+        "category": "tickets",
+        "covered_dates": [str(DAY)],
+        "covered_item_id": "place:park",
+        "covered_label": "Park",
+        "payment_scope": "full",
+        "outstanding_minor": None,
+        "corrects_expense_id": None,
+        "refund_of_expense_id": None,
+    }
+    doc = document(entry_authorizations={
+        "state": "value",
+        "value": [{"place_id": "park", "date": str(DAY), "for_item_id": "program:show1"}],
+        "strength": None,
+    })
+    snapshot = trip_prepared(
+        db_session,
+        [("program:show1", "must")],
+        doc,
+        expense_context={"records": [full_payment]},
+    )
+    items, costs = priced(snapshot)
+    park_row = next(row for row in costs["items"] if row["category"] == "tickets" and row.get("item_id") is None)
+    assert park_row["reason"] == "covered_by_expense"
+    assert park_row["amount_minor"] == 0
+    assert items["program:show1"]["known"] is True
+    assert items["program:show1"]["amount_minor"] == 0
+    assert items["program:show1"]["reason"] == "included_in_park_ticket"
+    assert costs["by_category"]["tickets"]["known_total_minor"] == 0
+
+    rules = planner_costs(snapshot)
+    entry_acts = [row["activity_id"] for row in snapshot["activities"] if row["item_id"] is None]
+    show1_acts = {row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "program:show1"}
+    assert entry_acts
+    covered_by_entry = set().union(*(set(opt["covers"]) for act in entry_acts for opt in rules["activity_options"][act]))
+    assert show1_acts <= covered_by_entry
+
+
+def test_multiple_held_tickets_same_day_picks_ticket_covering_scheduled_show(db_session, planning_catalog):
+    # "a-ordinary" sorts lexicographically before "z-combo", but only "z-combo" includes show1.
+    ticket(planning_catalog, "a-ordinary", [("place", "park")], 12000)
+    ticket(planning_catalog, "z-combo", [("place", "park")], 18000)
+    price(planning_catalog, "show1-direct", "program", "show1", 5000)
+    include(planning_catalog, "pti_combo_inc", "show1", "included_in_park_ticket", ticket_product_id="z-combo")
+    db_session.commit()
+
+    snapshot = trip_prepared(
+        db_session,
+        [("place:park", "must"), ("program:show1", "must")],
+        document(),
+        commitments=[
+            {"kind": "held_ticket", "item_id": "place:park", "date": str(DAY), "ticket_product_id": "a-ordinary"},
+            {"kind": "held_ticket", "item_id": "place:park", "date": str(DAY), "ticket_product_id": "z-combo"},
+        ],
+    )
+    items, costs = priced(snapshot)
+    assert items["place:park"]["reason"] == "held_ticket"
+    assert items["place:park"]["ticket_product_id"] == "z-combo"
+    assert items["program:show1"]["known"] is True
+    assert items["program:show1"]["amount_minor"] == 0
+    assert items["program:show1"]["reason"] == "included_in_park_ticket"
+    assert items["program:show1"]["covered_by"] == "z-combo"
+    assert costs["by_category"]["tickets"]["known_total_minor"] == 0
+
+    # Solver keeps BOTH held tickets so it can pick z-combo covering show1
+    rules = planner_costs(snapshot)
+    park_act = next(row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "place:park")
+    park_opts = {opt["ticket"]: opt for opt in rules["activity_options"][park_act]}
+    assert {"a-ordinary", "z-combo"} <= set(park_opts)
+    assert park_opts["z-combo"]["held"] is True
+    show1_acts = {row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "program:show1"}
+    assert show1_acts <= set(park_opts["z-combo"]["covers"])
+
+
+def test_updating_existing_inclusion_of_unscheduled_program_still_allows_confirmation(
+    client, planning_sessions, maintainer, db_session, planning_catalog,
+):
+    from sqlalchemy import select
+    from bianliang.planning.models import CandidatePlan
+    from tests.planning_helpers import enqueue, worker
+
+    ticket(planning_catalog, "park-day", [("place", "park")], 12000)
+    include(planning_catalog, "pti_unscheduled_show2", "show2", "included_in_park_ticket")
+    db_session.commit()
+
+    # Use a tight day window [09:00, 10:45] where show1 (10:00-10:30) fits inside park, while show2 (11:00-11:30) does not.
+    tight_doc = document(
+        day_windows={"default": {"start": "09:00", "end": "10:45"}, "overrides": {}},
+        visit_durations={"place:park": {"minutes": 60}},
+    )
+    with planning_sessions.begin() as session:
+        job = enqueue(
+            session,
+            [("place:park", "must"), ("program:show1", "must"), ("program:show2", "want")],
+            tight_doc,
+        )
+    assert worker(planning_sessions).run_once()
+    with planning_sessions() as session:
+        candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+        assert candidate is not None and candidate.status == "confirmable"
+    scheduled_items = {
+        row.get("item_id")
+        for day in (candidate.days or [candidate.day])
+        for row in day["activities"]
+    }
+    assert "program:show1" in scheduled_items
+    assert "program:show2" not in scheduled_items
+
+    # Maintainer updates the unscheduled show2's existing inclusion -> revision increments 1 -> 2
+    publish(client, validate(client, import_records(client, "program_ticket_inclusion", [
+        {
+            "operation": "update",
+            "object_id": "pti_unscheduled_show2",
+            "base_revision": 1,
+            "payload": {"evidence_note": "更新说明，不影响未排入的节目"},
+        },
+    ])))
+    response = client.post(
+        f"/api/v2/trips/{candidate.trip_id}/itinerary/confirm",
+        json=confirm_body(candidate),
+        headers=OWNER,
+    )
+    assert response.status_code == 201
+
+
+
 
