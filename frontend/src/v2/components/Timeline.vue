@@ -22,6 +22,10 @@ const props = defineProps<{
 const rows = computed(() =>
   props.activities.filter((row) => !row.parent_activity_id).sort((a, b) => a.start - b.start),
 )
+// 从首个景点开始游玩（这天的起点为 null）：第一站前给一条“自行前往”的导航，从当前定位出发。
+const firstStation = computed(() =>
+  props.start === null ? rows.value.find((row) => !['rest', 'unknown'].includes(row.kind) && hasMapCoordinates(row.place)) : undefined,
+)
 const children = (id: string) =>
   props.activities.filter((row) => row.parent_activity_id === id).sort((a, b) => a.start - b.start)
 const modeLabels: Record<string, string> = {
@@ -99,6 +103,12 @@ function affectedLabel(mark: AffectedActivity) {
   <ol class="v2-timeline" aria-label="当日行程">
     <li v-if="start" class="v2-timeline-endpoint" data-testid="day-start"><small>起点</small><strong>{{ start.label }}</strong></li>
     <template v-for="row in rows" :key="row.activity_id">
+      <li v-if="row.activity_id === firstStation?.activity_id" class="v2-timeline-item v2-timeline-transfer" data-testid="first-stop-route">
+        <span class="v2-leg-description">自行前往第一站</span>
+        <NavigationLink :place="row.place" :name="row.place?.label || row.title">
+          <ArrowUpRight :size="12" aria-hidden="true" />
+        </NavigationLink>
+      </li>
       <li
         v-for="(transfer, index) in transferRows.filter((transfer) => transfer.to === row.activity_id)"
         :key="index"

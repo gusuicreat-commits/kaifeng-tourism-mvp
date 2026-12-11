@@ -24,6 +24,7 @@ import {
   MEAL_SUGGESTIONS,
   requirementDefaults,
   UNLIMITED_LABELS,
+  CUSTOM_LABELS,
   validFieldValue,
   VARIABLE_STRENGTH,
 } from '../requirements'
@@ -806,6 +807,7 @@ void loadPlaces().catch((error) => {
           :strength="VARIABLE_STRENGTH.has(name) && name !== 'budget'"
           :errors="errors[name]"
           :unlimited-label="UNLIMITED_LABELS[name]"
+          :custom-label="CUSTOM_LABELS[name]"
           :summary="name === 'day_windows' ? dayWindowSummary : undefined"
           @edit="edit(name)"
           @expand="expanded.add(name)"

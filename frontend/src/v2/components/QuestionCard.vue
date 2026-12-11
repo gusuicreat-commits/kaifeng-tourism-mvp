@@ -11,6 +11,7 @@ import {
   isRequiredField,
   MEAL_SUGGESTIONS,
   UNLIMITED_LABELS,
+  CUSTOM_LABELS,
   validFieldValue,
   VARIABLE_STRENGTH,
 } from '../requirements'
@@ -157,7 +158,8 @@ async function submit() {
           :expanded="expanded.has(name)"
           :valid="fields[name].state !== 'value' || validFieldValue(name, answerValue(name))"
           :strength="VARIABLE_STRENGTH.has(name)"
-          :unlimited-label="UNLIMITED_LABELS[name]"
+          :unlimited-label="question.card.purpose === 'replan_location' ? undefined : UNLIMITED_LABELS[name]"
+          :custom-label="question.card.purpose === 'replan_location' ? undefined : CUSTOM_LABELS[name]"
           question
           @edit="edit(name)"
           @expand="expanded.add(name)"
