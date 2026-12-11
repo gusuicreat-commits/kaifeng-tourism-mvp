@@ -44,7 +44,7 @@ const places = ref<CatalogItem[]>([]),
   autoSaved = ref(false)
 const AUTO_SAVE_DELAY = 600
 let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
-let inFlightSave: Promise<void> | null = null
+let inFlightSave: Promise<boolean> | null = null
 let pendingAfterFlight = false
 let unmounted = false
 const rejectedPayloads = new Map<string, string>()
@@ -52,6 +52,17 @@ const rejectedPayloads = new Map<string, string>()
 const bases = new Map<string, number>()
 function serverRevision(name: string) {
   return travel.state.requirements?.fields[name]?.updated_revision ?? 0
+}
+// 比较存下的和发出的内容；后端补上的空字段不算不同。
+function sameContent(a: unknown, b: unknown): boolean {
+  if (a === null || a === undefined || b === null || b === undefined) return (a ?? null) === (b ?? null)
+  if (Array.isArray(a) || Array.isArray(b))
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => sameContent(item, b[index]))
+  if (typeof a === 'object' && typeof b === 'object') {
+    const left = a as Record<string, unknown>, right = b as Record<string, unknown>
+    return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) => sameContent(left[key], right[key]))
+  }
+  return a === b
 }
 function withBase(name: string, change: Json): Json {
   return { ...change, base_revision: bases.get(name) ?? serverRevision(name) }
@@ -504,12 +515,14 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
     autoPaused.value = ''
   }
   const awaitedInFlight = !!inFlightSave
+  let inFlightConflicted = false
   if (inFlightSave) {
     if (auto && !fieldsOnly) {
       pendingAfterFlight = true
       return true
     }
-    await inFlightSave
+    // 在途的自动保存撞上别处的更新时，页面已换上最新内容，这次也算撞上了。
+    inFlightConflicted = !(await inFlightSave)
   }
   if (!auto) {
     reasons.value = []
@@ -538,12 +551,12 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
     sentPayloads.set(name, JSON.stringify(change))
   }
   if (!changes.length) {
-    if (!auto && !fieldsOnly && !dirty.size) {
+    if (!auto && !fieldsOnly && !dirty.size && !inFlightConflicted) {
       travel.state.notice = awaitedInFlight && !Object.keys(errors.value).length
         ? '出行条件已保存'
         : '没有未保存的条件'
     }
-    return true
+    return !inFlightConflicted
   }
   saving.value = true
   if (auto) autoSaving.value = true
@@ -552,17 +565,24 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
   const task = (async () => {
     try {
       const result = await travel.saveRequirements(changes, [], { quiet: auto, autosave: auto })
+      const transformed: string[] = []
       for (const applied of result.applied as Json[]) {
-        if (!sentPayloads.has(applied.field)) continue
+        const sentPayload = sentPayloads.get(applied.field)
+        if (!sentPayload) continue
+        const sent = JSON.parse(sentPayload)
         const currentPayload = JSON.stringify(prepareFieldChange(applied.field).change)
         rejectedPayloads.delete(applied.field)
         delete errors.value[applied.field]
-        // 这次存下的内容就是这一项的新依据；保存途中又改的，下次按它继续存。
-        bases.set(applied.field, applied.updated_revision)
-        if (currentPayload === sentPayloads.get(applied.field)) {
+        // 存下的和发出的一样，它就是这一项的新依据，保存途中又改的下次按它继续存。后端改过内容的
+        // （如把记下的自由时段合进了每天时间），途中又改的草稿不是照着它改的：依据不更新，下面换成最新内容。
+        if (applied.state === sent.state && sameContent(applied.value, sent.value)) bases.set(applied.field, applied.updated_revision)
+        else transformed.push(applied.field)
+        if (currentPayload === sentPayload) {
           dirty.delete(applied.field)
-          // 表单换成后端实际存下的内容：例如存日期时去掉了日期外的自由活动日，表单里藏着的旧勾选不能留着再被写回。
+          bases.set(applied.field, applied.updated_revision)
+          // 表单换成后端实际存下的状态和内容：例如存日期时去掉了日期外的自由活动日，表单里藏着的旧勾选不能留着再被写回。
           if (applied.state === 'value') fields[applied.field].value = JSON.parse(JSON.stringify(applied.value))
+          else if (applied.field === 'free_days') fields.free_days.value = []
           if (applied.field === 'dates' && isPrefilledDates(fields.dates)) fields.dates.state = 'value'
           if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
             fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
@@ -574,7 +594,7 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
       }
       // 保存顺带改了别的项（分日安排、待生效时段），或途中别处也有更新：把没在改的项换成最新内容。
       // 已离开页面就不再载入（可能已换到别的行程），离页补存按上面更新过的依据版本发出。
-      if (!unmounted && (result.free_period_notices?.length || travel.state.requirements?.revision !== result.revision ||
+      if (!unmounted && (transformed.length || result.free_period_notices?.length || travel.state.requirements?.revision !== result.revision ||
         (result.applied as Json[]).some((applied) => !sentPayloads.has(applied.field)))) hydrate(true, false)
       for (const rejected of result.rejected) {
         errors.value[rejected.field] = [errorMessage(rejected.reason)]
@@ -625,10 +645,9 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
         scheduleAutoSave(200)
       }
     }
-  })()
+  })().then(() => !conflicted)
   inFlightSave = task
-  await task
-  return !conflicted
+  return (await task) && !inFlightConflicted
 }
 async function save() {
   return commitSave({ auto: false })

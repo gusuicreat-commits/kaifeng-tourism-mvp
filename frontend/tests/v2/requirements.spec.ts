@@ -733,3 +733,47 @@ test('save and generate stops on the conditions page when the edit met a change 
   await expect(page).toHaveURL(/\/trip\/requirements/)
   await expect(page.getByLabel('人数', { exact: true })).toHaveValue('5')
 })
+
+test('free days removed by a shorter trip do not come back when the trip grows again', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', '2026-10-29')
+  const freeDays = page.locator('#free_days')
+  await freeDays.getByLabel('2026-10-27 这天留空 / 自由活动').check()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await fill(page, '开始日期', '2026-10-28')
+  await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('还没保存')
+  expect((await savedFields(page)).free_days.state).toBe('unset')
+  await fill(page, '开始日期', day)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await expect(freeDays.getByLabel('2026-10-27 这天留空 / 自由活动')).not.toBeChecked()
+  await freeDays.getByLabel('2026-10-29 这天留空 / 自由活动').check()
+  await expect.poll(async () => (await savedFields(page)).free_days.value).toEqual(['2026-10-29'])
+})
+
+test('save and generate also stops when the auto-save already on its way met a change made elsewhere', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  await fill(page, '人数', '2')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let started = false
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH' && !started) {
+      started = true
+      await held
+    }
+    await route.continue()
+  })
+  await page.getByLabel('人数', { exact: true }).fill('3')
+  await expect.poll(() => started).toBe(true)
+  await changeElsewhere(page, [{ field: 'party', state: 'value', value: { size: 5, breakdown: null } }])
+  await page.getByRole('button', { name: '保存并生成方案', exact: true }).click()
+  release()
+  await expect(page.getByRole('status').filter({ hasText: '人数刚在别处改过，已换成最新内容' })).toBeVisible()
+  await expect(page).toHaveURL(/\/trip\/requirements/)
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('5')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
