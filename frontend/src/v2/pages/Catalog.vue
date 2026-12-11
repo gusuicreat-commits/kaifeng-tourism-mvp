@@ -121,11 +121,14 @@ async function load() {
 }
 function navigate(next: { type?: string; q?: string; page?: number }) {
   const merged = { type: type.value, q: submittedQuery.value, page: page.value, ...next }
-  void router.replace({ query: {
+  const query = {
     ...(merged.type ? { type: merged.type } : {}),
     ...(merged.q ? { q: merged.q } : {}),
     ...(merged.page > 1 ? { page: String(merged.page) } : {}),
-  } })
+  }
+  // 同样的条件再点一次搜索：地址不变，直接重新取一遍（例如刚才取最新内容没成功）。
+  if (JSON.stringify(query) === JSON.stringify(route.query)) void load()
+  else void router.replace({ query })
 }
 function chooseType(value: string) {
   navigate({ type: value, q: query.value.trim(), page: 1 })

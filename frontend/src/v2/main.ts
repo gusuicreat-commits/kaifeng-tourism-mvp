@@ -20,7 +20,8 @@ const router = createRouter({
     if (to.hash) return { el: to.hash, top: 20 }
     if (to.path === from.path) return false
     const top = saved?.top ?? (isCatalogPath(to.path) ? rememberedScroll(to.fullPath) : 0)
-    return top ? whenScrollable(top).then(() => ({ top })) : { top: 0 }
+    // 等内容的这段时间里又去了别的页面，就不再把这个位置用到新页面上。
+    return top ? whenScrollable(top).then(() => (router.currentRoute.value.fullPath === to.fullPath ? { top } : false)) : { top: 0 }
   },
   routes: [
     { path: '/', component: catalog },
