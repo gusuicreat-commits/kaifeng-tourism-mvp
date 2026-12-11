@@ -695,3 +695,41 @@ test('unchecking the last free day is saved on its own', async ({ page }) => {
   await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
   expect((await savedFields(page)).free_days.state).toBe('unset')
 })
+
+test('meals for unsaved dates wait for the dates instead of replacing the saved days', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', '2026-10-29')
+  await page.locator('#free_days').getByLabel('2026-10-27 这天留空 / 自由活动').check()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  // 开始日期改到 29 日要核对后才存；这时取消 29 日早餐，餐次也不能先按只剩 29 日的样子存进去。
+  await fill(page, '开始日期', '2026-10-29')
+  await page.getByLabel('早餐', { exact: true }).uncheck()
+  await page.waitForTimeout(900)
+  expect((await savedFields(page)).meal_authorizations.state).toBe('unset')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('核对后点保存')
+})
+
+test('leaving right after editing still saves the edit when another field changed elsewhere', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  await changeElsewhere(page, [{ field: 'pace', state: 'value', value: 'relaxed' }])
+  // 本页还拿着旧版本号，改完人数马上离开：补存被拒后按新版本号重发。
+  await page.getByLabel('人数', { exact: true }).fill('3')
+  await page.getByRole('link', { name: '发现', exact: true }).click()
+  await expect.poll(async () => (await savedFields(page)).party.value?.size).toBe(3)
+  expect((await savedFields(page)).pace.value).toBe('relaxed')
+})
+
+test('save and generate stops on the conditions page when the edit met a change made elsewhere', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  await fill(page, '人数', '2')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await changeElsewhere(page, [{ field: 'party', state: 'value', value: { size: 5, breakdown: null } }])
+  await page.getByLabel('人数', { exact: true }).fill('3')
+  await page.getByRole('button', { name: '保存并生成方案', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: '人数刚在别处改过，已换成最新内容' })).toBeVisible()
+  await expect(page).toHaveURL(/\/trip\/requirements/)
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('5')
+})
