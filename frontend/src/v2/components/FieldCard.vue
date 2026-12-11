@@ -13,6 +13,7 @@ const props = defineProps<{
   strength?: boolean
   errors?: string[]
   unlimitedLabel?: string
+  customLabel?: string
   defaultLabel?: string
   question?: boolean
   summary?: string
@@ -24,6 +25,7 @@ const open = computed(() => props.expanded || props.alwaysOpen)
 const status = computed(() => {
   if (props.defaultLabel && props.field.state === 'unset') return props.defaultLabel
   if (props.defaultLabel && props.field.state === 'unlimited') return '不安排'
+  if (props.customLabel && props.field.state === 'unlimited') return '已填写'
   return formFieldStatus(props.field.state, !!props.required, !!props.expanded, props.valid, props.alwaysOpen)
 })
 const quietStatus = computed(() => !props.question && status.value !== '待填写')
@@ -55,11 +57,17 @@ function editOnInput(event: Event) {
         {{ field.state === 'unlimited' ? '改为填写' : '添加要求' }}
       </button>
     </div>
-    <label v-if="unlimitedLabel" class="v2-check v2-field-unlimited">
+    <div v-if="unlimitedLabel && customLabel" class="v2-segment" role="radiogroup" :aria-label="fieldLabel(name)">
+      <label><input type="radio" :name="`${name}-choice`" :checked="field.state === 'unlimited'"
+        @change="emit('unlimited', true)" />{{ unlimitedLabel }}</label>
+      <label><input type="radio" :name="`${name}-choice`" :checked="field.state !== 'unlimited'"
+        @change="emit('unlimited', false)" />{{ customLabel }}</label>
+    </div>
+    <label v-else-if="unlimitedLabel" class="v2-check v2-field-unlimited">
       <input type="checkbox" :checked="field.state === 'unlimited'"
         @change="emit('unlimited', ($event.target as HTMLInputElement).checked)" />{{ unlimitedLabel }}
     </label>
-    <fieldset v-if="(required || open) && !(question && unlimitedLabel && field.state === 'unlimited')" class="v2-field-inputs"
+    <fieldset v-if="(required || open) && !((question || customLabel) && unlimitedLabel && field.state === 'unlimited')" class="v2-field-inputs"
       :disabled="!!unlimitedLabel && field.state === 'unlimited'"
       @input="editOnInput" @change="emit('edit')">
       <slot />

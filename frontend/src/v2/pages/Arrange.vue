@@ -99,15 +99,22 @@ function adopt(next: ArrangeCard) {
 }
 
 // 对话里只记下名字、还没定位的起终点：卡片不沿用它，展开选点并预填这个名字；
-// 游客选定地点，或改选“从第一站开始”“回到起点”之前，不能生成
+// 游客选定地点，或改选“从首个景点开始游玩”“回到出发地点”之前，不能生成
 function unlocatedSaved(name: 'start_point' | 'end_point'): Endpoint | null {
   const field = travel.state.requirements?.fields[name]
   return field?.state === 'value' && !endpointLocated(field.value) ? field.value as Endpoint : null
 }
 const startPoint = computed(() => (typeof card.value?.inputs.start_point === 'object' ? card.value.inputs.start_point : null))
+// 起点、终点不固定时的说法，和出行条件页一致。
+const OPEN_START = '从首个景点开始游玩', OPEN_END = '在最后一个景点结束'
+// 这次行程的起点不固定（没选具体地点，也没沿用之前填的具体地点）：终点“同上”就是在最后一个景点结束。
+const startOpen = computed(() => !pickStart.value && !startPoint.value &&
+  !(card.value?.known.start_point?.state === 'value' && !card.value.inputs.start_point))
 const endPoint = computed(() => (typeof card.value?.inputs.end_point === 'object' ? card.value.inputs.end_point : null))
+// 对话里只记下名字、或游客点了“自定义”还没选地点的起终点：选定之前不能生成，否则会按不固定保存
 const unpicked = computed(() => (['start_point', 'end_point'] as const)
-  .filter((name) => unlocatedSaved(name) && !card.value?.inputs[name]))
+  .filter((name) => (unlocatedSaved(name) && !card.value?.inputs[name]) ||
+    (name === 'start_point' ? pickStart.value && !startPoint.value : pickEnd.value && !endPoint.value && !arriveByOn.value)))
 
 async function load() {
   loadError.value = ''
@@ -129,7 +136,7 @@ void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
   .then((data) => { places.value = data.items })
   .catch(() => undefined)
 
-// 改一项就让后端按“上一张卡的输入 + 这次改动”重算；drop 撤掉上一张卡里的某个选择（如改回“从第一站开始”）。
+// 改一项就让后端按“上一张卡的输入 + 这次改动”重算；drop 撤掉上一张卡里的某个选择（如改回“从首个景点开始游玩”）。
 // 预览返回前游客可能接着改（真实路程核对要一两秒）。后一次修改要叠在“游客最后想要的条件”上，
 // 不能从还没刷新的旧卡片出发，否则刚选的时长、日期会被旧值冲掉；只采用最后一次请求的结果。
 let intended: ArrangeInputs | null = null
@@ -233,28 +240,31 @@ function setArriveBy(event: Event) {
   if (!on && card.value?.inputs.arrive_by) void edit({}, ['arrive_by', 'end_point'])
   else if (on) setArriveTime()
 }
-// 已选了终点或“回到起点”，就连同最晚到达时间一起核对（“回到起点”由后端定为起点；从第一站开始时没有起点可回，要另选终点）
+// 已选了终点或“回到出发地点”，就连同最晚到达时间一起核对（“回到出发地点”由后端定为起点；从首个景点开始时没有出发地点可回，要另选终点）
 function setArriveTime() {
-  const back = card.value?.inputs.end_point === 'same' && card.value.inputs.start_point !== 'first_stop'
+  const back = card.value?.inputs.end_point === 'same' && !startOpen.value
   const end = endPoint.value ?? (back ? 'same' : null)
   if (end && draftArrive.value) void edit({ arrive_by: draftArrive.value, end_point: end })
 }
 function setArrivePoint(point: Endpoint) {
   void edit({ arrive_by: draftArrive.value || '18:00', end_point: point })
 }
-// 对话里只记下名字的起终点：“从第一站开始”“回到起点”要明说给后端；改回自己选点时撤掉这个选择
+// 对话里只记下名字的起终点：“从首个景点开始游玩”“回到出发地点”要明说给后端；改回自己选点时撤掉这个选择
 function setStartChoice(choice: 'first_stop' | 'point') {
   pickStart.value = choice === 'point'
   const current = card.value?.inputs.start_point
   if (choice === 'first_stop' && unlocatedSaved('start_point')) void edit({ start_point: 'first_stop' })
   else if (current && (choice === 'first_stop' || current === 'first_stop')) void edit({}, ['start_point'])
 }
-function setEnd(choice: 'same' | 'point') {
+function setEnd(choice: 'same' | 'last' | 'point') {
   pickEnd.value = choice === 'point'
   const current = card.value?.inputs.end_point
-  if (choice === 'same' && unlocatedSaved('end_point')) void edit({ end_point: 'same' })
-  else if (current && (choice === 'same' || current === 'same')) void edit({}, ['end_point'])
+  if (choice === 'last') void edit({ end_point: 'last_stop' })
+  else if (choice === 'same' && unlocatedSaved('end_point')) void edit({ end_point: 'same' })
+  else if (current && (choice === 'same' || typeof current === 'string')) void edit({}, ['end_point'])
 }
+// 起点是具体地点时，终点可以回到出发地点，也可以在最后一个景点结束
+const endAtLast = computed(() => !startOpen.value && card.value?.inputs.end_point === 'last_stop')
 function setBudget(choice: 'keep' | 'none' | 'custom') {
   customBudget.value = choice === 'custom'
   if (choice === 'none') void edit({ budget: 'unlimited' })
@@ -359,7 +369,8 @@ async function submit() {
           <dl>
             <dt>时间</dt><dd>{{ windowLabel(card) }}</dd>
             <template v-if="party"><dt>人数</dt><dd>{{ party }} 人</dd></template>
-            <template v-if="card.start_point"><dt>起点</dt><dd>{{ card.start_point.label }}</dd></template>
+            <template v-if="card.start_point || card.start_label"><dt>起点</dt><dd>{{ card.start_point?.label || card.start_label }}</dd></template>
+            <template v-if="card.end_point || card.end_label"><dt>终点</dt><dd>{{ card.end_point?.label || card.end_label }}</dd></template>
             <template v-if="userItems.length"><dt>想去想吃</dt><dd>{{ userItems.map((item) => item.title).join('、') }}</dd></template>
             <template v-for="row in echo" :key="row.field"><dt>{{ row.label }}</dt><dd>{{ row.text }}</dd></template>
           </dl>
@@ -418,7 +429,7 @@ async function submit() {
             <template v-if="arriveByOn">
               <label class="v2-arrange-inline">{{ returnLabel }}最晚几点到<input v-model="draftArrive" type="time" aria-label="最晚到达时间" @change="setArriveTime" /></label>
               <p class="v2-muted">坐火车的话，填你最晚要几点到车站，不是开车时间。</p>
-              <EndpointInput name="end_point" :model-value="card.inputs.arrive_by ? card.end_point : null" :places="places"
+              <EndpointInput name="end_point" :model-value="card.inputs.arrive_by ? card.end_point : null" :places="places" shortcuts
                 :start-point="card.start_point" @update:model-value="setArrivePoint" />
             </template>
           </div>
@@ -490,7 +501,7 @@ async function submit() {
                     <div class="v2-arrange-thumb"><Cover :media="null" :title="item.title" :type="itemKind(item)" /></div>
                     <div>
                       <strong>{{ item.title }}</strong>
-                      <small>{{ dayIndex === 0 && index === 0 && card.start_label === '请自行到达第一站' ? '第一站 · 请自行到达' : item.group === 'eat' ? '必吃' : '必去' }}</small>
+                      <small>{{ dayIndex === 0 && index === 0 && card.start_label === OPEN_START ? '第一站' : item.group === 'eat' ? '必吃' : '必去' }}</small>
                       <p v-if="item.reason && item.reason !== day.recommendation.reason">{{ item.reason }}</p>
                     </div>
                     <button type="button" class="button v2-arrange-swap" :aria-expanded="swapping?.item_id === item.item_id"
@@ -520,26 +531,27 @@ async function submit() {
         <div class="v2-req-card">
           <div class="v2-field-row">
             <div class="v2-field-heading"><h2>起点</h2></div>
-            <p v-if="card.known.start_point && !card.inputs.start_point" class="v2-muted">沿用你之前填的：{{ card.start_point?.label }}</p>
+            <p v-if="card.known.start_point && !card.inputs.start_point" class="v2-muted">沿用你之前填的：{{ card.start_point?.label || OPEN_START }}</p>
             <template v-else>
               <div class="v2-segment" role="radiogroup" aria-label="起点">
-                <label><input type="radio" name="arrange-start" :checked="!pickStart && !startPoint" :disabled="busy" @change="setStartChoice('first_stop')" />从第一站开始</label>
-                <label><input type="radio" name="arrange-start" :checked="pickStart || Boolean(startPoint)" :disabled="busy" @change="setStartChoice('point')" />选一个起点</label>
+                <label><input type="radio" name="arrange-start" :checked="!pickStart && !startPoint" :disabled="busy" @change="setStartChoice('first_stop')" />{{ OPEN_START }}</label>
+                <label><input type="radio" name="arrange-start" :checked="pickStart || Boolean(startPoint)" :disabled="busy" @change="setStartChoice('point')" />自定义出发地点</label>
               </div>
-              <p v-if="!pickStart && !startPoint" class="v2-muted">时间和费用从{{ card.start_point?.label || '第一站' }}入口算起，到第一站的路需要你自己安排。</p>
-              <EndpointInput v-else name="start_point" :model-value="startPoint ?? unlocatedSaved('start_point')" :places="places"
+              <p v-if="!pickStart && !startPoint" class="v2-muted">当天从第一站开始算，不算去第一站的路程和车费；行程里会附上去第一站的导航。</p>
+              <EndpointInput v-else name="start_point" :model-value="startPoint ?? unlocatedSaved('start_point')" :places="places" shortcuts
                 @update:model-value="edit({ start_point: $event })" />
             </template>
           </div>
           <div v-if="!arriveByOn" class="v2-field-row">
             <div class="v2-field-heading"><h2>终点</h2></div>
-            <p v-if="card.known.end_point && !card.inputs.end_point" class="v2-muted">沿用你之前填的：{{ card.end_point?.label }}</p>
+            <p v-if="card.known.end_point && !card.inputs.end_point" class="v2-muted">沿用你之前填的：{{ card.end_point?.label || OPEN_END }}</p>
             <template v-else>
               <div class="v2-segment" role="radiogroup" aria-label="终点">
-                <label><input type="radio" name="arrange-end" :checked="!pickEnd && !endPoint" :disabled="busy" @change="setEnd('same')" />回到起点</label>
+                <label><input type="radio" name="arrange-end" :checked="!pickEnd && !endPoint && !endAtLast" :disabled="busy" @change="setEnd(startOpen ? 'last' : 'same')" />{{ startOpen ? OPEN_END : '回到出发地点' }}</label>
+                <label v-if="!startOpen"><input type="radio" name="arrange-end" :checked="endAtLast" :disabled="busy" @change="setEnd('last')" />{{ OPEN_END }}</label>
                 <label><input type="radio" name="arrange-end" :checked="pickEnd || Boolean(endPoint)" :disabled="busy" @change="setEnd('point')" />另选终点</label>
               </div>
-              <EndpointInput v-if="pickEnd || endPoint" name="end_point" :model-value="endPoint ?? unlocatedSaved('end_point')" :places="places"
+              <EndpointInput v-if="pickEnd || endPoint" name="end_point" :model-value="endPoint ?? unlocatedSaved('end_point')" :places="places" shortcuts
                 :start-point="card.start_point" @update:model-value="edit({ end_point: $event })" />
             </template>
           </div>

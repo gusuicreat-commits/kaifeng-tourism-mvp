@@ -77,6 +77,8 @@ def value_example(schema, definitions, clocks):
 
 # 模型容易借用的字段：说明它只表示什么。
 FIELD_NOTES = {
+    "start_point": "游客明说从第一个景点开始玩、不用管怎么过去等意思时才填 unlimited，value 为 null；没说起点就别填; ",
+    "end_point": "游客明说玩完就结束、不用回去等意思时才填 unlimited，value 为 null；没说终点就别填; ",
     "play_eat_focus": "只表示玩和吃的时间比重，游客明确说以玩为主/以吃为主/都要时才写；对演出、购物等某一类活动的好恶不是这个字段; ",
 }
 

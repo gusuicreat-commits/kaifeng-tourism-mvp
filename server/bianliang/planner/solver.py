@@ -3,7 +3,7 @@ from time import monotonic
 
 from ortools.sat.python import cp_model
 
-from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, StageResult, default_rests
+from .contract import Conflict, NotSelected, PlannerInput, PlannerResult, ScheduledActivity, StageResult, default_rests, is_open_endpoint
 from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
@@ -492,9 +492,12 @@ class Model:
         departures = {}
         rest_at_start = None
         if day_rests:
-            # 休息不是路线上的一站：就地接在前一站（或出发点）之后，休息完再出发去下一站（总纲第 10 节）。
+            # 休息接在实际停靠点之后。有固定出发地点时也可以在那里休息（总纲第 10 节）。
             attached = {rest.rest_id: [] for rest in day_rests}
-            for index in [0, *range(2, len(intervals))]:
+            rest_stops = list(range(2, len(intervals)))
+            if not is_open_endpoint(day.start.loc_id):
+                rest_stops.insert(0, 0)
+            for index in rest_stops:
                 node_end = day.window_start if index == 0 else intervals[index].end
                 ends = [node_end]
                 for rest in day_rests:
@@ -523,7 +526,7 @@ class Model:
                 cp.add(used == interval.size).only_enforce_if(interval.present)
                 cp.add(used == 0).only_enforce_if(~interval.present)
                 occupied.append(used)
-            if self.current:
+            if self.current and 0 in departures:
                 at_start = [after for rest in day_rests for index, after in attached[rest.rest_id] if index == 0]
                 rest_at_start = cp.new_bool_var(f"rest_at_start:{day.date}")
                 cp.add_max_equality(rest_at_start, at_start)
@@ -649,6 +652,7 @@ class Model:
 def build_model(problem, *, mode_choices=None):
     if problem.policy_version in STAGED_POLICY_VERSIONS and problem.pace == "relaxed" and problem.default_rest:
         rests = [rest for day in problem.trip_days if not any((row.date or problem.day.date) == day.date for row in problem.rests)
+                 and not (day.date in problem.free_days and is_open_endpoint(day.start.loc_id))
                  for rest in default_rests(day)]
         problem = problem.model_copy(update={"rests": [*problem.rests, *rests]})
     model = Model(problem, mode_choices=mode_choices)

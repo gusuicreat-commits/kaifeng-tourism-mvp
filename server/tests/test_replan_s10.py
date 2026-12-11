@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from bianliang.content import models as content
 from bianliang.itinerary.confirmation import confirm
+from bianliang.itinerary.errors import ItineraryError
 from bianliang.itinerary.models import ItineraryVersion, ProgressEvent
 from bianliang.jobs import schemas, service as jobs
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
@@ -23,6 +24,7 @@ from bianliang.workspace.lodging_schemas import OvernightWrite, CommitmentWrite
 from bianliang.workspace.models import BasketItem, InterestSnapshot, Trip
 from bianliang.workspace.service import put_item
 from bianliang.workspace.schemas import BasketItemWrite
+from tests.assistant_helpers import req, send
 from tests.itinerary_helpers import frozen_body, lifecycle, post_event
 from tests.planning_helpers import DAY, at, document, enqueue, lunch, worker
 from tests.s3_helpers import change
@@ -790,6 +792,64 @@ def test_coordinate_anchor_is_used_as_today_start(client, planning_sessions):
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
     assert saved.day["start"]["place_id"] is None and saved.day["start"]["lat"] == 34.8
     assert saved.day["start"]["coordinate_system"] == "gcj02"
+
+
+def test_open_ended_trip_replans_from_current_location_without_return(planning_sessions):
+    unlimited = {"state": "unlimited", "value": None, "strength": None}
+    candidate, version = formal(planning_sessions, doc=document(start_point=unlimited, end_point=unlimited))
+    assert version.content["days"][0]["start"] is version.content["days"][0]["end"] is None
+    job = replan(planning_sessions, candidate.trip_id, anchor="10:00", location={"place_id": "start"})
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert saved.day["start"]["place_id"] == "start" and saved.day["end"] is None
+    assert saved.day["activities"][0]["start"] >= 600
+    assert saved.day["transfers"][0]["from_activity_id"] is None
+    assert all(leg["to_activity_id"] is not None for leg in saved.day["transfers"])
+
+
+@pytest.mark.parametrize("explicit_replan", [False, True])
+def test_change_conditions_before_open_departure_replans_today_without_location(
+    client, planning_sessions, monkeypatch, explicit_replan,
+):
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: at("08:15"))
+    unlimited = {"state": "unlimited", "value": None, "strength": None}
+    candidate, _ = formal(planning_sessions, doc=document(start_point=unlimited, end_point=unlimited))
+    text = "今天改成多打车，按这个条件重新安排"
+    change = {"requirement_changes": [req("transport_modes", ["taxi"], "多打车")]}
+    if explicit_replan:
+        change["replan_request"] = {"day_refs": ["today"], "quote": text}
+    response, _ = send(client, change, text=text, trip=candidate.trip_id)
+    assert response["job"] and "你现在在哪里" not in response["display_text"]
+    expected = "replan" if explicit_replan else "adjustment"
+    assert any(row["kind"] == expected for row in response["applied"])
+    with planning_sessions() as session:
+        job = session.get(PlanningJob, UUID(response["job"]["job_id"]))
+        assert job.kind == "replan" and job.scope["dates"] == [str(DAY)] and "anchor" not in job.scope
+        assert session.get(PlanningInputSnapshot, job.input_snapshot_id).requirement_document["transport_modes"]["value"] == ["taxi"]
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert saved.day["start"] is None and saved.day["activities"][0]["start"] == 540
+    assert len(saved.day["transfers"]) == 1
+    assert saved.day["transfers"][0]["from_activity_id"] == saved.day["activities"][0]["activity_id"]
+    # 出发前确认照常生效；出发后（或过了出发时刻）这份没核对当前位置的方案不能再确认
+    if explicit_replan:
+        lifecycle(client, candidate.trip_id, "start")
+    with planning_sessions() as session:
+        if explicit_replan:
+            with pytest.raises(ItineraryError, match="replan_departed"):
+                confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("08:20"))
+        else:
+            with pytest.raises(ItineraryError, match="replan_departed"):
+                confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("09:05"))
+            session.rollback()
+            # 隔夜再确认也不行：这一天已经过去
+            with pytest.raises(ItineraryError, match="replan_departed"):
+                confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("00:01") + timedelta(days=1))
+            session.rollback()
+            result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("08:20"))
+            assert result.itinerary_version.content["days"][0]["start"] is None
 
 
 def test_completed_interests_need_not_be_scheduled_again(client, planning_sessions):

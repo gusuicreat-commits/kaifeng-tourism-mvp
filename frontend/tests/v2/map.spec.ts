@@ -74,14 +74,15 @@ async function mockAmap(page: Page, mode: 'gps' | 'denied' | 'failed' = 'gps') {
 }
 
 async function mockTrip(page: Page, { formal = true, question = false, itineraryDays = days, meals,
-  job = { status: 'succeeded', result_ref: { candidate_id: 'preview' } }, confirmable = true }:
+  job = { status: 'succeeded', result_ref: { candidate_id: 'preview' } }, confirmable = true, openStart = false }:
   { formal?: boolean; question?: boolean; itineraryDays?: typeof days; meals?: PlanMeal[];
-    job?: Pick<Job, 'status' | 'result_ref'> | null; confirmable?: boolean } = {}) {
+    job?: Pick<Job, 'status' | 'result_ref'> | null; confirmable?: boolean; openStart?: boolean } = {}) {
   const writes: { kind: string; location?: unknown }[] = []
   const answers: unknown[] = []
   let state = 'pending'
   const requirements = {
-    revision: 1, fields: {}, missing_key_requirements: [], needs_recheck: [],
+    revision: 1, missing_key_requirements: [], needs_recheck: [],
+    fields: openStart ? { start_point: { state: 'unlimited', value: null, strength: null } } : {},
     open_questions: question ? [{ question_id: 'position', fields: ['start_point'], status: 'open',
       card: { title: '你现在在哪里？', purpose: 'replan_location' } }] : [],
   }
@@ -437,6 +438,19 @@ test('the replan location card fills a nearby place and waits for the visitor to
   await page.goto('/trip/requirements')
   await expect(page.getByRole('heading', { name: '出行条件' })).toBeVisible()
   await expect(page.getByRole('button', { name: '使用当前定位' })).toHaveCount(0)
+})
+
+test('a trip that started at its first stop still saves the place picked for the replan location card', async ({ page }) => {
+  const { answers } = await mockTrip(page, { question: true, openStart: true })
+  await mockAmap(page)
+  await page.goto('/assistant')
+  const card = page.getByTestId('assistant-question')
+  await expect(card.getByText('从首个景点开始游玩')).toHaveCount(0)
+  await card.getByRole('button', { name: '使用当前定位' }).click()
+  await expect(card.getByRole('textbox', { name: /位置名称/ })).toHaveValue('定位附近地点')
+  await card.getByRole('button', { name: '保存答案' }).click()
+  await expect.poll(() => answers).toHaveLength(1)
+  expect(answers[0]).toMatchObject({ answers: [{ state: 'value', value: { label: '定位附近地点' } }] })
 })
 
 test('itinerary and guide link to a pending candidate preview without showing its map', async ({ page }, testInfo) => {

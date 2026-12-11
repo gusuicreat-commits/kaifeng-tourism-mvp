@@ -102,7 +102,7 @@ def _resume_inputs(session, trip, owner_ref, original_job_id):
 
 def create_job(
     session: Session, trip_id: UUID, owner_ref: str, body: schemas.CreateJob, *, retry_of_job_id: UUID | None = None,
-    accepted_adjustment: bool = False, today=None,
+    accepted_adjustment: bool = False, today=None, now=None,
 ) -> tuple[PlanningJob, bool]:
     if body.kind not in ("initial", "resume_after_facts", "replan", "alternative"):
         raise JobError(422, "kind_not_supported_yet")
@@ -124,7 +124,7 @@ def create_job(
 
         if trip.current_itinerary_version_id is None or trip.lifecycle not in ("confirmed", "in_progress"):
             raise JobError(422, "no_itinerary")
-        scope = validate_scope(body.scope, document, today=today)
+        scope = validate_scope(body.scope, document, lifecycle=trip.lifecycle, today=today, now=now)
         if body.stay_extensions:
             scope["stay_extensions"] = [row.model_dump() for row in body.stay_extensions]
         context["replan"] = freeze_context(session, trip, scope)
@@ -139,7 +139,7 @@ def create_job(
         if original_input.replan_scope:
             from bianliang.planning.replan import freeze_context, validate_scope
 
-            scope = validate_scope(body.scope or original.scope, document)
+            scope = validate_scope(body.scope or original.scope, document, lifecycle=trip.lifecycle)
             context["replan"] = freeze_context(session, trip, scope)
             trip.replan_scope = scope
             session.flush()

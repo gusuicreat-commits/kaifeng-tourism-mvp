@@ -40,6 +40,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   candidate_not_confirmable: '这个方案还有问题没解决，暂时不能确认',
   candidate_not_current: '方案已失效或已确认，请重新查看',
   candidate_dates_passed: '方案日期已过，请更新旅行日期后重新生成',
+  replan_departed: '这份方案是出发前排的，你已经出发了，请按现在的位置重新安排',
   facts_changed: '资料已变化，请重新生成方案',
   inputs_changed: '条件已变化，请重新预览',
   base_version_conflict: '版本已变化，请重新预览',

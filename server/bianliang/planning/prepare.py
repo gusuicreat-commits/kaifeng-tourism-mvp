@@ -14,10 +14,11 @@ from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import clock_minute, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
-from bianliang.planning.transfers import Gap, TransferProvider, transfer_modes, transfer_pairs
+from bianliang.planning.transfers import Gap, TransferProvider, is_open_endpoint, transfer_modes, transfer_pairs
 from bianliang.planning.visit_durations import data_estimate, matches_meal, meal_estimate, place_estimate, user_estimate, vendor_estimate
 from bianliang.providers.coordinates import distance_m, gcj02_point
 from bianliang.requirements.defaults import daily_window, effective_value
+from bianliang.requirements.fields import OPEN_ENDPOINT_LABELS
 
 SPICINESS = {"none": 0, "mild": 1, "hot": 2}
 
@@ -409,8 +410,8 @@ class Preparation:
             point = gcj02_point(place["longitude"], place["latitude"], place["coordinate_system"]) if place else None
             if point is None:
                 return float("inf")
-            return min((distance_m(first, point) + distance_m(point, second) - distance_m(first, second)
-                        for first in anchors for second in anchors), default=0)
+            return min(distance_m(first, point) + distance_m(point, second) - distance_m(first, second)
+                       for first in anchors for second in anchors)
 
         ranked = sorted(vendors.values(), key=lambda vendor: (vendor["vendor_id"] not in booked, detour(vendor), vendor["vendor_id"]))
         kept = {vendor["vendor_id"] for vendor in ranked[:POLICY.basket_dish_vendor_limit]} | booked
@@ -520,6 +521,10 @@ class Preparation:
                             on_the_way=True)
 
     def endpoint(self, name):
+        if self.document.get(name, {}).get("state") == "unlimited":
+            loc = Location(loc_id=f"open:{name}", place_id=None, label=OPEN_ENDPOINT_LABELS[name])
+            self.locations[loc.loc_id] = loc
+            return loc
         point = value(self.document, name, {})
         place_id = point.get("place_id")
         place = self.facts.get("place", place_id) if place_id else None
@@ -538,13 +543,25 @@ class Preparation:
     def transfer_estimates(self, start, end, report_routes=None):
         modes = effective_value(self.document, "transport_modes")
         pairs = transfer_pairs(self.activities, start, end)
-        total = len(pairs)
-        if report_routes is not None:
-            report_routes(0, total)
         legs = []
         for origin, destination in pairs:
+            if is_open_endpoint(origin) or is_open_endpoint(destination):
+                # 不查路，但停靠点本身要能定位：没有坐标的地点和以前一样记路线缺口，不能悄悄排进行程
+                stop = next((self.locations[loc] for loc in (origin, destination) if not is_open_endpoint(loc)), None)
+                locatable = getattr(self.provider, "locatable", None)
+                if stop is not None and not (locatable(stop) if locatable else
+                                             gcj02_point(stop.lon, stop.lat, stop.coordinate_system) is not None):
+                    self.gap("transfer", "coordinate_unavailable", object_type="location_pair",
+                             object_id=f"{origin}->{destination}", from_loc=origin, to_loc=destination, blocking=False)
+                    continue
+                self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=0,
+                                               mode="open_endpoint", walking_m=0, source_ref={"kind": "open_endpoint"}))
+                continue
             first, second = self.locations[origin], self.locations[destination]
             legs.append((first, second, transfer_modes(first, second, modes)))
+        total = len(legs)
+        if report_routes is not None:
+            report_routes(0, total)
         prefetch = getattr(self.provider, "prefetch", None)
         if prefetch is not None:
             prefetch(legs, self.day)
@@ -711,8 +728,13 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     hot_dates = {day for day, rule in weather.items() if rule.hot}
     if rest_is_unset(document):
         history = [row for row in preserved(context) if row["kind"] == "rest"] if context else []
+        free_days = set(value(document, "free_days", []) or [])
+        restless = []
         for day in days:
             dated_history = [row for row in history if row["date"] == str(day.date)]
+            if problem["pace"] == "relaxed" and str(day.date) in free_days and is_open_endpoint(day.start.loc_id):
+                restless.append(str(day.date))
+                continue  # 起点不固定的自由活动日没有实际停靠点，默认休息无处安放（总纲第 10 节）
             if problem["pace"] != "relaxed":
                 if str(day.date) in hot_dates and not any(row["activity_id"] == hot_rest_id(day) for row in dated_history):
                     snapshot["rests"].append(hot_rest(day).model_dump(mode="json"))
@@ -727,6 +749,9 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
         if problem["pace"] == "relaxed":
             detail = ("轻松节奏每天预留共 60 分钟休息，其他日期优先安排在 12:00–17:00。" if hot_dates
                       else "轻松节奏每天预留共 60 分钟休息，优先安排在 12:00–17:00。")
+            if restless:
+                days_text = "、".join(f"{int(day[5:7])}月{int(day[8:10])}日" for day in restless)
+                detail += f"{days_text}整天自由活动、没有固定出发地点，不排默认休息。"
             snapshot["assumptions"].append({"code": "default_rest", "detail": detail})
     costs = planner_costs(snapshot)
     active_exceptions = [row for row in coverage_exceptions if row["group"] in problem["participating_groups"]]

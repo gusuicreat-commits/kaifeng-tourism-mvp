@@ -11,7 +11,7 @@ from bianliang.planning.facts import load_facts
 from bianliang.planning.meals import effective_meals
 from bianliang.planning.prepare import value
 from bianliang.requirements.defaults import DEFAULT_VALUES
-from bianliang.requirements.fields import Endpoint
+from bianliang.requirements.fields import OPEN_ENDPOINT_LABELS, Endpoint
 from bianliang.requirements.service import current_document, missing_fields, unlocated_endpoints
 from bianliang.workspace.lodging import choices, commitments, columns
 from bianliang.workspace.models import InterestSnapshot
@@ -63,7 +63,7 @@ class Card:
         confirmed = bool(snapshot and snapshot.participating_groups and not needs_interest_confirmation(trip, snapshot))
         direct = confirmed and not missing
         cond = self.conditions = Conditions(session, trip, document)
-        cond.prepare(inputs, now, ready=direct)
+        cond.prepare(inputs, now, ready=direct, waiting=waiting)
         known = {name: {**field, "source_label": "你之前填的"} for name, field in document.items() if field["state"] != "unset"}
         facts = load_facts(session)
         lodgings = [{"date": str(row.night_date), "place": row.place, "booked": row.booked,
@@ -73,11 +73,12 @@ class Card:
         start_label = "你之前填的" if value(document, "start_point") else None
         if isinstance(inputs.start_point, Endpoint):
             start_label = "你选的起点"
+        elif cond.document["start_point"]["state"] == "unlimited":
+            start_label = OPEN_ENDPOINT_LABELS["start_point"]
         first, last = cond.days[0], cond.days[-1]
         # 只用新日期范围里还要过夜的那几晚（缩短行程后，最后一天及以后的住处不再算）。
         nights = {night["date"]: night["place"] for night in lodgings if str(first) <= night["date"] < str(last)}
         unset = {"state": "unset", "value": None, "strength": None}
-        trip_start = value(cond.document, "start_point")
         free_days = set(value(cond.document, "free_days") or [])
         for day in cond.days:
             offer, rejected = None, {}
@@ -92,7 +93,7 @@ class Card:
                 # 前几天推荐过的地点不再推荐。
                 excluded.update(item["item_id"] for row in days if row["recommendation"] for item in row["recommendation"]["items"])
                 daily = dict(cond.document)
-                # 多天时，中间几天从前一晚的住处出发、回到当晚的住处；还没定住处时按当天第一站往返核对。
+                # 多天按已选住宿衔接；缺住宿时只核对已有的路线。
                 if str(day - timedelta(days=1)) in nights:
                     daily["start_point"] = {"state": "value", "value": nights[str(day - timedelta(days=1))]}
                 elif day != first:
@@ -101,23 +102,11 @@ class Card:
                     daily["end_point"] = {"state": "value", "value": nights[str(day)]}
                 elif day != last:
                     daily["end_point"] = unset
-                elif day != first and not value(cond.document, "end_point") and "end_point" not in waiting and trip_start:
-                    # 最后一天回到整趟行程的起点（“回到起点”）。
-                    daily["end_point"] = {"state": "value", "value": trip_start}
                 recommender = Recommendations(starters, daily, day, facts, routes(cond.windows[day]["start"]), excluded, bookings)
                 offer, rejected = recommender.choose(inputs, inputs.picks.get(day, Pick()))
                 self.recommenders[day] = recommender
-                if day == first and not trip_start and "start_point" not in waiting:
-                    trip_start = offer["first_point"] if offer else self.basket_endpoint(basket, recommender)
             days.append({"date": str(day), "window": cond.windows[day], "recommendation": offer, "rejected_sets": rejected,
                          "note": None})
-        if self.recommenders:
-            if not value(cond.document, "start_point") and "start_point" not in waiting and trip_start:
-                cond.set("start_point", trip_start)
-                start_label = "请自行到达第一站"
-            if (not value(cond.document, "end_point") and "end_point" not in waiting
-                    and (point := value(cond.document, "start_point"))):
-                cond.set("end_point", point)
         offers = {row["date"]: row["recommendation"] for row in days if row["recommendation"]}
         # 换一个时也不能换成别的天推荐了的地点。
         for day, recommender in self.recommenders.items():
@@ -184,7 +173,7 @@ class Card:
         fingerprint = digest([state, {str(day): window for day, window in cond.windows.items()}, adopted,
                               [[row["recommendation"]["set_id"], [item["item_id"] for item in row["recommendation"]["items"]]]
                                if row["recommendation"] else None for row in days], unresolved])
-        end_label = None if isinstance(inputs.end_point, Endpoint) or value(document, "end_point") or "end_point" in waiting else "回到起点"
+        end_label = OPEN_ENDPOINT_LABELS["end_point"] if cond.document["end_point"]["state"] == "unlimited" else None
         self.view = {"card_id": f"{now:%Y%m%d%H%M%S}.{version(session, trip)}.{fingerprint}", "state": state,
                      "inputs": echoes, "known": known, "dates": {"start_date": str(first), "end_date": str(last)}, "days": days,
                      "start_point": value(cond.document, "start_point"), "start_label": start_label,
@@ -196,14 +185,3 @@ class Card:
                      "basket": basket, "pending_changes": pending,
                      "adoption_preview": adopted, "notes": cond.notes,
                      "can_submit": cond.valid_window and not unresolved and bool(added or any(row["priority"] != "backup" for row in basket))}
-
-    def basket_endpoint(self, basket, recommender):
-        rows = recommender.checker.rows
-        for item in basket:
-            if item["priority"] == "backup":
-                continue
-            catalog = rows["catalog"][item["item_id"]]
-            place = rows["place"].get(catalog.get("place_id"))
-            if place:
-                return {"place_id": place["place_id"], "label": place["name"], "coordinate_system": place["coordinate_system"],
-                        "lat": place["latitude"], "lon": place["longitude"], "source": "catalog"}

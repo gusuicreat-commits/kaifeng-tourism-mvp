@@ -10,7 +10,7 @@ const A = ITEM('place:a', '山陕甘会馆', '先看会馆')
 const B = ITEM('vendor:b', '李记四味菜馆', '再到四味菜馆歇脚', 'eat')
 const C = ITEM('place:c', '书店街夜市', '最后走书店街')
 const D = ITEM('vendor:d', '第一楼', '灌汤包老店', 'eat')
-const POINT = { place_id: 'pa', label: '山陕甘会馆', coordinate_system: 'gcj02', source: 'catalog' }
+const NORTH = { label: '开封北站', coordinate_system: 'gcj02', source: 'catalog', place_id: 'north' }
 
 const SET = (items: any[], set_id = 'guild-food') =>
   ({ set_id, title: '会馆、四味菜与书店街', reason: '先逛会馆，再吃饭，最后走书店街。', items, finish_by: '18:40' })
@@ -24,7 +24,8 @@ function card(over: Record<string, any> = {}) {
     state: over.state ?? 'needs_input',
     inputs: { date: '2026-11-29', start: '15:15', end: '19:15', ...(over.inputs ?? {}) },
     known: over.known ?? {}, dates: { start_date: days[0].date, end_date: days.at(-1).date }, days,
-    start_point: POINT, start_label: '请自行到达第一站', end_point: POINT, end_label: '回到起点',
+    start_point: null, start_label: '从首个景点开始游玩',
+    end_point: over.end_point ?? null, end_label: over.end_point ? null : '在最后一个景点结束',
     basket: over.basket ?? [], pending_changes: [],
     adoption_preview: { add_items: days.flatMap((day: any) => day.recommendation?.items ?? []), confirm_changes: [], conditions: {} },
     notes: over.notes ?? ['暂不设硬预算，显示费用估算。'], can_submit: over.can_submit ?? true,
@@ -64,8 +65,8 @@ test('arrange card: pick party, swap one stop, change focus, submit the card inp
   await expect(page.getByTestId('arrange-window')).toHaveText('今天 15:15–19:15')
   const recs = page.getByTestId('arrange-recommended')
   await expect(recs).toHaveCount(3)
-  await expect(recs.first()).toContainText('第一站 · 请自行到达')
-  await expect(page.getByText('按这组走，约 18:40 到山陕甘会馆。')).toBeVisible()
+  await expect(recs.first()).toContainText('第一站')
+  await expect(page.getByText('按这组走，约 18:40 结束。')).toBeVisible()
   const go = page.getByRole('button', { name: '用这些生成行程' })
   await expect(go).toBeDisabled()
   await expect(page.getByRole('region', { name: '生成行程' })).toContainText('选一下几个人去')
@@ -103,17 +104,74 @@ test('arrange card: pick party, swap one stop, change focus, submit the card inp
 test('choosing a start point, then going back to the first stop, drops it from the next preview', async ({ page }) => {
   await ready(page)
   const previews: any[] = []
-  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2,
-    start_point: { label: '开封北站', coordinate_system: 'gcj02', source: 'catalog', place_id: 'north' } } }) }))
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, start_point: NORTH } }) }))
   await page.route('**/arrange/card/preview', async (route) => {
     const body = route.request().postDataJSON()
     previews.push(body)
     await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
   })
   await page.goto('/trip/arrange')
-  await page.getByRole('radiogroup', { name: '起点' }).getByText('从第一站开始').click()
+  await page.getByRole('radiogroup', { name: '起点' }).getByText('从首个景点开始游玩').click()
   await expect.poll(() => previews.length).toBe(1)
   expect(previews[0].base_inputs.start_point).toBeUndefined()
+})
+
+test('with a picked start point, the trip can also end at the last stop, and switching back drops it', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, start_point: NORTH } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  await page.goto('/trip/arrange')
+  const end = page.getByRole('radiogroup', { name: '终点' })
+  await expect(end.getByRole('radio')).toHaveCount(3)
+  await expect(end.getByRole('radio', { name: '回到出发地点' })).toBeChecked()
+  await end.getByText('在最后一个景点结束').click()
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].inputs).toEqual({ end_point: 'last_stop' })
+  await expect(end.getByRole('radio', { name: '在最后一个景点结束' })).toBeChecked()
+  await end.getByText('回到出发地点').click()
+  await expect.poll(() => previews.length).toBe(2)
+  expect(previews[1].base_inputs.end_point).toBeUndefined()
+  await expect(end.getByRole('radio', { name: '回到出发地点' })).toBeChecked()
+  // 从首个景点开始时只有两种：在最后一个景点结束、另选终点
+  await page.getByRole('radiogroup', { name: '起点' }).getByText('从首个景点开始游玩').click()
+  await expect(end.getByRole('radio')).toHaveCount(2)
+})
+
+test('ending at the last stop is sent explicitly, so a start picked later does not become the end', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, end_point: NORTH } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  await page.goto('/trip/arrange')
+  await page.getByRole('radiogroup', { name: '终点' }).getByText('在最后一个景点结束').click()
+  await expect.poll(() => previews.length).toBe(1)
+  expect({ ...previews[0].base_inputs, ...previews[0].inputs }.end_point).toBe('last_stop')
+})
+
+test('choosing a custom start or end without picking a place keeps the card from being generated', async ({ page }) => {
+  await ready(page)
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2 } }) }))
+  await page.goto('/trip/arrange')
+  const go = page.getByRole('button', { name: '用这些生成行程' })
+  const bar = page.getByRole('region', { name: '生成行程' })
+  await expect(go).toBeEnabled()
+  await page.getByRole('radiogroup', { name: '起点' }).getByText('自定义出发地点').click()
+  await expect(go).toBeDisabled()
+  await expect(bar).toContainText('在地图上选定起点')
+  await page.getByRole('radiogroup', { name: '起点' }).getByText('从首个景点开始游玩').click()
+  await expect(go).toBeEnabled()
+  await page.getByRole('radiogroup', { name: '终点' }).getByText('另选终点').click()
+  await expect(go).toBeDisabled()
+  await expect(bar).toContainText('在地图上选定终点')
 })
 
 test('a start point named in chat without a location waits for a picked point or the first stop', async ({ page }) => {
@@ -143,7 +201,7 @@ test('a start point named in chat without a location waits for a picked point or
   await page.goto('/trip/arrange')
   const start = page.getByRole('radiogroup', { name: '起点' })
   const go = page.getByRole('button', { name: '用这些生成行程' })
-  await expect(start.getByRole('radio', { name: '选一个起点' })).toBeChecked()
+  await expect(start.getByRole('radio', { name: '自定义出发地点' })).toBeChecked()
   await expect(page.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue(station.name)
   await expect(go).toBeDisabled()
   await expect(page.getByRole('region', { name: '生成行程' })).toContainText('在地图上选定起点')
@@ -152,7 +210,7 @@ test('a start point named in chat without a location waits for a picked point or
   await page.getByRole('button', { name: '搜索高德地点' }).click()
   await expect(page.getByRole('option', { name: `${station.name} 高德地点` })).toBeVisible()
   expect(pois).toHaveLength(1)
-  await start.getByText('从第一站开始').click()
+  await start.getByText('从首个景点开始游玩').click()
   await expect.poll(() => previews.length).toBe(1)
   expect(previews[0].inputs).toEqual({ start_point: 'first_stop' })
   await expect(go).toBeEnabled()
@@ -161,7 +219,7 @@ test('a start point named in chat without a location waits for a picked point or
 test('a latest arrival time goes with the chosen end point, and waits for one when there is none', async ({ page }) => {
   await ready(page)
   const previews: any[] = []
-  let inputs: Record<string, unknown> = { party_size: 2, end_point: 'same' }
+  let inputs: Record<string, unknown> = { party_size: 2, start_point: NORTH, end_point: 'same' }
   await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs }) }))
   await page.route('**/arrange/card/preview', async (route) => {
     const body = route.request().postDataJSON()
@@ -170,7 +228,7 @@ test('a latest arrival time goes with the chosen end point, and waits for one wh
   })
   const arriveBy = page.getByRole('checkbox', { name: /要按时到车站或别处/ })
   const go = page.getByRole('button', { name: '用这些生成行程' })
-  // 选过“回到起点”：一勾上就按“回到起点”和显示的时间核对，改时间也跟着重新核对
+  // 选过“回到出发地点”：一勾上就按“回到出发地点”和显示的时间核对，改时间也跟着重新核对
   await page.goto('/trip/arrange')
   await arriveBy.check()
   await expect.poll(() => previews.length).toBe(1)
@@ -179,7 +237,7 @@ test('a latest arrival time goes with the chosen end point, and waits for one wh
   await expect.poll(() => previews.length).toBe(2)
   expect(previews[1].inputs).toEqual({ arrive_by: '17:30', end_point: 'same' })
   await expect(go).toBeEnabled()
-  // 还没有终点，或从第一站开始、没有起点可回：不核对，也不能按旧条件生成
+  // 还没有终点，或从首个景点开始、没有出发地点可回：不核对，也不能按旧条件生成
   for (const missing of [{ party_size: 2 }, { party_size: 2, start_point: 'first_stop', end_point: 'same' }]) {
     inputs = missing
     await page.goto('/trip/arrange')
@@ -193,7 +251,7 @@ test('a latest arrival time goes with the chosen end point, and waits for one wh
 test('a change that fails to check keeps the old card from being submitted until it is fixed', async ({ page }) => {
   await ready(page)
   const previews: any[] = []
-  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, end_point: 'same', arrive_by: '18:00' } }) }))
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, start_point: NORTH, end_point: 'same', arrive_by: '18:00' } }) }))
   await page.route('**/arrange/card/preview', async (route) => {
     const body = route.request().postDataJSON()
     previews.push(body)
@@ -374,7 +432,7 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   await ready(page)
   const previews: any[] = []
   const alternatives: any[] = []
-  const twoDays = (inputs: Record<string, any>) => card({ inputs, days: [
+  const twoDays = (inputs: Record<string, any>) => card({ inputs, end_point: NORTH, days: [
     { date: '2026-11-29', window: { start: '15:15', end: '21:30' }, recommendation: SET([A, B]), note: null },
     { date: '2026-11-30', window: { start: '09:00', end: inputs.arrive_by ?? '21:30' }, recommendation: SET([C, D], 'old-town'), note: null },
   ] })
@@ -403,7 +461,7 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   const days = page.getByTestId('arrange-day')
   await expect(days).toHaveCount(2)
   await expect(days.nth(0).getByRole('heading')).toHaveText('第 1 天 · 今天')
-  await expect(days.nth(1)).toContainText('按这组走，约 18:40 到山陕甘会馆。')
+  await expect(days.nth(1)).toContainText('按这组走，约 18:40 到开封北站。')
   await expect(days.nth(0)).toContainText('按这组走，约 18:40 结束。')
   await page.getByRole('button', { name: '第 2 天换一组' }).click()
   await expect.poll(() => previews.length).toBe(2)

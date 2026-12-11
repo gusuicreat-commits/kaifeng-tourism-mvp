@@ -10,7 +10,7 @@ import type { CatalogItem, CatalogLocation, Endpoint } from '../types'
 
 const props = defineProps<{
   name: string; modelValue?: Endpoint | null; places: CatalogItem[]; startPoint?: Endpoint | null; allowNameOnly?: boolean
-  allowLocation?: boolean
+  allowLocation?: boolean; shortcuts?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: Endpoint] }>()
 const prefix = computed(() => props.name === 'start_point' ? '起点' : props.name === 'end_point' ? '终点' : '住宿')
@@ -32,6 +32,32 @@ const draftLabel = ref('')
 const locating = ref(false), locationStatus = ref('')
 let pickRevision = 0
 let editingName = false
+
+// 常用的出发 / 结束地点：开封的火车站，以及这趟行程里已填的住处（有位置的才列）。起点另可用当前定位。
+const STATIONS = ['开封站', '开封北站']
+const showLocation = computed(() => props.allowLocation || (props.shortcuts && props.name === 'start_point'))
+const lodgings = computed(() => {
+  if (!props.shortcuts) return []
+  const seen = new Set<string>()
+  return (travel.state.trip?.overnights ?? []).map((night) => night.place)
+    .filter((place) => endpointLocated(place) && !seen.has(place.label) && seen.add(place.label))
+})
+function searchFor(text: string) {
+  pickRevision++ // 还没返回的定位不再改这次搜索
+  locating.value = false
+  held.value = null
+  query.value = text
+  showResults.value = true
+  void nextTick(() => input.value?.focus())
+}
+// 规划只覆盖开封：离开封市区太远时不拿当前定位当出发地点。
+const KAIFENG: MapPoint = [114.3076, 34.7972]
+function nearKaifeng([lon, lat]: MapPoint) {
+  const rad = Math.PI / 180
+  const dLat = (lat - KAIFENG[1]) * rad, dLon = (lon - KAIFENG[0]) * rad
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat * rad) * Math.cos(KAIFENG[1] * rad) * Math.sin(dLon / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(a)) <= 60
+}
 
 watch(() => props.modelValue?.label, (label) => { draftLabel.value = label ?? '' }, { immediate: true })
 
@@ -148,6 +174,10 @@ async function useLocation() {
       return
     }
     const point: MapPoint = [location.lon, location.lat]
+    if (props.shortcuts && !nearKaifeng(point)) {
+      locationStatus.value = '你现在不在开封，出发地点请选开封的车站、住处或景点'
+      return
+    }
     const response = await reverseGeocode(point)
     if (revision !== pickRevision) return
     const name = response.data?.nearest_poi?.name || response.data?.formatted_address
@@ -202,6 +232,12 @@ onBeforeUnmount(() => { pickRevision++ })
     <button v-if="allowLocation" type="button" class="button v2-endpoint-action" :disabled="locating" @click="useLocation">
       {{ locating ? '正在定位…' : '使用当前定位' }}
     </button>
+    <div v-if="shortcuts && searching" class="v2-endpoint-shortcuts" role="group" :aria-label="`常用${prefix}`">
+      <button v-if="showLocation && !allowLocation" type="button" :disabled="locating" @click="useLocation">
+        {{ locating ? '正在定位…' : '当前位置' }}</button>
+      <button v-for="place in lodgings" :key="place.label" type="button" @click="replace({ ...place })">住处 · {{ place.label }}</button>
+      <button v-for="station in STATIONS" :key="station" type="button" @click="searchFor(station)">{{ station }}</button>
+    </div>
     <p v-if="locationStatus" role="status">{{ locationStatus }}</p>
     <div v-if="searching" class="v2-endpoint-search">
       <label>

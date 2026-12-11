@@ -12,7 +12,7 @@ from bianliang.planning.multiday import trip_dates
 from bianliang.planning.input_adjustments import (
     added_free_days, adjustment_receipt, interest_dates, pending_scope, planned_start_anchor, requirement_dates,
 )
-from bianliang.planning.replan import Anchor, preserved, validate_extensions, validate_scope
+from bianliang.planning.replan import Anchor, open_start_before_departure, preserved, validate_extensions, validate_scope
 from bianliang.requirements.models import Question
 from bianliang.requirements import service as requirements
 from bianliang.requirements.defaults import effective_value
@@ -214,19 +214,22 @@ def apply_replan(session, trip, owner, conversation_id, turn_id, text, request, 
         if str(now.date()) in dates:
             location = ({**location_override, "time": now.strftime("%H:%M")} if location_override
                         else current_location(session, trip, rows, now, notices=notices))
-            if not location and free_days:
+            open_start = open_start_before_departure(document, trip.lifecycle, now)
+            if not location and not open_start and free_days:
                 location = planned_start_anchor(document, base, now)
-            if not location:
+            if location:
+                scope["anchor"] = location
+            elif not open_start:
                 # Validate dates before asking for a location that would not make the request valid.
-                validate_scope({**scope, "anchor": {"time": now.strftime("%H:%M"), "place_id": "pending"}}, document, today=now.date())
+                validate_scope({**scope, "anchor": {"time": now.strftime("%H:%M"), "place_id": "pending"}},
+                               document, lifecycle=trip.lifecycle, now=now)
                 request = request.model_copy(update={"dates": dates, "day_refs": []})
                 ask_replan_question(session, trip, conversation_id, turn_id, text, "start_point", "你现在在哪里？", request, applied)
                 return
-            scope["anchor"] = location
         with session.begin_nested():
             job, created = jobs.create_job(session, trip.trip_id, owner, schemas.CreateJob(
                 kind="replan", scope=scope, stay_extensions=[extension] if extension else [], idempotency_key=str(turn_id)),
-                accepted_adjustment=bool(prior.get("input_changes") or affected), today=now.date())
+                accepted_adjustment=bool(prior.get("input_changes") or affected), now=now)
         if location_override and str(now.date()) in dates:
             notices.append(f"已按你在{scope['anchor']['label']}重新安排今天后面的行程。")
         notices.extend(timing_notices(session, job))

@@ -82,6 +82,38 @@ test('save a catalog destination with the keyboard, then copy the start point', 
   expect(copied.end_point.value).toEqual(copied.start_point.value)
 })
 
+test('start and end can be left open: from the first stop, ending at the last stop', async ({ page }) => {
+  await openRequirements(page)
+  const start = page.locator('#start_point'), end = page.locator('#end_point')
+  await expect(start.getByRole('radio', { name: '自定义出发地点' })).toBeChecked()
+  await start.getByRole('radiogroup', { name: '起点' }).getByText('从首个景点开始游玩').click()
+  await expect(start.getByRole('combobox', { name: '搜索起点', exact: true })).toBeHidden()
+  await end.getByRole('radiogroup', { name: '终点' }).getByText('在最后一个景点结束').click()
+  await expect(end.getByRole('combobox', { name: '搜索终点', exact: true })).toBeHidden()
+  await saveRequirements(page)
+  let fields = await savedRequirements(page)
+  expect([fields.start_point.state, fields.end_point.state]).toEqual(['unlimited', 'unlimited'])
+  await page.reload()
+  await expect(start.getByRole('radio', { name: '从首个景点开始游玩' })).toBeChecked()
+  await expect(end.getByRole('radio', { name: '在最后一个景点结束' })).toBeChecked()
+  // 改回自定义：搜索框回来，选定的地点照常保存
+  await start.getByRole('radiogroup', { name: '起点' }).getByText('自定义出发地点').click()
+  await selectEndpoint(start, '起点', station.name, '高德地点')
+  await saveRequirements(page)
+  fields = await savedRequirements(page)
+  expect(fields.start_point).toMatchObject({ state: 'value', value: { poi_id: station.poi_id } })
+  expect(fields.end_point.state).toBe('unlimited')
+})
+
+test('common places: a station shortcut searches that station', async ({ page }) => {
+  await openRequirements(page)
+  const start = page.locator('#start_point')
+  await start.getByRole('group', { name: '常用起点' }).getByRole('button', { name: '开封北站' }).click()
+  await expect(start.getByRole('combobox', { name: '搜索起点', exact: true })).toHaveValue('开封北站')
+  await start.getByRole('option', { name: `${station.name} 高德地点` }).click()
+  await expect(start.locator('.v2-endpoint-confirmation')).toContainText(station.name)
+})
+
 test('catalog selection remains clickable when Amap fails, including on mobile', async ({ page }) => {
   await mockEndpoints(page, [], true)
   await openRequirements(page)

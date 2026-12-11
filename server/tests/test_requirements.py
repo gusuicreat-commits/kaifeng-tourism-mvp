@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from bianliang.requirements.fields import FIELD_REGISTRY
 from bianliang.requirements.models import RequirementRevision
 from bianliang.workspace.models import Trip
+from bianliang.workflow.outcomes import field_text
 from tests.s3_helpers import BUDGET, DATES, WINDOW, change, patch, requirements
 from tests.test_workspace import BASE, OWNER
 
@@ -90,6 +91,18 @@ def test_unlimited_rules_are_per_field(client, s3_trip, name):
     else:
         assert result["rejected"][0]["reason"] == "unlimited_not_allowed"
         assert requirements(client, s3_trip)["revision"] == 0
+
+
+def test_open_endpoints_are_filled_until_explicitly_unset(client, s3_trip):
+    labels = {"start_point": "起点：从首个景点开始游玩", "end_point": "终点：在最后一个景点结束"}
+    result = patch(client, s3_trip, [change(name, state="unlimited") for name in labels])
+    for name, label in labels.items():
+        field = result["fields"][name]
+        assert field["state"] == "unlimited" and field["value"] is None
+        assert field_text(name, field) == label
+    assert labels.keys().isdisjoint(result["missing_key_requirements"])
+    cleared = patch(client, s3_trip, [change(name, state="unset") for name in labels])
+    assert labels.keys() <= set(cleared["missing_key_requirements"])
 
 
 @pytest.mark.parametrize("name", VALUES)

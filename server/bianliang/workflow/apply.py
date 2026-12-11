@@ -41,6 +41,9 @@ def raw_requirement(change, channel):
 
 
 def relaxes(previous, change):
+    # 对话里把已填的具体起终点改成不固定，会少算去程或回程，要游客确认；条件页上直接选不受影响
+    if change.field in ("start_point", "end_point"):
+        return previous["state"] == "value" and change.state == "unlimited"
     if previous["strength"] != "hard":
         return False
     if change.state != "value" or change.strength != "hard":

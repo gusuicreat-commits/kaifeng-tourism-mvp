@@ -4,7 +4,7 @@ from datetime import date
 from itertools import pairwise
 from typing import Any, Protocol
 
-from bianliang.planner.contract import Activity, Location
+from bianliang.planner.contract import Activity, Location, is_open_endpoint
 from bianliang.providers.coordinates import distance_m, gcj02_point
 
 TAXI_WAIT_MIN = 5
@@ -78,7 +78,8 @@ def transfer_pairs(activities: list[Activity], start: Location | None, end: Loca
         only_items[identity] = set()
     origins = (routes | {start_id}) - {None}
     destinations = (routes | {end_id}) - {None}
-    if start_id != end_id:
+    # 虚拟起点只在 origins、虚拟终点只在 destinations。另一端若也是实际活动地点，仍需保留它的站间路段。
+    if start_id != end_id and not (is_open_endpoint(start_id) or is_open_endpoint(end_id)):
         origins.discard(end_id)
         destinations.discard(start_id)
     return [(origin, destination) for origin in sorted(origins) for destination in sorted(destinations)
@@ -185,3 +186,7 @@ class FixtureTransferProvider:
         if self.default_minutes is None:
             return Gap("fixture_missing")
         return Estimate(self.default_minutes, modes[0], {"kind": "fixture", "date": day.isoformat(), "pair": list(pair)})
+
+    def locatable(self, location: Location) -> bool:
+        # 合成测试的地点不一定带坐标，照样能给出估时
+        return True

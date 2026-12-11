@@ -574,7 +574,7 @@ def transfer_cost(estimate, party):
     if estimate is None:
         return unknown("transfer_price_missing")
     mode = estimate["mode"]
-    if mode == "walk":
+    if mode in ("walk", "open_endpoint"):
         return {"amount_minor": 0, "unit": "person", "quantity": party["size"], "known": True}
     source = estimate["source_ref"]
     cost = source.get("modes", {}).get(mode, {}).get("cost") or source.get("cost")

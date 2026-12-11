@@ -11,6 +11,13 @@ export const REQUIRED_FIELDS = new Set([
 export const UNLIMITED_LABELS: Record<string, string> = {
   meal_authorizations: '不用帮我安排吃饭',
   budget: '预算不限',
+  start_point: '从首个景点开始游玩',
+  end_point: '在最后一个景点结束',
+}
+// 不限和填写是两种并列的选法时（起点、终点），“填写”那一项的说法；其余字段的不限是一个勾选框。
+export const CUSTOM_LABELS: Record<string, string> = {
+  start_point: '自定义出发地点',
+  end_point: '自定义结束地点',
 }
 export function isRequiredField(name: string) {
   return REQUIRED_FIELDS.has(name) || name === 'budget'
