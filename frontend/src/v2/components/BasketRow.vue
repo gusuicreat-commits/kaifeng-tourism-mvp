@@ -16,27 +16,45 @@ function clearTiming() {
 }
 // 改优先级、同档顺序马上自动保存；备注停手一会儿或离开输入框时保存。没有“保存修改”按钮。
 type Fields = { priority: Priority; rank: number | null; note: string | null }
+type Name = keyof Fields
+const NAMES: Name[] = ['priority', 'rank', 'note']
 const fromItem = (item: BasketItem): Fields => ({ priority: item.priority, rank: item.rank ?? null, note: item.note || null })
 const priority = ref<Priority>(props.item.priority),
   rank = ref<string | number>(props.item.rank ?? ''),
   note = ref(props.item.note || '')
-// 页面上显示的内容最后一次和保存下来的内容对齐时的样子；和它不同的就是还没存的改动。
+// 最后一次读到的已存内容；还在保存途中的改动另记（按发出的先后编号），页面上的内容和“已存 + 在途”不同的才算还没存。
 let synced = fromItem(props.item)
+const inflight: Partial<Record<Name, { value: Fields[Name]; id: number }>> = {}
+let saveId = 0
 // 开始改时看到的这一项版本：保存时据此认出这期间别处有没有改过这一项。
 let editBase: number | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let removed = false
+// 这一行已经不在页面上（删了，或改了等级挪到别的分组，由新的一行接着显示）。
+let gone = false
 const saving = ref(0),
   saved = ref(false),
+  failed = ref(false),
   rankError = ref('')
+function localValue(name: Name): Fields[Name] | undefined {
+  if (name === 'priority') return priority.value
+  if (name === 'note') return note.value.trim() || null
+  if (rank.value === '' || rank.value === null) return null
+  const value = Number(rank.value)
+  return Number.isInteger(value) && value >= 1 ? value : undefined
+}
+function setLocal(name: Name, value: Fields[Name]) {
+  if (name === 'priority') priority.value = value as Priority
+  else if (name === 'rank') rank.value = (value as number | null) ?? ''
+  else note.value = (value as string | null) || ''
+}
+const baseline = (name: Name) => (inflight[name] ? inflight[name]!.value : synced[name])
 watch(
   () => props.item,
   (item) => {
-    // 别处或自己刚存下的新内容：游客没在改的栏换成新的，正在改、还没存的栏留着。
+    // 别处或自己刚存下的新内容：游客没在改、也没在保存途中的栏换成新的，正在改的栏留着。
     const next = fromItem(item)
-    if (priority.value === synced.priority) priority.value = next.priority
-    if (rank.value === (synced.rank ?? '')) rank.value = next.rank ?? ''
-    if ((note.value || null) === synced.note) note.value = next.note || ''
+    for (const name of NAMES) if (!inflight[name] && localValue(name) === synced[name]) setLocal(name, next[name])
     synced = next
   },
 )
@@ -44,49 +62,62 @@ function startEdit() {
   saved.value = false
   if (editBase === null) editBase = props.item.updated_revision
 }
-function rankValue(): number | null | undefined {
-  if (rank.value === '' || rank.value === null) return null
-  const value = Number(rank.value)
-  return Number.isInteger(value) && value >= 1 ? value : undefined
-}
 function pendingChanges(): Partial<Fields> {
-  const values: Partial<Fields> = {}
-  if (priority.value !== synced.priority) values.priority = priority.value
-  const nextRank = rankValue()
-  rankError.value = nextRank === undefined ? '同档顺序请填 1 及以上的整数，或留空' : ''
-  if (nextRank !== undefined && nextRank !== synced.rank) values.rank = nextRank
-  if ((note.value.trim() || null) !== synced.note) values.note = note.value.trim() || null
-  return values
+  const values: Partial<Record<Name, Fields[Name]>> = {}
+  rankError.value = localValue('rank') === undefined ? '同档顺序请填 1 及以上的整数，或留空' : ''
+  for (const name of NAMES) {
+    const value = localValue(name)
+    if (value !== undefined && value !== baseline(name)) values[name] = value
+  }
+  return values as Partial<Fields>
 }
 async function save() {
   clearTimeout(timer)
   timer = undefined
   if (removed) return
   const values = pendingChanges()
-  if (!Object.keys(values).length) {
-    editBase = null
+  const names = Object.keys(values) as Name[]
+  if (!names.length) {
+    if (!saving.value) editBase = null
     return
   }
   const base = editBase ?? props.item.updated_revision,
-    title = props.item.title
+    title = props.item.title,
+    id = ++saveId
   editBase = null
+  for (const name of names) inflight[name] = { value: values[name]!, id }
   saving.value += 1
   try {
     const outcome = await travel.basketAutosave(props.item.item_id, values, base)
+    failed.value = false
+    travel.markBasketUnsaved(props.item.item_id, false)
     if (outcome === 'overtaken') {
       // 别处改过这一项：不拿这次的改动覆盖，换成最新内容。
       const latest = fromItem(props.item)
-      if ('priority' in values && priority.value === values.priority) priority.value = latest.priority
-      if ('rank' in values && rankValue() === values.rank) rank.value = latest.rank ?? ''
-      if ('note' in values && (note.value.trim() || null) === values.note) note.value = latest.note || ''
+      for (const name of names) if (localValue(name) === values[name]) setLocal(name, latest[name])
       synced = latest
       travel.state.notice = `${title}刚在别处改过，已换成最新内容；需要的话请再改一次`
-    } else if (outcome === 'saved') saved.value = true
+    } else if (outcome === 'saved') {
+      saved.value = true
+      // 改了等级，这一项会挪到别的分组下面，在页面顶部说一声挪到了哪里。
+      if (values.priority) travel.state.notice = `${title}已移到「${tierLabel(values.priority)}」`
+    }
   } catch (error) {
-    travel.state.error = `${title}没能自动保存：${error instanceof Error ? error.message : '请稍后再改一次'}`
+    // 没存上：页面上的改动留着，点“重试”或再改一次时重新保存；存上之前不能确认兴趣点。
+    failed.value = true
+    travel.markBasketUnsaved(props.item.item_id, true)
+    travel.state.error = `${title}没能自动保存：${error instanceof Error ? error.message : '请稍后重试'}`
   } finally {
+    for (const name of names) if (inflight[name]?.id === id) delete inflight[name]
     saving.value -= 1
   }
+  // 保存途中又改了（包括改回原样）：按最新的内容接着存。已经挪走的行读不到新内容，交给新的一行。
+  if (!failed.value && !removed && !gone && !timer && Object.keys(pendingChanges()).length) void save()
+}
+function tierLabel(value: Priority) {
+  if (value === 'backup') return '候补'
+  if (value === 'must') return props.group === 'eat' ? '必吃' : '必去'
+  return props.group === 'eat' ? '想吃' : '想去'
 }
 function typeNote() {
   startEdit()
@@ -95,13 +126,15 @@ function typeNote() {
 }
 // 离开素材篮时，还没存的备注马上存。
 onBeforeUnmount(() => {
-  if (timer || (!saving.value && Object.keys(pendingChanges()).length)) void save()
+  gone = true
+  if (timer || Object.keys(pendingChanges()).length) void save()
 })
 function remove() {
   removed = true
   clearTimeout(timer)
   void travel.run(() => travel.basketWrite(props.item.item_id, null)).then(() => {
     if (basketHas(props.item.item_id)) removed = false
+    else travel.markBasketUnsaved(props.item.item_id, false)
   })
 }
 function basketHas(itemId: string) {
@@ -156,7 +189,11 @@ function basketHas(itemId: string) {
     <p v-if="rankError" class="v2-error" role="alert">{{ rankError }}</p>
     <div class="v2-basket-actions">
       <button class="v2-basket-remove" type="button" :disabled="travel.state.busy" @click="remove()">删除</button>
-      <small class="v2-muted" role="status">{{ saving ? '正在保存…' : saved ? '已保存' : '' }}</small>
+      <span v-if="failed && !saving" class="v2-inline">
+        <small class="v2-error">没存上</small>
+        <button type="button" class="text-link" @click="save()">重试</button>
+      </span>
+      <small v-else class="v2-muted" role="status">{{ saving ? '正在保存…' : saved ? '已保存' : '' }}</small>
     </div>
   </article>
 </template>

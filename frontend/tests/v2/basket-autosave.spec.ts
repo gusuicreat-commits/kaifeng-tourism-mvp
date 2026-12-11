@@ -48,8 +48,14 @@ test('basket edits save themselves without a save button, and survive a reload',
   const { dish, shop } = await openBasketWithTwo(page)
   await expect(page.getByRole('button', { name: '保存修改' })).toHaveCount(0)
   await page.getByLabel(`${dish}优先级`).selectOption('must')
-  // 备注打字时不用离开输入框，停手一会儿就存；紧接着改另一项也不会撞版本。
+  // 改了等级，这一项挪到“必吃”下面。
+  await expect.poll(async () => (await basketItems(page))['food:f8_served'].priority).toBe('must')
+  await expect(page.getByText(`${dish}已移到「必吃」`)).toBeVisible()
+  // 备注打字时不用离开输入框，停手一会儿就存。
   await page.getByLabel(`${dish}备注`).fill('要排队也想吃')
+  await expect.poll(async () => (await basketItems(page))['food:f8_served'].note).toBe('要排队也想吃')
+  await expect(page.getByLabel(`${dish}备注`)).toBeFocused()
+  // 紧接着改另一项也不会撞版本。
   await page.getByLabel(`${shop}同档顺序`).fill('2')
   await page.getByLabel(`${shop}同档顺序`).press('Enter')
   await expect.poll(async () => {
@@ -94,4 +100,50 @@ test('an edit elsewhere to the same item is not overwritten; the page shows the 
   await page.getByLabel(`${dish}备注`).fill('我自己写的')
   await page.getByLabel(`${dish}备注`).blur()
   await expect.poll(async () => (await basketItems(page))['food:f8_served'].note).toBe('我自己写的')
+})
+
+test('changing a note back while the first save is still on its way saves the latest text', async ({ page }) => {
+  const { dish } = await openBasketWithTwo(page)
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let first = true
+  await page.route('**/api/v2/trips/*/basket/items/*', async (route) => {
+    if (route.request().method() === 'PUT' && first) {
+      first = false
+      await held
+    }
+    await route.continue()
+  })
+  const box = page.getByLabel(`${dish}备注`)
+  await box.fill('新备注')
+  await box.blur()
+  await expect(page.getByText('正在保存…')).toBeVisible()
+  await box.fill('')
+  await box.blur()
+  release()
+  await expect.poll(async () => (await basketItems(page))['food:f8_served'].note).toBe(null)
+  await expect(box).toHaveValue('')
+})
+
+test('a save that fails can be retried, and the basket is not confirmed with the old content meanwhile', async ({ page }) => {
+  const { dish } = await openBasketWithTwo(page)
+  let failing = true
+  await page.route('**/api/v2/trips/*/basket/items/*', (route) =>
+    route.request().method() === 'PUT' && failing
+      ? route.fulfill({ status: 503, json: { detail: { code: 'service_unavailable' } } })
+      : route.continue())
+  await page.getByLabel(`${dish}优先级`).selectOption('must')
+  await expect(page.getByText('没存上')).toBeVisible()
+  await page.getByRole('button', { name: '确定此行兴趣点' }).click()
+  await expect(page.getByText('素材篮还有改动没存上，请先点那一项的“重试”')).toBeVisible()
+  expect((await page.evaluate(async () => {
+    const trip = localStorage.getItem('bl-v2-trip')
+    return (await (await fetch(`/api/v2/trips/${trip}`, { headers: { 'X-BL-CSRF': '1' } })).json()).current_interest_snapshot
+  }))).toBeNull()
+  failing = false
+  await page.getByRole('button', { name: '重试' }).click()
+  await expect(page.getByText(`${dish}已移到「必吃」`)).toBeVisible()
+  await expect.poll(async () => (await basketItems(page))['food:f8_served'].priority).toBe('must')
+  await page.getByRole('button', { name: '确定此行兴趣点' }).click()
+  await expect(page.getByText('此行兴趣点已确认')).toBeVisible()
 })
