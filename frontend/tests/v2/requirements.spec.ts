@@ -588,3 +588,37 @@ test('opening the page does not save the suggested dates on its own', async ({ p
   await page.waitForTimeout(300)
   expect(patches).toBe(0)
 })
+
+test('a change made elsewhere to a field being edited pauses auto-save instead of writing the stale value back', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', '手机上小汴梁是整页打开，会离开条件页')
+  await openRequirements(page)
+  await pickDates(page)
+  await fill(page, '人数', '2')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  // 人群构成填到一半（合计不符），这一项先不自动保存。
+  await page.getByLabel('填写人群构成（可不填）', { exact: true }).check()
+  await fill(page, '成人人数', '1')
+  // 同时别处（如小汴梁）把人数改成 5。
+  await page.evaluate(async () => {
+    const trip = localStorage.getItem('bl-v2-trip')
+    const url = `/api/v2/trips/${trip}/requirements`
+    const current = await (await fetch(url, { headers: { 'X-BL-CSRF': '1' } })).json()
+    const response = await fetch(url, {
+      method: 'PATCH', headers: { 'content-type': 'application/json', 'X-BL-CSRF': '1' },
+      body: JSON.stringify({ expected_revision: current.revision, changes: [
+        { field: 'party', state: 'value', value: { size: 5, breakdown: null }, provenance: { channel: 'text' } }] }),
+    })
+    if (!response.ok) throw new Error(await response.text())
+  })
+  // 打开小汴梁会刷新条件。
+  await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('别处刚更新过同一项条件，核对后点保存')
+  let patches = 0
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) patches++
+  })
+  await fill(page, '成人人数', '2')
+  await page.waitForTimeout(900)
+  expect(patches).toBe(0)
+})

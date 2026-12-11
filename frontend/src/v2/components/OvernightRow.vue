@@ -71,8 +71,10 @@ async function search() {
 async function save() {
   errors.value = validateLodging(draft)
   if (errors.value.length || !actionable.value) return
+  // 先按点击时填的内容定下要存的住宿；保存日期后的刷新会重置表单，不能再读表单。
+  const values = lodgingValues(draft)
   if (!(await readyForDates())) return
-  await travel.saveOvernight(props.night, lodgingValues(draft))
+  await travel.saveOvernight(props.night, values)
 }
 function remove() {
   void travel.run(async () => {
