@@ -1,0 +1,92 @@
+{
+  "files": [
+    {
+      "file": "qms-2025-djmh.html",
+      "url": "https://2023.qmsyun.com/news_info.php?softid=3777",
+      "collected_at": "2026-12-11T16:15:33+08:00",
+      "sha256": "70aef1c27e16f939350f8ba8fd5bbaf92d07347ea962aa3b4a449fb6735e4d2a",
+      "source_id": "src_pti_20261211_qms_3777",
+      "format": "html"
+    },
+    {
+      "file": "qms-djmh.html",
+      "url": "https://2023.qmsyun.com/news_info.php?softid=4245",
+      "collected_at": "2026-12-11T16:15:33+08:00",
+      "sha256": "02f32673e41a5cf3b3693112d370927d926b4824faeb8fc6475359c80d2c651e",
+      "source_id": "src_d8_qms_djmh_20261113",
+      "format": "html"
+    },
+    {
+      "file": "qms-products.html",
+      "url": "https://2023.qmsyun.com/wechat/o_newsinfo.php?softid=4246",
+      "collected_at": "2026-12-11T16:15:33+08:00",
+      "sha256": "d1bf354f94c753c1563ea00a42ac76dbde115391d3f1f972cde05b6061f8e88b",
+      "source_id": "src_d8_qms_products_20261114",
+      "format": "html"
+    },
+    {
+      "file": "qms-program-20261211.html",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php",
+      "collected_at": "2026-12-11T16:15:33+08:00",
+      "sha256": "809952d2c31084d5f3ba8c993c637b72b04cea30d424c39415bec02e19cad46f",
+      "source_id": "src_pti_20261211_qms_program",
+      "format": "html"
+    },
+    {
+      "file": "wss-tencent.html",
+      "url": "https://news.qq.com/rain/a/20260513V03PU300",
+      "collected_at": "2026-12-11T16:15:33+08:00",
+      "sha256": "ceb1989640404feec43d186b86bd4e6964fc19e722f2e5d4130074e39955b6bf",
+      "source_id": "src_pti_20261211_wss_qq",
+      "format": "html"
+    },
+    {
+      "file": "wss-official-ticket.html",
+      "url": "https://www.dasongwuxiacheng.com/channelInfo/list-by-subChannelCode?siteChannelCode=wssTicketReservation&page=1&limit=100&m_code=dwr1Op9C3C5qVSng3ZWSFA",
+      "collected_at": "2026-12-11T16:15:33+08:00",
+      "sha256": "ff940cb53198daacc8d4506542a44cda2f35331c1ec6cecaa5b6672081f7626e",
+      "source_id": "src_f16_wss_official_20261120",
+      "format": "html"
+    },
+    {
+      "file": "wall-qunar.html",
+      "url": "https://touch.piao.qunar.com/touch/detail_458196.html",
+      "collected_at": "2026-12-11T16:15:33+08:00",
+      "sha256": "64ad8a634da85d0b1212e009041951581097c83e9a78edaeb49d6b81a3a386c1",
+      "source_id": "src_pti_20261211_wall_qunar",
+      "format": "html"
+    },
+    {
+      "file": "qms-qunar-list.html",
+      "url": "https://touch.piao.qunar.com/touch/detail_1666.html",
+      "collected_at": "2026-12-11T16:18:56+08:00",
+      "sha256": "b462dadcd06eacc7a3c133e95c2cde76f733bac2f50ef99ec2d57518f7eb0408",
+      "source_id": null,
+      "format": "html"
+    },
+    {
+      "file": "qms-qunar-day-terms.json",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2085865884&orderId=&page=sight_detail",
+      "collected_at": "2026-12-11T16:19:27+08:00",
+      "sha256": "073444fd2a1ddf46b026e7ff383249982a67759ed24f92c13ca5d72c78f55df7",
+      "source_id": "src_d24_qingming_entry_terms",
+      "format": "json"
+    },
+    {
+      "file": "wss-official-reservation-reader.txt",
+      "url": "https://www.bilibili.com/video/BV1oGfPY4EKj/",
+      "collected_at": "2026-12-11T16:18:39+08:00",
+      "sha256": "b931528a118d54238c9b51fae6815c488da757bbedd3576da43dca374a9b40d7",
+      "source_id": "src_pti_20261211_wss_reservation",
+      "format": "reader_markdown"
+    },
+    {
+      "file": "wss-official-reservation-metadata.json",
+      "url": "https://api.bilibili.com/x/web-interface/view?bvid=BV1oGfPY4EKj",
+      "collected_at": "2026-12-11T16:21:48+08:00",
+      "sha256": "8055f7e46fed1ae2fb2c5efd8d9f81d6f610b4f67c902f5a70dc3019be0c7679",
+      "source_id": "src_pti_20261211_wss_reservation",
+      "format": "json"
+    }
+  ]
+}
