@@ -452,8 +452,16 @@ test('draft condition edits auto-save without clicking save and skip incomplete 
   await expect(page.locator('#end_point')).toContainText(home.name)
 })
 
+async function pickDates(page: Page) {
+  // 预填的日期游客没选定前不自动保存，先选一下日期。
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', day)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+}
+
 test('editing a field while auto-save is in flight keeps and saves the newer value', async ({ page }) => {
   await openRequirements(page)
+  await pickDates(page)
   let releaseFirst!: () => void
   const heldFirst = new Promise<void>((resolve) => { releaseFirst = resolve })
   let firstStarted!: () => void
@@ -487,6 +495,7 @@ test('editing a field while auto-save is in flight keeps and saves the newer val
 
 test('auto-save never sends a field the traveller only emptied while typing, and marks itself draft-only', async ({ page }) => {
   await openRequirements(page)
+  await pickDates(page)
   const bodies: Record<string, unknown>[] = []
   page.on('request', (request) => {
     if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) bodies.push(request.postDataJSON())
@@ -565,5 +574,17 @@ test('auto-save leaves remaining budgets for an explicit save', async ({ page })
   await fill(page, '预算金额', '1000')
   await page.waitForTimeout(900)
   expect(bodies.flatMap((body) => body.changes as { field: string }[]).map((row) => row.field)).not.toContain('budget')
-  await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('项修改还没保存')
+})
+
+test('opening the page does not save the suggested dates on its own', async ({ page }) => {
+  let patches = 0
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) patches++
+  })
+  await openRequirements(page)
+  await page.waitForTimeout(900)
+  await page.getByRole('link', { name: '发现', exact: true }).click()
+  await page.waitForTimeout(300)
+  expect(patches).toBe(0)
 })

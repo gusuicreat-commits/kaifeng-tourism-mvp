@@ -387,8 +387,8 @@ function isAutoSaveable(name: string) {
   if (name === 'dates' && Boolean(fields.dates.value.start_date) !== Boolean(fields.dates.value.end_date)) {
     return false
   }
-  // 已记下待生效时段（如对话里说的“明天下午自由活动”）时，页面自动带出的日期不自动保存，免得按它把那些时段清掉。
-  if (name === 'dates' && isPrefilledDates(fields.dates) && travel.state.requirements?.pending_free_periods?.length) return false
+  // 页面自动带出的日期游客还没选定，不自动保存（点保存或“查询酒店”才算选定），免得一打开页面就把日期定成今天。
+  if (name === 'dates' && isPrefilledDates(fields.dates)) return false
   // 随日期裁剪的自由活动日，要等日期本身能保存时一起保存。
   if (name === 'free_days' && dirty.has('dates') && !isAutoSaveable('dates')) return false
   const { field, change, error } = prepareFieldChange(name)
