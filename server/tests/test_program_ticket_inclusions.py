@@ -283,3 +283,54 @@ def test_maintenance_validation_catalog_detail_and_freshness_for_ticket_inclusio
     )
     assert response.status_code == 409
     assert response.json()["detail"] == "facts_changed"
+
+
+def test_maintenance_rejects_coverage_vs_separate_conflict_and_warns_multi_ticket_generic(
+    client, maintainer, db_session, planning_catalog,
+):
+    ticket(planning_catalog, "day-ticket", [("place", "park"), ("program", "show2")], 6500)
+    ticket(planning_catalog, "night-ticket", [("place", "park")], 9000)
+    db_session.commit()
+
+    # Same ticket_product cannot both cover show2 in ticket_coverage and mark show2 separate_ticket
+    contradict = import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_contradict",
+            program_id="show2",
+            inclusion_status="separate_ticket",
+            ticket_product_id="day-ticket",
+        ),
+    ])
+    checked_contradict = validate(client, contradict, expected="draft")
+    assert any(issue["code"] == "ticket_coverage_inclusion_conflict" for issue in checked_contradict["errors"])
+
+    # Reverse direction: adding ticket_coverage onto a ticket already marked separate_ticket is also rejected
+    sep_night = import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_night_sep",
+            program_id="show2",
+            inclusion_status="separate_ticket",
+            ticket_product_id="night-ticket",
+        ),
+    ])
+    publish(client, validate(client, sep_night))
+    bad_cov = import_records(client, "ticket_coverage", [
+        {"ticket_product_id": "night-ticket", "covered_type": "program", "covered_id": "show2",
+         "source_ids": ["planning-fixture"]},
+    ])
+    checked_cov = validate(client, bad_cov, expected="draft")
+    assert any(issue["code"] == "ticket_coverage_inclusion_conflict" for issue in checked_cov["errors"])
+
+    # Generic included_in_park_ticket on a park with multiple tickets warns (non-blocking)
+    generic = import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_generic_warn",
+            program_id="show1",
+            inclusion_status="included_in_park_ticket",
+            ticket_product_id=None,
+        ),
+    ])
+    checked_generic = validate(client, generic)
+    assert checked_generic["errors"] == []
+    assert any(issue["code"] == "generic_inclusion_with_multiple_park_tickets" for issue in checked_generic["warnings"])
+

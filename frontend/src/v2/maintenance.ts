@@ -140,6 +140,8 @@ const ISSUE_MESSAGES: Record<string, string> = {
   session_slot_reissued: '时间和舞台没变的场次要沿用原编号：把原记录改成新的有效期，旧时间表另建一条记录。',
   program_place_required: '标记为随门票含的节目须先关联所属景区。',
   conflicting_ticket_inclusion: '同一节目在同一票种下存在生效期重叠的冲突收费归属。',
+  ticket_coverage_inclusion_conflict: '该票种在票务覆盖里已覆盖此节目，不能同时标为另行购票。',
+  generic_inclusion_with_multiple_park_tickets: '该景区存在多种入园票，未指定票种的“随门票含”会对所有有效入园票生效；如分日间票/夜游票，请指定具体票种。',
   no_field_changes: '与现有资料完全相同，发布后只增加版本号',
 }
 

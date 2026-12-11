@@ -1152,4 +1152,6 @@ test('TI1 maintenance labels cover program_ticket_inclusion and validation issue
   expect(objectTypeLabel('program_ticket_inclusion')).toBe('节目门票归属')
   expect(issueDescription({ change_id: '1', code: 'program_place_required' })).toContain('所属景区')
   expect(issueDescription({ change_id: '1', code: 'conflicting_ticket_inclusion' })).toContain('冲突收费归属')
+  expect(issueDescription({ change_id: '1', code: 'ticket_coverage_inclusion_conflict' })).toContain('票务覆盖')
+  expect(issueDescription({ change_id: '1', code: 'generic_inclusion_with_multiple_park_tickets' })).toContain('多种入园票')
 })

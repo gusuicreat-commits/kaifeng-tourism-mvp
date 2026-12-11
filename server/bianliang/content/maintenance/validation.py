@@ -352,11 +352,18 @@ class Validation:
 
     def validate_ticket_inclusions(self):
         affected = defaultdict(set)
+        affected_coverage = defaultdict(set)
         for change in self.changes:
             if change.object_type == "program_ticket_inclusion":
                 for row in (self.current["program_ticket_inclusion"].get(change.object_id), self.parsed.get(change.change_id)):
                     if row:
                         affected[row["program_id"], row.get("ticket_product_id")].add(change.change_id)
+                        if row.get("ticket_product_id"):
+                            affected_coverage[row["program_id"], row["ticket_product_id"]].add(change.change_id)
+            elif change.object_type == "ticket_coverage":
+                for row in (self.current["ticket_coverage"].get(change.object_id), self.parsed.get(change.change_id)):
+                    if row and row.get("covered_type") == "program":
+                        affected_coverage[row["covered_id"], row["ticket_product_id"]].add(change.change_id)
         for (program_id, ticket_product_id), changes in affected.items():
             rows = [row for row in self.effective["program_ticket_inclusion"].values()
                     if row["program_id"] == program_id and row.get("ticket_product_id") == ticket_product_id
@@ -386,6 +393,55 @@ class Validation:
                         "conflicting_ticket_inclusion", "inclusion_status",
                         program_id=program_id, ticket_product_id=ticket_product_id,
                     ))
+        for (program_id, ticket_product_id), changes in affected_coverage.items():
+            covered = any(
+                row["ticket_product_id"] == ticket_product_id
+                and row["covered_type"] == "program"
+                and row["covered_id"] == program_id
+                and row["publish_status"] == "published"
+                for row in self.effective["ticket_coverage"].values()
+            )
+            separated = any(
+                row["program_id"] == program_id
+                and row.get("ticket_product_id") == ticket_product_id
+                and row["inclusion_status"] == "separate_ticket"
+                and row["publish_status"] == "published"
+                and row["business_status"] not in ("superseded", "cancelled", "closed")
+                for row in self.effective["program_ticket_inclusion"].values()
+            )
+            if covered and separated:
+                for change_id in changes:
+                    self.results[change_id]["errors"].append(issue(
+                        "ticket_coverage_inclusion_conflict", "inclusion_status",
+                        program_id=program_id, ticket_product_id=ticket_product_id,
+                    ))
+        for change in self.changes:
+            if change.object_type != "program_ticket_inclusion" or change.operation == "withdraw":
+                continue
+            payload = self.parsed.get(change.change_id)
+            if not payload or payload.get("inclusion_status") != "included_in_park_ticket" or payload.get("ticket_product_id"):
+                continue
+            program = self.effective["program"].get(payload["program_id"])
+            place_ids, current_place = set(), program.get("place_id") if program else None
+            while current_place and current_place not in place_ids:
+                place_ids.add(current_place)
+                current_place = self.effective["place"].get(current_place, {}).get("parent_place_id")
+            if not place_ids:
+                continue
+            place_tickets = sorted({
+                row["ticket_product_id"]
+                for row in self.effective["ticket_coverage"].values()
+                if row["covered_type"] == "place" and row["covered_id"] in place_ids
+                and row["publish_status"] == "published"
+                and (tp := self.effective["ticket_product"].get(row["ticket_product_id"]))
+                and tp["publish_status"] == "published"
+                and tp["business_status"] not in ("superseded", "cancelled", "closed")
+            })
+            if len(place_tickets) > 1:
+                self.results[change.change_id]["warnings"].append(issue(
+                    "generic_inclusion_with_multiple_park_tickets", "ticket_product_id",
+                    place_id=program["place_id"], ticket_product_ids=place_tickets,
+                ))
 
     def run(self):
         counts = Counter((change.object_type, change.object_id) for change in self.changes)
