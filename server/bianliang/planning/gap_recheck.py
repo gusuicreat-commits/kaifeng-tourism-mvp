@@ -5,7 +5,8 @@ from sqlalchemy import select
 
 from bianliang.content.maintenance.records import canonical
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
-from bianliang.planning.availability import available_prices
+from bianliang.planning.availability import available_prices, available_program_inclusions
+from bianliang.planning.costs import match_program_inclusion, ticket_available, ticket_coverage
 from bianliang.content.show_schedule import SHOW_KIND
 from bianliang.content.opening import REGULAR_KIND, regular_matches
 from bianliang.planning.facts import Facts, load_facts
@@ -83,6 +84,8 @@ def linked_targets(kind, object_id, row, rows):
         targets.add((canonical(row.get("object_type")), row.get("object_id")))
     elif kind == "ticket_coverage":
         targets.add((canonical(row.get("covered_type")), row.get("covered_id")))
+    elif kind == "program_ticket_inclusion":
+        targets.add(("program", row.get("program_id")))
     elif kind == "source":
         targets.update(("program", rule["program_id"]) for rule in rows.get(SHOW_KIND, {}).values()
                        if rule["source_id"] == object_id)
@@ -145,7 +148,7 @@ def relevant(gap, published_objects, rows):
                     continue
             if kind == "food_supply" and gap.field not in ("supply", "opening_rules", "diet_unverified"):
                 continue
-            if kind == "price_rule" and family(gap.field) != "price":
+            if kind in ("price_rule", "program_ticket_inclusion") and family(gap.field) != "price":
                 continue
             if key in linked_targets(kind, event["object_id"], row, rows):
                 return True
@@ -173,8 +176,44 @@ def check_gap(session, gap, rows, prepared_cache):
             item = rows["catalog"][object_id]
             kind, object_id = item["item_type"], item[item["item_type"] + "_id"]
         if family(gap.field) == "price":
-            prices = available_prices(Facts(rows), kind, object_id, gap.target_date)
-            return bool(prices), [] if prices else ["dated_price_with_source_required"]
+            facts = Facts(rows)
+            prices = available_prices(facts, kind, object_id, gap.target_date)
+            if prices:
+                return True, []
+            if kind == "program":
+                inclusions = available_program_inclusions(facts, object_id, gap.target_date)
+                if not inclusions:
+                    return False, ["dated_price_with_source_required"]
+                if gap.job_ref:
+                    # 关联了原规划任务时，走下方完整 prepare 核对原行程的实际入园票种与费用。
+                    pass
+                else:
+                    status, _ = match_program_inclusion(inclusions, None)
+                    has_separate = any(row["inclusion_status"] == "separate_ticket" for row in inclusions)
+                    program = facts.get("program", object_id) or {}
+                    place_id = program.get("place_id")
+                    park_priced = False
+                    if place_id:
+                        park_ids, current_place = set(), place_id
+                        while current_place and current_place not in park_ids:
+                            park_ids.add(current_place)
+                            current_place = (facts.get("place", current_place) or {}).get("parent_place_id")
+                        coverage = ticket_coverage(facts)
+                        products = facts.rows.get("ticket_product", {})
+                        park_priced = any(
+                            available_prices(facts, "place", pid, gap.target_date)
+                            or any(
+                                ticket_available(products.get(tid) or {}, gap.target_date)
+                                and available_prices(facts, "ticket_product", tid, gap.target_date)
+                                for tid in coverage.get(("place", pid), ())
+                            )
+                            for pid in park_ids
+                        )
+                    if status == "included_in_park_ticket" and not has_separate and park_priced:
+                        return True, []
+                    return False, ["dated_price_with_source_required"]
+            else:
+                return False, ["dated_price_with_source_required"]
         if kind in {"place", "vendor", "food"}:
             # Another supplier may satisfy a dish while this specific shop still has no hours.
             item = {"item_type": kind, kind + "_id": object_id}
@@ -212,6 +251,21 @@ def check_gap(session, gap, rows, prepared_cache):
             return True, []
         if not available:
             pending = [row for row in prepared["gaps"] if row.get("item_id") == old["item_id"]] or pending
+    if family(gap.field) == "price":
+        kind, object_id = canonical(gap.object_type), gap.object_id
+        if object_id in rows["catalog"]:
+            item = rows["catalog"][object_id]
+            kind, object_id = item["item_type"], item[item["item_type"] + "_id"]
+        if kind == "program":
+            target_day = str(gap.target_date) if gap.target_date else None
+            matched = [
+                activity for activity in prepared["activities"]
+                if prepared["activity_details"].get(activity["activity_id"], {}).get("program_id") == object_id
+                and (target_day is None or activity.get("date") == target_day)
+            ]
+            if matched and any(activity.get("cost", {}).get("known") for activity in matched):
+                return True, []
+        return False, ["dated_price_with_source_required"]
     if gap.field not in SESSION_FIELDS | {"opening_rules", "supply", "diet_unverified", "location", "catalog", "meal_vendor"}:
         return False, ["field_not_rechecked"]
     return not pending, sorted({row["reason"] for row in pending})

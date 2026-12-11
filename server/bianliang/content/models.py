@@ -297,6 +297,22 @@ class TicketCoverage(PublishedRevision, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ProgramTicketInclusion(FactColumns, Base):
+    __tablename__ = "program_ticket_inclusions"
+    __table_args__ = (
+        CheckConstraint(
+            "inclusion_status IN ('included_in_park_ticket', 'separate_ticket')",
+            name="ck_program_ticket_inclusion_status",
+        ),
+    )
+
+    inclusion_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    program_id: Mapped[str] = mapped_column(ForeignKey("programs.program_id"), index=True)
+    inclusion_status: Mapped[str] = mapped_column(Text)
+    ticket_product_id: Mapped[str | None] = mapped_column(ForeignKey("ticket_products.ticket_product_id"), index=True)
+    evidence_note: Mapped[str | None] = mapped_column(Text)
+
+
 class PriceRule(FactColumns, Base):
     __tablename__ = "price_rules"
 

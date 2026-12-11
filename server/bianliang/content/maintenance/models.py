@@ -11,7 +11,7 @@ from bianliang.db import Base
 
 OBJECT_TYPES = (
     "place", "program", "show_session", "opening_rule", "regular_opening_rule", "regular_show_session", "food", "vendor", "food_supply",
-    "price_rule", "ticket_product", "ticket_coverage", "place_entrance", "catalog_item", "source", "fact_evidence",
+    "price_rule", "ticket_product", "ticket_coverage", "program_ticket_inclusion", "place_entrance", "catalog_item", "source", "fact_evidence",
 )
 
 

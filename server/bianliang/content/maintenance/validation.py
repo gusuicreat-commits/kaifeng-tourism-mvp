@@ -26,6 +26,7 @@ REFERENCES = {
     "food_supply": {"food_id": "food", "vendor_id": "vendor"},
     "ticket_product": {"place_id": "place"},
     "ticket_coverage": {"ticket_product_id": "ticket_product"},
+    "program_ticket_inclusion": {"program_id": "program", "ticket_product_id": "ticket_product"},
     "place_entrance": {"place_id": "place", "entrance_place_id": "place"},
     "catalog_item": {"place_id": "place", "program_id": "program", "food_id": "food", "vendor_id": "vendor"},
     "fact_evidence": {"source_id": "source"},
@@ -167,6 +168,10 @@ class Validation:
             target = self.effective[payload["item_type"]].get(payload.get(payload["item_type"] + "_id"))
             if payload["publish_status"] == "published" and target and target["publish_status"] != "published":
                 errors.append(issue("catalog_target_not_published"))
+        if kind == "program_ticket_inclusion" and payload.get("inclusion_status") == "included_in_park_ticket":
+            program = self.effective["program"].get(payload.get("program_id"))
+            if program is not None and not program.get("place_id"):
+                errors.append(issue("program_place_required", "program_id"))
         if kind == "place":
             for field in ("parent_place_id", "superseded_by"):
                 seen, next_id = {payload["place_id"]}, payload.get(field)
@@ -345,6 +350,130 @@ class Validation:
                     self.results[change_id]["errors"].append(issue("overlapping_opening_segments", "segment",
                                                                  place_id=place_id, **conflict))
 
+    def validate_ticket_inclusions(self):
+        affected = defaultdict(set)
+        affected_coverage = defaultdict(set)
+
+        def coverage_target(row):
+            if row.get("covered_type") == "program":
+                return row.get("covered_id"), None
+            if row.get("covered_type") == "session":
+                session_row = self.effective["show_session"].get(row.get("covered_id"))
+                if not session_row:
+                    return None, None
+                day = session_row.get("business_date")
+                return session_row.get("program_id"), (date.fromisoformat(day) if day else None)
+            return None, None
+
+        def effective_day(value):
+            return datetime.fromisoformat(value).astimezone(SHANGHAI).date() if value else None
+
+        def dates_overlap(day, start, end):
+            if day is None:
+                return True
+            return (start is None or start <= day) and (end is None or day <= end)
+
+        for change in self.changes:
+            if change.object_type == "program_ticket_inclusion":
+                for row in (self.current["program_ticket_inclusion"].get(change.object_id), self.parsed.get(change.change_id)):
+                    if row:
+                        affected[row["program_id"], row.get("ticket_product_id")].add(change.change_id)
+                        if row.get("ticket_product_id"):
+                            affected_coverage[row["program_id"], row["ticket_product_id"]].add(change.change_id)
+            elif change.object_type == "ticket_coverage":
+                for row in (self.current["ticket_coverage"].get(change.object_id), self.parsed.get(change.change_id)):
+                    if row:
+                        program_id, _ = coverage_target(row)
+                        if program_id:
+                            affected_coverage[program_id, row["ticket_product_id"]].add(change.change_id)
+            elif change.object_type == "show_session":
+                for row in (self.current["show_session"].get(change.object_id), self.parsed.get(change.change_id)):
+                    if not row or not row.get("program_id"):
+                        continue
+                    for cov in self.effective["ticket_coverage"].values():
+                        if cov.get("covered_type") == "session" and cov.get("covered_id") == change.object_id:
+                            affected_coverage[row["program_id"], cov["ticket_product_id"]].add(change.change_id)
+        for (program_id, ticket_product_id), changes in affected.items():
+            rows = [row for row in self.effective["program_ticket_inclusion"].values()
+                    if row["program_id"] == program_id and row.get("ticket_product_id") == ticket_product_id
+                    and row["publish_status"] == "published"
+                    and row["business_status"] not in ("superseded", "cancelled", "closed")]
+            if len({row["inclusion_status"] for row in rows}) < 2:
+                continue
+            conflict = False
+            for index, left in enumerate(rows):
+                left_start, left_end = effective_day(left.get("effective_from")), effective_day(left.get("effective_to"))
+                for right in rows[index + 1:]:
+                    if left["inclusion_status"] == right["inclusion_status"]:
+                        continue
+                    right_start, right_end = effective_day(right.get("effective_from")), effective_day(right.get("effective_to"))
+                    # 与规划端 opening.effective_on 保持一致：按上海本地日、起止日均含当日判断重叠。
+                    if (left_end is None or right_start is None or left_end >= right_start) and (
+                        right_end is None or left_start is None or right_end >= left_start
+                    ):
+                        conflict = True
+                        break
+                if conflict:
+                    break
+            if conflict:
+                for change_id in changes:
+                    self.results[change_id]["errors"].append(issue(
+                        "conflicting_ticket_inclusion", "inclusion_status",
+                        program_id=program_id, ticket_product_id=ticket_product_id,
+                    ))
+        for (program_id, ticket_product_id), changes in affected_coverage.items():
+            coverages = [
+                day for row in self.effective["ticket_coverage"].values()
+                if row["ticket_product_id"] == ticket_product_id
+                and row["publish_status"] == "published"
+                for target_program, day in (coverage_target(row),)
+                if target_program == program_id
+            ]
+            if not coverages:
+                continue
+            separations = [
+                (effective_day(row.get("effective_from")), effective_day(row.get("effective_to")))
+                for row in self.effective["program_ticket_inclusion"].values()
+                if row["program_id"] == program_id
+                and row.get("ticket_product_id") == ticket_product_id
+                and row["inclusion_status"] == "separate_ticket"
+                and row["publish_status"] == "published"
+                and row["business_status"] not in ("superseded", "cancelled", "closed")
+            ]
+            if any(dates_overlap(day, start, end) for day in coverages for start, end in separations):
+                for change_id in changes:
+                    self.results[change_id]["errors"].append(issue(
+                        "ticket_coverage_inclusion_conflict", "inclusion_status",
+                        program_id=program_id, ticket_product_id=ticket_product_id,
+                    ))
+        for change in self.changes:
+            if change.object_type != "program_ticket_inclusion" or change.operation == "withdraw":
+                continue
+            payload = self.parsed.get(change.change_id)
+            if not payload or payload.get("inclusion_status") != "included_in_park_ticket" or payload.get("ticket_product_id"):
+                continue
+            program = self.effective["program"].get(payload["program_id"])
+            place_ids, current_place = set(), program.get("place_id") if program else None
+            while current_place and current_place not in place_ids:
+                place_ids.add(current_place)
+                current_place = self.effective["place"].get(current_place, {}).get("parent_place_id")
+            if not place_ids:
+                continue
+            place_tickets = sorted({
+                row["ticket_product_id"]
+                for row in self.effective["ticket_coverage"].values()
+                if row["covered_type"] == "place" and row["covered_id"] in place_ids
+                and row["publish_status"] == "published"
+                and (tp := self.effective["ticket_product"].get(row["ticket_product_id"]))
+                and tp["publish_status"] == "published"
+                and tp["business_status"] not in ("superseded", "cancelled", "closed")
+            })
+            if len(place_tickets) > 1:
+                self.results[change.change_id]["warnings"].append(issue(
+                    "generic_inclusion_with_multiple_park_tickets", "ticket_product_id",
+                    place_id=program["place_id"], ticket_product_ids=place_tickets,
+                ))
+
     def run(self):
         counts = Counter((change.object_type, change.object_id) for change in self.changes)
         for change in self.changes:
@@ -379,6 +508,7 @@ class Validation:
             self.validate_segments()
             self.validate_show_schedules()
             self.validate_show_identity()
+            self.validate_ticket_inclusions()
         for change in self.changes:
             change.validation = self.results[change.change_id]
         self.change_set.status = "draft" if any(result["errors"] for result in self.results.values()) else "validated"

@@ -20,6 +20,7 @@ TABLES = {
     REGULAR_KIND: (m.RegularOpeningRule, "regular_rule_id"),
     "source": (m.Source, "source_id"), "evidence": (m.FactEvidence, "evidence_id"),
     "price_rule": (m.PriceRule, "price_rule_id"), "ticket_product": (m.TicketProduct, "ticket_product_id"),
+    "program_ticket_inclusion": (m.ProgramTicketInclusion, "inclusion_id"),
 }
 
 
@@ -43,6 +44,8 @@ def load_facts(session: Session) -> dict:
     }
     if not result["regular_show_session"]:
         del result["regular_show_session"]
+    if not result["program_ticket_inclusion"]:
+        del result["program_ticket_inclusion"]
     result["ticket_coverage"] = {f"{row.ticket_product_id}:{row.covered_type}:{row.covered_id}":
                                  {column.key: json_value(getattr(row, column.key)) for column in m.TicketCoverage.__table__.columns}
                                  for row in session.scalars(select(m.TicketCoverage))}
@@ -91,6 +94,13 @@ class Facts:
         targets = defaultdict(list)
         for identity, row in self.rows.get("price_rule", {}).items():
             targets[row.get("object_type"), row.get("object_id")].append(identity)
+        return targets
+
+    @cached_property
+    def program_inclusions_by_program(self):
+        targets = defaultdict(list)
+        for identity, row in self.rows.get("program_ticket_inclusion", {}).items():
+            targets[row.get("program_id")].append(identity)
         return targets
 
     def reference(self, kind, identity):

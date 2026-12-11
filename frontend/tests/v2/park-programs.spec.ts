@@ -79,3 +79,51 @@ test('shows dated park programs, adds a program, and keeps search and return nav
   await expect(programs).toContainText('所选日期没有这些节目的场次资料')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+test('TI1 program detail displays ticket inclusion and separate-ticket notes', async ({ page }) => {
+  await page.route('**/api/v2/catalog/program%3A*', async (route) => {
+    const response = await route.fetch()
+    const detail = await response.json()
+    detail.ticket_inclusions = [
+      {
+        inclusion_id: 'pti_inc',
+        inclusion_status: 'included_in_park_ticket',
+        ticket_product_id: null,
+        ticket_product_name: null,
+        evidence_note: '官方购票须知注明随园票观看',
+        status: detail.status,
+        sources: [],
+      },
+      {
+        inclusion_id: 'pti_sep',
+        inclusion_status: 'separate_ticket',
+        ticket_product_id: 'tkt_combo',
+        ticket_product_name: '联票',
+        evidence_note: '联票游客须现场购票',
+        status: detail.status,
+        sources: [],
+      },
+      {
+        inclusion_id: 'pti_unnamed_ticket',
+        inclusion_status: 'included_in_park_ticket',
+        ticket_product_id: 'tkt_missing_name',
+        ticket_product_name: null,
+        evidence_note: null,
+        status: detail.status,
+        sources: [],
+      },
+    ]
+    await route.fulfill({ response, json: detail })
+  })
+  const search = await page.request.get('/api/v2/catalog?type=program&limit=1')
+  const { items } = await search.json()
+  expect(items.length).toBeGreaterThan(0)
+  await page.goto(`/item/${encodeURIComponent(items[0].item_id)}?date=${showDate}`)
+  const block = page.getByTestId('program-ticket-inclusion')
+  await expect(block).toBeVisible()
+  await expect(block).toContainText('观演收费')
+  await expect(block).toContainText('已含在景区门票中 · 官方购票须知注明随园票观看')
+  await expect(block).toContainText('不含在「联票」中，需另行购票 · 联票游客须现场购票')
+  await expect(block).toContainText('已含在指定票种中')
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

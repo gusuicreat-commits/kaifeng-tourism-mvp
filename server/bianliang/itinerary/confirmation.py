@@ -10,7 +10,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from bianliang.itinerary.errors import ItineraryError
-from bianliang.content.models import TicketCoverage
+from bianliang.content.models import FactEvidence, ProgramTicketInclusion, Source, TicketCoverage
 from bianliang.content.repo import changed_regular_sessions
 from bianliang.content.opening import matches_opening, opening_for_place
 from bianliang.content.maintenance.records import PUBLICATION_LOCK
@@ -19,7 +19,9 @@ from bianliang.itinerary.schemas import ConfirmationView, ConfirmItinerary
 from bianliang.itinerary.view import current_time
 from bianliang.jobs.models import PlanningInputSnapshot
 from bianliang.jobs.service import invalidate_stale_jobs
-from bianliang.planning.facts import TABLES
+from bianliang.planner.contract import is_in_park_meal_row
+from bianliang.planning.availability import available_program_inclusions
+from bianliang.planning.facts import TABLES, Facts, json_value
 from bianliang.planning.meals import frozen_meal_content
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.review import review
@@ -54,7 +56,86 @@ def fact_references(snapshot):
             if "revision" in row]
 
 
-def check_freshness(session, refs):
+def _row_dict(row):
+    return {column.key: json_value(getattr(row, column.key)) for column in row.__table__.columns}
+
+
+def _check_program_inclusion_freshness(session, snapshot, candidate):
+    if candidate is not None:
+        from bianliang.planning.replan import review_schedule
+
+        schedule = [
+            {**row, "date": row.get("date", day_row["date"])}
+            for day_row in (candidate.days or [candidate.day])
+            for row in day_row["activities"]
+        ]
+        activities = review_schedule(snapshot, schedule)
+    else:
+        activities = snapshot.get("activities", [])
+    details = snapshot.get("activity_details", {})
+    program_days = set()
+    for row in activities:
+        if row.get("kind") in ("rest", "unknown") or is_in_park_meal_row(row):
+            continue
+        detail = details.get(row["activity_id"], {})
+        program_id = detail.get("program_id")
+        if program_id:
+            program_days.add((program_id, date.fromisoformat(row.get("date") or snapshot["date"])))
+    if not program_days:
+        return []
+    program_ids = {program_id for program_id, _ in program_days}
+    inclusions = session.scalars(
+        select(ProgramTicketInclusion)
+        .where(ProgramTicketInclusion.program_id.in_(program_ids))
+        .execution_options(populate_existing=True)
+    ).all()
+    inclusion_ids = [row.inclusion_id for row in inclusions]
+    evidences = (
+        session.scalars(
+            select(FactEvidence)
+            .where(FactEvidence.object_type == "program_ticket_inclusion", FactEvidence.object_id.in_(inclusion_ids))
+            .execution_options(populate_existing=True)
+        ).all()
+        if inclusion_ids else []
+    )
+    source_ids = {row.source_id for row in evidences}
+    sources = (
+        session.scalars(
+            select(Source).where(Source.source_id.in_(source_ids)).execution_options(populate_existing=True)
+        ).all()
+        if source_ids else []
+    )
+    frozen_facts = Facts(snapshot.get("facts", {}))
+    live_facts = Facts({
+        "program_ticket_inclusion": {row.inclusion_id: _row_dict(row) for row in inclusions},
+        "evidence": {str(row.evidence_id): _row_dict(row) for row in evidences},
+        "source": {row.source_id: _row_dict(row) for row in sources},
+    })
+    seen = set()
+    changes = []
+    for program_id, day in sorted(program_days):
+        frozen_effective = {
+            row["inclusion_id"]: (row["revision"], row["inclusion_status"], row.get("ticket_product_id"))
+            for row in available_program_inclusions(frozen_facts, program_id, day)
+        }
+        live_effective = {
+            row["inclusion_id"]: (row["revision"], row["inclusion_status"], row.get("ticket_product_id"))
+            for row in available_program_inclusions(live_facts, program_id, day)
+        }
+        for inclusion_id in sorted(frozen_effective.keys() | live_effective.keys()):
+            if frozen_effective.get(inclusion_id) == live_effective.get(inclusion_id) or inclusion_id in seen:
+                continue
+            seen.add(inclusion_id)
+            changes.append({
+                "type": "program_ticket_inclusion",
+                "id": inclusion_id,
+                "expected_revision": frozen_effective[inclusion_id][0] if inclusion_id in frozen_effective else None,
+                "current_revision": live_effective[inclusion_id][0] if inclusion_id in live_effective else None,
+            })
+    return changes
+
+
+def check_freshness(session, refs, snapshot=None, candidate=None):
     changes = []
     for ref in refs:
         if ref["type"] != "ticket_coverage":
@@ -64,6 +145,8 @@ def check_freshness(session, refs):
             changes.append({"type": "ticket_coverage", "id": ref["id"], "expected_revision": ref["revision"],
                             "current_revision": current.revision if current else None})
     for kind, (model, identity) in TABLES.items():
+        if kind == "program_ticket_inclusion" and snapshot is not None and candidate is not None:
+            continue
         expected = {ref["id"]: ref["revision"] for ref in refs if ref["type"] == kind}
         if not expected:
             continue
@@ -75,6 +158,8 @@ def check_freshness(session, refs):
         changes.extend({"type": kind, "id": identity, "expected_revision": revision,
                         "current_revision": current.get(identity)}
                        for identity, revision in expected.items() if current.get(identity) != revision)
+    if snapshot is not None:
+        changes.extend(_check_program_inclusion_freshness(session, snapshot, candidate))
     if changes:
         raise ItineraryError(409, "facts_changed", changes=changes)
 
@@ -134,7 +219,7 @@ def precheck(session, trip_id, owner, body):
     if not checked["confirmable"]:
         raise ItineraryError(422, "review_failed", issues=checked["issues"])
     refs = fact_references(snapshot.fact_snapshot)
-    check_freshness(session, refs)
+    check_freshness(session, refs, snapshot.fact_snapshot, candidate)
     return candidate, snapshot, refs
 
 
@@ -218,7 +303,7 @@ def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary,
             raise ItineraryError(409, "trip_finished")
         check_versions(trip, snapshot, body)
         session.execute(text("SELECT pg_advisory_xact_lock_shared(:key)"), {"key": PUBLICATION_LOCK})
-        check_freshness(session, refs)
+        check_freshness(session, refs, snapshot.fact_snapshot, candidate)
         session.refresh(candidate)
         check_status(candidate)
         if not snapshot.replan_scope:

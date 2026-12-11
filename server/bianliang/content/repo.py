@@ -24,6 +24,7 @@ FACT_TYPES = {
     m.PlaceEntrance: "entrance", m.PlaceHighlight: "highlight", m.PlaceFacility: "facility",
     m.ShowSession: "show_session", m.FoodSupply: "supply", m.OpeningRule: "open_rule",
     m.RegularOpeningRule: REGULAR_KIND, m.RegularShowSession: SHOW_KIND,
+    m.ProgramTicketInclusion: "program_ticket_inclusion",
 }
 EVIDENCE_ALIASES = {"food_supply": "supply", "opening_rule": "open_rule", "place_entrance": "entrance"}
 
@@ -473,6 +474,77 @@ def vendor_foods(session: Session, vendor_id: str) -> list[dict[str, Any]]:
              **fact_ref(supply, sources)}} for supply, food in rows]
 
 
+def program_ticket_inclusions(session: Session, program_id: str, business_date: date) -> list[dict[str, Any]]:
+    start = datetime.combine(business_date, time.min, SHANGHAI)
+    tomorrow = start + timedelta(days=1)
+    tp = m.TicketProduct
+    valid_ticket = (
+        tp.ticket_product_id.is_not(None)
+        & (tp.publish_status == "published")
+        & tp.planning_status.in_(("reference", "display_only"))
+        & tp.is_demo.is_(False)
+        & tp.business_status.not_in(("closed", "superseded", "cancelled"))
+        & or_(tp.effective_from.is_(None), tp.effective_from < tomorrow)
+        & or_(tp.effective_to.is_(None), tp.effective_to > start)
+    )
+    rows = session.execute(
+        select(m.ProgramTicketInclusion, tp.name)
+        .outerjoin(tp, tp.ticket_product_id == m.ProgramTicketInclusion.ticket_product_id)
+        .where(
+            m.ProgramTicketInclusion.program_id == program_id,
+            m.ProgramTicketInclusion.publish_status == "published",
+            m.ProgramTicketInclusion.planning_status.in_(("reference", "display_only")),
+            m.ProgramTicketInclusion.is_demo.is_(False),
+            m.ProgramTicketInclusion.business_status.not_in(("closed", "superseded", "cancelled")),
+            or_(m.ProgramTicketInclusion.effective_from.is_(None), m.ProgramTicketInclusion.effective_from < tomorrow),
+            or_(m.ProgramTicketInclusion.effective_to.is_(None), m.ProgramTicketInclusion.effective_to >= start),
+            or_(m.ProgramTicketInclusion.ticket_product_id.is_(None), valid_ticket),
+        )
+        .order_by(m.ProgramTicketInclusion.ticket_product_id.is_not(None), m.ProgramTicketInclusion.inclusion_id)
+    ).all()
+    if not rows:
+        return []
+    ids = [row.inclusion_id for row, _ in rows]
+    ev, src = m.FactEvidence, m.Source
+    valid_sources: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    seen: set[tuple[str, str]] = set()
+    for object_id, source in session.execute(
+        select(ev.object_id, src)
+        .join(src, src.source_id == ev.source_id)
+        .where(
+            ev.object_type == "program_ticket_inclusion",
+            ev.object_id.in_(ids),
+            ev.publish_status == "published",
+            src.publish_status == "published",
+            src.planning_status == "reference",
+            src.is_demo.is_(False),
+            src.business_status.not_in(("closed", "superseded", "cancelled")),
+            or_(src.effective_from.is_(None), src.effective_from < tomorrow),
+            or_(src.effective_to.is_(None), src.effective_to >= start),
+        )
+        .order_by(src.source_id)
+    ):
+        if (object_id, source.source_id) in seen:
+            continue
+        seen.add((object_id, source.source_id))
+        valid_sources[object_id].append({k: getattr(source, k) for k in ("source_id", "name", "source_type", "url")})
+    result = []
+    for row, ticket_name in rows:
+        linked = valid_sources.get(row.inclusion_id)
+        if not linked:
+            continue
+        result.append({
+            "inclusion_id": row.inclusion_id,
+            "inclusion_status": row.inclusion_status,
+            "ticket_product_id": row.ticket_product_id,
+            "ticket_product_name": ticket_name,
+            "evidence_note": row.evidence_note,
+            "status": {key: getattr(row, key) for key in STATUS_FIELDS},
+            "sources": linked,
+        })
+    return result
+
+
 def dated_ticket_notes(day: date):
     start = datetime.combine(day, time.min, SHANGHAI)
     tomorrow = start + timedelta(days=1)
@@ -515,7 +587,11 @@ def get_catalog_item(session: Session, item_id: str, business_date: date, *,
         sources = evidence_map(session, [fact, place])
         detail = fact_view(fact, sources)
         if item.item_type == "program":
-            detail.update(place=place_ref(place, sources), sessions=sessions_for_date(session, fact.program_id, business_date))
+            detail.update(
+                place=place_ref(place, sources),
+                sessions=sessions_for_date(session, fact.program_id, business_date),
+                ticket_inclusions=program_ticket_inclusions(session, fact.program_id, business_date),
+            )
             if include_program_sessions:
                 detail["park"] = park_catalog_link(session, fact.place_id)
         elif item.item_type == "food":

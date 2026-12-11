@@ -1121,3 +1121,37 @@ test('S26 a closed regular segment does not read as a whole-day closure', async 
   const dated = { basis: 'dated', closed: true }
   expect(closedLabel(dated, [dated, dinner], '停业')).toBe('停业')
 })
+
+test('TI1 cost card shows included_in_park_ticket program at zero without pending-price warning', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/CostsCard.vue')).default
+  const html = await renderToString(createSSRApp(component, {
+    activities: [
+      { activity_id: 'park', item_id: 'place:qms', title: '清明上河园' },
+      { activity_id: 'show', item_id: 'program:wyw', title: '王员外招婿' },
+    ],
+    costs: {
+      items: [
+        { activity_id: 'park', item_id: 'place:qms', category: 'tickets', date: '2026-12-12', unit: 'person',
+          quantity: 2, known: true, amount_minor: 24000 },
+        { activity_id: 'show', item_id: 'program:wyw', category: 'tickets', date: '2026-12-12', unit: 'person',
+          quantity: 2, known: true, amount_minor: 0, reason: 'included_in_park_ticket', covered_by: 'tkt_d8_qms_day' },
+      ],
+      known_total_minor: 24000, known_count: 2, unknown_count: 0,
+      by_category: { tickets: { known_total_minor: 24000, known_count: 2, unknown_count: 0 } },
+    },
+  }))
+  const text = html.replace(/<[^>]*>/g, '')
+  expect(text).toContain('门票¥240.00')
+  expect(text).toContain('门票 · 王员外招婿¥0.00')
+  expect(text).toContain('已含在景区门票中')
+  expect(text).not.toContain('票价待确认')
+})
+
+test('TI1 maintenance labels cover program_ticket_inclusion and validation issues', async () => {
+  const { objectTypeLabel, issueDescription } = await server.ssrLoadModule('/src/v2/maintenance.ts')
+  expect(objectTypeLabel('program_ticket_inclusion')).toBe('节目门票归属')
+  expect(issueDescription({ change_id: '1', code: 'program_place_required' })).toContain('所属景区')
+  expect(issueDescription({ change_id: '1', code: 'conflicting_ticket_inclusion' })).toContain('冲突收费归属')
+  expect(issueDescription({ change_id: '1', code: 'ticket_coverage_inclusion_conflict' })).toContain('票务覆盖')
+  expect(issueDescription({ change_id: '1', code: 'generic_inclusion_with_multiple_park_tickets' })).toContain('多种入园票')
+})
