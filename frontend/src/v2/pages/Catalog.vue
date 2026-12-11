@@ -1,24 +1,29 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, nextTick, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { Search, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import CatalogCard from '../components/CatalogCard.vue'
 import { selectRailItems } from '../coverFallback'
+import { cachedResult, cacheResult, catalogMemory } from '../catalogMemory'
 import { travel } from '../store'
 import { TYPE_LABELS } from '../utils'
 import type { CatalogItem, ItemType } from '../types'
-const route = useRoute()
+const route = useRoute(),
+  router = useRouter()
 const pageSize = 12
 const railRequestLimit = 48
-const query = ref(String(route.query.q || '')),
-  type = ref(['place', 'food'].includes(String(route.query.type)) ? String(route.query.type) : ''),
-  offset = ref(0),
+// 分类、搜索词和页码记在地址里：后退、刷新或从详情页回来，都还是同一屏。
+const type = computed(() => ['place', 'food'].includes(String(route.query.type)) ? String(route.query.type) : '')
+const submittedQuery = computed(() => String(route.query.q || '').trim())
+const page = computed(() => Math.max(1, Number.parseInt(String(route.query.page || '1'), 10) || 1))
+const offset = computed(() => (page.value - 1) * pageSize)
+const query = ref(submittedQuery.value),
   items = ref<CatalogItem[]>([]),
   total = ref(0),
   busy = ref(false),
   error = ref('')
+watch(submittedQuery, (value) => { query.value = value })
 const isHome = computed(() => route.path === '/')
-const submittedQuery = ref(query.value.trim())
 const showRails = computed(() => isHome.value && !type.value && !submittedQuery.value)
 const sections = [
   { type: 'place', label: '游览景点' },
@@ -35,58 +40,113 @@ function scrollRail(event: MouseEvent, direction: number) {
   const rail = button.closest('section')?.querySelector<HTMLElement>('.v2-catalog-rail')
   if (rail) rail.scrollBy({ left: direction * rail.clientWidth, behavior: 'smooth' })
 }
+function railElements() {
+  return sections.map(({ type }) => [type, document.getElementById(`v2-rail-${type}`)
+    ?.closest('section')?.querySelector<HTMLElement>('.v2-catalog-rail')] as const)
+}
+// 回到刚才那一屏时，横排也翻回离开时的位置。
+const returning = route.fullPath === catalogMemory.url
+async function restoreRails() {
+  if (!returning) return
+  await nextTick()
+  for (const [type, rail] of railElements()) if (rail && catalogMemory.rails[type]) rail.scrollLeft = catalogMemory.rails[type]
+}
+onBeforeRouteLeave(() => {
+  catalogMemory.url = route.fullPath
+  catalogMemory.scroll = window.scrollY
+  catalogMemory.rails = Object.fromEntries(railElements().map(([type, rail]) => [type, rail?.scrollLeft || 0]))
+})
 let generation = 0
-function requestPage(type: string, query = '', offset = 0, limit = pageSize) {
+function pagePath(type: string, query = '', offset = 0, limit = pageSize) {
   const params = new URLSearchParams({ q: query, type, offset: String(offset), limit: String(limit) })
   if (type === 'food' || (!type && !query)) params.set('has_vendor', 'true')
   if (!type && !query) {
     params.set('include_vendors', 'false')
     params.set('include_programs', 'false')
   }
-  return travel.request<{ items: CatalogItem[]; total: number }>(`/catalog?${params}`)
+  return `/catalog?${params}`
+}
+type CatalogPage = { items: CatalogItem[]; total: number }
+// 只有当前这次加载的结果写进缓存，迟到的旧响应不覆盖。
+function requestPage(id: number, ...args: Parameters<typeof pagePath>) {
+  const path = pagePath(...args)
+  return travel.request<CatalogPage>(path).then((result) => {
+    if (id === generation) cacheResult(path, result)
+    return result
+  })
+}
+function cachedPage(...args: Parameters<typeof pagePath>) {
+  return cachedResult<CatalogPage>(pagePath(...args))
+}
+// 刚看过的内容先显示出来（不闪白、滚动位置对得上），同时照常向服务器取最新的替换。
+function showCached() {
+  if (showRails.value) {
+    const cached = sections.map((section) => cachedPage(section.type, '', 0, railRequestLimit))
+    if (cached.some((result) => !result)) return false
+    cached.forEach((result, index) => { railItems.value[sections[index].type] = selectRailItems(result!.items, pageSize) })
+    void restoreRails()
+    return true
+  }
+  const cached = cachedPage(type.value, submittedQuery.value, offset.value)
+  if (!cached) return false
+  items.value = cached.items
+  total.value = cached.total
+  return true
 }
 async function load() {
   const id = ++generation
-  busy.value = true
+  const shown = showCached()
+  busy.value = !shown
   error.value = ''
   try {
     if (showRails.value) {
-      const results = await Promise.allSettled(sections.map((section) => requestPage(section.type, '', 0, railRequestLimit)))
+      const results = await Promise.allSettled(sections.map((section) => requestPage(id, section.type, '', 0, railRequestLimit)))
       if (id !== generation) return
       for (const [index, result] of results.entries()) {
         if (result.status === 'fulfilled') railItems.value[sections[index].type] = selectRailItems(result.value.items, pageSize)
-        else error.value ||= (result.reason as Error).message
+        else if (!shown) error.value ||= (result.reason as Error).message
       }
+      if (!shown) void restoreRails()
       return
     }
-    const result = await requestPage(type.value, submittedQuery.value, offset.value)
+    const result = await requestPage(id, type.value, submittedQuery.value, offset.value)
     if (id === generation) {
       items.value = result.items
       total.value = result.total
     }
   } catch (e) {
-    if (id === generation) error.value = (e as Error).message
+    if (id === generation && !shown) error.value = (e as Error).message
   } finally {
     if (id === generation) busy.value = false
   }
 }
-function search() {
-  submittedQuery.value = query.value.trim()
-  offset.value = 0
+function navigate(next: { type?: string; q?: string; page?: number }) {
+  const merged = { type: type.value, q: submittedQuery.value, page: page.value, ...next }
+  const query = {
+    ...(merged.type ? { type: merged.type } : {}),
+    ...(merged.q ? { q: merged.q } : {}),
+    ...(merged.page > 1 ? { page: String(merged.page) } : {}),
+  }
+  // 同样的条件再点一次搜索：地址不变，直接重新取一遍（例如刚才取最新内容没成功）。
+  if (JSON.stringify(query) === JSON.stringify(route.query)) void load()
+  else void router.replace({ query })
+}
+function chooseType(value: string) {
+  navigate({ type: value, q: query.value.trim(), page: 1 })
+}
+function submitSearch() {
+  if (type.value && query.value.trim()) navigate({ type: '', q: query.value.trim(), page: 1 })
+  else navigate({ q: query.value.trim(), page: 1 })
+}
+function paginate(delta: number) {
+  navigate({ page: page.value + delta / pageSize })
+}
+watch([type, submittedQuery, page, isHome], () => {
   items.value = []
   total.value = 0
   railItems.value = {}
   void load()
-}
-function submitSearch() {
-  if (type.value && query.value.trim()) type.value = ''
-  else search()
-}
-function paginate(delta: number) {
-  offset.value += delta
-  void load()
-}
-watch(type, search)
+})
 void load()
 </script>
 <template>
@@ -120,7 +180,7 @@ void load()
           type="button"
           :class="{ active: type === value }"
           :aria-pressed="type === value"
-          @click="type = value"
+          @click="chooseType(value)"
         >
           {{ label }}
         </button>
@@ -141,7 +201,7 @@ void load()
       <section v-for="section in grouped" :key="section.type" :aria-labelledby="`v2-rail-${section.type}`">
         <div class="v2-rail-heading">
           <h2 :id="`v2-rail-${section.type}`">{{ section.label }}</h2>
-          <button type="button" class="text-link" :aria-label="`查看全部${section.label}`" @click="type = section.type">查看全部</button>
+          <button type="button" class="text-link" :aria-label="`查看全部${section.label}`" @click="chooseType(section.type)">查看全部</button>
           <div v-if="section.items?.length" class="v2-rail-arrows">
             <button type="button" class="button" :aria-label="`向左浏览${section.label}`" @click="scrollRail($event, -1)"><ChevronLeft :size="16" /></button>
             <button type="button" class="button" :aria-label="`向右浏览${section.label}`" @click="scrollRail($event, 1)"><ChevronRight :size="16" /></button>

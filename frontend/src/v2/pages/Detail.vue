@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight, MapPin, Utensils, Store } from 'lucide-vue-next'
 import AddBasketButton from '../components/AddBasketButton.vue'
+import { lastCatalogUrl } from '../catalogMemory'
 import { basketItems } from '../basketFeedback'
 import Cover from '../components/Cover.vue'
 import DetailMap from '../components/DetailMap.vue'
@@ -127,7 +128,7 @@ void initialize().catch((e) => {
 </script>
 <template>
   <div class="page v2-page v2-detail">
-    <RouterLink class="text-link" to="/catalog">← 返回目录</RouterLink>
+    <RouterLink class="text-link" :to="lastCatalogUrl()">← 返回目录</RouterLink>
     <p v-if="error && !detail" class="v2-error" role="alert">
       {{ error }} <button @click="load()">重试</button>
     </p>
