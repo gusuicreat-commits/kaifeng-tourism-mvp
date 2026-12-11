@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from './App.vue'
+import { isCatalogPath, rememberedScroll, whenScrollable } from './catalogMemory'
 import './styles/style.css'
 import './styles/journey.css'
 import './styles/details.css'
@@ -14,7 +15,14 @@ import './styles/account.css'
 const catalog = () => import('./pages/Catalog.vue')
 const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: (to) => (to.hash ? { el: to.hash, top: 20 } : { top: 0 }),
+  // 后退回到原来的位置；回到刚离开的目录那一屏也回到原位（等内容出来再滚）；同一页只改地址参数时不动。
+  scrollBehavior: (to, from, saved) => {
+    if (to.hash) return { el: to.hash, top: 20 }
+    if (!saved && to.path === from.path) return false
+    const top = saved?.top ?? (isCatalogPath(to.path) ? rememberedScroll(to.fullPath) : 0)
+    // 等内容的这段时间里又去了别的页面，就不再把这个位置用到新页面上。
+    return top ? whenScrollable(top).then(() => (router.currentRoute.value.fullPath === to.fullPath ? { top } : false)) : { top: 0 }
+  },
   routes: [
     { path: '/', component: catalog },
     { path: '/catalog', component: catalog },

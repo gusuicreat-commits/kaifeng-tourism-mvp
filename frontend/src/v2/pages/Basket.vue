@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { ShoppingBag } from 'lucide-vue-next'
 import BasketRow from '../components/BasketRow.vue'
+import { lastCatalogUrl } from '../catalogMemory'
 import { travel } from '../store'
 import { dateTime } from '../utils'
 import type { Group, Priority } from '../types'
@@ -26,7 +27,7 @@ function confirm() {
 </script>
 <template>
   <div class="page v2-page">
-    <RouterLink to="/catalog" class="text-link v2-back-link">继续浏览 →</RouterLink>
+    <RouterLink :to="lastCatalogUrl()" class="text-link v2-back-link">继续浏览 →</RouterLink>
     <div class="v2-heading">
       <div>
         <small>先收集，再安排</small>
@@ -41,7 +42,7 @@ function confirm() {
       <ShoppingBag :size="32" aria-hidden="true" />
       <h2>先收下一点心意</h2>
       <p>在景点或美食旁点“加入素材篮”。</p>
-      <RouterLink class="button" to="/catalog">去发现开封</RouterLink>
+      <RouterLink class="button" :to="lastCatalogUrl()">去发现开封</RouterLink>
     </section>
     <div v-if="travel.state.trip && count" class="v2-two-columns">
       <section v-for="group in groups" :key="group" class="v2-panel" :aria-labelledby="`v2-basket-${group}`">
