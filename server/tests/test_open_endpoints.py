@@ -149,8 +149,10 @@ def test_relaxed_free_first_day_with_open_start_needs_no_rest(city, open_start):
                         day_assignments={"place:west": str(NEXT_DAY), "place:east": str(NEXT_DAY)})
     if open_start:
         doc["start_point"] = OPEN
-    _, (first, last) = plan(city, doc, FixtureTransferProvider(default_minutes=7), lodging={"overnights": [overnight()]})
+    snapshot, (first, last) = plan(city, doc, FixtureTransferProvider(default_minutes=7), lodging={"overnights": [overnight()]})
     assert [row["kind"] for row in first["activities"]] == ([] if open_start else ["rest"])
+    detail, = [row["detail"] for row in snapshot["assumptions"] if row["code"] == "default_rest"]
+    assert ("不排默认休息" in detail) == open_start
     assert sum(row["end"] - row["start"] for row in last["activities"] if row["kind"] == "rest") == 60
 
 

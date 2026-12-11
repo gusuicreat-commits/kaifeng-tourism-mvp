@@ -729,9 +729,11 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     if rest_is_unset(document):
         history = [row for row in preserved(context) if row["kind"] == "rest"] if context else []
         free_days = set(value(document, "free_days", []) or [])
+        restless = []
         for day in days:
             dated_history = [row for row in history if row["date"] == str(day.date)]
             if problem["pace"] == "relaxed" and str(day.date) in free_days and is_open_endpoint(day.start.loc_id):
+                restless.append(str(day.date))
                 continue  # 起点不固定的自由活动日没有实际停靠点，默认休息无处安放（总纲第 10 节）
             if problem["pace"] != "relaxed":
                 if str(day.date) in hot_dates and not any(row["activity_id"] == hot_rest_id(day) for row in dated_history):
@@ -747,6 +749,9 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
         if problem["pace"] == "relaxed":
             detail = ("轻松节奏每天预留共 60 分钟休息，其他日期优先安排在 12:00–17:00。" if hot_dates
                       else "轻松节奏每天预留共 60 分钟休息，优先安排在 12:00–17:00。")
+            if restless:
+                days_text = "、".join(f"{int(day[5:7])}月{int(day[8:10])}日" for day in restless)
+                detail += f"{days_text}整天自由活动、没有固定出发地点，不排默认休息。"
             snapshot["assumptions"].append({"code": "default_rest", "detail": detail})
     costs = planner_costs(snapshot)
     active_exceptions = [row for row in coverage_exceptions if row["group"] in problem["participating_groups"]]

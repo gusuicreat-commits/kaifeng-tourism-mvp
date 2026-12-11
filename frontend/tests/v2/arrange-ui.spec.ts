@@ -142,6 +142,21 @@ test('with a picked start point, the trip can also end at the last stop, and swi
   await expect(end.getByRole('radio')).toHaveCount(2)
 })
 
+test('ending at the last stop is sent explicitly, so a start picked later does not become the end', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, end_point: NORTH } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  await page.goto('/trip/arrange')
+  await page.getByRole('radiogroup', { name: '终点' }).getByText('在最后一个景点结束').click()
+  await expect.poll(() => previews.length).toBe(1)
+  expect({ ...previews[0].base_inputs, ...previews[0].inputs }.end_point).toBe('last_stop')
+})
+
 test('choosing a custom start or end without picking a place keeps the card from being generated', async ({ page }) => {
   await ready(page)
   await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2 } }) }))

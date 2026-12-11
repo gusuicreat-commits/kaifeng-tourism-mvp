@@ -547,7 +547,7 @@ async function submit() {
             <p v-if="card.known.end_point && !card.inputs.end_point" class="v2-muted">沿用你之前填的：{{ card.end_point?.label || OPEN_END }}</p>
             <template v-else>
               <div class="v2-segment" role="radiogroup" aria-label="终点">
-                <label><input type="radio" name="arrange-end" :checked="!pickEnd && !endPoint && !endAtLast" :disabled="busy" @change="setEnd('same')" />{{ startOpen ? OPEN_END : '回到出发地点' }}</label>
+                <label><input type="radio" name="arrange-end" :checked="!pickEnd && !endPoint && !endAtLast" :disabled="busy" @change="setEnd(startOpen ? 'last' : 'same')" />{{ startOpen ? OPEN_END : '回到出发地点' }}</label>
                 <label v-if="!startOpen"><input type="radio" name="arrange-end" :checked="endAtLast" :disabled="busy" @change="setEnd('last')" />{{ OPEN_END }}</label>
                 <label><input type="radio" name="arrange-end" :checked="pickEnd || Boolean(endPoint)" :disabled="busy" @change="setEnd('point')" />另选终点</label>
               </div>
