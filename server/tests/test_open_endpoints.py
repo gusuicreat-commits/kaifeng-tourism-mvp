@@ -194,6 +194,11 @@ def test_before_departure_replan_adds_a_visit_from_original_start_time(city):
     routes = FixtureTransferProvider(default_minutes=7)
     frozen, days = plan(city, doc, routes)
     assert planned_start_anchor(doc, SimpleNamespace(content={"days": days}), at("08:15")) is None
+    # 出发前把起点改成具体地点：按新起点和出发时刻重排，不再追问位置
+    station = {"place_id": "start", "label": "起点", "coordinate_system": "gcj02"}
+    moved = document(start_point={"state": "value", "value": station, "strength": None}, end_point=OPEN)
+    assert planned_start_anchor(moved, SimpleNamespace(content={"days": days}), at("08:15")) == {**station, "time": "09:00"}
+    assert planned_start_anchor(moved, SimpleNamespace(content={"days": days}), at("09:01")) is None
     scope = validate_scope({"dates": [str(DAY)], "input_changes": True}, doc, lifecycle="confirmed", now=at("08:15"))
     assert "anchor" not in scope
     context = {"base": {"days": days, "costs": candidate_costs(frozen, days)}, "base_document": doc,

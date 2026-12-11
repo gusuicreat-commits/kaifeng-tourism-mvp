@@ -276,6 +276,12 @@ def publish(session, trip, candidate, snapshot, refs, body):
     return ConfirmationView(receipt=receipt, itinerary_version=version)
 
 
+def stale_open_start(dates, document, lifecycle, now):
+    """没有当前位置的重排方案：要重排的日子已经过去，或今天已出发、已过出发时刻，就不能再确认，要按当前位置重排。"""
+    today = str(now.date())
+    return any(day < today for day in dates) or (today in dates and not open_start_before_departure(document, lifecycle, now))
+
+
 def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary, *,
             now: datetime | None = None) -> tuple[ConfirmationView, bool]:
     lifecycle = session.scalar(select(Trip.lifecycle).where(Trip.trip_id == trip_id, Trip.owner_ref == owner))
@@ -312,9 +318,8 @@ def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary,
         if not snapshot.replan_scope:
             if all(date.fromisoformat(day["date"]) < local_now.date() for day in candidate.days or [candidate.day]):
                 raise ItineraryError(409, "candidate_dates_passed")
-        elif (str(local_now.date()) in snapshot.replan_scope.get("dates", []) and not snapshot.replan_scope.get("anchor")
-              and not open_start_before_departure(current_document(session, trip), trip.lifecycle, local_now)):
-            # 出发前按“从首个景点开始”重排的方案，出发后（或过了出发时刻）不能再确认：要按当前位置重排。
+        elif not snapshot.replan_scope.get("anchor") and stale_open_start(
+                snapshot.replan_scope.get("dates", []), current_document(session, trip), trip.lifecycle, local_now):
             raise ItineraryError(409, "replan_departed")
         check_opening_selection(session, snapshot.fact_snapshot, candidate)
         return publish(session, trip, candidate, snapshot, refs, body), True

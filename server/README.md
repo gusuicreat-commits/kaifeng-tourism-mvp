@@ -286,7 +286,7 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 
 确认先在不持旅行行锁的预检中重跑冻结事实复核，并检查事实对象的 revision；变化返回 `facts_changed`，不会刷新后静默提交。写入事务锁旅行行、再次核对兴趣/条件/费用/住宿承诺修订、正式基准及进度；对应冲突为 `inputs_changed`、`base_version_conflict`、`progress_changed`，均附 `kind:"version_conflict"`。该事务保存完整候选内容、原引擎/策略/契约版本及事实引用，推进正式版本、写回执并使旧任务失效。其他写入口及模型文案均不能发布正式版本。
 
-结束后的旅行发起新确认返回 `409 trip_finished`。首次规划候选的安排日期全部早于北京时间当天时，返回 `409 candidate_dates_passed`。途中重排可以保留已过去的日期和实际进度，沿用版本与进度校验。出发前按不固定起点、无当前位置重排的方案（范围含当天），确认时已出发或已过当天出发时刻的，返回 `409 replan_departed`，要按当前位置重排。
+结束后的旅行发起新确认返回 `409 trip_finished`。首次规划候选的安排日期全部早于北京时间当天时，返回 `409 candidate_dates_passed`。途中重排可以保留已过去的日期和实际进度，沿用版本与进度校验。没有当前位置的重排方案，确认时要重排的日子已经过去，或范围含当天而已出发、已过出发时刻的，返回 `409 replan_departed`，要按当前位置重排。
 
 进度只接受进行中的旅行和历史正式版出现过的活动；状态按 pending < arrived < in_progress < completed 严格前进，允许跳过中间步骤，started 事件对应 in_progress。pending、arrived、in_progress 均可 skipped；completed/skipped 后只接受 correction，同状态重复或倒退返回 422 `progress_transition_invalid`。直接 completed 的状态时间取该事件的 occurred_at，不补写 arrived/started 事件。correction 引用同旅行同活动的原事件，用 corrected_kind 替换有效动作，`void` 作废；重算后的完整序列仍须合法，原事件保留。发生时间须携带时区，记录顺序由服务端时间确定。进度成功使 progress_version 加一并失效旧任务，不自动出发/结束，不修改素材和兴趣。
 

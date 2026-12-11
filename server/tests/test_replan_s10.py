@@ -844,6 +844,10 @@ def test_change_conditions_before_open_departure_replans_today_without_location(
             with pytest.raises(ItineraryError, match="replan_departed"):
                 confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("09:05"))
             session.rollback()
+            # 隔夜再确认也不行：这一天已经过去
+            with pytest.raises(ItineraryError, match="replan_departed"):
+                confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("00:01") + timedelta(days=1))
+            session.rollback()
             result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("08:20"))
             assert result.itinerary_version.content["days"][0]["start"] is None
 

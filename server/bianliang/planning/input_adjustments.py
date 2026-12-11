@@ -67,8 +67,9 @@ def only_reversed_free_days(session, trip, job, cancelled):
 def planned_start_anchor(document, base, now):
     today = str(now.date())
     original = next((day for day in base_days({"base": base.content}) if day["date"] == today), None)
-    if original and original["start"] is not None and before_departure(document, now):
-        point = original["start"]
+    # 原行程从首个景点开始、出发前刚把起点改成具体地点时，用新起点
+    point = original and (original["start"] or value(document, "start_point"))
+    if point and before_departure(document, now) and (point.get("place_id") or point.get("lat") is not None):
         return {**{key: point[key] for key in ("place_id", "label", "lat", "lon", "coordinate_system") if key in point},
                 "time": daily_window(document, today)["start"]}
     return None

@@ -43,6 +43,8 @@ const lodgings = computed(() => {
     .filter((place) => endpointLocated(place) && !seen.has(place.label) && seen.add(place.label))
 })
 function searchFor(text: string) {
+  pickRevision++ // 还没返回的定位不再改这次搜索
+  locating.value = false
   held.value = null
   query.value = text
   showResults.value = true
