@@ -274,3 +274,34 @@ def test_free_time_keeps_basket_priority_and_rejects_bad_windows(client, db_sess
     db_session.refresh(entry)
     assert (entry.priority, entry.rank) == ("must", 2)
     assert entry.expression["timing"]["date"] == str(SECOND) and entry.expression["timing"]["end"] == "24:00"
+
+
+@pytest.mark.parametrize("op", ["free_time", "period", "remove"])
+def test_single_adjustment_does_not_confirm_other_basket_changes(client, db_session, planning_catalog, preview,
+                                                                 monkeypatch, op):
+    # 审查发现：素材篮里别的项还有没确认的改动（如把必去改成候补）时，单点一项调整不能把它一起生效。
+    planning_catalog.place("extra")
+    planning_catalog.opening("extra")
+    planning_catalog.session.commit()
+    trip = workspace.get_trip(db_session, preview.trip_id, OWNER_REF)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, "place:otherpark", schemas.BasketItemWrite(
+        expected_revision=trip.basket_revision, priority="backup"))
+    db_session.commit()
+    snapshot_id, revision = trip.current_interest_snapshot_id, trip.basket_revision
+    params = {"free_time": {"date": str(DAY), "start": "14:00", "end": "17:00"}, "period": {"period": "afternoon"},
+              "remove": {}}[op]
+    response = adjust(client, trip, op, params, item_id="place:extra" if op == "free_time" else TARGET)
+    assert response.status_code == 409 and response.json()["detail"] == "basket_unconfirmed", response.text
+    db_session.expire_all()
+    trip = workspace.get_trip(db_session, preview.trip_id, OWNER_REF)
+    assert (trip.current_interest_snapshot_id, trip.basket_revision) == (snapshot_id, revision)
+    assert workspace.active_item(db_session, trip.trip_id, "place:extra") is None
+
+
+def test_free_time_that_already_passed_is_rejected(client, db_session, preview, monkeypatch):
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: at("15:00"))
+    trip = db_session.get(Trip, preview.trip_id)
+    response = adjust(client, trip, "free_time", {"date": str(DAY), "start": "13:00", "end": "15:00"})
+    assert response.status_code == 422 and "已经过去" in response.json()["detail"], response.text
+    db_session.refresh(trip)
+    assert "timing" not in (workspace.active_item(db_session, trip.trip_id, TARGET).expression or {})

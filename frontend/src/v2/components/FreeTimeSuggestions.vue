@@ -2,10 +2,16 @@
 import { RouterLink, useRouter } from 'vue-router'
 import { travel } from '../store'
 import type { FreeTimePeriod } from '../types'
-import { minuteToClock } from '../utils'
+import { localDate, minuteToClock, timeOf } from '../utils'
 
 const props = defineProps<{ periods: FreeTimePeriod[]; date: string; canAdd?: boolean }>()
 const router = useRouter()
+// 已经过去的空闲时段不能再加；素材篮还有没确认的改动时先去确认（下面有入口），不能单点一项把别的改动一起生效。
+function open(period: FreeTimePeriod) {
+  if (travel.state.trip?.needs_interest_confirmation) return false
+  const today = localDate()
+  return props.date > today || (props.date === today && minuteToClock(period.end) > timeOf(new Date().toISOString()))
+}
 // 一点就把推荐的地方加进这段空闲（希望在这段时间里开始），并按新的素材篮重新安排。
 function addInto(period: FreeTimePeriod, itemId: string) {
   void travel.run(async () => {
@@ -33,7 +39,7 @@ function duration(minutes: number) {
         <p>开放 {{ minuteToClock(item.opening.start) }}–{{ minuteToClock(item.opening.end) }}<template v-if="item.opening.last_entry !== null">，最晚入场 {{ minuteToClock(item.opening.last_entry) }}</template>。{{ item.opening.note }}</p>
         <p>建议停留 {{ duration(item.visit_duration.minutes) }}。{{ item.visit_duration.explanation }}{{ item.supply_note }}</p>
         <p>{{ item.reason }}</p>
-        <button v-if="canAdd" type="button" class="button" :disabled="travel.state.busy"
+        <button v-if="canAdd && open(period)" type="button" class="button" :disabled="travel.state.busy"
           @click="addInto(period, item.item_id)">加入并重新安排</button>
       </li>
     </ul>

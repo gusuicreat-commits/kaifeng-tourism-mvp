@@ -20,9 +20,10 @@ from bianliang.requirements.fields import VisitMinutes
 from bianliang.requirements.schemas import PatchResult
 from bianliang.time_words import PERIOD_WINDOWS
 from bianliang.workflow.interests import apply_interest_changes
+from bianliang.workflow.replanning import local_time
 from bianliang.workspace import service as workspace
 from bianliang.workspace.errors import WorkspaceError
-from bianliang.workspace.models import InterestSnapshot
+from bianliang.workspace.models import BasketItem, InterestSnapshot
 from bianliang.workspace.schemas import RequestBody, Revision
 
 
@@ -103,6 +104,18 @@ def same_stop_items(session, trip, item_id):
         days.extend(latest.days or [])
     return {item for day in days for row in day.get("activities", []) if row.get("item_id") == item_id
             for item in row.get("satisfies_items") or [] if item != item_id}
+
+
+def other_unconfirmed_changes(session, trip, targets):
+    """素材篮里除这次调整的项以外，是否还有没确认的改动：单点一项调整只能确认这一项，不能把别的改动一起生效。"""
+    snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
+    if not workspace.needs_interest_confirmation(trip, snapshot):
+        return False
+    confirmed = {entry["item_id"]: (entry["priority"], entry["rank"], entry["expression"])
+                 for entry in (snapshot.entries if snapshot else []) if entry["item_id"] not in targets}
+    active = {row.item_id: (row.priority, row.rank, row.expression) for row in session.scalars(select(BasketItem).where(
+        BasketItem.trip_id == trip.trip_id, BasketItem.removed_at.is_(None))) if row.item_id not in targets}
+    return active != confirmed
 
 
 def stop_values(document, name, updates):
@@ -187,9 +200,15 @@ def apply_stop_adjustment(session, trip_id, owner, body):
     companions = [row for item_id in wanted if (row := workspace.active_item(session, trip_id, item_id)) is not None]
     if trip.lifecycle == "finished":
         raise WorkspaceError(409, "旅行已结束")
+    if other_unconfirmed_changes(session, trip, {body.item_id, *wanted}):
+        raise WorkspaceError(409, "basket_unconfirmed")
     document = requirements.current_document(session, trip)
     if body.date and requirements.outside_dates([body.date], requirements.dates_value(document)):
         raise WorkspaceError(422, "所选日期不在行程内")
+    if body.op == "free_time":
+        now = local_time()
+        if (body.date, body.end) <= (now.date(), now.strftime("%H:%M")):
+            raise WorkspaceError(422, "这段空闲已经过去了")
     catalog = session.get(CatalogItem, body.item_id)
     if entry is None and (catalog is None or catalog.publish_status != "published"):
         raise WorkspaceError(422, "这项目标已下架，请换一个")
