@@ -142,6 +142,23 @@ test('with a picked start point, the trip can also end at the last stop, and swi
   await expect(end.getByRole('radio')).toHaveCount(2)
 })
 
+test('choosing a custom start or end without picking a place keeps the card from being generated', async ({ page }) => {
+  await ready(page)
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2 } }) }))
+  await page.goto('/trip/arrange')
+  const go = page.getByRole('button', { name: '用这些生成行程' })
+  const bar = page.getByRole('region', { name: '生成行程' })
+  await expect(go).toBeEnabled()
+  await page.getByRole('radiogroup', { name: '起点' }).getByText('自定义出发地点').click()
+  await expect(go).toBeDisabled()
+  await expect(bar).toContainText('在地图上选定起点')
+  await page.getByRole('radiogroup', { name: '起点' }).getByText('从首个景点开始游玩').click()
+  await expect(go).toBeEnabled()
+  await page.getByRole('radiogroup', { name: '终点' }).getByText('另选终点').click()
+  await expect(go).toBeDisabled()
+  await expect(bar).toContainText('在地图上选定终点')
+})
+
 test('a start point named in chat without a location waits for a picked point or the first stop', async ({ page }) => {
   await ready(page)
   await mockEndpoints(page, [station])

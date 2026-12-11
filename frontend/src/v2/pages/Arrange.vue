@@ -111,8 +111,10 @@ const OPEN_START = '从首个景点开始游玩', OPEN_END = '在最后一个景
 const startOpen = computed(() => !pickStart.value && !startPoint.value &&
   !(card.value?.known.start_point?.state === 'value' && !card.value.inputs.start_point))
 const endPoint = computed(() => (typeof card.value?.inputs.end_point === 'object' ? card.value.inputs.end_point : null))
+// 对话里只记下名字、或游客点了“自定义”还没选地点的起终点：选定之前不能生成，否则会按不固定保存
 const unpicked = computed(() => (['start_point', 'end_point'] as const)
-  .filter((name) => unlocatedSaved(name) && !card.value?.inputs[name]))
+  .filter((name) => (unlocatedSaved(name) && !card.value?.inputs[name]) ||
+    (name === 'start_point' ? pickStart.value && !startPoint.value : pickEnd.value && !endPoint.value && !arriveByOn.value)))
 
 async function load() {
   loadError.value = ''
