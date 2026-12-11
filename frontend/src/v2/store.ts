@@ -148,6 +148,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
         expense_revision_conflict: '费用已在别处更新，已刷新，请重新确认',
         premise_not_satisfied: '',
         arrange_card_stale: '',
+        // 条件页自己说明：换成了哪项最新内容、哪项要点保存。
+        field_changed_elsewhere: '',
+        needs_manual_save: '',
       }
       state.notice = notices[error.code] ?? '内容已在别处更新，已刷新'
       if (error.data.kind === 'version_conflict') state.error = '版本已变化，请重新预览'
@@ -279,7 +282,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   async function saveRequirements(
     changes: Json[],
     removePendingFreePeriods: string[] = [],
-    options: { quiet?: boolean; draftOnly?: boolean; tripId?: string } = {},
+    options: { quiet?: boolean; autosave?: boolean; tripId?: string } = {},
   ) {
     await ensureTrip()
     // 离页补存只写回原来那趟行程；已切到别的行程就不写。
@@ -291,7 +294,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
         expected_revision: state.requirements!.revision,
         changes,
         ...(removePendingFreePeriods.length ? { remove_pending_free_periods: removePendingFreePeriods } : {}),
-        ...(options.draftOnly ? { draft_only: true } : {}),
+        ...(options.autosave ? { autosave: true } : {}),
       },
     )
     await refresh()
@@ -352,10 +355,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     if (maxPrice !== undefined && String(maxPrice).trim()) query.set('max_price', String(maxPrice))
     return request<HotelOptions>(`/trips/${tripId}/hotel-options?${query}`)
   }
-  async function saveOvernight(night: string, values: Json | null, expectedRevision?: number) {
+  // 住宿版本由调用方按游客点击时看到的传入，不在发出时再读：途中的刷新可能已载入别处的改动。
+  async function saveOvernight(night: string, values: Json | null, revision: number) {
     await ensureTrip()
     const path = `/trips/${tripId}/overnights/${night}`
-    const revision = expectedRevision ?? state.trip!.lodging_revision
     const result = values === null
       ? await request<{ adjustment?: Requirements['adjustment'] }>(`${path}?expected_lodging_revision=${revision}`, 'DELETE')
       : await request<{ adjustment?: Requirements['adjustment'] }>(path, 'PUT', { ...values, expected_lodging_revision: revision })

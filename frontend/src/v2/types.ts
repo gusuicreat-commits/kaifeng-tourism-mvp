@@ -88,6 +88,7 @@ export interface FieldValue {
   state: FieldState
   value: any
   strength: 'hard' | 'soft' | null
+  updated_revision?: number
 }
 export interface Requirements {
   revision: number

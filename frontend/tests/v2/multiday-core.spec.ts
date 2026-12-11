@@ -137,9 +137,9 @@ test('lodging and expense writes freeze their own revisions; 409 refreshes witho
   }) as typeof fetch
   const store = createTravelStore(fetcher, persistence)
   await store.ensureTrip()
-  await store.saveOvernight('2026-10-27', lodgingValues(booked()))
+  await store.saveOvernight('2026-10-27', lodgingValues(booked()), 3)
   expect(calls.find((row) => row.method === 'PUT')?.body.expected_lodging_revision).toBe(3)
-  await store.saveOvernight('2026-10-27', null)
+  await store.saveOvernight('2026-10-27', null, 4)
   expect(calls.find((row) => row.method === 'DELETE')?.url).toContain('expected_lodging_revision=4')
   await store.recordExpense({ kind: 'payment', amount_minor: 20000 })
   expect(calls.find((row) => row.method === 'POST')?.body.expected_expense_revision).toBe(4)

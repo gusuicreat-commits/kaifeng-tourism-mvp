@@ -181,8 +181,8 @@ def test_confirmed_candidate_budget_rejects_changed_conditions(client, db_sessio
     assert response.status_code == 409 and response.json()["detail"] == "candidate_not_current"
 
 
-def test_draft_only_save_is_refused_once_the_itinerary_is_confirmed(client, db_session, planning_sessions):
-    # 条件页自动保存带 draft_only：别处已确认行程后不能悄悄改条件、触发重排，要游客自己点保存。
+def test_autosave_is_refused_once_the_itinerary_is_confirmed(client, db_session, planning_sessions):
+    # 条件页自动保存带 autosave：别处已确认行程后不能悄悄改条件、触发重排，要游客自己点保存。
     with planning_sessions.begin() as session:
         job = enqueue(session, [("place:park", "must")])
     assert worker(planning_sessions).run_once()
@@ -190,9 +190,9 @@ def test_draft_only_save_is_refused_once_the_itinerary_is_confirmed(client, db_s
         candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
     db_session.commit()
     url = f"{BASE}/{job.trip_id}/requirements"
-    body = {"expected_revision": 1, "changes": [change("party", {"size": 3})], "draft_only": True}
+    body = {"expected_revision": 1, "changes": [change("party", {"size": 3})], "autosave": True}
     confirm(client, candidate)
     refused = client.patch(url, headers=OWNER, json=body)
     assert refused.status_code == 409 and refused.json()["detail"] == "itinerary_already_confirmed"
     assert client.get(url, headers=OWNER).json()["revision"] == 1
-    assert client.patch(url, headers=OWNER, json={**body, "draft_only": False}).status_code == 200
+    assert client.patch(url, headers=OWNER, json={**body, "autosave": False}).status_code == 200

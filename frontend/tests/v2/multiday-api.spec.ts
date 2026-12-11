@@ -5,7 +5,7 @@ import { finished, lodging, multidaySetup } from './multiday-helpers'
 
 test('confirmed lodging payment updates the store without creating another planning job', async () => {
   const travel = await multidaySetup()
-  await travel.saveOvernight('2026-10-27', lodging)
+  await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
   const job = await finished(travel)
   await travel.loadCandidate(job.result_ref!.candidate_id!)
   const candidate = travel.state.candidate!
@@ -31,7 +31,7 @@ test('S9 integration: missing night, two dated days, hotel transfers, weather, c
   let job = await finished(travel)
   expect(job.business_result).toBe('need_user_info')
   expect(job.result_ref?.needs).toContainEqual(expect.objectContaining({ field: 'overnights', nights: ['2026-10-27'] }))
-  await travel.saveOvernight('2026-10-27', lodging)
+  await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
   expect(travel.state.trip?.lodging_revision).toBe(1)
   job = await finished(travel)
   expect(job.business_result).toBe('feasible')
@@ -78,10 +78,10 @@ test('hotel queries reject past dates and save display prices as references', as
     value: { start_date: future, end_date: '2099-12-31' }, strength: null })])
   const result = await travel.hotelOptions(future, 2, 300)
   expect(result.data?.price_basis).toBe('display_only')
-  await travel.saveOvernight(future, hotelValues(result.data!.hotels[0], result.snapshot_id))
+  await travel.saveOvernight(future, hotelValues(result.data!.hotels[0], result.snapshot_id), travel.state.trip!.lodging_revision)
   expect(travel.state.trip?.overnights).toContainEqual(expect.objectContaining({ night_date: future, booked: false,
     kind: 'hotel_candidate', quote: { known: true, amount_minor: 20000, unit: 'room_night', price_basis: 'display_reference' } }))
-  await travel.saveOvernight(future, null)
+  await travel.saveOvernight(future, null, travel.state.trip!.lodging_revision)
   expect(travel.state.trip?.overnights?.some((row) => row.night_date === future)).toBe(false)
 })
 

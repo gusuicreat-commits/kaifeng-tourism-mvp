@@ -68,26 +68,31 @@ async function search() {
   result.value = await travel.hotelOptions(props.night, Number(adults.value), maxPrice.value)
   searched.value = true
 }
+// 住宿操作按点击时看到的内容和住宿版本发出：中途先保存日期会刷新页面，
+// 不能再读刷新后的表单或版本，否则可能改掉、删掉别处刚换的住宿。
+function lodgingRevision() {
+  return travel.state.trip!.lodging_revision
+}
 async function save() {
   errors.value = validateLodging(draft)
   if (errors.value.length || !actionable.value) return
-  // 先按点击时填的内容定下要存的住宿；保存日期后的刷新会重置表单，不能再读表单。
-  const values = lodgingValues(draft)
+  const values = lodgingValues(draft), revision = lodgingRevision()
   if (!(await readyForDates())) return
-  await travel.saveOvernight(props.night, values)
+  await travel.saveOvernight(props.night, values, revision)
 }
 function remove() {
+  const revision = lodgingRevision()
   void travel.run(async () => {
     if (!(await readyForDates())) return
-    await travel.saveOvernight(props.night, null)
+    await travel.saveOvernight(props.night, null, revision)
   })
 }
 function chooseHotel(hotel: HotelOption) {
   if (!result.value) return
-  const values = hotelValues(hotel, result.value.snapshot_id, result.value.data?.price_basis)
+  const values = hotelValues(hotel, result.value.snapshot_id, result.value.data?.price_basis), revision = lodgingRevision()
   void travel.run(async () => {
     if (!(await readyForDates())) return
-    await travel.saveOvernight(props.night, values)
+    await travel.saveOvernight(props.night, values, revision)
   })
 }
 </script>

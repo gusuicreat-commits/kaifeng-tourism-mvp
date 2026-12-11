@@ -127,7 +127,7 @@ test('park program row adds the program at the selected priority', async ({ page
 
 test('free-time play and food suggestions keep the card source and default tiers', async ({ page }) => {
   const travel = await multidaySetup(memoryStore(), '2031-11-21', '2031-11-22')
-  await travel.saveOvernight('2031-11-21', lodging)
+  await travel.saveOvernight('2031-11-21', lodging, travel.state.trip!.lodging_revision)
   const candidateId = (await finished(travel)).result_ref!.candidate_id!
   const candidateUrl = `/trip/candidates/${candidateId}`
   const owner = travel.state.owner

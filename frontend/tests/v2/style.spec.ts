@@ -184,7 +184,7 @@ test('grouped conditions protect the last action and the formal itinerary render
     expect(apart).toBe(true)
     await action.click({ trial: true })
   }
-  await travel.saveOvernight('2026-10-27', lodging)
+  await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
   const job = await finished(travel)
   await travel.loadCandidate(job.result_ref!.candidate_id!)
   await travel.confirmCandidate(travel.state.candidate!, crypto.randomUUID(), null, 0)

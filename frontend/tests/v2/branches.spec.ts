@@ -609,7 +609,7 @@ test('current itinerary explains withdrawn activities on the timeline', async ({
 
 test('adding optional advice keeps the frozen candidate confirmable', async ({ page }) => {
   const travel = await multidaySetup(undefined, '2031-11-21', '2031-11-22')
-  await travel.saveOvernight('2031-11-21', lodging)
+  await travel.saveOvernight('2031-11-21', lodging, travel.state.trip!.lodging_revision)
   const job = await finished(travel)
   const candidateId = job.result_ref!.candidate_id!
   await page.addInitScript(({ owner, tripId }) => {
