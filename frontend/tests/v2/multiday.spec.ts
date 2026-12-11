@@ -138,14 +138,13 @@ test.beforeEach(async ({ page }) => {
   await mockEndpoints(page, [inn, home])
 })
 
-for (const branch of ['candidate', 'itinerary'] as const) test(`S18 optional advice on ${branch} reopens interest confirmation`, async ({ page }) => {
+for (const branch of ['candidate', 'itinerary'] as const) test(`FT1 free-time advice on ${branch} is added into that period and replanned`, async ({ page }) => {
   const travel = await seedPage(page, '2031-11-21', '2031-11-22')
   await travel.saveOvernight('2031-11-21', lodging, travel.state.trip!.lodging_revision)
   await page.goto('/trip/requirements')
   await generate(page)
-  const advice = page.getByTestId('free-time-suggestions')
+  const advice = page.getByTestId('free-time-suggestions').filter({ hasText: '书店街夜市' })
   await expect(advice).toContainText('可选')
-  await expect(advice).toContainText('书店街夜市')
   await expect(page.locator('.v2-activity').filter({ hasText: '书店街夜市' })).toHaveCount(0)
   await noOverflow(page)
   if (branch === 'itinerary') {
@@ -155,12 +154,20 @@ for (const branch of ['candidate', 'itinerary'] as const) test(`S18 optional adv
     await expect(advice).toContainText('书店街夜市')
     await expect(page.locator('.v2-activity').filter({ hasText: '书店街夜市' })).toHaveCount(0)
   }
-  await advice.getByRole('button', { name: '加入想去' }).click()
-  await expect(page.getByText('素材有变化，确认兴趣后重新生成。')).toBeVisible()
-  await expect(advice.getByRole('button', { name: '✓ 已加入', exact: true })).toBeEnabled()
+  const [, start, end] = (await advice.locator('p').first().textContent())!.match(/(\d\d:\d\d)–(\d\d:\d\d)/)!
+  const request = page.waitForRequest((row) => row.method() === 'POST' && row.url().endsWith('/adjustments'))
+  await advice.getByRole('listitem').filter({ hasText: '书店街夜市' }).getByRole('button', { name: '加入并重新安排' }).click()
+  expect((await request).postDataJSON()).toMatchObject({
+    op: 'free_time', item_id: 'place:s18_market', date: '2031-11-21', start, end })
+  await expect(page).toHaveURL(/\/trip\/jobs\//)
+  await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
+  await page.getByRole('link', { name: '预览方案 →' }).click()
+  await expect(page.locator('.v2-activity').filter({ hasText: '书店街夜市' })).toHaveCount(1)
   await noOverflow(page)
-  await page.getByRole('link', { name: '去确认兴趣' }).click()
-  await expect(page).toHaveURL(/\/basket$/)
+  await page.getByRole('button', { name: '确认这个方案' }).click()
+  await expect(page).toHaveURL(/\/trip\/itinerary$/)
+  await expect(page.locator('.v2-activity').filter({ hasText: '书店街夜市' })).toHaveCount(1)
+  await page.goto('/basket')
   await expect(page.getByText('书店街夜市 · S18 合成用例', { exact: true })).toBeVisible()
 })
 

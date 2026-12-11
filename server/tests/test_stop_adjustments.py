@@ -224,3 +224,53 @@ def test_a_stop_that_also_counts_a_basket_dish_removes_or_moves_both(client, db_
     active = db_session.scalars(select(BasketItem.item_id).where(BasketItem.trip_id == job.trip_id,
                                                                  BasketItem.removed_at.is_(None))).all()
     assert sorted(active) == ["place:park"]
+
+
+@pytest.mark.parametrize("formal", [False, True], ids=["preview", "formal"])
+def test_free_time_suggestion_is_added_into_that_period_and_replanned(client, db_session, planning_catalog,
+                                                                    planning_sessions, preview, formal):
+    # 空闲时段推荐“加进这段时间”：不在素材篮的地方以想去加入，时段偏好为那天这段空闲，然后重排（总纲第 5 节第 1 层）。
+    planning_catalog.place("extra")
+    planning_catalog.opening("extra")
+    planning_catalog.session.commit()
+    if formal:
+        confirm(client, preview)
+    trip = workspace.get_trip(db_session, preview.trip_id, OWNER_REF)
+    response = adjust(client, trip, "free_time", {"date": str(DAY), "start": "14:00", "end": "17:00"}, item_id="place:extra")
+    assert response.status_code == 200, response.text
+    day = f"{DAY.month}月{DAY.day}日"
+    assert response.json()["applied"].startswith(f"已加入extra，尽量排在{day} 14:00–17:00")
+    db_session.expire_all()
+    trip = workspace.get_trip(db_session, preview.trip_id, OWNER_REF)
+    job = db_session.get(PlanningJob, UUID(response.json()["job_id"]))
+    assert job.kind == ("replan" if formal else "initial")
+    inputs = db_session.get(PlanningInputSnapshot, job.input_snapshot_id)
+    snapshot = db_session.get(InterestSnapshot, inputs.interest_snapshot_id)
+    assert not workspace.needs_interest_confirmation(trip, snapshot)
+    added = {row["item_id"]: row for row in snapshot.entries}["place:extra"]
+    assert (added["priority"], added["rank"]) == ("want", None)
+    assert added["expression"]["timing"] == {"date": str(DAY), "date_label": day, "start": "14:00", "end": "17:00",
+                                             "time_label": "14:00–17:00"}
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    assert candidate and candidate.status == "confirmable"
+    (date, row), = [(day["date"], row) for day in candidate.days for row in day["activities"]
+                    if "place:extra" in row["satisfies_items"]]
+    assert date == str(DAY) and 840 <= row["start"] <= 1020
+
+
+def test_free_time_keeps_basket_priority_and_rejects_bad_windows(client, db_session, preview):
+    trip = db_session.get(Trip, preview.trip_id)
+    for params, item in [({"date": str(DAY), "start": "15:00", "end": "14:00"}, TARGET),
+                         ({"date": str(DAY), "start": "14:00"}, TARGET),
+                         ({"date": str(DAY), "start": "25:00", "end": "26:00"}, TARGET),
+                         ({"date": str(THIRD + timedelta(days=1)), "start": "14:00", "end": "16:00"}, TARGET),
+                         ({"date": str(DAY), "start": "14:00", "end": "16:00"}, "place:missing")]:
+        response = adjust(client, trip, "free_time", params, item_id=item)
+        assert response.status_code == 422 and any("一" <= char <= "鿿" for char in response.text), response.text
+    response = adjust(client, trip, "free_time", {"date": str(SECOND), "start": "13:00", "end": "24:00"})
+    assert response.status_code == 200, response.text
+    entry = workspace.active_item(db_session, trip.trip_id, TARGET)
+    db_session.refresh(entry)
+    assert (entry.priority, entry.rank) == ("must", 2)
+    assert entry.expression["timing"]["date"] == str(SECOND) and entry.expression["timing"]["end"] == "24:00"

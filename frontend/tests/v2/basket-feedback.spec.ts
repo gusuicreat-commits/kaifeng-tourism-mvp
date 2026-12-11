@@ -1,6 +1,4 @@
-import { expect, test, type Locator, type Page, type Request, type TestInfo } from '@playwright/test'
-import { finished, lodging, memoryStore, multidaySetup } from './multiday-helpers'
-import type { Candidate } from '../../src/v2/types'
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
 
 // 浏览器端到端测试走后端的测试身份入口（BL_TEST_OWNER_HEADER=mixed），每个页面一个随机身份，测试之间互不影响。
 test.beforeEach(async ({ page }) => {
@@ -123,55 +121,6 @@ test('park program row adds the program at the selected priority', async ({ page
   const row = page.getByRole('region', { name: '园内节目' }).getByRole('article').filter({ hasText: title })
   await page.getByLabel('兴趣等级').selectOption('backup')
   await verifyAdd(page, row, `加入素材篮：${title}`, title, 'backup', '候补')
-})
-
-test('free-time play and food suggestions keep the card source and default tiers', async ({ page }) => {
-  const travel = await multidaySetup(memoryStore(), '2031-11-21', '2031-11-22')
-  await travel.saveOvernight('2031-11-21', lodging, travel.state.trip!.lodging_revision)
-  const candidateId = (await finished(travel)).result_ref!.candidate_id!
-  const candidateUrl = `/trip/candidates/${candidateId}`
-  const owner = travel.state.owner
-  const { trip_id: tripId, basket_revision: revision } = travel.state.trip!
-  await page.addInitScript(({ owner, tripId }) => {
-    localStorage.setItem('bl-v2-test-owner', owner)
-    localStorage.setItem('bl-v2-trip', tripId)
-  }, { owner, tripId })
-  await page.route(`**/api/v2/candidates/${candidateId}`, async (route) => {
-    const response = await route.fetch()
-    const json: Candidate = await response.json()
-    const period = json.days?.[0]?.free_time_suggestions?.find((slot) =>
-      slot.items.some((item) => item.item_id === 'place:s18_market'),
-    )
-    const sample = period?.items.find((item) => item.item_id === 'place:s18_market')
-    if (period && sample) period.items.push({
-      ...sample, item_id: 'vendor:f8_first', item_type: 'vendor', title: '第一楼 · F8 用例',
-      category_label: '门店', venue: null,
-    })
-    await route.fulfill({ response, json })
-  })
-  const writes: Request[] = []
-  page.on('request', (request) => {
-    if (request.method() === 'PUT' && request.url().includes('/basket/items/')) writes.push(request)
-  })
-  const suggestions = [
-    { itemId: 'place:s18_market', title: '书店街夜市 · S18 合成用例', tier: '想去' },
-    { itemId: 'vendor:f8_first', title: '第一楼 · F8 用例', tier: '想吃' },
-  ]
-  for (const { title, tier } of suggestions) {
-    await page.goto(candidateUrl)
-    const row = page.getByTestId('free-time-suggestions').getByRole('listitem').filter({ hasText: title })
-    await verifyAdd(page, row, `加入${tier}`, title, 'want', tier)
-  }
-  expect(writes.map((request) => ({
-    path: new URL(request.url()).pathname,
-    owner: request.headers()['x-bl-owner'],
-    body: request.postDataJSON(),
-  }))).toEqual(suggestions.map(({ itemId }, index) => ({
-    path: `/api/v2/trips/${tripId}/basket/items/${encodeURIComponent(itemId)}`,
-    owner,
-    body: { expected_revision: revision + index, priority: 'want', rank: null,
-      expression: { channel: 'card', quote: '来自空闲建议' } },
-  })))
 })
 
 test('reduced motion and rapid clicks issue one write, and the existing item only gives feedback', async ({ page }) => {

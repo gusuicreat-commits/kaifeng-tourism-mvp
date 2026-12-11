@@ -306,7 +306,7 @@ F3 离线验收在 `frontend/` 执行 `BL_TEST_FRONTEND_PORT=5189 npm run test:v
 
 ## 对话重排与覆盖例外（S13）
 
-方案页用 `POST /api/v2/trips/{trip_id}/adjustments` 调整素材篮中的一站，沿用旅行鉴权和 CSRF。`remove` 只传 `item_id` 和 `expected_revision`，`period` 另传 `morning`、`afternoon` 或 `evening`，可附行程内 `date`。这两项的 `expected_revision` 取 `basket_revision`。`move_day` 传目标 `date`，`duration` 传停留总分钟数 `minutes`（10–600），这两项取 `requirement_revision`。版本过期返回 409 和 `current_revision`。
+方案页用 `POST /api/v2/trips/{trip_id}/adjustments` 调整素材篮中的一站，沿用旅行鉴权和 CSRF。`remove` 只传 `item_id` 和 `expected_revision`，`period` 另传 `morning`、`afternoon` 或 `evening`，可附行程内 `date`。这两项的 `expected_revision` 取 `basket_revision`。`free_time` 用于空闲时段推荐的“加入并重新安排”：传行程内 `date` 和那段空闲的 `start`、`end`（`HH:MM`，`end` 可为 `24:00`），不在素材篮的目标以想去加入，已在篮中的保留原等级和顺位，并存为当天这段时间开始的时段偏好；取 `basket_revision`，正式行程同样自动确认兴趣后只重排受影响日期。`move_day` 传目标 `date`，`duration` 传停留总分钟数 `minutes`（10–600），这两项取 `requirement_revision`。版本过期返回 409 和 `current_revision`。
 
 例如 `{"op":"duration","item_id":"place:park","minutes":90,"expected_revision":4}` 返回 `{"applied":"已把龙亭的停留时长改为90分钟，正在重新安排。","job_id":"cf02a7e0-e6a1-4179-a35a-45fd60276a7f"}`（示意）。预览阶段生成整份新候选，正式行程只重排受影响的剩余日期，改时段按软偏好处理。删站同时清理该站的挪天和时长条件。若删光预览的参与目标或今天仍缺当前位置，回执说明下一步，未建任务时 `job_id` 为 `null`。[页面与对话对照用例](tests/test_stop_adjustments.py)
 

@@ -87,7 +87,7 @@ function moveTab(event: KeyboardEvent, index: number) {
         :lodging-revision="lodgingRevision" />
       <details v-if="selected.free_time_suggestions?.length" :key="`suggestions-${selected.date}`" class="v2-day-suggestions" :open="!itineraryView">
         <summary>空闲时段推荐 <span>{{ selected.free_time_suggestions.length }} 段</span><ChevronDown :size="16" aria-hidden="true" /></summary>
-        <FreeTimeSuggestions :periods="selected.free_time_suggestions" :can-add="addSuggestions" />
+        <FreeTimeSuggestions :periods="selected.free_time_suggestions" :date="selected.date" :can-add="addSuggestions" />
       </details>
     </section>
   </div>
