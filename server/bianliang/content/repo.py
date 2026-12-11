@@ -24,6 +24,7 @@ FACT_TYPES = {
     m.PlaceEntrance: "entrance", m.PlaceHighlight: "highlight", m.PlaceFacility: "facility",
     m.ShowSession: "show_session", m.FoodSupply: "supply", m.OpeningRule: "open_rule",
     m.RegularOpeningRule: REGULAR_KIND, m.RegularShowSession: SHOW_KIND,
+    m.ProgramTicketInclusion: "program_ticket_inclusion",
 }
 EVIDENCE_ALIASES = {"food_supply": "supply", "opening_rule": "open_rule", "place_entrance": "entrance"}
 
@@ -473,6 +474,43 @@ def vendor_foods(session: Session, vendor_id: str) -> list[dict[str, Any]]:
              **fact_ref(supply, sources)}} for supply, food in rows]
 
 
+def program_ticket_inclusions(session: Session, program_id: str, business_date: date) -> list[dict[str, Any]]:
+    start = datetime.combine(business_date, time.min, SHANGHAI)
+    tomorrow = start + timedelta(days=1)
+    rows = session.execute(
+        select(m.ProgramTicketInclusion, m.TicketProduct.name)
+        .outerjoin(
+            m.TicketProduct,
+            (m.TicketProduct.ticket_product_id == m.ProgramTicketInclusion.ticket_product_id)
+            & (m.TicketProduct.publish_status == "published"),
+        )
+        .where(
+            m.ProgramTicketInclusion.program_id == program_id,
+            m.ProgramTicketInclusion.publish_status == "published",
+            m.ProgramTicketInclusion.planning_status.in_(("reference", "display_only")),
+            m.ProgramTicketInclusion.is_demo.is_(False),
+            m.ProgramTicketInclusion.business_status.not_in(("closed", "superseded", "cancelled")),
+            or_(m.ProgramTicketInclusion.effective_from.is_(None), m.ProgramTicketInclusion.effective_from < tomorrow),
+            or_(m.ProgramTicketInclusion.effective_to.is_(None), m.ProgramTicketInclusion.effective_to >= start),
+        )
+        .order_by(m.ProgramTicketInclusion.ticket_product_id.is_not(None), m.ProgramTicketInclusion.inclusion_id)
+    ).all()
+    sources = evidence_map(session, [row for row, _ in rows])
+    result = []
+    for row, ticket_name in rows:
+        if not sources.get(fact_key(row)):
+            continue
+        result.append({
+            "inclusion_id": row.inclusion_id,
+            "inclusion_status": row.inclusion_status,
+            "ticket_product_id": row.ticket_product_id,
+            "ticket_product_name": ticket_name,
+            "evidence_note": row.evidence_note,
+            **fact_ref(row, sources),
+        })
+    return result
+
+
 def dated_ticket_notes(day: date):
     start = datetime.combine(day, time.min, SHANGHAI)
     tomorrow = start + timedelta(days=1)
@@ -515,7 +553,11 @@ def get_catalog_item(session: Session, item_id: str, business_date: date, *,
         sources = evidence_map(session, [fact, place])
         detail = fact_view(fact, sources)
         if item.item_type == "program":
-            detail.update(place=place_ref(place, sources), sessions=sessions_for_date(session, fact.program_id, business_date))
+            detail.update(
+                place=place_ref(place, sources),
+                sessions=sessions_for_date(session, fact.program_id, business_date),
+                ticket_inclusions=program_ticket_inclusions(session, fact.program_id, business_date),
+            )
             if include_program_sessions:
                 detail["park"] = park_catalog_link(session, fact.place_id)
         elif item.item_type == "food":

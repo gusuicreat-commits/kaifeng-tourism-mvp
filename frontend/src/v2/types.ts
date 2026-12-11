@@ -31,9 +31,19 @@ export interface CatalogItem {
   status: Json
   place: CatalogPlaceRef | null
 }
+export interface ProgramTicketInclusion {
+  inclusion_id: string
+  inclusion_status: 'included_in_park_ticket' | 'separate_ticket'
+  ticket_product_id: string | null
+  ticket_product_name: string | null
+  evidence_note: string | null
+  status: Json
+  sources: { source_id: string; name: string; source_type: string; url: string | null }[]
+}
 export type CatalogDetail = Json & { item_id: string; title: string } & (
   | (CatalogLocation & { item_type: 'place' })
-  | { item_type: 'vendor' | 'program'; place: CatalogPlaceRef | null }
+  | { item_type: 'vendor'; place: CatalogPlaceRef | null }
+  | { item_type: 'program'; place: CatalogPlaceRef | null; ticket_inclusions?: ProgramTicketInclusion[] }
   | { item_type: 'food' }
 )
 export interface ParkSession {

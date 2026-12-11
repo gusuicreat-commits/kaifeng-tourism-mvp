@@ -6,7 +6,7 @@ from itertools import combinations
 
 from bianliang.content.opening import REGULAR_KIND
 from bianliang.planner.contract import is_in_park_meal_row
-from bianliang.planning.availability import SHANGHAI, available_on, available_prices
+from bianliang.planning.availability import SHANGHAI, available_on, available_prices, available_program_inclusions
 from bianliang.planning.facts import Facts, reference_eligible, usable
 from bianliang.requirements.fields import budget_categories
 
@@ -156,24 +156,60 @@ def covering_tickets(coverage, detail):
     return set().union(*(coverage.get(target, ()) for target in ticket_targets(detail)))
 
 
+def match_program_inclusion(inclusions, parent_ticket):
+    def resolve(rows):
+        if not rows:
+            return None, None
+        statuses = {row["inclusion_status"] for row in rows}
+        if len(statuses) != 1:
+            return None, None
+        chosen = min(rows, key=lambda row: row["inclusion_id"])
+        return chosen["inclusion_status"], chosen
+
+    if parent_ticket is not None:
+        specific = [row for row in inclusions if row.get("ticket_product_id") == parent_ticket]
+        if specific:
+            return resolve(specific)
+    generic = [row for row in inclusions if row.get("ticket_product_id") is None]
+    return resolve(generic)
+
+
+def program_included_by_parent(facts, detail, day, parent_ticket):
+    program_id = detail.get("program_id")
+    if not program_id:
+        return None
+    inclusions = available_program_inclusions(facts, program_id, day)
+    if not inclusions:
+        return None
+    status, inclusion = match_program_inclusion(inclusions, parent_ticket)
+    return inclusion if status == "included_in_park_ticket" else None
+
+
 def ticket_candidates(facts, detail, day, party, held, *, coverage, prices, children_details=()):
     """Keep coverage for activated passes even when purchase is unavailable."""
-    candidates = [TicketCandidate(None, direct_price(facts, detail, day, party))]
     if detail.get("vendor_id"):
-        return candidates
+        return [TicketCandidate(None, direct_price(facts, detail, day, party))]
+    children = [(identity, child, covering_tickets(coverage, child)) for identity, child in children_details]
+    direct_covers = tuple(
+        identity for identity, child, _ in children if program_included_by_parent(facts, child, day, None)
+    )
+    candidates = [TicketCandidate(None, direct_price(facts, detail, day, party), covers=direct_covers)]
     products = facts.rows.get("ticket_product", {})
     covering = covering_tickets(coverage, detail)
     available = {ticket for ticket in covering if ticket_available(products[ticket], day)}
     held_ticket = min(available & held, default=None)
-    children = [(identity, covering_tickets(coverage, child)) for identity, child in children_details]
     for ticket in sorted(covering):
         cost = None
         if ticket in available:
             if (ticket, day) not in prices:
                 prices[ticket, day] = price(facts, "ticket_product", ticket, day, party)
             cost = prices[ticket, day]
+        covered_children = tuple(
+            identity for identity, child, child_tickets in children
+            if ticket in child_tickets or program_included_by_parent(facts, child, day, ticket)
+        )
         candidates.append(TicketCandidate(ticket, cost, products[ticket].get("validity_days", 1), ticket == held_ticket,
-                                          tuple(identity for identity, child_tickets in children if ticket in child_tickets)))
+                                          covered_children))
     return candidates
 
 
@@ -185,6 +221,7 @@ class TicketVisit:
     covering: set[str]
     available: set[str]
     held: str | None
+    inclusions: tuple[dict, ...] = ()
 
 
 def ticket_charge_owners(visits, purchases):
@@ -225,18 +262,26 @@ class TicketCosts:
         covering = {candidate.ticket for candidate in candidates}
         available = {candidate.ticket for candidate in candidates if candidate.price is not None}
         held_ticket = next((candidate.ticket for candidate in candidates if candidate.held), None)
-        return TicketVisit(item, parent, direct.price, covering, available, held_ticket)
+        inclusions = tuple(available_program_inclusions(self.facts, detail["program_id"], day)) if detail.get("program_id") else ()
+        return TicketVisit(item, parent, direct.price, covering, available, held_ticket, inclusions)
 
     def active_on(self, active, day):
         return {ticket: start for ticket, start in active.items() if (day - start).days < self.validity[ticket]}
 
-    def visit_cost(self, visit, day, active, purchase, parent_ticket):
+    def visit_cost(self, visit, day, active, purchase, parent):
+        parent_known = bool(parent and parent["known"])
+        parent_ticket = parent.get("ticket_product_id") if parent_known else None
         if purchase:
             return {**self.prices[purchase, day], "ticket_product_id": purchase}
         if parent_ticket in visit.covering:
             start = active.get(parent_ticket)
             if start is None or start == day:
                 return {**self.free, "covered_by": parent_ticket, "reason": "included_in_park_ticket"}
+        if parent_known and visit.inclusions:
+            status, inclusion = match_program_inclusion(visit.inclusions, parent_ticket)
+            if status == "included_in_park_ticket":
+                return {**self.free, "covered_by": parent_ticket or visit.parent,
+                        "reason": "included_in_park_ticket", "inclusion_id": inclusion["inclusion_id"]}
         if visit.held:
             return {**self.free, "ticket_product_id": visit.held, "reason": "held_ticket", "label": "已持票"}
         if visit.direct["amount_minor"] == 0:
@@ -260,8 +305,7 @@ class TicketCosts:
         result = {}
         for index, visit in enumerate(visits):
             parent = result.get(visit.parent)
-            parent_ticket = parent.get("ticket_product_id") if parent and parent["known"] else None
-            cost = self.visit_cost(visit, day, active, owners.get(index), parent_ticket)
+            cost = self.visit_cost(visit, day, active, owners.get(index), parent)
             result[visit.item["activity_id"]] = {**visit.item, **cost}
         return list(result.values())
 
@@ -400,14 +444,19 @@ def prepare_costs(snapshot, rows):
     ticket_ids = {row["ticket_product_id"] for row in rows.get("ticket_coverage", {}).values()
                   if (row["covered_type"], row["covered_id"]) in covered}
     targets |= {("ticket_product", identity) for identity in ticket_ids}
+    program_ids = {row["program_id"] for row in details if row.get("program_id")}
+    inclusions = {key: row for key, row in rows.get("program_ticket_inclusion", {}).items()
+                  if row.get("program_id") in program_ids}
     selected = {"ticket_product": {key: row for key, row in rows.get("ticket_product", {}).items() if key in ticket_ids},
                 "ticket_coverage": {key: row for key, row in rows.get("ticket_coverage", {}).items() if row["ticket_product_id"] in ticket_ids},
                 "price_rule": {key: row for key, row in rows.get("price_rule", {}).items()
-                               if (row["object_type"], row["object_id"]) in targets}}
+                               if (row["object_type"], row["object_id"]) in targets},
+                **({"program_ticket_inclusion": inclusions} if inclusions else {})}
     prices = set(selected["price_rule"])
     selected["evidence"] = {key: row for key, row in rows.get("evidence", {}).items()
                             if (row["object_type"], row["object_id"]) in targets
-                            or (row["object_type"] == "price_rule" and row["object_id"] in prices)}
+                            or (row["object_type"] == "price_rule" and row["object_id"] in prices)
+                            or (row["object_type"] == "program_ticket_inclusion" and row["object_id"] in inclusions)}
     source_ids = {row["source_id"] for row in selected["evidence"].values()}
     selected["source"] = {key: row for key, row in rows.get("source", {}).items() if key in source_ids}
     for kind, records in selected.items():

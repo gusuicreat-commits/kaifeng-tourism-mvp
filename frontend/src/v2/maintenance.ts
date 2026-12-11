@@ -5,8 +5,9 @@ export const INVALID_MAINTAINER = '维护口令不正确'
 
 export const OBJECT_TYPES: Record<string, string> = {
   place: '地点', program: '节目', show_session: '节目场次', opening_rule: '逐日营业规则',
-  regular_opening_rule: '常规营业规则', food: '菜品', vendor: '商家', food_supply: '菜品供应关系',
-  price_rule: '价格规则', ticket_product: '票务产品', ticket_coverage: '票务覆盖', place_entrance: '出入口',
+  regular_opening_rule: '常规营业规则', regular_show_session: '常规节目场次', food: '菜品', vendor: '商家', food_supply: '菜品供应关系',
+  price_rule: '价格规则', ticket_product: '票务产品', ticket_coverage: '票务覆盖',
+  program_ticket_inclusion: '节目门票归属', place_entrance: '出入口',
   catalog_item: '目录条目', source: '来源', fact_evidence: '事实证据',
 }
 
@@ -137,6 +138,8 @@ const ISSUE_MESSAGES: Record<string, string> = {
   multiple_changes_for_object: '同一变更集里每条资料只能变更一次。',
   duplicate_evidence: '已有同一对象、同一来源和同一字段的证据。',
   session_slot_reissued: '时间和舞台没变的场次要沿用原编号：把原记录改成新的有效期，旧时间表另建一条记录。',
+  program_place_required: '标记为随门票含的节目须先关联所属景区。',
+  conflicting_ticket_inclusion: '同一节目在同一票种下存在生效期重叠的冲突收费归属。',
   no_field_changes: '与现有资料完全相同，发布后只增加版本号',
 }
 

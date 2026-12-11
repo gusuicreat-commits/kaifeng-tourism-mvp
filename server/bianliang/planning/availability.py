@@ -99,3 +99,9 @@ def available_prices(facts, object_type, object_id, day):
     return [row for row in (facts.get("price_rule", key) for key in identities)
             if available_on(row, day) and row.get("amount_minor") is not None and row.get("currency") and row.get("unit")
             and has_sources(facts, "price_rule", row["price_rule_id"], day)]
+
+
+def available_program_inclusions(facts, program_id, day):
+    identities = facts.program_inclusions_by_program.get(program_id, ())
+    return [row for row in (facts.get("program_ticket_inclusion", key) for key in identities)
+            if available_on(row, day) and has_sources(facts, "program_ticket_inclusion", row["inclusion_id"], day)]

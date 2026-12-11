@@ -59,6 +59,17 @@ const ticketReference = computed(() => {
   const text = typeof value === 'string' ? value.trim() : ''
   return /^(?:unknown|未知|待补|暂无资料)$/i.test(text) ? '' : text
 })
+const programTicketNotes = computed(() => {
+  if (detail.value?.item_type !== 'program') return []
+  return (detail.value.ticket_inclusions || []).map((row) => {
+    const scope = row.ticket_product_name ? `「${row.ticket_product_name}」` : '景区门票'
+    const base = row.inclusion_status === 'included_in_park_ticket'
+      ? `已含在${scope}中`
+      : row.ticket_product_name ? `不含在${scope}中，需另行购票` : '需另行购票'
+    const note = row.evidence_note?.trim()
+    return { id: row.inclusion_id, text: note ? `${base} · ${note}` : base }
+  })
+})
 const cover = computed(() => detail.value?.media?.find((media: Json) => media.kind === 'image'))
 let generation = 0
 async function load() {
@@ -141,6 +152,10 @@ void initialize().catch((e) => {
           >所属景区：{{ detail.park.title }} <ArrowUpRight :size="15" aria-hidden="true" /></RouterLink>
           <p>{{ detail.description || detail.summary || '还没有收录介绍' }}</p>
           <p v-if="vendorPrice" class="v2-food-fact">{{ vendorPrice }}</p>
+          <dl v-if="programTicketNotes.length" id="v2-program-ticket-inclusion" class="v2-ticket-reference" data-testid="program-ticket-inclusion">
+            <dt>观演收费</dt>
+            <dd v-for="entry in programTicketNotes" :key="entry.id">{{ entry.text }}</dd>
+          </dl>
           <dl v-if="ticketReference || detail.dated_ticket_notes?.length" id="v2-ticket-reference" class="v2-ticket-reference">
             <dt>{{ detail.dated_ticket_notes?.length ? '当日票价参考' : '门票参考' }}</dt>
             <dd v-for="note in detail.dated_ticket_notes?.length ? detail.dated_ticket_notes : [ticketReference]" :key="note">{{ note }}</dd>

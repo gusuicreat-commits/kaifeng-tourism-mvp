@@ -26,6 +26,7 @@ REFERENCES = {
     "food_supply": {"food_id": "food", "vendor_id": "vendor"},
     "ticket_product": {"place_id": "place"},
     "ticket_coverage": {"ticket_product_id": "ticket_product"},
+    "program_ticket_inclusion": {"program_id": "program", "ticket_product_id": "ticket_product"},
     "place_entrance": {"place_id": "place", "entrance_place_id": "place"},
     "catalog_item": {"place_id": "place", "program_id": "program", "food_id": "food", "vendor_id": "vendor"},
     "fact_evidence": {"source_id": "source"},
@@ -167,6 +168,10 @@ class Validation:
             target = self.effective[payload["item_type"]].get(payload.get(payload["item_type"] + "_id"))
             if payload["publish_status"] == "published" and target and target["publish_status"] != "published":
                 errors.append(issue("catalog_target_not_published"))
+        if kind == "program_ticket_inclusion" and payload.get("inclusion_status") == "included_in_park_ticket":
+            program = self.effective["program"].get(payload.get("program_id"))
+            if program is not None and not program.get("place_id"):
+                errors.append(issue("program_place_required", "program_id"))
         if kind == "place":
             for field in ("parent_place_id", "superseded_by"):
                 seen, next_id = {payload["place_id"]}, payload.get(field)
@@ -345,6 +350,43 @@ class Validation:
                     self.results[change_id]["errors"].append(issue("overlapping_opening_segments", "segment",
                                                                  place_id=place_id, **conflict))
 
+    def validate_ticket_inclusions(self):
+        affected = defaultdict(set)
+        for change in self.changes:
+            if change.object_type == "program_ticket_inclusion":
+                for row in (self.current["program_ticket_inclusion"].get(change.object_id), self.parsed.get(change.change_id)):
+                    if row:
+                        affected[row["program_id"], row.get("ticket_product_id")].add(change.change_id)
+        for (program_id, ticket_product_id), changes in affected.items():
+            rows = [row for row in self.effective["program_ticket_inclusion"].values()
+                    if row["program_id"] == program_id and row.get("ticket_product_id") == ticket_product_id
+                    and row["publish_status"] == "published"
+                    and row["business_status"] not in ("superseded", "cancelled", "closed")]
+            if len({row["inclusion_status"] for row in rows}) < 2:
+                continue
+            conflict = False
+            for index, left in enumerate(rows):
+                left_start = datetime.fromisoformat(left["effective_from"]) if left.get("effective_from") else None
+                left_end = datetime.fromisoformat(left["effective_to"]) if left.get("effective_to") else None
+                for right in rows[index + 1:]:
+                    if left["inclusion_status"] == right["inclusion_status"]:
+                        continue
+                    right_start = datetime.fromisoformat(right["effective_from"]) if right.get("effective_from") else None
+                    right_end = datetime.fromisoformat(right["effective_to"]) if right.get("effective_to") else None
+                    if (left_end is None or right_start is None or left_end > right_start) and (
+                        right_end is None or left_start is None or right_end > left_start
+                    ):
+                        conflict = True
+                        break
+                if conflict:
+                    break
+            if conflict:
+                for change_id in changes:
+                    self.results[change_id]["errors"].append(issue(
+                        "conflicting_ticket_inclusion", "inclusion_status",
+                        program_id=program_id, ticket_product_id=ticket_product_id,
+                    ))
+
     def run(self):
         counts = Counter((change.object_type, change.object_id) for change in self.changes)
         for change in self.changes:
@@ -379,6 +421,7 @@ class Validation:
             self.validate_segments()
             self.validate_show_schedules()
             self.validate_show_identity()
+            self.validate_ticket_inclusions()
         for change in self.changes:
             change.validation = self.results[change.change_id]
         self.change_set.status = "draft" if any(result["errors"] for result in self.results.values()) else "validated"

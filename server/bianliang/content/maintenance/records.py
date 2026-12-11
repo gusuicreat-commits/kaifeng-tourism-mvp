@@ -16,7 +16,8 @@ MODELS = {
     "regular_show_session": m.RegularShowSession,
     "regular_opening_rule": m.RegularOpeningRule,
     "food": m.Food, "vendor": m.Vendor, "food_supply": m.FoodSupply, "price_rule": m.PriceRule,
-    "ticket_product": m.TicketProduct, "ticket_coverage": m.TicketCoverage, "place_entrance": m.PlaceEntrance,
+    "ticket_product": m.TicketProduct, "ticket_coverage": m.TicketCoverage,
+    "program_ticket_inclusion": m.ProgramTicketInclusion, "place_entrance": m.PlaceEntrance,
     "catalog_item": m.CatalogItem, "source": m.Source, "fact_evidence": m.FactEvidence,
 }
 REFERENCE_MODELS = {**MODELS, "facility": m.PlaceFacility}
@@ -30,6 +31,7 @@ ENUMS = {
     "spiciness": Literal["none", "mild", "hot"],
     "item_type": Literal["place", "program", "food", "vendor"],
     "covered_type": Literal["place", "program", "session"],
+    "inclusion_status": Literal["included_in_park_ticket", "separate_ticket"],
     "validity_days": Annotated[int, Field(strict=True, ge=1)],
     "segment": Annotated[int, Field(strict=True, ge=1, le=2147483647)],
     "meal_periods": list[Literal["breakfast", "lunch", "dinner", "late_night"]],

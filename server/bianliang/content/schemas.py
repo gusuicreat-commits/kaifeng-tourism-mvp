@@ -246,6 +246,14 @@ class PlaceDetail(PlaceFields, CatalogFields):
     opening: OpeningView
 
 
+class ProgramTicketInclusionView(FactRef):
+    inclusion_id: str
+    inclusion_status: Literal["included_in_park_ticket", "separate_ticket"]
+    ticket_product_id: str | None
+    ticket_product_name: str | None
+    evidence_note: str | None
+
+
 class ProgramDetail(FactView, CatalogFields):
     dated_ticket_notes: list[str]
     media: list[Media]
@@ -260,6 +268,7 @@ class ProgramDetail(FactView, CatalogFields):
     place: PlaceRef | None
     park: CatalogLink | None = None
     sessions: SessionsView
+    ticket_inclusions: list[ProgramTicketInclusionView] = []
 
 
 class SupplyView(FactRef):
