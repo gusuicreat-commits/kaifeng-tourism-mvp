@@ -162,7 +162,7 @@ def match_program_inclusion(inclusions, parent_ticket):
             return None, None
         statuses = {row["inclusion_status"] for row in rows}
         if len(statuses) != 1:
-            return None, None
+            return "conflict", None
         chosen = min(rows, key=lambda row: row["inclusion_id"])
         return chosen["inclusion_status"], chosen
 
@@ -174,15 +174,26 @@ def match_program_inclusion(inclusions, parent_ticket):
     return resolve(generic)
 
 
-def program_included_by_parent(facts, detail, day, parent_ticket):
+def program_inclusion_status(facts, detail, day, parent_ticket):
     program_id = detail.get("program_id")
     if not program_id:
-        return None
+        return None, None
     inclusions = available_program_inclusions(facts, program_id, day)
     if not inclusions:
-        return None
-    status, inclusion = match_program_inclusion(inclusions, parent_ticket)
+        return None, None
+    return match_program_inclusion(inclusions, parent_ticket)
+
+
+def program_included_by_parent(facts, detail, day, parent_ticket):
+    status, inclusion = program_inclusion_status(facts, detail, day, parent_ticket)
     return inclusion if status == "included_in_park_ticket" else None
+
+
+def ticket_explicitly_excluded(status, inclusion, ticket):
+    return ticket is not None and (
+        status == "conflict"
+        or (status == "separate_ticket" and inclusion is not None and inclusion.get("ticket_product_id") == ticket)
+    )
 
 
 def ticket_candidates(facts, detail, day, party, held, *, coverage, prices, children_details=()):
@@ -204,12 +215,15 @@ def ticket_candidates(facts, detail, day, party, held, *, coverage, prices, chil
             if (ticket, day) not in prices:
                 prices[ticket, day] = price(facts, "ticket_product", ticket, day, party)
             cost = prices[ticket, day]
-        covered_children = tuple(
-            identity for identity, child, child_tickets in children
-            if ticket in child_tickets or program_included_by_parent(facts, child, day, ticket)
-        )
+        covered_children = []
+        for identity, child, child_tickets in children:
+            status, inclusion = program_inclusion_status(facts, child, day, ticket)
+            if ticket_explicitly_excluded(status, inclusion, ticket):
+                continue
+            if ticket in child_tickets or status == "included_in_park_ticket":
+                covered_children.append(identity)
         candidates.append(TicketCandidate(ticket, cost, products[ticket].get("validity_days", 1), ticket == held_ticket,
-                                          covered_children))
+                                          tuple(covered_children)))
     return candidates
 
 
@@ -271,22 +285,31 @@ class TicketCosts:
     def visit_cost(self, visit, day, active, purchase, parent):
         parent_known = bool(parent and parent["known"])
         parent_ticket = parent.get("ticket_product_id") if parent_known else None
+        status, inclusion = (
+            match_program_inclusion(visit.inclusions, parent_ticket)
+            if parent_known and visit.inclusions else (None, None)
+        )
         if purchase:
             return {**self.prices[purchase, day], "ticket_product_id": purchase}
-        if parent_ticket in visit.covering:
+        if status == "conflict":
+            return unknown("ticket_inclusion_conflict", "person", self.party["size"])
+        if parent_ticket in visit.covering and not ticket_explicitly_excluded(status, inclusion, parent_ticket):
             start = active.get(parent_ticket)
             if start is None or start == day:
                 return {**self.free, "covered_by": parent_ticket, "reason": "included_in_park_ticket"}
-        if parent_known and visit.inclusions:
-            status, inclusion = match_program_inclusion(visit.inclusions, parent_ticket)
-            if status == "included_in_park_ticket":
-                return {**self.free, "covered_by": parent_ticket or visit.parent,
-                        "reason": "included_in_park_ticket", "inclusion_id": inclusion["inclusion_id"]}
+        if status == "included_in_park_ticket":
+            return {**self.free, "covered_by": parent_ticket or visit.parent,
+                    "reason": "included_in_park_ticket", "inclusion_id": inclusion["inclusion_id"]}
         if visit.held:
             return {**self.free, "ticket_product_id": visit.held, "reason": "held_ticket", "label": "已持票"}
         if visit.direct["amount_minor"] == 0:
             return visit.direct
-        ticket = min(visit.covering & active.keys(), key=lambda key: (active[key], key), default=None)
+        eligible_active = {
+            key: start for key, start in active.items()
+            if key in visit.covering
+            and not ticket_explicitly_excluded(*match_program_inclusion(visit.inclusions, key), key)
+        }
+        ticket = min(eligible_active.keys(), key=lambda key: (eligible_active[key], key), default=None)
         if ticket:
             start = active[ticket]
             charged = self.prices[ticket, start]

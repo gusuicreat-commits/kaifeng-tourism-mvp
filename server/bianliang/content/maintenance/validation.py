@@ -353,6 +353,18 @@ class Validation:
     def validate_ticket_inclusions(self):
         affected = defaultdict(set)
         affected_coverage = defaultdict(set)
+
+        def coverage_program(row):
+            if row.get("covered_type") == "program":
+                return row.get("covered_id")
+            if row.get("covered_type") == "session":
+                session_row = self.effective["show_session"].get(row.get("covered_id"))
+                return session_row.get("program_id") if session_row else None
+            return None
+
+        def effective_day(value):
+            return datetime.fromisoformat(value).astimezone(SHANGHAI).date() if value else None
+
         for change in self.changes:
             if change.object_type == "program_ticket_inclusion":
                 for row in (self.current["program_ticket_inclusion"].get(change.object_id), self.parsed.get(change.change_id)):
@@ -362,8 +374,15 @@ class Validation:
                             affected_coverage[row["program_id"], row["ticket_product_id"]].add(change.change_id)
             elif change.object_type == "ticket_coverage":
                 for row in (self.current["ticket_coverage"].get(change.object_id), self.parsed.get(change.change_id)):
-                    if row and row.get("covered_type") == "program":
-                        affected_coverage[row["covered_id"], row["ticket_product_id"]].add(change.change_id)
+                    if row and (program_id := coverage_program(row)):
+                        affected_coverage[program_id, row["ticket_product_id"]].add(change.change_id)
+            elif change.object_type == "show_session":
+                for row in (self.current["show_session"].get(change.object_id), self.parsed.get(change.change_id)):
+                    if not row or not row.get("program_id"):
+                        continue
+                    for cov in self.effective["ticket_coverage"].values():
+                        if cov.get("covered_type") == "session" and cov.get("covered_id") == change.object_id:
+                            affected_coverage[row["program_id"], cov["ticket_product_id"]].add(change.change_id)
         for (program_id, ticket_product_id), changes in affected.items():
             rows = [row for row in self.effective["program_ticket_inclusion"].values()
                     if row["program_id"] == program_id and row.get("ticket_product_id") == ticket_product_id
@@ -373,15 +392,14 @@ class Validation:
                 continue
             conflict = False
             for index, left in enumerate(rows):
-                left_start = datetime.fromisoformat(left["effective_from"]) if left.get("effective_from") else None
-                left_end = datetime.fromisoformat(left["effective_to"]) if left.get("effective_to") else None
+                left_start, left_end = effective_day(left.get("effective_from")), effective_day(left.get("effective_to"))
                 for right in rows[index + 1:]:
                     if left["inclusion_status"] == right["inclusion_status"]:
                         continue
-                    right_start = datetime.fromisoformat(right["effective_from"]) if right.get("effective_from") else None
-                    right_end = datetime.fromisoformat(right["effective_to"]) if right.get("effective_to") else None
-                    if (left_end is None or right_start is None or left_end > right_start) and (
-                        right_end is None or left_start is None or right_end > left_start
+                    right_start, right_end = effective_day(right.get("effective_from")), effective_day(right.get("effective_to"))
+                    # 与规划端 opening.effective_on 保持一致：按上海本地日、起止日均含当日判断重叠。
+                    if (left_end is None or right_start is None or left_end >= right_start) and (
+                        right_end is None or left_start is None or right_end >= left_start
                     ):
                         conflict = True
                         break
@@ -396,9 +414,8 @@ class Validation:
         for (program_id, ticket_product_id), changes in affected_coverage.items():
             covered = any(
                 row["ticket_product_id"] == ticket_product_id
-                and row["covered_type"] == "program"
-                and row["covered_id"] == program_id
                 and row["publish_status"] == "published"
+                and coverage_program(row) == program_id
                 for row in self.effective["ticket_coverage"].values()
             )
             separated = any(

@@ -477,13 +477,19 @@ def vendor_foods(session: Session, vendor_id: str) -> list[dict[str, Any]]:
 def program_ticket_inclusions(session: Session, program_id: str, business_date: date) -> list[dict[str, Any]]:
     start = datetime.combine(business_date, time.min, SHANGHAI)
     tomorrow = start + timedelta(days=1)
+    tp = m.TicketProduct
+    valid_ticket = (
+        tp.ticket_product_id.is_not(None)
+        & (tp.publish_status == "published")
+        & tp.planning_status.in_(("reference", "display_only"))
+        & tp.is_demo.is_(False)
+        & tp.business_status.not_in(("closed", "superseded", "cancelled"))
+        & or_(tp.effective_from.is_(None), tp.effective_from < tomorrow)
+        & or_(tp.effective_to.is_(None), tp.effective_to >= start)
+    )
     rows = session.execute(
-        select(m.ProgramTicketInclusion, m.TicketProduct.name)
-        .outerjoin(
-            m.TicketProduct,
-            (m.TicketProduct.ticket_product_id == m.ProgramTicketInclusion.ticket_product_id)
-            & (m.TicketProduct.publish_status == "published"),
-        )
+        select(m.ProgramTicketInclusion, tp.name)
+        .outerjoin(tp, tp.ticket_product_id == m.ProgramTicketInclusion.ticket_product_id)
         .where(
             m.ProgramTicketInclusion.program_id == program_id,
             m.ProgramTicketInclusion.publish_status == "published",
@@ -492,13 +498,40 @@ def program_ticket_inclusions(session: Session, program_id: str, business_date: 
             m.ProgramTicketInclusion.business_status.not_in(("closed", "superseded", "cancelled")),
             or_(m.ProgramTicketInclusion.effective_from.is_(None), m.ProgramTicketInclusion.effective_from < tomorrow),
             or_(m.ProgramTicketInclusion.effective_to.is_(None), m.ProgramTicketInclusion.effective_to >= start),
+            or_(m.ProgramTicketInclusion.ticket_product_id.is_(None), valid_ticket),
         )
         .order_by(m.ProgramTicketInclusion.ticket_product_id.is_not(None), m.ProgramTicketInclusion.inclusion_id)
     ).all()
-    sources = evidence_map(session, [row for row, _ in rows])
+    if not rows:
+        return []
+    ids = [row.inclusion_id for row, _ in rows]
+    ev, src = m.FactEvidence, m.Source
+    valid_sources: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    seen: set[tuple[str, str]] = set()
+    for object_id, source in session.execute(
+        select(ev.object_id, src)
+        .join(src, src.source_id == ev.source_id)
+        .where(
+            ev.object_type == "program_ticket_inclusion",
+            ev.object_id.in_(ids),
+            ev.publish_status == "published",
+            src.publish_status == "published",
+            src.planning_status == "reference",
+            src.is_demo.is_(False),
+            src.business_status.not_in(("closed", "superseded", "cancelled")),
+            or_(src.effective_from.is_(None), src.effective_from < tomorrow),
+            or_(src.effective_to.is_(None), src.effective_to >= start),
+        )
+        .order_by(src.source_id)
+    ):
+        if (object_id, source.source_id) in seen:
+            continue
+        seen.add((object_id, source.source_id))
+        valid_sources[object_id].append({k: getattr(source, k) for k in ("source_id", "name", "source_type", "url")})
     result = []
     for row, ticket_name in rows:
-        if not sources.get(fact_key(row)):
+        linked = valid_sources.get(row.inclusion_id)
+        if not linked:
             continue
         result.append({
             "inclusion_id": row.inclusion_id,
@@ -506,7 +539,8 @@ def program_ticket_inclusions(session: Session, program_id: str, business_date: 
             "ticket_product_id": row.ticket_product_id,
             "ticket_product_name": ticket_name,
             "evidence_note": row.evidence_note,
-            **fact_ref(row, sources),
+            "status": {key: getattr(row, key) for key in STATUS_FIELDS},
+            "sources": linked,
         })
     return result
 

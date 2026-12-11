@@ -60,6 +60,16 @@ def test_migration_round_trip_from_empty_database(database_factory):
             assert "diet_labels" in {column["name"] for column in inspect(engine).get_columns("foods")}
             assert "unlimited_turns" in {column["name"] for column in inspect(engine).get_columns("accounts")}
             assert "program_ticket_inclusions" in inspect(engine).get_table_names()
+            with engine.begin() as conn:
+                change_set_id = uuid4()
+                conn.execute(text(
+                    "INSERT INTO content_change_sets (change_set_id, title, status, created_by, source_note) "
+                    "VALUES (:id, 'downgrade-check', 'draft', 'test', 'test')"
+                ), {"id": change_set_id})
+                conn.execute(text(
+                    "INSERT INTO content_changes (change_id, change_set_id, object_type, object_id, operation, payload) "
+                    "VALUES (:cid, :csid, 'program_ticket_inclusion', 'pti_1', 'create', '{}'::jsonb)"
+                ), {"cid": uuid4(), "csid": change_set_id})
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "program_ticket_inclusions" not in inspect(engine).get_table_names()
             run_command(["-m", "alembic", "downgrade", "-1"], url)

@@ -103,6 +103,15 @@ test('TI1 program detail displays ticket inclusion and separate-ticket notes', a
         status: detail.status,
         sources: [],
       },
+      {
+        inclusion_id: 'pti_unnamed_ticket',
+        inclusion_status: 'included_in_park_ticket',
+        ticket_product_id: 'tkt_missing_name',
+        ticket_product_name: null,
+        evidence_note: null,
+        status: detail.status,
+        sources: [],
+      },
     ]
     await route.fulfill({ response, json: detail })
   })
@@ -115,5 +124,6 @@ test('TI1 program detail displays ticket inclusion and separate-ticket notes', a
   await expect(block).toContainText('观演收费')
   await expect(block).toContainText('已含在景区门票中 · 官方购票须知注明随园票观看')
   await expect(block).toContainText('不含在「联票」中，需另行购票 · 联票游客须现场购票')
+  await expect(block).toContainText('已含在指定票种中')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

@@ -10,7 +10,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from bianliang.itinerary.errors import ItineraryError
-from bianliang.content.models import TicketCoverage
+from bianliang.content.models import ProgramTicketInclusion, TicketCoverage
 from bianliang.content.repo import changed_regular_sessions
 from bianliang.content.opening import matches_opening, opening_for_place
 from bianliang.content.maintenance.records import PUBLICATION_LOCK
@@ -54,7 +54,7 @@ def fact_references(snapshot):
             if "revision" in row]
 
 
-def check_freshness(session, refs):
+def check_freshness(session, refs, snapshot=None):
     changes = []
     for ref in refs:
         if ref["type"] != "ticket_coverage":
@@ -75,6 +75,24 @@ def check_freshness(session, refs):
         changes.extend({"type": kind, "id": identity, "expected_revision": revision,
                         "current_revision": current.get(identity)}
                        for identity, revision in expected.items() if current.get(identity) != revision)
+    if snapshot is not None:
+        program_ids = {
+            detail["program_id"] for detail in snapshot.get("activity_details", {}).values()
+            if detail.get("program_id")
+        } | set(snapshot.get("facts", {}).get("program", {}))
+        if program_ids:
+            frozen_inclusions = set(snapshot.get("facts", {}).get("program_ticket_inclusion", {}))
+            for inclusion_id, revision in session.execute(
+                select(ProgramTicketInclusion.inclusion_id, ProgramTicketInclusion.revision).where(
+                    ProgramTicketInclusion.program_id.in_(program_ids),
+                    ProgramTicketInclusion.publish_status == "published",
+                )
+            ):
+                if inclusion_id not in frozen_inclusions:
+                    changes.append({
+                        "type": "program_ticket_inclusion", "id": inclusion_id,
+                        "expected_revision": None, "current_revision": revision,
+                    })
     if changes:
         raise ItineraryError(409, "facts_changed", changes=changes)
 
@@ -134,7 +152,7 @@ def precheck(session, trip_id, owner, body):
     if not checked["confirmable"]:
         raise ItineraryError(422, "review_failed", issues=checked["issues"])
     refs = fact_references(snapshot.fact_snapshot)
-    check_freshness(session, refs)
+    check_freshness(session, refs, snapshot.fact_snapshot)
     return candidate, snapshot, refs
 
 
@@ -218,7 +236,7 @@ def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary,
             raise ItineraryError(409, "trip_finished")
         check_versions(trip, snapshot, body)
         session.execute(text("SELECT pg_advisory_xact_lock_shared(:key)"), {"key": PUBLICATION_LOCK})
-        check_freshness(session, refs)
+        check_freshness(session, refs, snapshot.fact_snapshot)
         session.refresh(candidate)
         check_status(candidate)
         if not snapshot.replan_scope:

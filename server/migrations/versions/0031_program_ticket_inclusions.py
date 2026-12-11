@@ -63,6 +63,7 @@ def upgrade():
 
 
 def downgrade():
+    op.execute("DELETE FROM content_changes WHERE object_type = 'program_ticket_inclusion'")
     op.drop_constraint("ck_content_change_type", "content_changes")
     op.create_check_constraint("ck_content_change_type", "content_changes", f"object_type IN ({PRIOR_KINDS})")
     op.drop_index("ix_program_ticket_inclusions_ticket_product_id", table_name="program_ticket_inclusions")

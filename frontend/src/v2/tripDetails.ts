@@ -27,6 +27,7 @@ export function moneyToMinor(value: string | number): number | null {
 const PRICE_REASONS: Record<string, string> = {
   price_rules_missing: '缺少适用日期的价格资料', price_unit_unknown: '计价单位待补',
   ticket_price_conflict: '这个入园时段有多种票价，需核实',
+  ticket_inclusion_conflict: '观演收费规则存在冲突，需核实',
   party_breakdown_needed: '请填写人群构成（成人 / 儿童 / 老人…）',
   full_price_no_breakdown: '按全价估算（未填人群构成），有学生、老人、儿童可能更便宜',
   audience_price_missing: '还缺部分同行人的票价', transfer_price_missing: '还缺交通费用',

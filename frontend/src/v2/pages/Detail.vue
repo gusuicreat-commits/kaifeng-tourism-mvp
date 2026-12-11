@@ -62,10 +62,11 @@ const ticketReference = computed(() => {
 const programTicketNotes = computed(() => {
   if (detail.value?.item_type !== 'program') return []
   return (detail.value.ticket_inclusions || []).map((row) => {
-    const scope = row.ticket_product_name ? `「${row.ticket_product_name}」` : '景区门票'
+    const specific = Boolean(row.ticket_product_id)
+    const scope = specific ? (row.ticket_product_name ? `「${row.ticket_product_name}」` : '指定票种') : '景区门票'
     const base = row.inclusion_status === 'included_in_park_ticket'
       ? `已含在${scope}中`
-      : row.ticket_product_name ? `不含在${scope}中，需另行购票` : '需另行购票'
+      : specific ? `不含在${scope}中，需另行购票` : '需另行购票'
     const note = row.evidence_note?.trim()
     return { id: row.inclusion_id, text: note ? `${base} · ${note}` : base }
   })

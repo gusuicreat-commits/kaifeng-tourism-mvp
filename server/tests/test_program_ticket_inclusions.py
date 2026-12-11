@@ -334,3 +334,191 @@ def test_maintenance_rejects_coverage_vs_separate_conflict_and_warns_multi_ticke
     assert checked_generic["errors"] == []
     assert any(issue["code"] == "generic_inclusion_with_multiple_park_tickets" for issue in checked_generic["warnings"])
 
+
+def test_session_coverage_vs_specific_separate_ticket_blocked_in_maintenance_and_costs(
+    client, maintainer, db_session, planning_catalog,
+):
+    session_id = f"show:show2:{DAY}:11:00"
+    ticket(planning_catalog, "night-ticket", [("place", "park"), ("session", session_id)], 9000)
+    price(planning_catalog, "show2-extra", "program", "show2", 2000)
+    db_session.commit()
+
+    # Validation rejects specific separate_ticket when same ticket covers a session of that program
+    bad_inc = import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_night_session_conflict",
+            program_id="show2",
+            inclusion_status="separate_ticket",
+            ticket_product_id="night-ticket",
+        ),
+    ])
+    checked = validate(client, bad_inc, expected="draft")
+    assert any(issue["code"] == "ticket_coverage_inclusion_conflict" for issue in checked["errors"])
+
+    # Reverse direction: adding session coverage onto a ticket already marked separate_ticket is rejected
+    ticket(planning_catalog, "other-night", [("place", "park")], 9000)
+    db_session.commit()
+    publish(client, validate(client, import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_other_night_sep",
+            program_id="show2",
+            inclusion_status="separate_ticket",
+            ticket_product_id="other-night",
+        ),
+    ])))
+    bad_cov = import_records(client, "ticket_coverage", [
+        {"ticket_product_id": "other-night", "covered_type": "session", "covered_id": session_id,
+         "source_ids": ["planning-fixture"]},
+    ])
+    checked_cov = validate(client, bad_cov, expected="draft")
+    assert any(issue["code"] == "ticket_coverage_inclusion_conflict" for issue in checked_cov["errors"])
+
+    # Defense-in-depth in costs.py + planner_costs even if both records exist in DB directly
+    include(planning_catalog, "pti_direct_night_sep", "show2", "separate_ticket", ticket_product_id="night-ticket")
+    snapshot = prepared(db_session, [("place:park", "must"), ("program:show2", "must")])
+    items, costs = priced(snapshot)
+    assert items["program:show2"]["amount_minor"] == 4000
+    assert items["program:show2"].get("reason") != "included_in_park_ticket"
+    rules = planner_costs(snapshot)
+    park_activity = next(row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "place:park")
+    night_option = next(opt for opt in rules["activity_options"][park_activity] if opt["ticket"] == "night-ticket")
+    show2_activities = {row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "program:show2"}
+    assert not (show2_activities & set(night_option["covers"]))
+
+
+def test_newly_published_inclusion_invalidates_existing_candidate_confirmation(
+    client, planning_sessions, maintainer, db_session, planning_catalog,
+):
+    ticket(planning_catalog, "night-ticket", [("place", "park")], 9000)
+    include(planning_catalog, "pti_generic_base", "show1", "included_in_park_ticket")
+    db_session.commit()
+
+    candidate = generate(planning_sessions, selections=[("place:park", "must"), ("program:show1", "must")])
+    db_session.commit()
+
+    # Publish a BRAND-NEW higher-priority exception without modifying pti_generic_base
+    publish(client, validate(client, import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_night_new_exception",
+            program_id="show1",
+            inclusion_status="separate_ticket",
+            ticket_product_id="night-ticket",
+        ),
+    ])))
+    response = client.post(
+        f"/api/v2/trips/{candidate.trip_id}/itinerary/confirm",
+        json=confirm_body(candidate),
+        headers=OWNER,
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == "facts_changed"
+
+
+def test_same_day_split_timestamp_conflict_rejected_in_validation_and_unknown_in_costs(
+    client, maintainer, db_session, planning_catalog,
+):
+    ticket(planning_catalog, "park-day", [("place", "park")], 12000)
+    price(planning_catalog, "show1-direct", "program", "show1", 2000)
+    morning_end = datetime(DAY.year, DAY.month, DAY.day, 9, 0, tzinfo=SHANGHAI)
+    evening_start = datetime(DAY.year, DAY.month, DAY.day, 18, 0, tzinfo=SHANGHAI)
+    db_session.commit()
+
+    publish(client, validate(client, import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_morning_inc",
+            program_id="show1",
+            inclusion_status="included_in_park_ticket",
+            ticket_product_id="park-day",
+            effective_to=morning_end.isoformat(),
+        ),
+    ])))
+    bad = import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_evening_sep",
+            program_id="show1",
+            inclusion_status="separate_ticket",
+            ticket_product_id="park-day",
+            effective_from=evening_start.isoformat(),
+        ),
+    ])
+    checked = validate(client, bad, expected="draft")
+    assert any(issue["code"] == "conflicting_ticket_inclusion" for issue in checked["errors"])
+
+    # Defense-in-depth in costs.py: conflicting active rules on the same day yield unknown, NOT 20 CNY
+    include(
+        planning_catalog, "pti_direct_evening_sep", "show1", "separate_ticket",
+        ticket_product_id="park-day", effective_from=evening_start,
+    )
+    snapshot = trip_prepared(
+        db_session,
+        [("place:park", "must"), ("program:show1", "must")],
+        document(),
+        commitments=[{"kind": "held_ticket", "item_id": "place:park", "date": str(DAY), "ticket_product_id": "park-day"}],
+    )
+    items, _ = priced(snapshot)
+    assert items["program:show1"]["known"] is False
+    assert items["program:show1"]["reason"] == "ticket_inclusion_conflict"
+
+
+def test_catalog_detail_filters_withdrawn_ticket_and_expired_source(client, maintainer, db_session, planning_catalog):
+    ticket(planning_catalog, "night-ticket", [("place", "park")], 9000)
+    include(planning_catalog, "pti_night_only", "show1", "included_in_park_ticket", ticket_product_id="night-ticket")
+
+    yesterday = datetime(DAY.year, DAY.month, DAY.day, 0, 0, tzinfo=SHANGHAI) - timedelta(days=1)
+    expired_source = content.Source(
+        source_id="src_expired", name="已过期来源", source_type="official",
+        effective_to=yesterday, planning_status="reference", validation_status="verified",
+        rights_status="public", is_demo=False, business_status="active", publish_status="published",
+    )
+    db_session.add(expired_source)
+    db_session.flush()
+    include(planning_catalog, "pti_expired_src", "show2", "included_in_park_ticket", sourced=False)
+    db_session.add(content.FactEvidence(
+        object_type="program_ticket_inclusion", object_id="pti_expired_src",
+        source_id="src_expired", publish_status="published",
+    ))
+    db_session.commit()
+
+    # Before withdrawing night-ticket, show1 shows night-ticket inclusion
+    before = client.get(f"/api/v2/catalog/program:show1?date={DAY}").json()
+    assert len(before["ticket_inclusions"]) == 1
+    assert before["ticket_inclusions"][0]["ticket_product_id"] == "night-ticket"
+
+    # Withdraw night-ticket -> detail must NOT leak a generic inclusion
+    publish(client, validate(client, import_records(client, "ticket_product", [
+        {"operation": "withdraw", "object_id": "night-ticket", "base_revision": 1, "payload": {}},
+    ])))
+    after = client.get(f"/api/v2/catalog/program:show1?date={DAY}").json()
+    assert after["ticket_inclusions"] == []
+
+    # show2 whose only source expired yesterday must NOT assert inclusion today
+    show2 = client.get(f"/api/v2/catalog/program:show2?date={DAY}").json()
+    assert show2["ticket_inclusions"] == []
+
+
+def test_gap_recheck_requires_matching_inclusion_and_known_park_price(db_session, planning_catalog):
+    from types import SimpleNamespace
+    from bianliang.planning.facts import load_facts
+    from bianliang.planning.gap_recheck import check_gap
+
+    ticket(planning_catalog, "night-ticket", [("place", "park")], 9000)
+    include(planning_catalog, "pti_night_only", "show1", "included_in_park_ticket", ticket_product_id="night-ticket")
+    db_session.commit()
+
+    gap = SimpleNamespace(
+        object_type="program", object_id="show1", field="price", target_date=DAY, job_ref=None, trip_id=None,
+    )
+    # Ticket-specific night-only inclusion must NOT blindly resolve a standalone program price gap
+    ok, reasons = check_gap(db_session, gap, load_facts(db_session), {})
+    assert ok is False and reasons == ["dated_price_with_source_required"]
+
+    # Generic inclusion + priced park DOES resolve cleanly
+    include(planning_catalog, "pti_generic_show2", "show2", "included_in_park_ticket")
+    db_session.commit()
+    gap2 = SimpleNamespace(
+        object_type="program", object_id="show2", field="price", target_date=DAY, job_ref=None, trip_id=None,
+    )
+    ok2, reasons2 = check_gap(db_session, gap2, load_facts(db_session), {})
+    assert ok2 is True and reasons2 == []
+
+
