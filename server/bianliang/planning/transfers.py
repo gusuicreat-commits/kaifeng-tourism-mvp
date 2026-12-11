@@ -186,3 +186,7 @@ class FixtureTransferProvider:
         if self.default_minutes is None:
             return Gap("fixture_missing")
         return Estimate(self.default_minutes, modes[0], {"kind": "fixture", "date": day.isoformat(), "pair": list(pair)})
+
+    def locatable(self, location: Location) -> bool:
+        # 合成测试的地点不一定带坐标，照样能给出估时
+        return True

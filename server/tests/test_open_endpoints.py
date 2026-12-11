@@ -15,7 +15,7 @@ from bianliang.planning.presentation import candidate_days
 from bianliang.planning.replan import validate_scope
 from bianliang.planning.timing_notices import return_bound
 from bianliang.planning.tradeoff_summary import pace_components
-from bianliang.planning.transfers import FixtureTransferProvider, transfer_blocks_insertion
+from bianliang.planning.transfers import FixtureTransferProvider, UnavailableTransferProvider, transfer_blocks_insertion
 from tests.planning_helpers import DAY, at, document, lunch
 from tests.test_arrange import group
 from tests.test_multiday import overnight, solved, trip_document
@@ -295,7 +295,7 @@ def test_a_shop_without_coordinates_is_not_planned_between_open_endpoints(city):
     city["place"]["shop0"].update(longitude=None, latitude=None)
     doc = document(start_point=OPEN, end_point=OPEN, meal_authorizations=OPEN)
     entries = [{"item_id": "food:food_wb_000001", "interest_group": "eat", "priority": "must"}]
-    snapshot = prepare("no-coordinates", entries, doc, ["eat"], DAY, city, FixtureTransferProvider(default_minutes=7))
+    snapshot = prepare("no-coordinates", entries, doc, ["eat"], DAY, city, UnavailableTransferProvider())
     assert {gap["reason"] for gap in snapshot["gaps"] if gap["field"] == "transfer"} == {"coordinate_unavailable"}
     assert snapshot["business_result"] == "need_facts"
 
