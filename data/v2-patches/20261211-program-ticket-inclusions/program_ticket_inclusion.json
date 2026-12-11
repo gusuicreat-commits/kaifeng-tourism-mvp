@@ -1,0 +1,236 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "inclusion_id": "pti_20261211_wb_000004",
+      "program_id": "prg_wb_000004",
+      "ticket_product_id": null,
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "官网将千场常规演出列为免费好戏，12-11节目单列王员外招婿（11:45、14:30、17:15），三日票费用排除项明确是《大宋·东京梦华》。2025年官网《东京梦华》套票说明也逐项点名免费。12-11库内生效的入园产品为三日票及带入园的当日《东京梦华》票；仅采信所核日期，不保证开演。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_pti_20261211_qms_program",
+        "src_d24_qingming_entry_terms",
+        "src_pti_20261211_qms_3777"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_wb_000005",
+      "program_id": "prg_wb_000005",
+      "ticket_product_id": null,
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "官网将千场常规演出列为免费好戏，12-11节目单列岳飞枪挑小梁王（10:50、15:30），三日票费用排除项明确是《大宋·东京梦华》。2025年官网《东京梦华》套票说明也逐项点名免费。12-11库内生效的入园产品为三日票及带入园的当日《东京梦华》票；仅采信所核日期，不保证开演。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_pti_20261211_qms_program",
+        "src_d24_qingming_entry_terms",
+        "src_pti_20261211_qms_3777"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_wb_000006",
+      "program_id": "prg_wb_000006",
+      "ticket_product_id": null,
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "官网将千场常规演出列为免费好戏，12-11节目单列大宋·东京保卫战（10:00、16:40），三日票费用排除项明确是《大宋·东京梦华》。2025年官网《东京梦华》套票说明也逐项点名免费。12-11库内生效的入园产品为三日票及带入园的当日《东京梦华》票；仅采信所核日期，不保证开演。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_pti_20261211_qms_program",
+        "src_d24_qingming_entry_terms",
+        "src_pti_20261211_qms_3777"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_hist_qms_program_063",
+      "program_id": "prg_hist_qms_program_063",
+      "ticket_product_id": "tkt_d8_qms_day",
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "官网将千场常规演出列为免费好戏，12-11节目单列五鼠闹东京（10:55、15:40），三日票费用排除项明确是《大宋·东京梦华》。仅适用于已核实的三日票口径和所核日期；不保证开演。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_pti_20261211_qms_program",
+        "src_d24_qingming_entry_terms"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_hist_qms_program_088",
+      "program_id": "prg_hist_qms_program_088",
+      "ticket_product_id": "tkt_d8_qms_day",
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "官网将千场常规演出列为免费好戏，12-11节目单列大宋·杨门女将（11:50、14:30），三日票费用排除项明确是《大宋·东京梦华》。虽使用东京梦华主舞台，但为11:50/14:30独立日间演出，早于17:30清场。仅适用于已核实的三日票口径和所核日期；不保证开演。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_pti_20261211_qms_program",
+        "src_d24_qingming_entry_terms",
+        "src_d8_qms_products_20261114"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_hist_qms_program_090",
+      "program_id": "prg_hist_qms_program_090",
+      "ticket_product_id": "tkt_d8_qms_day",
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "官网将千场常规演出列为免费好戏，12-11节目单列梁山好汉劫囚车（12:10），三日票费用排除项明确是《大宋·东京梦华》。仅适用于已核实的三日票口径和所核日期；不保证开演。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_pti_20261211_qms_program",
+        "src_d24_qingming_entry_terms"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_hist_qms_program_150",
+      "program_id": "prg_hist_qms_program_150",
+      "ticket_product_id": "tkt_d8_qms_day",
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "官网将千场常规演出列为免费好戏，12-11节目单列岳飞·郾城大捷（20:40），三日票费用排除项明确是《大宋·东京梦华》。本版仅晚间场，节目地点不在东京梦华清场演出区域，日场三日票条款明示其余区域可玩至22:00。仅适用于已核实的三日票口径和所核日期；不保证开演。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_pti_20261211_qms_program",
+        "src_d24_qingming_entry_terms",
+        "src_d8_qms_products_20261114"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_wb_000008",
+      "program_id": "prg_wb_000008",
+      "ticket_product_id": "tkt_d8_qms_day",
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "官网将千场常规演出列为免费好戏，12-11节目单列打铁花之盛世大宋（21:20），三日票费用排除项明确是《大宋·东京梦华》。本版仅晚间场，节目地点不在东京梦华清场演出区域，日场三日票条款明示其余区域可玩至22:00。仅适用于已核实的三日票口径和所核日期；不保证开演。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_pti_20261211_qms_program",
+        "src_d24_qingming_entry_terms"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-11T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_wb_000009",
+      "program_id": "prg_wb_000009",
+      "ticket_product_id": "tkt_d8_qms_day",
+      "inclusion_status": "separate_ticket",
+      "evidence_note": "去哪儿购票须知明确“本产品不包含大型水上实景演出《大宋·东京梦华》”；官方另售演出票并赠入园，本条不改变演出票的覆盖。",
+      "source_ids": [
+        "src_d8_qms_djmh_20261113",
+        "src_d24_qingming_entry_terms"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": null,
+      "observed_at": "2026-12-11T16:19:27+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_wb_000010",
+      "program_id": "prg_wb_000010",
+      "ticket_product_id": "tkt_f16_wss_pass",
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "景区官方城寨沙场预约指南点名打铁花；都市报道转载标题确认热门演出入园后免费实名预约，官网购票须知限定预约服务仅面向实名制门票。仅记录实名电子通票，不代表有预约名额，不外推纸票或免票。",
+      "source_ids": [
+        "src_pti_20261211_wss_qq",
+        "src_f16_wss_official_20261120",
+        "src_pti_20261211_wss_reservation"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": null,
+      "observed_at": "2026-12-11T16:21:48+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_wb_000011",
+      "program_id": "prg_wb_000011",
+      "ticket_product_id": "tkt_f16_wss_pass",
+      "inclusion_status": "included_in_park_ticket",
+      "evidence_note": "景区官方城寨沙场预约指南点名三打祝家庄；都市报道转载标题确认热门演出入园后免费实名预约，官网购票须知限定预约服务仅面向实名制门票。仅记录实名电子通票，不代表有预约名额，不外推纸票或免票。",
+      "source_ids": [
+        "src_pti_20261211_wss_qq",
+        "src_f16_wss_official_20261120",
+        "src_pti_20261211_wss_reservation"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": null,
+      "observed_at": "2026-12-11T16:21:48+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "inclusion_id": "pti_20261211_wb_000069",
+      "program_id": "prg_wb_000069",
+      "ticket_product_id": "tkt_f16_wss_pass",
+      "inclusion_status": "separate_ticket",
+      "evidence_note": "万岁山官方购票须知确认通票赠城墙入园；去哪儿城墙须知明确联票不含《微梦大梁门》、需要现场另购，提示截至2026-12-31。仅登记是否包含，不新增分项价格。",
+      "source_ids": [
+        "src_f16_wss_official_20261120",
+        "src_pti_20261211_wall_qunar"
+      ],
+      "effective_from": "2026-12-11T00:00:00+08:00",
+      "effective_to": "2026-12-31T23:59:59+08:00",
+      "observed_at": "2026-12-11T16:15:33+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    }
+  ]
+}
