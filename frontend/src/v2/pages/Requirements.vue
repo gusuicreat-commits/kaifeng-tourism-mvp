@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { flyKite, kiteOrigin, type KiteOrigin } from '../effects'
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown } from 'lucide-vue-next'
 import FieldCard from '../components/FieldCard.vue'
@@ -39,7 +39,27 @@ const fields = reactive(emptyFormFields()),
   errors = ref<Record<string, string[]>>({})
 const places = ref<CatalogItem[]>([]),
   reasons = ref<Json[]>([]),
-  saving = ref(false)
+  saving = ref(false),
+  autoSaving = ref(false),
+  autoSaved = ref(false)
+const AUTO_SAVE_DELAY = 600
+let autoSaveTimer: ReturnType<typeof setTimeout> | null = null
+let inFlightSave: Promise<boolean> | null = null
+let pendingAfterFlight = false
+let unmounted = false
+const rejectedPayloads = new Map<string, string>()
+// 每项记下表单内容依据的是这一项的哪个版本，保存时一起发出；这一项在别处改过时后端拒收，不会用旧内容盖回去。
+const bases = new Map<string, number>()
+function serverRevision(name: string) {
+  return travel.state.requirements?.fields[name]?.updated_revision ?? 0
+}
+function withBase(name: string, change: Json): Json {
+  return { ...change, base_revision: bases.get(name) ?? serverRevision(name) }
+}
+// 只有点了“清空”才自动保存“未设置”；输入框暂时删空（如改预算金额）不算，免得重置预算基准。
+const clearedByUser = new Set<string>()
+// 行程已在别处确认时停下自动保存，改为等游客核对后手动保存。
+const autoPaused = ref('')
 const taste = ref(''),
   exclusions = ref(''),
   breakdown = ref(false)
@@ -61,6 +81,8 @@ const datesSaved = computed(() => fields.dates.state === 'value' && !dirty.has('
   travel.state.requirements?.fields.dates?.state === 'value' &&
   travel.state.requirements.fields.dates.value.start_date === fields.dates.value.start_date &&
   travel.state.requirements.fields.dates.value.end_date === fields.dates.value.end_date)
+const datesValid = computed(() => fields.dates.state === 'value' && !startPassed.value && days.value.length > 1)
+const datesActionable = computed(() => datesSaved.value || (!hasItinerary.value && datesValid.value))
 const partyNeeded = computed(() => !travel.state.requirements?.fields.party?.value?.breakdown &&
   needsPartyBreakdown(travel.state.candidate, travel.state.job, travel.state.itinerary))
 const outdatedWindows = computed(() =>
@@ -92,6 +114,7 @@ const BASIC_FIELDS = ['entry_authorizations', 'dates', 'party', 'start_point', '
 const ARRANGED_FIELDS = ['day_windows', 'meal_authorizations', 'transport_modes', 'free_days']
 const MORE_FIELDS = ['pace', 'rest', 'walking_limit', 'play_eat_focus', 'visit_durations', 'spiciness',
   'taste_preferences', 'dietary_exclusions', 'crowd_preferences']
+const CHECKLIST_FIELDS = new Set(['free_days', 'entry_authorizations'])
 const ALWAYS_OPEN = new Set(['free_days', 'transport_modes', 'meal_authorizations'])
 const NUMERALS = ['壹', '贰', '叁', '肆']
 const moreOpen = ref(false),
@@ -141,23 +164,30 @@ const hasItinerary = computed(() => !!travel.state.trip?.current_itinerary_versi
 const missing = computed(() => requirements.value?.missing_key_requirements || [])
 const barStatus = computed(() => {
   if (!loaded.value) return '正在读取已保存的条件…'
+  if (autoSaving.value) return '正在自动保存…'
+  if (dirty.size && (autoPaused.value || manualNote.value))
+    return `有 ${dirty.size} 项修改还没保存：${autoPaused.value || manualNote.value}`
   if (dirty.size) return `有 ${dirty.size} 项修改还没保存${keptEdits.value ? '（别处的更新已载入，你的修改已保留）' : ''}`
   if (startPassed.value) return '开始日期已经过去，请先改日期'
-  if (missing.value.length) return `还缺：${missing.value.map(fieldLabel).join('、')}`
+  if (missing.value.length) return `${autoSaved.value ? '已自动保存 · ' : ''}还缺：${missing.value.map(fieldLabel).join('、')}`
   if (hasItinerary.value) return '条件已保存'
-  return '条件已齐，可以生成方案'
+  return autoSaved.value ? '已自动保存，可以生成方案' : '条件已齐，可以生成方案'
 })
-// keepEdits: the saved conditions changed elsewhere (for example through the assistant) while this page had
-// unsaved edits. Load the new values but put the user's own edits back on top instead of silently dropping them.
-function hydrate(keepEdits = false) {
-  const kept = keepEdits
-    ? [...dirty].filter((name) => !(name === 'dates' && isPrefilledDates(fields.dates)))
-        .map((name) => [name, JSON.parse(JSON.stringify(fields[name]))] as const)
-    : []
+// keepEdits: the saved conditions changed (elsewhere, or as a side effect of this page's own save) while this page
+// had unsaved edits. Load the new values and put the user's own edits back on top, except for a field that was
+// changed elsewhere since the edit began: that one shows the newest content instead of overwriting it later.
+function hydrate(keepEdits = false, announce = keepEdits): string[] {
+  const editing = keepEdits ? [...dirty].filter((name) => !(name === 'dates' && isPrefilledDates(fields.dates))) : []
+  // 按天的设置照着当时的日期生成：别处改了日期，它们也不再是照着最新内容改的。
+  const datesMoved = (bases.get('dates') ?? serverRevision('dates')) !== serverRevision('dates')
+  const overtaken = editing.filter((name) => (bases.get(name) ?? serverRevision(name)) !== serverRevision(name) ||
+    (datesMoved && dependsOnDates(name)))
+  const kept = editing.filter((name) => !overtaken.includes(name))
+    .map((name) => [name, JSON.parse(JSON.stringify(fields[name]))] as const)
   const drafts = { taste: taste.value, exclusions: exclusions.value, breakdown: breakdown.value,
     breakdownValues: { ...breakdownValues }, meals: JSON.parse(JSON.stringify(mealDrafts)) }
   const defaults = emptyFormFields(defaultValues.value)
-  expanded.clear()
+  if (!keepEdits) expanded.clear()
   for (const name of Object.keys(defaults)) {
     const saved = travel.state.requirements?.fields[name]
     fields[name] = saved
@@ -184,6 +214,7 @@ function hydrate(keepEdits = false) {
     mealDrafts[`${meal.date}:${meal.meal}`] = mealDraft(meal.date, meal.meal, fields.meal_authorizations)
   }
   dirty.clear()
+  for (const name of Object.keys(defaults)) bases.set(name, serverRevision(name))
   if (isPrefilledDates(fields.dates)) dirty.add('dates')
   for (const [name, field] of kept) {
     fields[name] = field
@@ -193,10 +224,21 @@ function hydrate(keepEdits = false) {
     if (name === 'party') { breakdown.value = drafts.breakdown; Object.assign(breakdownValues, drafts.breakdownValues) }
     if (name === 'meal_authorizations') Object.assign(mealDrafts, drafts.meals)
   }
-  keptEdits.value = kept.length > 0
-  showEndEditor.value = false
-  moreOrder.value = [...MORE_FIELDS].sort((a, b) =>
-    Number(fields[b].state !== 'unset') - Number(fields[a].state !== 'unset'))
+  for (const name of overtaken) {
+    delete errors.value[name]
+    rejectedPayloads.delete(name)
+    clearedByUser.delete(name)
+  }
+  if (overtaken.length)
+    travel.state.notice = `${overtaken.map(fieldLabel).join('、')}刚在别处改过，已换成最新内容；需要的话请再改一次`
+  if (announce) keptEdits.value = kept.length > 0
+  if (!keepEdits) {
+    showEndEditor.value = false
+    moreOrder.value = [...MORE_FIELDS].sort((a, b) =>
+      Number(fields[b].state !== 'unset') - Number(fields[a].state !== 'unset'))
+  }
+  ensureMeals()
+  return overtaken
 }
 function ensureMeals() {
   if (fields.meal_authorizations.state === 'unset') {
@@ -215,31 +257,25 @@ watch(
   (now, before) => {
     const sameTrip = !!before && now.split(':')[0] === before.split(':')[0] && !before.endsWith(':undefined')
     if (!saving.value) hydrate(sameTrip)
-    ensureMeals()
   },
   { immediate: true },
 )
-watch(days, () => {
-  ensureMeals()
-  if (dirty.has('dates') && days.value.length && fields.free_days.value.some((day: string) => !days.value.includes(day))) {
-    fields.free_days.value = fields.free_days.value.filter((day: string) => days.value.includes(day))
-    edit('free_days')
-  }
-})
+// 改日期时不动已勾选的自由活动日，只显示和保存落在新日期里的；日期改回来，原来的勾选还在。
+watch(days, ensureMeals)
 const adjustedItem = computed(() => route.hash === '#visit_durations' && typeof route.query.duration_item === 'string'
   ? route.query.duration_item : null)
 const suggestedMinutes = computed(() => {
   const minutes = Number(route.query.duration_minutes)
   return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : ''
 })
-async function focusField(name: string, itemId: string | null = null) {
+async function focusField(name: string, itemId: string | null = null): Promise<boolean> {
   if (itemId || Object.hasOwn(defaultValues.value, name)) expanded.add(name)
   if (MORE_FIELDS.includes(name)) moreOpen.value = true
   if (name === 'end_point') showEndEditor.value = true
   await nextTick()
-  if (typeof document === 'undefined') return
+  if (typeof document === 'undefined') return false
   const card = document.getElementById(name)
-  if (!card) return
+  if (!card) return false
   card.scrollIntoView({ block: 'start' })
   const itemInput = itemId && [...card.querySelectorAll<HTMLInputElement>('[data-duration-item]')]
     .find((input) => input.dataset.durationItem === itemId)
@@ -248,10 +284,15 @@ async function focusField(name: string, itemId: string | null = null) {
   ) || card.querySelector<HTMLElement>('button:not(:disabled)')
   const target = control || card
   target.focus({ preventScroll: true })
+  return !!control
 }
+// 同一个锚点只聚焦一次：自动保存后条件版本变了，也不把光标拉回来。
+let focusedAnchor = ''
 watch([() => route.hash, adjustedItem, () => travel.state.requirements?.revision, durationTargets], ([hash, itemId]) => {
-  if (hash && (!itemId || durationTargets.value.some((target) => target.item_id === itemId)))
-    void focusField(hash.slice(1), itemId)
+  const anchor = `${hash}|${itemId || ''}`
+  if (anchor !== focusedAnchor) focusedAnchor = ''
+  if (hash && !focusedAnchor && (!itemId || durationTargets.value.some((target) => target.item_id === itemId)))
+    void focusField(hash.slice(1), itemId).then((done) => { if (done) focusedAnchor = anchor })
 }, { immediate: true })
 
 function splitEntries(text: string) {
@@ -267,6 +308,7 @@ function draftValue(name: string): Json {
       ([, duration]) => (duration as Json).minutes !== '' && (duration as Json).minutes !== null,
     ))
     case 'meal_authorizations': return mealDraftValue(Object.values(mealDrafts))
+    case 'free_days': return days.value.length ? value.filter((day: string) => days.value.includes(day)) : value
     default: return value
   }
 }
@@ -289,7 +331,13 @@ function edit(name: string) {
   if (UNLIMITED_LABELS[name] && fields[name].state === 'unlimited') return
   fields[name].state = draftState(name, draftValue(name))
   delete errors.value[name]
+  rejectedPayloads.delete(name)
+  clearedByUser.delete(name)
+  // 勾选项取消到一个不剩（自由活动日、入园同意）是游客明确的选择，和点“清空”一样自动保存；
+  // 输入框暂时删空不算。
+  if (CHECKLIST_FIELDS.has(name) && fields[name].state === 'unset') clearedByUser.add(name)
   dirty.add(name)
+  scheduleAutoSave()
 }
 function matchesEntryAuthorization(entry: Json, gap: Gap) {
   return entry.place_id === gap.place_id && entry.date === gap.date && entry.for_item_id === gap.for_item_id
@@ -317,7 +365,10 @@ function removePendingPeriod(day: string) {
 function toggleUnlimited(name: string, checked: boolean) {
   fields[name].state = draftState(name, draftValue(name), checked)
   delete errors.value[name]
+  rejectedPayloads.delete(name)
+  clearedByUser.delete(name)
   dirty.add(name)
+  scheduleAutoSave()
 }
 function clearField(name: string) {
   fields[name] = emptyFormFields(defaultValues.value)[name]
@@ -325,6 +376,8 @@ function clearField(name: string) {
   if (name === 'free_days') fields.free_days.state = 'unlimited'
   expanded.delete(name)
   delete errors.value[name]
+  rejectedPayloads.delete(name)
+  clearedByUser.add(name)
   if (name === 'party') {
     breakdown.value = false
     Object.assign(breakdownValues, { adult: 0, child: 0, senior: 0, student: 0 })
@@ -336,60 +389,323 @@ function clearField(name: string) {
     ensureMeals()
   }
   dirty.add(name)
+  scheduleAutoSave()
 }
 function setStrength(name: string, strength: string) {
   fields[name].strength = strength as 'hard' | 'soft'
   edit(name)
 }
-async function save() {
-  reasons.value = []
-  errors.value = {}
-  const changes: Json[] = []
-  for (const name of dirty) {
-    const field: FieldValue = { ...fields[name] }
-    if (name === 'dates' && isPrefilledDates(field)) field.state = 'value'
-    if (field.state === 'value') field.value = draftValue(name)
-    if (name === 'dates' && field.state === 'value') {
-      if (field.value.start_date < localDate()) errors.value.dates = ['开始日期不能早于今天']
-      else if (!validFieldValue(name, field.value)) errors.value.dates = ['请选择连续 1–3 天']
-      if (errors.value.dates) continue
-    }
-    changes.push(JSON.parse(JSON.stringify(fieldChange(name, field))))
+function prepareFieldChange(name: string) {
+  const field: FieldValue = { ...fields[name] }
+  if (name === 'dates' && isPrefilledDates(field)) field.state = 'value'
+  if (field.state === 'value') field.value = draftValue(name)
+  if (name === 'free_days' && field.state === 'value' && !field.value.length) field.state = 'unset'
+  let error: string | null = null
+  if (name === 'dates' && field.state === 'value') {
+    if (field.value.start_date < localDate()) error = '开始日期不能早于今天'
+    else if (!validFieldValue(name, field.value)) error = '请选择连续 1–3 天'
   }
-  if (!changes.length) {
-    if (!dirty.size) travel.state.notice = '没有未保存的条件'
-    return
+  return { field, change: JSON.parse(JSON.stringify(fieldChange(name, field))) as Json, error }
+}
+function isAutoSaveable(name: string) {
+  if (!dirty.has(name)) return false
+  if (name === 'dates' && Boolean(fields.dates.value.start_date) !== Boolean(fields.dates.value.end_date)) {
+    return false
   }
-  saving.value = true
-  try {
-    const result = await travel.saveRequirements(changes)
-    if (!result.rejected.length) keptEdits.value = false
-    for (const applied of result.applied as Json[]) {
-      dirty.delete(applied.field)
-      if (applied.field === 'dates' && isPrefilledDates(fields.dates)) fields.dates.state = 'value'
-      if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
-        fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
+  // 页面自动带出的日期游客还没选定，不自动保存（点保存或“查询酒店”才算选定），免得一打开页面就把日期定成今天。
+  if (name === 'dates' && isPrefilledDates(fields.dates)) return false
+  if (waitsForDates(name)) return false
+  const { field, change, error } = prepareFieldChange(name)
+  if (error) return false
+  if (field.state === 'unset' && !clearedByUser.has(name)) return false
+  if (name === 'dates' && field.state === 'value' && datesNeedReview(field.value)) return false
+  // 剩余预算每次保存都会重定费用基准，输入中途的金额不能自动存，等游客点保存。
+  if (name === 'budget' && remainingBudget()) return false
+  if (name === 'visit_durations' && clearingDuration()) return false
+  if (field.state === 'value') {
+    if (name === 'visit_durations') {
+      const valid = Object.values(field.value).every((duration) => {
+        const minutes = (duration as Json).minutes
+        return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600
+      })
+      if (!valid) return false
+    } else if (!validFieldValue(name, field.value)) {
+      return false
     }
-    if (result.free_period_notices?.length) hydrate(true)
-    for (const rejected of result.rejected)
-      errors.value[rejected.field] = [errorMessage(rejected.reason)]
-  } catch (error) {
-    if (error instanceof ApiError) {
-      for (const rejected of error.data.rejected || [])
-        errors.value[rejected.field] = [errorMessage(rejected.reason)]
-      if (error.status === 409) hydrate()
-    }
-    throw error
-  } finally {
-    saving.value = false
+  }
+  return rejectedPayloads.get(name) !== JSON.stringify(change)
+}
+// 改日期会删掉已指定到其他日子的地点或已选的自由活动日，或会处理对话里记下的待生效时段：
+// 不自动保存，等游客核对后点保存（后端对自动保存也按同样的规则退回）。
+function datesNeedReview(dates: Json) {
+  const saved = travel.state.requirements
+  if (saved?.pending_free_periods?.length) return true
+  const outside = (day: string) => day < dates.start_date || day > dates.end_date
+  const assignments = saved?.fields.day_assignments, freeDays = saved?.fields.free_days
+  return (assignments?.state === 'value' && Object.values<string>(assignments.value || {}).some(outside)) ||
+    (freeDays?.state === 'value' && (freeDays.value || []).some(outside))
+}
+// 按天的设置（自由活动日、各天餐次、单独某天的时间）照着表单里的日期生成；日期还不能自动保存时，
+// 它们也不单独存，免得按没存的日期把已存日期里的那几天改掉，等日期保存时一起存。
+function dependsOnDates(name: string) {
+  return name === 'free_days' || name === 'meal_authorizations' ||
+    (name === 'day_windows' && Object.keys(fields.day_windows.value.overrides || {}).length > 0)
+}
+function waitsForDates(name: string) {
+  return dependsOnDates(name) && dirty.has('dates') && !isAutoSaveable('dates')
+}
+// 清空已保存的停留时长多半是要重填；自动保存不删它，点保存才恢复系统估计。
+function clearingDuration() {
+  const saved = travel.state.requirements?.fields.visit_durations
+  return saved?.state === 'value' && Object.keys(saved.value || {}).some((item) => {
+    const minutes = fields.visit_durations.value[item]?.minutes
+    return minutes === '' || minutes === null || minutes === undefined
+  })
+}
+function remainingBudget() {
+  return fields.budget.value?.mode === 'remaining' || travel.state.requirements?.fields.budget?.value?.mode === 'remaining'
+}
+const manualNote = computed(() => {
+  if (dirty.has('dates') && fields.dates.state === 'value' && !isPrefilledDates(fields.dates) &&
+    datesNeedReview(fields.dates.value)) return '改日期会影响排到某天的地点、自由活动日或记下的时段，核对后点保存'
+  if ([...dirty].some(waitsForDates))
+    return isPrefilledDates(fields.dates) ? '选定日期后，按天的设置会一起保存' : '日期保存后，按天的设置会一起保存'
+  if (dirty.has('budget') && remainingBudget()) return '剩余预算点保存后才生效'
+  if (dirty.has('visit_durations') && clearingDuration()) return '清空的停留时长点保存后才改回系统估计'
+  return ''
+})
+function clearAutoSaveTimer() {
+  if (autoSaveTimer !== null) {
+    clearTimeout(autoSaveTimer)
+    autoSaveTimer = null
   }
 }
+function scheduleAutoSave(delay = AUTO_SAVE_DELAY) {
+  autoSaved.value = false
+  if (unmounted || !loaded.value || hasItinerary.value || autoPaused.value) return
+  if (saving.value) {
+    pendingAfterFlight = true
+    return
+  }
+  clearAutoSaveTimer()
+  if (![...dirty].some(isAutoSaveable)) return
+  autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = null
+    void flushAutoSave()
+  }, delay)
+}
+async function flushAutoSave() {
+  if (unmounted || !loaded.value || hasItinerary.value || autoPaused.value) return
+  if (travel.state.busy || saving.value) {
+    scheduleAutoSave(300)
+    return
+  }
+  await commitSave({ auto: true })
+}
+// 返回 false 表示这次保存撞上了别处的更新（页面已换上最新内容），调用方不要接着按它往下走。
+async function commitSave({ auto = false, fieldsOnly = null as string[] | null } = {}): Promise<boolean> {
+  if (!auto) {
+    clearAutoSaveTimer()
+    autoPaused.value = ''
+  }
+  const awaitedInFlight = !!inFlightSave
+  let inFlightConflicted = false
+  if (inFlightSave) {
+    if (auto && !fieldsOnly) {
+      pendingAfterFlight = true
+      return true
+    }
+    // 在途的自动保存撞上别处的更新时，页面已换上最新内容，这次也算撞上了。
+    inFlightConflicted = !(await inFlightSave)
+  }
+  if (!auto) {
+    reasons.value = []
+    errors.value = {}
+  }
+  const namesToSave = [...dirty].filter((name) => {
+    if (fieldsOnly && !fieldsOnly.includes(name)) return false
+    return auto ? isAutoSaveable(name) : true
+  })
+  // 存日期时，落到新日期外的自由活动日一起去掉（只有手动保存会走到这里，自动保存遇到这种日期会停下）。
+  const savedFree = travel.state.requirements?.fields.free_days
+  if (namesToSave.includes('dates') && !namesToSave.includes('free_days') && days.value.length &&
+    savedFree?.state === 'value' && savedFree.value.some((day: string) => !days.value.includes(day))) {
+    dirty.add('free_days')
+    namesToSave.push('free_days')
+  }
+  const changes: Json[] = []
+  const sentPayloads = new Map<string, string>()
+  for (const name of namesToSave) {
+    const { change, error } = prepareFieldChange(name)
+    if (error) {
+      if (!auto) errors.value[name] = [error]
+      continue
+    }
+    changes.push(withBase(name, change))
+    sentPayloads.set(name, JSON.stringify(change))
+  }
+  if (!changes.length) {
+    if (!auto && !fieldsOnly && !dirty.size && !inFlightConflicted) {
+      travel.state.notice = awaitedInFlight && !Object.keys(errors.value).length
+        ? '出行条件已保存'
+        : '没有未保存的条件'
+    }
+    return !inFlightConflicted
+  }
+  saving.value = true
+  if (auto) autoSaving.value = true
+  const sentRevision = travel.state.requirements?.revision
+  let conflicted = false
+  const task = (async () => {
+    try {
+      const result = await travel.saveRequirements(changes, [], { quiet: auto, autosave: auto })
+      // 后端存下时又改了内容的项（如把记下的自由时段合进了每天时间）由后端列出。
+      const adjusted: string[] = result.adjusted_fields || []
+      for (const applied of result.applied as Json[]) {
+        const sentPayload = sentPayloads.get(applied.field)
+        if (!sentPayload) continue
+        const currentPayload = JSON.stringify(prepareFieldChange(applied.field).change)
+        rejectedPayloads.delete(applied.field)
+        delete errors.value[applied.field]
+        // 照发出的内容存下的，就是这一项的新依据，保存途中又改的下次按它继续存。后端改过内容的，
+        // 途中又改的草稿不是照着它改的：依据不更新，下面换成最新内容。
+        if (!adjusted.includes(applied.field)) bases.set(applied.field, applied.updated_revision)
+        if (currentPayload === sentPayload) {
+          dirty.delete(applied.field)
+          bases.set(applied.field, applied.updated_revision)
+          // 表单换成后端实际存下的状态和内容：例如存日期时去掉了日期外的自由活动日，表单里藏着的旧勾选不能留着再被写回。
+          if (applied.state === 'value') fields[applied.field].value = JSON.parse(JSON.stringify(applied.value))
+          else if (applied.field === 'free_days') fields.free_days.value = []
+          if (applied.field === 'dates' && isPrefilledDates(fields.dates)) fields.dates.state = 'value'
+          if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
+            fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
+        }
+      }
+      if (!result.rejected.length && !dirty.size) {
+        keptEdits.value = false
+        if (auto) autoSaved.value = true
+      }
+      // 保存顺带改了别的项（分日安排、待生效时段），或途中别处也有更新：把没在改的项换成最新内容。
+      // 已离开页面就不再载入（可能已换到别的行程），离页补存按上面更新过的依据版本发出。
+      if (!unmounted && (adjusted.length || result.free_period_notices?.length || travel.state.requirements?.revision !== result.revision ||
+        (result.applied as Json[]).some((applied) => !sentPayloads.has(applied.field)))) hydrate(true, false)
+      for (const rejected of result.rejected) {
+        errors.value[rejected.field] = [errorMessage(rejected.reason)]
+        const payload = sentPayloads.get(rejected.field)
+        if (payload) rejectedPayloads.set(rejected.field, payload)
+      }
+    } catch (error) {
+      if (error instanceof ApiError) {
+        for (const rejected of error.data.rejected || []) {
+          errors.value[rejected.field] = [errorMessage(rejected.reason)]
+          const payload = sentPayloads.get(rejected.field)
+          if (payload) rejectedPayloads.set(rejected.field, payload)
+        }
+        if (auto && error.code === 'itinerary_already_confirmed') {
+          // 别处已确认行程：改条件会触发重排，保留修改，等游客点保存。
+          autoPaused.value = '行程已在别处确认，核对后点保存才会生效'
+          await travel.refresh().catch(() => {})
+          return
+        }
+        if (error.status === 409) {
+          conflicted = true
+          // 整笔没存。已载入最新内容：别处改过的项换成最新的，其余修改保留、照常再存；
+          // 要点保存才能存的项记下这次的内容，不再自动重发。
+          if (error.code === 'needs_manual_save') {
+            for (const name of error.data.fields || []) {
+              const payload = sentPayloads.get(name)
+              if (payload) rejectedPayloads.set(name, payload)
+            }
+          }
+          if (unmounted) return
+          const overtaken = hydrate(true, false)
+          if (!auto && !overtaken.length)
+            travel.state.notice = '条件刚在别处更新过，已载入最新内容，你的修改还在，核对后再点保存'
+          if (travel.state.requirements?.revision !== sentRevision) pendingAfterFlight = true
+          return
+        }
+      }
+      if (!auto) throw error
+      if (!(error instanceof ApiError && (error.data.rejected?.length || error.status === 409))) {
+        travel.state.error = error instanceof Error ? error.message : '自动保存失败'
+      }
+    } finally {
+      saving.value = false
+      autoSaving.value = false
+      inFlightSave = null
+      if (pendingAfterFlight && !unmounted && !hasItinerary.value) {
+        pendingAfterFlight = false
+        scheduleAutoSave(200)
+      }
+    }
+  })().then(() => !conflicted)
+  inFlightSave = task
+  return (await task) && !inFlightConflicted
+}
+async function save() {
+  return commitSave({ auto: false })
+}
+async function ensureDatesSaved() {
+  if (inFlightSave) await inFlightSave
+  if (datesSaved.value) return true
+  if (!datesValid.value) return false
+  if (autoPaused.value) {
+    travel.state.notice = `日期还没保存：${autoPaused.value}`
+    return false
+  }
+  if (datesNeedReview(fields.dates.value)) {
+    travel.state.notice = '改日期会影响排到某天的地点、自由活动日或记下的时段，请先核对后点保存日期'
+    return false
+  }
+  // 确定要先存日期才接管自动保存的计时，存完再照常排上其余的项。
+  clearAutoSaveTimer()
+  // 点“查询酒店”就是选定了这几天，页面带出的日期也一起保存。
+  if (isPrefilledDates(fields.dates)) fields.dates.state = 'value'
+
+  const targetFields = ['dates', ...(dirty.has('free_days') ? ['free_days'] : [])]
+  await commitSave({ auto: true, fieldsOnly: targetFields })
+  // 其余待保存的条件照常继续自动保存。
+  scheduleAutoSave()
+  return datesSaved.value
+}
+onUnmounted(() => {
+  unmounted = true
+  clearAutoSaveTimer()
+  if (!loaded.value || hasItinerary.value || autoPaused.value) return
+  // 离开页面时补存还没存的有效修改；有请求在途就等它结束（它会更新各项的依据版本）再按离开时的值发出，只写回这趟行程。
+  const tripId = travel.state.trip?.trip_id
+  if (!tripId || ![...dirty].some(isAutoSaveable)) return
+  void (inFlightSave ?? Promise.resolve())
+    .then(async () => {
+      let changes = [...dirty].filter(isAutoSaveable).map((name) => withBase(name, prepareFieldChange(name).change))
+      const dropped: string[] = []
+      // 整份版本号旧了就按刷新后的版本号再发（各项仍带依据版本，别处改过的项照样会被拒）；
+      // 别处改过或要点保存的项去掉，其余照存，并说明哪几项没存上。
+      for (let attempt = 0; attempt < 3 && changes.length && !autoPaused.value; attempt++) {
+        try {
+          await travel.saveRequirements(changes, [], { quiet: true, autosave: true, tripId })
+          break
+        } catch (error) {
+          if (!(error instanceof ApiError && error.status === 409) || error.code === 'itinerary_already_confirmed') throw error
+          const refused: string[] = error.data.fields || []
+          dropped.push(...refused)
+          changes = changes.filter((change) => !refused.includes(change.field))
+        }
+      }
+      if (dropped.length) travel.state.notice = `离开条件页前的修改里，${dropped.map(fieldLabel).join('、')}没有保存：刚在别处改过或要点保存才生效`
+    })
+    .catch((error) => {
+      if (!(error instanceof Error && error.message === 'trip_changed'))
+        travel.state.notice = '离开条件页前的修改没能保存，请回到条件页再改一次'
+    })
+})
 watch(errors, (value) => {
   if (Object.keys(value).some((name) => MORE_FIELDS.includes(name))) moreOpen.value = true
 })
 async function saveAndGenerate(origin?: KiteOrigin | null) {
   if (dirty.size) {
-    await save()
+    // 保存撞上别处的更新时停在条件页，让游客先看一眼换上的最新内容。
+    if (!(await save())) return
     const blocked = Object.keys(errors.value)[0] || [...dirty][0]
     if (blocked) {
       await focusField(blocked)
@@ -472,7 +788,8 @@ void loadPlaces().catch((error) => {
         </button>
       </div>
       <div v-if="section.id === 'lodging'" class="v2-req-card">
-        <LodgingCard :days="days" :places="places" :dates-saved="datesSaved" :adult-count="fields.party.value.breakdown?.adult" />
+        <LodgingCard :days="days" :places="places" :dates-saved="datesSaved" :dates-actionable="datesActionable"
+          :ensure-dates-saved="ensureDatesSaved" :adult-count="fields.party.value.breakdown?.adult" />
       </div>
       <form v-else v-show="section.id !== 'more' || moreOpen" :id="section.id === 'more' ? 'v2-req-more-body' : `v2-requirements-${section.id}`"
         class="v2-req-card" novalidate @submit.prevent="travel.run(save)">

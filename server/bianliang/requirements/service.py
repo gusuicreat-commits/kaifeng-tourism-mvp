@@ -274,12 +274,31 @@ def _supersede_questions(session: Session, trip: Trip, document: dict[str, Any],
             question.superseded_by_revision = trip.requirement_revision
 
 
+def _refuse_side_effects(document: dict[str, Any], before: dict[str, Any], pending: dict[str, Any]) -> None:
+    """自动保存可能存下填到一半的内容，会顺带删改别的条件的保存一律退回，等游客点保存。"""
+    manual = []
+    new_dates = dates_value(document)
+    if document["dates"] != before["dates"] and new_dates is not None:
+        assignments, free_days = before["day_assignments"], before["free_days"]
+        if (pending  # 记下的待生效时段会按新日期落地或作废
+                or (assignments["state"] == "value" and outside_dates(list(assignments["value"].values()), new_dates))
+                or (free_days["state"] == "value" and outside_dates(free_days["value"], new_dates))):
+            manual.append("dates")
+    # 剩余预算每次改动都会把记账起点挪到现在。
+    if document["budget"] != before["budget"] and any(
+            budget["state"] == "value" and budget["value"]["mode"] == "remaining"
+            for budget in (document["budget"], before["budget"])):
+        manual.append("budget")
+    if manual:
+        raise RequirementError(409, "needs_manual_save", fields=manual)
+
+
 def apply_changes(
     session: Session, trip: Trip, expected_revision: int, changes: list[Any], *, question: Question | None = None,
     proposal_id: UUID | None = None,
     proposal_ids: frozenset[UUID] = frozenset(),
     defer_adjustment=False, now=None, arrange_card=False, arrange_card_id=None,
-    defer_free_periods=None, remove_pending_free_periods=(),
+    defer_free_periods=None, remove_pending_free_periods=(), autosave=False,
 ) -> schemas.PatchResult:
     if expected_revision != trip.requirement_revision:
         raise WorkspaceError(409, "revision_conflict", current_revision=trip.requirement_revision)
@@ -290,7 +309,7 @@ def apply_changes(
     pending = {**previous_pending, **(defer_free_periods or {})}
     for day in remove_pending_free_periods:
         pending.pop(str(day), None)
-    applied, rejected, changed = [], [], False
+    applied, rejected, changed, conflicts, adjusted = [], [], False, [], []
     ordered = sorted(_last_changes(changes), key=lambda entry: not (isinstance(entry[1], dict) and entry[1].get("field") == "dates"))
     for index, raw in ordered:
         try:
@@ -303,6 +322,8 @@ def apply_changes(
             previous = document[change.field]
             if all(previous[key] == adopted[key] for key in ("state", "value", "strength")):
                 adopted["updated_revision"] = previous["updated_revision"]
+            elif change.base_revision is not None and change.base_revision != previous["updated_revision"]:
+                conflicts.append(change.field)
             else:
                 document[change.field] = adopted
                 changed = True
@@ -310,6 +331,11 @@ def apply_changes(
         except InvalidChange as error:
             rejected.append({"index": index, "field": raw.get("field") if isinstance(raw, dict) else None,
                              "reason": error.reason, "change": raw})
+    if conflicts:
+        # 整份条件的版本号对得上也不够：页面拿着旧内容改这一项时，别处已经改过它。
+        raise RequirementError(409, "field_changed_elsewhere", fields=conflicts, current_revision=trip.requirement_revision)
+    if autosave:
+        _refuse_side_effects(document, before, pending)
     applied = [entry for _, entry in sorted(applied)]
     rejected.sort(key=lambda entry: entry["index"])
     # 清空日期时留着分日安排，等日期补齐再核对。
@@ -321,6 +347,8 @@ def apply_changes(
         if kept != document["day_assignments"]["value"]:
             document["day_assignments"] = {**document["day_assignments"], "value": kept,
                                            "updated_revision": trip.requirement_revision + 1}
+            if any(row["field"] == "day_assignments" for row in applied):
+                adjusted.append("day_assignments")
             applied = [row for row in applied if row["field"] != "day_assignments"]
             applied.append({"field": "day_assignments", **document["day_assignments"]})
             changed = True
@@ -341,6 +369,7 @@ def apply_changes(
                 applied.append({"field": "day_windows", **adopted})
             else:
                 direct_windows.update(adopted)
+                adjusted.append("day_windows")
             changed = True
     saved = changed or pending != previous_pending
     if saved:
@@ -371,13 +400,16 @@ def apply_changes(
         revision=trip.requirement_revision, applied=applied, rejected=rejected, fields=document,
         needs_recheck=needs_recheck(document), missing_key_requirements=missing_fields(document),
         adjustment=adjustment, pending_free_periods=pending_periods.pending_views(pending), free_period_notices=notices,
+        adjusted_fields=adjusted,
     )
 
 
 def patch_requirements(session: Session, trip_id: UUID, owner_ref: str, body: schemas.PatchRequirements) -> schemas.PatchResult:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
+    if body.autosave and trip.current_itinerary_version_id is not None:
+        raise RequirementError(409, "itinerary_already_confirmed")
     return apply_changes(session, trip, body.expected_revision, body.changes,
-                         remove_pending_free_periods=body.remove_pending_free_periods)
+                         remove_pending_free_periods=body.remove_pending_free_periods, autosave=body.autosave)
 
 
 def ask_question(session: Session, trip_id: UUID, fields: list[str], card: dict[str, Any], *, reask=False) -> Question | schemas.AlreadyAnswered:

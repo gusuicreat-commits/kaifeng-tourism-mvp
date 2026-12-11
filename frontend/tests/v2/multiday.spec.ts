@@ -46,7 +46,7 @@ async function generate(page: Page) {
 
 test('BG1 over-budget preview says at the top that the must-go items alone exceed the budget', async ({ page }, info) => {
   const travel = await seedPage(page, '2031-11-19', '2031-11-20')
-  await travel.saveOvernight('2031-11-19', lodging)
+  await travel.saveOvernight('2031-11-19', lodging, travel.state.trip!.lodging_revision)
   const budget = { amount_minor: 1000, currency: 'CNY', per: 'group', period: 'trip', mode: 'total',
     categories: ['tickets', 'food', 'local_transport', 'lodging'] }
   expect((await travel.saveRequirements([fieldChange('budget', { state: 'value', value: budget, strength: 'soft' })])).rejected).toEqual([])
@@ -64,7 +64,7 @@ test('BG1 over-budget preview says at the top that the must-go items alone excee
 
 test('candidate budget shows its stale state when inputs change before the budget read', async ({ page }) => {
   const travel = await seedPage(page, '2031-11-19', '2031-11-20')
-  await travel.saveOvernight('2031-11-19', lodging)
+  await travel.saveOvernight('2031-11-19', lodging, travel.state.trip!.lodging_revision)
   await page.goto('/trip/requirements')
   await generate(page)
   const budget = page.getByTestId('budget-summary')
@@ -107,7 +107,7 @@ test('candidate budget shows its stale state when inputs change before the budge
 
 test('R1 adjusts only the second day through chat and confirms the new version', async ({ page }) => {
   const travel = await seedPage(page, '2031-11-19', '2031-11-20')
-  await travel.saveOvernight('2031-11-19', lodging)
+  await travel.saveOvernight('2031-11-19', lodging, travel.state.trip!.lodging_revision)
   await page.goto('/trip/requirements')
   await generate(page)
   await page.getByRole('button', { name: '确认这个方案' }).click()
@@ -140,7 +140,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const branch of ['candidate', 'itinerary'] as const) test(`S18 optional advice on ${branch} reopens interest confirmation`, async ({ page }) => {
   const travel = await seedPage(page, '2031-11-21', '2031-11-22')
-  await travel.saveOvernight('2031-11-21', lodging)
+  await travel.saveOvernight('2031-11-21', lodging, travel.state.trip!.lodging_revision)
   await page.goto('/trip/requirements')
   await generate(page)
   const advice = page.getByTestId('free-time-suggestions')
@@ -196,7 +196,7 @@ test('S15 推荐住宿可改选，确认后保留未预订状态', async ({ page
 
 test('two days estimate four interests and regenerate an adjusted stay without horizontal overflow', async ({ page }) => {
   const travel = await seedPage(page, undefined, undefined, true)
-  await travel.saveOvernight('2026-10-27', lodging)
+  await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
   await page.goto('/trip/requirements')
   await page.getByRole('button', { name: '生成方案', exact: true }).click()
   await expect(page.getByTestId('feasible')).toBeVisible({ timeout: 30000 })
@@ -304,7 +304,7 @@ test('two-day lodging, weather and costs update on the itinerary after recording
 test('F27 weather adjustments appear on the day and severe weather stays confirmable', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-10-26T12:00:00+08:00') })
   const travel = await seedPage(page)
-  await travel.saveOvernight('2026-10-27', lodging)
+  await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
   const date = '2026-10-27'
   const warning = '预报 10-27 暴雨，建议考虑改日期或减少当天行程。'
   const fixtures = [
@@ -387,7 +387,7 @@ test('offline hotel search, selection, deletion and stale lodging revision stay 
   await card.getByRole('button', { name: '删除该晚住宿' }).click()
   await expect(card.getByTestId('lodging-choice')).toHaveCount(0)
   await travel.refresh()
-  await travel.saveOvernight('2099-12-30', { ...lodging, place: { ...lodging.place, label: '另一窗口保存的酒店' } })
+  await travel.saveOvernight('2099-12-30', { ...lodging, place: { ...lodging.place, label: '另一窗口保存的酒店' } }, travel.state.trip!.lodging_revision)
   await card.getByLabel('住宿方式').selectOption('custom_location')
   await selectEndpoint(card, '住宿', home.name, '高德地点')
   let writes = 0
@@ -425,7 +425,9 @@ test('three-day overrides, custom lodging and condition-page expenses preserve u
   await row.getByRole('button', { name: '保存该晚住宿' }).click()
   await expect(row.getByTestId('lodging-choice')).toContainText('其他落脚点')
   await expect(page.getByLabel('人数', { exact: true })).toHaveValue('3')
-  await expect(page.getByText('有 1 项修改还没保存')).toBeVisible()
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('还没保存')
+  await travel.refresh()
+  expect(travel.state.requirements?.fields.party.value.size).toBe(3)
   const entry = page.getByTestId('expense-entry')
   await entry.getByRole('button', { name: '记一笔已付费用' }).click()
   await entry.getByLabel('已付费用类别').selectOption('tickets')
@@ -451,7 +453,7 @@ for (const { reason, amount } of [
 ]) {
   test(`party pricing links to a muted breakdown note (${reason})`, async ({ page }) => {
     const travel = await seedPage(page)
-    await travel.saveOvernight('2026-10-27', lodging)
+    await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
     const job = await finished(travel)
     const candidateId = job.result_ref!.candidate_id!
     const candidate = await travel.request(`/candidates/${candidateId}`)
@@ -500,8 +502,10 @@ test('F58 the conditions form waits for saved values and keeps unsaved edits whe
     await page.unrouteAll({ behavior: 'ignoreErrors' })
   }
 
-  // an unsaved edit on this page, then the budget is changed elsewhere (another device, the assistant)
+  // an incomplete (not yet auto-saved) edit on this page, then the budget is changed elsewhere
   await page.getByLabel('人数', { exact: true }).fill('3')
+  await page.getByLabel('填写人群构成（可不填）', { exact: true }).check()
+  await page.getByLabel('成人人数', { exact: true }).fill('1')
   await expect(page.getByText('有 1 项修改还没保存')).toBeVisible()
   await travel.refresh()
   const budget = { amount_minor: 150000, currency: 'CNY', per: 'group', period: 'trip', mode: 'total',
@@ -517,10 +521,99 @@ test('F58 the conditions form waits for saved values and keeps unsaved edits whe
   await entry.getByRole('button', { name: '记录已付费用' }).click()
   await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存（别处的更新已载入，你的修改已保留）')
   await expect(page.getByLabel('人数', { exact: true })).toHaveValue('3')
+  await expect(page.getByLabel('成人人数', { exact: true })).toHaveValue('1')
+  await page.getByLabel('成人人数', { exact: true }).fill('3')
   await page.getByRole('button', { name: '保存出行条件' }).click()
   await expect(page.locator('.v2-feedback [role=status]')).toContainText('出行条件已保存')
   await expect(page.locator('.v2-req-bar-status')).not.toContainText('已保留')
   await travel.refresh()
   expect(travel.state.requirements?.fields.party.value.size).toBe(3)
   expect(travel.state.requirements?.fields.budget.value.amount_minor).toBe(150000)
+})
+
+test('changing dates to multi-day enables hotel search immediately and auto-saves dates', async ({ page }) => {
+  const travel = await seedPage(page, '2099-12-30', '2099-12-30')
+  await page.goto('/trip/requirements')
+  await expect(page.getByLabel('结束日期', { exact: true })).toHaveValue('2099-12-30')
+  await page.getByLabel('结束日期', { exact: true }).fill('2099-12-31')
+  const card = page.getByTestId('lodging-card')
+  await expect(card).toBeVisible()
+  await expect(card.getByText('请先保存旅行日期，再填写住宿。')).toHaveCount(0)
+  const searchButton = card.getByRole('button', { name: '查询酒店' })
+  await expect(searchButton).toBeEnabled()
+  await card.getByLabel('入住成人数').fill('2')
+  await searchButton.click()
+  await expect(card).toContainText('汴梁测试客栈')
+  await card.getByRole('button', { name: '选择此酒店' }).click()
+  await expect(card.getByTestId('lodging-choice')).toContainText('已选择，未预订')
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  await travel.refresh()
+  expect(travel.state.requirements?.fields.dates.value).toEqual({ start_date: '2099-12-30', end_date: '2099-12-31' })
+  expect(travel.state.trip?.overnights).toHaveLength(1)
+  await noOverflow(page)
+})
+
+test('confirmed itinerary keeps manual save on conditions to avoid unsolicited replanning', async ({ page }) => {
+  const travel = await seedPage(page)
+  await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
+  const job = await finished(travel)
+  const candidate = await travel.loadCandidate(job.result_ref!.candidate_id!)
+  await travel.confirmCandidate(candidate, 'confirm-manual-save-check', null, 0)
+  let patches = 0
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) patches++
+  })
+  await page.goto('/trip/requirements')
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('2')
+  await page.getByLabel('人数', { exact: true }).fill('3')
+  await page.waitForTimeout(900)
+  expect(patches).toBe(0)
+  await expect(page.getByText('有 1 项修改还没保存')).toBeVisible()
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toBeVisible()
+})
+
+test('a lodging delete made right after a dates change uses the lodging the traveller saw', async ({ page }) => {
+  const travel = await seedPage(page, '2099-12-30', '2099-12-31')
+  await travel.saveOvernight('2099-12-30', lodging, travel.state.trip!.lodging_revision)
+  await page.goto('/trip/requirements')
+  const row = page.getByTestId('overnight-row').first()
+  await expect(row.getByTestId('lodging-choice')).toContainText('汴梁测试客栈')
+  // 点删除时日期还没存：先存日期，存的同时另一窗口把这一晚换成了别的酒店。
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      await travel.refresh()
+      await travel.saveOvernight('2099-12-30', { ...lodging, place: { ...lodging.place, label: '另一窗口换的酒店' } },
+        travel.state.trip!.lodging_revision)
+    }
+    await route.continue()
+  })
+  await page.getByLabel('结束日期', { exact: true }).fill('2100-01-01')
+  await row.getByRole('button', { name: '删除该晚住宿' }).click()
+  await expect(page.locator('.v2-feedback [role=status]')).toContainText('住宿已在别处更新，已刷新')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await travel.refresh()
+  expect(travel.state.requirements?.fields.dates.value).toEqual({ start_date: '2099-12-30', end_date: '2100-01-01' })
+  expect(travel.state.trip?.overnights.map((night) => night.place.label)).toEqual(['另一窗口换的酒店'])
+  await expect(row.getByTestId('lodging-choice')).toContainText('另一窗口换的酒店')
+})
+
+test('clearing a saved stay length to retype it does not delete it on its own', async ({ page }) => {
+  const travel = await seedPage(page)
+  const targets = travel.state.snapshot!.entries.filter((entry) => entry.item_type !== 'program').slice(0, 2)
+  expect(targets).toHaveLength(2)
+  await travel.saveRequirements([fieldChange('visit_durations', { state: 'value', strength: null, value: {
+    [targets[0].item_id]: { minutes: 60 }, [targets[1].item_id]: { minutes: 90 } } })])
+  await page.goto('/trip/requirements#visit_durations')
+  const first = page.getByLabel(`${targets[0].title}停留分钟`, { exact: true })
+  await expect(first).toHaveValue('60')
+  await first.fill('')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('清空的停留时长点保存后才改回系统估计')
+  await page.waitForTimeout(900)
+  await travel.refresh()
+  expect(Object.keys(travel.state.requirements!.fields.visit_durations.value)).toHaveLength(2)
+  await first.fill('75')
+  await expect.poll(async () => {
+    await travel.refresh()
+    return travel.state.requirements!.fields.visit_durations.value[targets[0].item_id]?.minutes
+  }).toBe(75)
 })

@@ -415,3 +415,402 @@ test('F23 submits prefilled dates together with a checked optional preference', 
     }),
   ]))
 })
+
+test('draft condition edits auto-save without clicking save and skip incomplete drafts', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', day)
+  await fill(page, '人数', '2')
+  await selectEndpoint(page.locator('#start_point'), '起点', station.name, '高德地点')
+  await selectEndpoint(page.locator('#end_point'), '终点', home.name, '高德地点')
+  await page.getByLabel('预算不限', { exact: true }).check()
+
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存，可以生成方案')
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '生成方案', exact: true })).toBeEnabled()
+  await expect(page.locator('.v2-missing')).toHaveCount(0)
+
+  let patches = 0
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) patches++
+  })
+  await page.getByLabel('填写人群构成（可不填）', { exact: true }).check()
+  await fill(page, '成人人数', '1')
+  await page.waitForTimeout(900)
+  expect(patches).toBe(0)
+  await expect(page.locator('#party')).not.toContainText('加起来要等于总人数')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存')
+
+  await fill(page, '成人人数', '2')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存，可以生成方案')
+  expect(patches).toBe(1)
+
+  await page.reload()
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('2')
+  await expect(page.getByLabel('成人人数', { exact: true })).toHaveValue('2')
+  await expect(page.locator('#start_point')).toContainText(station.name)
+  await expect(page.locator('#end_point')).toContainText(home.name)
+})
+
+async function pickDates(page: Page) {
+  // 预填的日期游客没选定前不自动保存，先选一下日期。
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', day)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+}
+
+test('editing a field while auto-save is in flight keeps and saves the newer value', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  let releaseFirst!: () => void
+  const heldFirst = new Promise<void>((resolve) => { releaseFirst = resolve })
+  let firstStarted!: () => void
+  const startedFirst = new Promise<void>((resolve) => { firstStarted = resolve })
+  let patchCount = 0
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH') {
+      patchCount++
+      if (patchCount === 1) {
+        firstStarted()
+        await heldFirst
+      }
+    }
+    await route.continue()
+  })
+  try {
+    await fill(page, '人数', '2')
+    await startedFirst
+    await fill(page, '人数', '4')
+    releaseFirst()
+    await expect.poll(() => patchCount).toBe(2)
+    await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+    await expect(page.getByLabel('人数', { exact: true })).toHaveValue('4')
+    await page.reload()
+    await expect(page.getByLabel('人数', { exact: true })).toHaveValue('4')
+  } finally {
+    releaseFirst?.()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  }
+})
+
+test('auto-save never sends a field the traveller only emptied while typing, and marks itself as auto-save', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  const bodies: Record<string, unknown>[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) bodies.push(request.postDataJSON())
+  })
+  await fill(page, '预算金额', '800')
+  await expect.poll(() => bodies.length).toBe(1)
+  expect(bodies[0]).toMatchObject({ autosave: true, changes: expect.arrayContaining([
+    expect.objectContaining({ field: 'budget', state: 'value', base_revision: expect.any(Number) })]) })
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  // 改金额时先删空：不能自动存成“未设置”，否则剩余预算会按新预算重算。
+  await fill(page, '预算金额', '')
+  await page.waitForTimeout(900)
+  expect(bodies).toHaveLength(1)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存')
+  await fill(page, '预算金额', '900')
+  await expect.poll(() => bodies.length).toBe(2)
+  expect(bodies[1]).toMatchObject({ changes: [expect.objectContaining({ field: 'budget', state: 'value',
+    value: expect.objectContaining({ amount_minor: 90000 }) })] })
+})
+
+// 在浏览器里用另一个“窗口”的身份直接改条件（如小汴梁或另一台设备）。
+async function changeElsewhere(page: Page, changes: Record<string, unknown>[]) {
+  await page.evaluate(async (changes) => {
+    const trip = localStorage.getItem('bl-v2-trip')
+    const url = `/api/v2/trips/${trip}/requirements`
+    const current = await (await fetch(url, { headers: { 'X-BL-CSRF': '1' } })).json()
+    const response = await fetch(url, {
+      method: 'PATCH', headers: { 'content-type': 'application/json', 'X-BL-CSRF': '1' },
+      body: JSON.stringify({ expected_revision: current.revision, changes: changes.map((change) => ({ ...change, provenance: { channel: 'text' } })) }),
+    })
+    if (!response.ok) throw new Error(await response.text())
+  }, changes)
+}
+async function savedFields(page: Page) {
+  return page.evaluate(async () => {
+    const trip = localStorage.getItem('bl-v2-trip')
+    return (await (await fetch(`/api/v2/trips/${trip}/requirements`, { headers: { 'X-BL-CSRF': '1' } })).json()).fields
+  })
+}
+
+test('an update elsewhere to another field is kept and this page still saves its own edit', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  await changeElsewhere(page, [{ field: 'pace', state: 'value', value: 'relaxed' }])
+  // 这页还拿着旧版本号：第一次保存被拒，载入最新内容后自动重存人数，别处改的节奏不被盖掉。
+  await fill(page, '人数', '3')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  const saved = await savedFields(page)
+  expect(saved.party.value.size).toBe(3)
+  expect(saved.pace.value).toBe('relaxed')
+})
+
+test('leaving the page while a save is in flight still keeps the newest edit', async ({ page }) => {
+  await openRequirements(page)
+  let releaseFirst!: () => void
+  const heldFirst = new Promise<void>((resolve) => { releaseFirst = resolve })
+  let patchCount = 0
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH' && ++patchCount === 1) await heldFirst
+    await route.continue()
+  })
+  try {
+    await fill(page, '人数', '2')
+    await expect.poll(() => patchCount).toBe(1)
+    await fill(page, '人数', '4')
+    await page.getByRole('link', { name: '发现', exact: true }).click()
+    releaseFirst()
+    await expect.poll(() => patchCount).toBe(2)
+  } finally {
+    releaseFirst?.()
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  }
+  await page.goto('/trip/requirements')
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('4')
+})
+
+test('auto-save leaves remaining budgets for an explicit save', async ({ page }) => {
+  await openRequirements(page)
+  const bodies: Record<string, unknown>[] = []
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) bodies.push(request.postDataJSON())
+  })
+  await fill(page, '人数', '3')
+  await expect.poll(() => bodies.length).toBe(1)
+  // 剩余预算每次保存都会重定费用基准：输入途中不自动保存。
+  await page.locator('#budget details.v2-budget-more summary').click()
+  await page.getByLabel('总预算还是剩余预算', { exact: true }).selectOption('remaining')
+  await fill(page, '预算金额', '1000')
+  await page.waitForTimeout(900)
+  expect(bodies.flatMap((body) => body.changes as { field: string }[]).map((row) => row.field)).not.toContain('budget')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('项修改还没保存')
+})
+
+test('opening the page does not save the suggested dates on its own', async ({ page }) => {
+  let patches = 0
+  page.on('request', (request) => {
+    if (request.method() === 'PATCH' && request.url().endsWith('/requirements')) patches++
+  })
+  await openRequirements(page)
+  await page.waitForTimeout(900)
+  await page.getByRole('link', { name: '发现', exact: true }).click()
+  await page.waitForTimeout(300)
+  expect(patches).toBe(0)
+})
+
+test('a change made elsewhere to a field being edited replaces it instead of writing the stale value back', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', '手机上小汴梁是整页打开，会离开条件页')
+  await openRequirements(page)
+  await pickDates(page)
+  await fill(page, '人数', '2')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  // 人群构成填到一半（合计不符），这一项先不自动保存。
+  await page.getByLabel('填写人群构成（可不填）', { exact: true }).check()
+  await fill(page, '成人人数', '1')
+  // 同时别处（如小汴梁）把人数改成 5。
+  await changeElsewhere(page, [{ field: 'party', state: 'value', value: { size: 5, breakdown: null } }])
+  // 打开小汴梁会刷新条件：人数换成别处的最新内容，并说明一声。
+  await page.getByRole('button', { name: '问小汴梁', exact: true }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('status').filter({ hasText: '人数刚在别处改过，已换成最新内容' })).toBeVisible()
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('5')
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('还没保存')
+  expect((await savedFields(page)).party.value).toMatchObject({ size: 5 })
+})
+
+test('a stale part of a field is not written back after this page saved something else', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  await fill(page, '预算金额', '1000')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  // 这页正在存人数时，别处把预算金额改成 2000。
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let changed = false
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH' && !changed) {
+      changed = true
+      await held
+    }
+    await route.continue()
+  })
+  const budget = (await savedFields(page)).budget.value
+  await fill(page, '人数', '3')
+  await expect.poll(() => changed).toBe(true)
+  await changeElsewhere(page, [{ field: 'budget', state: 'value', value: { ...budget, amount_minor: 200000 } }])
+  release()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  // 存完后页面换上别处的新金额；再只改按全程还是每天，也不会把金额写回 1000。
+  await expect(page.getByLabel('预算金额', { exact: true })).toHaveValue('2000')
+  await page.getByRole('radiogroup', { name: '预算按全程还是每天' }).getByLabel('每天').check()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  expect((await savedFields(page)).budget.value.amount_minor).toBe(200000)
+})
+
+test('changing the start date for a moment keeps the chosen free days', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', '2026-10-29')
+  const freeDays = page.locator('#free_days')
+  await freeDays.getByLabel('2026-10-27 这天留空 / 自由活动').check()
+  await freeDays.getByLabel('2026-10-28 这天留空 / 自由活动').check()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  // 把开始日期临时改到 28 日：27 日的自由活动会被去掉，所以不自动保存，提示核对后点保存。
+  await fill(page, '开始日期', '2026-10-28')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('核对后点保存')
+  await page.waitForTimeout(900)
+  expect((await savedFields(page)).dates.value.start_date).toBe(day)
+  // 改回原来的日期，原来的勾选都还在。
+  await fill(page, '开始日期', day)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await expect(freeDays.getByLabel('2026-10-27 这天留空 / 自由活动')).toBeChecked()
+  expect((await savedFields(page)).free_days.value).toEqual(['2026-10-27', '2026-10-28'])
+  // 真要缩短日期就点保存，落在日期外的自由活动日一起去掉。
+  await fill(page, '开始日期', '2026-10-28')
+  await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('还没保存')
+  const saved = await savedFields(page)
+  expect(saved.dates.value).toEqual({ start_date: '2026-10-28', end_date: '2026-10-29' })
+  expect(saved.free_days.value).toEqual(['2026-10-28'])
+  // 存下后表单按实际保存的内容显示：再把日期扩回 27 日，27 日不会带着旧勾选被写回去。
+  await fill(page, '开始日期', day)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await expect(freeDays.getByLabel('2026-10-27 这天留空 / 自由活动')).not.toBeChecked()
+  await freeDays.getByLabel('2026-10-29 这天留空 / 自由活动').check()
+  await expect.poll(async () => (await savedFields(page)).free_days.value).toEqual(['2026-10-28', '2026-10-29'])
+})
+
+test('unchecking the last free day is saved on its own', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', '2026-10-28')
+  const free = page.locator('#free_days').getByLabel('2026-10-28 这天留空 / 自由活动')
+  await free.check()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await free.uncheck()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  expect((await savedFields(page)).free_days.state).toBe('unset')
+})
+
+test('meals for unsaved dates wait for the dates instead of replacing the saved days', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', '2026-10-29')
+  await page.locator('#free_days').getByLabel('2026-10-27 这天留空 / 自由活动').check()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  // 开始日期改到 29 日要核对后才存；这时取消 29 日早餐，餐次也不能先按只剩 29 日的样子存进去。
+  await fill(page, '开始日期', '2026-10-29')
+  await page.getByLabel('早餐', { exact: true }).uncheck()
+  await page.waitForTimeout(900)
+  expect((await savedFields(page)).meal_authorizations.state).toBe('unset')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('核对后点保存')
+})
+
+test('leaving right after editing still saves the edit when another field changed elsewhere', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  await changeElsewhere(page, [{ field: 'pace', state: 'value', value: 'relaxed' }])
+  // 本页还拿着旧版本号，改完人数马上离开：补存被拒后按新版本号重发。
+  await page.getByLabel('人数', { exact: true }).fill('3')
+  await page.getByRole('link', { name: '发现', exact: true }).click()
+  await expect.poll(async () => (await savedFields(page)).party.value?.size).toBe(3)
+  expect((await savedFields(page)).pace.value).toBe('relaxed')
+})
+
+test('save and generate stops on the conditions page when the edit met a change made elsewhere', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  await fill(page, '人数', '2')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await changeElsewhere(page, [{ field: 'party', state: 'value', value: { size: 5, breakdown: null } }])
+  await page.getByLabel('人数', { exact: true }).fill('3')
+  await page.getByRole('button', { name: '保存并生成方案', exact: true }).click()
+  await expect(page.getByRole('status').filter({ hasText: '人数刚在别处改过，已换成最新内容' })).toBeVisible()
+  await expect(page).toHaveURL(/\/trip\/requirements/)
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('5')
+})
+
+test('free days removed by a shorter trip do not come back when the trip grows again', async ({ page }) => {
+  await openRequirements(page)
+  await fill(page, '开始日期', day)
+  await fill(page, '结束日期', '2026-10-29')
+  const freeDays = page.locator('#free_days')
+  await freeDays.getByLabel('2026-10-27 这天留空 / 自由活动').check()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await fill(page, '开始日期', '2026-10-28')
+  await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('还没保存')
+  expect((await savedFields(page)).free_days.state).toBe('unset')
+  await fill(page, '开始日期', day)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await expect(freeDays.getByLabel('2026-10-27 这天留空 / 自由活动')).not.toBeChecked()
+  await freeDays.getByLabel('2026-10-29 这天留空 / 自由活动').check()
+  await expect.poll(async () => (await savedFields(page)).free_days.value).toEqual(['2026-10-29'])
+})
+
+test('save and generate also stops when the auto-save already on its way met a change made elsewhere', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  await fill(page, '人数', '2')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let started = false
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH' && !started) {
+      started = true
+      await held
+    }
+    await route.continue()
+  })
+  await page.getByLabel('人数', { exact: true }).fill('3')
+  await expect.poll(() => started).toBe(true)
+  await changeElsewhere(page, [{ field: 'party', state: 'value', value: { size: 5, breakdown: null } }])
+  await page.getByRole('button', { name: '保存并生成方案', exact: true }).click()
+  release()
+  await expect(page.getByRole('status').filter({ hasText: '人数刚在别处改过，已换成最新内容' })).toBeVisible()
+  await expect(page).toHaveURL(/\/trip\/requirements/)
+  await expect(page.getByLabel('人数', { exact: true })).toHaveValue('5')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
+test('a meal unchecked while the previous meal edit is saving stays unchecked', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let started = false
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH' && !started) {
+      started = true
+      await held
+    }
+    await route.continue()
+  })
+  await page.getByLabel('午餐', { exact: true }).uncheck()
+  await expect.poll(() => started).toBe(true)
+  await page.getByLabel('晚餐', { exact: true }).uncheck()
+  release()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await expect(page.getByLabel('晚餐', { exact: true })).not.toBeChecked()
+  await expect(page.getByRole('status').filter({ hasText: '刚在别处改过' })).toHaveCount(0)
+  const meals = (await savedFields(page)).meal_authorizations.value.meals.map((meal: { meal: string }) => meal.meal)
+  expect(meals).toEqual(['breakfast'])
+})
+
+test('meal edits drafted for the old dates are not saved after the dates changed elsewhere', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  // 另一窗口把一天的行程延长到两天；本页还按一天的日期改餐次。
+  await changeElsewhere(page, [{ field: 'dates', state: 'value', value: { start_date: day, end_date: '2026-10-28' } }])
+  await page.getByLabel('晚餐', { exact: true }).uncheck()
+  await expect(page.getByRole('status').filter({ hasText: '刚在别处改过，已换成最新内容' })).toBeVisible()
+  await page.waitForTimeout(900)
+  expect((await savedFields(page)).meal_authorizations.state).toBe('unset')
+  await expect(page.getByLabel('结束日期', { exact: true })).toHaveValue('2026-10-28')
+})

@@ -660,3 +660,35 @@ test('store keeps trip and expense updates when the old candidate cannot be read
   expect(store.state.trip?.expense_revision).toBe(2)
   expect(store.state.candidate?.candidate_id).toBe('preview')
 })
+
+test('quiet saveRequirements suppresses generic toast but still surfaces notices', async () => {
+  const persistence = safeStorage(() => { throw new Error('blocked') })
+  persistence.set('bl-v2-trip', 't')
+  let revision = 1
+  let patchBody: Record<string, unknown> = { revision: 2, fields: {}, applied: [], rejected: [] }
+  const fetcher: typeof fetch = async (url, init) => {
+    const path = String(url).replace('/api/v2', '')
+    if (path === '/auth/me') return Response.json(null)
+    if (path.endsWith('/requirements')) {
+      if (init?.method === 'PATCH') {
+        revision++
+        return Response.json({ ...patchBody, revision })
+      }
+      return Response.json({ revision, fields: {}, applied: [], rejected: [] })
+    }
+    return Response.json({ trip_id: 't', basket_revision: 1, current_interest_snapshot: null, latest_job: null })
+  }
+  const store = createTravelStore(fetcher, persistence)
+  await store.ensureTrip()
+  await store.saveRequirements([], [], { quiet: true })
+  expect(store.state.notice).toBe('')
+
+  patchBody = { fields: {}, applied: [], rejected: [], free_period_notices: ['已保留自由时段'] }
+  await store.saveRequirements([], [], { quiet: true })
+  expect(store.state.notice).toContain('已保留自由时段')
+
+  store.state.notice = ''
+  patchBody = { fields: {}, applied: [], rejected: [] }
+  await store.saveRequirements([], [])
+  expect(store.state.notice).toBe('出行条件已保存')
+})

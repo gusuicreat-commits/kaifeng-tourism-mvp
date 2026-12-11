@@ -88,6 +88,7 @@ export interface FieldValue {
   state: FieldState
   value: any
   strength: 'hard' | 'soft' | null
+  updated_revision?: number
 }
 export interface Requirements {
   revision: number
@@ -98,6 +99,7 @@ export interface Requirements {
   adjustment?: { text?: string; job_id?: string } | null
   pending_free_periods?: { date: string; label: string }[]
   free_period_notices?: string[]
+  adjusted_fields?: string[]
 }
 export interface PageContext {
   route: string
