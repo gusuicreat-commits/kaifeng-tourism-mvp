@@ -373,7 +373,7 @@ def test_session_coverage_vs_specific_separate_ticket_blocked_in_maintenance_and
     checked_cov = validate(client, bad_cov, expected="draft")
     assert any(issue["code"] == "ticket_coverage_inclusion_conflict" for issue in checked_cov["errors"])
 
-    # Defense-in-depth in costs.py + planner_costs even if both records exist in DB directly
+    # Defense-in-depth in costs.py + planner_costs even if both records exist in DB directly (including held ticket)
     include(planning_catalog, "pti_direct_night_sep", "show2", "separate_ticket", ticket_product_id="night-ticket")
     snapshot = prepared(db_session, [("place:park", "must"), ("program:show2", "must")])
     items, costs = priced(snapshot)
@@ -384,6 +384,63 @@ def test_session_coverage_vs_specific_separate_ticket_blocked_in_maintenance_and
     night_option = next(opt for opt in rules["activity_options"][park_activity] if opt["ticket"] == "night-ticket")
     show2_activities = {row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "program:show2"}
     assert not (show2_activities & set(night_option["covers"]))
+
+    # Held ticket MUST NOT bypass an explicit separate_ticket exception for that ticket
+    held_snapshot = trip_prepared(
+        db_session,
+        [("place:park", "must"), ("program:show2", "must")],
+        document(),
+        commitments=[{"kind": "held_ticket", "item_id": "place:park", "date": str(DAY), "ticket_product_id": "night-ticket"}],
+    )
+    held_items, _ = priced(held_snapshot)
+    assert held_items["place:park"]["reason"] == "held_ticket"
+    assert held_items["program:show2"]["amount_minor"] == 4000
+    assert held_items["program:show2"].get("reason") not in ("held_ticket", "included_in_park_ticket")
+    held_rules = planner_costs(held_snapshot)
+    for show_act in show2_activities:
+        assert all(opt["ticket"] != "night-ticket" for opt in held_rules["activity_options"][show_act])
+
+
+def test_session_coverage_and_separate_ticket_on_non_overlapping_dates_are_allowed(
+    client, maintainer, db_session, planning_catalog,
+):
+    session_id = f"show:show2:{DAY}:11:00"
+    ticket(planning_catalog, "seasonal-ticket", [("place", "park"), ("session", session_id)], 9000)
+    next_day_start = datetime(DAY.year, DAY.month, DAY.day, 0, 0, tzinfo=SHANGHAI) + timedelta(days=1)
+    db_session.commit()
+
+    draft = import_records(client, "program_ticket_inclusion", [
+        fact(
+            inclusion_id="pti_next_day_sep",
+            program_id="show2",
+            inclusion_status="separate_ticket",
+            ticket_product_id="seasonal-ticket",
+            effective_from=next_day_start.isoformat(),
+        ),
+    ])
+    checked = validate(client, draft)
+    assert checked["errors"] == []
+
+
+def test_gap_recheck_ignores_expired_park_ticket_product(db_session, planning_catalog):
+    from types import SimpleNamespace
+    from bianliang.planning.facts import load_facts
+    from bianliang.planning.gap_recheck import check_gap
+
+    yesterday = datetime(DAY.year, DAY.month, DAY.day, 0, 0, tzinfo=SHANGHAI) - timedelta(days=1)
+    planning_catalog.add(
+        content.TicketProduct, ticket_product_id="expired-pass", name="过期票", place_id="park", effective_to=yesterday,
+    )
+    db_session.add(content.TicketCoverage(ticket_product_id="expired-pass", covered_type="place", covered_id="park"))
+    price(planning_catalog, "price:expired-pass", "ticket_product", "expired-pass", 12000)
+    include(planning_catalog, "pti_generic_exp_park", "show1", "included_in_park_ticket")
+    db_session.commit()
+
+    gap = SimpleNamespace(
+        object_type="program", object_id="show1", field="price", target_date=DAY, job_ref=None, trip_id=None,
+    )
+    ok, reasons = check_gap(db_session, gap, load_facts(db_session), {})
+    assert ok is False and reasons == ["dated_price_with_source_required"]
 
 
 def test_newly_published_inclusion_invalidates_existing_candidate_confirmation(

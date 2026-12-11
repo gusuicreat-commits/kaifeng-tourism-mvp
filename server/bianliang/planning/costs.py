@@ -207,6 +207,13 @@ def ticket_candidates(facts, detail, day, party, held, *, coverage, prices, chil
     candidates = [TicketCandidate(None, direct_price(facts, detail, day, party), covers=direct_covers)]
     products = facts.rows.get("ticket_product", {})
     covering = covering_tickets(coverage, detail)
+    if detail.get("program_id"):
+        own_inclusions = available_program_inclusions(facts, detail["program_id"], day)
+        if own_inclusions:
+            covering = {
+                ticket for ticket in covering
+                if not ticket_explicitly_excluded(*match_program_inclusion(own_inclusions, ticket), ticket)
+            }
     available = {ticket for ticket in covering if ticket_available(products[ticket], day)}
     held_ticket = min(available & held, default=None)
     for ticket in sorted(covering):

@@ -6,7 +6,7 @@ from sqlalchemy import select
 from bianliang.content.maintenance.records import canonical
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planning.availability import available_prices, available_program_inclusions
-from bianliang.planning.costs import match_program_inclusion, ticket_coverage
+from bianliang.planning.costs import match_program_inclusion, ticket_available, ticket_coverage
 from bianliang.content.show_schedule import SHOW_KIND
 from bianliang.content.opening import REGULAR_KIND, regular_matches
 from bianliang.planning.facts import Facts, load_facts
@@ -199,10 +199,14 @@ def check_gap(session, gap, rows, prepared_cache):
                             park_ids.add(current_place)
                             current_place = (facts.get("place", current_place) or {}).get("parent_place_id")
                         coverage = ticket_coverage(facts)
+                        products = facts.rows.get("ticket_product", {})
                         park_priced = any(
                             available_prices(facts, "place", pid, gap.target_date)
-                            or any(available_prices(facts, "ticket_product", tid, gap.target_date)
-                                   for tid in coverage.get(("place", pid), ()))
+                            or any(
+                                ticket_available(products.get(tid) or {}, gap.target_date)
+                                and available_prices(facts, "ticket_product", tid, gap.target_date)
+                                for tid in coverage.get(("place", pid), ())
+                            )
                             for pid in park_ids
                         )
                     if status == "included_in_park_ticket" and not has_separate and park_priced:

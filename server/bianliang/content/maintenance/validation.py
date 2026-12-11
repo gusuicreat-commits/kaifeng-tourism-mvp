@@ -354,16 +354,24 @@ class Validation:
         affected = defaultdict(set)
         affected_coverage = defaultdict(set)
 
-        def coverage_program(row):
+        def coverage_target(row):
             if row.get("covered_type") == "program":
-                return row.get("covered_id")
+                return row.get("covered_id"), None
             if row.get("covered_type") == "session":
                 session_row = self.effective["show_session"].get(row.get("covered_id"))
-                return session_row.get("program_id") if session_row else None
-            return None
+                if not session_row:
+                    return None, None
+                day = session_row.get("business_date")
+                return session_row.get("program_id"), (date.fromisoformat(day) if day else None)
+            return None, None
 
         def effective_day(value):
             return datetime.fromisoformat(value).astimezone(SHANGHAI).date() if value else None
+
+        def dates_overlap(day, start, end):
+            if day is None:
+                return True
+            return (start is None or start <= day) and (end is None or day <= end)
 
         for change in self.changes:
             if change.object_type == "program_ticket_inclusion":
@@ -374,8 +382,10 @@ class Validation:
                             affected_coverage[row["program_id"], row["ticket_product_id"]].add(change.change_id)
             elif change.object_type == "ticket_coverage":
                 for row in (self.current["ticket_coverage"].get(change.object_id), self.parsed.get(change.change_id)):
-                    if row and (program_id := coverage_program(row)):
-                        affected_coverage[program_id, row["ticket_product_id"]].add(change.change_id)
+                    if row:
+                        program_id, _ = coverage_target(row)
+                        if program_id:
+                            affected_coverage[program_id, row["ticket_product_id"]].add(change.change_id)
             elif change.object_type == "show_session":
                 for row in (self.current["show_session"].get(change.object_id), self.parsed.get(change.change_id)):
                     if not row or not row.get("program_id"):
@@ -412,21 +422,25 @@ class Validation:
                         program_id=program_id, ticket_product_id=ticket_product_id,
                     ))
         for (program_id, ticket_product_id), changes in affected_coverage.items():
-            covered = any(
-                row["ticket_product_id"] == ticket_product_id
+            coverages = [
+                day for row in self.effective["ticket_coverage"].values()
+                if row["ticket_product_id"] == ticket_product_id
                 and row["publish_status"] == "published"
-                and coverage_program(row) == program_id
-                for row in self.effective["ticket_coverage"].values()
-            )
-            separated = any(
-                row["program_id"] == program_id
+                for target_program, day in (coverage_target(row),)
+                if target_program == program_id
+            ]
+            if not coverages:
+                continue
+            separations = [
+                (effective_day(row.get("effective_from")), effective_day(row.get("effective_to")))
+                for row in self.effective["program_ticket_inclusion"].values()
+                if row["program_id"] == program_id
                 and row.get("ticket_product_id") == ticket_product_id
                 and row["inclusion_status"] == "separate_ticket"
                 and row["publish_status"] == "published"
                 and row["business_status"] not in ("superseded", "cancelled", "closed")
-                for row in self.effective["program_ticket_inclusion"].values()
-            )
-            if covered and separated:
+            ]
+            if any(dates_overlap(day, start, end) for day in coverages for start, end in separations):
                 for change_id in changes:
                     self.results[change_id]["errors"].append(issue(
                         "ticket_coverage_inclusion_conflict", "inclusion_status",
