@@ -106,11 +106,11 @@ test('changing a note back while the first save is still on its way saves the la
   const { dish } = await openBasketWithTwo(page)
   let release!: () => void
   const held = new Promise<void>((resolve) => { release = resolve })
-  let first = true
+  const notes: unknown[] = []
   await page.route('**/api/v2/trips/*/basket/items/*', async (route) => {
-    if (route.request().method() === 'PUT' && first) {
-      first = false
-      await held
+    if (route.request().method() === 'PUT') {
+      notes.push(route.request().postDataJSON().note)
+      if (notes.length === 1) await held
     }
     await route.continue()
   })
@@ -121,8 +121,56 @@ test('changing a note back while the first save is still on its way saves the la
   await box.fill('')
   await box.blur()
   release()
+  // 第一笔存下“新备注”后，按最新的内容（清空）补存一笔。
+  await expect.poll(() => notes).toEqual(['新备注', null])
   await expect.poll(async () => (await basketItems(page))['food:f8_served'].note).toBe(null)
   await expect(box).toHaveValue('')
+})
+
+test('changing only the level keeps the order number', async ({ page }) => {
+  const { shop } = await openBasketWithTwo(page)
+  await page.getByLabel(`${shop}同档顺序`).fill('2')
+  await page.getByLabel(`${shop}同档顺序`).press('Enter')
+  await expect.poll(async () => (await basketItems(page))['vendor:f8_first'].rank).toBe(2)
+  await page.getByLabel(`${shop}优先级`).selectOption('must')
+  await expect.poll(async () => {
+    const item = (await basketItems(page))['vendor:f8_first']
+    return [item.priority, item.rank]
+  }).toEqual(['must', 2])
+})
+
+test('only looking at the basket writes nothing, even with spaces in a note', async ({ page }) => {
+  const { dish } = await openBasketWithTwo(page)
+  await changeElsewhere(page, 'food:f8_served', { note: '  趁热  ' })
+  await page.reload()
+  await expect(page.getByLabel(`${dish}备注`)).toHaveValue('  趁热  ')
+  const writes: string[] = []
+  page.on('request', (request) => { if (request.method() === 'PUT' && request.url().includes('/basket/items/')) writes.push(request.url()) })
+  await page.getByLabel(`${dish}备注`).focus()
+  await page.getByLabel(`${dish}备注`).blur()
+  await page.getByRole('link', { name: '继续浏览 →' }).click()
+  await expect(page).toHaveURL(/\/catalog/)
+  expect(writes).toEqual([])
+  expect((await basketItems(page))['food:f8_served'].note).toBe('  趁热  ')
+})
+
+test('a note that failed to save on leaving is still there to retry when coming back', async ({ page }) => {
+  const { dish } = await openBasketWithTwo(page)
+  let failing = true
+  await page.route('**/api/v2/trips/*/basket/items/*', (route) =>
+    route.request().method() === 'PUT' && failing
+      ? route.fulfill({ status: 503, json: { detail: { code: 'service_unavailable' } } })
+      : route.continue())
+  await page.getByLabel(`${dish}备注`).pressSequentially('趁热')
+  await page.getByRole('link', { name: '继续浏览 →' }).click()
+  await expect(page).toHaveURL(/\/catalog/)
+  await page.getByRole('link', { name: /^旅行素材篮（\d+ 项）$/ }).click()
+  await expect(page.getByLabel(`${dish}备注`)).toHaveValue('趁热')
+  await expect(page.getByText('没存上')).toBeVisible()
+  failing = false
+  await page.getByRole('button', { name: '重试' }).click()
+  await expect.poll(async () => (await basketItems(page))['food:f8_served'].note).toBe('趁热')
+  await expect(page.getByText('没存上')).toHaveCount(0)
 })
 
 test('a save that fails can be retried, and the basket is not confirmed with the old content meanwhile', async ({ page }) => {

@@ -38,7 +38,7 @@ const saving = ref(0),
   rankError = ref('')
 function localValue(name: Name): Fields[Name] | undefined {
   if (name === 'priority') return priority.value
-  if (name === 'note') return note.value.trim() || null
+  if (name === 'note') return note.value || null
   if (rank.value === '' || rank.value === null) return null
   const value = Number(rank.value)
   return Number.isInteger(value) && value >= 1 ? value : undefined
@@ -49,6 +49,13 @@ function setLocal(name: Name, value: Fields[Name]) {
   else note.value = (value as string | null) || ''
 }
 const baseline = (name: Name) => (inflight[name] ? inflight[name]!.value : synced[name])
+// 上次没存上的改动：恢复到页面上，可重试。
+const draft = travel.basketDraft(props.item.item_id)
+if (draft) {
+  for (const name of NAMES) if (name in draft.values) setLocal(name, draft.values[name] as Fields[Name])
+  editBase = draft.base
+  failed.value = true
+}
 watch(
   () => props.item,
   (item) => {
@@ -69,6 +76,9 @@ function pendingChanges(): Partial<Fields> {
     const value = localValue(name)
     if (value !== undefined && value !== baseline(name)) values[name] = value
   }
+  // 只改等级时连同顺序一起存，顺序照旧保留（不带顺序时后端会清空它）。
+  const currentRank = localValue('rank')
+  if ('priority' in values && !('rank' in values) && currentRank !== undefined) values.rank = currentRank
   return values as Partial<Fields>
 }
 async function save() {
@@ -90,7 +100,7 @@ async function save() {
   try {
     const outcome = await travel.basketAutosave(props.item.item_id, values, base)
     failed.value = false
-    travel.markBasketUnsaved(props.item.item_id, false)
+    travel.markBasketUnsaved(props.item.item_id, null)
     if (outcome === 'overtaken') {
       // 别处改过这一项：不拿这次的改动覆盖，换成最新内容。
       const latest = fromItem(props.item)
@@ -105,7 +115,8 @@ async function save() {
   } catch (error) {
     // 没存上：页面上的改动留着，点“重试”或再改一次时重新保存；存上之前不能确认兴趣点。
     failed.value = true
-    travel.markBasketUnsaved(props.item.item_id, true)
+    // 没存上的改动和依据的版本记在行程名下：离开素材篮再回来，这一项仍显示这些改动和“重试”。
+    travel.markBasketUnsaved(props.item.item_id, { values: { ...values, ...pendingChanges() }, base })
     travel.state.error = `${title}没能自动保存：${error instanceof Error ? error.message : '请稍后重试'}`
   } finally {
     for (const name of names) if (inflight[name]?.id === id) delete inflight[name]
@@ -134,7 +145,7 @@ function remove() {
   clearTimeout(timer)
   void travel.run(() => travel.basketWrite(props.item.item_id, null)).then(() => {
     if (basketHas(props.item.item_id)) removed = false
-    else travel.markBasketUnsaved(props.item.item_id, false)
+    else travel.markBasketUnsaved(props.item.item_id, null)
   })
 }
 function basketHas(itemId: string) {
@@ -160,7 +171,7 @@ function basketHas(itemId: string) {
     <div class="v2-basket-fields">
       <label>
         <span>优先级</span>
-        <select v-model="priority" :aria-label="`${item.title}优先级`" @change="startEdit(); save()">
+        <select v-model="priority" :aria-label="`${item.title}优先级`" :disabled="travel.state.busy" @change="startEdit(); save()">
           <option value="must">{{ group === 'eat' ? '必吃' : '必去' }}</option>
           <option value="want">{{ group === 'eat' ? '想吃' : '想去' }}</option>
           <option value="backup">候补</option>
@@ -176,13 +187,14 @@ function basketHas(itemId: string) {
           placeholder="不指定"
           :aria-label="`${item.title}同档顺序`"
           :aria-invalid="Boolean(rankError)"
+          :disabled="travel.state.busy"
           @input="startEdit()"
           @change="save()"
         />
       </label>
       <label class="v2-basket-note">
         <span>备注</span>
-        <input v-model="note" :aria-label="`${item.title}备注`" placeholder="写点想法（选填）"
+        <input v-model="note" :aria-label="`${item.title}备注`" placeholder="写点想法（选填）" :disabled="travel.state.busy"
           @input="typeNote()" @blur="save()" />
       </label>
     </div>

@@ -241,8 +241,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   let basketQueue: Promise<unknown> = Promise.resolve()
   // 自己存过的项（按行程分开）：存之前这一项的版本 → 存之后的版本，用来认出“这一项的变化是自己刚存的”，不是别处改的。
   const ownBasketWrites = new Map<string, Map<number, number>>()
-  // 自动保存没存上的项（按行程分开）：存上之前不按旧素材篮确认兴趣点。
-  const unsavedBasket = new Set<string>()
+  // 自动保存没存上的项（按行程分开）：留着没存上的改动和开始改时的版本，回到素材篮时恢复、可重试；存上之前不按旧素材篮确认兴趣点。
+  const unsavedBasket = new Map<string, { values: Partial<BasketItem>; base: number }>()
   function queueBasket<T>(task: () => Promise<T>): Promise<T> {
     const next = basketQueue.then(task, task)
     basketQueue = next.catch(() => undefined)
@@ -310,16 +310,22 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       }
     })
   }
-  function markBasketUnsaved(item: string, unsaved: boolean) {
+  function markBasketUnsaved(item: string, draft: { values: Partial<BasketItem>; base: number } | null) {
     const key = `${tripId}:${item}`
-    if (unsaved) unsavedBasket.add(key)
+    if (draft) unsavedBasket.set(key, draft)
     else unsavedBasket.delete(key)
+  }
+  function basketDraft(item: string) {
+    return unsavedBasket.get(`${tripId}:${item}`)
+  }
+  function checkBasketSaved() {
+    if ([...unsavedBasket.keys()].some((key) => key.startsWith(`${tripId}:`)))
+      throw new Error('素材篮还有改动没存上，请先点那一项的“重试”')
   }
   // 等还在自动保存的改动存完；有没存上的就先不往下做。
   async function basketSettled() {
     await basketQueue
-    if ([...unsavedBasket].some((key) => key.startsWith(`${tripId}:`)))
-      throw new Error('素材篮还有改动没存上，请先点那一项的“重试”')
+    checkBasketSaved()
   }
   async function adjustStop(body: { op: StopAdjustOp; item_id: string; with_item_ids?: string[]; date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' }) {
     await ensureTrip()
@@ -336,13 +342,15 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function confirmInterests() {
     await ensureTrip()
-    // 等素材篮里还在自动保存的改动存完，再按最新的素材篮确认。
-    await basketSettled()
-    const result = await request<{ trip: Trip; snapshot: Snapshot }>(
-      `/trips/${tripId}/interests/confirm`,
-      'POST',
-      { expected_revision: state.trip!.basket_revision },
-    )
+    // 排在素材篮写入队列里：之前的自动保存都存完、且都存上了，才按最新的素材篮确认；之后的改动排在确认之后。
+    const result = await queueBasket(() => {
+      checkBasketSaved()
+      return request<{ trip: Trip; snapshot: Snapshot }>(
+        `/trips/${tripId}/interests/confirm`,
+        'POST',
+        { expected_revision: state.trip!.basket_revision },
+      )
+    })
     if (result.trip.trip_id !== tripId) return
     appliedRefresh = ++refreshSequence
     const candidate = state.candidate
@@ -858,6 +866,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     basketWrite,
     basketAutosave,
     markBasketUnsaved,
+    basketDraft,
     adjustStop,
     confirmInterests,
     saveRequirements,
