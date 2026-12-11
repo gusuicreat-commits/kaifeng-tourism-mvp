@@ -72,6 +72,10 @@ export interface BasketItem {
   note: string | null
   expression?: Json
 }
+// 素材篮里的一项：updated_revision 是这一项最后一次改动时的素材篮版本（自动保存据此认出别处有没有改过）。
+export interface BasketEntry extends BasketItem {
+  updated_revision: number
+}
 export interface Snapshot {
   snapshot_id: string
   created_at: string
@@ -88,7 +92,7 @@ export interface Trip {
   current_itinerary_version_id: string | null
   needs_interest_confirmation: boolean
   current_interest_snapshot: { snapshot_id: string; created_at: string } | null
-  basket: Record<Group, Record<Priority, BasketItem[]>>
+  basket: Record<Group, Record<Priority, BasketEntry[]>>
   latest_job: { job_id: string; status: string; is_current_input: boolean } | null
   latest_adjustment?: NonNullable<Trip['latest_job']> | null
   facts_resume?: { state: 'none' | 'partial' | 'ready'; resolved: number; open_blocking: number; job_id: string | null }

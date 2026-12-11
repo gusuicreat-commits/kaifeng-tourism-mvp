@@ -275,5 +275,7 @@ test('captioned fields and buttons in one row line up, including the basket row 
   await page.getByRole('button', { name: '加入素材篮', exact: true }).click()
   await expect(page.getByRole('button', { name: '✓ 已加入', exact: true })).toBeVisible()
   await page.goto('/basket')
-  lined(await box('保存修改'), await box('删除'))
+  // 素材篮每项改完自动保存，只剩“删除”一个按钮。
+  await expect(page.getByRole('button', { name: '删除', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: '保存修改' })).toHaveCount(0)
 })

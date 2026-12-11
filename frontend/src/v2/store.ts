@@ -237,23 +237,100 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       state.busy = false
     }
   }
-  async function basketWrite(item: string, values: Partial<BasketItem> | null, withItem?: string) {
+  // 素材篮的写入一个接一个发，每次带上一次写完后的素材篮版本：连着改几项自动保存时不会自己撞自己的版本。
+  let basketQueue: Promise<unknown> = Promise.resolve()
+  // 自己存过的项（按行程分开）：存之前这一项的版本 → 存之后的版本，用来认出“这一项的变化是自己刚存的”，不是别处改的。
+  const ownBasketWrites = new Map<string, Map<number, number>>()
+  // 自动保存没存上的项（按行程分开）：留着没存上的改动和开始改时的版本，回到素材篮时恢复、可重试；存上之前不按旧素材篮确认兴趣点。
+  const unsavedBasket = new Map<string, { values: Partial<BasketItem>; base: number }>()
+  function queueBasket<T>(task: () => Promise<T>): Promise<T> {
+    const next = basketQueue.then(task, task)
+    basketQueue = next.catch(() => undefined)
+    return next
+  }
+  function basketEntry(item: string) {
+    const basket = state.trip?.basket
+    if (!basket) return undefined
+    for (const group of [basket.play, basket.eat])
+      for (const items of [group.must, group.want, group.backup]) {
+        const found = items.find((entry) => entry.item_id === item)
+        if (found) return found
+      }
+  }
+  // 写完时已换到别的行程（换账号等），旧行程的返回结果不再写进当前页面。
+  async function writeBasket(item: string, values: Partial<BasketItem> | null, withItem?: string) {
     await ensureTrip()
-    const path = `/trips/${tripId}/basket/items/${encodeURIComponent(item)}`
-    state.trip =
+    const id = tripId
+    const path = `/trips/${id}/basket/items/${encodeURIComponent(item)}`
+    const before = basketEntry(item)?.updated_revision
+    const trip =
       values === null
         ? await request<Trip>(`${path}?expected_revision=${state.trip!.basket_revision}`, 'DELETE')
         : await request<Trip>(withItem ? `${path}?with_item_id=${encodeURIComponent(withItem)}` : path, 'PUT', {
             ...values,
             expected_revision: state.trip!.basket_revision,
           })
+    if (tripId !== id) return false
+    state.trip = trip
     // 正在进行的刷新读到的是写入前的素材篮，不再拿它覆盖。
     appliedRefresh = ++refreshSequence
-    state.notice = '素材篮已更新'
+    const after = basketEntry(item)?.updated_revision
+    if (before !== undefined && after !== undefined && after > before) {
+      const key = `${id}:${item}`
+      if (!ownBasketWrites.has(key)) ownBasketWrites.set(key, new Map())
+      ownBasketWrites.get(key)!.set(before, after)
+    }
+    return true
+  }
+  function basketWrite(item: string, values: Partial<BasketItem> | null, withItem?: string) {
+    return queueBasket(async () => {
+      if (await writeBasket(item, values, withItem)) state.notice = '素材篮已更新'
+    })
+  }
+  // 素材篮里改优先级、顺序、备注后自动保存。base 是游客开始改时看到的这一项版本：
+  // 这一项之后只被自己存过就照存；被别处改过（或删了）就不覆盖，交回页面换成最新内容。
+  // 别处只改了别的项时，按刷新后的素材篮版本重发。
+  function basketAutosave(item: string, values: Partial<BasketItem>, base: number) {
+    const id = tripId
+    return queueBasket(async (): Promise<'saved' | 'overtaken' | 'removed'> => {
+      const key = `${id}:${item}`
+      for (let attempt = 1; ; attempt++) {
+        const current = tripId === id ? basketEntry(item) : undefined
+        if (!current) return 'removed'
+        let expected = base
+        while (ownBasketWrites.get(key)?.has(expected)) expected = ownBasketWrites.get(key)!.get(expected)!
+        if (current.updated_revision !== expected) return 'overtaken'
+        try {
+          return (await writeBasket(item, values)) ? 'saved' : 'removed'
+        } catch (error) {
+          if (!(error instanceof ApiError && error.code === 'revision_conflict') || attempt >= 3) throw error
+          // 撞版本时已按最新素材篮刷新（onConflict），回到上面重新核对这一项。
+          state.notice = ''
+        }
+      }
+    })
+  }
+  function markBasketUnsaved(item: string, draft: { values: Partial<BasketItem>; base: number } | null) {
+    const key = `${tripId}:${item}`
+    if (draft) unsavedBasket.set(key, draft)
+    else unsavedBasket.delete(key)
+  }
+  function basketDraft(item: string) {
+    return unsavedBasket.get(`${tripId}:${item}`)
+  }
+  function checkBasketSaved() {
+    if ([...unsavedBasket.keys()].some((key) => key.startsWith(`${tripId}:`)))
+      throw new Error('素材篮还有改动没存上，请先点那一项的“重试”')
+  }
+  // 等还在自动保存的改动存完；有没存上的就先不往下做。
+  async function basketSettled() {
+    await basketQueue
+    checkBasketSaved()
   }
   async function adjustStop(body: { op: StopAdjustOp; item_id: string; with_item_ids?: string[]; date?: string; minutes?: number; period?: 'morning' | 'afternoon' | 'evening' }) {
     await ensureTrip()
     if (!state.requirements) await refresh({ includeCandidate: false })
+    await basketSettled()
     const expected = body.op === 'remove' || body.op === 'period' ? state.trip!.basket_revision : state.requirements!.revision
     const result = await request<{ applied: string; job_id: string | null }>(`/trips/${tripId}/adjustments`, 'POST', {
       ...body,
@@ -265,11 +342,15 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function confirmInterests() {
     await ensureTrip()
-    const result = await request<{ trip: Trip; snapshot: Snapshot }>(
-      `/trips/${tripId}/interests/confirm`,
-      'POST',
-      { expected_revision: state.trip!.basket_revision },
-    )
+    // 排在素材篮写入队列里：之前的自动保存都存完、且都存上了，才按最新的素材篮确认；之后的改动排在确认之后。
+    const result = await queueBasket(() => {
+      checkBasketSaved()
+      return request<{ trip: Trip; snapshot: Snapshot }>(
+        `/trips/${tripId}/interests/confirm`,
+        'POST',
+        { expected_revision: state.trip!.basket_revision },
+      )
+    })
     if (result.trip.trip_id !== tripId) return
     appliedRefresh = ++refreshSequence
     const candidate = state.candidate
@@ -783,6 +864,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     ensureTrip,
     run,
     basketWrite,
+    basketAutosave,
+    markBasketUnsaved,
+    basketDraft,
     adjustStop,
     confirmInterests,
     saveRequirements,
