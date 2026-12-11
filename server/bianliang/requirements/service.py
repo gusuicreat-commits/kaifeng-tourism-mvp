@@ -309,7 +309,7 @@ def apply_changes(
     pending = {**previous_pending, **(defer_free_periods or {})}
     for day in remove_pending_free_periods:
         pending.pop(str(day), None)
-    applied, rejected, changed, conflicts = [], [], False, []
+    applied, rejected, changed, conflicts, adjusted = [], [], False, [], []
     ordered = sorted(_last_changes(changes), key=lambda entry: not (isinstance(entry[1], dict) and entry[1].get("field") == "dates"))
     for index, raw in ordered:
         try:
@@ -347,6 +347,8 @@ def apply_changes(
         if kept != document["day_assignments"]["value"]:
             document["day_assignments"] = {**document["day_assignments"], "value": kept,
                                            "updated_revision": trip.requirement_revision + 1}
+            if any(row["field"] == "day_assignments" for row in applied):
+                adjusted.append("day_assignments")
             applied = [row for row in applied if row["field"] != "day_assignments"]
             applied.append({"field": "day_assignments", **document["day_assignments"]})
             changed = True
@@ -367,6 +369,7 @@ def apply_changes(
                 applied.append({"field": "day_windows", **adopted})
             else:
                 direct_windows.update(adopted)
+                adjusted.append("day_windows")
             changed = True
     saved = changed or pending != previous_pending
     if saved:
@@ -397,6 +400,7 @@ def apply_changes(
         revision=trip.requirement_revision, applied=applied, rejected=rejected, fields=document,
         needs_recheck=needs_recheck(document), missing_key_requirements=missing_fields(document),
         adjustment=adjustment, pending_free_periods=pending_periods.pending_views(pending), free_period_notices=notices,
+        adjusted_fields=adjusted,
     )
 
 

@@ -972,6 +972,16 @@ def test_patch_dates_resolves_deferred_period_once(client, monkeypatch, start, e
     assert patch(client, trip, [dates])["free_period_notices"] == []
 
 
+def test_patch_names_a_sent_field_it_changed_while_saving(client, monkeypatch):
+    # 条件页靠它分辨：存下的每天时间里多了记下的自由时段，不是照着页面发出的内容存的。
+    trip = defer_tomorrow_afternoon(client, monkeypatch)
+    dates = change("dates", {"start_date": "2026-12-01", "end_date": "2026-12-03"})
+    saved = patch(client, trip, [dates, change("day_windows", {"default": {"start": "10:00", "end": "20:00"}})])
+    assert saved["adjusted_fields"] == ["day_windows"]
+    assert saved["fields"]["day_windows"]["value"]["overrides"] == {"2026-12-02": {"start": "09:00", "end": "12:00"}}
+    assert patch(client, trip, [change("pace", "more")])["adjusted_fields"] == []
+
+
 def test_deferred_period_inherits_default_instead_of_stale_override(client, monkeypatch):
     trip = create_trip(client)
     day = "2026-12-02"

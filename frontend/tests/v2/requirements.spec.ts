@@ -777,3 +777,40 @@ test('save and generate also stops when the auto-save already on its way met a c
   await expect(page.getByLabel('人数', { exact: true })).toHaveValue('5')
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
+
+test('a meal unchecked while the previous meal edit is saving stays unchecked', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let started = false
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    if (route.request().method() === 'PATCH' && !started) {
+      started = true
+      await held
+    }
+    await route.continue()
+  })
+  await page.getByLabel('午餐', { exact: true }).uncheck()
+  await expect.poll(() => started).toBe(true)
+  await page.getByLabel('晚餐', { exact: true }).uncheck()
+  release()
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+  await expect(page.getByLabel('晚餐', { exact: true })).not.toBeChecked()
+  await expect(page.getByRole('status').filter({ hasText: '刚在别处改过' })).toHaveCount(0)
+  const meals = (await savedFields(page)).meal_authorizations.value.meals.map((meal: { meal: string }) => meal.meal)
+  expect(meals).toEqual(['breakfast'])
+})
+
+test('meal edits drafted for the old dates are not saved after the dates changed elsewhere', async ({ page }) => {
+  await openRequirements(page)
+  await pickDates(page)
+  // 另一窗口把一天的行程延长到两天；本页还按一天的日期改餐次。
+  await changeElsewhere(page, [{ field: 'dates', state: 'value', value: { start_date: day, end_date: '2026-10-28' } }])
+  await page.getByLabel('晚餐', { exact: true }).uncheck()
+  await expect(page.getByRole('status').filter({ hasText: '刚在别处改过，已换成最新内容' })).toBeVisible()
+  await page.waitForTimeout(900)
+  expect((await savedFields(page)).meal_authorizations.state).toBe('unset')
+  await expect(page.getByLabel('结束日期', { exact: true })).toHaveValue('2026-10-28')
+})

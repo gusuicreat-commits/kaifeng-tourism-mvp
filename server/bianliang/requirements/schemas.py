@@ -102,6 +102,8 @@ class PatchResult(BaseModel):
     adjustment: dict[str, Any] | None = None
     pending_free_periods: list[PendingFreePeriod] = []
     free_period_notices: list[str] = []
+    # 这次请求里发来、但后端存下时又改了内容的项（如把记下的待生效时段合进每天时间）。
+    adjusted_fields: list[str] = []
 
 
 class NextStep(BaseModel):

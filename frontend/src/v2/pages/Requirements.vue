@@ -53,17 +53,6 @@ const bases = new Map<string, number>()
 function serverRevision(name: string) {
   return travel.state.requirements?.fields[name]?.updated_revision ?? 0
 }
-// 比较存下的和发出的内容；后端补上的空字段不算不同。
-function sameContent(a: unknown, b: unknown): boolean {
-  if (a === null || a === undefined || b === null || b === undefined) return (a ?? null) === (b ?? null)
-  if (Array.isArray(a) || Array.isArray(b))
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => sameContent(item, b[index]))
-  if (typeof a === 'object' && typeof b === 'object') {
-    const left = a as Record<string, unknown>, right = b as Record<string, unknown>
-    return [...new Set([...Object.keys(left), ...Object.keys(right)])].every((key) => sameContent(left[key], right[key]))
-  }
-  return a === b
-}
 function withBase(name: string, change: Json): Json {
   return { ...change, base_revision: bases.get(name) ?? serverRevision(name) }
 }
@@ -125,6 +114,7 @@ const BASIC_FIELDS = ['entry_authorizations', 'dates', 'party', 'start_point', '
 const ARRANGED_FIELDS = ['day_windows', 'meal_authorizations', 'transport_modes', 'free_days']
 const MORE_FIELDS = ['pace', 'rest', 'walking_limit', 'play_eat_focus', 'visit_durations', 'spiciness',
   'taste_preferences', 'dietary_exclusions', 'crowd_preferences']
+const CHECKLIST_FIELDS = new Set(['free_days', 'entry_authorizations'])
 const ALWAYS_OPEN = new Set(['free_days', 'transport_modes', 'meal_authorizations'])
 const NUMERALS = ['壹', '贰', '叁', '肆']
 const moreOpen = ref(false),
@@ -188,7 +178,10 @@ const barStatus = computed(() => {
 // changed elsewhere since the edit began: that one shows the newest content instead of overwriting it later.
 function hydrate(keepEdits = false, announce = keepEdits): string[] {
   const editing = keepEdits ? [...dirty].filter((name) => !(name === 'dates' && isPrefilledDates(fields.dates))) : []
-  const overtaken = editing.filter((name) => (bases.get(name) ?? serverRevision(name)) !== serverRevision(name))
+  // 按天的设置照着当时的日期生成：别处改了日期，它们也不再是照着最新内容改的。
+  const datesMoved = (bases.get('dates') ?? serverRevision('dates')) !== serverRevision('dates')
+  const overtaken = editing.filter((name) => (bases.get(name) ?? serverRevision(name)) !== serverRevision(name) ||
+    (datesMoved && dependsOnDates(name)))
   const kept = editing.filter((name) => !overtaken.includes(name))
     .map((name) => [name, JSON.parse(JSON.stringify(fields[name]))] as const)
   const drafts = { taste: taste.value, exclusions: exclusions.value, breakdown: breakdown.value,
@@ -340,8 +333,9 @@ function edit(name: string) {
   delete errors.value[name]
   rejectedPayloads.delete(name)
   clearedByUser.delete(name)
-  // 取消最后一个自由活动日是游客明确的选择，和点“清空”一样自动保存。
-  if (name === 'free_days' && fields.free_days.state === 'unset') clearedByUser.add(name)
+  // 勾选项取消到一个不剩（自由活动日、入园同意）是游客明确的选择，和点“清空”一样自动保存；
+  // 输入框暂时删空不算。
+  if (CHECKLIST_FIELDS.has(name) && fields[name].state === 'unset') clearedByUser.add(name)
   dirty.add(name)
   scheduleAutoSave()
 }
@@ -565,18 +559,17 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
   const task = (async () => {
     try {
       const result = await travel.saveRequirements(changes, [], { quiet: auto, autosave: auto })
-      const transformed: string[] = []
+      // 后端存下时又改了内容的项（如把记下的自由时段合进了每天时间）由后端列出。
+      const adjusted: string[] = result.adjusted_fields || []
       for (const applied of result.applied as Json[]) {
         const sentPayload = sentPayloads.get(applied.field)
         if (!sentPayload) continue
-        const sent = JSON.parse(sentPayload)
         const currentPayload = JSON.stringify(prepareFieldChange(applied.field).change)
         rejectedPayloads.delete(applied.field)
         delete errors.value[applied.field]
-        // 存下的和发出的一样，它就是这一项的新依据，保存途中又改的下次按它继续存。后端改过内容的
-        // （如把记下的自由时段合进了每天时间），途中又改的草稿不是照着它改的：依据不更新，下面换成最新内容。
-        if (applied.state === sent.state && sameContent(applied.value, sent.value)) bases.set(applied.field, applied.updated_revision)
-        else transformed.push(applied.field)
+        // 照发出的内容存下的，就是这一项的新依据，保存途中又改的下次按它继续存。后端改过内容的，
+        // 途中又改的草稿不是照着它改的：依据不更新，下面换成最新内容。
+        if (!adjusted.includes(applied.field)) bases.set(applied.field, applied.updated_revision)
         if (currentPayload === sentPayload) {
           dirty.delete(applied.field)
           bases.set(applied.field, applied.updated_revision)
@@ -594,7 +587,7 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
       }
       // 保存顺带改了别的项（分日安排、待生效时段），或途中别处也有更新：把没在改的项换成最新内容。
       // 已离开页面就不再载入（可能已换到别的行程），离页补存按上面更新过的依据版本发出。
-      if (!unmounted && (transformed.length || result.free_period_notices?.length || travel.state.requirements?.revision !== result.revision ||
+      if (!unmounted && (adjusted.length || result.free_period_notices?.length || travel.state.requirements?.revision !== result.revision ||
         (result.applied as Json[]).some((applied) => !sentPayloads.has(applied.field)))) hydrate(true, false)
       for (const rejected of result.rejected) {
         errors.value[rejected.field] = [errorMessage(rejected.reason)]
@@ -701,7 +694,10 @@ onUnmounted(() => {
       }
       if (dropped.length) travel.state.notice = `离开条件页前的修改里，${dropped.map(fieldLabel).join('、')}没有保存：刚在别处改过或要点保存才生效`
     })
-    .catch(() => {})
+    .catch((error) => {
+      if (!(error instanceof Error && error.message === 'trip_changed'))
+        travel.state.notice = '离开条件页前的修改没能保存，请回到条件页再改一次'
+    })
 })
 watch(errors, (value) => {
   if (Object.keys(value).some((name) => MORE_FIELDS.includes(name))) moreOpen.value = true
