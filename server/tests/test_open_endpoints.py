@@ -142,6 +142,18 @@ def test_open_ends_on_two_days_connect_through_lodging(city):
     assert inbound["to_activity_id"] == last["activities"][0]["activity_id"] and inbound["from_activity_id"] is None
 
 
+@pytest.mark.parametrize("open_start", [True, False])
+def test_relaxed_free_first_day_with_open_start_needs_no_rest(city, open_start):
+    # 首日留作自由活动、自行用餐：起点不固定时这天没有地方歇，不排默认休息；固定起点照旧在出发点歇
+    doc = trip_document(end_point=OPEN, pace="relaxed", free_days=[str(DAY)], meal_authorizations=OPEN,
+                        day_assignments={"place:west": str(NEXT_DAY), "place:east": str(NEXT_DAY)})
+    if open_start:
+        doc["start_point"] = OPEN
+    _, (first, last) = plan(city, doc, FixtureTransferProvider(default_minutes=7), lodging={"overnights": [overnight()]})
+    assert [row["kind"] for row in first["activities"]] == ([] if open_start else ["rest"])
+    assert sum(row["end"] - row["start"] for row in last["activities"] if row["kind"] == "rest") == 60
+
+
 def test_system_lunch_between_open_endpoints(city):
     doc = document(start_point=OPEN, end_point=OPEN, meal_authorizations=lunch())
     _, (day,) = plan(shops(city), doc, FixtureTransferProvider(default_minutes=7))

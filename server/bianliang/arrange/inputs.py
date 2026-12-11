@@ -41,9 +41,9 @@ class Inputs(RequestBody):
     arrive_by: fields.ClockTime | None = None
     # start / end / duration 只管这一天（对话里说“第二天下午”这类已填多天行程里的某一天）；缺省时管每天。
     time_date: fields.CalendarDate | None = None
-    # first_stop：从首站开始；same：回到具体起点，起点不固定时在末站结束。
+    # first_stop：从首站开始；same：回到具体起点，起点不固定时在末站结束；last_stop：在末站结束。
     start_point: fields.Endpoint | Literal["first_stop"] | None = None
-    end_point: fields.Endpoint | Literal["same"] | None = None
+    end_point: fields.Endpoint | Literal["same", "last_stop"] | None = None
     party_size: Annotated[int, Field(strict=True, ge=1, le=20)] | None = None
     budget: fields.Budget | Literal["unlimited"] | None = None
     budget_strength: Literal["hard", "soft"] | None = None
@@ -225,7 +225,9 @@ class Conditions:
         if inputs.arrive_by and not value(self.document, arrival_field):
             raise RequirementError(422, "arrive_by_requires_endpoint")
         default_end = self.document["end_point"]["state"] == "unset" and "end_point" not in waiting
-        if (inputs.end_point == "same" or default_end) and self.document["start_point"]["state"] != "unset":
+        if inputs.end_point == "last_stop":
+            self.set("end_point", None)
+        elif (inputs.end_point == "same" or default_end) and self.document["start_point"]["state"] != "unset":
             self.set("end_point", value(self.document, "start_point"))
         party = value(self.document, "party")
         if not party or inputs.party_size is not None and inputs.party_size != party["size"]:

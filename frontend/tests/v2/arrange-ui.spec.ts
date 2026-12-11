@@ -116,6 +116,32 @@ test('choosing a start point, then going back to the first stop, drops it from t
   expect(previews[0].base_inputs.start_point).toBeUndefined()
 })
 
+test('with a picked start point, the trip can also end at the last stop, and switching back drops it', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, start_point: NORTH } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: card({ inputs: { ...body.base_inputs, ...body.inputs } }) })
+  })
+  await page.goto('/trip/arrange')
+  const end = page.getByRole('radiogroup', { name: '终点' })
+  await expect(end.getByRole('radio')).toHaveCount(3)
+  await expect(end.getByRole('radio', { name: '回到出发地点' })).toBeChecked()
+  await end.getByText('在最后一个景点结束').click()
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].inputs).toEqual({ end_point: 'last_stop' })
+  await expect(end.getByRole('radio', { name: '在最后一个景点结束' })).toBeChecked()
+  await end.getByText('回到出发地点').click()
+  await expect.poll(() => previews.length).toBe(2)
+  expect(previews[1].base_inputs.end_point).toBeUndefined()
+  await expect(end.getByRole('radio', { name: '回到出发地点' })).toBeChecked()
+  // 从首个景点开始时只有两种：在最后一个景点结束、另选终点
+  await page.getByRole('radiogroup', { name: '起点' }).getByText('从首个景点开始游玩').click()
+  await expect(end.getByRole('radio')).toHaveCount(2)
+})
+
 test('a start point named in chat without a location waits for a picked point or the first stop', async ({ page }) => {
   await ready(page)
   await mockEndpoints(page, [station])

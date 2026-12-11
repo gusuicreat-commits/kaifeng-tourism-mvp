@@ -254,12 +254,15 @@ function setStartChoice(choice: 'first_stop' | 'point') {
   if (choice === 'first_stop' && unlocatedSaved('start_point')) void edit({ start_point: 'first_stop' })
   else if (current && (choice === 'first_stop' || current === 'first_stop')) void edit({}, ['start_point'])
 }
-function setEnd(choice: 'same' | 'point') {
+function setEnd(choice: 'same' | 'last' | 'point') {
   pickEnd.value = choice === 'point'
   const current = card.value?.inputs.end_point
-  if (choice === 'same' && unlocatedSaved('end_point')) void edit({ end_point: 'same' })
-  else if (current && (choice === 'same' || current === 'same')) void edit({}, ['end_point'])
+  if (choice === 'last') void edit({ end_point: 'last_stop' })
+  else if (choice === 'same' && unlocatedSaved('end_point')) void edit({ end_point: 'same' })
+  else if (current && (choice === 'same' || typeof current === 'string')) void edit({}, ['end_point'])
 }
+// 起点是具体地点时，终点可以回到出发地点，也可以在最后一个景点结束
+const endAtLast = computed(() => !startOpen.value && card.value?.inputs.end_point === 'last_stop')
 function setBudget(choice: 'keep' | 'none' | 'custom') {
   customBudget.value = choice === 'custom'
   if (choice === 'none') void edit({ budget: 'unlimited' })
@@ -542,7 +545,8 @@ async function submit() {
             <p v-if="card.known.end_point && !card.inputs.end_point" class="v2-muted">沿用你之前填的：{{ card.end_point?.label || OPEN_END }}</p>
             <template v-else>
               <div class="v2-segment" role="radiogroup" aria-label="终点">
-                <label><input type="radio" name="arrange-end" :checked="!pickEnd && !endPoint" :disabled="busy" @change="setEnd('same')" />{{ startOpen ? OPEN_END : '回到出发地点' }}</label>
+                <label><input type="radio" name="arrange-end" :checked="!pickEnd && !endPoint && !endAtLast" :disabled="busy" @change="setEnd('same')" />{{ startOpen ? OPEN_END : '回到出发地点' }}</label>
+                <label v-if="!startOpen"><input type="radio" name="arrange-end" :checked="endAtLast" :disabled="busy" @change="setEnd('last')" />{{ OPEN_END }}</label>
                 <label><input type="radio" name="arrange-end" :checked="pickEnd || Boolean(endPoint)" :disabled="busy" @change="setEnd('point')" />另选终点</label>
               </div>
               <EndpointInput v-if="pickEnd || endPoint" name="end_point" :model-value="endPoint ?? unlocatedSaved('end_point')" :places="places" shortcuts

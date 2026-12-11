@@ -24,9 +24,9 @@ export interface ArrangeInputs {
   arrive_by?: string
   // 对话里说“第二天下午”这类已填多天行程里的某一天：start / end / duration 只管这一天
   time_date?: string
-  // 对话里只记下名字的起终点：选定地点，或明说 first_stop（从首个景点开始游玩）/ same（回到出发地点，起点不固定时在最后一个景点结束）后卡片才能提交
+  // 对话里只记下名字的起终点：选定地点，或明说 first_stop（从首个景点开始游玩）/ same（回到出发地点，起点不固定时在最后一个景点结束）/ last_stop（在最后一个景点结束）后卡片才能提交
   start_point?: Endpoint | 'first_stop'
-  end_point?: Endpoint | 'same'
+  end_point?: Endpoint | 'same' | 'last_stop'
   party_size?: number
   budget?: 'unlimited' | ArrangeBudget
   focus?: ArrangeFocus

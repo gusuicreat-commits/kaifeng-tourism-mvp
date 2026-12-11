@@ -260,6 +260,13 @@ def test_start_named_in_chat_without_location_waits_for_a_point_or_the_first_sto
     assert request(client, trip, "submit", submission(card), status=422)["detail"] == "arrange_inputs_incomplete"
     picked = preview(client, trip, date=tomorrow, duration="half_day", start_point=STATION)
     assert picked["can_submit"] and picked["start_label"] == "你选的起点" and picked["end_point"]["place_id"] == "station"
+    # 具体起点 + 在最后一个景点结束：终点不固定，不能再按最晚到达核对
+    last = preview(client, trip, date=tomorrow, duration="half_day", start_point=STATION, end_point="last_stop")
+    assert last["can_submit"] and last["start_point"]["place_id"] == "station"
+    assert last["end_point"] is None and last["end_label"] == "在最后一个景点结束"
+    assert request(client, trip, "card/preview", {"inputs": {
+        "date": tomorrow, "arrive_by": "18:00", "start_point": STATION, "end_point": "last_stop"}},
+        status=422)["detail"] == "arrive_by_requires_endpoint"
     first = preview(client, trip, date=tomorrow, duration="half_day", start_point="first_stop", end_point="same")
     assert first["can_submit"] and first["start_point"] is first["end_point"] is None
     request(client, trip, "submit", submission(first))

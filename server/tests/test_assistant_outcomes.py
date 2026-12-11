@@ -112,6 +112,23 @@ def test_hard_budget_proposal_does_not_claim_amount_saved(client, db_session, pl
     assert requirements.current_document(db_session, trip)["budget"]["value"]["amount_minor"] == BUDGET["amount_minor"]
 
 
+@pytest.mark.parametrize("field", ["start_point", "end_point"])
+def test_chat_cannot_drop_a_saved_endpoint_without_confirmation(client, db_session, planning_catalog, field):
+    trip = trip_with_interests(db_session)
+    station = {"label": "开封北站", "lon": 114.35, "lat": 34.8, "coordinate_system": "gcj02"}
+    requirements.apply_changes(db_session, trip, 0, [{"field": field, "state": "value", "value": station,
+                                                  "strength": None, "provenance": {"channel": "text"}}])
+    db_session.commit()
+    text = "不能在最后一个景点结束，我得回开封北站"
+    response, _ = send(client, {"intents": [{"kind": "requirement_update"}],
+        "answer": {"text": "好的", "basis": "none"},
+        "requirement_changes": [{"field": field, "state": "unlimited", "value": None, "quote": "在最后一个景点结束"}]},
+        trip=trip.trip_id, text=text)
+    assert response["proposals"][0]["kind"] == "relax_requirement"
+    db_session.expire_all()
+    assert requirements.current_document(db_session, trip)[field]["value"]["label"] == "开封北站"
+
+
 @pytest.mark.parametrize("kind,clarifications,shown", [
     ("question", [], True), ("smalltalk", [], True), ("feedback", [], False),
     ("requirement_update", [], False), ("interest_change", [], False), ("planning_request", [], False),

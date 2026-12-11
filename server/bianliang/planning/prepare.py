@@ -720,8 +720,11 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     hot_dates = {day for day, rule in weather.items() if rule.hot}
     if rest_is_unset(document):
         history = [row for row in preserved(context) if row["kind"] == "rest"] if context else []
+        free_days = set(value(document, "free_days", []) or [])
         for day in days:
             dated_history = [row for row in history if row["date"] == str(day.date)]
+            if problem["pace"] == "relaxed" and str(day.date) in free_days and is_open_endpoint(day.start.loc_id):
+                continue  # 起点不固定的自由活动日没有实际停靠点，默认休息无处安放（总纲第 10 节）
             if problem["pace"] != "relaxed":
                 if str(day.date) in hot_dates and not any(row["activity_id"] == hot_rest_id(day) for row in dated_history):
                     snapshot["rests"].append(hot_rest(day).model_dump(mode="json"))

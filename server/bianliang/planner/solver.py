@@ -652,6 +652,7 @@ class Model:
 def build_model(problem, *, mode_choices=None):
     if problem.policy_version in STAGED_POLICY_VERSIONS and problem.pace == "relaxed" and problem.default_rest:
         rests = [rest for day in problem.trip_days if not any((row.date or problem.day.date) == day.date for row in problem.rests)
+                 and not (day.date in problem.free_days and is_open_endpoint(day.start.loc_id))
                  for rest in default_rests(day)]
         problem = problem.model_copy(update={"rests": [*problem.rests, *rests]})
     model = Model(problem, mode_choices=mode_choices)
