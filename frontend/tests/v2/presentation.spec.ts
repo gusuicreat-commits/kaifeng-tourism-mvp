@@ -104,6 +104,7 @@ test('covers use HTTPS media, real-data illustrations and type placeholders', as
   }
   await page.unroute('**/api/v2/catalog?**')
   await page.route('**/api/v2/catalog?**', (route) => route.fulfill({ json: { items: [], total: 0 } }))
-  await page.reload()
+  // 搜索词记在地址里，刷新会停在搜索结果；回首页看空目录的横排。
+  await page.goto('/')
   await expect(page.getByRole('region', { name: '美食', exact: true })).toContainText('暂无资料')
 })

@@ -67,10 +67,11 @@ function pagePath(type: string, query = '', offset = 0, limit = pageSize) {
   return `/catalog?${params}`
 }
 type CatalogPage = { items: CatalogItem[]; total: number }
-function requestPage(...args: Parameters<typeof pagePath>) {
+// 只有当前这次加载的结果写进缓存，迟到的旧响应不覆盖。
+function requestPage(id: number, ...args: Parameters<typeof pagePath>) {
   const path = pagePath(...args)
   return travel.request<CatalogPage>(path).then((result) => {
-    cacheResult(path, result)
+    if (id === generation) cacheResult(path, result)
     return result
   })
 }
@@ -99,7 +100,7 @@ async function load() {
   error.value = ''
   try {
     if (showRails.value) {
-      const results = await Promise.allSettled(sections.map((section) => requestPage(section.type, '', 0, railRequestLimit)))
+      const results = await Promise.allSettled(sections.map((section) => requestPage(id, section.type, '', 0, railRequestLimit)))
       if (id !== generation) return
       for (const [index, result] of results.entries()) {
         if (result.status === 'fulfilled') railItems.value[sections[index].type] = selectRailItems(result.value.items, pageSize)
@@ -108,7 +109,7 @@ async function load() {
       if (!shown) void restoreRails()
       return
     }
-    const result = await requestPage(type.value, submittedQuery.value, offset.value)
+    const result = await requestPage(id, type.value, submittedQuery.value, offset.value)
     if (id === generation) {
       items.value = result.items
       total.value = result.total
