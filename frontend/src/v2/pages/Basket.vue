@@ -63,7 +63,7 @@ function confirm() {
           </h3>
           <BasketRow
             v-for="item in travel.state.trip.basket[group][priority]"
-            :key="`${item.item_id}:${item.priority}:${item.rank}:${item.note}`"
+            :key="item.item_id"
             :item="item"
             :group="group"
           />
@@ -75,7 +75,7 @@ function confirm() {
       </section>
     </div>
     <section class="v2-panel">
-      <p>同一等级的兴趣可以并列，也可以不填顺序。候补不会自动参与安排。</p>
+      <p>改动会自动保存。同一等级的兴趣可以并列，也可以不填顺序。候补不会自动参与安排。</p>
       <p v-if="!participating">至少要有一项必去 / 想去或必吃 / 想吃</p>
       <div class="v2-inline">
         <button
