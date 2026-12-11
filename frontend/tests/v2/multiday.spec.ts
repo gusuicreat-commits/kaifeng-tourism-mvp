@@ -596,3 +596,24 @@ test('a lodging delete made right after a dates change uses the lodging the trav
   expect(travel.state.trip?.overnights.map((night) => night.place.label)).toEqual(['另一窗口换的酒店'])
   await expect(row.getByTestId('lodging-choice')).toContainText('另一窗口换的酒店')
 })
+
+test('clearing a saved stay length to retype it does not delete it on its own', async ({ page }) => {
+  const travel = await seedPage(page)
+  const targets = travel.state.snapshot!.entries.filter((entry) => entry.item_type !== 'program').slice(0, 2)
+  expect(targets).toHaveLength(2)
+  await travel.saveRequirements([fieldChange('visit_durations', { state: 'value', strength: null, value: {
+    [targets[0].item_id]: { minutes: 60 }, [targets[1].item_id]: { minutes: 90 } } })])
+  await page.goto('/trip/requirements#visit_durations')
+  const first = page.getByLabel(`${targets[0].title}停留分钟`, { exact: true })
+  await expect(first).toHaveValue('60')
+  await first.fill('')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('清空的停留时长点保存后才改回系统估计')
+  await page.waitForTimeout(900)
+  await travel.refresh()
+  expect(Object.keys(travel.state.requirements!.fields.visit_durations.value)).toHaveLength(2)
+  await first.fill('75')
+  await expect.poll(async () => {
+    await travel.refresh()
+    return travel.state.requirements!.fields.visit_durations.value[targets[0].item_id]?.minutes
+  }).toBe(75)
+})

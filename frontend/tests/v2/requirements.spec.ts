@@ -676,6 +676,12 @@ test('changing the start date for a moment keeps the chosen free days', async ({
   const saved = await savedFields(page)
   expect(saved.dates.value).toEqual({ start_date: '2026-10-28', end_date: '2026-10-29' })
   expect(saved.free_days.value).toEqual(['2026-10-28'])
+  // 存下后表单按实际保存的内容显示：再把日期扩回 27 日，27 日不会带着旧勾选被写回去。
+  await fill(page, '开始日期', day)
+  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存')
+  await expect(freeDays.getByLabel('2026-10-27 这天留空 / 自由活动')).not.toBeChecked()
+  await freeDays.getByLabel('2026-10-29 这天留空 / 自由活动').check()
+  await expect.poll(async () => (await savedFields(page)).free_days.value).toEqual(['2026-10-28', '2026-10-29'])
 })
 
 test('unchecking the last free day is saved on its own', async ({ page }) => {

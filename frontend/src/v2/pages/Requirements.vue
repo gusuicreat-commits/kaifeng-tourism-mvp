@@ -416,6 +416,7 @@ function isAutoSaveable(name: string) {
   if (name === 'dates' && field.state === 'value' && datesNeedReview(field.value)) return false
   // 剩余预算每次保存都会重定费用基准，输入中途的金额不能自动存，等游客点保存。
   if (name === 'budget' && remainingBudget()) return false
+  if (name === 'visit_durations' && clearingDuration()) return false
   if (field.state === 'value') {
     if (name === 'visit_durations') {
       const valid = Object.values(field.value).every((duration) => {
@@ -439,6 +440,14 @@ function datesNeedReview(dates: Json) {
   return (assignments?.state === 'value' && Object.values<string>(assignments.value || {}).some(outside)) ||
     (freeDays?.state === 'value' && (freeDays.value || []).some(outside))
 }
+// 清空已保存的停留时长多半是要重填；自动保存不删它，点保存才恢复系统估计。
+function clearingDuration() {
+  const saved = travel.state.requirements?.fields.visit_durations
+  return saved?.state === 'value' && Object.keys(saved.value || {}).some((item) => {
+    const minutes = fields.visit_durations.value[item]?.minutes
+    return minutes === '' || minutes === null || minutes === undefined
+  })
+}
 function remainingBudget() {
   return fields.budget.value?.mode === 'remaining' || travel.state.requirements?.fields.budget?.value?.mode === 'remaining'
 }
@@ -446,6 +455,7 @@ const manualNote = computed(() => {
   if (dirty.has('dates') && fields.dates.state === 'value' && !isPrefilledDates(fields.dates) &&
     datesNeedReview(fields.dates.value)) return '改日期会影响排到某天的地点、自由活动日或记下的时段，核对后点保存'
   if (dirty.has('budget') && remainingBudget()) return '剩余预算点保存后才生效'
+  if (dirty.has('visit_durations') && clearingDuration()) return '清空的停留时长点保存后才改回系统估计'
   return ''
 })
 function clearAutoSaveTimer() {
@@ -538,6 +548,8 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
         bases.set(applied.field, applied.updated_revision)
         if (currentPayload === sentPayloads.get(applied.field)) {
           dirty.delete(applied.field)
+          // 表单换成后端实际存下的内容：例如存日期时去掉了日期外的自由活动日，表单里藏着的旧勾选不能留着再被写回。
+          if (applied.state === 'value') fields[applied.field].value = JSON.parse(JSON.stringify(applied.value))
           if (applied.field === 'dates' && isPrefilledDates(fields.dates)) fields.dates.state = 'value'
           if (fields[applied.field].state === 'unset' && Object.hasOwn(defaultValues.value, applied.field))
             fields[applied.field] = emptyFormFields(defaultValues.value)[applied.field]
@@ -607,7 +619,6 @@ async function save() {
   await commitSave({ auto: false })
 }
 async function ensureDatesSaved() {
-  clearAutoSaveTimer()
   if (inFlightSave) await inFlightSave
   if (datesSaved.value) return true
   if (!datesValid.value) return false
@@ -619,6 +630,8 @@ async function ensureDatesSaved() {
     travel.state.notice = '改日期会影响排到某天的地点、自由活动日或记下的时段，请先核对后点保存日期'
     return false
   }
+  // 确定要先存日期才接管自动保存的计时，存完再照常排上其余的项。
+  clearAutoSaveTimer()
   // 点“查询酒店”就是选定了这几天，页面带出的日期也一起保存。
   if (isPrefilledDates(fields.dates)) fields.dates.state = 'value'
 
