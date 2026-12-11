@@ -49,7 +49,8 @@ watch(
       const saved = travel.state.requirements?.fields[name]
       const field = saved?.state === 'value' ? JSON.parse(JSON.stringify(saved)) as FieldValue : emptyField(name)
       fields[name] = field
-      if (saved?.state === 'unlimited') field.state = 'unlimited'
+      // 途中问“你现在在哪里”时不沿用“从首个景点开始游玩”这类不固定的起点，要选一个实际位置
+      if (saved?.state === 'unlimited' && props.question.card.purpose !== 'replan_location') field.state = 'unlimited'
       if (field.state === 'value' && !isRequiredField(name)) expanded.add(name)
       if (name === 'meal_authorizations')
         field.value.meals = field.value.meals.map((meal: Json) => {

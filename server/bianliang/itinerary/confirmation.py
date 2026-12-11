@@ -24,7 +24,9 @@ from bianliang.planning.availability import available_program_inclusions
 from bianliang.planning.facts import TABLES, Facts, json_value
 from bianliang.planning.meals import frozen_meal_content
 from bianliang.planning.models import CandidatePlan
+from bianliang.planning.replan import open_start_before_departure
 from bianliang.planning.review import review
+from bianliang.requirements.service import current_document
 from bianliang.workspace.api import transaction
 from bianliang.workspace.lodging import confirm_recommended_stays
 from bianliang.workspace.models import Trip
@@ -306,9 +308,13 @@ def confirm(session: Session, trip_id: UUID, owner: str, body: ConfirmItinerary,
         check_freshness(session, refs, snapshot.fact_snapshot, candidate)
         session.refresh(candidate)
         check_status(candidate)
+        local_now = (now or current_time()).astimezone(ZoneInfo("Asia/Shanghai"))
         if not snapshot.replan_scope:
-            today = (now or current_time()).astimezone(ZoneInfo("Asia/Shanghai")).date()
-            if all(date.fromisoformat(day["date"]) < today for day in candidate.days or [candidate.day]):
+            if all(date.fromisoformat(day["date"]) < local_now.date() for day in candidate.days or [candidate.day]):
                 raise ItineraryError(409, "candidate_dates_passed")
+        elif (str(local_now.date()) in snapshot.replan_scope.get("dates", []) and not snapshot.replan_scope.get("anchor")
+              and not open_start_before_departure(current_document(session, trip), trip.lifecycle, local_now)):
+            # 出发前按“从首个景点开始”重排的方案，出发后（或过了出发时刻）不能再确认：要按当前位置重排。
+            raise ItineraryError(409, "replan_departed")
         check_opening_selection(session, snapshot.fact_snapshot, candidate)
         return publish(session, trip, candidate, snapshot, refs, body), True

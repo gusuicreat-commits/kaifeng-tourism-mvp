@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 
 from bianliang.content import models as content
 from bianliang.itinerary.confirmation import confirm
+from bianliang.itinerary.errors import ItineraryError
 from bianliang.itinerary.models import ItineraryVersion, ProgressEvent
 from bianliang.jobs import schemas, service as jobs
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
@@ -832,6 +833,19 @@ def test_change_conditions_before_open_departure_replans_today_without_location(
     assert saved.day["start"] is None and saved.day["activities"][0]["start"] == 540
     assert len(saved.day["transfers"]) == 1
     assert saved.day["transfers"][0]["from_activity_id"] == saved.day["activities"][0]["activity_id"]
+    # 出发前确认照常生效；出发后（或过了出发时刻）这份没核对当前位置的方案不能再确认
+    if explicit_replan:
+        lifecycle(client, candidate.trip_id, "start")
+    with planning_sessions() as session:
+        if explicit_replan:
+            with pytest.raises(ItineraryError, match="replan_departed"):
+                confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("08:20"))
+        else:
+            with pytest.raises(ItineraryError, match="replan_departed"):
+                confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("09:05"))
+            session.rollback()
+            result, _ = confirm(session, saved.trip_id, OWNER_REF, frozen_body(session, saved), now=at("08:20"))
+            assert result.itinerary_version.content["days"][0]["start"] is None
 
 
 def test_completed_interests_need_not_be_scheduled_again(client, planning_sessions):

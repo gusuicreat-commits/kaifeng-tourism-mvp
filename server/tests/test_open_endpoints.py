@@ -112,7 +112,9 @@ def test_open_start_waits_for_opening_and_free_time_uses_real_anchors(city):
     doc = document(start_point=OPEN, end_point=OPEN)
     snapshot, (day,) = plan(city, doc, FixtureTransferProvider(default_minutes=7))
     assert day["activities"][0]["start"] == 660
-    day["activities"].append({"activity_id": "rest", "kind": "rest", "place": None, "start": 1020, "end": 1050})
+    # 末站后的原地休息（候选里会带上一站的位置）也不算空档
+    last_place = day["activities"][-1]["place"]
+    day["activities"].append({"activity_id": "rest", "kind": "rest", "place": last_place, "start": 1020, "end": 1050})
     assert [(start, end) for start, end, *_ in free_periods(day, snapshot["days"][0])] == [(690, 840 - 7)]
     periods = suggestions(day, snapshot["days"][0], Facts(city), doc, {"place:start", "place:end"})
     assert [(p["start"], p["end"]) for p in periods] == [(690, 840 - 7)]

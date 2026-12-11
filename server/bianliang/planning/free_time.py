@@ -41,7 +41,7 @@ def free_periods(day, window):
         rows.append({"activity_id": None, "start": window["window_end"], "place": day["end"]})
     else:
         # 末站之后即结束，即使最后还排有原地休息，也不在这段时间推荐新地点。
-        while rows and not rows[-1].get("place"):
+        while rows and (rows[-1].get("kind") == "rest" or not rows[-1].get("place")):
             rows.pop()
     for row in rows:
         row_start = row["start"]
