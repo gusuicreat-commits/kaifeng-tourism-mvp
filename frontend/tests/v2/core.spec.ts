@@ -499,7 +499,7 @@ test('meal drafts default to three checked meals and serialize only the enabled 
   const day = '2026-10-27'
   const drafts = (['breakfast', 'lunch', 'dinner'] as const).map((meal) => mealDraft(day, meal, field))
   expect(drafts.map((meal) => [meal.enabled, meal.window.start, meal.window.end, meal.stay_min])).toEqual([
-    [true, '07:00', '08:30', 30], [true, '11:00', '12:30', 60], [true, '17:00', '19:00', 60],
+    [true, '07:00', '08:30', 30], [true, '11:00', '13:30', 60], [true, '17:00', '19:00', 60],
   ])
   expect(fieldChange('meal_authorizations', field)).toMatchObject({ state: 'unset', value: null })
   drafts[2].enabled = false
@@ -508,7 +508,7 @@ test('meal drafts default to three checked meals and serialize only the enabled 
     state: 'value', value: { meals: [{ meal: 'breakfast' }, { meal: 'lunch' }], snack_substitutions: [] },
   })
   expect(mealDraft(day, 'lunch', { ...field, state: 'value', value: { meals: [{ date: day, meal: 'lunch', window: null }] } }))
-    .toMatchObject({ enabled: true, window: { start: '11:00', end: '12:30' }, stay_min: 60 })
+    .toMatchObject({ enabled: true, window: { start: '11:00', end: '13:30' }, stay_min: 60 })
 })
 
 test('only budget and meals can opt out, and saved optional unlimited remains visible', () => {

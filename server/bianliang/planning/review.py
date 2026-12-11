@@ -306,7 +306,15 @@ class Review:
                 self.issue("meal_not_authorized", row, need_id=slot)
                 continue
             assigned[row.activity_id] = slot
+        defaults = self.document.get("meal_authorizations", {}).get("state", "unset") == "unset"
+        # 本次排程的时段（途中重排时是剩下的时段）。
+        windows = {day.date: (day.window_start, day.window_end) for day in self.problem.trip_days}
         for meal in self.problem.meal_needs:
+            start, end = windows.get(meal.date, (meal.window_start, meal.window_end))
+            outside = max(start, meal.window_start) >= min(end, meal.window_end)
+            # 没设置吃饭时按默认三顿；饭点和这天出游时间完全不重叠的那顿（如 9 点出发时的早饭）不列为未安排。
+            if current and outside and defaults:
+                continue
             basket, system = [], []
             for row in self.schedule:
                 activity = self.activities.get(row.activity_id)
@@ -328,7 +336,9 @@ class Review:
             row = {"need_id": meal.need_id, "date": meal.date.isoformat(), "meal": meal.meal,
                    "activity_ids": covered, "satisfied": satisfied}
             if current and not covered:
-                reason = missing_vendors.get((row["date"], meal.meal)) or (reasons or {}).get(meal.need_id, "meal_not_fit")
+                outside_reason = "meal_outside_replan" if self.snapshot.get("replan") else "meal_outside_window"
+                reason = outside_reason if outside else (
+                    missing_vendors.get((row["date"], meal.meal)) or (reasons or {}).get(meal.need_id, "meal_not_fit"))
                 if reason == "meal_not_fit" and any(needs[slot].date == meal.date and slot != meal.need_id
                         and self.rows[identity].start < meal.window_end and self.rows[identity].end > meal.window_start
                         for identity, slot in assigned.items()):

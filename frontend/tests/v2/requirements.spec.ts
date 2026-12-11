@@ -294,7 +294,7 @@ test('first dates, times, party, endpoints and meal edits stay visible and submi
   await page.getByLabel('晚餐', { exact: true }).uncheck()
   await openDetails(page, 'meal_authorizations', /^调整用餐时段/)
   await expect(page.getByLabel(`${day}午餐开始`, { exact: true })).toHaveValue('11:00')
-  await expect(page.getByLabel(`${day}午餐结束`, { exact: true })).toHaveValue('12:30')
+  await expect(page.getByLabel(`${day}午餐结束`, { exact: true })).toHaveValue('13:30')
   await fill(page, `${day}午餐开始`, '12:00')
   await fill(page, `${day}午餐结束`, '13:00')
   await fill(page, `${day}午餐停留分钟`, '30')
@@ -326,7 +326,7 @@ test('S20 keeps untouched meals unset and saves a dinner opt-out', async ({ page
   const fields = await saveRequirements(page)
   expect(fields.meal_authorizations).toMatchObject({ state: 'value', value: { meals: [
     { date: day, meal: 'breakfast', window: { start: '07:00', end: '08:30' }, stay_min: 30 },
-    { date: day, meal: 'lunch', window: { start: '11:00', end: '12:30' }, stay_min: 60 },
+    { date: day, meal: 'lunch', window: { start: '11:00', end: '13:30' }, stay_min: 60 },
   ] } })
 })
 

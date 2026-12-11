@@ -34,7 +34,7 @@ export const SOFT_FIELDS = new Set([
 ])
 export const MEAL_SUGGESTIONS = {
   breakfast: { window: { start: '07:00', end: '08:30' }, stay_min: 30 },
-  lunch: { window: { start: '11:00', end: '12:30' }, stay_min: 60 },
+  lunch: { window: { start: '11:00', end: '13:30' }, stay_min: 60 },
   dinner: { window: { start: '17:00', end: '19:00' }, stay_min: 60 },
 }
 export const MEAL_LABELS: Record<string, string> = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' }

@@ -291,7 +291,7 @@ def test_meal_window_is_clipped_by_park_opening(evening_park):
     rule.update(opens_at=at("11:15", DAY).isoformat(), closes_at=at("17:45", DAY).isoformat())
     snapshot = preparation(evening_park, selected=selected[:1])
     meal, = nested_meals(snapshot["activities"])
-    assert (meal["earliest_start"], meal["latest_end"], meal["duration_min"]) == (675, 750, 60)
+    assert (meal["earliest_start"], meal["latest_end"], meal["duration_min"]) == (675, 810, 60)
     assert meal["satisfies_meals"] == [f"meal:{DAY}:lunch"]
 
 
