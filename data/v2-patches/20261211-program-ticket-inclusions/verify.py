@@ -64,12 +64,13 @@ def run(database):
     app = FastAPI()
     app.include_router(router)
     with TestClient(app) as client:
-        response = client.get(f"/api/v2/catalog/program:prg_wb_000004?date={DAY}")
-        assert response.status_code == 200, response.text
-        assert any(row["inclusion_status"] == "included_in_park_ticket"
-                   and row["ticket_product_id"] is None
-                   for row in response.json()["ticket_inclusions"]), response.text
-    print(f"{len(expected)} 条票务关系、{len(sources)} 条新增来源及原文哈希通过；目录 API 已返回门票包含。")
+        for check_day in (DAY, date(2026, 12, 14)):
+            response = client.get(f"/api/v2/catalog/program:prg_wb_000004?date={check_day}")
+            assert response.status_code == 200, response.text
+            assert any(row["inclusion_status"] == "included_in_park_ticket"
+                       and row["ticket_product_id"] is None
+                       for row in response.json()["ticket_inclusions"]), response.text
+    print(f"{len(expected)} 条票务关系、{len(sources)} 条新增来源及原文哈希通过；目录 API（12-11 / 12-14）已返回门票包含。")
 
     def estimate(place, program, held=None):
         activities = [

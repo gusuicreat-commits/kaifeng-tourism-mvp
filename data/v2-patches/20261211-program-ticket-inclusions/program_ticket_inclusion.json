@@ -14,7 +14,7 @@
         "src_pti_20261211_qms_3777"
       ],
       "effective_from": "2026-12-11T00:00:00+08:00",
-      "effective_to": "2026-12-11T23:59:59+08:00",
+      "effective_to": "2026-12-24T23:59:59+08:00",
       "observed_at": "2026-12-11T16:19:27+08:00",
       "planning_status": "reference",
       "validation_status": "unverified",
@@ -34,7 +34,7 @@
         "src_pti_20261211_qms_3777"
       ],
       "effective_from": "2026-12-11T00:00:00+08:00",
-      "effective_to": "2026-12-11T23:59:59+08:00",
+      "effective_to": "2026-12-24T23:59:59+08:00",
       "observed_at": "2026-12-11T16:19:27+08:00",
       "planning_status": "reference",
       "validation_status": "unverified",
@@ -54,7 +54,7 @@
         "src_pti_20261211_qms_3777"
       ],
       "effective_from": "2026-12-11T00:00:00+08:00",
-      "effective_to": "2026-12-11T23:59:59+08:00",
+      "effective_to": "2026-12-24T23:59:59+08:00",
       "observed_at": "2026-12-11T16:19:27+08:00",
       "planning_status": "reference",
       "validation_status": "unverified",
@@ -73,7 +73,7 @@
         "src_d24_qingming_entry_terms"
       ],
       "effective_from": "2026-12-11T00:00:00+08:00",
-      "effective_to": "2026-12-11T23:59:59+08:00",
+      "effective_to": "2026-12-24T23:59:59+08:00",
       "observed_at": "2026-12-11T16:19:27+08:00",
       "planning_status": "reference",
       "validation_status": "unverified",
@@ -93,7 +93,7 @@
         "src_d8_qms_products_20261114"
       ],
       "effective_from": "2026-12-11T00:00:00+08:00",
-      "effective_to": "2026-12-11T23:59:59+08:00",
+      "effective_to": "2026-12-24T23:59:59+08:00",
       "observed_at": "2026-12-11T16:19:27+08:00",
       "planning_status": "reference",
       "validation_status": "unverified",
@@ -112,7 +112,7 @@
         "src_d24_qingming_entry_terms"
       ],
       "effective_from": "2026-12-11T00:00:00+08:00",
-      "effective_to": "2026-12-11T23:59:59+08:00",
+      "effective_to": "2026-12-24T23:59:59+08:00",
       "observed_at": "2026-12-11T16:19:27+08:00",
       "planning_status": "reference",
       "validation_status": "unverified",
@@ -132,7 +132,7 @@
         "src_d8_qms_products_20261114"
       ],
       "effective_from": "2026-12-11T00:00:00+08:00",
-      "effective_to": "2026-12-11T23:59:59+08:00",
+      "effective_to": "2026-12-24T23:59:59+08:00",
       "observed_at": "2026-12-11T16:19:27+08:00",
       "planning_status": "reference",
       "validation_status": "unverified",
@@ -151,7 +151,7 @@
         "src_d24_qingming_entry_terms"
       ],
       "effective_from": "2026-12-11T00:00:00+08:00",
-      "effective_to": "2026-12-11T23:59:59+08:00",
+      "effective_to": "2026-12-24T23:59:59+08:00",
       "observed_at": "2026-12-11T16:19:27+08:00",
       "planning_status": "reference",
       "validation_status": "unverified",
