@@ -579,3 +579,155 @@ def test_gap_recheck_requires_matching_inclusion_and_known_park_price(db_session
     assert ok2 is True and reasons2 == []
 
 
+def test_unscheduled_wanted_program_with_inclusion_does_not_block_confirmation(
+    client, planning_sessions, db_session, planning_catalog,
+):
+    ticket(planning_catalog, "park-day", [("place", "park")], 12000)
+    # Create a program that has an active inclusion in DB, but NO show sessions on DAY
+    planning_catalog.add(
+        content.Program, program_id="show_no_session", place_id="stage1", name="当日无场次节目",
+    )
+    db_session.add(content.CatalogItem(
+        item_id="program:show_no_session", item_type="program",
+        title="当日无场次节目", program_id="show_no_session", publish_status="published",
+    ))
+    db_session.flush()
+    include(planning_catalog, "pti_no_session", "show_no_session", "included_in_park_ticket")
+    db_session.commit()
+
+    candidate = generate(planning_sessions, selections=[("place:park", "must"), ("program:show_no_session", "want")])
+    db_session.commit()
+
+    response = client.post(
+        f"/api/v2/trips/{candidate.trip_id}/itinerary/confirm",
+        json=confirm_body(candidate),
+        headers=OWNER,
+    )
+    assert response.status_code == 201
+
+
+def test_adding_valid_evidence_for_existing_exception_invalidates_confirmation(
+    client, planning_sessions, maintainer, db_session, planning_catalog,
+):
+    ticket(planning_catalog, "combo-pass", [("place", "park")], 12000)
+    price(planning_catalog, "show1-sep-price", "program", "show1", 5000)
+    include(planning_catalog, "pti_generic_inc", "show1", "included_in_park_ticket")
+    # Existing separate_ticket exception whose only source expired yesterday -> NOT active during generation
+    yesterday = datetime(DAY.year, DAY.month, DAY.day, 0, 0, tzinfo=SHANGHAI) - timedelta(days=1)
+    db_session.add(content.Source(
+        source_id="src_expired_exc", name="过期公告", source_type="official",
+        effective_to=yesterday, planning_status="reference", validation_status="verified",
+        rights_status="public", is_demo=False, business_status="active", publish_status="published",
+    ))
+    db_session.flush()
+    include(
+        planning_catalog, "pti_combo_exc", "show1", "separate_ticket",
+        ticket_product_id="combo-pass", sourced=False,
+    )
+    db_session.add(content.FactEvidence(
+        object_type="program_ticket_inclusion", object_id="pti_combo_exc",
+        source_id="src_expired_exc", publish_status="published",
+    ))
+    db_session.commit()
+
+    candidate = generate(planning_sessions, selections=[("place:park", "must"), ("program:show1", "must")])
+    db_session.commit()
+    show_cost = next(row for row in candidate.costs["items"] if row.get("item_id") == "program:show1")
+    assert show_cost["amount_minor"] == 0 and show_cost["reason"] == "included_in_park_ticket"
+
+    # Maintainer publishes a new valid FactEvidence pointing pti_combo_exc to an active source (pti_combo_exc revision stays 1)
+    publish(client, validate(client, import_records(client, "fact_evidence", [
+        {"evidence_id": 99001, "object_type": "program_ticket_inclusion", "object_id": "pti_combo_exc", "source_id": "planning-fixture", "field": "inclusion_status"},
+    ])))
+    response = client.post(
+        f"/api/v2/trips/{candidate.trip_id}/itinerary/confirm",
+        json=confirm_body(candidate),
+        headers=OWNER,
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"] == "facts_changed"
+
+
+def test_full_park_ticket_payment_waives_generic_included_show_in_costs_and_solver(db_session, planning_catalog):
+    # Park has NO catalog price; show1 has generic inclusion + 50 CNY direct price;
+    # show2 has ONLY ticket-specific inclusion + 50 CNY direct price.
+    planning_catalog.add(content.TicketProduct, ticket_product_id="vip-pass", name="VIP票", place_id="park")
+    db_session.add(content.TicketCoverage(ticket_product_id="vip-pass", covered_type="place", covered_id="park"))
+    price(planning_catalog, "show1-direct", "program", "show1", 5000)
+    price(planning_catalog, "show2-direct", "program", "show2", 5000)
+    include(planning_catalog, "pti_generic_s1", "show1", "included_in_park_ticket")
+    include(planning_catalog, "pti_vip_s2", "show2", "included_in_park_ticket", ticket_product_id="vip-pass")
+    db_session.commit()
+
+    full_payment = {
+        "expense_id": "exp-park-full",
+        "expense_revision": 1,
+        "kind": "payment",
+        "amount_minor": 12000,
+        "currency": "CNY",
+        "category": "tickets",
+        "covered_dates": [str(DAY)],
+        "covered_item_id": "place:park",
+        "covered_label": "Park",
+        "payment_scope": "full",
+        "outstanding_minor": None,
+        "corrects_expense_id": None,
+        "refund_of_expense_id": None,
+    }
+    snapshot = trip_prepared(
+        db_session,
+        [("place:park", "must"), ("program:show1", "must"), ("program:show2", "must")],
+        document(),
+        expense_context={"records": [full_payment]},
+    )
+    items, costs = priced(snapshot)
+    assert items["place:park"]["reason"] == "covered_by_expense"
+    assert items["place:park"]["amount_minor"] == 0
+    # Generic inclusion IS waived under full park ticket payment
+    assert items["program:show1"]["known"] is True
+    assert items["program:show1"]["amount_minor"] == 0
+    assert items["program:show1"]["reason"] == "included_in_park_ticket"
+    # Ticket-specific inclusion is NOT waived when ticket product is unknown
+    assert items["program:show2"]["amount_minor"] == 10000
+    assert items["program:show2"].get("reason") != "included_in_park_ticket"
+    assert costs["by_category"]["tickets"]["known_total_minor"] == 10000
+
+    # Solver cost rules match: park option covers show1, NOT show2
+    rules = planner_costs(snapshot)
+    park_act = next(row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "place:park")
+    show1_acts = {row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "program:show1"}
+    show2_acts = {row["activity_id"] for row in snapshot["activities"] if row["item_id"] == "program:show2"}
+    park_covers = set().union(*(set(opt["covers"]) for opt in rules["activity_options"][park_act]))
+    assert show1_acts <= park_covers
+    assert not (show2_acts & park_covers)
+
+    # Partial payment must NOT waive generic inclusion
+    partial_payment = {**full_payment, "expense_id": "exp-park-partial", "payment_scope": "partial", "outstanding_minor": 6000}
+    partial_snapshot = trip_prepared(
+        db_session,
+        [("place:park", "must"), ("program:show1", "must")],
+        document(),
+        expense_context={"records": [partial_payment]},
+    )
+    partial_items, _ = priced(partial_snapshot)
+    assert partial_items["program:show1"]["amount_minor"] == 10000
+    assert partial_items["program:show1"].get("reason") != "included_in_park_ticket"
+
+
+def test_catalog_detail_excludes_ticket_expiring_at_day_midnight(client, db_session, planning_catalog):
+    midnight = datetime(DAY.year, DAY.month, DAY.day, 0, 0, tzinfo=SHANGHAI)
+    planning_catalog.add(
+        content.TicketProduct, ticket_product_id="midnight-exp-ticket", name="零点到期票",
+        place_id="park", effective_to=midnight,
+    )
+    include(
+        planning_catalog, "pti_midnight_ticket", "show1", "included_in_park_ticket",
+        ticket_product_id="midnight-exp-ticket",
+    )
+    db_session.commit()
+
+    detail = client.get(f"/api/v2/catalog/program:show1?date={DAY}").json()
+    assert detail["ticket_inclusions"] == []
+
+
+

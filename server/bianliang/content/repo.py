@@ -485,7 +485,7 @@ def program_ticket_inclusions(session: Session, program_id: str, business_date: 
         & tp.is_demo.is_(False)
         & tp.business_status.not_in(("closed", "superseded", "cancelled"))
         & or_(tp.effective_from.is_(None), tp.effective_from < tomorrow)
-        & or_(tp.effective_to.is_(None), tp.effective_to >= start)
+        & or_(tp.effective_to.is_(None), tp.effective_to > start)
     )
     rows = session.execute(
         select(m.ProgramTicketInclusion, tp.name)

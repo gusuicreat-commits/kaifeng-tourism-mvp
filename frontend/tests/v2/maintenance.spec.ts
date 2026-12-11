@@ -119,7 +119,7 @@ test('maintenance signs in, imports files, reviews validation and publishes with
   await expect(page.getByRole('button', { name: '问小汴梁' })).toHaveCount(0)
   await expect(page.getByText('素材篮', { exact: true })).toHaveCount(0)
   await expect(page.getByLabel('对象类型')).toHaveValue('')
-  await expect(page.getByLabel('对象类型').locator('option')).toHaveCount(16)
+  await expect(page.getByLabel('对象类型').locator('option')).toHaveCount(18)
   await page.getByLabel('标题').fill('节目资料核对')
   await page.getByLabel('资料文件').setInputFiles([
     { name: 'show_session.json', mimeType: 'application/json', buffer: Buffer.from('[{"session_id":"session-20261121"}]') },

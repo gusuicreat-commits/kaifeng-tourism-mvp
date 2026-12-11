@@ -60,16 +60,6 @@ def test_migration_round_trip_from_empty_database(database_factory):
             assert "diet_labels" in {column["name"] for column in inspect(engine).get_columns("foods")}
             assert "unlimited_turns" in {column["name"] for column in inspect(engine).get_columns("accounts")}
             assert "program_ticket_inclusions" in inspect(engine).get_table_names()
-            with engine.begin() as conn:
-                change_set_id = uuid4()
-                conn.execute(text(
-                    "INSERT INTO content_change_sets (change_set_id, title, status, created_by, source_note) "
-                    "VALUES (:id, 'downgrade-check', 'draft', 'test', 'test')"
-                ), {"id": change_set_id})
-                conn.execute(text(
-                    "INSERT INTO content_changes (change_id, change_set_id, object_type, object_id, operation, payload) "
-                    "VALUES (:cid, :csid, 'program_ticket_inclusion', 'pti_1', 'create', '{}'::jsonb)"
-                ), {"cid": uuid4(), "csid": change_set_id})
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "program_ticket_inclusions" not in inspect(engine).get_table_names()
             run_command(["-m", "alembic", "downgrade", "-1"], url)
@@ -181,6 +171,41 @@ def test_candidate_variants_preserve_legacy_rows_and_block_lossy_downgrade(datab
             with engine.connect() as conn:
                 assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0022_candidate_variants"
                 assert conn.scalars(text("SELECT variant FROM candidate_plans ORDER BY variant")).all() == ["default", "money"]
+        finally:
+            engine.dispose()
+
+
+def test_program_ticket_inclusion_migration_blocks_destructive_downgrade(database_factory):
+    with database_factory() as url:
+        run_command(["-m", "alembic", "upgrade", "head"], url)
+        engine = create_engine(url)
+        try:
+            with engine.begin() as conn:
+                change_set_id = uuid4()
+                conn.execute(text(
+                    "INSERT INTO content_change_sets (change_set_id, title, status, created_by, source_note) "
+                    "VALUES (:id, 'downgrade-check', 'draft', 'test', 'test')"
+                ), {"id": change_set_id})
+                conn.execute(text(
+                    "INSERT INTO content_changes (change_id, change_set_id, object_type, object_id, operation, payload) "
+                    "VALUES (:cid, :csid, 'program_ticket_inclusion', 'pti_1', 'create', '{}'::jsonb)"
+                ), {"cid": uuid4(), "csid": change_set_id})
+                conn.execute(text(
+                    "INSERT INTO content_revisions (object_type, object_id, revision, snapshot, origin) "
+                    "VALUES ('program_ticket_inclusion', 'pti_1', 1, '{}'::jsonb, 'legacy_import')"
+                ))
+            with pytest.raises(CalledProcessError) as downgrade:
+                run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "program_ticket_inclusion data or history exists" in downgrade.value.stderr
+            with engine.connect() as conn:
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0031_program_ticket_inclusions"
+                assert conn.scalar(text("SELECT count(*) FROM content_changes WHERE object_type = 'program_ticket_inclusion'")) == 1
+                assert conn.scalar(text("SELECT count(*) FROM content_revisions WHERE object_type = 'program_ticket_inclusion'")) == 1
+            with engine.begin() as conn:
+                conn.execute(text("DELETE FROM content_changes WHERE object_type = 'program_ticket_inclusion'"))
+                conn.execute(text("DELETE FROM content_revisions WHERE object_type = 'program_ticket_inclusion'"))
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "program_ticket_inclusions" not in inspect(engine).get_table_names()
         finally:
             engine.dispose()
 

@@ -63,7 +63,20 @@ def upgrade():
 
 
 def downgrade():
-    op.execute("DELETE FROM content_changes WHERE object_type = 'program_ticket_inclusion'")
+    op.execute(
+        "LOCK TABLE program_ticket_inclusions, content_changes, content_revisions, fact_evidence "
+        "IN ACCESS EXCLUSIVE MODE"
+    )
+    op.execute("""
+        DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM program_ticket_inclusions)
+               OR EXISTS (SELECT 1 FROM content_changes WHERE object_type = 'program_ticket_inclusion')
+               OR EXISTS (SELECT 1 FROM content_revisions WHERE object_type = 'program_ticket_inclusion')
+               OR EXISTS (SELECT 1 FROM fact_evidence WHERE object_type = 'program_ticket_inclusion') THEN
+                RAISE EXCEPTION 'cannot downgrade 0031_program_ticket_inclusions while program_ticket_inclusion data or history exists';
+            END IF;
+        END $$;
+    """)
     op.drop_constraint("ck_content_change_type", "content_changes")
     op.create_check_constraint("ck_content_change_type", "content_changes", f"object_type IN ({PRIOR_KINDS})")
     op.drop_index("ix_program_ticket_inclusions_ticket_product_id", table_name="program_ticket_inclusions")
