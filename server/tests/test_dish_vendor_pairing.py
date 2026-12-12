@@ -7,7 +7,7 @@ from sqlalchemy import delete
 
 from bianliang.content import models as m
 from bianliang.planner.contract import PlannerInput
-from bianliang.planner.solver import solve
+from bianliang.planner.solver import meal_solution, solve
 from bianliang.planning.costs import apply_payments
 from bianliang.planning.replan import alternatives_used
 from bianliang.planning.review import review
@@ -259,6 +259,9 @@ def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out(monke
     assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS, {"food:cake": second}) == {}
     # 菜指定第一天、vendor2 指定第二天：首次规划里它们不会合成一站，vendor2 是单独安排的，不算备选。
     assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS, {"food:cake": str(DAY), "vendor:vendor2": second}) == {}
+    # vendor2 指定第二天去、只有别的日子卖 cake：两者合不成一站，不算备选。
+    lapsed.add(("vendor2", "cake"))
+    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS, {"vendor:vendor2": str(DAY)}) == {}
 
 
 def test_two_must_shops_with_their_own_dishes_share_a_dish_without_conflict(db_session, planning_catalog):
@@ -342,3 +345,14 @@ def test_a_shop_visited_on_another_day_does_not_make_this_one_an_alternative(db_
     result = solved(snapshot)
     outcomes = {row["item_id"]: row["status"] for row in interest_outcomes(snapshot, result)}
     assert outcomes == {item: "scheduled" for item, _ in selections}
+
+
+def test_meal_alternative_keeps_the_shop_used_as_an_alternative(db_session, planning_catalog):
+    # 省钱方案沿用主方案的去处：备选店在主方案里算满足、没去，另算时不能因此自相矛盾。
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                        meals_doc())
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    primary = solved(snapshot)
+    alternative = meal_solution(problem, primary, budget_seconds=10)
+    assert alternative.status == "feasible", alternative
+    assert {row.activity_id for row in alternative.schedule} & {row["activity_id"] for row in chosen_stops(snapshot, primary)}

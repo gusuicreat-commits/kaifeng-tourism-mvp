@@ -42,6 +42,7 @@ class Model:
         self.current = problem.policy_version in STAGED_POLICY_VERSIONS
         self.selected = {}
         self.dish_sellers = dish_sellers(problem.activities)
+        self.alternative_used = {}
         self.preference_by_item = {}
         self.rest_hits = []
         self.split_rests = {}
@@ -188,7 +189,7 @@ class Model:
             went = self.cp.new_bool_var(f"alternative:{interest.item_id}:{dish}")
             self.cp.add_max_equality(went, elsewhere)
             visited.append(went)
-        covered = self.cp.new_bool_var(f"alternative:{interest.item_id}")
+        covered = self.alternative_used[interest.item_id] = self.cp.new_bool_var(f"alternative:{interest.item_id}")
         self.cp.add_min_equality(covered, visited)
         self.cp.add(sum(options) == 0).only_enforce_if(covered)
         return covered
@@ -703,6 +704,10 @@ def meal_solution(problem, primary, *, budget_seconds):
 def keep_destinations(model, schedule):
     present = {row.activity_id for row in schedule}
     chosen_items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
+    # 主方案里用作备选的店也算满足（总纲第 6 节 VA1），去处不变。
+    chosen_items |= {item for item in model.alternative_used if all(
+        any(row.activity_id in present for row in serving_visits(model.problem.activities, sellers, dish, item))
+        for dish, sellers in model.dish_sellers.items() if item in sellers)}
     for item, selected in model.selected.items():
         model.cp.add(selected == int(item in chosen_items))
     visits = {}

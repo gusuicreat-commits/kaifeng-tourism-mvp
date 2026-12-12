@@ -194,14 +194,20 @@ def alternatives_used(context, entries, facts, assignments=None):
 
     stops = [row for row in preserved(context) if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
              and row.get("item_id") in vendors.values()]
-    scope = [date.fromisoformat(day) for day in context["scope"]["dates"]]
+    # 首次规划里店和菜在整趟行程任何一天能合成一站，就算这家卖这道菜（不只看这次重排的日期）。
+    trip_days = sorted({date.fromisoformat(day["date"]) for day in base_days(context) if day.get("date")}
+                       | {date.fromisoformat(day) for day in context["scope"]["dates"]})
     used = {}
     for entry, item in active:
         if entry["priority"] != "want" or item["item_type"] != "vendor":
             continue
         assigned = assignments or {}
         # 和首次规划一样：店和菜分别指定在不同的日子时，不算在这家吃这道菜。
-        mine = sorted(dish for dish in dishes.values() if sells(entry["item_id"], dish, scope)
+        def days(dish):
+            fixed = assigned.get(entry["item_id"], assigned.get(dish))
+            return [day for day in trip_days if fixed is None or str(day) == fixed]
+
+        mine = sorted(dish for dish in dishes.values() if sells(entry["item_id"], dish, days(dish))
                       and assigned.get(dish, assigned.get(entry["item_id"])) == assigned.get(entry["item_id"], assigned.get(dish)))
         pairs = []
         for dish in mine:
