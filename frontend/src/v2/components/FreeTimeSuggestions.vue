@@ -1,11 +1,28 @@
 <script setup lang="ts">
-import { RouterLink } from 'vue-router'
-import AddBasketButton from './AddBasketButton.vue'
+import { RouterLink, useRouter } from 'vue-router'
+import { basketItems } from '../basketFeedback'
 import { travel } from '../store'
 import type { FreeTimePeriod } from '../types'
-import { minuteToClock } from '../utils'
+import { localDate, minuteToClock, timeOf } from '../utils'
 
-defineProps<{ periods: FreeTimePeriod[]; canAdd?: boolean }>()
+const props = defineProps<{ periods: FreeTimePeriod[]; date: string; canAdd?: boolean }>()
+const router = useRouter()
+// 已经过去的空闲时段不能再加；素材篮还有没确认的改动时先去确认（下面有入口），不能单点一项把别的改动一起生效。
+function open(period: FreeTimePeriod) {
+  if (travel.state.trip?.needs_interest_confirmation) return false
+  // 自由活动日不排素材篮的目标，加了也排不进这天。
+  if ((travel.state.requirements?.fields.free_days?.value as string[] | null)?.includes(props.date)) return false
+  const today = localDate()
+  return props.date > today || (props.date === today && minuteToClock(period.end) > timeOf(new Date().toISOString()))
+}
+// 一点就把推荐的地方加进这段空闲（希望在这段时间里开始），并按新的素材篮重新安排。
+function addInto(period: FreeTimePeriod, itemId: string) {
+  void travel.run(async () => {
+    const result = await travel.adjustStop({ op: 'free_time', item_id: itemId, date: props.date,
+      start: minuteToClock(period.start), end: minuteToClock(period.end) })
+    if (result.job_id) await router.push(`/trip/jobs/${result.job_id}`)
+  })
+}
 function duration(minutes: number) {
   const hours = Math.floor(minutes / 60)
   const remainder = minutes % 60
@@ -25,8 +42,8 @@ function duration(minutes: number) {
         <p>开放 {{ minuteToClock(item.opening.start) }}–{{ minuteToClock(item.opening.end) }}<template v-if="item.opening.last_entry !== null">，最晚入场 {{ minuteToClock(item.opening.last_entry) }}</template>。{{ item.opening.note }}</p>
         <p>建议停留 {{ duration(item.visit_duration.minutes) }}。{{ item.visit_duration.explanation }}{{ item.supply_note }}</p>
         <p>{{ item.reason }}</p>
-        <AddBasketButton v-if="canAdd" :item-id="item.item_id" from-suggestion
-          :label="item.item_type === 'place' ? '加入想去' : '加入想吃'" />
+        <button v-if="canAdd && open(period) && !basketItems.has(item.item_id)" type="button" class="button" :disabled="travel.state.busy"
+          @click="addInto(period, item.item_id)">加入并重新安排</button>
       </li>
     </ul>
   </section>

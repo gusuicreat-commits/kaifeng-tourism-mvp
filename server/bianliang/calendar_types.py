@@ -14,5 +14,5 @@ def date_only(value: Any) -> date:
 
 
 CalendarDate = Annotated[date, BeforeValidator(date_only)]
-ClockTime = Annotated[str, Field(strict=True, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
-EndTime = Annotated[str, Field(strict=True, pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")]
+ClockTime = Annotated[str, Field(strict=True, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")]
+EndTime = Annotated[str, Field(strict=True, pattern=r"^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$")]

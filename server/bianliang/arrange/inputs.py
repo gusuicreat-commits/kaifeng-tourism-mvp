@@ -13,7 +13,7 @@ from bianliang.requirements.errors import InvalidChange, RequirementError
 from bianliang.time_words import DURATION_MINUTES
 from bianliang.workspace.schemas import RequestBody
 
-CardId = Annotated[str, Field(pattern=r"^\d{14}\.[0-9a-f]{32}\.[0-9a-f]{32}$")]
+CardId = Annotated[str, Field(pattern=r"^[0-9]{14}\.[0-9a-f]{32}\.[0-9a-f]{32}$")]
 
 
 class Pick(RequestBody):

@@ -12,7 +12,6 @@ const props = withDefaults(defineProps<{
   label?: string
   accessibleName?: string
   media?: Media
-  fromSuggestion?: boolean
   // 一起收下的另一项：美食页的「去这家吃」把这道菜也放进篮子，排行程时就在这家店吃这道菜（总纲第 6 节）。
   withItemId?: string
 }>(), { priority: 'want', label: '加入素材篮' })
@@ -38,7 +37,7 @@ const HOLD_MS = 550
 const charging = ref(false)
 let holdTimer: ReturnType<typeof setTimeout> | undefined
 let heldAction = false
-const canHold = computed(() => !props.fromSuggestion && props.priority !== 'must' && item.value?.priority !== 'must')
+const canHold = computed(() => props.priority !== 'must' && item.value?.priority !== 'must')
 function pressStart(event: PointerEvent) {
   if (event.button !== 0 || !canHold.value || pendingBasketItem.value || travel.state.busy) return
   const button = event.currentTarget as HTMLButtonElement
@@ -77,7 +76,7 @@ async function add(event: MouseEvent) {
 }
 
 async function write(button: HTMLButtonElement, priority: Priority) {
-  const { itemId, fromSuggestion, media, withItemId } = props
+  const { itemId, media, withItemId } = props
   const upgrade = !!item.value
   const companion = withItemId && !basketItems.value.has(withItemId) ? withItemId : null
   if (upgrade && item.value!.priority === priority && !companion) return
@@ -85,10 +84,7 @@ async function write(button: HTMLButtonElement, priority: Priority) {
   try {
     const saved = await travel.run(async () => {
       // 菜和店由后端在同一次写入里一起保存，任何一项失败都不会只留下半套。
-      await travel.basketWrite(itemId, upgrade ? { priority }
-        : fromSuggestion
-          ? { priority, rank: null, expression: { channel: 'card', quote: '来自空闲建议' } }
-          : { priority }, companion ?? undefined)
+      await travel.basketWrite(itemId, { priority }, companion ?? undefined)
       travel.state.notice = ''
       return basketItems.value.get(itemId)
     })
