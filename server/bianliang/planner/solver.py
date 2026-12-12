@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .policy import committed, coverage_groups, day_windows, dish_sellers, selection_bounds, serving_visits
+from .policy import committed, coverage_groups, dish_sellers, eaten_elsewhere, selection_bounds
 from .scoring import known_cost, optimize
 
 
@@ -42,7 +42,6 @@ class Model:
         self.current = problem.policy_version in STAGED_POLICY_VERSIONS
         self.selected = {}
         self.dish_sellers = dish_sellers(problem.activities)
-        self.windows = day_windows(problem)
         self.alternative_used = {}
         self.preference_by_item = {}
         self.rest_hits = []
@@ -175,23 +174,23 @@ class Model:
 
     def alternatives(self, interest, options):
         """篮子里同一道菜有几家想去的店时只去一家（总纲第 6 节，用户 2026-12-12 同意）：这家店卖的篮子里的菜，
-        篮子里都另有一家卖它的店去了，这家就是备选——算这项已满足，不再去。返回“用作备选”这个变量。"""
+        都已排在篮子里另一家卖它的店吃，这家就是备选——算这项已满足，不再去。返回“用作备选”这个变量。"""
         dishes = [dish for dish, sellers in sorted(self.dish_sellers.items()) if interest.item_id in sellers]
-        # 必去、已预约、已付过钱的店一定去，不作备选（只预约了菜不算预约了店）。
+        # 必去、已预约、付过钱的店一定去，不作备选（只预约了菜不算预约了店）。
         if (interest.priority != "want" or not dishes
-                or committed(self.problem.activities, self.problem.required_options, interest.item_id)):
+                or committed(self.problem.activities, self.problem.required_options, interest.item_id, self.problem.paid_items)):
             return None
-        visited = []
+        eaten = []
         for dish in dishes:
             elsewhere = [self.intervals[row.activity_id].present
-                         for row in serving_visits(self.problem.activities, self.dish_sellers[dish], dish, interest.item_id, self.windows)]
+                         for row in eaten_elsewhere(self.problem.activities, self.dish_sellers[dish], dish, interest.item_id)]
             if not elsewhere:
                 return None
             went = self.cp.new_bool_var(f"alternative:{interest.item_id}:{dish}")
             self.cp.add_max_equality(went, elsewhere)
-            visited.append(went)
+            eaten.append(went)
         covered = self.alternative_used[interest.item_id] = self.cp.new_bool_var(f"alternative:{interest.item_id}")
-        self.cp.add_min_equality(covered, visited)
+        self.cp.add_min_equality(covered, eaten)
         self.cp.add(sum(options) == 0).only_enforce_if(covered)
         return covered
 
@@ -706,7 +705,7 @@ def satisfied_items(model, present):
     """一份行程（活动编号集合）满足了哪些兴趣：排进去的，加上用作备选的店（总纲第 6 节 VA1）。另算省钱、节奏时按它固定兴趣。"""
     items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
     return items | {item for item in model.alternative_used if item not in items and all(
-        any(row.activity_id in present for row in serving_visits(model.problem.activities, sellers, dish, item, model.windows))
+        any(row.activity_id in present for row in eaten_elsewhere(model.problem.activities, sellers, dish, item))
         for dish, sellers in model.dish_sellers.items() if item in sellers)}
 
 

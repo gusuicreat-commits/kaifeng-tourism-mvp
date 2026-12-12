@@ -260,6 +260,12 @@ def active_payments(records):
     return list(effective_payments([SimpleNamespace(**record) for record in records]).values()) if records else []
 
 
+def paid_items(expense_context):
+    """有付款（扣掉退款后仍大于 0）记在名下的素材项：这类店一定去，不作备选（总纲第 6 节 VA1）。"""
+    return sorted({payment.effective.covered_item_id for payment in active_payments((expense_context or {}).get("records", []))
+                   if payment.net_minor > 0 and payment.effective.covered_item_id})
+
+
 def has_full_ticket_payment(item, payments):
     if item.get("category") != "tickets":
         return False

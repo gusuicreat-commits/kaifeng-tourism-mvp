@@ -187,7 +187,7 @@ def test_two_wanted_shops_for_one_dish_are_alternatives(db_session, planning_cat
     assert outcome_of(snapshot, result, other) == {
         "item_id": other, "priority": "want", "group": "eat", "status": "alternative_not_used", "reason": "alternative_not_used",
         "reason_text": f"已安排在{used.split(':')[1]}吃cake，{other.split(':')[1]}作为备选不再安排。",
-        "alternative_for": [{"item_id": used, "dish": "food:cake", "eaten": True}]}
+        "alternative_for": [{"item_id": used, "dish": "food:cake"}]}
     assert review(snapshot, result.schedule)["confirmable"]
 
 
@@ -219,7 +219,7 @@ def alternative_context(state=None, *, base_status="alternative_not_used"):
     day1, day2 = str(DAY), str(DAY + timedelta(days=1))
     stop = {"activity_id": "a1", "date": day1, "item_id": "vendor:vendor1", "satisfies_items": ["vendor:vendor1", "food:cake"]}
     outcome = {"item_id": "vendor:vendor2", "status": base_status,
-               "alternative_for": [{"item_id": "vendor:vendor1", "dish": "food:cake", "eaten": True}]}
+               "alternative_for": [{"item_id": "vendor:vendor1", "dish": "food:cake"}]}
     return {"base": {"days": [{"date": day1, "activities": [stop]}, {"date": day2, "activities": []}], "interest_outcomes": [outcome]},
             "scope": {"dates": [day2]}, "states": {"a1": {"state": state}} if state else {}}
 
@@ -230,7 +230,7 @@ def basket(*rows):
 
 def test_replan_keeps_the_original_alternative_while_the_shop_used_is_kept():
     entries = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
-    assert alternatives_used(alternative_context(), entries) == {"vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
+    assert alternatives_used(alternative_context(), entries) == {"vendor:vendor2": [("vendor:vendor1", "food:cake")]}
     # 当时去的那一站被跳过、原行程里它不是备选、或现在改成了必去时，照常安排。
     assert alternatives_used(alternative_context("skipped"), entries) == {}
     assert alternatives_used(alternative_context(base_status="scheduled"), entries) == {}
@@ -383,11 +383,37 @@ def test_keeping_the_primary_plan_also_keeps_which_shop_is_the_alternative(db_se
     assert cp_model.CpSolver().solve(model.cp) == cp_model.INFEASIBLE
 
 
-def test_dish_is_not_eaten_at_a_basket_shop_without_counting_the_shop(db_session, planning_catalog):
-    # 篮子里卖这道菜的店只用“在这家店吃这道菜”的一站；不能单排这道菜绕开备选、也让已付的店钱对不上。
+def test_dish_eaten_alone_at_a_basket_shop_does_not_make_another_shop_the_alternative(db_session, planning_catalog):
+    # 只单吃这道菜的一站（不算去过这家店）留着作退路；它不能让别家变成备选——只有“在篮子里的店吃这道菜”的一站才算。
     snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
-    cake = [row for row in snapshot["activities"] if "food:cake" in row["satisfies_items"]]
-    assert cake and all(row["item_id"] in ("vendor:vendor1", "vendor:vendor2") for row in cake)
+    alone = [row for row in snapshot["activities"] if row["satisfies_items"] == ["food:cake"]]
+    assert {row["dining"]["vendor_id"] for row in alone} == {"vendor1", "vendor2"}
+    model = build_model(PlannerInput.model_validate(snapshot["planner_input"]))
+    present = {row["activity_id"] for row in alone[:1]}
+    assert satisfied_items(model, present) == {"food:cake"}
+
+
+def test_must_dish_still_fits_when_the_shop_cannot_also_take_the_longer_wanted_dish(db_session, planning_catalog):
+    # 只有 vendor1 卖两道菜：必吃的 30 分钟、想吃的 90 分钟，出游只有 60 分钟——必吃的菜仍能单独排上。
+    planning_catalog.food("pie", ["vendor1"])
+    doc = document(day_windows={"default": {"start": "11:00", "end": "12:00"}, "overrides": {}},
+                   visit_durations={"food:food_wb_000001": {"minutes": 30}, "food:pie": {"minutes": 90},
+                                    "vendor:vendor1": {"minutes": 30}})
+    snapshot = prepared(db_session, [("food:food_wb_000001", "must"), ("food:pie", "want"), ("vendor:vendor1", "want")], doc)
+    result = solved(snapshot)
+    assert "food:food_wb_000001" in {item for row in chosen_stops(snapshot, result) for item in row["satisfies_items"]}
+
+
+def test_dish_booked_on_another_day_than_its_only_basket_shop_still_plans(db_session, planning_catalog):
+    second = DAY + timedelta(days=1)
+    planning_catalog.opening("restaurant1", day=second)
+    commitments = [{"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": "food:food_wb_000001", "date": str(DAY)},
+                   {"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": "vendor:vendor1", "date": str(second)}]
+    snapshot = trip_prepared(db_session, [("food:food_wb_000001", "must"), ("vendor:vendor1", "must")], nights=[overnight()],
+                             commitments=commitments)
+    result = solved(snapshot)
+    stops = {(row["date"], tuple(row["satisfies_items"])) for row in chosen_stops(snapshot, result)}
+    assert stops == {(str(DAY), ("food:food_wb_000001",)), (str(second), ("vendor:vendor1",))}
 
 
 def test_soft_diet_keeps_two_must_shops_selling_only_the_same_dish_plannable(db_session, planning_catalog):
@@ -420,16 +446,48 @@ def test_a_booked_shop_outside_the_trip_window_for_the_dish_does_not_make_the_ot
         ["vendor:vendor1", "food:cake"], ["vendor:vendor2"]]
 
 
+def test_a_booked_shop_reached_too_late_for_the_dish_does_not_make_the_other_an_alternative(db_session, planning_catalog):
+    # 09:00 出发、到已预约的 vendor2 要 5 分钟，它 10:30 关门，放不下 90 分钟的 cake；vendor1 11:00 开门，cake 在那吃。
+    db_session.execute(delete(m.OpeningRule).where(m.OpeningRule.place_id.in_(["restaurant1", "restaurant2"])))
+    planning_catalog.opening("restaurant2", "09:00", "10:30", identity="early:restaurant2")
+    planning_catalog.opening("restaurant1", "11:00", "20:00", identity="late:restaurant1")
+    commitments = [{"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": "vendor:vendor2", "date": str(DAY)}]
+    doc = document(day_windows={"default": {"start": "09:00", "end": "21:00"}, "overrides": {}},
+                   visit_durations={"vendor:vendor1": {"minutes": 45}, "vendor:vendor2": {"minutes": 45}, "food:cake": {"minutes": 90}})
+    snapshot = trip_prepared(db_session, [("food:cake", "must"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                             doc, commitments=commitments)
+    result = solved(snapshot)
+    assert sorted(row["satisfies_items"] for row in chosen_stops(snapshot, result)) == [
+        ["vendor:vendor1", "food:cake"], ["vendor:vendor2"]]
+
+
+def food_payment(item_id, amount_minor):
+    return {"expense_id": str(uuid4()), "expense_revision": 1, "kind": "payment", "amount_minor": amount_minor, "currency": "CNY",
+            "category": "food", "covered_dates": [str(DAY)], "covered_item_id": item_id, "covered_label": item_id,
+            "payment_scope": "full", "outstanding_minor": None, "corrects_expense_id": None, "refund_of_expense_id": None}
+
+
 def test_a_paid_shop_is_never_the_alternative(db_session, planning_catalog):
-    # 已付过钱的店和已预约的一样一定去，不作备选；否则付过的钱对不上，还会多算待付。
-    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
-    for row in [*snapshot["activities"], *snapshot["planner_input"]["activities"]]:
-        if "vendor:vendor2" in row["satisfies_items"]:
-            row["cost"] = {"amount_minor": 0, "unit": "person", "known": True, "reason": "covered_by_expense"}
+    # 记过付款的店和已预约的一样一定去，不作备选；否则付过的钱对不上，还会多算待付。按真实的付款记录判断。
+    snapshot = trip_prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                             meals_doc(), expense_context={"records": [food_payment("vendor:vendor2", 10000)]})
+    assert snapshot["planner_input"]["paid_items"] == ["vendor:vendor2"]
     model = build_model(PlannerInput.model_validate(snapshot["planner_input"]))
     assert set(model.alternative_used) == {"vendor:vendor1"}
     result = solved(snapshot)
-    assert outcome_of(snapshot, result, "vendor:vendor2")["status"] != "alternative_not_used"
+    assert "vendor:vendor2" in {row["item_id"] for row in chosen_stops(snapshot, result)}
+    assert outcome_of(snapshot, result, "vendor:vendor2")["status"] == "scheduled"
+    # 退了款的不算付过。
+    refund = {**food_payment("vendor:vendor2", 10000), "kind": "refund"}
+    payment = food_payment("vendor:vendor2", 10000)
+    refund.update(expense_id=str(uuid4()), expense_revision=2, refund_of_expense_id=payment["expense_id"])
+    from bianliang.planning.costs import paid_items
+    assert paid_items({"records": [payment, refund]}) == []
+
+
+def test_replan_does_not_keep_a_shop_paid_since_as_the_alternative():
+    entries = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
+    assert alternatives_used(alternative_context(), entries, ["vendor:vendor2"]) == {}
 
 
 def test_no_alternative_reading_without_a_planner_input():

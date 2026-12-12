@@ -176,29 +176,29 @@ def covered_items(context):
             if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
 
 
-def alternatives_used(context, entries):
-    """途中重排：原行程里用作备选的店，只要当时去的那几家在保留部分还在（没跳过），就照旧是备选、不再排（总纲第 6 节 VA1，用户 2026-12-12 同意）。
-    沿用原行程的判断，不在重排时另算。返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
+def alternatives_used(context, entries, paid_items=()):
+    """途中重排：原行程里用作备选的店，只要当时吃这道菜的那一站在保留部分还在（没跳过），就照旧是备选、不再排（总纲第 6 节 VA1，用户 2026-12-12 同意）。
+    沿用原行程的判断，不在重排时另算；之后付了钱的店一定去，不再作备选。返回 {店: [(吃这道菜的店, 菜)]}。"""
     outcomes = {row["item_id"]: row for row in context["base"].get("interest_outcomes", [])}
-    kept = {row["item_id"] for row in preserved(context)
-            if row.get("item_id") and context["states"].get(row["activity_id"], {}).get("state") != "skipped"}
+    eaten = {(row["item_id"], item) for row in preserved(context)
+             if row.get("item_id") and context["states"].get(row["activity_id"], {}).get("state") != "skipped"
+             for item in row.get("satisfies_items") or []}
     used = {}
     for entry in entries:
         outcome = outcomes.get(entry["item_id"], {})
         pairs = outcome.get("alternative_for")
-        if (entry["priority"] == "want" and outcome.get("status") == "alternative_not_used" and pairs
-                and all(pair["item_id"] in kept for pair in pairs)):
-            used[entry["item_id"]] = [(pair["item_id"], pair["dish"], pair["eaten"]) for pair in pairs]
+        if (entry["priority"] == "want" and entry["item_id"] not in paid_items and outcome.get("status") == "alternative_not_used"
+                and pairs and all((pair["item_id"], pair["dish"]) in eaten for pair in pairs)):
+            used[entry["item_id"]] = [(pair["item_id"], pair["dish"]) for pair in pairs]
     return used
 
 
 def alternative_outcome(entries, item, used):
     titles = {row["item_id"]: row.get("title") or row["item_id"] for row in entries}
-    where = "、".join(dict.fromkeys(f"在{titles.get(store, store)}吃{titles.get(dish, dish)}" if eaten else f"去{titles.get(store, store)}"
-                                    for store, dish, eaten in used))
+    where = "、".join(dict.fromkeys(f"在{titles.get(store, store)}吃{titles.get(dish, dish)}" for store, dish in used))
     return {"status": "alternative_not_used", "reason": "alternative_not_used",
             "reason_text": f"已安排{where}，{titles.get(item, item)}作为备选不再安排。",
-            "alternative_for": [{"item_id": store, "dish": dish, "eaten": eaten} for store, dish, eaten in used]}
+            "alternative_for": [{"item_id": store, "dish": dish} for store, dish in used]}
 
 
 def daily_document(document, context, day):

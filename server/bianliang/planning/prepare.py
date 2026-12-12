@@ -544,11 +544,6 @@ class Preparation:
         if not supplies and not excluded:
             self.gap("supply", "supply_missing", entry=entry)
             return
-        # 篮子里卖这道菜的店只用“在这家店吃这道菜”的一站，不再单排这道菜而不算去过这家店（总纲第 6 节 VA1）。
-        sellers = {self.facts.get("catalog", store)["vendor_id"] for store, dishes in self.dish_pairs.items() if entry["item_id"] in dishes}
-        supplies = [row for row in supplies if row["vendor_id"] not in sellers]
-        if not supplies and sellers:
-            return
         self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"], excluded=excluded,
                             on_the_way=True)
 
@@ -739,7 +734,7 @@ def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: 
 
 def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     from bianliang.planner.contract import default_rests
-    from bianliang.planning.costs import planner_costs
+    from bianliang.planning.costs import paid_items, planner_costs
     from bianliang.planning.replan import preserved
     from bianliang.planning.weather_rules import HOT_REST_WINDOW, classify_weather, hot_rest, hot_rest_id, rest_is_unset
 
@@ -789,6 +784,7 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     active_exceptions = [row for row in coverage_exceptions if row["group"] in problem["participating_groups"]]
     problem.update(coverage_exceptions=active_exceptions, interest_snapshot_id=interest_snapshot_id,
                    is_replan=bool(context), covered_items=snapshot.get("covered_items", []),
+                   paid_items=paid_items(snapshot.get("expense_context")),
                    free_days=sorted(dates.intersection(value(document, "free_days", []))),
                    rests=snapshot["rests"], default_rest=False, transfers=snapshot["transfers"],
                    reduce_walking_dates=sorted(reduce_walking), walking_hard=walking_hard,

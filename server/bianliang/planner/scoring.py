@@ -20,7 +20,7 @@ def conjunction(cp, conditions, name):
     return result
 
 
-# 第 11 层路程之后的打平层，按顺序（总纲第 5 节第 12–15 层）。
+# 第 12 层路程之后的打平层，按顺序（总纲第 5 节第 13–16 层）。
 TIE_STAGES = ('session_delays', 'known_cost', 'park_meal_arrivals', 'rest_pieces')
 
 class SavedAssignment:
@@ -200,7 +200,7 @@ class Stages:
                      ('park_meal_arrivals', sum(model.park_meal_arrivals))]
         if model.problem.cost_rules and model.problem.cost_rules.remaining_minor is not None:
             self.ties.pop(1)
-        # 打平用：轻松默认休息能一整段就不拆两段（总纲第 5 节第 15 层）。
+        # 打平用：轻松默认休息能一整段就不拆两段（总纲第 5 节第 16 层）。
         self.ties.append(('rest_pieces', sum(model.intervals[first].present for first, _ in model.split_rests.values())))
         self.ties = [(name, objective) for name, objective in self.ties if not isinstance(objective, int)]
         self.vendor_groups = daily_vendor_groups(model)
@@ -228,6 +228,8 @@ class Stages:
         names.extend(f'rank:{row.item_id}' for row in self.wanted if row.rank is not None or self.limit is not None)
         if self.unranked_wants:
             names.append('unranked_count')
+        if model.alternative_used:
+            names.append('alternatives')
         if model.rest_hits:
             names.append('afternoon_rest')
         if model.covered_days:
@@ -263,7 +265,7 @@ class Stages:
             return now
         self.active_stage = name
         if self.model.dense:
-            # 第 15 层（rest_pieces）只用前面各层剩下的工作量，不参与前面各层的份额分配。
+            # 第 16 层（rest_pieces）只用前面各层剩下的工作量，不参与前面各层的份额分配。
             names = [stage for stage in self.report if stage != 'rest_pieces' or stage == name]
             remaining = len(names) - names.index(name)
             weight = 2 if self.best is None else 1
@@ -538,7 +540,7 @@ class Stages:
         started = self.begin(name)
         if (name == 'rest_pieces' and incumbent_valid and self.best is not None
                 and self.best.value(objective) == bound):
-            # 第 15 层只用前面剩下的工作量：当前方案已是一整段时不再求解，工作量或时间用完也不会把最优降成“可行”。
+            # 第 16 层只用前面剩下的工作量：当前方案已是一整段时不再求解，工作量或时间用完也不会把最优降成“可行”。
             self.record(name, started, 'optimal', bound, False, bound)
             return cp_model.OPTIMAL
         if self.first is not None and self.stage_deadline <= started:
@@ -794,6 +796,12 @@ class Stages:
         return self.cost + POLICY.meal_rank_step_min * 100 * ranks + POLICY.in_park_meal_penalty_min * 100 * park_meals
 
     def finish(self):
+        if self.model.alternative_used:
+            # 篮子里同一道菜的几家想去的店，吃饭、想去的都不少排时，尽量只去一家、其余作备选（总纲第 5 节第 6 层、第 6 节 VA1）。
+            used = sum(self.model.alternative_used.values())
+            if self.advance('alternatives', used, maximize=True, bound=len(self.model.alternative_used)) not in SOLUTIONS:
+                return False
+            self.fix(used == self.best.value(used), "alternatives")
         if self.model.rest_hits:
             rest = sum(self.model.rest_hits)
             if self.advance('afternoon_rest', rest, maximize=True) not in SOLUTIONS:

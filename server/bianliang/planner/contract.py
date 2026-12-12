@@ -249,6 +249,7 @@ class PlannerInput(ContractModel):
     scoped_dates: bool = False
     is_replan: bool = False
     covered_items: list[str] = Field(default_factory=list)
+    paid_items: list[str] = Field(default_factory=list)
     free_days: list[CalendarDate] = Field(default_factory=list)
     default_rest: bool = True
     walking_limit_m: int | None = Field(default=None, ge=0)

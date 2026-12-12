@@ -87,25 +87,10 @@ def field(row, name):
     return row[name] if isinstance(row, dict) else getattr(row, name)
 
 
-def day_windows(problem):
-    """日期 → (开始, 结束) 分钟；problem 可以是 PlannerInput 或它的字典。单日行程里活动不带日期时用 None。"""
-    days = field(problem, "days") or [field(problem, "day")]
-    windows = {field(day, "date"): (field(day, "window_start"), field(day, "window_end")) for day in days}
-    first = days[0]
-    windows[None] = (field(first, "window_start"), field(first, "window_end"))
-    return {str(key) if key is not None else None: value for key, value in windows.items()} | windows
-
-
-def committed(activities, required_options, item):
-    """这家店已预约（某个预约的可选活动全是这家店的）或已付过钱：一定要去，不作备选（总纲第 6 节 VA1）。"""
-    def reason(row):
-        cost = field(row, "cost") or {}
-        return cost.get("reason") if isinstance(cost, dict) else cost.reason
-
-    mine = [row for row in activities if item in field(row, "satisfies_items")]
-    identities = {field(row, "activity_id") for row in mine}
-    return (any(set(options) <= identities for options in required_options)
-            or any(reason(row) == "covered_by_expense" for row in mine))
+def committed(activities, required_options, item, paid_items=()):
+    """这家店已预约（某个预约的可选活动全是这家店的）或有付款记录：一定要去，不作备选（总纲第 6 节 VA1）。"""
+    identities = {field(row, "activity_id") for row in activities if item in field(row, "satisfies_items")}
+    return item in paid_items or any(set(options) <= identities for options in required_options)
 
 
 def dish_sellers(activities):
@@ -120,20 +105,9 @@ def dish_sellers(activities):
     return sellers
 
 
-def fits_day(row, windows):
-    """这一站在当天出游时段和营业段里放得下（含最晚入店、固定时段）。windows：日期 → (开始, 结束) 分钟。"""
-    day_start, day_end = windows.get(field(row, "date"), (0, 1440))
-    start = max(field(row, "earliest_start"), day_start, field(row, "fixed_start") or 0)
-    last = field(row, "last_entry")
-    return start + field(row, "duration_min") <= min(field(row, "latest_end"), day_end) and (last is None or start <= last)
-
-
-def serving_visits(activities, sellers, dish, exclude, windows):
-    """篮子里卖这道菜的别家店（除去 exclude），在它能吃到这道菜的那天去的活动（总纲第 6 节 VA1：去了这样一家，exclude 就是备选）。"""
-    pairable = {(field(row, "item_id"), field(row, "date")) for row in activities
-                if field(row, "item_id") in sellers and dish in field(row, "satisfies_items") and fits_day(row, windows)}
-    return [row for row in activities if field(row, "item_id") in sellers - {exclude}
-            and (field(row, "item_id"), field(row, "date")) in pairable]
+def eaten_elsewhere(activities, sellers, dish, exclude):
+    """篮子里卖这道菜的别家店（除去 exclude）“在那家吃这道菜”的一站（总纲第 6 节 VA1：排进了其中一站，exclude 就是备选）。"""
+    return [row for row in activities if field(row, "item_id") in sellers - {exclude} and dish in field(row, "satisfies_items")]
 
 
 def pace_exclusion(limit, delta):

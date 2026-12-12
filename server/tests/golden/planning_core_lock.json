@@ -39,6 +39,10 @@
   {
    "date": "2026-12-11",
    "note": "2026-12-11 用户同意：默认午饭时段放宽到 11:00–13:30（MW1）"
+  },
+  {
+   "date": "2026-12-12",
+   "note": "2026-12-12 用户同意：VA1 总纲第 5 节新增第 6 层 alternatives（篮子里同一道菜的几家想去的店尽量只去一家），排在想去之后、午后休息之前；240 份结果 0 变化，只改层序清单"
   }
  ],
  "cases": {
@@ -21878,6 +21882,7 @@
    "pace_cost",
    "rank:*",
    "unranked_count",
+   "alternatives",
    "afternoon_rest",
    "interest_day_coverage",
    "heavy_meal_repeats",
