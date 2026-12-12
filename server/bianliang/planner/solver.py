@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .policy import committed, coverage_groups, dish_sellers, eaten_elsewhere, other_meals_at, selection_bounds
+from .policy import committed, coverage_groups, day_windows, dish_sellers, eaten_elsewhere, other_meals_at, selection_bounds
 from .scoring import known_cost, optimize
 
 
@@ -41,7 +41,7 @@ class Model:
         self.park_meal_arrivals = []
         self.current = problem.policy_version in STAGED_POLICY_VERSIONS
         self.selected = {}
-        self.dish_sellers = dish_sellers(problem.activities)
+        self.dish_sellers = dish_sellers(problem.activities, day_windows(problem))
         self.alternative_used = {}
         self.preference_by_item = {}
         self.rest_hits = []

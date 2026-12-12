@@ -473,6 +473,17 @@ def test_a_must_shop_that_cannot_fit_the_dish_does_not_stop_eating_it_elsewhere(
     assert stops == [["food:cake"], ["vendor:vendor2"]]
 
 
+def test_a_must_shop_whose_hours_end_soon_after_the_trip_starts_does_not_stop_eating_the_dish_elsewhere(db_session, planning_catalog):
+    # 11:30 才出发，vendor2 必去、12:00 关门，放不下 90 分钟的 cake：去 vendor2 不妨碍在 vendor1（篮子外的店）吃 cake。
+    db_session.execute(delete(m.OpeningRule).where(m.OpeningRule.place_id == "restaurant2"))
+    planning_catalog.opening("restaurant2", "08:00", "12:00", identity="morning:restaurant2")
+    doc = document(day_windows={"default": {"start": "11:30", "end": "21:00"}, "overrides": {}},
+                   visit_durations={"vendor:vendor2": {"minutes": 20}, "food:cake": {"minutes": 90}})
+    snapshot = prepared(db_session, [("food:cake", "must"), ("vendor:vendor2", "must")], doc)
+    result = solved(snapshot)
+    assert sorted(row["satisfies_items"] for row in chosen_stops(snapshot, result)) == [["food:cake"], ["vendor:vendor2"]]
+
+
 def food_payment(item_id, amount_minor):
     return {"expense_id": str(uuid4()), "expense_revision": 1, "kind": "payment", "amount_minor": amount_minor, "currency": "CNY",
             "category": "food", "covered_dates": [str(DAY)], "covered_item_id": item_id, "covered_label": item_id,

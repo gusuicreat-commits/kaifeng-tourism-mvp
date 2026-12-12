@@ -13,7 +13,7 @@ from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, Unsupport
 from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
-from bianliang.planner.policy import POLICY, committed, dish_sellers, eaten_elsewhere, other_meals_at
+from bianliang.planner.policy import POLICY, committed, day_windows, dish_sellers, eaten_elsewhere, other_meals_at
 from bianliang.planning.capabilities import require_capabilities
 from bianliang.planning.facts import load_facts
 from bianliang.planning.free_time import annotate_days
@@ -246,7 +246,7 @@ def alternative_used(snapshot, schedule, item):
     if (not problem or schedule is None
             or committed(snapshot["activities"], problem.get("required_options", []), item, problem.get("paid_items", []))):
         return None
-    sellers = dish_sellers(snapshot["activities"])
+    sellers = dish_sellers(snapshot["activities"], day_windows(problem))
     chosen = {row.activity_id for row in schedule}
     if any(row["activity_id"] in chosen for row in other_meals_at(snapshot["activities"], item)):
         return None

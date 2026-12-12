@@ -93,19 +93,28 @@ def committed(activities, required_options, item, paid_items=()):
     return item in paid_items or any(set(options) <= identities for options in required_options)
 
 
-def fits_own_window(row):
-    """这一站在自己的营业段里放得下（不看出游时段和路程）；放不下的不拿来限制别家。"""
-    start = max(field(row, "earliest_start"), field(row, "fixed_start") or 0)
+def day_windows(problem):
+    """日期 → 当天出游时段（开始, 结束）分钟；problem 可以是 PlannerInput 或它的字典。单日行程活动不带日期时用 None 取第一天。"""
+    days = field(problem, "days") or [field(problem, "day")]
+    windows = {str(field(day, "date")): (field(day, "window_start"), field(day, "window_end")) for day in days}
+    windows[None] = windows[str(field(days[0], "date"))]
+    return windows
+
+
+def fits_window(row, windows):
+    """这一站在营业段和当天出游时段里放得下（不算路程）；放不下的不拿来限制别家。"""
+    day_start, day_end = windows.get(None if field(row, "date") is None else str(field(row, "date")), windows[None])
+    start = max(field(row, "earliest_start"), day_start, field(row, "fixed_start") or 0)
     last = field(row, "last_entry")
-    return start + field(row, "duration_min") <= field(row, "latest_end") and (last is None or start <= last)
+    return start + field(row, "duration_min") <= min(field(row, "latest_end"), day_end) and (last is None or start <= last)
 
 
-def dish_sellers(activities):
+def dish_sellers(activities, windows):
     """篮子里的菜 → 篮子里卖它、并生成了放得下的“在这家店吃这道菜”一站的店（总纲第 6 节）。activities 可以是对象或字典。"""
     sellers = {}
     for row in activities:
         item_id, items = field(row, "item_id"), field(row, "satisfies_items")
-        if item_id and len(items) > 1 and fits_own_window(row):
+        if item_id and len(items) > 1 and fits_window(row, windows):
             for item in items:
                 if item != item_id:
                     sellers.setdefault(item, set()).add(item_id)

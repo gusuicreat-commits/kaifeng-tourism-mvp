@@ -261,7 +261,7 @@ def active_payments(records):
 
 
 def paid_items(expense_context):
-    """有付款（扣掉退款后仍大于 0）记在名下的素材项：这类店一定去，不作备选（总纲第 6 节 VA1）。"""
+    """有付款（扣掉退款后仍大于 0）记在名下的素材项：这类店不作备选（总纲第 6 节 VA1）。"""
     return sorted({payment.effective.covered_item_id for payment in active_payments((expense_context or {}).get("records", []))
                    if payment.net_minor > 0 and payment.effective.covered_item_id})
 
@@ -598,26 +598,11 @@ INCLUDED_IN_VENDOR_MEAL = "included_in_vendor_meal"
 VENDOR_MEAL_GAP_MINUTES = 30
 
 
-SHARED_FIELDS = ("amount_minor", "known", "reason", "price_rule_ids", "price_basis")
-
-
-def unshare_orphans(items):
-    """同店连着吃的一顿，收钱那项不在了（途中重排跳过或移走）时，留下的几项恢复各自的估价，不让这顿饭变成 0 元。"""
-    present = {row["activity_id"] for row in items if row.get("activity_id")}
-    for row in items:
-        if row.get("shared_with") and row["shared_with"] not in present:
-            row.pop("shared_with")
-            row.pop("amount_minor", None)
-            row.pop("reason", None)
-            row.update(row.pop("before_sharing", {}))
-    return items
-
-
 def share_vendor_meals(snapshot, days, items):
     """店家价格是平台人均参考（一顿饭的人均），不是单品价：同一天在同一家店连着吃的几样只收一次人均。
 
     只看按天排好的顺序：中间没有别的项目、前后相隔不超过 30 分钟才算同一顿；第一项照常按人均计价，
-    后面几项记 0 并注明已含在同店人均里（第一项对不上付款、后面某项对得上时改由那一项收钱）。用户 2026-11-29 同意（第一楼三狠汤、杏仁茶各收一次人均）。
+    后面几项记 0 并注明已含在同店人均里。用户 2026-11-29 同意（第一楼三狠汤、杏仁茶各收一次人均）。
     """
     by_id = {row["activity_id"]: row for row in items if row.get("activity_id")}
     for day in days:
@@ -634,23 +619,12 @@ def share_vendor_meals(snapshot, days, items):
                 cost["price_basis"] = VENDOR_AVERAGE
             gap = (row["start"] - meal["end"]) if meal and isinstance(row.get("start"), int) and isinstance(meal["end"], int) else 0
             if meal and meal["vendor"] == vendor and gap <= VENDOR_MEAL_GAP_MINUTES:
-                charged = by_id[meal["activity_id"]]
-                if cost.get("price_basis") == VENDOR_AVERAGE and payment_targets(cost) and not payment_targets(charged):
-                    # 由能对上付款的一项收这顿钱（如先系统补饭、紧接着吃篮子里这家店的菜，总纲第 6 节 VA1），
-                    # 按店或菜记的付款才抵得上；不在两项之间另记付款关联。
-                    charged, cost = cost, charged
-                    meal["activity_id"] = charged["activity_id"]
-                    for member in meal["members"]:
-                        by_id[member]["shared_with"] = charged["activity_id"]
-                # 记下合并前自己的估价：途中重排把收钱那项去掉时恢复（unshare_orphans）。
-                cost["before_sharing"] = {key: cost[key] for key in SHARED_FIELDS if key in cost}
                 cost.update(amount_minor=0, known=True, reason=INCLUDED_IN_VENDOR_MEAL, shared_with=meal["activity_id"])
                 cost.pop("price_rule_ids", None)
                 cost.pop("price_basis", None)
-                meal["members"].append(cost["activity_id"])
                 meal["end"] = row.get("end")
                 continue
-            meal = ({"vendor": vendor, "end": row.get("end"), "activity_id": row["activity_id"], "members": []}
+            meal = ({"vendor": vendor, "end": row.get("end"), "activity_id": row["activity_id"]}
                     if cost.get("price_basis") == VENDOR_AVERAGE else None)
     return items
 
@@ -743,7 +717,7 @@ def candidate_costs(snapshot, days):
                      or (row.get("date") not in retired_dates and row.get("night") != last_date
                          and (row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))))
         items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())
-    return summarize(apply_payments(unshare_orphans(items), (snapshot.get("expense_context") or {}).get("records", [])))
+    return summarize(apply_payments(items, (snapshot.get("expense_context") or {}).get("records", [])))
 
 
 def planner_costs(snapshot):
