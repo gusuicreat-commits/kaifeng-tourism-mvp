@@ -137,7 +137,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
         occupied = occupied_dining(replan)
         dates = [date.fromisoformat(day) for day in replan["scope"]["dates"]]
         covered = covered_items(replan)
-        alternatives = alternatives_used(replan, entries, facts)
+        alternatives = alternatives_used(replan, entries, facts, value(document, "day_assignments", {}))
         entries = [entry for entry in entries if entry["item_id"] not in covered and entry["item_id"] not in alternatives]
         nights = {night: row for night, row in nights.items() if night in retained_nights}
         lodging = {**lodging, "overnights": list(nights.values()),

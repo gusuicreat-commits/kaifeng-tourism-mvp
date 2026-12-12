@@ -177,9 +177,9 @@ def covered_items(context):
             if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
 
 
-def alternatives_used(context, entries, facts):
+def alternatives_used(context, entries, facts, assignments=None):
     """途中重排：想去的店卖的篮子里的菜，篮子里都另有一家卖它的店在保留部分去过了，这家就是备选，不再排（总纲第 6 节，用户 2026-12-12 同意）。
-    保留的那一站写明吃这道菜的直接算数；只到店没写吃什么的，按那一站当天的有效供应判断。返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
+    保留的那一站写明吃这道菜的直接算数；只到店没写吃什么的，要那天能吃这道菜（指定了哪天吃就得是那天）、且当天有有效供应。返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
     available = Facts(facts)
     catalog = facts.get("catalog", {})
     active = [(entry, item) for entry in entries if entry["priority"] != "backup" and (item := catalog.get(entry["item_id"]))]
@@ -204,7 +204,8 @@ def alternatives_used(context, entries, facts):
         for dish in mine:
             others = [row for row in stops if row["item_id"] != entry["item_id"]]
             eaten = next((row for row in others if dish in row.get("satisfies_items", [])), None)
-            went = eaten or next((row for row in others if sells(row["item_id"], dish, [date.fromisoformat(row["date"])])), None)
+            went = eaten or next((row for row in others if (assignments or {}).get(dish, row["date"]) == row["date"]
+                                  and sells(row["item_id"], dish, [date.fromisoformat(row["date"])])), None)
             if went is None:
                 pairs = None
                 break

@@ -254,6 +254,9 @@ def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out(monke
     lapsed.clear()
     assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS) == {
         "vendor:vendor2": [("vendor:vendor1", "food:cake", False)]}
+    # 这道菜指定第二天吃时，第一天只到店不算。
+    second = str(DAY + timedelta(days=1))
+    assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS, {"food:cake": second}) == {}
 
 
 def test_two_must_shops_with_their_own_dishes_share_a_dish_without_conflict(db_session, planning_catalog):
