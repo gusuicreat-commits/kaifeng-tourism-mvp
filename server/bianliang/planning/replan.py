@@ -179,7 +179,7 @@ def covered_items(context):
 
 def alternatives_used(context, entries, facts):
     """途中重排：想去的店卖的篮子里的菜，篮子里都另有一家卖它的店在保留部分去过了，这家就是备选，不再排（总纲第 6 节，用户 2026-12-12 同意）。
-    返回 {店: [(去的店, 菜, 是否在那家吃了这道菜)]}。"""
+    返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
     visited = {}
     for row in preserved(context):
         if context["states"].get(row["activity_id"], {}).get("state") != "skipped" and row.get("item_id"):
@@ -213,10 +213,10 @@ def alternatives_used(context, entries, facts):
 
 def alternative_outcome(entries, item, used):
     titles = {row["item_id"]: row.get("title") or row["item_id"] for row in entries}
-    where = "、".join(dict.fromkeys(f"在{titles.get(store, store)}吃了{titles.get(dish, dish)}" if eaten else f"去了{titles.get(store, store)}"
+    where = "、".join(dict.fromkeys(f"在{titles.get(store, store)}吃{titles.get(dish, dish)}" if eaten else f"去{titles.get(store, store)}"
                                     for store, dish, eaten in used))
     return {"status": "alternative_not_used", "reason": "alternative_not_used",
-            "reason_text": f"这次{where}，{titles.get(item, item)}作为备选没去。"}
+            "reason_text": f"已安排{where}，{titles.get(item, item)}作为备选不再安排。"}
 
 
 def daily_document(document, context, day):

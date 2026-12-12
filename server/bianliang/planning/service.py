@@ -241,7 +241,7 @@ def interest_outcomes(snapshot, result, pace_notes=None):
 
 
 def alternative_used(snapshot, schedule, item):
-    """想去的店卖的篮子里的菜，篮子里都另有一家卖它的店去了时，返回 [(去的店, 菜, 是否在那家吃了这道菜)]（总纲第 6 节，用户 2026-12-12 同意）。"""
+    """想去的店卖的篮子里的菜，篮子里都另有一家卖它的店去了时，返回 [(去的店, 菜, 是否在那家吃这道菜)]（总纲第 6 节，用户 2026-12-12 同意）。"""
     sellers = dish_sellers(snapshot["activities"])
     chosen = [row for row in snapshot["activities"] if row["activity_id"] in {row.activity_id for row in schedule or []}]
     used = []

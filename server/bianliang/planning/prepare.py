@@ -492,11 +492,14 @@ class Preparation:
             if pairs:
                 supply = next(iter(pairs.values()))
                 self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"], extra_items=list(pairs))
-                # 有的菜篮子里别家也卖时，再给一站只吃这家独有的菜：几家必吃店各有独有的菜、又同卖一道菜时，这道菜只在其中一家吃。
-                own = [dish for dish in pairs if sum(dish in other for other in self.dish_pairs.values()) == 1]
-                if own and len(own) < len(pairs):
-                    self.vendor_options(entry, [(item["vendor_id"], pairs[own[0]])], food_id=pairs[own[0]]["food_id"],
-                                        extra_items=own, variant="own")
+                # 有的菜篮子里别家也卖时，再给只吃这家独有的菜、或单吃其中一道共享菜的一站：几家必吃 / 已预约的店同卖几道菜时，
+                # 每道共享的菜只在其中一家吃，仍能排出。
+                shared = [dish for dish in pairs if sum(dish in other for other in self.dish_pairs.values()) > 1]
+                own = [dish for dish in pairs if dish not in shared]
+                if shared and len(pairs) > 1:
+                    for variant, dishes in ([("own", own)] if own else []) + [("one", [dish]) for dish in shared]:
+                        self.vendor_options(entry, [(item["vendor_id"], pairs[dishes[0]])], food_id=pairs[dishes[0]]["food_id"],
+                                            extra_items=dishes, variant=variant)
             if self.diet.keys:
                 available = {}
                 supplies = self.facts.find("supply", vendor_id=item["vendor_id"])

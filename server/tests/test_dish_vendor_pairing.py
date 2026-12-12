@@ -184,7 +184,7 @@ def test_two_wanted_shops_for_one_dish_are_alternatives(db_session, planning_cat
     assert outcome_of(snapshot, result, used)["status"] == "scheduled"
     assert outcome_of(snapshot, result, other) == {
         "item_id": other, "priority": "want", "group": "eat", "status": "alternative_not_used", "reason": "alternative_not_used",
-        "reason_text": f"这次在{used.split(':')[1]}吃了cake，{other.split(':')[1]}作为备选没去。"}
+        "reason_text": f"已安排在{used.split(':')[1]}吃cake，{other.split(':')[1]}作为备选不再安排。"}
     assert review(snapshot, result.schedule)["confirmable"]
 
 
@@ -258,3 +258,33 @@ def test_two_must_shops_with_their_own_dishes_share_a_dish_without_conflict(db_s
     assert stops in ([["vendor:vendor1", "food:cake", "food:food_wb_000001"], ["vendor:vendor2", "food:food_wb_000002"]],
                      [["vendor:vendor1", "food:food_wb_000001"], ["vendor:vendor2", "food:cake", "food:food_wb_000002"]])
     assert review(snapshot, result.schedule)["confirmable"]
+
+
+def test_three_must_shops_selling_dishes_crosswise_still_plan(db_session, planning_catalog):
+    # 甲在 1、3 号店，乙在 1、2 号店，丙在 2、3 号店，全是必吃 / 必去：每道菜各在一家吃，仍能排出。
+    planning_catalog.place("restaurant3", "restaurant", catalog=False)
+    planning_catalog.opening("restaurant3")
+    planning_catalog.vendor("vendor3", "restaurant3")
+    for dish, vendors in (("dish_a", ["vendor1", "vendor3"]), ("dish_b", ["vendor1", "vendor2"]), ("dish_c", ["vendor2", "vendor3"])):
+        planning_catalog.food(dish, vendors)
+    selections = [(f"food:{dish}", "must") for dish in ("dish_a", "dish_b", "dish_c")] + [
+        (f"vendor:vendor{index}", "must") for index in (1, 2, 3)]
+    snapshot = prepared(db_session, selections, meals_doc())
+    result = solved(snapshot)
+    stops = chosen_stops(snapshot, result)
+    assert sorted(row["item_id"] for row in stops) == ["vendor:vendor1", "vendor:vendor2", "vendor:vendor3"]
+    eaten = [item for row in stops for item in row["satisfies_items"] if item.startswith("food:")]
+    assert sorted(eaten) == ["food:dish_a", "food:dish_b", "food:dish_c"]
+    assert review(snapshot, result.schedule)["confirmable"]
+
+
+def test_two_booked_shops_for_one_dish_are_both_kept(db_session, planning_catalog):
+    # 两家想去的店都已预约：一定都去，不互相当备选；这道菜只在其中一家吃。
+    commitments = [{"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": f"vendor:vendor{index}", "date": str(DAY)}
+                   for index in (1, 2)]
+    snapshot = trip_prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                             document(), commitments=commitments)
+    result = solved(snapshot)
+    stops = chosen_stops(snapshot, result)
+    assert sorted(row["item_id"] for row in stops) == ["vendor:vendor1", "vendor:vendor2"]
+    assert [item for row in stops for item in row["satisfies_items"]].count("food:cake") == 1

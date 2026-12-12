@@ -1078,4 +1078,4 @@ def test_replan_leaves_out_the_shop_whose_dish_was_already_eaten_at_another_bask
     assert other not in {row["item_id"] for row in frozen(planning_sessions, job.job_id)["planner_input"]["interests"]}
     assert all(row.get("item_id") != other for day in saved.days for row in day["activities"])
     outcome = next(row for row in saved.interest_outcomes if row["item_id"] == other)
-    assert outcome["status"] == "alternative_not_used" and "作为备选没去" in outcome["reason_text"]
+    assert outcome["status"] == "alternative_not_used" and "作为备选不再安排" in outcome["reason_text"]
