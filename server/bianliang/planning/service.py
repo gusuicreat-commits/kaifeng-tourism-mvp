@@ -13,7 +13,7 @@ from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, Unsupport
 from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
-from bianliang.planner.policy import POLICY, day_windows, dish_sellers, serving_visits
+from bianliang.planner.policy import POLICY, committed, day_windows, dish_sellers, serving_visits
 from bianliang.planning.capabilities import require_capabilities
 from bianliang.planning.facts import load_facts
 from bianliang.planning.free_time import annotate_days
@@ -242,12 +242,15 @@ def interest_outcomes(snapshot, result, pace_notes=None):
 
 def alternative_used(snapshot, schedule, item):
     """想去的店卖的篮子里的菜，篮子里都另有一家卖它的店去了时，返回 [(去的店, 菜, 是否在那家吃这道菜)]（总纲第 6 节，用户 2026-12-12 同意）。"""
+    problem = snapshot.get("planner_input")
+    if not problem or schedule is None or committed(snapshot["activities"], problem.get("required_options", []), item):
+        return None
     sellers = dish_sellers(snapshot["activities"])
     chosen = [row for row in snapshot["activities"] if row["activity_id"] in {row.activity_id for row in schedule or []}]
     used = []
     for dish in sorted(dish for dish, stores in sellers.items() if item in stores):
         visits = {row["activity_id"] for row in serving_visits(snapshot["activities"], sellers[dish], dish, item,
-                                                               day_windows(snapshot["planner_input"]))}
+                                                               day_windows(problem))}
         rows = sorted((dish not in row["satisfies_items"], row["item_id"], row["activity_id"]) for row in chosen
                       if row["activity_id"] in visits)
         if not rows:

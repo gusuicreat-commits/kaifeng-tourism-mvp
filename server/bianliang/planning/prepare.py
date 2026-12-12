@@ -467,7 +467,8 @@ class Preparation:
             if catalog["item_type"] == "vendor" and food_id:
                 identity = f"{identity}:{food_id}" + (f":{variant}" if variant else "")
                 dishes = [self.facts.get("catalog", item_id)["title"] for item_id in extra_items]
-                title = f"{title} · {'、'.join(dishes or [self.facts.get('food', food_id)['name']])}"
+                if variant != "alone":
+                    title = f"{title} · {'、'.join(dishes or [self.facts.get('food', food_id)['name']])}"
             activity = Activity(
                 activity_id=identity,
                 kind="food" if food_id else "visit", item_id=entry["item_id"],
@@ -524,10 +525,12 @@ class Preparation:
                     if usable(food) and available_supply(self.facts, supply, self.day):
                         available.setdefault(supply["food_id"], supply)
                 eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))]
+                paired = next(iter(pairs.values()))["food_id"] if pairs else None
+                # 这道菜篮子里别家也卖时，留一个只算这家店、吃这道菜的一站（另编号，不写菜名）：几家必去店同卖这道菜时仍能各去各的。
+                shared = paired and sum(next(iter(pairs)) in other for other in self.dish_pairs.values()) > 1
+                eligible = [supply for supply in eligible if supply["food_id"] != paired or shared]
                 if eligible:
-                    paired = next(iter(pairs.values()))["food_id"] if pairs else None
                     for supply in eligible:
-                        # 和合并站同吃一道菜、只算这家店的一站另编号，几家必去店同卖一道菜时仍能各去各的。
                         self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"],
                                             variant="alone" if supply["food_id"] == paired else None)
                     return

@@ -13,7 +13,7 @@ from bianliang.planner.solver import build_model, keep_alternatives, meal_soluti
 from bianliang.planning.costs import apply_payments
 from bianliang.planning.replan import alternatives_used
 from bianliang.planning.review import review
-from bianliang.planning.service import interest_outcomes
+from bianliang.planning.service import alternative_used, interest_outcomes
 from tests.planning_helpers import DAY, PlanningCatalog, document, prepared
 from tests.test_multiday import overnight, trip_document, trip_prepared
 
@@ -418,3 +418,31 @@ def test_a_booked_shop_outside_the_trip_window_for_the_dish_does_not_make_the_ot
     result = solved(snapshot)
     assert sorted(row["satisfies_items"] for row in chosen_stops(snapshot, result)) == [
         ["vendor:vendor1", "food:cake"], ["vendor:vendor2"]]
+
+
+def test_a_paid_shop_is_never_the_alternative(db_session, planning_catalog):
+    # 已付过钱的店和已预约的一样一定去，不作备选；否则付过的钱对不上，还会多算待付。
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
+    for row in [*snapshot["activities"], *snapshot["planner_input"]["activities"]]:
+        if "vendor:vendor2" in row["satisfies_items"]:
+            row["cost"] = {"amount_minor": 0, "unit": "person", "known": True, "reason": "covered_by_expense"}
+    model = build_model(PlannerInput.model_validate(snapshot["planner_input"]))
+    assert set(model.alternative_used) == {"vendor:vendor1"}
+    result = solved(snapshot)
+    assert outcome_of(snapshot, result, "vendor:vendor2")["status"] != "alternative_not_used"
+
+
+def test_no_alternative_reading_without_a_planner_input():
+    # 营业检查提前判冲突时没有求解输入，兴趣去向照常生成。
+    assert alternative_used({"planner_input": None, "activities": []}, None, "vendor:vendor1") is None
+
+
+def test_shop_only_visit_with_the_paired_dish_exists_only_when_another_basket_shop_sells_it(db_session, planning_catalog):
+    soft = {"state": "value", "value": [{"text": "尽量不吃猪肉", "excludes": ["pork"]}], "strength": "soft"}
+    single = prepared(db_session, [("food:food_wb_000001", "want"), ("vendor:vendor1", "must")], meals_doc(dietary_exclusions=soft))
+    assert not [row for row in single["activities"] if row["activity_id"].endswith(":alone")]
+    shared = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "must"), ("vendor:vendor2", "must")],
+                      meals_doc(dietary_exclusions=soft))
+    alone = [row for row in shared["activities"] if row["activity_id"].endswith(":alone")]
+    assert alone and all(len(row["satisfies_items"]) == 1 and " · " not in shared["activity_details"][row["activity_id"]]["title"]
+                         for row in alone)

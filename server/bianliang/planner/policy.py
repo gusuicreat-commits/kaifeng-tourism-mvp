@@ -96,6 +96,18 @@ def day_windows(problem):
     return {str(key) if key is not None else None: value for key, value in windows.items()} | windows
 
 
+def committed(activities, required_options, item):
+    """这家店已预约（某个预约的可选活动全是这家店的）或已付过钱：一定要去，不作备选（总纲第 6 节 VA1）。"""
+    def reason(row):
+        cost = field(row, "cost") or {}
+        return cost.get("reason") if isinstance(cost, dict) else cost.reason
+
+    mine = [row for row in activities if item in field(row, "satisfies_items")]
+    identities = {field(row, "activity_id") for row in mine}
+    return (any(set(options) <= identities for options in required_options)
+            or any(reason(row) == "covered_by_expense" for row in mine))
+
+
 def dish_sellers(activities):
     """篮子里的菜 → 篮子里卖它、并生成了“在这家店吃这道菜”一站的店（总纲第 6 节）。activities 可以是对象或字典。"""
     sellers = {}

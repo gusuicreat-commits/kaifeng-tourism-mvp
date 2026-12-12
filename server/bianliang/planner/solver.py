@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .policy import coverage_groups, day_windows, dish_sellers, selection_bounds, serving_visits
+from .policy import committed, coverage_groups, day_windows, dish_sellers, selection_bounds, serving_visits
 from .scoring import known_cost, optimize
 
 
@@ -177,9 +177,9 @@ class Model:
         """篮子里同一道菜有几家想去的店时只去一家（总纲第 6 节，用户 2026-12-12 同意）：这家店卖的篮子里的菜，
         篮子里都另有一家卖它的店去了，这家就是备选——算这项已满足，不再去。返回“用作备选”这个变量。"""
         dishes = [dish for dish, sellers in sorted(self.dish_sellers.items()) if interest.item_id in sellers]
-        mine = {row.activity_id for row in self.problem.activities if interest.item_id in row.satisfies_items}
-        # 必去和已预约的店一定去，不作备选（预约了这家店：某个预约的可选活动全是这家店的；只预约了菜不算）。
-        if interest.priority != "want" or not dishes or any(set(options) <= mine for options in self.problem.required_options):
+        # 必去、已预约、已付过钱的店一定去，不作备选（只预约了菜不算预约了店）。
+        if (interest.priority != "want" or not dishes
+                or committed(self.problem.activities, self.problem.required_options, interest.item_id)):
             return None
         visited = []
         for dish in dishes:
