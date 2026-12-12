@@ -128,15 +128,17 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
             booked_dates.setdefault(booking["item_id"], set()).add(booking["date"])
     original_entries = entries
     occupied = []
+    alternatives = {}
     if replan:
-        from bianliang.planning.replan import covered_items, occupied_dining, with_retired_dates
+        from bianliang.planning.replan import alternatives_used, covered_items, occupied_dining, with_retired_dates
 
         retained_nights = set(map(str, dates[:-1]))
         replan = with_retired_dates(replan, document)
         occupied = occupied_dining(replan)
         dates = [date.fromisoformat(day) for day in replan["scope"]["dates"]]
         covered = covered_items(replan)
-        entries = [entry for entry in entries if entry["item_id"] not in covered]
+        alternatives = alternatives_used(replan, entries, facts)
+        entries = [entry for entry in entries if entry["item_id"] not in covered and entry["item_id"] not in alternatives]
         nights = {night: row for night, row in nights.items() if night in retained_nights}
         lodging = {**lodging, "overnights": list(nights.values()),
                    "commitments": [row for row in lodging.get("commitments", [])
@@ -156,8 +158,12 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     if replan:
         from bianliang.planning.replan import protect_and_rename
 
+        from bianliang.planning.replan import alternative_outcome
+
         protect_and_rename(snapshot, replan)
         snapshot["entries"] = deepcopy(original_entries)
+        for item, used in alternatives.items():
+            snapshot["outcomes"][item] = alternative_outcome(original_entries, item, used)
     required_options = fixed_commitments(snapshot, snapshot_id)
     classify_transfer_gaps(snapshot, augmented, required_options)
     usable_items = {item for row in snapshot["activities"] for item in row["satisfies_items"]}

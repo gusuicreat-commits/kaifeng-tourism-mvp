@@ -1055,3 +1055,27 @@ def test_time_adjustment_still_over_known_hard_budget_is_still_conflict(client, 
         assert checked.validation_status == "still_conflict"
         report = session.get(ConflictReport, UUID(checked.trial_result["conflict_report_id"]))
         assert "budget:known_cost" in report.constraints
+
+
+def test_replan_leaves_out_the_shop_whose_dish_was_already_eaten_at_another_basket_shop(planning_sessions, planning_catalog):
+    # 用户 2026-12-12 同意：同一道菜的几家想去的店只去一家；途中重排别的日子时，没去的那家照旧是备选，不再补排一顿。
+    second = DAY + timedelta(days=1)
+    for identity in ("restaurant1", "restaurant2"):
+        planning_catalog.opening(identity, day=second)
+    doc = document(dates={"start_date": str(DAY), "end_date": str(second)},
+                   day_assignments={"place:park": str(DAY), "food:cake": str(DAY)})
+    selections = [("place:park", "must"), ("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")]
+    candidate, old = formal(planning_sessions, selections, doc, nights=1)
+    stop = next(row for day in old.content["days"] for row in day["activities"] if "food:cake" in row.get("satisfies_items", []))
+    used = stop["item_id"]
+    other = ({"vendor:vendor1", "vendor:vendor2"} - {used}).pop()
+    outcomes = {row["item_id"]: row for row in old.content["interest_outcomes"]}
+    assert outcomes[other]["status"] == "alternative_not_used"
+    job = replan(planning_sessions, candidate.trip_id, [str(second)], anchor=None)
+    worker(planning_sessions).run_once(job_id=job.job_id)
+    saved = saved_candidate(planning_sessions, job)
+    assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
+    assert other not in {row["item_id"] for row in frozen(planning_sessions, job.job_id)["planner_input"]["interests"]}
+    assert all(row.get("item_id") != other for day in saved.days for row in day["activities"])
+    outcome = next(row for row in saved.interest_outcomes if row["item_id"] == other)
+    assert outcome["status"] == "alternative_not_used" and "作为备选没去" in outcome["reason_text"]

@@ -9,7 +9,9 @@ from bianliang.content import models as m
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.solver import solve
 from bianliang.planning.costs import apply_payments
+from bianliang.planning.replan import alternatives_used
 from bianliang.planning.review import review
+from bianliang.planning.service import interest_outcomes
 from tests.planning_helpers import DAY, PlanningCatalog, document, prepared
 from tests.test_multiday import overnight, trip_prepared
 
@@ -115,7 +117,8 @@ def test_two_must_shops_selling_the_same_must_dish_still_plan(db_session, planni
                         meals_doc())
     result = solved(snapshot)
     stops = sorted(row["satisfies_items"] for row in chosen_stops(snapshot, result))
-    assert stops == [["vendor:vendor1", "food:cake"], ["vendor:vendor2"]]
+    # 两家必去都去，这道菜在其中一家吃。
+    assert stops in ([["vendor:vendor1"], ["vendor:vendor2", "food:cake"]], [["vendor:vendor1", "food:cake"], ["vendor:vendor2"]])
 
 
 def test_combined_stop_keeps_the_longest_saved_stay(db_session, planning_catalog):
@@ -161,3 +164,80 @@ def test_go_eat_here_saves_dish_and_shop_together_or_not_at_all(client, imported
     body = saved.json()
     assert body["basket_revision"] == 2
     assert sorted(row["item_id"] for row in body["basket"]["eat"]["must"]) == ["food:f1", "vendor:v1"]
+
+
+def outcome_of(snapshot, result, item_id):
+    return next(row for row in interest_outcomes(snapshot, result) if row["item_id"] == item_id)
+
+
+def test_two_wanted_shops_for_one_dish_are_alternatives(db_session, planning_catalog):
+    # 用户 2026-12-12 同意：同一道菜存了几家想去的店，只去最合适的一家，另几家作备选，不再多排一顿。
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                        meals_doc())
+    sellers = {row["item_id"] for row in snapshot["activities"] if len(row["satisfies_items"]) > 1}
+    assert sellers == {"vendor:vendor1", "vendor:vendor2"}
+    result = solved(snapshot)
+    stops = chosen_stops(snapshot, result)
+    assert len(stops) == 1 and stops[0]["satisfies_items"][1:] == ["food:cake"]
+    used = stops[0]["item_id"]
+    other = ({"vendor:vendor1", "vendor:vendor2"} - {used}).pop()
+    assert outcome_of(snapshot, result, used)["status"] == "scheduled"
+    assert outcome_of(snapshot, result, other) == {
+        "item_id": other, "priority": "want", "group": "eat", "status": "alternative_not_used", "reason": "alternative_not_used",
+        "reason_text": f"这次在{used.split(':')[1]}吃了cake，{other.split(':')[1]}作为备选没去。"}
+    assert review(snapshot, result.schedule)["confirmable"]
+
+
+def test_must_shop_is_kept_and_the_wanted_shop_is_the_alternative(db_session, planning_catalog):
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "must")],
+                        meals_doc())
+    result = solved(snapshot)
+    assert [row["satisfies_items"] for row in chosen_stops(snapshot, result)] == [["vendor:vendor2", "food:cake"]]
+    assert outcome_of(snapshot, result, "vendor:vendor1")["status"] == "alternative_not_used"
+
+
+def test_shop_with_its_own_basket_dish_is_not_an_alternative(db_session, planning_catalog):
+    # vendor2 还卖篮子里只有它卖的 food_wb_000002，不算备选，照常安排。
+    snapshot = prepared(db_session, [("food:cake", "want"), ("food:food_wb_000002", "want"),
+                                     ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
+    result = solved(snapshot)
+    assert outcome_of(snapshot, result, "vendor:vendor2")["status"] == "scheduled"
+    assert outcome_of(snapshot, result, "food:food_wb_000002")["status"] == "scheduled"
+
+
+def test_without_the_dish_in_the_basket_shops_are_planned_on_their_own(db_session, planning_catalog):
+    # 用户 2026-12-12 同意：只存了几家店、没存那道菜时，看不出是备选，每家照常安排。
+    snapshot = prepared(db_session, [("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
+    result = solved(snapshot)
+    assert {row["item_id"] for row in chosen_stops(snapshot, result)} == {"vendor:vendor1", "vendor:vendor2"}
+
+
+def alternative_context(state=None):
+    day1, day2 = str(DAY), str(DAY + timedelta(days=1))
+    stop = {"activity_id": "a1", "date": day1, "item_id": "vendor:vendor1", "satisfies_items": ["vendor:vendor1", "food:cake"]}
+    return {"base": {"days": [{"date": day1, "activities": [stop]}, {"date": day2, "activities": []}]},
+            "scope": {"dates": [day2]}, "states": {"a1": {"state": state}} if state else {}}
+
+
+ALTERNATIVE_FACTS = {
+    "catalog": {"food:cake": {"item_type": "food", "food_id": "cake"}, "food:food_wb_000002": {"item_type": "food", "food_id": "food_wb_000002"},
+                "vendor:vendor1": {"item_type": "vendor", "vendor_id": "vendor1"}, "vendor:vendor2": {"item_type": "vendor", "vendor_id": "vendor2"}},
+    "supply": {"s1": {"food_id": "cake", "vendor_id": "vendor1"}, "s2": {"food_id": "cake", "vendor_id": "vendor2"},
+               "s3": {"food_id": "food_wb_000002", "vendor_id": "vendor2"}},
+}
+
+
+def basket(*rows):
+    return [{"item_id": item, "priority": priority} for item, priority in rows]
+
+
+def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out():
+    entries = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
+    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS) == {
+        "vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
+    # 跳过了那一站、备选是必去、或它还卖篮子里别家没有的菜时，照常安排。
+    assert alternatives_used(alternative_context("skipped"), entries, ALTERNATIVE_FACTS) == {}
+    must = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "must"))
+    assert alternatives_used(alternative_context(), must, ALTERNATIVE_FACTS) == {}
+    own = [*entries, *basket(("food:food_wb_000002", "want"))]
+    assert alternatives_used(alternative_context(), own, ALTERNATIVE_FACTS) == {}

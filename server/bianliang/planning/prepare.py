@@ -466,7 +466,8 @@ class Preparation:
 
     def pair_dishes_with_vendors(self, assigned):
         """篮子里同时有一道菜和卖这道菜的店：多生成一个“在这家店吃这道菜”的一站，同时算两项（总纲第 6 节，用户 2026-12-09 同意）。
-        这道菜在别家的选项照常保留；去了这家店就只能在这家吃这道菜，由求解器约束（planner/solver.py companions）。"""
+        篮子里卖它的店有几家，每家都生成一站，由求解器挑；去了其中一家，这道菜就只在篮子里的这几家吃，想去的另几家作备选
+        （用户 2026-12-12 同意，planner/solver.py companions、alternatives）。这道菜在别家的选项照常保留。"""
         active = {}
         for entry in self.entries:
             item = self.facts.get("catalog", entry["item_id"])
@@ -474,19 +475,16 @@ class Preparation:
                     and item is not None and item["publish_status"] == "published"):
                 active[entry["item_id"]] = item
         vendors = {item["vendor_id"]: item_id for item_id, item in active.items() if item["item_type"] == "vendor"}
-        priorities = {entry["item_id"]: entry["priority"] for entry in self.entries}
         for item_id, item in sorted(active.items()):
             if item["item_type"] != "food" or not usable(self.facts.get("food", item["food_id"])):
                 continue
             if self.diet.excludes(self.facts.diet_labels(item["food_id"])):
                 continue
-            # 一道菜只和篮子里的一家店合并（必吃的店优先）；篮子里另几家卖它的店照常单独安排。
-            sellers = sorted(((priorities[vendors[supply["vendor_id"]]] != "must", vendors[supply["vendor_id"]], supply["supply_id"]), supply)
+            sellers = sorted(((vendors[supply["vendor_id"]], supply["supply_id"]), supply)
                              for supply in self.facts.find("supply", food_id=item["food_id"])
                              if supply["vendor_id"] in vendors and available_supply(self.facts, supply, self.day))
-            if sellers:
-                (_, vendor_item, _), supply = sellers[0]
-                self.dish_pairs.setdefault(vendor_item, {})[item_id] = supply
+            for (vendor_item, _), supply in sellers:
+                self.dish_pairs.setdefault(vendor_item, {}).setdefault(item_id, supply)
 
     def eat(self, entry, item):
         if item["item_type"] == "vendor":

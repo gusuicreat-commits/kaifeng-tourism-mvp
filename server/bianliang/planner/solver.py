@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .policy import coverage_groups, selection_bounds
+from .policy import coverage_groups, dish_sellers, selection_bounds
 from .scoring import known_cost, optimize
 
 
@@ -41,6 +41,7 @@ class Model:
         self.park_meal_arrivals = []
         self.current = problem.policy_version in STAGED_POLICY_VERSIONS
         self.selected = {}
+        self.dish_sellers = dish_sellers(problem.activities)
         self.preference_by_item = {}
         self.rest_hits = []
         self.split_rests = {}
@@ -143,7 +144,8 @@ class Model:
             if interest.priority == "want":
                 if self.current:
                     selected = self.selected[interest.item_id] = cp.new_bool_var(f"want:{interest.item_id}")
-                    cp.add(selected == sum(options))
+                    covered = self.alternatives(interest, options)
+                    cp.add(selected == sum(options) + (covered if covered is not None else 0))
                 else:
                     self.objective.append(interest_score(interest, self.problem.play_eat_focus) * sum(options))
             if interest.timing and interest.priority != "backup":
@@ -158,16 +160,37 @@ class Model:
             self.coverage_and_free_days()
 
     def companions(self):
-        """一站同时算几项时（在篮子里的店吃篮子里的菜，总纲第 6 节）：去了这一站的主项，同站的其他项就只能在这一站完成。"""
-        pairs = sorted({(row.item_id, item) for row in self.problem.activities if row.item_id and len(row.satisfies_items) > 1
-                        for item in row.satisfies_items if item != row.item_id})
-        for primary, companion in pairs:
+        """一站同时算几项时（在篮子里的店吃篮子里的菜，总纲第 6 节）：去了篮子里卖这道菜的店，这道菜就只在篮子里这几家店吃。"""
+        for dish, sellers in sorted(self.dish_sellers.items()):
             elsewhere = [self.intervals[row.activity_id].present for row in self.problem.activities
-                         if companion in row.satisfies_items and primary not in row.satisfies_items]
-            at_primary = [self.intervals[row.activity_id].present for row in self.problem.activities
-                          if primary in row.satisfies_items]
-            if elsewhere:
-                self.cp.add(sum(elsewhere) + sum(at_primary) <= 1)
+                         if dish in row.satisfies_items and row.item_id not in sellers]
+            if not elsewhere:
+                continue
+            for seller in sorted(sellers):
+                at_seller = [self.intervals[row.activity_id].present for row in self.problem.activities
+                             if seller in row.satisfies_items]
+                self.cp.add(sum(elsewhere) + sum(at_seller) <= 1)
+
+    def alternatives(self, interest, options):
+        """篮子里同一道菜有几家想去的店时只去一家（总纲第 6 节，用户 2026-12-12 同意）：这家店卖的篮子里的菜，
+        篮子里都另有一家卖它的店去了，这家就是备选——算这项已满足，不再去。返回“用作备选”这个变量。"""
+        dishes = [dish for dish, sellers in sorted(self.dish_sellers.items()) if interest.item_id in sellers]
+        if interest.priority != "want" or not dishes:
+            return None
+        visited = []
+        for dish in dishes:
+            others = self.dish_sellers[dish] - {interest.item_id}
+            elsewhere = [self.intervals[row.activity_id].present for row in self.problem.activities
+                         if others.intersection(row.satisfies_items)]
+            if not elsewhere:
+                return None
+            went = self.cp.new_bool_var(f"alternative:{interest.item_id}:{dish}")
+            self.cp.add_max_equality(went, elsewhere)
+            visited.append(went)
+        covered = self.cp.new_bool_var(f"alternative:{interest.item_id}")
+        self.cp.add_min_equality(covered, visited)
+        self.cp.add(sum(options) == 0).only_enforce_if(covered)
+        return covered
 
     def coverage_and_free_days(self):
         interests = {row.item_id: row for row in self.problem.interests if row.priority != "backup"}

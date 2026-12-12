@@ -176,6 +176,45 @@ def covered_items(context):
             if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
 
 
+def alternatives_used(context, entries, facts):
+    """途中重排：想去的店卖的篮子里的菜，篮子里都另有一家卖它的店在保留部分去过了，这家就是备选，不再排（总纲第 6 节，用户 2026-12-12 同意）。
+    返回 {店: [(去的店, 菜, 是否在那家吃了这道菜)]}。"""
+    visited = {}
+    for row in preserved(context):
+        if context["states"].get(row["activity_id"], {}).get("state") != "skipped" and row.get("item_id"):
+            visited.setdefault(row["item_id"], set()).update(row.get("satisfies_items", []))
+    catalog = facts.get("catalog", {})
+    active = [(entry, item) for entry in entries if entry["priority"] != "backup" and (item := catalog.get(entry["item_id"]))]
+    dishes = {item["food_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "food"}
+    vendors = {item["vendor_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "vendor"}
+    sellers = {}
+    for supply in facts.get("supply", {}).values():
+        if supply["food_id"] in dishes and supply["vendor_id"] in vendors:
+            sellers.setdefault(dishes[supply["food_id"]], set()).add(vendors[supply["vendor_id"]])
+    used = {}
+    for entry, item in active:
+        if entry["priority"] != "want" or item["item_type"] != "vendor":
+            continue
+        pairs = []
+        for dish in sorted(dish for dish, stores in sellers.items() if entry["item_id"] in stores):
+            went = sorted((dish not in visited[store], store) for store in sellers[dish] - {entry["item_id"]} if store in visited)
+            if not went:
+                pairs = None
+                break
+            pairs.append((went[0][1], dish, not went[0][0]))
+        if pairs:
+            used[entry["item_id"]] = pairs
+    return used
+
+
+def alternative_outcome(entries, item, used):
+    titles = {row["item_id"]: row.get("title") or row["item_id"] for row in entries}
+    where = "、".join(dict.fromkeys(f"在{titles.get(store, store)}吃了{titles.get(dish, dish)}" if eaten else f"去了{titles.get(store, store)}"
+                                    for store, dish, eaten in used))
+    return {"status": "alternative_not_used", "reason": "alternative_not_used",
+            "reason_text": f"这次{where}，{titles.get(item, item)}作为备选没去。"}
+
+
 def daily_document(document, context, day):
     daily = deepcopy(document)
     original = next((row for row in base_days(context) if row["date"] == str(day)), None)

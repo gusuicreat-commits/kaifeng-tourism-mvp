@@ -83,6 +83,19 @@ def coverage_groups(problem):
             yield 'any', {row.item_id for row in eligible}
 
 
+def dish_sellers(activities):
+    """篮子里的菜 → 篮子里卖它、并生成了“在这家店吃这道菜”一站的店（总纲第 6 节）。activities 可以是对象或字典。"""
+    sellers = {}
+    for row in activities:
+        item_id = row["item_id"] if isinstance(row, dict) else row.item_id
+        items = row["satisfies_items"] if isinstance(row, dict) else row.satisfies_items
+        if item_id and len(items) > 1:
+            for item in items:
+                if item != item_id:
+                    sellers.setdefault(item, set()).add(item_id)
+    return sellers
+
+
 def pace_exclusion(limit, delta):
     if limit is not None and delta > 100 * limit:
         return {'reason': 'pace_cost_exceeded', 'delta_minutes': (delta + 499) // 500 * 5}
