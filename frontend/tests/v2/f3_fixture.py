@@ -124,9 +124,11 @@ def providers(session: DatabaseSession):
 
 def handlers():
     default = make_handler()
-    synthetic = make_handler(provider=Transfers(), weather=Weather(), model_client=ScriptedModelClient([{
-        "f3_garden": {"minutes": 175, "explanation": "按园内活动规模估计。"},
-    }]))
+
+    def synthetic(ctx):
+        # 每次排程各给一份估计：脚本只能用一次，整个测试服务共用一份时，先跑的用例会把它用掉，后面的只能用默认值。
+        model = ScriptedModelClient([{"f3_garden": {"minutes": 175, "explanation": "按园内活动规模估计。"}}])
+        return make_handler(provider=Transfers(), weather=Weather(), model_client=model)(ctx)
     s15 = make_handler(provider=Transfers(), weather=Weather(), hotels=Hotels(SnapshotStore(SessionLocal)))
 
     def s17(ctx):
