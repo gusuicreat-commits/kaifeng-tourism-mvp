@@ -49,6 +49,24 @@ def diet_issues(document, vendor):
     return issues
 
 
+PARTIAL_DISH_LIMIT = 4
+
+
+def partial_dish_sets(pairs, dish_pairs):
+    """一家店卖的篮子里的菜有别家也卖时，除了全部一起吃，还能只吃其中几道（总纲第 6 节 VA1）。
+    不超过 PARTIAL_DISH_LIMIT 道时列出所有真子集；更多时只列独有的菜、独有的菜加一道共享菜、单吃一道共享菜。"""
+    dishes = list(pairs)
+    shared = [dish for dish in dishes if sum(dish in other for other in dish_pairs.values()) > 1]
+    if not shared or len(dishes) < 2:
+        return []
+    if len(dishes) <= PARTIAL_DISH_LIMIT:
+        subsets = [[dish for bit, dish in enumerate(dishes) if mask >> bit & 1] for mask in range(1, (1 << len(dishes)) - 1)]
+    else:
+        own = [dish for dish in dishes if dish not in shared]
+        subsets = ([own] if own else []) + [[*own, dish] for dish in shared if own] + [[dish] for dish in shared]
+    return [("part-" + "-".join(str(dishes.index(dish)) for dish in subset), subset) for subset in subsets]
+
+
 class Preparation:
     def __init__(self, snapshot_id, entries, document, groups, day, rows, provider, model_estimates=None, show_estimates=None,
                  planned_vendors=None, *, prune_vendors: bool = True, booked_elsewhere=()):
@@ -492,14 +510,10 @@ class Preparation:
             if pairs:
                 supply = next(iter(pairs.values()))
                 self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"], extra_items=list(pairs))
-                # 有的菜篮子里别家也卖时，再给只吃这家独有的菜、或单吃其中一道共享菜的一站：几家必吃 / 已预约的店同卖几道菜时，
-                # 每道共享的菜只在其中一家吃，仍能排出。
-                shared = [dish for dish in pairs if sum(dish in other for other in self.dish_pairs.values()) > 1]
-                own = [dish for dish in pairs if dish not in shared]
-                if shared and len(pairs) > 1:
-                    for variant, dishes in ([("own", own)] if own else []) + [("one", [dish]) for dish in shared]:
-                        self.vendor_options(entry, [(item["vendor_id"], pairs[dishes[0]])], food_id=pairs[dishes[0]]["food_id"],
-                                            extra_items=dishes, variant=variant)
+                # 有的菜篮子里别家也卖时，再给只吃其中几道的一站：几家必吃 / 已预约的店交叉卖几道菜时，每道共享的菜只在其中一家吃，仍能排出。
+                for variant, dishes in partial_dish_sets(pairs, self.dish_pairs):
+                    self.vendor_options(entry, [(item["vendor_id"], pairs[dishes[0]])], food_id=pairs[dishes[0]]["food_id"],
+                                        extra_items=dishes, variant=variant)
             if self.diet.keys:
                 available = {}
                 supplies = self.facts.find("supply", vendor_id=item["vendor_id"])

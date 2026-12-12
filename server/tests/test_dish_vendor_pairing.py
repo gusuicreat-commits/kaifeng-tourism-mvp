@@ -212,9 +212,10 @@ def test_without_the_dish_in_the_basket_shops_are_planned_on_their_own(db_sessio
     assert {row["item_id"] for row in chosen_stops(snapshot, result)} == {"vendor:vendor1", "vendor:vendor2"}
 
 
-def alternative_context(state=None):
+def alternative_context(state=None, *, plain=False):
     day1, day2 = str(DAY), str(DAY + timedelta(days=1))
-    stop = {"activity_id": "a1", "date": day1, "item_id": "vendor:vendor1", "satisfies_items": ["vendor:vendor1", "food:cake"]}
+    stop = {"activity_id": "a1", "date": day1, "item_id": "vendor:vendor1",
+            "satisfies_items": ["vendor:vendor1"] if plain else ["vendor:vendor1", "food:cake"]}
     return {"base": {"days": [{"date": day1, "activities": [stop]}, {"date": day2, "activities": []}]},
             "scope": {"dates": [day2]}, "states": {"a1": {"state": state}} if state else {}}
 
@@ -233,7 +234,8 @@ def basket(*rows):
 
 def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out(monkeypatch):
     lapsed = set()
-    monkeypatch.setattr("bianliang.planning.replan.available_supply", lambda facts, row, day: (row["vendor_id"], row["food_id"]) not in lapsed)
+    monkeypatch.setattr("bianliang.planning.replan.available_supply", lambda facts, row, day: (row["vendor_id"], row["food_id"]) not in lapsed
+                        or day != DAY)
     entries = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
     assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS) == {
         "vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
@@ -243,9 +245,15 @@ def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out(monke
     assert alternatives_used(alternative_context(), must, ALTERNATIVE_FACTS) == {}
     own = [*entries, *basket(("food:food_wb_000002", "want"))]
     assert alternatives_used(alternative_context(), own, ALTERNATIVE_FACTS) == {}
-    # 去过的那家已不再供应这道菜（供应记录失效）时，不拿它把别家判成备选。
+    # 保留的那一站写明吃了这道菜，就算那家的供应记录后来失效也算数。
     lapsed.add(("vendor1", "cake"))
-    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS) == {}
+    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS) == {
+        "vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
+    # 只到店、没写吃什么时，按那一站当天的有效供应判断：失效就不拿它把别家判成备选。
+    assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS) == {}
+    lapsed.clear()
+    assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS) == {
+        "vendor:vendor2": [("vendor:vendor1", "food:cake", False)]}
 
 
 def test_two_must_shops_with_their_own_dishes_share_a_dish_without_conflict(db_session, planning_catalog):
@@ -288,3 +296,29 @@ def test_two_booked_shops_for_one_dish_are_both_kept(db_session, planning_catalo
     stops = chosen_stops(snapshot, result)
     assert sorted(row["item_id"] for row in stops) == ["vendor:vendor1", "vendor:vendor2"]
     assert [item for row in stops for item in row["satisfies_items"]].count("food:cake") == 1
+
+
+def test_six_must_dishes_across_three_shops_with_own_and_shared_dishes_still_plan(db_session, planning_catalog):
+    # 1 号店卖 own1、甲、乙，2 号店卖 own2、乙、丙，3 号店卖 own3、丙、甲，全是必吃 / 必去：各吃独有菜加一道共享菜即可。
+    planning_catalog.place("restaurant3", "restaurant", catalog=False)
+    planning_catalog.opening("restaurant3")
+    planning_catalog.vendor("vendor3", "restaurant3")
+    menus = {"own1": ["vendor1"], "own2": ["vendor2"], "own3": ["vendor3"], "dish_a": ["vendor1", "vendor3"],
+             "dish_b": ["vendor1", "vendor2"], "dish_c": ["vendor2", "vendor3"]}
+    for dish, vendors in menus.items():
+        planning_catalog.food(dish, vendors)
+    selections = [(f"food:{dish}", "must") for dish in menus] + [(f"vendor:vendor{index}", "must") for index in (1, 2, 3)]
+    snapshot = prepared(db_session, selections, meals_doc())
+    result = solved(snapshot)
+    eaten = [item for row in chosen_stops(snapshot, result) for item in row["satisfies_items"] if item.startswith("food:")]
+    assert sorted(eaten) == sorted(f"food:{dish}" for dish in menus)
+    assert review(snapshot, result.schedule)["confirmable"]
+
+
+def test_booking_only_the_dish_keeps_the_shops_as_alternatives(db_session, planning_catalog):
+    # 只预约了这道菜、没预约店：两家店仍互为备选，不会各排一顿。
+    commitments = [{"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": "food:cake", "date": str(DAY)}]
+    snapshot = trip_prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                             document(), commitments=commitments)
+    result = solved(snapshot)
+    assert len(chosen_stops(snapshot, result)) == 1

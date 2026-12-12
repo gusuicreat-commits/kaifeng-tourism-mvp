@@ -175,10 +175,9 @@ class Model:
         """篮子里同一道菜有几家想去的店时只去一家（总纲第 6 节，用户 2026-12-12 同意）：这家店卖的篮子里的菜，
         篮子里都另有一家卖它的店去了，这家就是备选——算这项已满足，不再去。返回“用作备选”这个变量。"""
         dishes = [dish for dish, sellers in sorted(self.dish_sellers.items()) if interest.item_id in sellers]
-        booked = {identity for options in self.problem.required_options for identity in options}
-        if interest.priority != "want" or not dishes or any(
-                row.activity_id in booked for row in self.problem.activities if interest.item_id in row.satisfies_items):
-            # 必去和已预约的店一定去，不作备选。
+        mine = {row.activity_id for row in self.problem.activities if interest.item_id in row.satisfies_items}
+        # 必去和已预约的店一定去，不作备选（预约了这家店：某个预约的可选活动全是这家店的；只预约了菜不算）。
+        if interest.priority != "want" or not dishes or any(set(options) <= mine for options in self.problem.required_options):
             return None
         visited = []
         for dish in dishes:

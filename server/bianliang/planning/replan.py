@@ -179,33 +179,36 @@ def covered_items(context):
 
 def alternatives_used(context, entries, facts):
     """途中重排：想去的店卖的篮子里的菜，篮子里都另有一家卖它的店在保留部分去过了，这家就是备选，不再排（总纲第 6 节，用户 2026-12-12 同意）。
-    返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
-    visited = {}
-    for row in preserved(context):
-        if context["states"].get(row["activity_id"], {}).get("state") != "skipped" and row.get("item_id"):
-            visited.setdefault(row["item_id"], set()).update(row.get("satisfies_items", []))
+    保留的那一站写明吃这道菜的直接算数；只到店没写吃什么的，按那一站当天的有效供应判断。返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
+    available = Facts(facts)
     catalog = facts.get("catalog", {})
     active = [(entry, item) for entry in entries if entry["priority"] != "backup" and (item := catalog.get(entry["item_id"]))]
     dishes = {item["food_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "food"}
     vendors = {item["vendor_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "vendor"}
-    available = Facts(facts)
-    dates = [date.fromisoformat(day) for day in context["scope"]["dates"]]
-    sellers = {}
-    for supply in facts.get("supply", {}).values():
-        if (supply["food_id"] in dishes and supply["vendor_id"] in vendors
-                and any(available_supply(available, supply, day) for day in dates)):
-            sellers.setdefault(dishes[supply["food_id"]], set()).add(vendors[supply["vendor_id"]])
+
+    def sells(vendor_item, dish, days):
+        vendor_id = catalog[vendor_item]["vendor_id"]
+        food_id = catalog[dish]["food_id"]
+        return any(available_supply(available, row, day) for row in facts.get("supply", {}).values()
+                   if row["vendor_id"] == vendor_id and row["food_id"] == food_id for day in days)
+
+    stops = [row for row in preserved(context) if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
+             and row.get("item_id") in vendors.values()]
+    scope = [date.fromisoformat(day) for day in context["scope"]["dates"]]
     used = {}
     for entry, item in active:
         if entry["priority"] != "want" or item["item_type"] != "vendor":
             continue
+        mine = sorted(dish for dish in dishes.values() if sells(entry["item_id"], dish, scope))
         pairs = []
-        for dish in sorted(dish for dish, stores in sellers.items() if entry["item_id"] in stores):
-            went = sorted((dish not in visited[store], store) for store in sellers[dish] - {entry["item_id"]} if store in visited)
-            if not went:
+        for dish in mine:
+            others = [row for row in stops if row["item_id"] != entry["item_id"]]
+            eaten = next((row for row in others if dish in row.get("satisfies_items", [])), None)
+            went = eaten or next((row for row in others if sells(row["item_id"], dish, [date.fromisoformat(row["date"])])), None)
+            if went is None:
                 pairs = None
                 break
-            pairs.append((went[0][1], dish, not went[0][0]))
+            pairs.append((went["item_id"], dish, eaten is not None))
         if pairs:
             used[entry["item_id"]] = pairs
     return used
