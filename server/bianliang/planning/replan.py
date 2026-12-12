@@ -199,12 +199,15 @@ def alternatives_used(context, entries, facts, assignments=None):
     for entry, item in active:
         if entry["priority"] != "want" or item["item_type"] != "vendor":
             continue
-        mine = sorted(dish for dish in dishes.values() if sells(entry["item_id"], dish, scope))
+        assigned = assignments or {}
+        # 和首次规划一样：店和菜分别指定在不同的日子时，不算在这家吃这道菜。
+        mine = sorted(dish for dish in dishes.values() if sells(entry["item_id"], dish, scope)
+                      and assigned.get(dish, assigned.get(entry["item_id"])) == assigned.get(entry["item_id"], assigned.get(dish)))
         pairs = []
         for dish in mine:
             others = [row for row in stops if row["item_id"] != entry["item_id"]]
             eaten = next((row for row in others if dish in row.get("satisfies_items", [])), None)
-            went = eaten or next((row for row in others if (assignments or {}).get(dish, row["date"]) == row["date"]
+            went = eaten or next((row for row in others if assigned.get(dish, row["date"]) == row["date"]
                                   and sells(row["item_id"], dish, [date.fromisoformat(row["date"])])), None)
             if went is None:
                 pairs = None

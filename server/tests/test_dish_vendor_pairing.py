@@ -257,6 +257,8 @@ def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out(monke
     # 这道菜指定第二天吃时，第一天只到店不算。
     second = str(DAY + timedelta(days=1))
     assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS, {"food:cake": second}) == {}
+    # 菜指定第一天、vendor2 指定第二天：首次规划里它们不会合成一站，vendor2 是单独安排的，不算备选。
+    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS, {"food:cake": str(DAY), "vendor:vendor2": second}) == {}
 
 
 def test_two_must_shops_with_their_own_dishes_share_a_dish_without_conflict(db_session, planning_catalog):
