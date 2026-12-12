@@ -1076,6 +1076,10 @@ def test_replan_leaves_out_the_shop_whose_dish_was_already_eaten_at_another_bask
     saved = saved_candidate(planning_sessions, job)
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
     assert other not in {row["item_id"] for row in frozen(planning_sessions, job.job_id)["planner_input"]["interests"]}
+    # 系统补饭也不挑沿用的备选店。
+    other_vendor = other.split(":")[1]
+    assert all((row.get("dining") or {}).get("vendor_id") != other_vendor
+               for row in frozen(planning_sessions, job.job_id)["planner_input"]["activities"])
     assert all(row.get("item_id") != other for day in saved.days for row in day["activities"])
     outcome = next(row for row in saved.interest_outcomes if row["item_id"] == other)
     assert outcome["status"] == "alternative_not_used" and "作为备选不再安排" in outcome["reason_text"]

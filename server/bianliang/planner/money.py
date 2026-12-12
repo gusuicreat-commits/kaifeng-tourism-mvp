@@ -7,7 +7,7 @@ from .contract import StageResult
 from .day_patterns import PatternLimit
 from .pattern_scoring import pattern_solution
 from .scoring import Stages, known_cost
-from .solver import build_model, read_schedule, satisfied_items
+from .solver import build_model, keep_alternatives, read_schedule, satisfied_items
 
 
 def money_solution(problem, primary, mode_choices, full_cost_rules, *, budget_seconds):
@@ -17,6 +17,7 @@ def money_solution(problem, primary, mode_choices, full_cost_rules, *, budget_se
     stages = Stages(model, started)
     present = {row.activity_id for row in primary.schedule}
     items = satisfied_items(model, present)
+    keep_alternatives(model, present)
     for identity, selected in model.selected.items():
         model.cp.add(selected == int(identity in items))
 

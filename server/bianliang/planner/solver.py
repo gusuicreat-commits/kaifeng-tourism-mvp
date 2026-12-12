@@ -713,9 +713,18 @@ def satisfied_items(model, present):
         for dish, sellers in model.dish_sellers.items() if item in sellers)}
 
 
+def keep_alternatives(model, present):
+    """沿用主方案的去处时，哪家店是备选也照主方案固定，不让两家互换（总纲第 6 节 VA1）。"""
+    satisfied = satisfied_items(model, present)
+    visited = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
+    for item, covered in model.alternative_used.items():
+        model.cp.add(covered == int(item in satisfied and item not in visited))
+
+
 def keep_destinations(model, schedule):
     present = {row.activity_id for row in schedule}
     chosen_items = satisfied_items(model, present)
+    keep_alternatives(model, present)
     for item, selected in model.selected.items():
         model.cp.add(selected == int(item in chosen_items))
     visits = {}

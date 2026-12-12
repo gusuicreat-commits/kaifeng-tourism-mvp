@@ -102,7 +102,8 @@ def dish_sellers(activities):
 def serving_visits(activities, sellers, dish, exclude):
     """篮子里卖这道菜的别家店（除去 exclude），在它能吃到这道菜的那天去的活动（总纲第 6 节 VA1：去了这样一家，exclude 就是备选）。"""
     pairable = {(field(row, "item_id"), field(row, "date")) for row in activities
-                if field(row, "item_id") in sellers and dish in field(row, "satisfies_items")}
+                if field(row, "item_id") in sellers and dish in field(row, "satisfies_items")
+                and field(row, "latest_end") - field(row, "earliest_start") >= field(row, "duration_min")}
     return [row for row in activities if field(row, "item_id") in sellers - {exclude}
             and (field(row, "item_id"), field(row, "date")) in pairable]
 

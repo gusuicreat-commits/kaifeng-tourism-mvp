@@ -267,7 +267,8 @@ class Review:
     def check_diet(self, row, activity):
         vendor_id = self.details[row.activity_id].get("vendor_id")
         if vendor_id or activity.kind in ("meal", "food"):
-            if self.diet.excludes(self.opening_facts.diet_labels(self.details[row.activity_id].get("food_id"))):
+            detail = self.details[row.activity_id]
+            if any(self.diet.excludes(self.opening_facts.diet_labels(food_id)) for food_id in detail.get("food_ids") or [detail.get("food_id")]):
                 self.issue("excluded_by_diet", row)
         if not vendor_id:
             return

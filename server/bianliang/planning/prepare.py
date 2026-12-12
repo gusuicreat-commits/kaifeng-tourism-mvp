@@ -476,9 +476,11 @@ class Preparation:
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
                 dining={"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)},
             )
+            food_ids = [self.facts.get("catalog", item_id)["food_id"] for item_id in extra_items] if extra_items else []
             self.add(activity, title=title, place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
                      **opening_identity(rule), supply_id=supply["supply_id"] if supply else None,
-                     food_id=food_id, visit_duration=estimate, estimated_meal=meal_name,
+                     food_id=food_id, **({"food_ids": food_ids} if len(food_ids) > 1 else {}),
+                     visit_duration=estimate, estimated_meal=meal_name,
                      selected_vendor={"vendor_id": vendor["vendor_id"], "place_id": vendor["place_id"],
                                                     "title": self.locations[activity.loc_id].label})
 
@@ -710,7 +712,7 @@ def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: 
         apply_opening_issues(snapshot, opening_issues)
     elif any(entry["priority"] == "want" for entry in entries):
         for issue in check_openings(entries, document, facts, lodging or {}, replan, priority="want"):
-            if issue["confirmed"]:
+            if issue["confirmed"] and snapshot["outcomes"].get(issue["item_id"], {}).get("status") != "alternative_not_used":
                 dates = "、".join(day["date"] for day in issue["days"])
                 reason = ("按现有开放规则休息" if all(day["reason"] == "closed" for day in issue["days"])
                           else "在你可游览的时段内没有可用营业段")

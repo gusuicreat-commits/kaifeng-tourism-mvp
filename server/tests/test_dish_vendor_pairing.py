@@ -3,12 +3,13 @@
 from datetime import timedelta
 from uuid import uuid4
 
+from ortools.sat.python import cp_model
 from sqlalchemy import delete
 
 from bianliang.content import models as m
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.money import money_solution
-from bianliang.planner.solver import meal_solution, solve
+from bianliang.planner.solver import build_model, keep_alternatives, meal_solution, satisfied_items, solve
 from bianliang.planning.costs import apply_payments
 from bianliang.planning.replan import alternatives_used
 from bianliang.planning.review import review
@@ -346,4 +347,47 @@ def test_money_and_pace_trials_accept_the_alternative_shop(db_session, planning_
                         meals_doc())
     problem = PlannerInput.model_validate(snapshot["planner_input"])
     primary = solved(snapshot)
-    assert money_solution(problem, primary, None, None, budget_seconds=10) is not None
+    found = money_solution(problem, primary, None, None, budget_seconds=10)
+    assert found is not None
+    money, _ = found
+    # 省钱方案不把用的店和备选店互换。
+    by_id = {row["activity_id"]: row for row in snapshot["activities"]}
+    stores = lambda result: {by_id[row.activity_id]["item_id"] for row in result.schedule if by_id[row.activity_id]["origin"] == "basket"}
+    assert stores(money) == stores(primary)
+
+
+def test_a_booked_shop_that_cannot_fit_the_dish_does_not_make_the_other_an_alternative(db_session, planning_catalog):
+    # vendor2 已预约、只开 12:00–13:00，放不下 90 分钟的 cake：去 vendor2 不能把 vendor1 判成备选，cake 在 vendor1 吃。
+    db_session.execute(delete(m.OpeningRule).where(m.OpeningRule.place_id == "restaurant2"))
+    planning_catalog.opening("restaurant2", "12:00", "13:00", identity="short:restaurant2")
+    commitments = [{"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": "vendor:vendor2", "date": str(DAY)}]
+    doc = document(day_windows={"default": {"start": "09:00", "end": "21:00"}, "overrides": {}},
+                   visit_durations={"vendor:vendor1": {"minutes": 45}, "vendor:vendor2": {"minutes": 45}, "food:cake": {"minutes": 90}})
+    snapshot = trip_prepared(db_session, [("food:cake", "must"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                             doc, commitments=commitments)
+    result = solved(snapshot)
+    assert sorted(row["satisfies_items"] for row in chosen_stops(snapshot, result)) == [
+        ["vendor:vendor1", "food:cake"], ["vendor:vendor2"]]
+
+
+def test_combined_stop_keeps_every_dish_for_diet_notes(db_session, planning_catalog):
+    snapshot = prepared(db_session, [("food:cake", "want"), ("food:food_wb_000002", "want"), ("vendor:vendor2", "want")], meals_doc())
+    combined = [row for row in snapshot["activities"] if row["satisfies_items"] == ["vendor:vendor2", "food:cake", "food:food_wb_000002"]]
+    assert combined and all(snapshot["activity_details"][row["activity_id"]]["food_ids"] == ["cake", "food_wb_000002"] for row in combined)
+
+
+def test_keeping_the_primary_plan_also_keeps_which_shop_is_the_alternative(db_session, planning_catalog):
+    # 省钱方案、补饭方案、节奏试算沿用主方案时，不能把用的店和备选店互换。
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                        meals_doc())
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    primary = solved(snapshot)
+    used = chosen_stops(snapshot, primary)[0]["item_id"]
+    other = ({"vendor:vendor1", "vendor:vendor2"} - {used}).pop()
+    model = build_model(problem)
+    present = {row.activity_id for row in primary.schedule}
+    for item, selected in model.selected.items():
+        model.cp.add(selected == int(item in satisfied_items(model, present)))
+    keep_alternatives(model, present)
+    model.cp.add(sum(model.intervals[row.activity_id].present for row in problem.activities if other in row.satisfies_items) == 1)
+    assert cp_model.CpSolver().solve(model.cp) == cp_model.INFEASIBLE
