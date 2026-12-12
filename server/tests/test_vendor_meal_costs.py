@@ -1,4 +1,4 @@
-from bianliang.planning.costs import INCLUDED_IN_VENDOR_MEAL, VENDOR_AVERAGE, apply_payments, share_vendor_meals
+from bianliang.planning.costs import INCLUDED_IN_VENDOR_MEAL, VENDOR_AVERAGE, apply_payments, share_vendor_meals, unshare_orphans
 
 # 店家价格是人均参考（一顿饭），同一天在同一家店连着吃的几样只收一次（用户 2026-11-29 同意）。
 PER_PERSON = 6500
@@ -68,3 +68,11 @@ def test_payment_on_a_later_item_covers_the_shared_meal_once():
     # 由篮子里那一项收钱，系统补饭那项记 0，彼此不另记付款关联。
     assert fresh[0]["shared_with"] == "tea" and fresh[0]["reason"] == INCLUDED_IN_VENDOR_MEAL
     assert fresh[1]["estimated_before_payment_minor"] == PER_PERSON * 3
+
+
+def test_meal_keeps_its_price_when_the_item_that_carried_it_is_dropped():
+    # 途中重排跳过了收钱的那项：留下的那项恢复自己的估价，这顿饭不变成 0 元。
+    costs = run([activity("lunch", 689, 749), activity("tea", 749, 794)], {"lunch": "ven_1", "tea": "ven_1"})
+    kept = unshare_orphans([costs["tea"]])
+    assert kept[0]["amount_minor"] == PER_PERSON * 3 and "shared_with" not in kept[0]
+    assert kept[0]["reason"] != INCLUDED_IN_VENDOR_MEAL if "reason" in kept[0] else True

@@ -461,6 +461,18 @@ def test_a_booked_shop_reached_too_late_for_the_dish_does_not_make_the_other_an_
         ["vendor:vendor1", "food:cake"], ["vendor:vendor2"]]
 
 
+def test_a_must_shop_that_cannot_fit_the_dish_does_not_stop_eating_it_elsewhere(db_session, planning_catalog):
+    # vendor2 必去、只开 60 分钟，放不下 90 分钟的 cake：去 vendor2 不妨碍在 vendor1（篮子外的店）吃 cake。
+    db_session.execute(delete(m.OpeningRule).where(m.OpeningRule.place_id == "restaurant2"))
+    planning_catalog.opening("restaurant2", "12:00", "13:00", identity="short:restaurant2")
+    doc = document(day_windows={"default": {"start": "09:00", "end": "21:00"}, "overrides": {}},
+                   visit_durations={"vendor:vendor2": {"minutes": 45}, "food:cake": {"minutes": 90}})
+    snapshot = prepared(db_session, [("food:cake", "must"), ("vendor:vendor2", "must")], doc)
+    result = solved(snapshot)
+    stops = sorted(row["satisfies_items"] for row in chosen_stops(snapshot, result))
+    assert stops == [["food:cake"], ["vendor:vendor2"]]
+
+
 def food_payment(item_id, amount_minor):
     return {"expense_id": str(uuid4()), "expense_revision": 1, "kind": "payment", "amount_minor": amount_minor, "currency": "CNY",
             "category": "food", "covered_dates": [str(DAY)], "covered_item_id": item_id, "covered_label": item_id,
@@ -528,10 +540,16 @@ def test_replan_does_not_keep_the_alternative_once_the_basket_has_another_dish_i
     from tests.planning_helpers import load_facts
 
     entries = basket(("food:cake", "want"), ("food:food_wb_000002", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
-    sold = basket_dishes_sold(entries, load_facts(db_session), [DAY])
+    sold = basket_dishes_sold(entries, load_facts(db_session), [DAY], meals_doc())
     assert sold == {"vendor:vendor1": {"food:cake"}, "vendor:vendor2": {"food:cake", "food:food_wb_000002"}}
+    # 忌口排除的菜不算这家另卖的菜。
+    rows = load_facts(db_session)
+    rows["food"]["food_wb_000002"] = {**rows["food"]["food_wb_000002"], "diet_labels": {"tags": {"pork": "contains"}}}
+    rows["food"]["cake"] = {**rows["food"]["cake"], "diet_labels": {"tags": {"pork": "absent"}}}
+    no_pork = meals_doc(dietary_exclusions={"state": "value", "value": [{"text": "不吃猪肉", "excludes": ["pork"]}], "strength": "hard"})
+    assert basket_dishes_sold(entries, rows, [DAY], no_pork)["vendor:vendor2"] == {"food:cake"}
     backup = basket(("food:cake", "want"), ("food:food_wb_000002", "backup"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
-    assert basket_dishes_sold(backup, load_facts(db_session), [DAY]) == {"vendor:vendor1": {"food:cake"}, "vendor:vendor2": {"food:cake"}}
+    assert basket_dishes_sold(backup, load_facts(db_session), [DAY], meals_doc()) == {"vendor:vendor1": {"food:cake"}, "vendor:vendor2": {"food:cake"}}
     assert alternatives_used(alternative_context(), entries, (), sold) == {}
     assert alternatives_used(alternative_context(), entries, (), {"vendor:vendor2": {"food:cake"}}) == {
         "vendor:vendor2": [("vendor:vendor1", "food:cake")]}

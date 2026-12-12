@@ -598,6 +598,21 @@ INCLUDED_IN_VENDOR_MEAL = "included_in_vendor_meal"
 VENDOR_MEAL_GAP_MINUTES = 30
 
 
+SHARED_FIELDS = ("amount_minor", "known", "reason", "price_rule_ids", "price_basis")
+
+
+def unshare_orphans(items):
+    """同店连着吃的一顿，收钱那项不在了（途中重排跳过或移走）时，留下的几项恢复各自的估价，不让这顿饭变成 0 元。"""
+    present = {row["activity_id"] for row in items if row.get("activity_id")}
+    for row in items:
+        if row.get("shared_with") and row["shared_with"] not in present:
+            row.pop("shared_with")
+            row.pop("amount_minor", None)
+            row.pop("reason", None)
+            row.update(row.pop("before_sharing", {}))
+    return items
+
+
 def share_vendor_meals(snapshot, days, items):
     """店家价格是平台人均参考（一顿饭的人均），不是单品价：同一天在同一家店连着吃的几样只收一次人均。
 
@@ -627,6 +642,8 @@ def share_vendor_meals(snapshot, days, items):
                     meal["activity_id"] = charged["activity_id"]
                     for member in meal["members"]:
                         by_id[member]["shared_with"] = charged["activity_id"]
+                # 记下合并前自己的估价：途中重排把收钱那项去掉时恢复（unshare_orphans）。
+                cost["before_sharing"] = {key: cost[key] for key in SHARED_FIELDS if key in cost}
                 cost.update(amount_minor=0, known=True, reason=INCLUDED_IN_VENDOR_MEAL, shared_with=meal["activity_id"])
                 cost.pop("price_rule_ids", None)
                 cost.pop("price_basis", None)
@@ -726,7 +743,7 @@ def candidate_costs(snapshot, days):
                      or (row.get("date") not in retired_dates and row.get("night") != last_date
                          and (row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))))
         items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())
-    return summarize(apply_payments(items, (snapshot.get("expense_context") or {}).get("records", [])))
+    return summarize(apply_payments(unshare_orphans(items), (snapshot.get("expense_context") or {}).get("records", [])))
 
 
 def planner_costs(snapshot):

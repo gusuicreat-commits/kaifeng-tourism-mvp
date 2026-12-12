@@ -176,15 +176,18 @@ def covered_items(context):
             if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
 
 
-def basket_dishes_sold(entries, facts, dates):
-    """篮子里的店 → 篮子里（必吃 / 想吃）它在这几天能供应的菜（与首次规划同样按供应是否可用判断）。"""
+def basket_dishes_sold(entries, facts, dates, document):
+    """篮子里的店 → 篮子里（必吃 / 想吃）它在这几天能供应、没被忌口排除的菜（与首次规划配对时同样判断）。"""
+    from bianliang.content.diet import DishDiet
     from bianliang.planning.availability import available_supply
     from bianliang.planning.facts import Facts
 
     checked = Facts(facts)
+    diet = DishDiet(document)
     catalog = facts.get("catalog", {})
     items = [(entry["item_id"], catalog.get(entry["item_id"])) for entry in entries if entry["priority"] != "backup"]
-    foods = {item["food_id"]: identity for identity, item in items if item and item["item_type"] == "food"}
+    foods = {item["food_id"]: identity for identity, item in items if item and item["item_type"] == "food"
+             and not diet.excludes(checked.diet_labels(item["food_id"]))}
     stores = {item["vendor_id"]: identity for identity, item in items if item and item["item_type"] == "vendor"}
     sold = {}
     for supply in facts.get("supply", {}).values():

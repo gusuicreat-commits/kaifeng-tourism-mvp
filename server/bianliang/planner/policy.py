@@ -93,12 +93,19 @@ def committed(activities, required_options, item, paid_items=()):
     return item in paid_items or any(set(options) <= identities for options in required_options)
 
 
+def fits_own_window(row):
+    """这一站在自己的营业段里放得下（不看出游时段和路程）；放不下的不拿来限制别家。"""
+    start = max(field(row, "earliest_start"), field(row, "fixed_start") or 0)
+    last = field(row, "last_entry")
+    return start + field(row, "duration_min") <= field(row, "latest_end") and (last is None or start <= last)
+
+
 def dish_sellers(activities):
-    """篮子里的菜 → 篮子里卖它、并生成了“在这家店吃这道菜”一站的店（总纲第 6 节）。activities 可以是对象或字典。"""
+    """篮子里的菜 → 篮子里卖它、并生成了放得下的“在这家店吃这道菜”一站的店（总纲第 6 节）。activities 可以是对象或字典。"""
     sellers = {}
     for row in activities:
         item_id, items = field(row, "item_id"), field(row, "satisfies_items")
-        if item_id and len(items) > 1:
+        if item_id and len(items) > 1 and fits_own_window(row):
             for item in items:
                 if item != item_id:
                     sellers.setdefault(item, set()).add(item_id)
