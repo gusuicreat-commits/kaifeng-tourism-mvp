@@ -158,7 +158,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
                         basket_dishes=basket_dish_ids(original_entries, facts.get("catalog", {})),
                         occupied_dishes={row.get("dish_id") for row in occupied}, planned_vendors=planned,
                         booked_dates=booked_dates, prune_vendors=prune_vendors,
-                        # 沿用的备选店不再去，系统补饭也不挑它（总纲第 6 节 VA1，同 planner/policy.py system_meals_at）。
+                        # 沿用的备选店不再去，系统补饭也不挑它（总纲第 6 节 VA1，同 planner/policy.py other_meals_at）。
                         skipped_vendors=frozenset(facts.get("catalog", {}).get(item, {}).get("vendor_id") for item in alternatives) - {None})
     snapshot = merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
     if replan:

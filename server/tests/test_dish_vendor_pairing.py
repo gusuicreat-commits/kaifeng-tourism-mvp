@@ -500,6 +500,17 @@ def test_a_shop_used_as_the_alternative_gets_no_system_meal_either(db_session, p
     assert "vendor:vendor2" not in satisfied_items(model, set(list(present)[:1]) | {meals[0].activity_id})
 
 
+def test_a_dish_eaten_alone_at_the_shop_also_counts_as_going_there():
+    # 在这家店单吃一道菜（不算去过这家店的一站）也算去了：这家不能同时写成“作为备选不再安排”。
+    from bianliang.planner.policy import other_meals_at
+
+    rows = [{"activity_id": "b", "item_id": "vendor:b", "origin": "basket", "dining": {"vendor_id": "vb"}},
+            {"activity_id": "y", "item_id": "food:y", "origin": "basket", "dining": {"vendor_id": "vb"}},
+            {"activity_id": "s", "item_id": None, "origin": "system", "dining": {"vendor_id": "vb"}},
+            {"activity_id": "x", "item_id": "food:x", "origin": "basket", "dining": {"vendor_id": "va"}}]
+    assert [row["activity_id"] for row in other_meals_at(rows, "vendor:b")] == ["y", "s"]
+
+
 def test_a_shop_whose_dish_is_eaten_elsewhere_can_still_be_visited_for_a_meal(db_session, planning_catalog):
     # 作备选只是第 5 节第 6 层的偏好：吃饭、想去要用到这家时，cake 在 vendor1 吃，vendor2 照样能去。
     snapshot = prepared(db_session, [("food:cake", "must"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())

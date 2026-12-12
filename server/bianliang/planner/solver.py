@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .policy import committed, coverage_groups, dish_sellers, eaten_elsewhere, selection_bounds, system_meals_at
+from .policy import committed, coverage_groups, dish_sellers, eaten_elsewhere, other_meals_at, selection_bounds
 from .scoring import known_cost, optimize
 
 
@@ -193,7 +193,7 @@ class Model:
         covered = self.alternative_used[interest.item_id] = self.cp.new_bool_var(f"alternative:{interest.item_id}")
         for went in eaten:
             self.cp.add_implication(covered, went)
-        meals = [self.intervals[row.activity_id].present for row in system_meals_at(self.problem.activities, interest.item_id)]
+        meals = [self.intervals[row.activity_id].present for row in other_meals_at(self.problem.activities, interest.item_id)]
         self.cp.add(sum(options) + sum(meals) == 0).only_enforce_if(covered)
         return covered
 
@@ -708,7 +708,7 @@ def satisfied_items(model, present):
     """一份行程（活动编号集合）满足了哪些兴趣：排进去的，加上用作备选的店（总纲第 6 节 VA1）。另算省钱、节奏时按它固定兴趣。"""
     items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
     return items | {item for item in model.alternative_used if item not in items
-                    and not any(row.activity_id in present for row in system_meals_at(model.problem.activities, item)) and all(
+                    and not any(row.activity_id in present for row in other_meals_at(model.problem.activities, item)) and all(
         any(row.activity_id in present for row in eaten_elsewhere(model.problem.activities, sellers, dish, item))
         for dish, sellers in model.dish_sellers.items() if item in sellers)}
 
