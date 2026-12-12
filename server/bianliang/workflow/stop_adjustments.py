@@ -107,7 +107,7 @@ def same_stop_items(session, trip, item_id):
 
 
 def other_unconfirmed_changes(session, trip, targets):
-    """素材篮里除这次调整的项以外，是否还有没确认的改动：单点一项调整只能确认这一项，不能把别的改动一起生效。"""
+    """素材篮里是否还有没确认的改动（删站时不算要删的项）：单点调整不能把素材篮里没确认的改动一起生效。"""
     snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
     if not workspace.needs_interest_confirmation(trip, snapshot):
         return False
@@ -200,7 +200,7 @@ def apply_stop_adjustment(session, trip_id, owner, body):
     companions = [row for item_id in wanted if (row := workspace.active_item(session, trip_id, item_id)) is not None]
     if trip.lifecycle == "finished":
         raise WorkspaceError(409, "旅行已结束")
-    if other_unconfirmed_changes(session, trip, {body.item_id, *wanted}):
+    if other_unconfirmed_changes(session, trip, {body.item_id, *wanted} if body.op == "remove" else set()):
         raise WorkspaceError(409, "basket_unconfirmed")
     document = requirements.current_document(session, trip)
     if body.date and requirements.outside_dates([body.date], requirements.dates_value(document)):

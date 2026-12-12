@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink, useRouter } from 'vue-router'
+import { basketItems } from '../basketFeedback'
 import { travel } from '../store'
 import type { FreeTimePeriod } from '../types'
 import { localDate, minuteToClock, timeOf } from '../utils'
@@ -39,7 +40,7 @@ function duration(minutes: number) {
         <p>开放 {{ minuteToClock(item.opening.start) }}–{{ minuteToClock(item.opening.end) }}<template v-if="item.opening.last_entry !== null">，最晚入场 {{ minuteToClock(item.opening.last_entry) }}</template>。{{ item.opening.note }}</p>
         <p>建议停留 {{ duration(item.visit_duration.minutes) }}。{{ item.visit_duration.explanation }}{{ item.supply_note }}</p>
         <p>{{ item.reason }}</p>
-        <button v-if="canAdd && open(period)" type="button" class="button" :disabled="travel.state.busy"
+        <button v-if="canAdd && open(period) && !basketItems.has(item.item_id)" type="button" class="button" :disabled="travel.state.busy"
           @click="addInto(period, item.item_id)">加入并重新安排</button>
       </li>
     </ul>

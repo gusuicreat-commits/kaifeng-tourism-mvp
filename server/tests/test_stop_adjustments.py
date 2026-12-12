@@ -305,3 +305,27 @@ def test_free_time_that_already_passed_is_rejected(client, db_session, preview, 
     assert response.status_code == 422 and "已经过去" in response.json()["detail"], response.text
     db_session.refresh(trip)
     assert "timing" not in (workspace.active_item(db_session, trip.trip_id, TARGET).expression or {})
+
+
+@pytest.mark.parametrize("op", ["duration", "move_day", "period", "free_time"])
+def test_adjusting_a_stop_does_not_confirm_its_own_basket_downgrade(client, db_session, preview, op):
+    # 第二轮审查：把这一站在素材篮改成候补但没确认，再改它的时长 / 天 / 时段，不能把候补一起生效。
+    trip = workspace.get_trip(db_session, preview.trip_id, OWNER_REF)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, TARGET, schemas.BasketItemWrite(
+        expected_revision=trip.basket_revision, priority="backup"))
+    db_session.commit()
+    snapshot_id = trip.current_interest_snapshot_id
+    params = {**PARAMS, "free_time": {"date": str(DAY), "start": "14:00", "end": "17:00"}}[op]
+    response = adjust(client, trip, op, params)
+    assert response.status_code == 409 and response.json()["detail"] == "basket_unconfirmed", response.text
+    db_session.expire_all()
+    assert workspace.get_trip(db_session, preview.trip_id, OWNER_REF).current_interest_snapshot_id == snapshot_id
+
+
+def test_removing_a_stop_with_its_own_unconfirmed_edit_is_allowed(client, db_session, preview):
+    trip = workspace.get_trip(db_session, preview.trip_id, OWNER_REF)
+    workspace.put_item(db_session, trip.trip_id, OWNER_REF, TARGET, schemas.BasketItemWrite(
+        expected_revision=trip.basket_revision, priority="backup"))
+    db_session.commit()
+    response = adjust(client, trip, "remove", {})
+    assert response.status_code == 200 and response.json()["job_id"], response.text
