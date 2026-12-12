@@ -241,9 +241,6 @@ def add_meal_candidates(preparation: Preparation, *, value, diet_issues, basket_
                                                          basket_dishes=basket_dishes, occupied_dishes=occupied_dishes)
         for rank, _, vendor_id, place, rules, list_name, dish, supply in candidates:
             dish_id = dish_identity(dish.food_id, dish.name)
-            # 按门店记的付款也能抵这顿系统补饭（如素材篮里作备选的店，总纲第 6 节 VA1）。
-            stores = [row["item_id"] for row in preparation.facts.find("catalog", item_type="vendor", vendor_id=vendor_id)
-                      if row.get("publish_status", "published") == "published"]
             for rule, opens, closes, last in rules:
                 evidence = preparation.facts.reference("vendor", vendor_id) + preparation.facts.opening_references(rule)
                 if dish.food_id:
@@ -258,8 +255,7 @@ def add_meal_candidates(preparation: Preparation, *, value, diet_issues, basket_
                     meal_pick={"list": list_name, "rank": rank, "dish": dish.name},
                 ), title=place["name"], place_id=place["place_id"], vendor_id=vendor_id, food_id=dish.food_id,
                     supply_id=supply["supply_id"] if supply else None, **opening_identity(rule),
-                    selected_vendor={"vendor_id": vendor_id, "place_id": place["place_id"], "title": place["name"]},
-                    **({"payment_item_id": min(stores)} if stores else {}))
+                    selected_vendor={"vendor_id": vendor_id, "place_id": place["place_id"], "title": place["name"]})
         park_excluded = _in_park_meals(preparation, need, diet_issues)
         if not any(need_id in a.satisfies_meals for a in preparation.activities):
             diet_gap = ranked_excluded or park_excluded or need.meal in preparation.diet_rejected_basket_meals

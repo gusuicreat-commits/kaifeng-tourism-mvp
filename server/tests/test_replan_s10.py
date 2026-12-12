@@ -1062,8 +1062,11 @@ def test_replan_leaves_out_the_shop_whose_dish_was_already_eaten_at_another_bask
     second = DAY + timedelta(days=1)
     for identity in ("restaurant1", "restaurant2"):
         planning_catalog.opening(identity, day=second)
+    meals = [{"date": str(day), "meal": meal, "window": window, "stay_min": 45} for day in (DAY, second)
+             for meal, window in (("lunch", {"start": "12:00", "end": "14:00"}), ("dinner", {"start": "17:00", "end": "19:00"}))]
     doc = document(dates={"start_date": str(DAY), "end_date": str(second)},
-                   day_assignments={"place:park": str(DAY), "food:cake": str(DAY)})
+                   day_assignments={"place:park": str(DAY), "food:cake": str(DAY)},
+                   meal_authorizations={"meals": meals, "snack_substitutions": []})
     selections = [("place:park", "must"), ("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")]
     candidate, old = formal(planning_sessions, selections, doc, nights=1)
     stop = next(row for day in old.content["days"] for row in day["activities"] if "food:cake" in row.get("satisfies_items", []))
@@ -1077,5 +1080,9 @@ def test_replan_leaves_out_the_shop_whose_dish_was_already_eaten_at_another_bask
     assert saved and saved.status == "confirmable", job_result(planning_sessions, job)
     assert other not in {row["item_id"] for row in frozen(planning_sessions, job.job_id)["planner_input"]["interests"]}
     assert all(row.get("item_id") != other for day in saved.days for row in day["activities"])
+    # 系统补饭也不挑这家（兴趣去向写着“不再安排”）。
+    vendor = other.split(":")[1]
+    assert not [row for row in frozen(planning_sessions, job.job_id)["activities"]
+                if row["origin"] == "system" and (row.get("dining") or {}).get("vendor_id") == vendor]
     outcome = next(row for row in saved.interest_outcomes if row["item_id"] == other)
     assert outcome["status"] == "alternative_not_used" and "作为备选不再安排" in outcome["reason_text"]

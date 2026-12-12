@@ -485,16 +485,19 @@ def test_a_paid_shop_is_never_the_alternative(db_session, planning_catalog):
     assert paid_items({"records": [payment, refund]}) == []
 
 
-def test_a_system_meal_at_a_basket_shop_is_covered_by_the_payment_recorded_on_the_shop(db_session, planning_catalog):
-    # 作备选的店仍可能被系统补饭挑去吃别的；游客之后按这家店记的付款要能抵这顿，不能再算一遍待付。
-    from bianliang.planning.costs import activity_costs
-
+def test_a_shop_used_as_the_alternative_gets_no_system_meal_either(db_session, planning_catalog):
+    # 作备选的店连系统补饭也不去：否则兴趣去向写“不再安排”却去了，按这家店记的付款也抵不上这顿。
     snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
-    meals = [row for row in snapshot["activities"] if row["origin"] == "system" and (row["dining"] or {}).get("vendor_id") == "vendor2"]
-    assert meals and all(snapshot["activity_details"][row["activity_id"]]["payment_item_id"] == "vendor:vendor2" for row in meals)
-    item, = activity_costs(snapshot, meals[:1])
-    paid, = apply_payments([item], [food_payment("vendor:vendor2", 10000)])
-    assert paid["amount_minor"] == 0 and paid["reason"] == "covered_by_expense"
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    meals = [row for row in problem.activities if row.origin == "system" and row.dining and row.dining.vendor_id == "vendor2"]
+    assert meals and not any("payment_item_id" in snapshot["activity_details"][row.activity_id] for row in meals)
+    model = build_model(problem)
+    model.cp.add(model.alternative_used["vendor:vendor2"] == 1)
+    model.cp.add(sum(model.intervals[row.activity_id].present for row in meals) == 1)
+    assert cp_model.CpSolver().solve(model.cp) == cp_model.INFEASIBLE
+    present = {row.activity_id for row in problem.activities if row.satisfies_items == ["vendor:vendor1", "food:cake"]}
+    assert "vendor:vendor2" in satisfied_items(model, set(list(present)[:1]))
+    assert "vendor:vendor2" not in satisfied_items(model, set(list(present)[:1]) | {meals[0].activity_id})
 
 
 def test_a_shop_whose_dish_is_eaten_elsewhere_can_still_be_visited_for_a_meal(db_session, planning_catalog):

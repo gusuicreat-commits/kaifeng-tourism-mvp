@@ -723,7 +723,8 @@ class Stages:
         return max(0, self.best.value(self.meals) - len(non_system))
 
     def fixed_outcomes(self, solution):
-        terms = [*self.model.selected.values(), self.meals, sum(self.model.rest_hits), sum(self.model.covered_days)]
+        terms = [*self.model.selected.values(), self.meals, sum(self.model.alternative_used.values()), sum(self.model.rest_hits),
+                 sum(self.model.covered_days)]
         return tuple(solution.value(term) for term in terms)
 
     def repeat_values(self, solution):

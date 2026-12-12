@@ -105,6 +105,16 @@ def dish_sellers(activities):
     return sellers
 
 
+def system_meals_at(activities, item):
+    """系统补饭里在这家店吃的（总纲第 6 节 VA1：作备选的店连系统补饭也不去，免得兴趣去向和行程对不上、按店记的付款抵不上）。"""
+    def vendor(row):
+        dining = field(row, "dining")
+        return None if dining is None else field(dining, "vendor_id")
+
+    vendors = {vendor(row) for row in activities if field(row, "item_id") == item} - {None}
+    return [row for row in activities if field(row, "origin") == "system" and vendor(row) in vendors]
+
+
 def eaten_elsewhere(activities, sellers, dish, exclude):
     """篮子里卖这道菜的别家店（除去 exclude）“在那家吃这道菜”的一站（总纲第 6 节 VA1：排进了其中一站，exclude 就是备选）。"""
     return [row for row in activities if field(row, "item_id") in sellers - {exclude} and dish in field(row, "satisfies_items")]
