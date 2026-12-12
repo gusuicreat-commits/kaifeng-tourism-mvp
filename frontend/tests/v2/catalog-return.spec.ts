@@ -57,3 +57,27 @@ test('returning home keeps how far each rail was scrolled', async ({ page }) => 
   await expect.poll(() => rail.evaluate((element) => element.scrollLeft)).toBe(left)
   await expect.poll(() => scrollY(page)).toBe(top)
 })
+
+test('leaving a detail page before the trip is ready keeps the catalog address clean', async ({ page }) => {
+  // 详情页要先准备好行程才把日期写进地址；游客在这之前就点了“返回目录”，日期不能写到目录的地址上。
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort())
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  let holding = 0
+  await page.route(/\/api\/v2\/(trips|session|account)/, async (route) => {
+    holding++
+    await held
+    await route.continue()
+  })
+  await page.goto('/catalog')
+  const cards = page.locator('.v2-catalog-grid .catalog-main')
+  await expect(cards.first()).toBeVisible()
+  await tap(cards.first())
+  await expect(page).toHaveURL(/\/item\//)
+  await expect.poll(() => holding).toBeGreaterThan(0)
+  await page.getByRole('link', { name: '← 返回目录' }).click()
+  await expect(page).toHaveURL(/\/catalog$/)
+  release()
+  await page.waitForTimeout(500)
+  await expect(page).toHaveURL(/\/catalog$/)
+})

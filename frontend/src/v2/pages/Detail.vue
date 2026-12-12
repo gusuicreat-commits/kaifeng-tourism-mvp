@@ -98,7 +98,8 @@ async function load() {
     if (id === generation) busy.value = false
   }
 }
-onBeforeUnmount(() => { generation++ })
+let left = false
+onBeforeUnmount(() => { generation++; left = true })
 watch(date, () => {
   showAllFood.value = false
   travel.state.pageContext = {
@@ -111,6 +112,8 @@ watch(date, () => {
 })
 async function initialize() {
   await travel.ensureTrip()
+  // 准备行程期间游客已经离开（如很快点了“返回目录”）：不再改地址，否则日期会写到目录的地址上。
+  if (left) return
   if (!route.query.date)
     date.value = travel.state.requirements?.fields.dates?.value?.start_date || localDate()
   initialized = true
