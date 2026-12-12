@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight, MapPin, Utensils, Store } from 'lucide-vue-next'
 import AddBasketButton from '../components/AddBasketButton.vue'
 import { lastCatalogUrl } from '../catalogMemory'
@@ -100,6 +100,8 @@ async function load() {
 }
 let left = false
 onBeforeUnmount(() => { generation++; left = true })
+// 一开始离开就不再写地址：目标页还在加载时，写地址会把这次离开取消掉。
+onBeforeRouteLeave(() => { left = true })
 watch(date, () => {
   showAllFood.value = false
   travel.state.pageContext = {

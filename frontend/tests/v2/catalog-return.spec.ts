@@ -77,7 +77,10 @@ test('leaving a detail page before the trip is ready keeps the catalog address c
   await expect.poll(() => holding).toBeGreaterThan(0)
   await page.getByRole('link', { name: '← 返回目录' }).click()
   await expect(page).toHaveURL(/\/catalog$/)
+  const settled = page.waitForResponse(/\/api\/v2\/trips/)
   release()
-  await page.waitForTimeout(500)
+  await settled
+  // 等详情页处理完准备好的行程（它会在下一次页面刷新前写地址）再检查。
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 200))))
   await expect(page).toHaveURL(/\/catalog$/)
 })
