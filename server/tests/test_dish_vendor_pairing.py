@@ -511,6 +511,19 @@ def test_a_shop_whose_dish_is_eaten_elsewhere_can_still_be_visited_for_a_meal(db
     assert cp_model.CpSolver().solve(model.cp) in (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
 
+def test_replan_does_not_keep_the_alternative_once_the_basket_has_another_dish_it_sells(db_session, planning_catalog):
+    # 途中重排时篮子里新放了一道这家也卖、别家不卖的菜：不再沿用备选，这家照常和菜一起排（付款也能对上）。
+    from bianliang.planning.replan import basket_dishes_sold
+    from tests.planning_helpers import load_facts
+
+    entries = basket(("food:cake", "want"), ("food:food_wb_000002", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
+    sold = basket_dishes_sold(entries, load_facts(db_session))
+    assert sold == {"vendor:vendor1": {"food:cake"}, "vendor:vendor2": {"food:cake", "food:food_wb_000002"}}
+    assert alternatives_used(alternative_context(), entries, (), sold) == {}
+    assert alternatives_used(alternative_context(), entries, (), {"vendor:vendor2": {"food:cake"}}) == {
+        "vendor:vendor2": [("vendor:vendor1", "food:cake")]}
+
+
 def test_replan_does_not_keep_a_shop_paid_since_as_the_alternative():
     entries = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
     assert alternatives_used(alternative_context(), entries, ["vendor:vendor2"]) == {}

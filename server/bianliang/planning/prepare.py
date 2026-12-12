@@ -69,7 +69,7 @@ def partial_dish_sets(pairs, dish_pairs):
 
 class Preparation:
     def __init__(self, snapshot_id, entries, document, groups, day, rows, provider, model_estimates=None, show_estimates=None,
-                 planned_vendors=None, *, prune_vendors: bool = True, booked_elsewhere=()):
+                 planned_vendors=None, *, prune_vendors: bool = True, booked_elsewhere=(), skipped_vendors=frozenset()):
         self.snapshot_id, self.entries, self.document = snapshot_id, entries, deepcopy(document)
         self.groups, self.day, self.facts, self.provider = groups, day, Facts(rows), provider
         self.diet = DishDiet(document)
@@ -90,6 +90,8 @@ class Preparation:
         self.planned_vendors = planned_vendors or {}
         self.prune_vendors = prune_vendors
         self.booked_elsewhere = booked_elsewhere
+        # 途中重排沿用的备选店：系统补饭不挑这几家（总纲第 6 节 VA1）。
+        self.skipped_vendors = skipped_vendors
         self.backup_vendors = {
             item["vendor_id"] for entry in entries if entry["priority"] == "backup"
             if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"

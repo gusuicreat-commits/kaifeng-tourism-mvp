@@ -40,7 +40,7 @@ def commitment_entries(entries, commitments, facts):
 
 def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, provider, replan=None,
                 model_estimates=None, show_estimates=None, report_routes=None, *, basket_dishes, occupied_dishes, planned_vendors=None,
-                booked_dates, prune_vendors):
+                booked_dates, prune_vendors, skipped_vendors=frozenset()):
     parts = []
     for day_index, current in enumerate(dates, 1):
         daily = deepcopy(document)
@@ -56,7 +56,8 @@ def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, pr
         daily_progress = partial(report_routes, day_index, len(dates)) if report_routes is not None else None
         part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider, model_estimates, show_estimates,
                            planned_vendors=(planned_vendors or {}).get(str(current)), prune_vendors=prune_vendors,
-                           booked_elsewhere={item for item, days in booked_dates.items() if str(current) not in days}).build(
+                           booked_elsewhere={item for item, days in booked_dates.items() if str(current) not in days},
+                           skipped_vendors=skipped_vendors).build(
             report_routes=daily_progress, basket_dishes=basket_dishes, occupied_dishes=occupied_dishes,
         )
         parts.append(part)
@@ -130,7 +131,8 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     occupied = []
     alternatives = {}
     if replan:
-        from bianliang.planning.replan import alternatives_used, covered_items, occupied_dining, with_retired_dates
+        from bianliang.planning.replan import (alternatives_used, basket_dishes_sold, covered_items, occupied_dining,
+                                               with_retired_dates)
 
         retained_nights = set(map(str, dates[:-1]))
         replan = with_retired_dates(replan, document)
@@ -139,7 +141,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
         covered = covered_items(replan)
         from bianliang.planning.costs import paid_items
 
-        alternatives = alternatives_used(replan, entries, paid_items(expense_context))
+        alternatives = alternatives_used(replan, entries, paid_items(expense_context), basket_dishes_sold(entries, facts))
         entries = [entry for entry in entries if entry["item_id"] not in covered and entry["item_id"] not in alternatives]
         nights = {night: row for night, row in nights.items() if night in retained_nights}
         lodging = {**lodging, "overnights": list(nights.values()),
@@ -155,13 +157,10 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
                         replan, model_estimates, show_estimates, report_routes,
                         basket_dishes=basket_dish_ids(original_entries, facts.get("catalog", {})),
                         occupied_dishes={row.get("dish_id") for row in occupied}, planned_vendors=planned,
-                        booked_dates=booked_dates, prune_vendors=prune_vendors)
+                        booked_dates=booked_dates, prune_vendors=prune_vendors,
+                        # 沿用的备选店不再去，系统补饭也不挑它（总纲第 6 节 VA1，同 planner/policy.py system_meals_at）。
+                        skipped_vendors=frozenset(facts.get("catalog", {}).get(item, {}).get("vendor_id") for item in alternatives) - {None})
     snapshot = merge_parts(parts, snapshot_id, entries, document, lodging, expense_context)
-    if alternatives:
-        # 沿用的备选店不再去，系统补饭也不挑它（总纲第 6 节 VA1，同 planner/policy.py system_meals_at）。
-        skipped = {facts.get("catalog", {}).get(item, {}).get("vendor_id") for item in alternatives} - {None}
-        snapshot["activities"] = [row for row in snapshot["activities"]
-                                  if not (row["origin"] == "system" and (row.get("dining") or {}).get("vendor_id") in skipped)]
     if replan:
         from bianliang.planning.replan import protect_and_rename
 

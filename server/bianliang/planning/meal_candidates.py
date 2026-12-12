@@ -134,6 +134,7 @@ def _available_ranked_candidates(preparation, meal, *, value, diet_issues):
 
 def _ranked_candidates(preparation, meal, *, value, diet_issues, basket_dishes, occupied_dishes):
     candidates, diet_excluded = _available_ranked_candidates(preparation, meal, value=value, diet_issues=diet_issues)
+    candidates = {key: row for key, row in candidates.items() if key[0] not in preparation.skipped_vendors}
     by_dish, best_by_vendor = defaultdict(list), {}
     for key, candidate in candidates.items():
         vendor_id, dish_id = key
