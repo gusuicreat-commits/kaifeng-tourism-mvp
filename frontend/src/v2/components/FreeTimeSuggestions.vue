@@ -10,6 +10,8 @@ const router = useRouter()
 // 已经过去的空闲时段不能再加；素材篮还有没确认的改动时先去确认（下面有入口），不能单点一项把别的改动一起生效。
 function open(period: FreeTimePeriod) {
   if (travel.state.trip?.needs_interest_confirmation) return false
+  // 自由活动日不排素材篮的目标，加了也排不进这天。
+  if ((travel.state.requirements?.fields.free_days?.value as string[] | null)?.includes(props.date)) return false
   const today = localDate()
   return props.date > today || (props.date === today && minuteToClock(period.end) > timeOf(new Date().toISOString()))
 }

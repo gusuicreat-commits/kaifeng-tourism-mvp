@@ -14,6 +14,7 @@ from bianliang.jobs.errors import JobError
 from bianliang.jobs.models import PlanningJob
 from bianliang.planning import input_adjustments
 from bianliang.planning.models import CandidatePlan
+from bianliang.planning.prepare import value
 from bianliang.requirements import service as requirements
 from bianliang.requirements.errors import RequirementError
 from bianliang.requirements.fields import VisitMinutes
@@ -206,6 +207,8 @@ def apply_stop_adjustment(session, trip_id, owner, body):
     if body.date and requirements.outside_dates([body.date], requirements.dates_value(document)):
         raise WorkspaceError(422, "所选日期不在行程内")
     if body.op == "free_time":
+        if str(body.date) in (value(document, "free_days") or []):
+            raise WorkspaceError(422, "这天设成了自由活动，请先在出行条件里取消，再加入")
         now = local_time()
         if (body.date, body.end) <= (now.date(), now.strftime("%H:%M")):
             raise WorkspaceError(422, "这段空闲已经过去了")

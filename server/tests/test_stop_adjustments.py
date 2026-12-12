@@ -330,3 +330,14 @@ def test_removing_a_stop_with_its_own_unconfirmed_edit_is_allowed(client, db_ses
     db_session.commit()
     response = adjust(client, trip, "remove", {})
     assert response.status_code == 200 and response.json()["job_id"], response.text
+
+
+def test_free_time_on_a_free_day_is_rejected(client, db_session, preview):
+    # 自由活动日不排素材篮的目标（总纲第 10 节），加进去也排不进这天。
+    trip = workspace.get_trip(db_session, preview.trip_id, OWNER_REF)
+    requirements.apply_changes(db_session, trip, trip.requirement_revision, [
+        {"field": "free_days", "state": "value", "value": [str(SECOND)], "strength": None,
+         "provenance": {"channel": "text"}}])
+    db_session.commit()
+    response = adjust(client, trip, "free_time", {"date": str(SECOND), "start": "14:00", "end": "16:00"})
+    assert response.status_code == 422 and "自由活动" in response.json()["detail"], response.text
