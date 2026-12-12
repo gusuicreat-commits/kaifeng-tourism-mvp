@@ -259,6 +259,14 @@ def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out(monke
     assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS, {"food:cake": second}) == {}
     # 菜指定第一天、vendor2 指定第二天：首次规划里它们不会合成一站，vendor2 是单独安排的，不算备选。
     assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS, {"food:cake": str(DAY), "vendor:vendor2": second}) == {}
+    # 忌口排除了 cake：首次规划里不合成一站，也不拿它认定备选。
+    class NoCake:
+        def excludes(self, labels):
+            return labels == "no-cake"
+
+    facts = {**ALTERNATIVE_FACTS, "food": {"cake": {"food_id": "cake", "diet_labels": "no-cake"}}}
+    assert alternatives_used(alternative_context(), entries, facts, diet=NoCake()) == {}
+    assert alternatives_used(alternative_context(), entries, facts) == {"vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
     # vendor2 指定第二天去、只有别的日子卖 cake：两者合不成一站，不算备选。
     lapsed.add(("vendor2", "cake"))
     assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS, {"vendor:vendor2": str(DAY)}) == {}

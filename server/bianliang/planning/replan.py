@@ -177,13 +177,15 @@ def covered_items(context):
             if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
 
 
-def alternatives_used(context, entries, facts, assignments=None):
+def alternatives_used(context, entries, facts, assignments=None, *, diet=None):
     """途中重排：想去的店卖的篮子里的菜，篮子里都另有一家卖它的店在保留部分去过了，这家就是备选，不再排（总纲第 6 节，用户 2026-12-12 同意）。
     保留的那一站写明吃这道菜的直接算数；只到店没写吃什么的，要那天能吃这道菜（指定了哪天吃就得是那天）、且当天有有效供应。返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
     available = Facts(facts)
     catalog = facts.get("catalog", {})
     active = [(entry, item) for entry in entries if entry["priority"] != "backup" and (item := catalog.get(entry["item_id"]))]
-    dishes = {item["food_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "food"}
+    # 与首次规划一样，被忌口排除的菜不和店合成一站，也就不拿来认定备选。
+    dishes = {item["food_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "food"
+              and not (diet and diet.excludes(available.diet_labels(item["food_id"])))}
     vendors = {item["vendor_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "vendor"}
 
     def sells(vendor_item, dish, days):
