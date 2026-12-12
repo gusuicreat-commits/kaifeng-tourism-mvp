@@ -13,7 +13,7 @@ from bianliang.planning.replan import alternatives_used
 from bianliang.planning.review import review
 from bianliang.planning.service import interest_outcomes
 from tests.planning_helpers import DAY, PlanningCatalog, document, prepared
-from tests.test_multiday import overnight, trip_prepared
+from tests.test_multiday import overnight, trip_document, trip_prepared
 
 
 def meals_doc(start="09:00", end="21:00", **overrides):
@@ -322,3 +322,18 @@ def test_booking_only_the_dish_keeps_the_shops_as_alternatives(db_session, plann
                              document(), commitments=commitments)
     result = solved(snapshot)
     assert len(chosen_stops(snapshot, result)) == 1
+
+
+def test_a_shop_visited_on_another_day_does_not_make_this_one_an_alternative(db_session, planning_catalog):
+    # cake 指定第一天吃，vendor1 独有的 food_wb_000001 指定第二天吃：第二天去 vendor1 不能把第一天的 vendor2 判成备选。
+    second = DAY + timedelta(days=1)
+    for identity in ("restaurant1", "restaurant2", "start", "end"):
+        planning_catalog.opening(identity, day=second)
+    doc = trip_document(day_assignments={"food:cake": str(DAY), "food:food_wb_000001": str(second)},
+                        visit_durations={"vendor:vendor1": {"minutes": 45}, "vendor:vendor2": {"minutes": 45},
+                                         "food:cake": {"minutes": 45}, "food:food_wb_000001": {"minutes": 45}})
+    selections = [("food:cake", "want"), ("food:food_wb_000001", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")]
+    snapshot = trip_prepared(db_session, selections, doc, nights=[overnight()])
+    result = solved(snapshot)
+    outcomes = {row["item_id"]: row["status"] for row in interest_outcomes(snapshot, result)}
+    assert outcomes == {item: "scheduled" for item, _ in selections}

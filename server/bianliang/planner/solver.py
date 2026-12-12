@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .policy import coverage_groups, dish_sellers, selection_bounds
+from .policy import coverage_groups, dish_sellers, selection_bounds, serving_visits
 from .scoring import known_cost, optimize
 
 
@@ -181,9 +181,8 @@ class Model:
             return None
         visited = []
         for dish in dishes:
-            others = self.dish_sellers[dish] - {interest.item_id}
-            elsewhere = [self.intervals[row.activity_id].present for row in self.problem.activities
-                         if others.intersection(row.satisfies_items)]
+            elsewhere = [self.intervals[row.activity_id].present
+                         for row in serving_visits(self.problem.activities, self.dish_sellers[dish], dish, interest.item_id)]
             if not elsewhere:
                 return None
             went = self.cp.new_bool_var(f"alternative:{interest.item_id}:{dish}")

@@ -83,17 +83,28 @@ def coverage_groups(problem):
             yield 'any', {row.item_id for row in eligible}
 
 
+def field(row, name):
+    return row[name] if isinstance(row, dict) else getattr(row, name)
+
+
 def dish_sellers(activities):
     """篮子里的菜 → 篮子里卖它、并生成了“在这家店吃这道菜”一站的店（总纲第 6 节）。activities 可以是对象或字典。"""
     sellers = {}
     for row in activities:
-        item_id = row["item_id"] if isinstance(row, dict) else row.item_id
-        items = row["satisfies_items"] if isinstance(row, dict) else row.satisfies_items
+        item_id, items = field(row, "item_id"), field(row, "satisfies_items")
         if item_id and len(items) > 1:
             for item in items:
                 if item != item_id:
                     sellers.setdefault(item, set()).add(item_id)
     return sellers
+
+
+def serving_visits(activities, sellers, dish, exclude):
+    """篮子里卖这道菜的别家店（除去 exclude），在它能吃到这道菜的那天去的活动（总纲第 6 节 VA1：去了这样一家，exclude 就是备选）。"""
+    pairable = {(field(row, "item_id"), field(row, "date")) for row in activities
+                if field(row, "item_id") in sellers and dish in field(row, "satisfies_items")}
+    return [row for row in activities if field(row, "item_id") in sellers - {exclude}
+            and (field(row, "item_id"), field(row, "date")) in pairable]
 
 
 def pace_exclusion(limit, delta):
