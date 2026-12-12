@@ -98,33 +98,34 @@ async function load() {
     if (id === generation) busy.value = false
   }
 }
-let left = false
-onBeforeUnmount(() => { generation++; left = true })
-// 一开始离开就不再写地址：目标页还在加载时，写地址会把这次离开取消掉。
-onBeforeRouteLeave(() => { left = true })
-watch(date, () => {
-  showAllFood.value = false
+let unmounted = false
+// 离开开始后不再写地址：目标页还在加载时，写地址会把这次离开取消掉、或把日期写到目标页的地址上。
+let leaving = false
+onBeforeRouteLeave(() => { leaving = true })
+// 离开没成功（被取消）就照常写地址。
+const stopWatchingNavigation = router.afterEach((_to, _from, failure) => { if (failure) leaving = false })
+onBeforeUnmount(() => { generation++; unmounted = true; stopWatchingNavigation() })
+function rememberDate() {
+  if (leaving) return Promise.resolve()
   travel.state.pageContext = {
     route: route.path,
     item_id: String(route.params.item_id),
     date: date.value,
   }
-  void router.replace({ query: { ...route.query, date: date.value }, hash: route.hash })
+  return router.replace({ query: { ...route.query, date: date.value }, hash: route.hash })
+}
+watch(date, () => {
+  showAllFood.value = false
+  void rememberDate()
   if (initialized) void load()
 })
 async function initialize() {
   await travel.ensureTrip()
-  // 准备行程期间游客已经离开（如很快点了“返回目录”）：不再改地址，否则日期会写到目录的地址上。
-  if (left) return
+  if (unmounted) return
   if (!route.query.date)
     date.value = travel.state.requirements?.fields.dates?.value?.start_date || localDate()
   initialized = true
-  travel.state.pageContext = {
-    route: route.path,
-    item_id: String(route.params.item_id),
-    date: date.value,
-  }
-  await router.replace({ query: { ...route.query, date: date.value }, hash: route.hash })
+  await rememberDate()
   await load()
 }
 void initialize().catch((e) => {
