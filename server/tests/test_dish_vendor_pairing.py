@@ -519,6 +519,8 @@ def test_replan_does_not_keep_the_alternative_once_the_basket_has_another_dish_i
     entries = basket(("food:cake", "want"), ("food:food_wb_000002", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
     sold = basket_dishes_sold(entries, load_facts(db_session))
     assert sold == {"vendor:vendor1": {"food:cake"}, "vendor:vendor2": {"food:cake", "food:food_wb_000002"}}
+    backup = basket(("food:cake", "want"), ("food:food_wb_000002", "backup"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
+    assert basket_dishes_sold(backup, load_facts(db_session)) == {"vendor:vendor1": {"food:cake"}, "vendor:vendor2": {"food:cake"}}
     assert alternatives_used(alternative_context(), entries, (), sold) == {}
     assert alternatives_used(alternative_context(), entries, (), {"vendor:vendor2": {"food:cake"}}) == {
         "vendor:vendor2": [("vendor:vendor1", "food:cake")]}

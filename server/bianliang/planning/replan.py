@@ -177,9 +177,9 @@ def covered_items(context):
 
 
 def basket_dishes_sold(entries, facts):
-    """篮子里的店 → 篮子里它卖的菜（按全部供应记录，不看日期）。"""
+    """篮子里的店 → 篮子里（必吃 / 想吃）它卖的菜（按全部供应记录，不看日期）。"""
     catalog = facts.get("catalog", {})
-    items = [(entry["item_id"], catalog.get(entry["item_id"])) for entry in entries]
+    items = [(entry["item_id"], catalog.get(entry["item_id"])) for entry in entries if entry["priority"] != "backup"]
     foods = {item["food_id"]: identity for identity, item in items if item and item["item_type"] == "food"}
     stores = {item["vendor_id"]: identity for identity, item in items if item and item["item_type"] == "vendor"}
     sold = {}

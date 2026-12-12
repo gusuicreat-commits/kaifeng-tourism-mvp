@@ -602,7 +602,7 @@ def share_vendor_meals(snapshot, days, items):
     """店家价格是平台人均参考（一顿饭的人均），不是单品价：同一天在同一家店连着吃的几样只收一次人均。
 
     只看按天排好的顺序：中间没有别的项目、前后相隔不超过 30 分钟才算同一顿；第一项照常按人均计价，
-    后面几项记 0 并注明已含在同店人均里。用户 2026-11-29 同意（第一楼三狠汤、杏仁茶各收一次人均）。
+    后面几项记 0 并注明已含在同店人均里，它们的付款对象并到第一项上。用户 2026-11-29 同意（第一楼三狠汤、杏仁茶各收一次人均）。
     """
     by_id = {row["activity_id"]: row for row in items if row.get("activity_id")}
     for day in days:
@@ -620,6 +620,9 @@ def share_vendor_meals(snapshot, days, items):
             gap = (row["start"] - meal["end"]) if meal and isinstance(row.get("start"), int) and isinstance(meal["end"], int) else 0
             if meal and meal["vendor"] == vendor and gap <= VENDOR_MEAL_GAP_MINUTES:
                 cost.update(amount_minor=0, known=True, reason=INCLUDED_IN_VENDOR_MEAL, shared_with=meal["activity_id"])
+                # 这一顿只在第一项收钱：后面几项的付款对象也记到第一项上，按其中任一项记的付款都抵这一顿（总纲第 6 节 VA1）。
+                leader = by_id[meal["activity_id"]]
+                leader["covered_items"] = list(dict.fromkeys([*payment_targets(leader), *payment_targets(cost)]))
                 cost.pop("price_rule_ids", None)
                 cost.pop("price_basis", None)
                 meal["end"] = row.get("end")
