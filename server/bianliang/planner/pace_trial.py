@@ -4,7 +4,7 @@ from time import monotonic
 from ortools.sat.python import cp_model
 
 from .scoring import Stages
-from .solver import build_model, read_schedule
+from .solver import build_model, read_schedule, satisfied_items
 
 
 def insertion_schedule(problem, schedule, item_id, deadline):
@@ -14,7 +14,7 @@ def insertion_schedule(problem, schedule, item_id, deadline):
         return None
     model = build_model(problem)
     present = {identity: interval.present for identity, interval in model.intervals.items()}
-    selected = {item for row in problem.activities if row.activity_id in scheduled for item in row.satisfies_items}
+    selected = satisfied_items(model, scheduled.keys())
     for identity, flag in model.selected.items():
         model.cp.add(flag == int(identity == item_id or identity in selected))
 

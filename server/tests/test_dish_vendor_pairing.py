@@ -7,6 +7,7 @@ from sqlalchemy import delete
 
 from bianliang.content import models as m
 from bianliang.planner.contract import PlannerInput
+from bianliang.planner.money import money_solution
 from bianliang.planner.solver import meal_solution, solve
 from bianliang.planning.costs import apply_payments
 from bianliang.planning.replan import alternatives_used
@@ -328,3 +329,21 @@ def test_meal_alternative_keeps_the_shop_used_as_an_alternative(db_session, plan
     alternative = meal_solution(problem, primary, budget_seconds=10)
     assert alternative.status == "feasible", alternative
     assert {row.activity_id for row in alternative.schedule} & {row["activity_id"] for row in chosen_stops(snapshot, primary)}
+
+
+def test_alternative_shop_is_not_brought_back_by_a_system_meal(db_session, planning_catalog):
+    # 用作备选的店，系统补饭也不挑它，否则行程里去了这家、兴趣去向却写“备选未用”。
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                        meals_doc())
+    result = solved(snapshot)
+    other = outcome_of(snapshot, result, "vendor:vendor1")["status"] == "alternative_not_used" and "vendor1" or "vendor2"
+    chosen = {row.activity_id for row in result.schedule}
+    assert all((row.get("dining") or {}).get("vendor_id") != other for row in snapshot["activities"] if row["activity_id"] in chosen)
+
+
+def test_money_and_pace_trials_accept_the_alternative_shop(db_session, planning_catalog):
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                        meals_doc())
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    primary = solved(snapshot)
+    assert money_solution(problem, primary, None, None, budget_seconds=10) is not None

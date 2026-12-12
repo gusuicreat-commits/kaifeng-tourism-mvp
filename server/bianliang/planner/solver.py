@@ -191,7 +191,11 @@ class Model:
             visited.append(went)
         covered = self.alternative_used[interest.item_id] = self.cp.new_bool_var(f"alternative:{interest.item_id}")
         self.cp.add_min_equality(covered, visited)
-        self.cp.add(sum(options) == 0).only_enforce_if(covered)
+        # 用作备选就不再去这家：系统补饭也不挑它。
+        vendors = {row.dining.vendor_id for row in self.problem.activities if row.item_id == interest.item_id and row.dining}
+        meals = [self.intervals[row.activity_id].present for row in self.problem.activities
+                 if row.origin == "system" and row.dining and row.dining.vendor_id in vendors]
+        self.cp.add(sum(options) + sum(meals) == 0).only_enforce_if(covered)
         return covered
 
     def coverage_and_free_days(self):
@@ -701,13 +705,17 @@ def meal_solution(problem, primary, *, budget_seconds):
     return _solve(limited, primary.schedule)
 
 
-def keep_destinations(model, schedule):
-    present = {row.activity_id for row in schedule}
-    chosen_items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
-    # 主方案里用作备选的店也算满足（总纲第 6 节 VA1），去处不变。
-    chosen_items |= {item for item in model.alternative_used if all(
+def satisfied_items(model, present):
+    """一份行程（活动编号集合）满足了哪些兴趣：排进去的，加上用作备选的店（总纲第 6 节 VA1）。另算省钱、节奏时按它固定兴趣。"""
+    items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
+    return items | {item for item in model.alternative_used if item not in items and all(
         any(row.activity_id in present for row in serving_visits(model.problem.activities, sellers, dish, item))
         for dish, sellers in model.dish_sellers.items() if item in sellers)}
+
+
+def keep_destinations(model, schedule):
+    present = {row.activity_id for row in schedule}
+    chosen_items = satisfied_items(model, present)
     for item, selected in model.selected.items():
         model.cp.add(selected == int(item in chosen_items))
     visits = {}
