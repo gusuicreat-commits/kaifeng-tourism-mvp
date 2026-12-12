@@ -485,6 +485,29 @@ def test_a_paid_shop_is_never_the_alternative(db_session, planning_catalog):
     assert paid_items({"records": [payment, refund]}) == []
 
 
+def test_a_system_meal_at_a_basket_shop_is_covered_by_the_payment_recorded_on_the_shop(db_session, planning_catalog):
+    # 作备选的店仍可能被系统补饭挑去吃别的；游客之后按这家店记的付款要能抵这顿，不能再算一遍待付。
+    from bianliang.planning.costs import activity_costs
+
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
+    meals = [row for row in snapshot["activities"] if row["origin"] == "system" and (row["dining"] or {}).get("vendor_id") == "vendor2"]
+    assert meals and all(snapshot["activity_details"][row["activity_id"]]["payment_item_id"] == "vendor:vendor2" for row in meals)
+    item, = activity_costs(snapshot, meals[:1])
+    paid, = apply_payments([item], [food_payment("vendor:vendor2", 10000)])
+    assert paid["amount_minor"] == 0 and paid["reason"] == "covered_by_expense"
+
+
+def test_a_shop_whose_dish_is_eaten_elsewhere_can_still_be_visited_for_a_meal(db_session, planning_catalog):
+    # 作备选只是第 5 节第 6 层的偏好：吃饭、想去要用到这家时，cake 在 vendor1 吃，vendor2 照样能去。
+    snapshot = prepared(db_session, [("food:cake", "must"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    model = build_model(problem)
+    present = lambda items: sum(model.intervals[row.activity_id].present for row in problem.activities if row.satisfies_items == items)
+    model.cp.add(present(["vendor:vendor1", "food:cake"]) == 1)
+    model.cp.add(present(["vendor:vendor2"]) == 1)
+    assert cp_model.CpSolver().solve(model.cp) in (cp_model.OPTIMAL, cp_model.FEASIBLE)
+
+
 def test_replan_does_not_keep_a_shop_paid_since_as_the_alternative():
     entries = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
     assert alternatives_used(alternative_context(), entries, ["vendor:vendor2"]) == {}

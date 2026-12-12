@@ -174,7 +174,7 @@ class Model:
 
     def alternatives(self, interest, options):
         """篮子里同一道菜有几家想去的店时只去一家（总纲第 6 节，用户 2026-12-12 同意）：这家店卖的篮子里的菜，
-        都已排在篮子里另一家卖它的店吃，这家就是备选——算这项已满足，不再去。返回“用作备选”这个变量。"""
+        都已排在篮子里另一家卖它的店吃，这家可以作备选——算这项已满足，不再去。返回“用作备选”这个变量。"""
         dishes = [dish for dish, sellers in sorted(self.dish_sellers.items()) if interest.item_id in sellers]
         # 必去、已预约、付过钱的店一定去，不作备选（只预约了菜不算预约了店）。
         if (interest.priority != "want" or not dishes
@@ -189,8 +189,10 @@ class Model:
             went = self.cp.new_bool_var(f"alternative:{interest.item_id}:{dish}")
             self.cp.add_max_equality(went, elsewhere)
             eaten.append(went)
+        # 只是可以作备选：去不去这家仍由吃饭、想去各层定，第 5 节第 6 层再尽量让它作备选。
         covered = self.alternative_used[interest.item_id] = self.cp.new_bool_var(f"alternative:{interest.item_id}")
-        self.cp.add_min_equality(covered, eaten)
+        for went in eaten:
+            self.cp.add_implication(covered, went)
         self.cp.add(sum(options) == 0).only_enforce_if(covered)
         return covered
 
