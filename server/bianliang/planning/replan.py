@@ -7,7 +7,6 @@ from typing import Literal
 from pydantic import Field, ValidationError, model_validator
 
 from bianliang.content.diet import DishDiet
-from bianliang.planning.availability import available_supply
 from bianliang.planning.facts import Facts
 from bianliang.itinerary.progress import in_progress_window, local_minute
 from bianliang.jobs.errors import JobError
@@ -177,52 +176,19 @@ def covered_items(context):
             if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
 
 
-def alternatives_used(context, entries, facts, assignments=None, *, diet=None):
-    """途中重排：想去的店卖的篮子里的菜，篮子里都另有一家卖它的店在保留部分去过了，这家就是备选，不再排（总纲第 6 节，用户 2026-12-12 同意）。
-    保留的那一站写明吃这道菜的直接算数；只到店没写吃什么的，要那天能吃这道菜（指定了哪天吃就得是那天）、且当天有有效供应。返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
-    available = Facts(facts)
-    catalog = facts.get("catalog", {})
-    active = [(entry, item) for entry in entries if entry["priority"] != "backup" and (item := catalog.get(entry["item_id"]))]
-    # 与首次规划一样，被忌口排除的菜不和店合成一站，也就不拿来认定备选。
-    dishes = {item["food_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "food"
-              and not (diet and diet.excludes(available.diet_labels(item["food_id"])))}
-    vendors = {item["vendor_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "vendor"}
-
-    def sells(vendor_item, dish, days):
-        vendor_id = catalog[vendor_item]["vendor_id"]
-        food_id = catalog[dish]["food_id"]
-        return any(available_supply(available, row, day) for row in facts.get("supply", {}).values()
-                   if row["vendor_id"] == vendor_id and row["food_id"] == food_id for day in days)
-
-    stops = [row for row in preserved(context) if context["states"].get(row["activity_id"], {}).get("state") != "skipped"
-             and row.get("item_id") in vendors.values()]
-    # 首次规划里店和菜在整趟行程任何一天能合成一站，就算这家卖这道菜（不只看这次重排的日期）。
-    trip_days = sorted({date.fromisoformat(day["date"]) for day in base_days(context) if day.get("date")}
-                       | {date.fromisoformat(day) for day in context["scope"]["dates"]})
+def alternatives_used(context, entries):
+    """途中重排：原行程里用作备选的店，只要当时去的那几家在保留部分还在（没跳过），就照旧是备选、不再排（总纲第 6 节 VA1，用户 2026-12-12 同意）。
+    沿用原行程的判断，不在重排时另算。返回 {店: [(去的店, 菜, 是否在那家吃这道菜)]}。"""
+    outcomes = {row["item_id"]: row for row in context["base"].get("interest_outcomes", [])}
+    kept = {row["item_id"] for row in preserved(context)
+            if row.get("item_id") and context["states"].get(row["activity_id"], {}).get("state") != "skipped"}
     used = {}
-    for entry, item in active:
-        if entry["priority"] != "want" or item["item_type"] != "vendor":
-            continue
-        assigned = assignments or {}
-        # 和首次规划一样：店和菜分别指定在不同的日子时，不算在这家吃这道菜。
-        def days(dish):
-            fixed = assigned.get(entry["item_id"], assigned.get(dish))
-            return [day for day in trip_days if fixed is None or str(day) == fixed]
-
-        mine = sorted(dish for dish in dishes.values() if sells(entry["item_id"], dish, days(dish))
-                      and assigned.get(dish, assigned.get(entry["item_id"])) == assigned.get(entry["item_id"], assigned.get(dish)))
-        pairs = []
-        for dish in mine:
-            others = [row for row in stops if row["item_id"] != entry["item_id"]]
-            eaten = next((row for row in others if dish in row.get("satisfies_items", [])), None)
-            went = eaten or next((row for row in others if assigned.get(dish, row["date"]) == row["date"]
-                                  and sells(row["item_id"], dish, [date.fromisoformat(row["date"])])), None)
-            if went is None:
-                pairs = None
-                break
-            pairs.append((went["item_id"], dish, eaten is not None))
-        if pairs:
-            used[entry["item_id"]] = pairs
+    for entry in entries:
+        outcome = outcomes.get(entry["item_id"], {})
+        pairs = outcome.get("alternative_for")
+        if (entry["priority"] == "want" and outcome.get("status") == "alternative_not_used" and pairs
+                and all(pair["item_id"] in kept for pair in pairs)):
+            used[entry["item_id"]] = [(pair["item_id"], pair["dish"], pair["eaten"]) for pair in pairs]
     return used
 
 
@@ -231,7 +197,8 @@ def alternative_outcome(entries, item, used):
     where = "、".join(dict.fromkeys(f"在{titles.get(store, store)}吃{titles.get(dish, dish)}" if eaten else f"去{titles.get(store, store)}"
                                     for store, dish, eaten in used))
     return {"status": "alternative_not_used", "reason": "alternative_not_used",
-            "reason_text": f"已安排{where}，{titles.get(item, item)}作为备选不再安排。"}
+            "reason_text": f"已安排{where}，{titles.get(item, item)}作为备选不再安排。",
+            "alternative_for": [{"item_id": store, "dish": dish, "eaten": eaten} for store, dish, eaten in used]}
 
 
 def daily_document(document, context, day):

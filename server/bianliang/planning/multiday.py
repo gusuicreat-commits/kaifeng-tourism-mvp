@@ -2,7 +2,6 @@ from copy import deepcopy
 from datetime import date, timedelta
 from functools import partial
 
-from bianliang.content.diet import DishDiet
 from bianliang.planner.contract import Interest, PlannerInput
 from bianliang.planner.policy import POLICY
 from bianliang.planning.meal_candidates import basket_dish_ids
@@ -138,7 +137,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
         occupied = occupied_dining(replan)
         dates = [date.fromisoformat(day) for day in replan["scope"]["dates"]]
         covered = covered_items(replan)
-        alternatives = alternatives_used(replan, entries, facts, value(document, "day_assignments", {}), diet=DishDiet(document))
+        alternatives = alternatives_used(replan, entries)
         entries = [entry for entry in entries if entry["item_id"] not in covered and entry["item_id"] not in alternatives]
         nights = {night: row for night, row in nights.items() if night in retained_nights}
         lodging = {**lodging, "overnights": list(nights.values()),

@@ -184,7 +184,8 @@ def test_two_wanted_shops_for_one_dish_are_alternatives(db_session, planning_cat
     assert outcome_of(snapshot, result, used)["status"] == "scheduled"
     assert outcome_of(snapshot, result, other) == {
         "item_id": other, "priority": "want", "group": "eat", "status": "alternative_not_used", "reason": "alternative_not_used",
-        "reason_text": f"已安排在{used.split(':')[1]}吃cake，{other.split(':')[1]}作为备选不再安排。"}
+        "reason_text": f"已安排在{used.split(':')[1]}吃cake，{other.split(':')[1]}作为备选不再安排。",
+        "alternative_for": [{"item_id": used, "dish": "food:cake", "eaten": True}]}
     assert review(snapshot, result.schedule)["confirmable"]
 
 
@@ -212,64 +213,27 @@ def test_without_the_dish_in_the_basket_shops_are_planned_on_their_own(db_sessio
     assert {row["item_id"] for row in chosen_stops(snapshot, result)} == {"vendor:vendor1", "vendor:vendor2"}
 
 
-def alternative_context(state=None, *, plain=False):
+def alternative_context(state=None, *, base_status="alternative_not_used"):
     day1, day2 = str(DAY), str(DAY + timedelta(days=1))
-    stop = {"activity_id": "a1", "date": day1, "item_id": "vendor:vendor1",
-            "satisfies_items": ["vendor:vendor1"] if plain else ["vendor:vendor1", "food:cake"]}
-    return {"base": {"days": [{"date": day1, "activities": [stop]}, {"date": day2, "activities": []}]},
+    stop = {"activity_id": "a1", "date": day1, "item_id": "vendor:vendor1", "satisfies_items": ["vendor:vendor1", "food:cake"]}
+    outcome = {"item_id": "vendor:vendor2", "status": base_status,
+               "alternative_for": [{"item_id": "vendor:vendor1", "dish": "food:cake", "eaten": True}]}
+    return {"base": {"days": [{"date": day1, "activities": [stop]}, {"date": day2, "activities": []}], "interest_outcomes": [outcome]},
             "scope": {"dates": [day2]}, "states": {"a1": {"state": state}} if state else {}}
-
-
-ALTERNATIVE_FACTS = {
-    "catalog": {"food:cake": {"item_type": "food", "food_id": "cake"}, "food:food_wb_000002": {"item_type": "food", "food_id": "food_wb_000002"},
-                "vendor:vendor1": {"item_type": "vendor", "vendor_id": "vendor1"}, "vendor:vendor2": {"item_type": "vendor", "vendor_id": "vendor2"}},
-    "supply": {"s1": {"food_id": "cake", "vendor_id": "vendor1"}, "s2": {"food_id": "cake", "vendor_id": "vendor2"},
-               "s3": {"food_id": "food_wb_000002", "vendor_id": "vendor2"}},
-}
 
 
 def basket(*rows):
     return [{"item_id": item, "priority": priority} for item, priority in rows]
 
 
-def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out(monkeypatch):
-    lapsed = set()
-    monkeypatch.setattr("bianliang.planning.replan.available_supply", lambda facts, row, day: (row["vendor_id"], row["food_id"]) not in lapsed
-                        or day != DAY)
+def test_replan_keeps_the_original_alternative_while_the_shop_used_is_kept():
     entries = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
-    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS) == {
-        "vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
-    # 跳过了那一站、备选是必去、或它还卖篮子里别家没有的菜时，照常安排。
-    assert alternatives_used(alternative_context("skipped"), entries, ALTERNATIVE_FACTS) == {}
+    assert alternatives_used(alternative_context(), entries) == {"vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
+    # 当时去的那一站被跳过、原行程里它不是备选、或现在改成了必去时，照常安排。
+    assert alternatives_used(alternative_context("skipped"), entries) == {}
+    assert alternatives_used(alternative_context(base_status="scheduled"), entries) == {}
     must = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "must"))
-    assert alternatives_used(alternative_context(), must, ALTERNATIVE_FACTS) == {}
-    own = [*entries, *basket(("food:food_wb_000002", "want"))]
-    assert alternatives_used(alternative_context(), own, ALTERNATIVE_FACTS) == {}
-    # 保留的那一站写明吃了这道菜，就算那家的供应记录后来失效也算数。
-    lapsed.add(("vendor1", "cake"))
-    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS) == {
-        "vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
-    # 只到店、没写吃什么时，按那一站当天的有效供应判断：失效就不拿它把别家判成备选。
-    assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS) == {}
-    lapsed.clear()
-    assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS) == {
-        "vendor:vendor2": [("vendor:vendor1", "food:cake", False)]}
-    # 这道菜指定第二天吃时，第一天只到店不算。
-    second = str(DAY + timedelta(days=1))
-    assert alternatives_used(alternative_context(plain=True), entries, ALTERNATIVE_FACTS, {"food:cake": second}) == {}
-    # 菜指定第一天、vendor2 指定第二天：首次规划里它们不会合成一站，vendor2 是单独安排的，不算备选。
-    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS, {"food:cake": str(DAY), "vendor:vendor2": second}) == {}
-    # 忌口排除了 cake：首次规划里不合成一站，也不拿它认定备选。
-    class NoCake:
-        def excludes(self, labels):
-            return labels == "no-cake"
-
-    facts = {**ALTERNATIVE_FACTS, "food": {"cake": {"food_id": "cake", "diet_labels": "no-cake"}}}
-    assert alternatives_used(alternative_context(), entries, facts, diet=NoCake()) == {}
-    assert alternatives_used(alternative_context(), entries, facts) == {"vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
-    # vendor2 指定第二天去、只有别的日子卖 cake：两者合不成一站，不算备选。
-    lapsed.add(("vendor2", "cake"))
-    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS, {"vendor:vendor2": str(DAY)}) == {}
+    assert alternatives_used(alternative_context(), must) == {}
 
 
 def test_two_must_shops_with_their_own_dishes_share_a_dish_without_conflict(db_session, planning_catalog):
