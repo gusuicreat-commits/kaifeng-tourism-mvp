@@ -523,11 +523,13 @@ class Preparation:
                     food = self.facts.get("food", supply["food_id"])
                     if usable(food) and available_supply(self.facts, supply, self.day):
                         available.setdefault(supply["food_id"], supply)
-                eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))
-                            and not (pairs and food_id == next(iter(pairs.values()))["food_id"])]
+                eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))]
                 if eligible:
+                    paired = next(iter(pairs.values()))["food_id"] if pairs else None
                     for supply in eligible:
-                        self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"])
+                        # 和合并站同吃一道菜、只算这家店的一站另编号，几家必去店同卖一道菜时仍能各去各的。
+                        self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"],
+                                            variant="alone" if supply["food_id"] == paired else None)
                     return
                 if available or self.diet.excludes(None):
                     self.vendor_options(entry, [(item["vendor_id"], None)], excluded=True)
@@ -538,6 +540,11 @@ class Preparation:
         supplies = [row for row in self.facts.find("supply", food_id=item["food_id"]) if available_supply(self.facts, row, self.day)]
         if not supplies and not excluded:
             self.gap("supply", "supply_missing", entry=entry)
+            return
+        # 篮子里卖这道菜的店只用“在这家店吃这道菜”的一站，不再单排这道菜而不算去过这家店（总纲第 6 节 VA1）。
+        sellers = {self.facts.get("catalog", store)["vendor_id"] for store, dishes in self.dish_pairs.items() if entry["item_id"] in dishes}
+        supplies = [row for row in supplies if row["vendor_id"] not in sellers]
+        if not supplies and sellers:
             return
         self.vendor_options(entry, [(supply["vendor_id"], supply) for supply in supplies], food_id=item["food_id"], excluded=excluded,
                             on_the_way=True)

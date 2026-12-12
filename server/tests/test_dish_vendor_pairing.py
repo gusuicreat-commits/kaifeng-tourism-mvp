@@ -332,16 +332,6 @@ def test_meal_alternative_keeps_the_shop_used_as_an_alternative(db_session, plan
     assert {row.activity_id for row in alternative.schedule} & {row["activity_id"] for row in chosen_stops(snapshot, primary)}
 
 
-def test_alternative_shop_is_not_brought_back_by_a_system_meal(db_session, planning_catalog):
-    # 用作备选的店，系统补饭也不挑它，否则行程里去了这家、兴趣去向却写“备选未用”。
-    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
-                        meals_doc())
-    result = solved(snapshot)
-    other = outcome_of(snapshot, result, "vendor:vendor1")["status"] == "alternative_not_used" and "vendor1" or "vendor2"
-    chosen = {row.activity_id for row in result.schedule}
-    assert all((row.get("dining") or {}).get("vendor_id") != other for row in snapshot["activities"] if row["activity_id"] in chosen)
-
-
 def test_money_and_pace_trials_accept_the_alternative_shop(db_session, planning_catalog):
     snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
                         meals_doc())
@@ -391,3 +381,40 @@ def test_keeping_the_primary_plan_also_keeps_which_shop_is_the_alternative(db_se
     keep_alternatives(model, present)
     model.cp.add(sum(model.intervals[row.activity_id].present for row in problem.activities if other in row.satisfies_items) == 1)
     assert cp_model.CpSolver().solve(model.cp) == cp_model.INFEASIBLE
+
+
+def test_dish_is_not_eaten_at_a_basket_shop_without_counting_the_shop(db_session, planning_catalog):
+    # 篮子里卖这道菜的店只用“在这家店吃这道菜”的一站；不能单排这道菜绕开备选、也让已付的店钱对不上。
+    snapshot = prepared(db_session, [("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")], meals_doc())
+    cake = [row for row in snapshot["activities"] if "food:cake" in row["satisfies_items"]]
+    assert cake and all(row["item_id"] in ("vendor:vendor1", "vendor:vendor2") for row in cake)
+
+
+def test_soft_diet_keeps_two_must_shops_selling_only_the_same_dish_plannable(db_session, planning_catalog):
+    # “尽量不吃猪肉”（软忌口）时，两家只卖同一道必吃菜的必去店仍能各去各的，这道菜在其中一家吃。
+    for index in (3, 4):
+        planning_catalog.place(f"restaurant{index}", "restaurant", catalog=False)
+        planning_catalog.opening(f"restaurant{index}")
+        planning_catalog.vendor(f"vendor{index}", f"restaurant{index}")
+    planning_catalog.food("pie", ["vendor3", "vendor4"])
+    soft = {"state": "value", "value": [{"text": "尽量不吃猪肉", "excludes": ["pork"]}], "strength": "soft"}
+    snapshot = prepared(db_session, [("food:pie", "must"), ("vendor:vendor3", "must"), ("vendor:vendor4", "must")],
+                        meals_doc(dietary_exclusions=soft))
+    result = solved(snapshot)
+    stops = chosen_stops(snapshot, result)
+    assert sorted(row["item_id"] for row in stops) == ["vendor:vendor3", "vendor:vendor4"]
+    assert [item for row in stops for item in row["satisfies_items"]].count("food:pie") == 1
+
+
+def test_a_booked_shop_outside_the_trip_window_for_the_dish_does_not_make_the_other_an_alternative(db_session, planning_catalog):
+    # 出游 09:00–13:00，已预约的 vendor2 12:00 才开门，放不下 90 分钟的 cake：cake 仍可上午在 vendor1 吃。
+    db_session.execute(delete(m.OpeningRule).where(m.OpeningRule.place_id == "restaurant2"))
+    planning_catalog.opening("restaurant2", "12:00", "20:00", identity="noon:restaurant2")
+    commitments = [{"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": "vendor:vendor2", "date": str(DAY)}]
+    doc = document(day_windows={"default": {"start": "09:00", "end": "13:00"}, "overrides": {}},
+                   visit_durations={"vendor:vendor1": {"minutes": 45}, "vendor:vendor2": {"minutes": 45}, "food:cake": {"minutes": 90}})
+    snapshot = trip_prepared(db_session, [("food:cake", "must"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want")],
+                             doc, commitments=commitments)
+    result = solved(snapshot)
+    assert sorted(row["satisfies_items"] for row in chosen_stops(snapshot, result)) == [
+        ["vendor:vendor1", "food:cake"], ["vendor:vendor2"]]

@@ -13,7 +13,7 @@ from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, Unsupport
 from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
-from bianliang.planner.policy import POLICY, dish_sellers, serving_visits
+from bianliang.planner.policy import POLICY, day_windows, dish_sellers, serving_visits
 from bianliang.planning.capabilities import require_capabilities
 from bianliang.planning.facts import load_facts
 from bianliang.planning.free_time import annotate_days
@@ -246,7 +246,8 @@ def alternative_used(snapshot, schedule, item):
     chosen = [row for row in snapshot["activities"] if row["activity_id"] in {row.activity_id for row in schedule or []}]
     used = []
     for dish in sorted(dish for dish, stores in sellers.items() if item in stores):
-        visits = {row["activity_id"] for row in serving_visits(snapshot["activities"], sellers[dish], dish, item)}
+        visits = {row["activity_id"] for row in serving_visits(snapshot["activities"], sellers[dish], dish, item,
+                                                               day_windows(snapshot["planner_input"]))}
         rows = sorted((dish not in row["satisfies_items"], row["item_id"], row["activity_id"]) for row in chosen
                       if row["activity_id"] in visits)
         if not rows:

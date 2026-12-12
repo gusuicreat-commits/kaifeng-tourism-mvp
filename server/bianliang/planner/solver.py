@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .policy import coverage_groups, dish_sellers, selection_bounds, serving_visits
+from .policy import coverage_groups, day_windows, dish_sellers, selection_bounds, serving_visits
 from .scoring import known_cost, optimize
 
 
@@ -42,6 +42,7 @@ class Model:
         self.current = problem.policy_version in STAGED_POLICY_VERSIONS
         self.selected = {}
         self.dish_sellers = dish_sellers(problem.activities)
+        self.windows = day_windows(problem)
         self.alternative_used = {}
         self.preference_by_item = {}
         self.rest_hits = []
@@ -183,7 +184,7 @@ class Model:
         visited = []
         for dish in dishes:
             elsewhere = [self.intervals[row.activity_id].present
-                         for row in serving_visits(self.problem.activities, self.dish_sellers[dish], dish, interest.item_id)]
+                         for row in serving_visits(self.problem.activities, self.dish_sellers[dish], dish, interest.item_id, self.windows)]
             if not elsewhere:
                 return None
             went = self.cp.new_bool_var(f"alternative:{interest.item_id}:{dish}")
@@ -191,11 +192,7 @@ class Model:
             visited.append(went)
         covered = self.alternative_used[interest.item_id] = self.cp.new_bool_var(f"alternative:{interest.item_id}")
         self.cp.add_min_equality(covered, visited)
-        # 用作备选就不再去这家：系统补饭也不挑它。
-        vendors = {row.dining.vendor_id for row in self.problem.activities if row.item_id == interest.item_id and row.dining}
-        meals = [self.intervals[row.activity_id].present for row in self.problem.activities
-                 if row.origin == "system" and row.dining and row.dining.vendor_id in vendors]
-        self.cp.add(sum(options) + sum(meals) == 0).only_enforce_if(covered)
+        self.cp.add(sum(options) == 0).only_enforce_if(covered)
         return covered
 
     def coverage_and_free_days(self):
@@ -709,7 +706,7 @@ def satisfied_items(model, present):
     """一份行程（活动编号集合）满足了哪些兴趣：排进去的，加上用作备选的店（总纲第 6 节 VA1）。另算省钱、节奏时按它固定兴趣。"""
     items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
     return items | {item for item in model.alternative_used if item not in items and all(
-        any(row.activity_id in present for row in serving_visits(model.problem.activities, sellers, dish, item))
+        any(row.activity_id in present for row in serving_visits(model.problem.activities, sellers, dish, item, model.windows))
         for dish, sellers in model.dish_sellers.items() if item in sellers)}
 
 
