@@ -48,8 +48,8 @@ def arguments(name, **fields):
 class Sessions(Args):
     item_id: str
     date: date
-    window_start: str | None = Field(default=None, pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
-    window_end: str | None = Field(default=None, pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")
+    window_start: str | None = Field(default=None, pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    window_end: str | None = Field(default=None, pattern=r"^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$")
 
     @model_validator(mode="after")
     def valid_window(self):

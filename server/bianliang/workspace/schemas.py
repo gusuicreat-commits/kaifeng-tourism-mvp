@@ -16,10 +16,10 @@ Rank = Annotated[int, Field(ge=1, strict=True)]
 class TimingExpression(TypedDict, total=False):
     __pydantic_config__ = ConfigDict(extra="forbid")
 
-    date: Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+    date: Annotated[str, Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
     trip_day: Annotated[int, Field(ge=1, le=3, strict=True)]
-    start: Annotated[str, Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")]
-    end: Annotated[str, Field(pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")]
+    start: Annotated[str, Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")]
+    end: Annotated[str, Field(pattern=r"^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$")]
     date_label: str
     time_label: str
 

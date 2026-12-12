@@ -84,9 +84,9 @@ class ActionRef(Contract):
 class Premise(Contract):
     kind: Literal["session_exists"]
     item_id: str
-    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
-    window_start: str = Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
-    window_end: str = Field(pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")
+    date: str = Field(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+    window_start: str = Field(pattern=r"^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+    window_end: str = Field(pattern=r"^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$")
 
     @model_validator(mode="after")
     def valid_window(self):

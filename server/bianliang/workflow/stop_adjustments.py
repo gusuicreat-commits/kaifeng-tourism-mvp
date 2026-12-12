@@ -1,12 +1,12 @@
 from dataclasses import dataclass, field
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import Field, ValidationError, model_validator
 from pydantic_core import PydanticCustomError
 from sqlalchemy import select
 
-from bianliang.calendar_types import CalendarDate, ClockTime
+from bianliang.calendar_types import CalendarDate, ClockTime, EndTime
 from bianliang.content.models import CatalogItem
 from bianliang.itinerary.models import ItineraryVersion
 from bianliang.jobs import schemas as job_schemas, service as jobs
@@ -39,7 +39,7 @@ class StopAdjustment(RequestBody):
     period: Literal["morning", "afternoon", "evening"] | None = None
     # free_time：把空闲时段推荐的地方加进那天的这段空闲（希望在这段时间里开始），不在素材篮里的也可以。
     start: ClockTime | None = None
-    end: Annotated[str, Field(strict=True, pattern=r"^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$")] | None = None
+    end: EndTime | None = None
     # 同一站还算作的其他篮子项（在篮子里的店吃篮子里的菜，总纲第 6 节）：删掉、挪天时一起处理。
     with_item_ids: list[str] = Field(default_factory=list, max_length=10)
     expected_revision: Revision

@@ -264,6 +264,7 @@ def test_free_time_keeps_basket_priority_and_rejects_bad_windows(client, db_sess
     for params, item in [({"date": str(DAY), "start": "15:00", "end": "14:00"}, TARGET),
                          ({"date": str(DAY), "start": "14:00"}, TARGET),
                          ({"date": str(DAY), "start": "25:00", "end": "26:00"}, TARGET),
+                         ({"date": str(DAY), "start": "19:00", "end": "1\uff11:00"}, TARGET),
                          ({"date": str(THIRD + timedelta(days=1)), "start": "14:00", "end": "16:00"}, TARGET),
                          ({"date": str(DAY), "start": "14:00", "end": "16:00"}, "place:missing")]:
         response = adjust(client, trip, "free_time", params, item_id=item)
