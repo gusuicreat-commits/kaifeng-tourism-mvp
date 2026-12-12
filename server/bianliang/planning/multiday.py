@@ -141,7 +141,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
         covered = covered_items(replan)
         from bianliang.planning.costs import paid_items
 
-        alternatives = alternatives_used(replan, entries, paid_items(expense_context), basket_dishes_sold(entries, facts))
+        alternatives = alternatives_used(replan, entries, paid_items(expense_context), basket_dishes_sold(entries, facts, dates))
         entries = [entry for entry in entries if entry["item_id"] not in covered and entry["item_id"] not in alternatives]
         nights = {night: row for night, row in nights.items() if night in retained_nights}
         lodging = {**lodging, "overnights": list(nights.values()),

@@ -176,15 +176,20 @@ def covered_items(context):
             if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
 
 
-def basket_dishes_sold(entries, facts):
-    """篮子里的店 → 篮子里（必吃 / 想吃）它卖的菜（按全部供应记录，不看日期）。"""
+def basket_dishes_sold(entries, facts, dates):
+    """篮子里的店 → 篮子里（必吃 / 想吃）它在这几天能供应的菜（与首次规划同样按供应是否可用判断）。"""
+    from bianliang.planning.availability import available_supply
+    from bianliang.planning.facts import Facts
+
+    checked = Facts(facts)
     catalog = facts.get("catalog", {})
     items = [(entry["item_id"], catalog.get(entry["item_id"])) for entry in entries if entry["priority"] != "backup"]
     foods = {item["food_id"]: identity for identity, item in items if item and item["item_type"] == "food"}
     stores = {item["vendor_id"]: identity for identity, item in items if item and item["item_type"] == "vendor"}
     sold = {}
     for supply in facts.get("supply", {}).values():
-        if supply["vendor_id"] in stores and supply["food_id"] in foods:
+        if (supply["vendor_id"] in stores and supply["food_id"] in foods
+                and any(available_supply(checked, supply, day) for day in dates)):
             sold.setdefault(stores[supply["vendor_id"]], set()).add(foods[supply["food_id"]])
     return sold
 

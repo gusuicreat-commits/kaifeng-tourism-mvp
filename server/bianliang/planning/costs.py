@@ -248,9 +248,23 @@ class TicketVisit:
 
 def payment_targets(item):
     if item.get("covered_items"):
-        return item["covered_items"]
-    target = item.get("item_id") or item.get("payment_item_id")
-    return [target] if target else []
+        own = item["covered_items"]
+    else:
+        target = item.get("item_id") or item.get("payment_item_id")
+        own = [target] if target else []
+    # 同店连着吃算一顿时，后面几项的付款对象（shared_payments：后面那项 → 它的付款对象）也抵这一顿。
+    shared = [target for targets in (item.get("shared_payments") or {}).values() for target in targets]
+    return list(dict.fromkeys([*own, *shared])) if shared else own
+
+
+def keep_shared_payments(items):
+    """连着吃的几项被拆开（如途中重排后后面那项单独成一顿）时，不再把它的付款对象算在第一项上，免得一笔付款抵两顿。"""
+    leaders = {row["activity_id"]: row["shared_with"] for row in items if row.get("activity_id") and row.get("shared_with")}
+    for row in items:
+        if row.get("shared_payments"):
+            row["shared_payments"] = {identity: targets for identity, targets in row["shared_payments"].items()
+                                      if leaders.get(identity) == row["activity_id"]}
+    return items
 
 
 def active_payments(records):
@@ -621,8 +635,7 @@ def share_vendor_meals(snapshot, days, items):
             if meal and meal["vendor"] == vendor and gap <= VENDOR_MEAL_GAP_MINUTES:
                 cost.update(amount_minor=0, known=True, reason=INCLUDED_IN_VENDOR_MEAL, shared_with=meal["activity_id"])
                 # 这一顿只在第一项收钱：后面几项的付款对象也记到第一项上，按其中任一项记的付款都抵这一顿（总纲第 6 节 VA1）。
-                leader = by_id[meal["activity_id"]]
-                leader["covered_items"] = list(dict.fromkeys([*payment_targets(leader), *payment_targets(cost)]))
+                by_id[meal["activity_id"]].setdefault("shared_payments", {})[row["activity_id"]] = payment_targets(cost)
                 cost.pop("price_rule_ids", None)
                 cost.pop("price_basis", None)
                 meal["end"] = row.get("end")
@@ -720,7 +733,7 @@ def candidate_costs(snapshot, days):
                      or (row.get("date") not in retired_dates and row.get("night") != last_date
                          and (row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))))
         items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())
-    return summarize(apply_payments(items, (snapshot.get("expense_context") or {}).get("records", [])))
+    return summarize(apply_payments(keep_shared_payments(items), (snapshot.get("expense_context") or {}).get("records", [])))
 
 
 def planner_costs(snapshot):

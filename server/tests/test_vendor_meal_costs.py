@@ -1,4 +1,4 @@
-from bianliang.planning.costs import INCLUDED_IN_VENDOR_MEAL, VENDOR_AVERAGE, apply_payments, share_vendor_meals
+from bianliang.planning.costs import INCLUDED_IN_VENDOR_MEAL, VENDOR_AVERAGE, apply_payments, keep_shared_payments, share_vendor_meals
 
 # 店家价格是人均参考（一顿饭），同一天在同一家店连着吃的几样只收一次（用户 2026-11-29 同意）。
 PER_PERSON = 6500
@@ -65,3 +65,16 @@ def test_payment_on_a_later_item_covers_the_shared_meal_once():
               "category": "food", "covered_dates": ["2026-11-30"], "covered_item_id": "food:tea"}
     paid = apply_payments(fresh, [record])
     assert sum(item["amount_minor"] for item in paid) == 0
+
+
+def test_payment_stops_covering_the_first_item_once_the_meal_is_split():
+    # 途中重排把后面那项挪到晚上单独成一顿：按它记的付款只抵它自己，不再同时抵第一项（一笔付款不抵两顿）。
+    snapshot = {"activity_details": {"tea": {"vendor_id": "ven_1"}, "soup": {"vendor_id": "ven_1"}}}
+    shared = [food_cost("tea"), food_cost("soup")]
+    share_vendor_meals(snapshot, [{"date": "2026-11-30", "activities": [activity("tea", 689, 749), activity("soup", 749, 794)]}], shared)
+    evening = food_cost("soup")
+    items = keep_shared_payments([shared[0], evening])
+    record = {"expense_id": "e1", "kind": "payment", "expense_revision": 1, "amount_minor": PER_PERSON * 3,
+              "category": "food", "covered_dates": ["2026-11-30"], "covered_item_id": "food:soup"}
+    paid = apply_payments(items, [record])
+    assert sum(item["amount_minor"] for item in paid) == PER_PERSON * 3
