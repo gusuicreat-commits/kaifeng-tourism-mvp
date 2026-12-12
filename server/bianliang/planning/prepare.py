@@ -332,7 +332,7 @@ class Preparation:
             else:
                 self.gap("session_time", "no_usable_session_time", entry=entry)
 
-    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False, extra_items=(), on_the_way=False):
+    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False, extra_items=(), on_the_way=False, variant=None):
         valid, diet_rejected, unauthorized = [], [], []
         for vendor_id, supply in vendor_ids:
             vendor = self.facts.get("vendor", vendor_id)
@@ -382,7 +382,7 @@ class Preparation:
             valid = self.on_the_way(entry, valid, food_id)
         catalog = self.facts.get("catalog", entry["item_id"])
         for vendor, supply, rule, opens, closes, last in valid:
-            self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items)
+            self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items, variant)
 
     def on_the_way(self, entry, valid, food_id):
         """篮子里的一道菜能去的店多于 POLICY.basket_dish_vendor_limit 家时，只留离当天行程最顺路的几家（总纲第 6 节）。
@@ -439,7 +439,7 @@ class Preparation:
                     options.append((meal["meal"], start, end, meal_estimate(meal)))
         return options
 
-    def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items=()):
+    def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items=(), variant=None):
         for meal_name, start, end, estimate in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id, extra_items):
             evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
             if supply:
@@ -447,7 +447,7 @@ class Preparation:
             identity = eat_id(entry["item_id"], vendor["vendor_id"], rule, self.day, meal_name)
             title = catalog["title"]
             if catalog["item_type"] == "vendor" and food_id:
-                identity = f"{identity}:{food_id}"
+                identity = f"{identity}:{food_id}" + (f":{variant}" if variant else "")
                 dishes = [self.facts.get("catalog", item_id)["title"] for item_id in extra_items]
                 title = f"{title} · {'、'.join(dishes or [self.facts.get('food', food_id)['name']])}"
             activity = Activity(
@@ -492,6 +492,11 @@ class Preparation:
             if pairs:
                 supply = next(iter(pairs.values()))
                 self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"], extra_items=list(pairs))
+                # 有的菜篮子里别家也卖时，再给一站只吃这家独有的菜：几家必吃店各有独有的菜、又同卖一道菜时，这道菜只在其中一家吃。
+                own = [dish for dish in pairs if sum(dish in other for other in self.dish_pairs.values()) == 1]
+                if own and len(own) < len(pairs):
+                    self.vendor_options(entry, [(item["vendor_id"], pairs[own[0]])], food_id=pairs[own[0]]["food_id"],
+                                        extra_items=own, variant="own")
             if self.diet.keys:
                 available = {}
                 supplies = self.facts.find("supply", vendor_id=item["vendor_id"])

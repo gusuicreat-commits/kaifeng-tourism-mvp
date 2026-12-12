@@ -231,7 +231,9 @@ def basket(*rows):
     return [{"item_id": item, "priority": priority} for item, priority in rows]
 
 
-def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out():
+def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out(monkeypatch):
+    lapsed = set()
+    monkeypatch.setattr("bianliang.planning.replan.available_supply", lambda facts, row, day: (row["vendor_id"], row["food_id"]) not in lapsed)
     entries = basket(("food:cake", "want"), ("vendor:vendor1", "want"), ("vendor:vendor2", "want"))
     assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS) == {
         "vendor:vendor2": [("vendor:vendor1", "food:cake", True)]}
@@ -241,3 +243,18 @@ def test_replan_keeps_the_shop_already_used_and_leaves_the_alternative_out():
     assert alternatives_used(alternative_context(), must, ALTERNATIVE_FACTS) == {}
     own = [*entries, *basket(("food:food_wb_000002", "want"))]
     assert alternatives_used(alternative_context(), own, ALTERNATIVE_FACTS) == {}
+    # 去过的那家已不再供应这道菜（供应记录失效）时，不拿它把别家判成备选。
+    lapsed.add(("vendor1", "cake"))
+    assert alternatives_used(alternative_context(), entries, ALTERNATIVE_FACTS) == {}
+
+
+def test_two_must_shops_with_their_own_dishes_share_a_dish_without_conflict(db_session, planning_catalog):
+    # vendor1 卖 cake、food_wb_000001，vendor2 卖 cake、food_wb_000002，全是必吃 / 必去：cake 只在其中一家吃，仍能排出。
+    selections = [("food:cake", "must"), ("food:food_wb_000001", "must"), ("food:food_wb_000002", "must"),
+                  ("vendor:vendor1", "must"), ("vendor:vendor2", "must")]
+    snapshot = prepared(db_session, selections, meals_doc())
+    result = solved(snapshot)
+    stops = sorted(row["satisfies_items"] for row in chosen_stops(snapshot, result))
+    assert stops in ([["vendor:vendor1", "food:cake", "food:food_wb_000001"], ["vendor:vendor2", "food:food_wb_000002"]],
+                     [["vendor:vendor1", "food:food_wb_000001"], ["vendor:vendor2", "food:cake", "food:food_wb_000002"]])
+    assert review(snapshot, result.schedule)["confirmable"]

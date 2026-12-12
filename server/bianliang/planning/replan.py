@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import Field, ValidationError, model_validator
 
 from bianliang.content.diet import DishDiet
+from bianliang.planning.availability import available_supply
 from bianliang.planning.facts import Facts
 from bianliang.itinerary.progress import in_progress_window, local_minute
 from bianliang.jobs.errors import JobError
@@ -187,9 +188,12 @@ def alternatives_used(context, entries, facts):
     active = [(entry, item) for entry in entries if entry["priority"] != "backup" and (item := catalog.get(entry["item_id"]))]
     dishes = {item["food_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "food"}
     vendors = {item["vendor_id"]: entry["item_id"] for entry, item in active if item["item_type"] == "vendor"}
+    available = Facts(facts)
+    dates = [date.fromisoformat(day) for day in context["scope"]["dates"]]
     sellers = {}
     for supply in facts.get("supply", {}).values():
-        if supply["food_id"] in dishes and supply["vendor_id"] in vendors:
+        if (supply["food_id"] in dishes and supply["vendor_id"] in vendors
+                and any(available_supply(available, supply, day) for day in dates)):
             sellers.setdefault(dishes[supply["food_id"]], set()).add(vendors[supply["vendor_id"]])
     used = {}
     for entry, item in active:

@@ -179,7 +179,7 @@ void initialize().catch((e) => {
             ><AddBasketButton class="primary" :item-id="detail.item_id" :priority="priority" :media="cover" />
           </div>
           <small v-if="detail.item_type === 'food'" class="v2-block v2-muted">
-            「加入素材篮」由系统挑顺路的店；点下面某家店的「去这家吃」，这道菜和这家店会一起放进素材篮，排行程时就在这家吃这道菜；点了几家，会挑其中最合适的一家，其余作备选。
+            「加入素材篮」由系统挑顺路的店；点下面某家店的「去这家吃」，这道菜和这家店会一起放进素材篮，排行程时就在这家吃这道菜；点了几家，会挑其中最合适的一家，其余作备选；设成必吃的店都会去。
           </small>
           <RouterLink class="text-link" to="/basket">查看旅行素材篮 →</RouterLink>
         </div>
