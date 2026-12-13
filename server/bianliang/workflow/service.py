@@ -20,7 +20,7 @@ from bianliang.workflow.basket_notes import active_notes, reminders_for
 from bianliang.workflow.gaps import next_gap_group, requests_planning
 from bianliang.workflow.grounding import grounded_items
 from bianliang.workflow.models import AgentTurn, Conversation, Message, WorkflowRun
-from bianliang.workflow.outcomes import basket_note_line, nothing_changed_line, outcome_lines, receipt_text, stopped_text
+from bianliang.workflow.outcomes import basket_note_line, nothing_changed_line, outcome_lines, plain_answer_text, receipt_text, stopped_text
 from bianliang.workflow.proposals import open_proposals
 from bianliang.workflow.prevalidate import prevalidate_result
 from bianliang.workflow.requirement_hints import requirement_hints
@@ -164,7 +164,7 @@ def message_response(session, conversation, message, turn_id, latest, proposals,
         latest = {**latest, "questions": [row for row in latest["questions"]
                                           if row["card"].get("purpose") != "requirement_gap"]}
     answer = answer_for(session, outcome, rejected, changed=bool(proposals or any(row["kind"] not in NOTE_EFFECTS for row in applied)))
-    visible_answer = answer["text"] if answer else None
+    visible_answer = plain_answer_text(answer["text"]) if answer else None
     lines = outcome_lines(session, latest, applied, proposals, rejected, outcome.result.clarifications,
                           final=outcome.stop_reason == "final", intents=outcome.result.intents, text=message.content)
     if not visible_answer and not lines and not proposals and outcome.stop_reason == "final":

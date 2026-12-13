@@ -50,6 +50,9 @@ def ground_interest_timing(timing: InterestTiming, text: str, previous: tuple[st
             rejected.append("date_not_in_quote")
         elif not (resolved := resolve_interest_date(timing.date_quote, span, today)):
             rejected.append("date_unresolved")
+    if timing.clock and clock_grounded(timing.clock, spoken_clocks(timing.quote, text)):
+        resolved.update(start=timing.clock, time_label=timing.clock)
+        return resolved, from_previous, rejected
     if timing.period:
         if period_in_quote(timing.period, timing.quote):
             start, end = PERIOD_WINDOWS[timing.period]
@@ -57,9 +60,5 @@ def ground_interest_timing(timing: InterestTiming, text: str, previous: tuple[st
         else:
             rejected.append("period_not_in_quote")
     if timing.clock:
-        if clock_grounded(timing.clock, spoken_clocks(timing.quote, text)):
-            resolved.update(start=timing.clock, time_label=timing.clock)
-            resolved.pop("end", None)
-        else:
-            rejected.append("clock_not_in_quote")
+        rejected.append("clock_not_in_quote")
     return resolved, from_previous, rejected

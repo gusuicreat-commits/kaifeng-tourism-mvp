@@ -6,6 +6,17 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { renderToString } from '@vue/server-renderer'
 import type { CatalogItem } from '../../src/v2/types'
 
+import { messageBody } from '../../src/v2/assistant'
+
+test('小汴梁新旧消息只清理成对标记和标题，保留游客原话', () => {
+  const text = '### **清明上河园**\n###### __上午__ `10:00`，3*5，#1，**未闭合'
+  const expected = '清明上河园\n上午 10:00，3*5，#1，**未闭合'
+  const message = { id: 'old', role: 'assistant' as const, text }
+  expect(messageBody(message)).toBe(expected)
+  expect(messageBody({ ...message, text: '回执', visible_answer: text, outcome_lines: [] })).toBe(expected)
+  expect(messageBody({ ...message, role: 'user' })).toBe(text)
+})
+
 let server: ViteDevServer
 let travel: any
 let nativeFetch: typeof fetch
