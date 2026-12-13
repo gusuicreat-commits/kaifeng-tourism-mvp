@@ -1,0 +1,96 @@
+{
+  "format": "local-evidence/1",
+  "entries": [
+    {
+      "path": "raw/program.html.gz",
+      "sha256": "de34d0655e2f4b5a12a64413b0dd9aeef0d64cc7f0cc47e09078fce281147c7a",
+      "bytes": 4381,
+      "source_ids": [
+        "src_d36_001"
+      ],
+      "urls": [
+        "https://www.qmsyun.com/Mobile_page/o_program.php"
+      ],
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "http_status": 200
+    },
+    {
+      "path": "raw/home.html.gz",
+      "sha256": "d6f39d11fce7e4b34fcdb0a176269f615154f4e4dd74ad8bd254e55b9c93fedb",
+      "bytes": 7353,
+      "source_ids": [
+        "src_d36_002"
+      ],
+      "urls": [
+        "http://www.kaifengfu.cn/"
+      ],
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "http_status": 200
+    },
+    {
+      "path": "raw/notice.html.gz",
+      "sha256": "b54b5dc36fcd447cab1209283109bf7ced358031d7ae37f222dd977011729b95",
+      "bytes": 3573,
+      "source_ids": [
+        "src_d36_003"
+      ],
+      "urls": [
+        "http://www.kaifengfu.cn/news/view.asp?id=487"
+      ],
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "http_status": 200
+    },
+    {
+      "path": "raw/notice.jpg",
+      "sha256": "36c8d3d27ad98b5e504bd2da105cae60a25e8e93222fd2c14a600f5b54d8834b",
+      "bytes": 194491,
+      "source_ids": [
+        "src_d36_003"
+      ],
+      "urls": [
+        "http://www.kaifengfu.cn/uploads/image/20261212/17970601777774000.jpg"
+      ],
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "http_status": 200
+    },
+    {
+      "path": "raw/ticket.json",
+      "sha256": "073444fd2a1ddf46b026e7ff383249982a67759ed24f92c13ca5d72c78f55df7",
+      "bytes": 6077,
+      "source_ids": [
+        "src_d36_004"
+      ],
+      "urls": [
+        "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2085865884&orderId=&page=sight_detail"
+      ],
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "http_status": 200,
+      "field": "price_band_text",
+      "place_id": "pl_wb_000001",
+      "note": "仅复核三日游览票的费用排除项及可游览区域，不更新价格。"
+    },
+    {
+      "path": "raw/service.http.gz",
+      "sha256": "39bafc183cead8ce14f610422d03d9d89a540c0245dcd7be717464e1e0e790e1",
+      "bytes": 492,
+      "source_ids": [],
+      "urls": [
+        "https://www.qingmings.com/service.php"
+      ],
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "http_status": 300,
+      "note": "省略 Set-Cookie 响应头。"
+    },
+    {
+      "path": "raw/wansui.html.gz",
+      "sha256": "4b8e48c3ca5751ccc15756dc51ef464f9a4d8d0b24a0e26e8be9de8b13c8e639",
+      "bytes": 2559,
+      "source_ids": [],
+      "urls": [
+        "https://mall.dasongwuxiacheng.com/wxmall/index.html?m_code=dwr1Op9C3C5qVSng3ZWSFA&maid=1#/?id=16493"
+      ],
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "http_status": 200
+    }
+  ]
+}

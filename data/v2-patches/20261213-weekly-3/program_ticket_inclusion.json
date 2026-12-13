@@ -1,0 +1,146 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "pti_20261211_wb_000004",
+      "payload": {
+        "ticket_product_id": null,
+        "effective_to": "2026-12-26T23:59:59+08:00",
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "source_ids": [
+          "src_d8_qms_djmh_20261113",
+          "src_pti_20261211_qms_program",
+          "src_d24_qingming_entry_terms",
+          "src_pti_20261211_qms_3777",
+          "src_d36_001",
+          "src_d36_004"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "pti_20261211_wb_000005",
+      "payload": {
+        "ticket_product_id": null,
+        "effective_to": "2026-12-26T23:59:59+08:00",
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "source_ids": [
+          "src_d8_qms_djmh_20261113",
+          "src_pti_20261211_qms_program",
+          "src_d24_qingming_entry_terms",
+          "src_pti_20261211_qms_3777",
+          "src_d36_001",
+          "src_d36_004"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "pti_20261211_wb_000006",
+      "payload": {
+        "ticket_product_id": null,
+        "effective_to": "2026-12-26T23:59:59+08:00",
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "source_ids": [
+          "src_d8_qms_djmh_20261113",
+          "src_pti_20261211_qms_program",
+          "src_d24_qingming_entry_terms",
+          "src_pti_20261211_qms_3777",
+          "src_d36_001",
+          "src_d36_004"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "pti_20261211_hist_qms_program_063",
+      "payload": {
+        "ticket_product_id": "tkt_d8_qms_day",
+        "effective_to": "2026-12-26T23:59:59+08:00",
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "source_ids": [
+          "src_d8_qms_djmh_20261113",
+          "src_pti_20261211_qms_program",
+          "src_d24_qingming_entry_terms",
+          "src_d36_001",
+          "src_d36_004"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "pti_20261211_hist_qms_program_088",
+      "payload": {
+        "ticket_product_id": "tkt_d8_qms_day",
+        "effective_to": "2026-12-26T23:59:59+08:00",
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "source_ids": [
+          "src_d8_qms_djmh_20261113",
+          "src_pti_20261211_qms_program",
+          "src_d24_qingming_entry_terms",
+          "src_d8_qms_products_20261114",
+          "src_d36_001",
+          "src_d36_004"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "pti_20261211_hist_qms_program_090",
+      "payload": {
+        "ticket_product_id": "tkt_d8_qms_day",
+        "effective_to": "2026-12-26T23:59:59+08:00",
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "source_ids": [
+          "src_d8_qms_djmh_20261113",
+          "src_pti_20261211_qms_program",
+          "src_d24_qingming_entry_terms",
+          "src_d36_001",
+          "src_d36_004"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "pti_20261211_hist_qms_program_150",
+      "payload": {
+        "ticket_product_id": "tkt_d8_qms_day",
+        "effective_to": "2026-12-26T23:59:59+08:00",
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "source_ids": [
+          "src_d8_qms_djmh_20261113",
+          "src_pti_20261211_qms_program",
+          "src_d24_qingming_entry_terms",
+          "src_d8_qms_products_20261114",
+          "src_d36_001",
+          "src_d36_004"
+        ]
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "pti_20261211_wb_000008",
+      "payload": {
+        "ticket_product_id": "tkt_d8_qms_day",
+        "effective_to": "2026-12-26T23:59:59+08:00",
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "source_ids": [
+          "src_d8_qms_djmh_20261113",
+          "src_pti_20261211_qms_program",
+          "src_d24_qingming_entry_terms",
+          "src_d36_001",
+          "src_d36_004"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "source_id": "src_d36_001",
+      "name": "清明上河园演艺部官网节目表（2026-12-13 版）",
+      "source_type": "official",
+      "publisher": "清明上河园",
+      "locator": "节目表剧名、舞台和开演时间，页脚“演艺部 2026年12月13日更新”。",
+      "url": "https://www.qmsyun.com/Mobile_page/o_program.php",
+      "collected_at": "2026-12-13T16:07:42+08:00",
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "source_id": "src_d36_002",
+      "name": "开封府官网首页节目表复查",
+      "source_type": "official",
+      "publisher": "开封府",
+      "locator": "首页冬季开放时间、节目表及全息剧场预约说明。",
+      "url": "http://www.kaifengfu.cn/",
+      "collected_at": "2026-12-13T16:07:42+08:00",
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "source_id": "src_d36_003",
+      "name": "开封府景区《南衙千秋月》夜游演艺暂停演出的公告",
+      "source_type": "official",
+      "publisher": "开封府",
+      "locator": "2026-12-12 公告正文原图 17970601777774000.jpg，暂停时间、恢复通知与退票办法。",
+      "url": "http://www.kaifengfu.cn/news/view.asp?id=487",
+      "collected_at": "2026-12-13T16:07:42+08:00",
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    },
+    {
+      "source_id": "src_d36_004",
+      "name": "清明上河园三日游览票产品条款",
+      "source_type": "public_web",
+      "publisher": "去哪儿",
+      "locator": "产品 2085865884，费用不包含及使用须知中的清场区域和游玩时间。",
+      "url": "https://touch.piao.qunar.com/touch/weekend/productintroduction.json?productId=2085865884&orderId=&page=sight_detail",
+      "collected_at": "2026-12-13T16:07:42+08:00",
+      "observed_at": "2026-12-13T16:07:42+08:00",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "business_status": "unknown",
+      "rights_status": "internal_only"
+    }
+  ]
+}
