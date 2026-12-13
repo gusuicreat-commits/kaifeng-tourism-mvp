@@ -78,3 +78,25 @@ test('从别的页面进来时不弹引导', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
+
+test('短屏第 3 步完整展示加入按钮和说明框，避开底部主导航', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 600 })
+  await page.goto('/')
+  const next = page.getByRole('dialog').getByRole('button', { name: '下一步' })
+  await next.click()
+  await next.click()
+  await expect(page.getByRole('heading', { name: TITLES[2] })).toBeVisible()
+  const selector = '.catalog-card .v2-add-basket'
+  await expectHighlighted(page, selector)
+  const nav = (await page.getByRole('navigation', { name: '主导航' }).boundingBox())!
+  const button = (await page.locator(selector).first().boundingBox())!
+  await expect.poll(async () => (await page.locator('.v2-tour-hole').boundingBox())!.height)
+    .toBeCloseTo(button.height + 12, 0)
+  for (const target of [page.locator(selector).first(), page.locator('.v2-tour-hole'), page.getByRole('dialog')]) {
+    const box = (await target.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(375)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(nav.y)
+  }
+})

@@ -22,7 +22,7 @@ const steps: Step[] = [
   {
     target: ['.catalog-card'],
     title: '挑喜欢的加进素材篮',
-    body: '点开卡片看详情。看中了就点「加入素材篮」：点一下是想去（想吃），按住不放是必去（必吃）。',
+    body: '直接点卡片上的「加入素材篮」，就能记下想去的地方或想吃的美食。长按设为必去或必吃，点图片或标题看详情。',
   },
   {
     target: ['.v2-basket-link'],
@@ -48,6 +48,7 @@ const hole = ref<{ top: number; left: number; width: number; height: number } | 
 const cardStyle = ref<Record<string, string>>({})
 const card = ref<HTMLElement | null>(null)
 const primary = ref<HTMLButtonElement | null>(null)
+const HIGHLIGHT_PAD = 6
 const GAP = 12
 const MARGIN = 16
 let waitTimer: ReturnType<typeof setTimeout> | undefined
@@ -58,10 +59,22 @@ function visible(element: Element) {
   return rect.width > 0 && rect.height > 0
 }
 
+function usableHeight(target: Element) {
+  const nav = document.querySelector('nav[aria-label="主导航"]')
+  if (nav && !nav.contains(target) && getComputedStyle(nav).position === 'fixed' && visible(nav))
+    return Math.min(window.innerHeight, nav.getBoundingClientRect().top)
+  return window.innerHeight
+}
+
 function findTarget() {
   for (const selector of step.value.target ?? []) {
     const found = [...document.querySelectorAll(selector)].find(visible)
-    if (found) return found
+    if (!found) continue
+    if (found.matches('.catalog-card') && card.value) {
+      const needed = found.getBoundingClientRect().height + card.value.offsetHeight + GAP + 2 * (MARGIN + HIGHLIGHT_PAD)
+      if (needed > usableHeight(found)) return found.querySelector('.v2-add-basket') ?? found
+    }
+    return found
   }
   return null
 }
@@ -71,14 +84,20 @@ function place() {
   const box = card.value
   if (!box) return
   const width = window.innerWidth
-  const height = window.innerHeight
   if (!target) {
     hole.value = null
     cardStyle.value = {}
     return
   }
+  const height = usableHeight(target)
+  if (target.matches('.catalog-card, .catalog-card .v2-add-basket')) {
+    const { top, bottom } = target.getBoundingClientRect()
+    const space = box.offsetHeight + GAP + MARGIN + HIGHLIGHT_PAD
+    if (top < MARGIN || bottom > height - MARGIN || (top < space && height - bottom < space))
+      window.scrollBy({ top: Math.floor(top - space), behavior: 'instant' })
+  }
   const rect = target.getBoundingClientRect()
-  const pad = 6
+  const pad = HIGHLIGHT_PAD
   const top = Math.max(rect.top - pad, 4)
   const bottom = Math.min(rect.bottom + pad, height - 4)
   hole.value = { top, left: Math.max(rect.left - pad, 4), width: Math.min(rect.width + pad * 2, width - 8), height: bottom - top }
@@ -111,7 +130,7 @@ async function show(waited = 0) {
   }
   if (target) {
     const rect = target.getBoundingClientRect()
-    if (rect.top < 0 || rect.bottom > window.innerHeight) target.scrollIntoView({ block: 'center' })
+    if (rect.top < 0 || rect.bottom > window.innerHeight) target.scrollIntoView({ block: 'center', behavior: 'instant' })
   }
   place()
   primary.value?.focus({ preventScroll: true })

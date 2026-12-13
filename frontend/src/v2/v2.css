@@ -786,6 +786,19 @@ html:has(.v2-shell) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
 }
+.v2-catalog-grid .catalog-card {
+  display: flex;
+  flex-direction: column;
+}
+.catalog-card .catalog-main {
+  flex: 1;
+}
+.v2-card-actions .v2-add-basket {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 14px;
+}
 .v2-catalog-grid .card-title h2 {
   font-size: 20px;
   margin: 0;
