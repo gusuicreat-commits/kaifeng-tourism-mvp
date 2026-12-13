@@ -127,11 +127,11 @@ onServerPrefetch(() => previewLoad)
         <p v-for="row in severeWeather" :key="row.date"><strong>{{ row.warning }}</strong></p>
         <RouterLink class="button" to="/trip/requirements#dates">修改出游日期</RouterLink>
       </section>
-      <p v-if="!candidate.is_current_input && candidate.budget_summary" class="v2-notice">费用已更新，请重新安排行程后再确认调整。</p>
+      <p v-if="candidate.status === 'confirmed'" class="v2-notice">此方案已确认</p>
+      <p v-else-if="submitting && !candidate.is_current_input" class="v2-notice">正在确认</p>
+      <p v-else-if="!candidate.is_current_input && candidate.budget_summary" class="v2-notice">费用已更新，请重新安排行程后再确认调整。</p>
       <p v-else-if="!candidate.is_current_input" class="v2-error">条件已变化，此结果作废</p>
-      <p v-else-if="candidate.status !== 'draft' && candidate.status !== 'confirmable'" class="v2-notice">
-        {{ candidate.status === 'confirmed' ? '此方案已确认' : '此方案已被替代' }}
-      </p>
+      <p v-else-if="candidate.status === 'superseded'" class="v2-notice">此方案已被替代</p>
       <BudgetOverNotice v-if="candidate.is_current_input && candidate.status !== 'superseded'"
         :candidate-id="candidate.candidate_id" :items="costItems" />
       <PlanDiff v-if="candidate.diff && Object.keys(candidate.diff).length" :diff="candidate.diff" />

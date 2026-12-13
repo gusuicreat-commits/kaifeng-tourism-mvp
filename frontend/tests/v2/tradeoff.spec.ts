@@ -43,6 +43,7 @@ async function mockTrip(page: Page, options: {
       const candidate = { ...makeCandidate(id), ...options.overrides?.[id] }
       if (confirmed) {
         candidate.status = confirmed === id ? 'confirmed' : 'superseded'
+        candidate.is_current_input = false
         candidate.confirmable = false
       }
       await route.fulfill({ json: candidate })
@@ -139,15 +140,54 @@ test('a delayed alternate response cannot replace the preview after going back',
   await expect(page.getByRole('link', { name: costLabel })).toBeVisible()
 })
 
+const budgetSummary = {
+  paid_included_minor: 0, known_outstanding_minor: 0, unknown_outstanding: [],
+  estimated_pending: { state: 'unknown' }, remaining_minor: null, complete: false, can_claim_within_hard_budget: false,
+}
+
+for (const withBudget of [false, true]) {
+  test(`confirmed candidate stays valid through the seal animation (budget: ${withBudget})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await mockTrip(page, { overrides: { [faster]: { budget_summary: withBudget ? budgetSummary : undefined } } })
+    await page.goto(candidateUrl(faster))
+    const confirm = page.getByRole('button', { name: confirmLabel })
+    await expect(confirm).toBeEnabled()
+    // Keep a record of even brief warnings between the click and navigation.
+    const warnings = await page.evaluateHandle(() => {
+      const seen = new Set<string>()
+      const observer = new MutationObserver(() => {
+        for (const node of document.querySelectorAll('.v2-notice, .v2-error')) {
+          const text = node.textContent || ''
+          if (/条件已变化，此结果作废|费用已更新/.test(text)) seen.add(text)
+        }
+      })
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+      return { seen, observer }
+    })
+    await confirm.click()
+    await expect(page.locator('.v2-fx-seal-paper')).toBeVisible()
+    await expect(page.locator('.v2-notice').filter({ hasText: /^此方案已确认$/ })).toBeVisible()
+    await expect(page).toHaveURL('/trip/itinerary')
+    await expect(page.getByRole('heading', { name: '我的行程' })).toBeVisible()
+    expect(await warnings.evaluate(({ seen, observer }) => {
+      observer.disconnect()
+      return [...seen]
+    })).toEqual([])
+  })
+}
+
 test('does not offer the switch for old, trial, confirmed or single candidates', async ({ page }) => {
   await mockTrip(page, { overrides: {
     stale: { is_current_input: false, confirmable: false },
+    staleBudget: { status: 'draft', is_current_input: false, confirmable: false, budget_summary: budgetSummary },
+    replaced: { status: 'superseded', confirmable: false },
     trial: { status: 'draft', confirmable: false },
-    confirmed: { status: 'confirmed', confirmable: false },
+    confirmed: { status: 'confirmed', is_current_input: false, confirmable: false },
     single: { tradeoff_options: undefined },
   } })
 
-  for (const [id, expected] of [['stale', '条件已变化，此结果作废'], ['trial', '这个方案有问题，暂时不能确认。'],
+  for (const [id, expected] of [['stale', '条件已变化，此结果作废'], ['staleBudget', '费用已更新，请重新安排行程后再确认调整。'],
+    ['replaced', '此方案已被替代'], ['trial', '这个方案有问题，暂时不能确认。'],
     ['confirmed', '此方案已确认']] as const) {
     await page.goto(candidateUrl(id))
     await expect(page.getByText(expected, { exact: true })).toBeVisible()
