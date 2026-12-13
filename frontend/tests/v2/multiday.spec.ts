@@ -678,7 +678,7 @@ for (const size of [2, 4]) {
     }
     await expect(card.getByText('多人用餐建议留 75–90 分钟')).toBeVisible()
     await card.getByRole('link', { name: '75 分钟' }).click()
-    await expect(page).toHaveURL(/duration_item=vendor(%3A|:)f3_diyilou&duration_minutes=75#visit_durations$/)
+    await expect(page).toHaveURL(/duration_item=vendor(%3A|:)f3_diyilou&duration_minutes=75&duration_preset=1#visit_durations$/)
     await expect(input).toBeFocused()
     await save(75)
     await page.goto('/trip/requirements#visit_durations')
@@ -707,3 +707,39 @@ test('UX4 party edits show dish presets only from four travelers and leave other
   await expect(page.locator('[data-duration-item="place:f3_garden"]')).toHaveValue('120')
   await noOverflow(page)
 })
+
+for (const preset of [false, true]) {
+  test(`UX4 editing a different stop preserves saved meal duration (${preset ? 'preset' : 'adjust'})`, async ({ page }) => {
+    const travel = await seedPage(page, undefined, undefined, true)
+    const vendor = 'vendor:f3_diyilou'
+    const garden = 'place:f3_garden'
+    const saved = await travel.saveRequirements([
+      fieldChange('party', { state: 'value', value: { size: 4 }, strength: null }),
+      fieldChange('visit_durations', { state: 'value', value: { [vendor]: { minutes: 45 } }, strength: null }),
+    ])
+    expect(saved.rejected).toEqual([])
+    await page.goto(`/trip/requirements?duration_item=${vendor}&duration_minutes=${preset ? '75&duration_preset=1' : '90'}#visit_durations`)
+    const meal = page.locator(`[data-duration-item="${vendor}"]`)
+    await expect(meal).toHaveValue(preset ? '75' : '45')
+    const patch = () => page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+    const autosave = patch()
+    await page.locator(`[data-duration-item="${garden}"]`).fill('130')
+    const response = await autosave
+    const expected = { [vendor]: { minutes: 45 }, [garden]: { minutes: 130 } }
+    expect(response.request().postDataJSON()).toMatchObject({
+      autosave: true, changes: [{ field: 'visit_durations', value: expected }],
+    })
+    expect((await response.json()).fields.visit_durations.value).toEqual(expected)
+    await expect(page.locator('.v2-req-bar-status')).not.toContainText('正在自动保存')
+    const save = page.getByRole('button', { name: '保存出行条件', exact: true })
+    if (preset) {
+      await expect(meal).toHaveValue('75')
+      const manual = patch()
+      await save.click()
+      expect((await (await manual).json()).fields.visit_durations.value).toEqual({ ...expected, [vendor]: { minutes: 75 } })
+    }
+    await expect(save).toHaveCount(0)
+    await page.goto('/trip/requirements#visit_durations')
+    await expect(meal).toHaveValue(preset ? '75' : '45')
+  })
+}

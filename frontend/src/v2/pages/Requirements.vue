@@ -169,12 +169,15 @@ const endSameAsStart = computed(() => fields.start_point.state === 'value' && fi
   samePoint(fields.start_point.value, fields.end_point.value))
 const hasItinerary = computed(() => !!travel.state.trip?.current_itinerary_version_id)
 const missing = computed(() => requirements.value?.missing_key_requirements || [])
+// 快捷预设只影响显示和保存按钮，自动保存和离页补存始终读取真实草稿。
+const pendingPreset = ref<{ itemId: string; minutes: number } | null>(null)
+const unsavedCount = computed(() => dirty.size + (pendingPreset.value && !dirty.has('visit_durations') ? 1 : 0))
 const barStatus = computed(() => {
   if (!loaded.value) return '正在读取已保存的条件…'
   if (autoSaving.value) return '正在自动保存…'
-  if (dirty.size && (autoPaused.value || manualNote.value))
-    return `有 ${dirty.size} 项修改还没保存：${autoPaused.value || manualNote.value}`
-  if (dirty.size) return `有 ${dirty.size} 项修改还没保存${keptEdits.value ? '（别处的更新已载入，你的修改已保留）' : ''}`
+  if (unsavedCount.value && (autoPaused.value || manualNote.value))
+    return `有 ${unsavedCount.value} 项修改还没保存：${autoPaused.value || manualNote.value}`
+  if (unsavedCount.value) return `有 ${unsavedCount.value} 项修改还没保存${keptEdits.value ? '（别处的更新已载入，你的修改已保留）' : ''}`
   if (startPassed.value) return '开始日期已经过去，请先改日期'
   if (missing.value.length) return `${autoSaved.value ? '已自动保存 · ' : ''}还缺：${missing.value.map(fieldLabel).join('、')}`
   if (hasItinerary.value) return '条件已保存'
@@ -275,22 +278,22 @@ const suggestedMinutes = computed(() => {
   const minutes = Number(route.query.duration_minutes)
   return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : ''
 })
-function chooseDuration(itemId: string, minutes: number) {
+function chooseDuration(itemId: string, minutes: number | '') {
+  if (pendingPreset.value?.itemId === itemId) pendingPreset.value = null
   fields.visit_durations.value[itemId] = { minutes }
   edit('visit_durations')
 }
-// 快捷链接只预填草稿，不能因打开页面或离开页面就修改已保存的行程条件。
-const pendingDuration = ref(false)
+function displayedDuration(itemId: string) {
+  if (pendingPreset.value?.itemId === itemId) return pendingPreset.value.minutes
+  return fields.visit_durations.value[itemId]?.minutes ?? (itemId === adjustedItem.value ? suggestedMinutes.value : '')
+}
 // 只在目标首次就绪或链接变化时应用，刷新条件不能覆盖之后的手动修改。
 const durationTargetReady = computed(() => loaded.value && durationTargets.value.some(target => target.item_id === adjustedItem.value))
-watch([adjustedItem, suggestedMinutes, durationTargetReady], ([itemId, minutes, ready]) => {
-  if (!ready || !itemId || !minutes || !isDiningItem(itemId) || dirty.has('visit_durations')) return
-  const field = fields.visit_durations
-  if (field.value[itemId]?.minutes === minutes) return
-  field.value[itemId] = { minutes }
-  field.state = 'value'
-  pendingDuration.value = true
-  dirty.add('visit_durations')
+watch([adjustedItem, suggestedMinutes, durationTargetReady, () => route.query.duration_preset], ([itemId, minutes, ready, preset]) => {
+  pendingPreset.value = null
+  if (preset !== '1' || !ready || !itemId || !minutes || !isDiningItem(itemId) || dirty.has('visit_durations')) return
+  if (MEAL_MINUTES.some(value => value === minutes) && fields.visit_durations.value[itemId]?.minutes !== minutes)
+    pendingPreset.value = { itemId, minutes }
 }, { immediate: true })
 
 async function focusField(name: string, itemId: string | null = null): Promise<boolean> {
@@ -353,7 +356,6 @@ function validDraft(name: string) {
   }
 }
 function edit(name: string) {
-  if (name === 'visit_durations') pendingDuration.value = false
   if (UNLIMITED_LABELS[name] && fields[name].state === 'unlimited') return
   fields[name].state = draftState(name, draftValue(name))
   delete errors.value[name]
@@ -397,7 +399,7 @@ function toggleUnlimited(name: string, checked: boolean) {
   scheduleAutoSave()
 }
 function clearField(name: string) {
-  if (name === 'visit_durations') pendingDuration.value = false
+  if (name === 'visit_durations') pendingPreset.value = null
   fields[name] = emptyFormFields(defaultValues.value)[name]
   if (name === 'dates') fields.dates.value = { start_date: '', end_date: '' }
   if (name === 'free_days') fields.free_days.state = 'unlimited'
@@ -436,7 +438,6 @@ function prepareFieldChange(name: string) {
 }
 function isAutoSaveable(name: string) {
   if (!dirty.has(name)) return false
-  if (name === 'visit_durations' && pendingDuration.value) return false
   if (name === 'dates' && Boolean(fields.dates.value.start_date) !== Boolean(fields.dates.value.end_date)) {
     return false
   }
@@ -499,7 +500,7 @@ const manualNote = computed(() => {
   if ([...dirty].some(waitsForDates))
     return isPrefilledDates(fields.dates) ? '选定日期后，按天的设置会一起保存' : '日期保存后，按天的设置会一起保存'
   if (dirty.has('budget') && remainingBudget()) return '剩余预算点保存后才生效'
-  if (dirty.has('visit_durations') && pendingDuration.value) return '点保存后采用新的用餐时长'
+  if (pendingPreset.value) return '点保存后采用新的用餐时长'
   if (dirty.has('visit_durations') && clearingDuration()) return '清空的停留时长点保存后才改回系统估计'
   return ''
 })
@@ -672,6 +673,7 @@ async function commitSave({ auto = false, fieldsOnly = null as string[] | null }
   return (await task) && !inFlightConflicted
 }
 async function save() {
+  if (pendingPreset.value) chooseDuration(pendingPreset.value.itemId, pendingPreset.value.minutes)
   return commitSave({ auto: false })
 }
 async function ensureDatesSaved() {
@@ -732,7 +734,7 @@ watch(errors, (value) => {
   if (Object.keys(value).some((name) => MORE_FIELDS.includes(name))) moreOpen.value = true
 })
 async function saveAndGenerate(origin?: KiteOrigin | null) {
-  if (dirty.size) {
+  if (unsavedCount.value) {
     // 保存撞上别处的更新时停在条件页，让游客先看一眼换上的最新内容。
     if (!(await save())) return
     const blocked = Object.keys(errors.value)[0] || [...dirty][0]
@@ -1038,15 +1040,14 @@ void loadPlaces().catch((error) => {
             <div v-for="target in durationTargets" :key="target.item_id">
               <label>{{ target.title }} · 分钟
                 <input type="number" min="10" max="600"
-                  :value="fields[name].value[target.item_id]?.minutes ?? (target.item_id === adjustedItem && !isDiningItem(target.item_id) ? suggestedMinutes : '')"
+                  :value="displayedDuration(target.item_id)"
                   :data-duration-item="target.item_id" :aria-label="target.title + '停留分钟'"
-                  @input="fields[name].value[target.item_id] = {
-                    minutes: ($event.target as HTMLInputElement).value === '' ? '' : Number(($event.target as HTMLInputElement).value),
-                  }" />
+                  @input.stop="chooseDuration(target.item_id, ($event.target as HTMLInputElement).value === ''
+                    ? '' : Number(($event.target as HTMLInputElement).value))" />
               </label>
               <div v-if="groupMeal && isDiningItem(target.item_id)" class="v2-meal-presets" role="group" :aria-label="target.title + '用餐时长'">
                 <button v-for="minutes in MEAL_MINUTES" :key="minutes" type="button" class="button"
-                  :aria-pressed="fields[name].value[target.item_id]?.minutes === minutes"
+                  :aria-pressed="displayedDuration(target.item_id) === minutes"
                   @click="chooseDuration(target.item_id, minutes)">{{ minutes }} 分钟</button>
               </div>
             </div><small>留空时由系统估计。填写后，保存出行条件并重新生成方案。</small></template
@@ -1099,18 +1100,18 @@ void loadPlaces().catch((error) => {
     </div>
     <div class="v2-req-bar" role="region" aria-label="保存与生成方案">
       <div class="v2-req-bar-inner">
-        <p class="v2-req-bar-status" :class="{ 'is-pending': dirty.size || missing.length || startPassed }" aria-live="polite">
+        <p class="v2-req-bar-status" :class="{ 'is-pending': unsavedCount || missing.length || startPassed }" aria-live="polite">
           <span>{{ barStatus }}</span>
           <RouterLink v-if="travel.state.trip?.latest_job" :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
             class="text-link">查看上次任务 →</RouterLink>
         </p>
         <div class="v2-req-bar-actions">
-          <button v-if="dirty.size" class="button" type="button" :disabled="travel.state.busy || !loaded" @click="travel.run(save)">
+          <button v-if="unsavedCount" class="button" type="button" :disabled="travel.state.busy || !loaded" @click="travel.run(save)">
             保存出行条件
           </button>
           <button v-if="!hasItinerary" class="button primary" type="button" :disabled="travel.state.busy || !loaded"
             @click="onGenerate">
-            {{ dirty.size ? '保存并生成方案' : '生成方案' }}
+            {{ unsavedCount ? '保存并生成方案' : '生成方案' }}
           </button>
           <RouterLink v-else-if="travel.state.trip?.latest_adjustment" class="button primary"
             :to="`/trip/jobs/${travel.state.trip.latest_adjustment.job_id}`">查看调整方案</RouterLink>
