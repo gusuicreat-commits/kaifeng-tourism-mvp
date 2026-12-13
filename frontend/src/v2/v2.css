@@ -43,6 +43,55 @@ html:has(.v2-shell) {
   object-fit: contain;
   filter: drop-shadow(0 4px 5px color-mix(in srgb, var(--ink) 18%, transparent));
 }
+@media (prefers-reduced-motion: no-preference) {
+  .v2-shell .xiaobianliang-launcher.is-home {
+    /* 仅首页覆盖 journey.css 在手机端强制关闭入口动画的规则。 */
+    animation: v2-home-float 5s ease-in-out infinite !important;
+  }
+}
+@keyframes v2-home-float {
+  0%, 40%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-4px); }
+}
+.v2-assistant-hint {
+  position: fixed;
+  z-index: 50;
+  right: 100px;
+  bottom: 72px;
+  display: flex;
+  max-width: calc(100vw - 112px);
+  border: 1px solid #d6bc92;
+  border-radius: 16px;
+  background: #fff8ec;
+  box-shadow: 0 4px 16px #6c594022;
+  color: var(--ink);
+}
+.v2-assistant-hint::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 10px;
+  height: 10px;
+  transform: translateY(-50%) rotate(45deg);
+  border: inherit;
+  border-width: 1px 1px 0 0;
+  background: inherit;
+  pointer-events: none;
+}
+.v2-assistant-hint button {
+  display: grid;
+  place-items: center;
+  padding: 8px 0 8px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 14px/1.5 'Songti SC', 'STSong', serif;
+}
+.v2-assistant-hint button:last-child {
+  padding: 12px;
+  color: var(--ink-soft);
+}
 .v2-assistant-panel {
   position: fixed;
   z-index: 110;
@@ -1446,7 +1495,12 @@ button.v2-map-marker { cursor: pointer; box-shadow: 0 1px 5px #0006; }
       drop-shadow(0 0 1px color-mix(in srgb, var(--paper) 90%, transparent));
   }
   .v2-shell .xiaobianliang-launcher span { display: none; }
-  .v2-shell:has(#expenses form, .v2-overnight:focus-within) .xiaobianliang-launcher { display: none; }
+  .v2-assistant-hint {
+    right: 76px;
+    bottom: calc(94px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 88px);
+  }
+  .v2-shell:has(#expenses form, .v2-overnight:focus-within) :is(.xiaobianliang-launcher, .v2-assistant-hint) { display: none; }
   .v2-detail-hero > .v2-panel .v2-inline { padding-inline-end: 62px; }
   .v2-rail-arrows { display: none; }
   .v2-catalog-rail > article { flex-basis: min(79%, 280px); }

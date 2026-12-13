@@ -8,6 +8,7 @@ import {
   CalendarDays,
   MapPinned,
   UserRound,
+  X,
 } from 'lucide-vue-next'
 import AssistantChat from './components/AssistantChat.vue'
 import BrandSeal from './components/BrandSeal.vue'
@@ -21,6 +22,21 @@ const route = useRoute()
 const router = useRouter()
 const assistantOpen = ref(false),
   launcher = ref<HTMLButtonElement | null>(null)
+const hintKey = 'bl-v2-assistant-hint-dismissed'
+const hintDismissed = ref(false)
+try {
+  hintDismissed.value = sessionStorage.getItem(hintKey) === '1'
+} catch {
+  // 浏览器禁用存储时，只在当前页面内记住关闭状态。
+}
+function dismissHint() {
+  hintDismissed.value = true
+  try {
+    sessionStorage.setItem(hintKey, '1')
+  } catch {
+    // 仍可正常打开对话。
+  }
+}
 watch(
   () => route.fullPath,
   () => {
@@ -41,6 +57,7 @@ function closeAssistant() {
   void nextTick(() => launcher.value?.focus())
 }
 function openAssistant() {
+  if (route.path === '/' && !hintDismissed.value) dismissHint()
   if (window.matchMedia('(max-width: 768px)').matches) void router.push('/assistant')
   else assistantOpen.value = true
 }
@@ -93,10 +110,20 @@ function reconnect() {
         <component :is="Component" :key="route.path" @open-assistant="openAssistant" />
       </RouterView>
     </main>
+    <div
+      v-if="route.path === '/' && !assistantOpen && !onboardingOpen && !hintDismissed"
+      class="v2-assistant-hint"
+    >
+      <button type="button" @click="openAssistant">排行程、查门票和演出，点我问问</button>
+      <button type="button" aria-label="关闭小汴梁提示" @click="dismissHint">
+        <X :size="16" aria-hidden="true" />
+      </button>
+    </div>
     <button
       v-if="route.path !== '/assistant' && !assistantOpen"
       ref="launcher"
       class="xiaobianliang-launcher"
+      :class="{ 'is-home': route.path === '/' && !onboardingOpen }"
       aria-label="问小汴梁"
       aria-controls="v2-assistant-panel"
       :aria-expanded="assistantOpen"
