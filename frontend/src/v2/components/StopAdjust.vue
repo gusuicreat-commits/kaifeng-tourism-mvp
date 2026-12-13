@@ -52,7 +52,7 @@ function submit(op: StopAdjustOp, extra: { date?: string; minutes?: number; peri
           @click="submit('period', { period: period.value, date: activity.date })">{{ period.label }}</button>
       </div>
       <form v-if="!isSession" class="v2-stop-adjust-row" @submit.prevent="submit('duration', { minutes })">
-        <label>停留 <input v-model.number="minutes" type="number" min="10" max="600" step="5" inputmode="numeric"
+        <label>停留 <input v-model.number="minutes" type="number" min="10" max="600" step="1" inputmode="numeric"
           aria-label="停留分钟数" /> 分钟</label>
         <button type="submit" class="button" :disabled="travel.state.busy || !(minutes >= 10 && minutes <= 600)">改时长</button>
       </form>

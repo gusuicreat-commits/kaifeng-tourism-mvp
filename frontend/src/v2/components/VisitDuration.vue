@@ -8,6 +8,8 @@ import type { VisitDuration } from '../types'
 const props = defineProps<{ estimate?: VisitDuration | null; mealAdvice?: boolean; itemId?: string | null; adjust?: boolean; scheduled?: number;
   kind?: string; date?: string; suggestProjects?: boolean }>()
 const showEstimated = computed(() => props.kind === 'session' && props.estimate?.basis !== 'session')
+// 点按钮时已保存的时长，条件页据此判断别处是否改过；没存过记为 none。
+const savedBase = computed(() => String(travel.state.requirements?.fields.visit_durations?.value?.[props.itemId || '']?.minutes ?? 'none'))
 const basis = computed(() => {
   if (!props.estimate) return ''
   const { min, max, basis } = props.estimate
@@ -39,7 +41,7 @@ const basis = computed(() => {
       <span class="v2-block">多人用餐建议留 75–90 分钟</span>
       <span v-if="itemId" class="v2-meal-presets">
         <RouterLink v-for="minutes in MEAL_MINUTES" :key="minutes" class="text-link"
-          :to="{ path: '/trip/requirements', hash: '#visit_durations', query: { duration_item: itemId, duration_minutes: minutes, duration_preset: '1', duration_trip_id: travel.state.trip?.trip_id } }"
+          :to="{ path: '/trip/requirements', hash: '#visit_durations', query: { duration_item: itemId, duration_minutes: minutes, duration_preset: '1', duration_trip_id: travel.state.trip?.trip_id, duration_base: savedBase } }"
         >{{ minutes }} 分钟</RouterLink>
       </span>
       <RouterLink v-else class="text-link" to="/trip/requirements#meal_authorizations">调整用餐时段</RouterLink>

@@ -293,6 +293,7 @@ function discardPreset() {
   delete query.duration_preset
   delete query.duration_minutes
   delete query.duration_trip_id
+  delete query.duration_base
   void router.replace({ query, hash: route.hash })
 }
 function chooseDuration(itemId: string, minutes: number | '') {
@@ -317,6 +318,11 @@ watch([adjustedItem, suggestedMinutes, durationTargetReady, () => route.query.du
       !MEAL_MINUTES.some(value => value === minutes)) return discardPreset()
   const savedMinutes = savedDuration(itemId)
   if (savedMinutes === minutes) return discardPreset()
+  if (String(savedMinutes ?? 'none') !== route.query.duration_base) {
+    discardPreset()
+    travel.state.notice = '这家店的用餐时长已在别处改过，已显示最新值，请重新选择'
+    return
+  }
   pendingPreset.value = { itemId, minutes, savedMinutes }
 }, { immediate: true })
 
