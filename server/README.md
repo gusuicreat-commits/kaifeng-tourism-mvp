@@ -22,7 +22,10 @@ BL_AUTH_ENV=development ../.venv/bin/python -m uvicorn bianliang.main:app --port
 ../.venv/bin/python -m pytest -q -p no:cacheprovider
 ```
 
-接口为 `GET /api/v2/health`、`GET /api/v2/catalog?type=place&q=&limit=50&offset=0` 和 `GET /api/v2/catalog/place:<place_id>?date=YYYY-MM-DD`。节目、菜品、门店分别使用 `program:`、`food:`、`vendor:`。目录详情在顶层返回对象字段及 `status`、`sources`；日期默认上海当天，时间使用 `+08:00`。未发布目录项不开放浏览。列表热门优先：`content/popularity.py` 名单内的景点、美食按名单顺序在前（同名次景点在前），之后景点、美食、节目、门店依次，名单外的美食按已发布的供应门店数多少排。暂无评分和客流数据，不显示热度数字。
+接口为 `GET /api/v2/health`、`GET /api/v2/catalog?type=place&q=&limit=50&offset=0` 和 `GET /api/v2/catalog/place:<place_id>?date=YYYY-MM-DD`。节目、菜品、门店分别使用 `program:`、`food:`、`vendor:`。目录详情在顶层返回对象字段及 `status`、`sources`；日期默认上海当天，时间使用 `+08:00`。未发布目录项不开放浏览。
+美食依次展示多店覆盖热区、多店未覆盖热区、单店在热区、单店未覆盖热区、无店供应的菜品。同档先按 `content/popularity.py` 美食名单顺序，名单外靠后，再按热区门店数、总门店数降序，最后按 `sort_order`、`item_id` 升序。仅统计已发布供应关系对应的已发布门店，按门店去重。热区指清明上河园—龙亭—万岁山、鼓楼—开封府、铁塔三个中心点各 1500 米内的范围，仅以已发布地点的 GCJ-02 坐标判断，缺少有效定位仍计入总数。
+
+全部列表中，名单景点与第一档名单美食按各自名次交错置顶，同名次景点在前。其后依次为其余景点、其余美食、节目、门店。暂无评分和客流数据，不显示热度数字。
 
 目录列表、节目与门店详情及菜品供应关系中的 `place` 引用含 `longitude`、`latitude`、`coordinate_system` 和 `address`。缺失的经纬度和地址为 `null`。门店详情地图直接使用此引用，关联地点无需单独发布 `place:` 目录项。
 

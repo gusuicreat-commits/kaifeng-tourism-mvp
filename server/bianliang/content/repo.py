@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from bianliang.content import models as m
 from bianliang.content.opening import REGULAR_KIND, local_datetime, opening_for_place, opening_record
-from bianliang.content.popularity import popularity_order
+from bianliang.content.popularity import in_hot_area, popularity_order
 from bianliang.content.program_duration_facts import load_show_duration_facts
 from bianliang.content.show_schedule import SHOW_KIND, SHOW_NOTE, regular_selection, sessions_on
 from bianliang.planning.facts import Facts
@@ -98,8 +98,11 @@ def alias_matches(column: Any, pattern: str) -> Any:
 
 
 def food_vendor_counts():
-    return (select(m.FoodSupply.food_id, func.count(func.distinct(m.FoodSupply.vendor_id)).label("vendor_count"))
+    vendors = func.count(func.distinct(m.FoodSupply.vendor_id))
+    return (select(m.FoodSupply.food_id, vendors.label("vendor_count"),
+                   vendors.filter(in_hot_area()).label("hot_vendor_count"))
             .join(m.Vendor, m.Vendor.vendor_id == m.FoodSupply.vendor_id)
+            .outerjoin(m.Place, (m.Place.place_id == m.Vendor.place_id) & (m.Place.publish_status == "published"))
             .where(m.FoodSupply.publish_status == "published", m.Vendor.publish_status == "published")
             .group_by(m.FoodSupply.food_id).subquery())
 
@@ -161,7 +164,8 @@ def list_catalog(session: Session, item_type: str | None, q: str | None, limit: 
             (m.CatalogItem.item_type == "food") & alias_matches(m.Food.aliases, pattern),
         ))
     total = session.scalar(select(func.count()).select_from(query.subquery()))
-    order = (*popularity_order(counts.c.vendor_count), m.CatalogItem.sort_order.asc().nulls_last(), m.CatalogItem.item_id)
+    order = (*popularity_order(counts.c.vendor_count, counts.c.hot_vendor_count),
+             m.CatalogItem.sort_order.asc().nulls_last(), m.CatalogItem.item_id)
     rows = session.execute(query.order_by(*order)
                            .limit(limit).offset(offset)).all()
     facts = [fact for _, *objects, _ in rows for fact in objects if fact is not None]
