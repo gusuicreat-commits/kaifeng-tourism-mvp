@@ -17,7 +17,7 @@ def resolve_interest_date(date_quote, span, today) -> TimingExpression:
                 return {"trip_day": ordinal, "date_label": reference[0]}
             if reference["relative"] in ("今天", "明天", "后天") or reference["iso"] or reference["day_part"]:
                 dates = resolve_date_words(reference[0], {"start_date": str(date.min), "end_date": str(date.max)}, today)
-            elif not span and (reference["weekday"] or reference["weekend"] or reference["relative"]):
+            elif not span and (reference["weekday"] or reference["relative"]):
                 dates = resolve_date_words(reference[0], upcoming_date_span(today), today, upcoming=True)
     if len(dates) == 1:
         day, label = next(iter(dates.items()))

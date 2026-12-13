@@ -1,11 +1,11 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 import pytest
 from sqlalchemy import func, select
 
 from bianliang.arrange import api
-from bianliang.arrange.conversation import arrange_card_if_eligible, time_inputs
+from bianliang.arrange.conversation import arrange_card_if_eligible, grounded_date, time_inputs
 from bianliang.assistant.contract import parse_result
 from bianliang.jobs.models import PlanningJob
 from bianliang.main import app
@@ -72,6 +72,28 @@ def test_no_prefill_still_opens_card_without_a_trip(client, trigger):
     assert result["trip_id"] and result["applied"] == [{"kind": "arrange_card", "inputs": {}, "heard": []}]
     assert result["job"] is None and result["questions"] == result["rejected"] == []
     assert result["display_text"] == "先在「帮我安排」卡上选好时间，小汴梁会推荐一组玩和吃的。"
+
+
+@pytest.mark.parametrize("today", [date(2026, 12, 6), date(2026, 12, 13)])
+@pytest.mark.parametrize(("word", "offset"), [
+    ("周末", None), ("这周末", None), ("这个周末", None), ("下周末", None), ("下个周末", None),
+    ("周日", 0), ("星期天", 0), ("今天", 0), ("明天", 1), ("下周六", 6), ("下周日", 7),
+])
+def test_sunday_arrange_date_requires_a_specific_day(db_session, today, word, offset):
+    text = f"{word}想出去转转，帮我安排"
+    request, rejected, _ = parse_result({"arrange_request": {"quote": text, "date_quote": word}})
+    assert not rejected
+    day = str(today + timedelta(days=offset)) if offset is not None else None
+    assert grounded_date(request.arrange_request, text, None, today) == (day, word)
+    trip = workspace.create_trip(db_session, OWNER["X-BL-Owner"], "kaifeng")
+    card = arrange_card_if_eligible(db_session, trip, request.arrange_request, text,
+                                   now=datetime.fromisoformat(f"{today}T10:00:00+08:00"))
+    if day is None:
+        assert "date" not in card["inputs"]
+        assert card["date_unconfirmed"] == word
+    else:
+        assert card["inputs"]["date"] == day
+        assert "date_unconfirmed" not in card
 
 
 @pytest.mark.parametrize(("text", "fields", "day", "unconfirmed", "heard"), [

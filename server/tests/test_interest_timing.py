@@ -29,6 +29,14 @@ def test_resolve_only_quoted_date(quote, span, expected):
     assert resolve_interest_date(quote, span, TODAY) == expected
 
 
+def test_sunday_weekend_interest_needs_a_trip_span():
+    today = date(2026, 12, 13)
+    span = {"start_date": str(today), "end_date": str(today)}
+    assert resolve_interest_date("周末", None, today) == {}
+    assert resolve_interest_date("周末", span, today) == {"date": str(today), "date_label": "周末"}
+    assert resolve_interest_date("周日", None, today) == {"date": str(today), "date_label": "周日"}
+
+
 @pytest.mark.parametrize("in_span", [True, False])
 def test_next_monday_interest_keeps_period_even_when_date_is_outside_trip(in_span):
     quote = "下周一下午"

@@ -64,6 +64,15 @@ def test_quote_can_omit_period_and_action_and_contain_multiple_clocks():
     assert spoken_clocks("十点、十一点", "第三天十点、十一点都行，十二点要走") == {(10, 0), (11, 0)}
 
 
+def test_sunday_weekend_free_period_needs_a_trip_span():
+    today = date(2026, 12, 13)
+    span = {"start_date": str(today), "end_date": str(today)}
+    expected = {str(today): {("start", "12:00")}}
+    assert quoted_free_periods("周末上午", "周末上午", None, today) == {}
+    assert quoted_free_periods("周末上午", "周末上午", span, today) == expected
+    assert quoted_free_periods("周日上午", "周日上午", None, today) == expected
+
+
 def test_free_period_keeps_the_full_date_and_distinguishes_an_explicit_clock():
     span = {"start_date": "2026-12-01", "end_date": "2026-12-02"}
     today = date(2026, 11, 30)
