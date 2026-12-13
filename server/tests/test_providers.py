@@ -389,3 +389,29 @@ def test_live_check_uses_bounded_queries_and_only_safe_summaries(providers, caps
     run_checks(service, None, None, today=DAY, skip_hotels=True)
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 4 and all("not_configured" in line for line in lines)
+
+
+@pytest.mark.parametrize("departure,period,representative", [
+    (time(5, 59, 59), "evening", "20:00"), (time(6), "daytime", "10:00"),
+    (time(18, 59, 59), "daytime", "10:00"), (time(19), "evening", "20:00"),
+])
+def test_public_transit_uses_local_today_only_on_wire(db_session, providers, departure, period, representative):
+    service = providers(now=lambda: PROVIDER_NOW.replace(hour=16))
+    result = invoke(service, "transit", public=True, day=DAY + timedelta(days=5), departure=departure)
+    query = providers.calls[0].url.params
+    assert (query["city1"], query["city2"], query["date"], query["time"]) == ("410200", "410200", str(DAY), representative)
+    row = db_session.get(ProviderSnapshot, result.snapshot_id)
+    assert row.params == result.params == {"origin": "114.347000,34.809000", "destination": "114.354000,34.788000",
+                                          "mode": "transit", "period": period}
+    assert row.cache_key == SnapshotStore.cache_key(row.params)
+    assert row.trip_id is None and row.valid_until - row.fetched_at == timedelta(days=7)
+    assert result.data["note"].endswith("公交耗时按常规时段估算，发车以现场为准。")
+
+
+def test_unowned_public_transit_failure_and_missing_coordinates_are_not_saved(db_session, providers):
+    service = providers(lambda request: httpx.Response(503))
+    failed = invoke(service, "transit", public=True)
+    missing = invoke(service, "transit", public=True, origin=None)
+    assert failed.status == "unavailable" and missing.reason == "coordinate_unavailable"
+    assert failed.valid_until is missing.valid_until is None
+    assert len(providers.calls) == 1 and count(db_session) == 0

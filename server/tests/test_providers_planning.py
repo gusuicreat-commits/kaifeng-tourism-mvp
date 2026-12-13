@@ -100,6 +100,10 @@ def test_transfer_mode_tiebreak(modes, route_minutes, expected, forecast, expect
     result = provider.estimate(start, end, modes, DAY)
     assert isinstance(result, Estimate)
     assert (result.mode, result.minutes) == expected
+    note = "交通耗时为参考估计；道路拥堵不等于景区排队。"
+    if "transit" in modes:
+        note += "公交耗时按常规时段估算，发车以现场为准。"
+    assert result.source_ref["note"] == note
     assert result.source_ref["snapshot_id"] == f"{result.mode}-snapshot"
 
     leg = {"date": str(DAY), "mode": result.mode, "minutes": result.minutes, "source_ref": result.source_ref,

@@ -174,9 +174,7 @@ def test_a_shared_route_keeps_no_travellers_date_or_time(client, db_session, pla
     assert len(providers.calls) == 2
 
 
-def test_a_planned_transit_leg_stays_with_its_trip(client, db_session, planning_catalog, providers):
-    # 12-09 review: a transit quote is keyed by date and start time. Shared, the public route lookup would show that
-    # someone planned that catalog leg for that date and time, so the planned one stays with its trip.
+def test_public_api_reuses_planned_transit_without_traveller_date_or_time(client, db_session, planning_catalog, providers):
     from bianliang.main import app
 
     ends = []
@@ -191,11 +189,14 @@ def test_a_planned_transit_leg_stays_with_its_trip(client, db_session, planning_
     routes.prefetch([(*ends, ["transit"])], DAY)
     planned = routes.estimate(*ends, ["transit"], DAY)
     row = db_session.get(ProviderSnapshot, UUID(planned.source_ref["snapshot_id"]))
-    assert row.trip_id == trip.trip_id and row.params["date"] == str(DAY)
+    assert row.trip_id is None and row.params == {
+        "origin": "114.347000,34.809000", "destination": "114.354000,34.788000", "mode": "transit", "period": "daytime"}
     app.dependency_overrides[get_providers] = lambda: providers()
-    asked = client.get(f"/api/v2/providers/route?from_place_id=start&to_place_id=end&mode=transit&date={DAY}&time=08:40").json()
-    assert asked["status"] == "ok" and not asked["from_cache"] and asked["snapshot_id"] != str(row.snapshot_id)
-    assert len(providers.calls) == 2
+    asked = client.get("/api/v2/providers/route", params={
+        "from_place_id": "start", "to_place_id": "end", "mode": "transit",
+        "date": DAY + timedelta(days=1), "time": "14:30"}).json()
+    assert asked["from_cache"] and asked["snapshot_id"] == str(row.snapshot_id) and asked["params"] == row.params
+    assert len(providers.calls) == 1
 
 
 def test_poi_and_hotels_api_return_candidates_without_mutating_public_data(provider_client, db_session, planning_catalog):
