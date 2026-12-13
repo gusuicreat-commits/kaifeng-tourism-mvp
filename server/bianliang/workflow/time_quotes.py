@@ -73,7 +73,7 @@ def _free_period_dates(reference, span, today):
         return set(resolve_date_words(reference[0], span, today))
     if reference["iso"] or reference["year"]:
         return set(resolve_date_words(reference[0], {"start_date": "0001-01-01", "end_date": "9999-12-31"}, today))
-    if reference["ordinal"] or (reference["day"] and not reference["month"]):
+    if reference["weekend"] or reference["ordinal"] or (reference["day"] and not reference["month"]):
         return set()
     return set(resolve_date_words(reference[0], upcoming_date_span(today), today, upcoming=True))
 

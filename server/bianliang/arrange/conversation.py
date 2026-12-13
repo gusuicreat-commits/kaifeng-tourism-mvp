@@ -28,6 +28,9 @@ def grounded_date(request, message, span, today):
         return None, date_quote
     text = normalize("NFKC", "".join(date_quote.split()))
     matches = list(DATE_REF.finditer(text))
+    # 周日过滤掉已过去的周六后，周末仍不是游客指定的单日。
+    if matches and all(match["weekend"] for match in matches):
+        return None, date_quote
     tokens = {match[0] for match in DATE_REF.finditer(normalize("NFKC", "".join(message.split())))}
     if any(match[0] not in tokens for match in matches):
         return None, date_quote
