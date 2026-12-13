@@ -122,6 +122,9 @@ class SnapshotStore:
                 estimate["source_ref"] = str(snapshot_id)
         valid_until = fetched_at + ttl if outcome.status in ("ok", "empty") and ttl.total_seconds() > 0 else None
         # Only a reusable answer is shared. A failure stays with the trip that hit it, to be checked and deleted with it.
+        # The public transit endpoint has no trip to own a failed or unusable quote.
+        if public and capability == "route" and params.get("mode") == "transit" and self.trip_id is None and valid_until is None:
+            persist = False
         public = public and valid_until is not None
         row = ProviderSnapshot(
             trip_id=None if public else self.trip_id,

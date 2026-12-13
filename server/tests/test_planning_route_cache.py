@@ -248,3 +248,75 @@ def test_public_gap_ownership_and_deleted_trip_write_guard(db_session, providers
     with pytest.raises(JobInterrupted):
         routes.estimate(b, a, ["walk"], DAY)
     assert db_session.scalars(select(ProviderSnapshot.snapshot_id)).all() == ([row.snapshot_id] if status == "empty" else [])
+
+
+def test_transit_shared_by_period_after_purge_and_until_expiry(db_session, providers):
+    a, b = Trip(owner_ref="a"), Trip(owner_ref="b")
+    db_session.add_all([a, b])
+    db_session.flush()
+    now = [PROVIDER_NOW]
+    start, end = location("start", 114.33), location("end", 114.35)
+    leg = (start, end, ["transit"])
+    first = AmapTransferProvider(providers(trip_id=a.trip_id).amap, departure_time=time(9))
+    quote = first.estimate(*leg, DAY)
+    purge_trip(db_session, a)
+    later = DAY + timedelta(days=2)
+    night = later + timedelta(days=1)
+    service = providers(trip_id=b.trip_id, now=lambda: now[0])
+    reader = AmapTransferProvider(service.amap, departure_time=time(14, 30), departure_by_date={str(night): time(19, 30)})
+    reader.prefetch([leg], later)
+    assert reader.estimate(*leg, later).source_ref["snapshot_id"] == quote.source_ref["snapshot_id"]
+    assert service.amap.route_counts() == (0, 0, 1) and len(providers.calls) == 1
+    reader.prefetch([leg], night)
+    evening = reader.estimate(*leg, night)
+    assert evening.source_ref["snapshot_id"] != quote.source_ref["snapshot_id"]
+    assert [r.url.params["time"] for r in providers.calls] == ["10:00", "20:00"]
+    rows = db_session.scalars(select(ProviderSnapshot)).all()
+    assert {r.params["period"] for r in rows} == {"daytime", "evening"}
+    assert all(r.trip_id is None and set(r.params) == {"origin", "destination", "mode", "period"} for r in rows)
+    now[0] += timedelta(days=7)
+    assert reader.estimate(*leg, night).source_ref["snapshot_id"] != evening.source_ref["snapshot_id"]
+    assert len(providers.calls) == 3
+
+
+def test_transit_picked_point_is_private_even_at_catalog_coordinates(db_session, providers):
+    a, b = Trip(owner_ref="a"), Trip(owner_ref="b")
+    db_session.add_all([a, b])
+    db_session.flush()
+    picked, end = location("picked", 114.33, public=False), location("end", 114.35)
+    for trip in (a, b):
+        provider = AmapTransferProvider(providers(trip_id=trip.trip_id).amap, departure_time=time(9, 47))
+        result = provider.estimate(picked, end, ["transit"], DAY)
+        row = db_session.get(ProviderSnapshot, UUID(result.source_ref["snapshot_id"]))
+        assert row.trip_id == trip.trip_id and row.valid_until - row.fetched_at == timedelta(days=1)
+        assert row.params["date"] == str(DAY) and row.params["time"] == "09:30" and "period" not in row.params
+    assert len(providers.calls) == 2
+    purge_trip(db_session, a)
+    assert db_session.scalars(select(ProviderSnapshot.trip_id)).all() == [b.trip_id]
+
+
+@pytest.mark.parametrize("status", ["empty", "unavailable", "rate_limited"])
+def test_transit_only_shares_reusable_answers(db_session, providers, monkeypatch, status):
+    monkeypatch.setattr("bianliang.providers.amap.RETRY_DELAYS", ())
+    def upstream(request):
+        if status == "empty":
+            return httpx.Response(200, json={"status": "1", "route": {"transits": []}})
+        return httpx.Response(503 if status == "unavailable" else 429)
+
+    a, b = Trip(owner_ref="a"), Trip(owner_ref="b")
+    db_session.add_all([a, b])
+    db_session.flush()
+    leg = (location("a", 114.33), location("b", 114.35), ["transit"])
+    first = AmapTransferProvider(providers(upstream, trip_id=a.trip_id).amap, departure_time=time(9))
+    failure, = first.estimate(*leg, DAY).source_ref["failures"]
+    identity = UUID(failure["snapshot_id"])
+    row = db_session.get(ProviderSnapshot, identity)
+    assert row.status == status and row.trip_id == (None if status == "empty" else a.trip_id)
+    purge_trip(db_session, a)
+    assert db_session.scalars(select(ProviderSnapshot.snapshot_id)).all() == ([identity] if status == "empty" else [])
+    reader = AmapTransferProvider(providers(trip_id=b.trip_id).amap, departure_time=time(14))
+    result = reader.estimate(*leg, DAY)
+    if status == "empty":
+        assert result.source_ref["failures"] == [failure] and len(providers.calls) == 1
+    else:
+        assert result.mode == "transit" and len(providers.calls) == 2

@@ -2,6 +2,7 @@ from datetime import date, time, timedelta
 from decimal import ROUND_CEILING
 from random import uniform
 from time import sleep
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -19,6 +20,8 @@ PATHS = {"walk": "/v5/direction/walking", "drive": "/v5/direction/driving",
 RATE_CODES = {"10003", "10004", "10014", "10019", "10020", "10021", "10044"}
 RETRY_DELAYS = (0.5, 1.2)
 NOTE = "交通耗时为参考估计；道路拥堵不等于景区排队。"
+TRANSIT_NOTE = NOTE + "公交耗时按常规时段估算，发车以现场为准。"
+TRANSIT_TIMES = {"daytime": "10:00", "evening": "20:00"}
 REGEO_PATH = "/v3/geocode/regeo"
 
 
@@ -31,17 +34,19 @@ def point_text(point):
 
 
 def route_parameters(origin, destination, mode, day, departure, *, public=False):
-    bucket = departure.replace(minute=departure.minute//30*30, second=0, microsecond=0).strftime("%H:%M")
-    params = {"origin": point_text(origin), "destination": point_text(destination), "mode": mode,
-              "date": day.isoformat(), "time": bucket if mode != "walk" else None}
-    if public and mode != "transit":
-        # A shared record keeps no traveller's date or start time. Only transit queries need them, and for transit
-        # they are part of the cache key, so only someone asking for that same date and time can read them.
-        params = {name: params[name] for name in ("origin", "destination", "mode")}
+    leg = {"origin": point_text(origin), "destination": point_text(destination), "mode": mode}
+    if public:
+        params = leg.copy()
+        if mode == "transit":
+            params["period"] = "daytime" if 6 <= departure.hour < 19 else "evening"
+    else:
+        bucket = departure.replace(minute=departure.minute//30*30, second=0, microsecond=0).strftime("%H:%M")
+        params = {**leg, "date": day.isoformat(), "time": bucket if mode != "walk" else None}
     if origin is None or destination is None:
         return params, params, timedelta(0)
-    cache_params = params if mode == "transit" else {name: params[name] for name in ("origin", "destination", "mode")}
-    return params, cache_params, timedelta(days=7 if mode == "walk" else 1)
+    cache_params = params if mode == "transit" else leg
+    ttl = timedelta(days=7 if mode == "walk" or (public and mode == "transit") else 1)
+    return params, cache_params, ttl
 
 
 def route_points(origin, destination):
@@ -51,9 +56,7 @@ def route_points(origin, destination):
 
 
 def shared_leg(catalog_leg, mode):
-    # A planned transit quote is keyed by the trip's date and start time, so sharing it would show anyone asking for
-    # that leg, date and time that a traveller planned it. Only the other modes are shared between trips.
-    return catalog_leg and mode != "transit"
+    return catalog_leg
 
 
 def cost(amount=None, *, unit="vehicle"):
@@ -133,7 +136,12 @@ class AmapProvider:
         mode = params["mode"]
         query = {"origin": params["origin"], "destination": params["destination"], "show_fields": "cost"}
         if mode == "transit":
-            query.update(city1="410200", city2="410200", date=params["date"], time=params["time"])
+            query.update(city1="410200", city2="410200")
+            if "period" in params:
+                today = self.store.now().astimezone(ZoneInfo("Asia/Shanghai")).date()
+                query.update(date=today.isoformat(), time=TRANSIT_TIMES[params["period"]])
+            else:
+                query.update(date=params["date"], time=params["time"])
         payload = self.request(PATHS[mode], query, before_send=before_send, before_retry=before_retry)
         if isinstance(payload, Outcome):
             return payload
@@ -153,7 +161,7 @@ class AmapProvider:
                 modes = {"drive": fastest, "taxi": {**fastest, "cost": cost(price_minor(fare))}}
             else:
                 modes = {mode: fastest}
-            return Outcome("ok", {"modes": modes, "note": NOTE})
+            return Outcome("ok", {"modes": modes, "note": TRANSIT_NOTE if "period" in params else NOTE})
         except (KeyError, TypeError, ValueError, OverflowError):
             return failure("invalid_response", "invalid_route")
 
@@ -278,7 +286,8 @@ class AmapTransferProvider:
                 if item in requested:
                     estimates[item] = {**estimate, "source_ref": str(result.snapshot_id)}
         reference = {"provider": "amap", "modes": estimates, "failures": failures,
-                     "departure_time": departure.strftime("%H:%M"), "departure_basis": "day_window_start", "note": NOTE}
+                     "departure_time": departure.strftime("%H:%M"), "departure_basis": "day_window_start",
+                     "note": TRANSIT_NOTE if "transit" in estimates else NOTE}
         if not estimates:
             return Gap("provider_unavailable", reference)
         minutes, _, mode_index = min(
