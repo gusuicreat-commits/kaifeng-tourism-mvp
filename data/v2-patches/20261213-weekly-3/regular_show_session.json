@@ -1,0 +1,339 @@
+{
+  "format": "review-bundle/v2",
+  "records": [
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_lsqc_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_lsqc_001",
+        "program_id": "prg_hist_qms_program_090",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_tjbw_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_tjbw_001",
+        "program_id": "prg_wb_000006",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_wsndj_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wsndj_001",
+        "program_id": "prg_hist_qms_program_063",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_wsndj_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wsndj_002",
+        "program_id": "prg_hist_qms_program_063",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_wyzx_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wyzx_001",
+        "program_id": "prg_wb_000004",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_wyzx_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_wyzx_002",
+        "program_id": "prg_wb_000004",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_yfgx_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_yfgx_001",
+        "program_id": "prg_wb_000005",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_ymnj_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_ymnj_001",
+        "program_id": "prg_hist_qms_program_088",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "program_id": "prg_wb_000025",
+      "stage_place_id": "pl_hist_kaifengfu_official_028",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "starts_time": "11:00:00",
+      "valid_from": "2026-11-27",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。以景区当天预告为准。原图注明须提前到全息剧场门口预约取票，未给出预约截止时间。",
+      "observed_at": "2026-12-07T13:58:19+08:00",
+      "source_id": "src_d35_002",
+      "regular_rule_id": "regshow_d36_past_zkpc_001",
+      "valid_to": "2026-12-12",
+      "source_ids": [
+        "src_d35_002"
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_zkpc_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zkpc_001",
+        "program_id": "prg_wb_000025",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_002",
+        "source_ids": [
+          "src_d36_002"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "valid_from": "2026-12-13"
+      }
+    },
+    {
+      "program_id": "prg_wb_000025",
+      "stage_place_id": "pl_hist_kaifengfu_official_028",
+      "weekdays": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "starts_time": "14:30:00",
+      "valid_from": "2026-11-27",
+      "planning_status": "reference",
+      "validation_status": "unverified",
+      "rights_status": "internal_only",
+      "business_status": "unknown",
+      "planning_note": "官网节目表未注明星期和有效期，按用户 11-27 决定以每天、14 天登记，每周复查。以景区当天预告为准。原图注明须提前到全息剧场门口预约取票，未给出预约截止时间。",
+      "observed_at": "2026-12-07T13:58:19+08:00",
+      "source_id": "src_d35_002",
+      "regular_rule_id": "regshow_d36_past_zkpc_002",
+      "valid_to": "2026-12-12",
+      "source_ids": [
+        "src_d35_002"
+      ]
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_zkpc_002",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zkpc_002",
+        "program_id": "prg_wb_000025",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_002",
+        "source_ids": [
+          "src_d36_002"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00",
+        "valid_from": "2026-12-13"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_zkpc_003",
+      "payload": {
+        "valid_to": "2026-12-12"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_zma_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zma_001",
+        "program_id": "prg_wb_000021",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_002",
+        "source_ids": [
+          "src_d36_002"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 3,
+      "object_id": "regshow_d29_zzw_001",
+      "payload": {
+        "regular_rule_id": "regshow_d29_zzw_001",
+        "program_id": "prg_wb_000029",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_002",
+        "source_ids": [
+          "src_d36_002"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d35_ssds_001",
+      "payload": {
+        "regular_rule_id": "regshow_d35_ssds_001",
+        "program_id": "prg_wb_000008",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d35_tjbw_002",
+      "payload": {
+        "regular_rule_id": "regshow_d35_tjbw_002",
+        "program_id": "prg_wb_000006",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d35_wyzx_003",
+      "payload": {
+        "regular_rule_id": "regshow_d35_wyzx_003",
+        "program_id": "prg_wb_000004",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d35_yczj_001",
+      "payload": {
+        "regular_rule_id": "regshow_d35_yczj_001",
+        "program_id": "prg_hist_qms_program_150",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d35_yfgx_002",
+      "payload": {
+        "regular_rule_id": "regshow_d35_yfgx_002",
+        "program_id": "prg_wb_000005",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    },
+    {
+      "operation": "update",
+      "base_revision": 1,
+      "object_id": "regshow_d35_ymnj_002",
+      "payload": {
+        "regular_rule_id": "regshow_d35_ymnj_002",
+        "program_id": "prg_hist_qms_program_088",
+        "valid_to": "2026-12-26",
+        "source_id": "src_d36_001",
+        "source_ids": [
+          "src_d36_001"
+        ],
+        "observed_at": "2026-12-13T16:07:42+08:00"
+      }
+    }
+  ]
+}

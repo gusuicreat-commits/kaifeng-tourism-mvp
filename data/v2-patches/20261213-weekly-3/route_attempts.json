@@ -1,0 +1,148 @@
+[
+  {
+    "route_id": "route_df56a8057bf255c15fbb",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "success",
+    "result": "演艺部 12-13 版核对开演时间及舞台，沿用原编号。"
+  },
+  {
+    "route_id": "route_a0b20459619fd53a6678",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "success",
+    "result": "演艺部 12-13 版核对开演时间及舞台，沿用原编号。"
+  },
+  {
+    "route_id": "route_59e6e1d8336a35f697cf",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "success",
+    "result": "演艺部 12-13 版核对开演时间及舞台，沿用原编号。"
+  },
+  {
+    "route_id": "route_c7be0948ca95163646f2",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "success",
+    "result": "演艺部 12-13 版核对开演时间及舞台，沿用原编号。"
+  },
+  {
+    "route_id": "route_1759f71b7d01adba0474",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "success",
+    "result": "演艺部 12-13 版核对开演时间及舞台，沿用原编号。"
+  },
+  {
+    "route_id": "route_70aa9e25362a87d431e2",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "success",
+    "result": "演艺部 12-13 版核对开演时间及舞台，沿用原编号。"
+  },
+  {
+    "route_id": "route_79bb139307c5d4a11769",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "success",
+    "result": "演艺部 12-13 版核对开演时间及舞台，沿用原编号。"
+  },
+  {
+    "route_id": "route_9cd05be0f5c1abe3c3c4",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "success",
+    "result": "演艺部 12-13 版核对开演时间及舞台，沿用原编号。"
+  },
+  {
+    "route_id": "route_b03037030475c3283c69",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/program.html.gz",
+    "outcome": "failure",
+    "result": "《大宋·东京梦华》未列连续逐日时刻。",
+    "reason": "no_time_listed"
+  },
+  {
+    "route_id": "route_291f9a11425801838947",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/wansui.html.gz",
+    "outcome": "failure",
+    "result": "万岁山 H5 入口响应仅含应用外壳，未取得带日期的 12 月官方节目单，不续期。",
+    "reason": "no_time_listed"
+  },
+  {
+    "route_id": "route_51b1b852242aba8ad29b",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/wansui.html.gz",
+    "outcome": "failure",
+    "result": "万岁山 H5 入口响应仅含应用外壳，未取得带日期的 12 月官方节目单，不续期。",
+    "reason": "no_time_listed"
+  },
+  {
+    "route_id": "route_add54403b202ea0ea4c4",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/wansui.html.gz",
+    "outcome": "failure",
+    "result": "万岁山 H5 入口响应仅含应用外壳，未取得带日期的 12 月官方节目单，不续期。",
+    "reason": "no_time_listed"
+  },
+  {
+    "route_id": "route_4d64e9b326ea9ca611cd",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/home.html.gz",
+    "outcome": "success",
+    "result": "首页节目表核对时刻和舞台。《闸口盘车案》剧场版 17:30 与冬季闭园时间冲突，仅续 11:00、14:30。"
+  },
+  {
+    "route_id": "route_c46492f409f7bf80a8be",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/home.html.gz",
+    "outcome": "success",
+    "result": "首页节目表核对时刻和舞台。《闸口盘车案》剧场版 17:30 与冬季闭园时间冲突，仅续 11:00、14:30。"
+  },
+  {
+    "route_id": "route_89faaeb985b8936d6b83",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/home.html.gz",
+    "outcome": "success",
+    "result": "首页节目表核对时刻和舞台。《闸口盘车案》剧场版 17:30 与冬季闭园时间冲突，仅续 11:00、14:30。"
+  },
+  {
+    "route_id": "route_21f76ca10744009686b5",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/service.http.gz",
+    "outcome": "failure",
+    "result": "HTTP 300 Multiple Choices，原 service.php 无正文可用。",
+    "reason": "http_300"
+  },
+  {
+    "route_id": "route_e99233334c7984bc8575",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/service.http.gz",
+    "outcome": "failure",
+    "result": "HTTP 300 Multiple Choices，原 service.php 无正文可用。",
+    "reason": "http_300"
+  },
+  {
+    "route_id": "route_2fefc2a68ae060066b36",
+    "observed_at": "2026-12-13T16:07:42+08:00",
+    "path": "raw/ticket.json",
+    "outcome": "success",
+    "result": "三日票条款列游玩至 22:00，17:30 后东京梦华演出区域清场。"
+  },
+  {
+    "route_id": "route_bd910ccebc29e4ca21a5",
+    "observed_at": "2026-12-13T16:11:56+08:00",
+    "path": "raw/notice.jpg",
+    "outcome": "success",
+    "result": "公告仅涉及第 2 段《南衙千秋月》夜游演艺，12-14 起暂停，恢复另行通知。日场 07:30–17:30 不受影响。"
+  },
+  {
+    "route_id": "route_eae0bd48e00aa1851b85",
+    "observed_at": "2026-12-13T16:11:56+08:00",
+    "path": "raw/notice.jpg",
+    "outcome": "success",
+    "result": "公告仅涉及第 2 段《南衙千秋月》夜游演艺，12-14 起暂停，恢复另行通知。日场 07:30–17:30 不受影响。"
+  }
+]
