@@ -1185,3 +1185,33 @@ test('TI1 maintenance labels cover program_ticket_inclusion and validation issue
   expect(issueDescription({ change_id: '1', code: 'ticket_coverage_inclusion_conflict' })).toContain('票务覆盖')
   expect(issueDescription({ change_id: '1', code: 'generic_inclusion_with_multiple_park_tickets' })).toContain('多种入园票')
 })
+
+test('UX4 compact meals without estimates respect party breakdown and adjustment availability', async () => {
+  const component = (await server.ssrLoadModule('/src/v2/components/Timeline.vue')).default
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/:pathMatch(.*)*', component: { render: () => null } },
+  ] })
+  await router.push('/')
+  const saved = travel.state.requirements
+  const savedTrip = travel.state.trip
+  const renderMeals = async (adjustDurations: boolean) => renderToString(createSSRApp(component, {
+    compact: true, adjustDurations, activities: [
+      { activity_id: 'lunch', title: '午饭', kind: 'meal', start: 720, end: 780 },
+      { activity_id: 'snack', title: '小吃', kind: 'visit', item_id: 'food:snack', start: 810, end: 840 },
+    ],
+  }).use(router))
+  try {
+    travel.state.trip = { trip_id: 'meal-trip' }
+    travel.state.requirements = { fields: {} }
+    expect(await renderMeals(true)).not.toContain('多人用餐建议')
+    travel.state.requirements.fields.party = { state: 'value', value: { breakdown: { adult: 2, child: 1, senior: 1 } } }
+    expect(await renderMeals(false)).not.toContain('多人用餐建议')
+    const html = await renderMeals(true)
+    expect(html.match(/多人用餐建议/g)).toHaveLength(2)
+    expect(html).toMatch(/href="\/trip\/requirements#meal_authorizations"[^>]*>调整用餐时段<\/a>/)
+    expect(html).toContain('duration_item=food:snack&amp;duration_minutes=75&amp;duration_preset=1&amp;duration_trip_id=meal-trip&amp;duration_base=none#visit_durations')
+  } finally {
+    travel.state.trip = savedTrip
+    travel.state.requirements = saved
+  }
+})

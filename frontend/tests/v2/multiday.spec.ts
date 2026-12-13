@@ -624,3 +624,215 @@ test('clearing a saved stay length to retype it does not delete it on its own', 
     return travel.state.requirements!.fields.visit_durations.value[targets[0].item_id]?.minutes
   }).toBe(75)
 })
+
+for (const size of [2, 4]) {
+  test(`UX4 meal duration controls for ${size} travelers`, async ({ page }, info) => {
+    if (info.project.name === 'mobile') await page.setViewportSize({ width: 375, height: 812 })
+    const travel = await seedPage(page, undefined, undefined, true)
+    await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
+    const party = { size, breakdown: { adult: size - 1, child: 1, senior: 0, student: 2 } }
+    const saved = await travel.saveRequirements([fieldChange('party', { state: 'value', value: party, strength: null })])
+    expect(saved.rejected).toEqual([])
+    await page.goto('/trip/requirements')
+    await page.locator('.v2-req-toggle').click()
+    const durations = page.locator('#visit_durations')
+    await durations.getByRole('button', { name: '添加要求' }).click()
+    const mealHint = page.locator('#meal_authorizations').getByText(/4 人及以上用餐建议/)
+    const durationHint = durations.getByText(/多人用餐建议/)
+    const input = page.getByLabel('第一楼停留分钟')
+    const presets = page.getByRole('group', { name: '第一楼用餐时长' })
+    const save = async (minutes: number) => {
+      await expect(input).toHaveValue(String(minutes))
+      const response = page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+      await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
+      const result = await (await response).json()
+      expect(result.rejected).toEqual([])
+      expect(result.fields.visit_durations.value['vendor:f3_diyilou'].minutes).toBe(minutes)
+      await expect(page.getByRole('button', { name: '生成方案', exact: true })).toBeVisible()
+    }
+    if (size === 2) {
+      await expect(mealHint).toHaveCount(0)
+      await expect(durationHint).toHaveCount(0)
+      await expect(durations.locator('.v2-meal-presets')).toHaveCount(0)
+    } else {
+      await expect(mealHint).toBeVisible()
+      await expect(durationHint).toBeVisible()
+      await expect(durations.locator('.v2-meal-presets')).toHaveCount(2)
+      await expect(presets.getByRole('button')).toHaveText(['60 分钟', '75 分钟', '90 分钟'])
+      await noOverflow(page)
+      const button = presets.getByRole('button', { name: '75 分钟' })
+      await button.click()
+      await expect(button).toHaveAttribute('aria-pressed', 'true')
+      await save(75)
+      await presets.getByRole('button', { name: '60 分钟' }).click()
+      await save(60)
+    }
+    await generate(page)
+    const card = page.locator('.v2-activity').filter({ hasText: '第一楼' })
+    await expect(card).toBeVisible()
+    await noOverflow(page)
+    if (size === 2) {
+      await expect(card.getByText(/多人用餐建议/)).toHaveCount(0)
+      await expect(card.locator('.v2-meal-presets')).toHaveCount(0)
+      return
+    }
+    await expect(card.getByText('多人用餐建议留 75–90 分钟')).toBeVisible()
+    await card.getByRole('link', { name: '75 分钟' }).click()
+    await expect(page).toHaveURL(/duration_item=vendor(%3A|:)f3_diyilou&duration_minutes=75&duration_preset=1&duration_trip_id=[^&#]+&duration_base=[^&#]+#visit_durations$/)
+    await expect(input).toBeFocused()
+    await save(75)
+    await page.goto('/trip/requirements#visit_durations')
+    await expect(input).toHaveValue('75')
+  })
+}
+
+test('UX4 party edits show dish presets only from four travelers and leave other stops unchanged', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 375, height: 812 })
+  const travel = await seedPage(page)
+  await travel.basketWrite('food:f8_served', { priority: 'want' })
+  await travel.confirmInterests()
+  await page.goto('/trip/requirements#visit_durations')
+  const dish = page.locator('[data-duration-item="food:f8_served"]')
+  await expect(dish).toBeVisible()
+  const party = page.getByLabel('人数', { exact: true })
+  const buttons = page.locator('#visit_durations .v2-meal-presets button')
+  await party.clear()
+  await expect(buttons).toHaveCount(0)
+  await party.fill('3')
+  await expect(buttons).toHaveCount(0)
+  await party.fill('4')
+  await expect(buttons).toHaveText(['60 分钟', '75 分钟', '90 分钟'])
+  await buttons.last().click()
+  await expect(dish).toHaveValue('90')
+  await expect(page.locator('[data-duration-item="place:f3_garden"]')).toHaveValue('120')
+  await noOverflow(page)
+})
+
+for (const preset of [false, true]) {
+  test(`UX4 editing a different stop preserves saved meal duration (${preset ? 'preset' : 'adjust'})`, async ({ page }) => {
+    const travel = await seedPage(page, undefined, undefined, true)
+    const vendor = 'vendor:f3_diyilou'
+    const garden = 'place:f3_garden'
+    const saved = await travel.saveRequirements([
+      fieldChange('party', { state: 'value', value: { size: 4 }, strength: null }),
+      fieldChange('visit_durations', { state: 'value', value: { [vendor]: { minutes: 45 } }, strength: null }),
+    ])
+    expect(saved.rejected).toEqual([])
+    await page.goto(`/trip/requirements?duration_item=${vendor}&duration_minutes=${preset ? `75&duration_preset=1&duration_trip_id=${travel.state.trip!.trip_id}&duration_base=45` : '90'}#visit_durations`)
+    const meal = page.locator(`[data-duration-item="${vendor}"]`)
+    await expect(meal).toHaveValue(preset ? '75' : '45')
+    const patch = () => page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+    const autosave = patch()
+    await page.locator(`[data-duration-item="${garden}"]`).fill('130')
+    const response = await autosave
+    const expected = { [vendor]: { minutes: 45 }, [garden]: { minutes: 130 } }
+    expect(response.request().postDataJSON()).toMatchObject({
+      autosave: true, changes: [{ field: 'visit_durations', value: expected }],
+    })
+    expect((await response.json()).fields.visit_durations.value).toEqual(expected)
+    await expect(page.locator('.v2-req-bar-status')).not.toContainText('正在自动保存')
+    const save = page.getByRole('button', { name: '保存出行条件', exact: true })
+    if (preset) {
+      await expect(meal).toHaveValue('75')
+      const manual = patch()
+      await save.click()
+      expect((await (await manual).json()).fields.visit_durations.value).toEqual({ ...expected, [vendor]: { minutes: 75 } })
+    }
+    await expect(save).toHaveCount(0)
+    await page.goto('/trip/requirements#visit_durations')
+    await expect(meal).toHaveValue(preset ? '75' : '45')
+  })
+}
+
+const mealId = 'vendor:f3_diyilou'
+const mealChange = (minutes: number) => fieldChange('visit_durations', {
+  state: 'value', value: { [mealId]: { minutes } }, strength: null,
+})
+const partyOfFour = () => fieldChange('party', { state: 'value', value: { size: 4 }, strength: null })
+const mealPreset = (tripId: string, base = '45') =>
+  `/trip/requirements?duration_item=${mealId}&duration_minutes=75&duration_preset=1&duration_trip_id=${tripId}&duration_base=${base}#visit_durations`
+
+test('UX4 historical candidate and copied preset cannot change a different trip', async ({ page }) => {
+  const travel = await seedPage(page, undefined, undefined, true)
+  await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
+  expect((await travel.saveRequirements([partyOfFour(), mealChange(75)])).rejected).toEqual([])
+  await page.goto('/trip/requirements')
+  await generate(page)
+  const candidate = page.url()
+  const card = page.locator('.v2-activity').filter({ hasText: '第一楼' })
+  const link = card.getByRole('link', { name: '75 分钟' })
+  await expect(link).toBeVisible()
+  const href = await link.getAttribute('href')
+  await card.getByRole('button', { name: '调整这一站' }).click()
+  await expect(card.getByLabel('停留分钟数')).toHaveValue('75')
+  await expect(card.getByLabel('停留分钟数')).toHaveAttribute('step', '1')
+  await travel.newTrip()
+  await multidaySetup(travel, undefined, undefined, true)
+  expect((await travel.saveRequirements([partyOfFour()])).rejected).toEqual([])
+  await page.evaluate(id => localStorage.setItem('bl-v2-trip', id), travel.state.trip!.trip_id)
+  await page.reload()
+  await expect(page).toHaveURL(candidate)
+  await expect(card).toBeVisible()
+  await expect(link).toHaveCount(0)
+  await page.goto(href!)
+  await expect(page.getByLabel('第一楼停留分钟')).toHaveValue('')
+  await expect(page).not.toHaveURL(/duration_preset|duration_minutes|duration_trip_id|duration_base/)
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  const patch = page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+  await page.locator('[data-duration-item="place:f3_garden"]').fill('130')
+  expect((await (await patch).json()).fields.visit_durations.value).toEqual({ 'place:f3_garden': { minutes: 130 } })
+  await travel.refresh()
+  expect(travel.state.requirements!.fields.visit_durations.value?.[mealId]).toBeUndefined()
+})
+
+test('UX4 refresh drops a pending preset when another client changes this meal', async ({ page }) => {
+  const travel = await seedPage(page, undefined, undefined, true)
+  expect((await travel.saveRequirements([partyOfFour(), mealChange(45)])).rejected).toEqual([])
+  await page.goto(mealPreset(travel.state.trip!.trip_id))
+  const input = page.getByLabel('第一楼停留分钟')
+  await expect(input).toHaveValue('75')
+  expect((await travel.saveRequirements([mealChange(90)])).rejected).toEqual([])
+  await page.evaluate(async () => {
+    const storePath = '/src/v2/store.ts'
+    const { travel } = await import(storePath)
+    await travel.refresh()
+  })
+  await expect(input).toHaveValue('90')
+  await expect(page.getByText(/这家店的用餐时长已在别处改过/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  await expect(page).not.toHaveURL(/duration_preset|duration_minutes|duration_trip_id|duration_base/)
+  const patch = page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+  await page.locator('[data-duration-item="place:f3_garden"]').fill('130')
+  expect((await (await patch).json()).fields.visit_durations.value[mealId].minutes).toBe(90)
+})
+
+test('UX4 a full reload drops a preset whose meal was changed elsewhere', async ({ page }) => {
+  const travel = await seedPage(page, undefined, undefined, true)
+  expect((await travel.saveRequirements([partyOfFour(), mealChange(45)])).rejected).toEqual([])
+  await page.goto(mealPreset(travel.state.trip!.trip_id))
+  const input = page.getByLabel('第一楼停留分钟')
+  await expect(input).toHaveValue('75')
+  expect((await travel.saveRequirements([mealChange(90)])).rejected).toEqual([])
+  await page.reload()
+  await expect(input).toHaveValue('90')
+  await expect(page.getByText(/这家店的用餐时长已在别处改过/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  await expect(page).not.toHaveURL(/duration_preset|duration_minutes|duration_trip_id|duration_base/)
+})
+
+test('UX4 saving consumes the preset and reload keeps only the meal anchor', async ({ page }) => {
+  const travel = await seedPage(page, undefined, undefined, true)
+  expect((await travel.saveRequirements([partyOfFour(), mealChange(45)])).rejected).toEqual([])
+  await page.goto(mealPreset(travel.state.trip!.trip_id))
+  const input = page.getByLabel('第一楼停留分钟')
+  await expect(input).toHaveValue('75')
+  const patch = page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+  await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
+  expect((await (await patch).json()).fields.visit_durations.value[mealId].minutes).toBe(75)
+  await expect(page).toHaveURL(/requirements\?duration_item=vendor(%3A|:)f3_diyilou#visit_durations$/)
+  await travel.refresh()
+  expect((await travel.saveRequirements([mealChange(90)])).rejected).toEqual([])
+  await page.reload()
+  await expect(input).toHaveValue('90')
+  await expect(input).toBeFocused()
+})

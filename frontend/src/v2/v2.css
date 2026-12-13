@@ -1212,6 +1212,28 @@ html:has(.v2-shell) {
 }
 .v2-field-row { padding: 12px 0; min-width: 0; }
 .v2-field-row + .v2-field-row { border-top: 1px solid var(--line-soft); }
+.v2-meal-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 300px;
+  margin-top: 6px;
+}
+.v2-shell .v2-meal-presets :is(.button, .text-link) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.v2-shell .v2-meal-presets .button[aria-pressed="true"] {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
+}
 .v2-field-inputs { min-width: 0; border: 0; padding: 0; margin: 12px 0 0; }
 .v2-field-inputs:disabled { opacity: 0.55; }
 .v2-field-inputs label,

@@ -137,7 +137,7 @@ onServerPrefetch(() => previewLoad)
       <PlanDiff v-if="candidate.diff && Object.keys(candidate.diff).length" :diff="candidate.diff" />
       <CoverageException :offers="candidate.coverage_exception_offers || []" :trip-id="candidate.trip_id"
         :job-id="candidate.job_id" :current="candidate.is_current_input" />
-      <PlanDays :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input"
+      <PlanDays :days="days" :weather="candidate.weather" :weather-notes="weatherNotes" :meals="candidate.meals" :adjust-durations="candidate.is_current_input && candidate.trip_id === travel.state.trip?.trip_id"
         :add-suggestions="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && candidate.status !== 'superseded'"
         :adjust-stops="ready && candidate.trip_id === travel.state.trip?.trip_id && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) && !travel.state.trip?.current_itinerary_version_id ? 'candidate' : undefined"
         :lodging-revision="ready && candidate.is_current_input && ['confirmable', 'draft'].includes(candidate.status) ? lodgingRevision : undefined" />
