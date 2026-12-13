@@ -59,10 +59,22 @@ function visible(element: Element) {
   return rect.width > 0 && rect.height > 0
 }
 
+function usableHeight(target: Element) {
+  const nav = document.querySelector('nav[aria-label="主导航"]')
+  if (nav && !nav.contains(target) && getComputedStyle(nav).position === 'fixed' && visible(nav))
+    return Math.min(window.innerHeight, nav.getBoundingClientRect().top)
+  return window.innerHeight
+}
+
 function findTarget() {
   for (const selector of step.value.target ?? []) {
     const found = [...document.querySelectorAll(selector)].find(visible)
-    if (found) return found
+    if (!found) continue
+    if (found.matches('.catalog-card') && card.value) {
+      const needed = found.getBoundingClientRect().height + card.value.offsetHeight + GAP + 2 * (MARGIN + HIGHLIGHT_PAD)
+      if (needed > usableHeight(found)) return found.querySelector('.v2-add-basket') ?? found
+    }
+    return found
   }
   return null
 }
@@ -72,11 +84,17 @@ function place() {
   const box = card.value
   if (!box) return
   const width = window.innerWidth
-  const height = window.innerHeight
   if (!target) {
     hole.value = null
     cardStyle.value = {}
     return
+  }
+  const height = usableHeight(target)
+  if (target.matches('.catalog-card, .catalog-card .v2-add-basket')) {
+    const { top, bottom } = target.getBoundingClientRect()
+    const space = box.offsetHeight + GAP + MARGIN + HIGHLIGHT_PAD
+    if (top < MARGIN || bottom > height - MARGIN || (top < space && height - bottom < space))
+      window.scrollBy({ top: Math.floor(top - space), behavior: 'instant' })
   }
   const rect = target.getBoundingClientRect()
   const pad = HIGHLIGHT_PAD
@@ -113,14 +131,6 @@ async function show(waited = 0) {
   if (target) {
     const rect = target.getBoundingClientRect()
     if (rect.top < 0 || rect.bottom > window.innerHeight) target.scrollIntoView({ block: 'center', behavior: 'instant' })
-    // 手机上的整张目录卡片较高，居中后上下都放不下说明框时，在上方留出空间。
-    if (target.matches('.catalog-card') && card.value) {
-      const { top, bottom } = target.getBoundingClientRect()
-      const space = card.value.offsetHeight + GAP + MARGIN + HIGHLIGHT_PAD
-      if (top < space && window.innerHeight - bottom < space) {
-        window.scrollBy({ top: Math.floor(top - space), behavior: 'instant' })
-      }
-    }
   }
   place()
   primary.value?.focus({ preventScroll: true })

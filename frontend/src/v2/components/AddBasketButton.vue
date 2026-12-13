@@ -48,7 +48,7 @@ function pressStart(event: PointerEvent) {
   holdTimer = setTimeout(() => {
     charging.value = false
     heldAction = true
-    void write(button, 'must')
+    void write(button, 'must', true)
   }, HOLD_MS)
 }
 function pressEnd() {
@@ -65,39 +65,41 @@ async function add(event: MouseEvent) {
     await router.push('/basket')
     return
   }
-  if (item.value) {
-    if (props.withItemId && !basketItems.value.has(props.withItemId)) {
-      await write(event.currentTarget as HTMLButtonElement, item.value.priority)
-      return
-    }
-    basketFeedback.value = { kind: 'duplicate', message: '已在素材篮里' }
-    return
-  }
   await write(event.currentTarget as HTMLButtonElement, props.priority)
 }
 
-async function write(button: HTMLButtonElement, priority: Priority) {
+async function write(button: HTMLButtonElement, priority: Priority, allowUpgrade = false) {
   const { itemId, media, withItemId } = props
-  const upgrade = !!item.value
-  const companion = withItemId && !basketItems.value.has(withItemId) ? withItemId : null
-  if (upgrade && item.value!.priority === priority && !companion) return
   pendingBasketItem.value = itemId
   try {
-    const saved = await travel.run(async () => {
+    const result = await travel.run(async () => {
+      // 初次加载失败时，按钮显示的状态可能已过时。
+      await travel.ensureTrip()
+      const current = basketItems.value.get(itemId)
+      const companion = withItemId && !basketItems.value.has(withItemId) ? withItemId : null
+      const upgrade = !!current && allowUpgrade && priority === 'must' && current.priority !== 'must'
+      if (current && !upgrade && !companion) return 'duplicate'
+      // PUT 只更新传入的字段。补加菜品沿用店铺等级，只有跨等级升级才重置组内顺位。
+      const values = current && !upgrade ? { priority: current.priority } : { priority }
       // 菜和店由后端在同一次写入里一起保存，任何一项失败都不会只留下半套。
-      await travel.basketWrite(itemId, { priority }, companion ?? undefined)
+      await travel.basketWrite(itemId, values, companion ?? undefined)
       travel.state.notice = ''
-      return basketItems.value.get(itemId)
+      return { saved: basketItems.value.get(itemId), companion, upgrade }
     })
-    if (!saved) {
+    if (result === 'duplicate') {
+      basketFeedback.value = { kind: 'duplicate', message: '已在素材篮里' }
+      return
+    }
+    if (!result?.saved) {
       basketFeedback.value = { kind: 'error', message: travel.state.error || '操作未完成' }
       travel.state.error = ''
       travel.state.notice = ''
       return
     }
+    const { saved, companion, upgrade } = result
     addedId.value = itemId
     basketFeedback.value = {
-      kind: 'added', itemId, media, must: priority === 'must',
+      kind: 'added', itemId, media, must: saved.priority === 'must',
       origin: button.isConnected ? button.getBoundingClientRect() : undefined,
       message: companion ? `已加入素材篮 · ${priorityLabel(saved)} · 就在这家吃这道菜`
         : upgrade ? `已改为${priorityLabel(saved)}` : `已加入素材篮 · ${priorityLabel(saved)}`,
