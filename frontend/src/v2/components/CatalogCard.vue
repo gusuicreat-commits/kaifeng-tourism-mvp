@@ -1,17 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import AddBasketButton from './AddBasketButton.vue'
 import { ArrowUpRight } from 'lucide-vue-next'
 import Cover from './Cover.vue'
 import { TYPE_LABELS } from '../utils'
 import type { CatalogItem } from '../types'
 
-defineProps<{ item: CatalogItem; eager?: boolean }>()
+const props = defineProps<{ item: CatalogItem; eager?: boolean }>()
+// 卡片和飞入动效都用 Cover，缺图时按类型和标题回退到同一张插画。
+const cardMedia = computed(() => props.item.cover ?? undefined)
 </script>
 
 <template>
   <article class="scenic-card catalog-card">
     <RouterLink :to="`/item/${item.item_id}`" class="catalog-main">
       <div class="card-art">
-        <Cover :media="item.cover" :title="item.title" :type="item.item_type" :eager="eager" />
+        <Cover :media="cardMedia" :title="item.title" :type="item.item_type" :eager="eager" />
         <span class="pill card-category">{{ TYPE_LABELS[item.item_type] }}</span>
       </div>
       <div class="card-copy">
@@ -28,5 +32,8 @@ defineProps<{ item: CatalogItem; eager?: boolean }>()
         </small>
       </div>
     </RouterLink>
+    <div class="destination-actions v2-card-actions">
+      <AddBasketButton :item-id="item.item_id" :accessible-name="item.title" :media="cardMedia" />
+    </div>
   </article>
 </template>

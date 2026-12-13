@@ -22,7 +22,7 @@ const steps: Step[] = [
   {
     target: ['.catalog-card'],
     title: '挑喜欢的加进素材篮',
-    body: '点开卡片看详情。看中了就点「加入素材篮」：点一下是想去（想吃），按住不放是必去（必吃）。',
+    body: '直接点卡片上的「加入素材篮」，就能记下想去的地方或想吃的美食。长按设为必去或必吃，点图片或标题看详情。',
   },
   {
     target: ['.v2-basket-link'],
@@ -48,6 +48,7 @@ const hole = ref<{ top: number; left: number; width: number; height: number } | 
 const cardStyle = ref<Record<string, string>>({})
 const card = ref<HTMLElement | null>(null)
 const primary = ref<HTMLButtonElement | null>(null)
+const HIGHLIGHT_PAD = 6
 const GAP = 12
 const MARGIN = 16
 let waitTimer: ReturnType<typeof setTimeout> | undefined
@@ -78,7 +79,7 @@ function place() {
     return
   }
   const rect = target.getBoundingClientRect()
-  const pad = 6
+  const pad = HIGHLIGHT_PAD
   const top = Math.max(rect.top - pad, 4)
   const bottom = Math.min(rect.bottom + pad, height - 4)
   hole.value = { top, left: Math.max(rect.left - pad, 4), width: Math.min(rect.width + pad * 2, width - 8), height: bottom - top }
@@ -111,7 +112,15 @@ async function show(waited = 0) {
   }
   if (target) {
     const rect = target.getBoundingClientRect()
-    if (rect.top < 0 || rect.bottom > window.innerHeight) target.scrollIntoView({ block: 'center' })
+    if (rect.top < 0 || rect.bottom > window.innerHeight) target.scrollIntoView({ block: 'center', behavior: 'instant' })
+    // 手机上的整张目录卡片较高，居中后上下都放不下说明框时，在上方留出空间。
+    if (target.matches('.catalog-card') && card.value) {
+      const { top, bottom } = target.getBoundingClientRect()
+      const space = card.value.offsetHeight + GAP + MARGIN + HIGHLIGHT_PAD
+      if (top < space && window.innerHeight - bottom < space) {
+        window.scrollBy({ top: Math.floor(top - space), behavior: 'instant' })
+      }
+    }
   }
   place()
   primary.value?.focus({ preventScroll: true })

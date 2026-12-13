@@ -29,7 +29,7 @@ test('holding the add button saves the item as 必吃 with a single write', asyn
   })
   await page.goto('/item/food:f8_served')
   const add = page.getByRole('button', { name: '加入素材篮', exact: true })
-  await expect(add).toHaveAttribute('title', '长按可直接设为必去')
+  await expect(add).toHaveAttribute('title', '长按可直接设为必吃')
   await hold(page, '加入素材篮')
   await expect(toast(page)).toHaveText('已加入素材篮 · 必吃')
   await expect(badge(page)).toHaveText('1')

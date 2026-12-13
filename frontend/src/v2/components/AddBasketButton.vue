@@ -38,6 +38,7 @@ const charging = ref(false)
 let holdTimer: ReturnType<typeof setTimeout> | undefined
 let heldAction = false
 const canHold = computed(() => props.priority !== 'must' && item.value?.priority !== 'must')
+const holdTitle = computed(() => /^(food|vendor):/.test(props.itemId) ? '长按可直接设为必吃' : '长按可直接设为必去')
 function pressStart(event: PointerEvent) {
   if (event.button !== 0 || !canHold.value || pendingBasketItem.value || travel.state.busy) return
   const button = event.currentTarget as HTMLButtonElement
@@ -111,7 +112,7 @@ async function write(button: HTMLButtonElement, priority: Priority) {
   <button type="button" class="button v2-add-basket" :class="{ 'v2-add-charging': charging }"
     :disabled="travel.state.busy || pending"
     :aria-busy="pending || undefined" :aria-label="accessibleName ? `${text}：${accessibleName}` : undefined"
-    :title="canHold ? '长按可直接设为必去' : undefined"
+    :title="canHold ? holdTitle : undefined"
     @click="add" @pointerdown="pressStart" @pointerup="pressEnd" @pointerleave="pressEnd" @pointercancel="pressEnd"
     @contextmenu="canHold && $event.preventDefault()">
     <LoaderCircle v-if="pending" class="v2-basket-spinner" :size="16" aria-hidden="true" />{{ text }}
