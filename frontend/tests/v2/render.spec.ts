@@ -1193,6 +1193,7 @@ test('UX4 compact meals without estimates respect party breakdown and adjustment
   ] })
   await router.push('/')
   const saved = travel.state.requirements
+  const savedTrip = travel.state.trip
   const renderMeals = async (adjustDurations: boolean) => renderToString(createSSRApp(component, {
     compact: true, adjustDurations, activities: [
       { activity_id: 'lunch', title: '午饭', kind: 'meal', start: 720, end: 780 },
@@ -1200,6 +1201,7 @@ test('UX4 compact meals without estimates respect party breakdown and adjustment
     ],
   }).use(router))
   try {
+    travel.state.trip = { trip_id: 'meal-trip' }
     travel.state.requirements = { fields: {} }
     expect(await renderMeals(true)).not.toContain('多人用餐建议')
     travel.state.requirements.fields.party = { state: 'value', value: { breakdown: { adult: 2, child: 1, senior: 1 } } }
@@ -1207,8 +1209,9 @@ test('UX4 compact meals without estimates respect party breakdown and adjustment
     const html = await renderMeals(true)
     expect(html.match(/多人用餐建议/g)).toHaveLength(2)
     expect(html).toMatch(/href="\/trip\/requirements#meal_authorizations"[^>]*>调整用餐时段<\/a>/)
-    expect(html).toContain('duration_item=food:snack&amp;duration_minutes=75&amp;duration_preset=1#visit_durations')
+    expect(html).toContain('duration_item=food:snack&amp;duration_minutes=75&amp;duration_preset=1&amp;duration_trip_id=meal-trip#visit_durations')
   } finally {
+    travel.state.trip = savedTrip
     travel.state.requirements = saved
   }
 })

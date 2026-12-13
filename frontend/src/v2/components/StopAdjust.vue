@@ -10,7 +10,7 @@ const props = defineProps<{ activity: Activity; dates: string[]; stage: 'candida
 const router = useRouter()
 const open = ref(false)
 const confirmRemove = ref(false)
-const minutes = ref(Math.max(10, Math.round((props.activity.end - props.activity.start) / 10) * 10))
+const minutes = ref(Math.max(10, props.activity.end - props.activity.start))
 const moveTo = ref('')
 const otherDates = computed(() =>
   props.dates.map((date, index) => ({ date, label: `第${index + 1}天（${Number(date.slice(5, 7))}月${Number(date.slice(8))}日）` }))
@@ -52,7 +52,7 @@ function submit(op: StopAdjustOp, extra: { date?: string; minutes?: number; peri
           @click="submit('period', { period: period.value, date: activity.date })">{{ period.label }}</button>
       </div>
       <form v-if="!isSession" class="v2-stop-adjust-row" @submit.prevent="submit('duration', { minutes })">
-        <label>停留 <input v-model.number="minutes" type="number" min="10" max="600" step="10" inputmode="numeric"
+        <label>停留 <input v-model.number="minutes" type="number" min="10" max="600" step="5" inputmode="numeric"
           aria-label="停留分钟数" /> 分钟</label>
         <button type="submit" class="button" :disabled="travel.state.busy || !(minutes >= 10 && minutes <= 600)">改时长</button>
       </form>

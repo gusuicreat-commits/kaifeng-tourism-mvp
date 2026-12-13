@@ -170,7 +170,7 @@ const endSameAsStart = computed(() => fields.start_point.state === 'value' && fi
 const hasItinerary = computed(() => !!travel.state.trip?.current_itinerary_version_id)
 const missing = computed(() => requirements.value?.missing_key_requirements || [])
 // 快捷预设只影响显示和保存按钮，自动保存和离页补存始终读取真实草稿。
-const pendingPreset = ref<{ itemId: string; minutes: number } | null>(null)
+const pendingPreset = ref<{ itemId: string; minutes: number; savedMinutes?: number } | null>(null)
 const unsavedCount = computed(() => dirty.size + (pendingPreset.value && !dirty.has('visit_durations') ? 1 : 0))
 const barStatus = computed(() => {
   if (!loaded.value) return '正在读取已保存的条件…'
@@ -241,6 +241,12 @@ function hydrate(keepEdits = false, announce = keepEdits): string[] {
   }
   if (overtaken.length)
     travel.state.notice = `${overtaken.map(fieldLabel).join('、')}刚在别处改过，已换成最新内容；需要的话请再改一次`
+  const preset = pendingPreset.value
+  if (preset && route.query.duration_trip_id === travel.state.trip?.trip_id &&
+      savedDuration(preset.itemId) !== preset.savedMinutes) {
+    discardPreset()
+    travel.state.notice = '这家店的用餐时长已在别处改过，已显示最新值，请重新选择'
+  }
   if (announce) keptEdits.value = kept.length > 0
   if (!keepEdits) {
     showEndEditor.value = false
@@ -278,22 +284,40 @@ const suggestedMinutes = computed(() => {
   const minutes = Number(route.query.duration_minutes)
   return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : ''
 })
+function savedDuration(itemId: string): number | undefined {
+  return travel.state.requirements?.fields.visit_durations?.value?.[itemId]?.minutes
+}
+function discardPreset() {
+  pendingPreset.value = null
+  const query = { ...route.query }
+  delete query.duration_preset
+  delete query.duration_minutes
+  delete query.duration_trip_id
+  void router.replace({ query, hash: route.hash })
+}
 function chooseDuration(itemId: string, minutes: number | '') {
-  if (pendingPreset.value?.itemId === itemId) pendingPreset.value = null
+  if (pendingPreset.value?.itemId === itemId) discardPreset()
   fields.visit_durations.value[itemId] = { minutes }
   edit('visit_durations')
 }
 function displayedDuration(itemId: string) {
   if (pendingPreset.value?.itemId === itemId) return pendingPreset.value.minutes
-  return fields.visit_durations.value[itemId]?.minutes ?? (itemId === adjustedItem.value ? suggestedMinutes.value : '')
+  return fields.visit_durations.value[itemId]?.minutes ?? (itemId === adjustedItem.value && route.query.duration_preset == null ? suggestedMinutes.value : '')
 }
 // 只在目标首次就绪或链接变化时应用，刷新条件不能覆盖之后的手动修改。
 const durationTargetReady = computed(() => loaded.value && durationTargets.value.some(target => target.item_id === adjustedItem.value))
-watch([adjustedItem, suggestedMinutes, durationTargetReady, () => route.query.duration_preset], ([itemId, minutes, ready, preset]) => {
+watch([adjustedItem, suggestedMinutes, durationTargetReady, () => route.query.duration_preset,
+  () => route.query.duration_trip_id, () => travel.state.trip?.trip_id],
+([itemId, minutes, ready, preset, sourceTrip, tripId]) => {
   pendingPreset.value = null
-  if (preset !== '1' || !ready || !itemId || !minutes || !isDiningItem(itemId) || dirty.has('visit_durations')) return
-  if (MEAL_MINUTES.some(value => value === minutes) && fields.visit_durations.value[itemId]?.minutes !== minutes)
-    pendingPreset.value = { itemId, minutes }
+  if (preset !== '1' || !tripId) return
+  if (sourceTrip !== tripId) return discardPreset()
+  if (!ready) return
+  if (!itemId || !minutes || !isDiningItem(itemId) || dirty.has('visit_durations') ||
+      !MEAL_MINUTES.some(value => value === minutes)) return discardPreset()
+  const savedMinutes = savedDuration(itemId)
+  if (savedMinutes === minutes) return discardPreset()
+  pendingPreset.value = { itemId, minutes, savedMinutes }
 }, { immediate: true })
 
 async function focusField(name: string, itemId: string | null = null): Promise<boolean> {
@@ -399,7 +423,7 @@ function toggleUnlimited(name: string, checked: boolean) {
   scheduleAutoSave()
 }
 function clearField(name: string) {
-  if (name === 'visit_durations') pendingPreset.value = null
+  if (name === 'visit_durations' && pendingPreset.value) discardPreset()
   fields[name] = emptyFormFields(defaultValues.value)[name]
   if (name === 'dates') fields.dates.value = { start_date: '', end_date: '' }
   if (name === 'free_days') fields.free_days.state = 'unlimited'

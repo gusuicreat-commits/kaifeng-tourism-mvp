@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { travel } from '../store'
 import { MEAL_MINUTES } from '../requirements'
 import type { VisitDuration } from '../types'
 
@@ -38,7 +39,7 @@ const basis = computed(() => {
       <span class="v2-block">多人用餐建议留 75–90 分钟</span>
       <span v-if="itemId" class="v2-meal-presets">
         <RouterLink v-for="minutes in MEAL_MINUTES" :key="minutes" class="text-link"
-          :to="{ path: '/trip/requirements', hash: '#visit_durations', query: { duration_item: itemId, duration_minutes: minutes, duration_preset: '1' } }"
+          :to="{ path: '/trip/requirements', hash: '#visit_durations', query: { duration_item: itemId, duration_minutes: minutes, duration_preset: '1', duration_trip_id: travel.state.trip?.trip_id } }"
         >{{ minutes }} 分钟</RouterLink>
       </span>
       <RouterLink v-else class="text-link" to="/trip/requirements#meal_authorizations">调整用餐时段</RouterLink>

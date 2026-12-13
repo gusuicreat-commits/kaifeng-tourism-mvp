@@ -678,7 +678,7 @@ for (const size of [2, 4]) {
     }
     await expect(card.getByText('多人用餐建议留 75–90 分钟')).toBeVisible()
     await card.getByRole('link', { name: '75 分钟' }).click()
-    await expect(page).toHaveURL(/duration_item=vendor(%3A|:)f3_diyilou&duration_minutes=75&duration_preset=1#visit_durations$/)
+    await expect(page).toHaveURL(/duration_item=vendor(%3A|:)f3_diyilou&duration_minutes=75&duration_preset=1&duration_trip_id=[^&#]+#visit_durations$/)
     await expect(input).toBeFocused()
     await save(75)
     await page.goto('/trip/requirements#visit_durations')
@@ -718,7 +718,7 @@ for (const preset of [false, true]) {
       fieldChange('visit_durations', { state: 'value', value: { [vendor]: { minutes: 45 } }, strength: null }),
     ])
     expect(saved.rejected).toEqual([])
-    await page.goto(`/trip/requirements?duration_item=${vendor}&duration_minutes=${preset ? '75&duration_preset=1' : '90'}#visit_durations`)
+    await page.goto(`/trip/requirements?duration_item=${vendor}&duration_minutes=${preset ? `75&duration_preset=1&duration_trip_id=${travel.state.trip!.trip_id}` : '90'}#visit_durations`)
     const meal = page.locator(`[data-duration-item="${vendor}"]`)
     await expect(meal).toHaveValue(preset ? '75' : '45')
     const patch = () => page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
@@ -743,3 +743,82 @@ for (const preset of [false, true]) {
     await expect(meal).toHaveValue(preset ? '75' : '45')
   })
 }
+
+const mealId = 'vendor:f3_diyilou'
+const mealChange = (minutes: number) => fieldChange('visit_durations', {
+  state: 'value', value: { [mealId]: { minutes } }, strength: null,
+})
+const partyOfFour = () => fieldChange('party', { state: 'value', value: { size: 4 }, strength: null })
+const mealPreset = (tripId: string) =>
+  `/trip/requirements?duration_item=${mealId}&duration_minutes=75&duration_preset=1&duration_trip_id=${tripId}#visit_durations`
+
+test('UX4 historical candidate and copied preset cannot change a different trip', async ({ page }) => {
+  const travel = await seedPage(page, undefined, undefined, true)
+  await travel.saveOvernight('2026-10-27', lodging, travel.state.trip!.lodging_revision)
+  expect((await travel.saveRequirements([partyOfFour(), mealChange(75)])).rejected).toEqual([])
+  await page.goto('/trip/requirements')
+  await generate(page)
+  const candidate = page.url()
+  const card = page.locator('.v2-activity').filter({ hasText: '第一楼' })
+  const link = card.getByRole('link', { name: '75 分钟' })
+  await expect(link).toBeVisible()
+  const href = await link.getAttribute('href')
+  await card.getByRole('button', { name: '调整这一站' }).click()
+  await expect(card.getByLabel('停留分钟数')).toHaveValue('75')
+  await expect(card.getByLabel('停留分钟数')).toHaveAttribute('step', '5')
+  await travel.newTrip()
+  await multidaySetup(travel, undefined, undefined, true)
+  expect((await travel.saveRequirements([partyOfFour()])).rejected).toEqual([])
+  await page.evaluate(id => localStorage.setItem('bl-v2-trip', id), travel.state.trip!.trip_id)
+  await page.reload()
+  await expect(page).toHaveURL(candidate)
+  await expect(card).toBeVisible()
+  await expect(link).toHaveCount(0)
+  await page.goto(href!)
+  await expect(page.getByLabel('第一楼停留分钟')).toHaveValue('')
+  await expect(page).not.toHaveURL(/duration_preset|duration_minutes|duration_trip_id/)
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  const patch = page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+  await page.locator('[data-duration-item="place:f3_garden"]').fill('130')
+  expect((await (await patch).json()).fields.visit_durations.value).toEqual({ 'place:f3_garden': { minutes: 130 } })
+  await travel.refresh()
+  expect(travel.state.requirements!.fields.visit_durations.value?.[mealId]).toBeUndefined()
+})
+
+test('UX4 refresh drops a pending preset when another client changes this meal', async ({ page }) => {
+  const travel = await seedPage(page, undefined, undefined, true)
+  expect((await travel.saveRequirements([partyOfFour(), mealChange(45)])).rejected).toEqual([])
+  await page.goto(mealPreset(travel.state.trip!.trip_id))
+  const input = page.getByLabel('第一楼停留分钟')
+  await expect(input).toHaveValue('75')
+  expect((await travel.saveRequirements([mealChange(90)])).rejected).toEqual([])
+  await page.evaluate(async () => {
+    const storePath = '/src/v2/store.ts'
+    const { travel } = await import(storePath)
+    await travel.refresh()
+  })
+  await expect(input).toHaveValue('90')
+  await expect(page.getByText(/这家店的用餐时长已在别处改过/)).toBeVisible()
+  await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
+  await expect(page).not.toHaveURL(/duration_preset|duration_minutes|duration_trip_id/)
+  const patch = page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+  await page.locator('[data-duration-item="place:f3_garden"]').fill('130')
+  expect((await (await patch).json()).fields.visit_durations.value[mealId].minutes).toBe(90)
+})
+
+test('UX4 saving consumes the preset and reload keeps only the meal anchor', async ({ page }) => {
+  const travel = await seedPage(page, undefined, undefined, true)
+  expect((await travel.saveRequirements([partyOfFour(), mealChange(45)])).rejected).toEqual([])
+  await page.goto(mealPreset(travel.state.trip!.trip_id))
+  const input = page.getByLabel('第一楼停留分钟')
+  await expect(input).toHaveValue('75')
+  const patch = page.waitForResponse(r => r.url().endsWith('/requirements') && r.request().method() === 'PATCH')
+  await page.getByRole('button', { name: '保存出行条件', exact: true }).click()
+  expect((await (await patch).json()).fields.visit_durations.value[mealId].minutes).toBe(75)
+  await expect(page).toHaveURL(/requirements\?duration_item=vendor(%3A|:)f3_diyilou#visit_durations$/)
+  await travel.refresh()
+  expect((await travel.saveRequirements([mealChange(90)])).rejected).toEqual([])
+  await page.reload()
+  await expect(input).toHaveValue('90')
+  await expect(input).toBeFocused()
+})
