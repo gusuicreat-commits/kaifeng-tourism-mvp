@@ -33,6 +33,7 @@ const tripDates = computed<string[]>(() => itineraryDays.value.map((day) => day.
 const shortStatuses: Record<string, string> = {
   scheduled: '已安排',
   backup_not_used: '候补未用',
+  alternative_not_used: '备选未用',
   facts_missing: '缺少资料',
   user_info_missing: '待补信息',
   review_rejected: '暂不能确认',
@@ -61,7 +62,7 @@ const interestGroups = computed(() => [
     const description = Object.hasOwn(OUTCOME_LABELS, outcome.status) ? OUTCOME_LABELS[outcome.status] : ''
     const status = Object.hasOwn(shortStatuses, outcome.status) ? shortStatuses[outcome.status] :
       description ? '未安排' : '安排待确认'
-    const fieldReason = outcome.reason && !['selected', 'backup_not_used', 'not_selected_in_this_solution', 'calculation_incomplete'].includes(outcome.reason) &&
+    const fieldReason = outcome.reason && !['selected', 'backup_not_used', 'alternative_not_used', 'not_selected_in_this_solution', 'calculation_incomplete'].includes(outcome.reason) &&
       Object.hasOwn(FIELD_LABELS, outcome.reason) ? fieldLabel(outcome.reason) : ''
     const reason = outcome.reason_text || fieldReason || (status === '未安排' ? description : '')
     return {

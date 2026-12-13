@@ -91,6 +91,10 @@ class Cost(ContractModel):
 class DiningIdentity(ContractModel):
     vendor_id: str
     dish_id: str | None = None
+    dish_ids: tuple[str, ...] = Field(default=(), exclude_if=lambda ids: not ids)
+
+    def dishes(self):
+        return self.dish_ids or ((self.dish_id,) if self.dish_id is not None else ())
 
 
 class OccupiedDining(DiningIdentity):
@@ -249,6 +253,7 @@ class PlannerInput(ContractModel):
     scoped_dates: bool = False
     is_replan: bool = False
     covered_items: list[str] = Field(default_factory=list)
+    paid_items: list[str] = Field(default_factory=list)
     free_days: list[CalendarDate] = Field(default_factory=list)
     default_rest: bool = True
     walking_limit_m: int | None = Field(default=None, ge=0)

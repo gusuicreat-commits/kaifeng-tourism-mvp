@@ -2,7 +2,7 @@ from datetime import date
 
 from bianliang.content.diet import DishDiet
 from bianliang.planning.facts import Facts
-from bianliang.planner.contract import DiningIdentity, MealNeed, ScheduledActivity, is_in_park_meal_row
+from bianliang.planner.contract import DiningIdentity, MealNeed, OccupiedDining, ScheduledActivity, is_in_park_meal_row
 from bianliang.planner.meals import dining_repeat_keys
 from bianliang.planner.park_time import breakdown
 from bianliang.planning.lodging import planned_stay
@@ -121,7 +121,7 @@ def candidate_days(snapshot, schedule):
     scheduled_rows = [ScheduledActivity.model_validate(row) for row in schedule]
     seen = {}
     for dining in snapshot["planner_input"].get("occupied_dining", []):
-        keys = dining_repeat_keys(DiningIdentity(vendor_id=dining["vendor_id"], dish_id=dining.get("dish_id")))
+        keys = dining_repeat_keys(OccupiedDining.model_validate(dining))
         _remember_dining(seen, keys, dining.get("date"))
     previous_days = seen.copy()
     for scheduled in scheduled_rows:
@@ -164,7 +164,11 @@ def candidate_days(snapshot, schedule):
         dining = [row for row in rows if row.get("dining") or row["kind"] in ("meal", "food")]
         for row in dining:
             detail = snapshot["activity_details"][row["activity_id"]]
-            notes = diet.dish_notes(facts.diet_labels(detail.get("food_id"))) + diet.general_notes
+            # 一站吃几道菜时逐道给提醒（总纲第 6 节 VA1）。
+            food_ids = detail.get("food_ids") or [detail.get("food_id")]
+            named = len(food_ids) > 1
+            notes = list(dict.fromkeys(f"{(facts.get('food', food_id) or {}).get('name', '') + '：' if named else ''}{note}"
+                                       for food_id in food_ids for note in diet.dish_notes(facts.diet_labels(food_id)))) + diet.general_notes
             if notes:
                 row["meal_note"] = "；".join(filter(None, [row.get("meal_note"), *notes]))
         for row in rows:

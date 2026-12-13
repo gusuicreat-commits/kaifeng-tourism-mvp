@@ -8,7 +8,7 @@ from .meals import covers_meal_window, matches_meal_need, overlapping_meals
 from .park_time import per_move_minutes, reference_minutes
 from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSION, PREVIOUS_POLICY_VERSION, STAGED_POLICY_VERSIONS, interest_score
 from .capabilities import capabilities
-from .policy import coverage_groups, selection_bounds
+from .policy import committed, coverage_groups, dish_sellers, eaten_elsewhere, other_meals_at, selection_bounds
 from .scoring import known_cost, optimize
 
 
@@ -41,6 +41,8 @@ class Model:
         self.park_meal_arrivals = []
         self.current = problem.policy_version in STAGED_POLICY_VERSIONS
         self.selected = {}
+        self.dish_sellers = dish_sellers(problem, mode_choices=mode_choices)
+        self.alternative_used = {}
         self.preference_by_item = {}
         self.rest_hits = []
         self.split_rests = {}
@@ -143,7 +145,8 @@ class Model:
             if interest.priority == "want":
                 if self.current:
                     selected = self.selected[interest.item_id] = cp.new_bool_var(f"want:{interest.item_id}")
-                    cp.add(selected == sum(options))
+                    covered = self.alternatives(interest, options)
+                    cp.add(selected == sum(options) + (covered if covered is not None else 0))
                 else:
                     self.objective.append(interest_score(interest, self.problem.play_eat_focus) * sum(options))
             if interest.timing and interest.priority != "backup":
@@ -158,16 +161,41 @@ class Model:
             self.coverage_and_free_days()
 
     def companions(self):
-        """一站同时算几项时（在篮子里的店吃篮子里的菜，总纲第 6 节）：去了这一站的主项，同站的其他项就只能在这一站完成。"""
-        pairs = sorted({(row.item_id, item) for row in self.problem.activities if row.item_id and len(row.satisfies_items) > 1
-                        for item in row.satisfies_items if item != row.item_id})
-        for primary, companion in pairs:
+        """一站同时算几项时（在篮子里的店吃篮子里的菜，总纲第 6 节）：去了篮子里卖这道菜的店，这道菜就只在篮子里这几家店吃。"""
+        for dish, sellers in sorted(self.dish_sellers.items()):
             elsewhere = [self.intervals[row.activity_id].present for row in self.problem.activities
-                         if companion in row.satisfies_items and primary not in row.satisfies_items]
-            at_primary = [self.intervals[row.activity_id].present for row in self.problem.activities
-                          if primary in row.satisfies_items]
-            if elsewhere:
-                self.cp.add(sum(elsewhere) + sum(at_primary) <= 1)
+                         if dish in row.satisfies_items and row.item_id not in sellers]
+            if not elsewhere:
+                continue
+            for seller in sorted(sellers):
+                at_seller = [self.intervals[row.activity_id].present for row in self.problem.activities
+                             if seller in row.satisfies_items]
+                self.cp.add(sum(elsewhere) + sum(at_seller) <= 1)
+
+    def alternatives(self, interest, options):
+        """篮子里同一道菜有几家想去的店时只去一家（总纲第 6 节，用户 2026-12-12 同意）：这家店卖的篮子里的菜，
+        都已排在篮子里另一家卖它的店吃，这家可以作备选——算这项已满足，不再去。返回“用作备选”这个变量。"""
+        dishes = [dish for dish, sellers in sorted(self.dish_sellers.items()) if interest.item_id in sellers]
+        # 必去、已预约、付过钱的店一定去，不作备选（只预约了菜不算预约了店）。
+        if (interest.priority != "want" or not dishes
+                or committed(self.problem.activities, self.problem.required_options, interest.item_id, self.problem.paid_items)):
+            return None
+        eaten = []
+        for dish in dishes:
+            elsewhere = [self.intervals[row.activity_id].present
+                         for row in eaten_elsewhere(self.problem.activities, self.dish_sellers[dish], dish, interest.item_id)]
+            if not elsewhere:
+                return None
+            went = self.cp.new_bool_var(f"alternative:{interest.item_id}:{dish}")
+            self.cp.add_max_equality(went, elsewhere)
+            eaten.append(went)
+        # 只是可以作备选：去不去这家仍由吃饭、想去各层定，第 5 节第 6 层再尽量让它作备选。
+        covered = self.alternative_used[interest.item_id] = self.cp.new_bool_var(f"alternative:{interest.item_id}")
+        for went in eaten:
+            self.cp.add_implication(covered, went)
+        meals = [self.intervals[row.activity_id].present for row in other_meals_at(self.problem.activities, interest.item_id)]
+        self.cp.add(sum(options) + sum(meals) == 0).only_enforce_if(covered)
+        return covered
 
     def coverage_and_free_days(self):
         interests = {row.item_id: row for row in self.problem.interests if row.priority != "backup"}
@@ -676,9 +704,27 @@ def meal_solution(problem, primary, *, budget_seconds):
     return _solve(limited, primary.schedule)
 
 
+def satisfied_items(model, present):
+    """一份行程（活动编号集合）满足了哪些兴趣：排进去的，加上用作备选的店（总纲第 6 节 VA1）。另算省钱、节奏时按它固定兴趣。"""
+    items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
+    return items | {item for item in model.alternative_used if item not in items
+                    and not any(row.activity_id in present for row in other_meals_at(model.problem.activities, item)) and all(
+        any(row.activity_id in present for row in eaten_elsewhere(model.problem.activities, sellers, dish, item))
+        for dish, sellers in model.dish_sellers.items() if item in sellers)}
+
+
+def keep_alternatives(model, present):
+    """沿用主方案的去处时，哪家店是备选也照主方案固定，不让两家互换（总纲第 6 节 VA1）。"""
+    satisfied = satisfied_items(model, present)
+    visited = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
+    for item, covered in model.alternative_used.items():
+        model.cp.add(covered == int(item in satisfied and item not in visited))
+
+
 def keep_destinations(model, schedule):
     present = {row.activity_id for row in schedule}
-    chosen_items = {item for row in model.problem.activities if row.activity_id in present for item in row.satisfies_items}
+    chosen_items = satisfied_items(model, present)
+    keep_alternatives(model, present)
     for item, selected in model.selected.items():
         model.cp.add(selected == int(item in chosen_items))
     visits = {}

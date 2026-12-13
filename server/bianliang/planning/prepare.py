@@ -1,5 +1,6 @@
 from copy import deepcopy
 from datetime import date
+from itertools import combinations
 
 from bianliang.content.diet import DishDiet
 from bianliang.content.opening import opening_identity
@@ -49,9 +50,31 @@ def diet_issues(document, vendor):
     return issues
 
 
+PARTIAL_DISH_LIMIT = 4
+
+
+def partial_dish_sets(pairs, dish_pairs, stays):
+    """Generate proper subsets. Large menus use a linear number of variants."""
+    dishes = list(pairs)
+    if len(dishes) <= PARTIAL_DISH_LIMIT:
+        subsets = (subset for count in range(1, len(dishes)) for subset in combinations(dishes, count))
+    else:
+        shared = [dish for dish in dishes if sum(dish in other for other in dish_pairs.values()) > 1]
+        own = [dish for dish in dishes if dish not in shared]
+        # Keep individual dishes, shared-dish splits, and groups that fit shorter stays.
+        durations = {dish: (user_estimate(stays.get(dish)) or {}).get("minutes", 0) for dish in dishes}
+        subsets = [[dish] for dish in dishes] + [own] + [[*own, dish] for dish in shared]
+        subsets += [[dish for dish in dishes if dish != omitted] for omitted in shared]
+        subsets += [[dish for dish in dishes if durations[dish] <= limit] for limit in sorted(set(durations.values()))]
+    indices = {dish: index for index, dish in enumerate(dishes)}
+    unique = dict.fromkeys(tuple(sorted(indices[dish] for dish in subset))
+                           for subset in subsets if 0 < len(subset) < len(dishes))
+    return [("part-" + "-".join(map(str, subset)), [dishes[index] for index in subset]) for subset in unique]
+
+
 class Preparation:
     def __init__(self, snapshot_id, entries, document, groups, day, rows, provider, model_estimates=None, show_estimates=None,
-                 planned_vendors=None, *, prune_vendors: bool = True, booked_elsewhere=()):
+                 planned_vendors=None, *, prune_vendors: bool = True, booked_elsewhere=(), skipped_vendors=frozenset()):
         self.snapshot_id, self.entries, self.document = snapshot_id, entries, deepcopy(document)
         self.groups, self.day, self.facts, self.provider = groups, day, Facts(rows), provider
         self.diet = DishDiet(document)
@@ -72,6 +95,8 @@ class Preparation:
         self.planned_vendors = planned_vendors or {}
         self.prune_vendors = prune_vendors
         self.booked_elsewhere = booked_elsewhere
+        # 途中重排沿用的备选店：系统补饭不挑这几家（总纲第 6 节 VA1）。
+        self.skipped_vendors = skipped_vendors
         self.backup_vendors = {
             item["vendor_id"] for entry in entries if entry["priority"] == "backup"
             if (item := self.facts.get("catalog", entry["item_id"])) and item["item_type"] == "vendor"
@@ -332,7 +357,7 @@ class Preparation:
             else:
                 self.gap("session_time", "no_usable_session_time", entry=entry)
 
-    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False, extra_items=(), on_the_way=False):
+    def vendor_options(self, entry, vendor_ids, *, food_id=None, excluded=False, extra_items=(), on_the_way=False, variant=None):
         valid, diet_rejected, unauthorized = [], [], []
         for vendor_id, supply in vendor_ids:
             vendor = self.facts.get("vendor", vendor_id)
@@ -382,7 +407,7 @@ class Preparation:
             valid = self.on_the_way(entry, valid, food_id)
         catalog = self.facts.get("catalog", entry["item_id"])
         for vendor, supply, rule, opens, closes, last in valid:
-            self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items)
+            self.add_vendor_visit(entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items, variant)
 
     def on_the_way(self, entry, valid, food_id):
         """篮子里的一道菜能去的店多于 POLICY.basket_dish_vendor_limit 家时，只留离当天行程最顺路的几家（总纲第 6 节）。
@@ -439,54 +464,63 @@ class Preparation:
                     options.append((meal["meal"], start, end, meal_estimate(meal)))
         return options
 
-    def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items=()):
+    def add_vendor_visit(self, entry, catalog, vendor, supply, rule, opens, closes, last, food_id, extra_items=(), variant=None):
         for meal_name, start, end, estimate in self.vendor_visit_options(entry, vendor, opens, closes, last, food_id, extra_items):
             evidence = self.facts.reference("vendor", vendor["vendor_id"]) + self.facts.opening_references(rule)
             if supply:
                 evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
             identity = eat_id(entry["item_id"], vendor["vendor_id"], rule, self.day, meal_name)
             title = catalog["title"]
+            dishes = [self.facts.get("catalog", item_id) for item_id in extra_items]
             if catalog["item_type"] == "vendor" and food_id:
-                identity = f"{identity}:{food_id}"
-                dishes = [self.facts.get("catalog", item_id)["title"] for item_id in extra_items]
-                title = f"{title} · {'、'.join(dishes or [self.facts.get('food', food_id)['name']])}"
+                identity = f"{identity}:{food_id}" + (f":{variant}" if variant else "")
+                if variant != "alone":
+                    names = [dish["title"] for dish in dishes] or [self.facts.get("food", food_id)["name"]]
+                    title = f"{title} · {'、'.join(names)}"
+            food_ids = [dish["food_id"] for dish in dishes]
+            dining = {"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)}
+            if food_ids:
+                dish_ids = [dish_identity(dish["food_id"], dish["title"]) for dish in dishes]
+                dining["dish_id"] = dish_ids[0]
+                if len(dish_ids) > 1:
+                    dining["dish_ids"] = dish_ids
             activity = Activity(
                 activity_id=identity,
                 kind="food" if food_id else "visit", item_id=entry["item_id"],
                 satisfies_items=[entry["item_id"], *extra_items],
                 loc_id=self.location(vendor["place_id"]), earliest_start=start, latest_end=end, last_entry=last,
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
-                dining={"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)},
+                dining=dining,
             )
             self.add(activity, title=title, place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
                      **opening_identity(rule), supply_id=supply["supply_id"] if supply else None,
-                     food_id=food_id, visit_duration=estimate, estimated_meal=meal_name,
+                     food_id=food_id, **({"food_ids": food_ids} if len(food_ids) > 1 else {}),
+                     visit_duration=estimate, estimated_meal=meal_name,
                      selected_vendor={"vendor_id": vendor["vendor_id"], "place_id": vendor["place_id"],
                                                     "title": self.locations[activity.loc_id].label})
 
     def pair_dishes_with_vendors(self, assigned):
         """篮子里同时有一道菜和卖这道菜的店：多生成一个“在这家店吃这道菜”的一站，同时算两项（总纲第 6 节，用户 2026-12-09 同意）。
-        这道菜在别家的选项照常保留；去了这家店就只能在这家吃这道菜，由求解器约束（planner/solver.py companions）。"""
+        篮子里卖它的店有几家，每家都生成一站，由求解器挑；去了其中一家，这道菜就只在篮子里的这几家吃，想去的另几家作备选
+        （用户 2026-12-12 同意，planner/solver.py companions、alternatives）。这道菜在别家的选项照常保留。"""
         active = {}
         for entry in self.entries:
             item = self.facts.get("catalog", entry["item_id"])
             if (entry["priority"] != "backup" and assigned.get(entry["item_id"], str(self.day)) == str(self.day)
+                    and entry["item_id"] not in self.booked_elsewhere
                     and item is not None and item["publish_status"] == "published"):
                 active[entry["item_id"]] = item
         vendors = {item["vendor_id"]: item_id for item_id, item in active.items() if item["item_type"] == "vendor"}
-        priorities = {entry["item_id"]: entry["priority"] for entry in self.entries}
         for item_id, item in sorted(active.items()):
             if item["item_type"] != "food" or not usable(self.facts.get("food", item["food_id"])):
                 continue
             if self.diet.excludes(self.facts.diet_labels(item["food_id"])):
                 continue
-            # 一道菜只和篮子里的一家店合并（必吃的店优先）；篮子里另几家卖它的店照常单独安排。
-            sellers = sorted(((priorities[vendors[supply["vendor_id"]]] != "must", vendors[supply["vendor_id"]], supply["supply_id"]), supply)
+            sellers = sorted(((vendors[supply["vendor_id"]], supply["supply_id"]), supply)
                              for supply in self.facts.find("supply", food_id=item["food_id"])
                              if supply["vendor_id"] in vendors and available_supply(self.facts, supply, self.day))
-            if sellers:
-                (_, vendor_item, _), supply = sellers[0]
-                self.dish_pairs.setdefault(vendor_item, {})[item_id] = supply
+            for (vendor_item, _), supply in sellers:
+                self.dish_pairs.setdefault(vendor_item, {}).setdefault(item_id, supply)
 
     def eat(self, entry, item):
         if item["item_type"] == "vendor":
@@ -494,6 +528,10 @@ class Preparation:
             if pairs:
                 supply = next(iter(pairs.values()))
                 self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"], extra_items=list(pairs))
+                # 完整组合太久或有共享菜要在别家吃时，仍可用较小的组合覆盖这家店和能吃到的菜。
+                for variant, dishes in partial_dish_sets(pairs, self.dish_pairs, value(self.document, "visit_durations", {})):
+                    self.vendor_options(entry, [(item["vendor_id"], pairs[dishes[0]])], food_id=pairs[dishes[0]]["food_id"],
+                                        extra_items=dishes, variant=variant)
             if self.diet.keys:
                 available = {}
                 supplies = self.facts.find("supply", vendor_id=item["vendor_id"])
@@ -501,11 +539,15 @@ class Preparation:
                     food = self.facts.get("food", supply["food_id"])
                     if usable(food) and available_supply(self.facts, supply, self.day):
                         available.setdefault(supply["food_id"], supply)
-                eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))
-                            and not (pairs and food_id == next(iter(pairs.values()))["food_id"])]
+                eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))]
+                paired = {supply["food_id"]: dish for dish, supply in pairs.items()}
+                # 留下只覆盖门店的选项。使用配对菜作饮食依据时，兴趣仍只算门店。
+                standalone = [supply for supply in eligible if supply["food_id"] not in paired
+                              or sum(paired[supply["food_id"]] in other for other in self.dish_pairs.values()) > 1]
                 if eligible:
-                    for supply in eligible:
-                        self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"])
+                    for supply in standalone or eligible[:1]:
+                        self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"],
+                                            variant="alone" if supply["food_id"] in paired else None)
                     return
                 if available or self.diet.excludes(None):
                     self.vendor_options(entry, [(item["vendor_id"], None)], excluded=True)
@@ -690,7 +732,7 @@ def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: 
         apply_opening_issues(snapshot, opening_issues)
     elif any(entry["priority"] == "want" for entry in entries):
         for issue in check_openings(entries, document, facts, lodging or {}, replan, priority="want"):
-            if issue["confirmed"]:
+            if issue["confirmed"] and snapshot["outcomes"].get(issue["item_id"], {}).get("status") != "alternative_not_used":
                 dates = "、".join(day["date"] for day in issue["days"])
                 reason = ("按现有开放规则休息" if all(day["reason"] == "closed" for day in issue["days"])
                           else "在你可游览的时段内没有可用营业段")
@@ -707,7 +749,7 @@ def prepare(snapshot_id: str, entries: list, document: dict, groups: list, day: 
 
 def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     from bianliang.planner.contract import default_rests
-    from bianliang.planning.costs import planner_costs
+    from bianliang.planning.costs import paid_items, planner_costs
     from bianliang.planning.replan import preserved
     from bianliang.planning.weather_rules import HOT_REST_WINDOW, classify_weather, hot_rest, hot_rest_id, rest_is_unset
 
@@ -757,6 +799,7 @@ def add_scoring_inputs(snapshot, coverage_exceptions, interest_snapshot_id):
     active_exceptions = [row for row in coverage_exceptions if row["group"] in problem["participating_groups"]]
     problem.update(coverage_exceptions=active_exceptions, interest_snapshot_id=interest_snapshot_id,
                    is_replan=bool(context), covered_items=snapshot.get("covered_items", []),
+                   paid_items=paid_items(snapshot.get("expense_context")),
                    free_days=sorted(dates.intersection(value(document, "free_days", []))),
                    rests=snapshot["rests"], default_rest=False, transfers=snapshot["transfers"],
                    reduce_walking_dates=sorted(reduce_walking), walking_hard=walking_hard,

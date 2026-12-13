@@ -176,6 +176,54 @@ def covered_items(context):
             if context["states"].get(row["activity_id"], {}).get("state") != "skipped" for item in row["satisfies_items"]}
 
 
+def basket_dishes_sold(entries, facts, dates, document):
+    """篮子里的店 → 篮子里（必吃 / 想吃）它在这几天能供应、没被忌口排除的菜（与首次规划配对时同样判断）。"""
+    from bianliang.content.diet import DishDiet
+    from bianliang.planning.availability import available_supply
+    from bianliang.planning.facts import Facts
+
+    checked = Facts(facts)
+    diet = DishDiet(document)
+    catalog = facts.get("catalog", {})
+    items = [(entry["item_id"], catalog.get(entry["item_id"])) for entry in entries if entry["priority"] != "backup"]
+    foods = {item["food_id"]: identity for identity, item in items if item and item["item_type"] == "food"
+             and not diet.excludes(checked.diet_labels(item["food_id"]))}
+    stores = {item["vendor_id"]: identity for identity, item in items if item and item["item_type"] == "vendor"}
+    sold = {}
+    for supply in facts.get("supply", {}).values():
+        if (supply["vendor_id"] in stores and supply["food_id"] in foods
+                and any(available_supply(checked, supply, day) for day in dates)):
+            sold.setdefault(stores[supply["vendor_id"]], set()).add(foods[supply["food_id"]])
+    return sold
+
+
+def alternatives_used(context, entries, paid_items=(), sold=None):
+    """途中重排：原行程里用作备选的店，只要当时吃这道菜的那一站在保留部分还在（没跳过），就照旧是备选、不再排（总纲第 6 节 VA1，用户 2026-12-12 同意）。
+    沿用原行程的判断，不在重排时另算；之后记了付款、或篮子里新放了别的这家也卖的菜（sold：店 → 篮子里它卖的菜）时，不再沿用。
+    返回 {店: [(吃这道菜的店, 菜)]}。"""
+    outcomes = {row["item_id"]: row for row in context["base"].get("interest_outcomes", [])}
+    eaten = {(row["item_id"], item) for row in preserved(context)
+             if row.get("item_id") and context["states"].get(row["activity_id"], {}).get("state") != "skipped"
+             for item in row.get("satisfies_items") or []}
+    used = {}
+    for entry in entries:
+        outcome = outcomes.get(entry["item_id"], {})
+        pairs = outcome.get("alternative_for")
+        if (entry["priority"] == "want" and entry["item_id"] not in paid_items and outcome.get("status") == "alternative_not_used"
+                and pairs and all((pair["item_id"], pair["dish"]) in eaten for pair in pairs)
+                and (sold or {}).get(entry["item_id"], set()) <= {pair["dish"] for pair in pairs}):
+            used[entry["item_id"]] = [(pair["item_id"], pair["dish"]) for pair in pairs]
+    return used
+
+
+def alternative_outcome(entries, item, used):
+    titles = {row["item_id"]: row.get("title") or row["item_id"] for row in entries}
+    where = "、".join(dict.fromkeys(f"在{titles.get(store, store)}吃{titles.get(dish, dish)}" for store, dish in used))
+    return {"status": "alternative_not_used", "reason": "alternative_not_used",
+            "reason_text": f"已安排{where}，{titles.get(item, item)}作为备选不再安排。",
+            "alternative_for": [{"item_id": store, "dish": dish} for store, dish in used]}
+
+
 def daily_document(document, context, day):
     daily = deepcopy(document)
     original = next((row for row in base_days(context) if row["date"] == str(day)), None)
@@ -235,6 +283,9 @@ def occupied_dining(context):
         if dining is None and detail.get("vendor_id"):
             dining = {"vendor_id": detail["vendor_id"], "dish_id": dish_identity(detail.get("food_id"), None)}
         if dining:
+            # 早期合并站只有详情里保存完整菜品，用它补齐已确认的旧行程。
+            if not dining.get("dish_ids") and detail.get("food_ids"):
+                dining = {**dining, "dish_ids": [dish_identity(food_id, None) for food_id in detail["food_ids"]]}
             result.append({**dining, "date": row.get("date")})
     return result
 
@@ -306,8 +357,14 @@ def protect_and_rename(snapshot, context):
                      for row in history if row["kind"] == "session"}
     diet = DishDiet(snapshot.get("document", {}))
     facts = Facts(snapshot.get("facts", {}))
-    original = [row for row in original if not ((row.get("dining") or row["kind"] in ("meal", "food"))
-                and diet.excludes(facts.diet_labels(details.get(row["activity_id"], {}).get("food_id"))))]
+
+    def excluded_dining(row):
+        if not row.get("dining") and row["kind"] not in ("meal", "food"):
+            return False
+        detail = details.get(row["activity_id"], {})
+        return any(diet.excludes(facts.diet_labels(food_id)) for food_id in detail.get("food_ids") or [detail.get("food_id")])
+
+    original = [row for row in original if not excluded_dining(row)]
     bookings = [(commitment, booked) for commitment in snapshot["commitments"] if (booked := booked_slot(context, commitment))]
 
     def booking(row):
