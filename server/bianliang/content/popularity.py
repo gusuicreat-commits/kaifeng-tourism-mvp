@@ -1,13 +1,18 @@
-"""目录的“热门优先”顺序。
+"""目录按景点名单、菜品供应覆盖和文旅片区排序，不推断评分或实时客流。
 
-目前没有评分和客流数据，不能编热度数字：景点和美食先按游客最常去、最常点的名单排在前面
-（景点名单是用户 2026-11-30 定的，美食名单用户 2026-12-09 要求“灌汤包等比较火的放前边”），
-名单外的美食按已发布的供应门店数（列表上显示的“几家店”）排，其余保持原来的顺序。名单可直接调整。
+美食先分多店、单店、无店，多店和单店各自优先有热区门店的菜品。
+只有多店且覆盖热区的名单美食与名单景点交错置顶。
 """
 
-from sqlalchemy import case, func
+from math import cos, radians
+
+from sqlalchemy import case, func, or_
 
 from bianliang.content import models as m
+
+# GCJ-02 经纬度，依次为清明上河园—龙亭—万岁山、鼓楼—开封府、铁塔片区。
+HOT_AREA_CENTERS = ((114.347, 34.813), (114.352, 34.794), (114.3697, 34.8161))
+HOT_AREA_RADIUS_M = 1500
 
 POPULAR_TITLES = {
     "place": ("清明上河园", "万岁山武侠城", "开封府", "龙亭景区", "大相国寺", "铁塔景区",
@@ -16,10 +21,31 @@ POPULAR_TITLES = {
 }
 
 
-def popularity_order(vendor_count):
-    """目录列表的排序：名单内按名单顺序（同名次时景点在前），其余景点、美食、节目、门店依次，名单外的美食按供应门店数多少。"""
-    title_text = func.btrim(m.CatalogItem.title)
-    rank = case(*(((m.CatalogItem.item_type == kind) & (title_text == title), index)
-                  for kind, titles in POPULAR_TITLES.items() for index, title in enumerate(titles)))
-    kind = case({"place": 0, "food": 1, "program": 2}, value=m.CatalogItem.item_type, else_=3)
-    return rank.asc().nulls_last(), kind, vendor_count.desc().nulls_last()
+def in_hot_area():
+    """按开封纬度做局部平面近似，比较距离平方。"""
+    meters_per_degree = 111_195
+    meters_per_lon = meters_per_degree * cos(radians(34.8))
+    return (m.Place.longitude.is_not(None) & m.Place.latitude.is_not(None)
+            & (func.lower(m.Place.coordinate_system) == "gcj02")
+            & or_(*(func.power((m.Place.longitude - lon) * meters_per_lon, 2)
+                    + func.power((m.Place.latitude - lat) * meters_per_degree, 2) <= HOT_AREA_RADIUS_M ** 2
+                    for lon, lat in HOT_AREA_CENTERS)))
+
+
+def popularity_order(vendor_count, hot_vendor_count):
+    item_type = m.CatalogItem.item_type
+    title = func.btrim(m.CatalogItem.title)
+    rank = case(*(((item_type == kind) & (title == name), index)
+                  for kind, titles in POPULAR_TITLES.items() for index, name in enumerate(titles)))
+    food_tier = case(
+        ((vendor_count >= 2) & (hot_vendor_count >= 1), 0),
+        (vendor_count >= 2, 1),
+        ((vendor_count == 1) & (hot_vendor_count >= 1), 2),
+        (vendor_count == 1, 3),
+        else_=4,
+    )
+    # 置顶项先按名次交错，再按类型破同名次。其余项先分类型，再排美食档位。
+    featured_rank = case(((item_type == "place") | ((item_type == "food") & (food_tier == 0)), rank))
+    kind = case({"place": 0, "food": 1, "program": 2}, value=item_type, else_=3)
+    return (featured_rank.asc().nulls_last(), kind, food_tier, rank.asc().nulls_last(),
+            hot_vendor_count.desc().nulls_last(), vendor_count.desc().nulls_last())

@@ -2,10 +2,11 @@ from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 
 from bianliang.content import api, models as m
+from bianliang.content.repo import food_vendor_counts
 from bianliang.db import get_session
 from bianliang.main import app
 from tests.planning_helpers import COMMON
@@ -230,30 +231,62 @@ def test_vendor_count_filters_before_pagination_and_keeps_vendor_search(client, 
     assert [(item["item_id"], item["item_type"]) for item in search["items"]] == [("vendor:v1", "vendor")]
 
 
-def test_catalog_lists_popular_items_first_then_foods_by_vendor_count(client, db_session, imported_data):
-    db_session.add(m.Food(food_id="lonely", name="无门店", **COMMON))
+def test_catalog_food_tiers_and_mixed_pagination(client, db_session, imported_data):
+    locations = [
+        ("park", 114.347, 34.813, "GCJ02"),
+        ("tower", 114.3697, 34.8161, "gcj02"),
+        ("city", 114.352, 34.781, "gcj02"),  # 鼓楼中心以南约 1446 米
+        ("far", 114.352, 34.780, "gcj02"),
+        ("other", 114.347, 34.813, "wgs84"),
+        ("missing", None, None, "gcj02"),
+        ("hidden", 114.347, 34.813, "gcj02"),
+    ]
+    for key, lon, lat, system in locations:
+        db_session.add(m.Place(place_id=key, name=key, place_type="restaurant", longitude=lon, latitude=lat,
+                               coordinate_system=system, publish_status="withdrawn" if key == "hidden" else "published",
+                               **COMMON))
+    foods = {
+        "none": ("桶子鸡", []),
+        "single": ("炒凉粉", ["tower"]),
+        "cold": ("杏仁茶", ["far", "other", "missing", "hidden", "no-place"]),
+        "few": ("甲", ["park", "far"]),
+        "many": ("乙", ["city", "far", "missing"]),
+        "hot": ("丙", ["park", "tower", "park"]),  # 同店多条供应证据只计一次
+        "fish": ("鲤鱼焙面", ["tower", "city", "far"]),
+        "bun": ("灌汤包", ["park", "other"]),
+    }
+    for key, (title, _) in foods.items():
+        db_session.add(m.Food(food_id=key, name=title, **COMMON))
     db_session.flush()
-    db_session.add(m.CatalogItem(item_id="food:lonely", item_type="food", title="无门店", food_id="lonely", sort_order=0))
+    for key, *_ in locations:
+        db_session.add(m.Vendor(vendor_id=key, place_id=key, **COMMON))
+    db_session.add(m.Vendor(vendor_id="no-place", **COMMON))
+    db_session.flush()
+    for index, (key, (title, vendors)) in enumerate(foods.items()):
+        db_session.add(m.CatalogItem(item_id=f"food:{key}", item_type="food", title=title, food_id=key, sort_order=index))
+        for i, vendor in enumerate(vendors):
+            db_session.add(m.FoodSupply(supply_id=f"{key}-{i}", food_id=key, vendor_id=vendor, **COMMON))
     for item_id, title in (("place:orphan", " 清明上河园 "), ("place:night", "万岁山武侠城")):
         db_session.execute(update(m.CatalogItem).where(m.CatalogItem.item_id == item_id).values(title=title))
     db_session.flush()
+    db_session.execute(update(m.CatalogItem).where(m.CatalogItem.item_id == "vendor:v1").values(sort_order=0))
+    counts = {key: (total, hot) for key, total, hot in db_session.execute(select(food_vendor_counts()))}
+    assert counts["cold"] == (5, 0)
+    assert counts["hot"] == (2, 2)
+    assert counts["fish"] == (3, 2)
 
     def order(**params):
         return [item["item_id"] for item in get_json(client, "/api/v2/catalog", **params)["items"]]
 
-    assert order(type="place") == ["place:orphan", "place:night", "place:p1"]
-    # 名单外的美食：有店在卖的排在没店的前面，哪怕后者录入时排序靠前。
-    assert order(type="food") == ["food:f1", "food:lonely"]
-    db_session.execute(update(m.CatalogItem).where(m.CatalogItem.item_id == "food:lonely").values(title="灌汤包"))
-    db_session.flush()
-    assert order(type="food") == ["food:lonely", "food:f1"]
-    # 全部：名单内景点、美食按名次交替（同名次景点在前），其余景点、美食、节目、店家依次。
-    assert order() == ["place:orphan", "food:lonely", "place:night", "place:p1", "food:f1",
-                       "program:pr1", "program:pr2", "vendor:v1"]
-    assert order(limit=2, offset=1) == ["food:lonely", "place:night"]
-    db_session.execute(update(m.CatalogItem).where(m.CatalogItem.item_id == "vendor:v1").values(sort_order=0))
-    db_session.flush()
-    assert order()[-3:] == ["program:pr1", "program:pr2", "vendor:v1"]
+    places = ["place:orphan", "place:night", "place:p1"]
+    dishes = ["food:bun", "food:fish", "food:hot", "food:many", "food:few", "food:cold",
+              "food:single", "food:f1", "food:none"]
+    mixed = [places[0], dishes[0], places[1], dishes[1], places[2], *dishes[2:],
+             "program:pr1", "program:pr2", "vendor:v1"]
+    for params, expected in [({"type": "place"}, places), ({"type": "food"}, dishes), ({}, mixed)]:
+        assert order(**params) == expected
+        assert [item for offset in range(0, len(expected), 3)
+                for item in order(**params, limit=3, offset=offset)] == expected
 
 
 def test_food_vendor_details_use_s14_rules_and_preserve_evidence(client, db_session, imported_data):
