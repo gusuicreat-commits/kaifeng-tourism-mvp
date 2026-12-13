@@ -1,6 +1,7 @@
+from collections import defaultdict
 from dataclasses import dataclass
 
-from .contract import Interest
+from .contract import Interest, is_open_endpoint
 
 POLICY_VERSION = "s19-v2"
 STAGED_POLICY_VERSIONS = (POLICY_VERSION, "s19-v1")
@@ -93,31 +94,67 @@ def committed(activities, required_options, item, paid_items=()):
     return item in paid_items or any(set(options) <= identities for options in required_options)
 
 
-def day_windows(problem):
-    """日期 → 当天出游时段（开始, 结束）分钟；problem 可以是 PlannerInput 或它的字典。单日行程活动不带日期时用 None 取第一天。"""
-    days = field(problem, "days") or [field(problem, "day")]
-    windows = {str(field(day, "date")): (field(day, "window_start"), field(day, "window_end")) for day in days}
-    windows[None] = windows[str(field(days[0], "date"))]
-    return windows
+def shortest_minutes(endpoint, edges):
+    """Shortest transfer-only paths relax stop, order, and stay constraints."""
+    if is_open_endpoint(endpoint):
+        return {}
+    distances = {endpoint: 0}
+    # 每日转场近似稠密图，直接选出未确定距离最小的地点。
+    pending = {endpoint}
+    while pending:
+        loc = min(pending, key=distances.__getitem__)
+        pending.remove(loc)
+        minutes = distances[loc]
+        for target, travel in edges.get(loc, ()):
+            arrival = minutes + travel
+            if target not in distances or arrival < distances[target]:
+                distances[target] = arrival
+                pending.add(target)
+    return distances
 
 
-def fits_window(row, windows):
-    """这一站在营业段和当天出游时段里放得下（不算路程）；放不下的不拿来限制别家。"""
-    day_start, day_end = windows.get(None if field(row, "date") is None else str(field(row, "date")), windows[None])
-    start = max(field(row, "earliest_start"), day_start, field(row, "fixed_start") or 0)
-    last = field(row, "last_entry")
-    return start + field(row, "duration_min") <= min(field(row, "latest_end"), day_end) and (last is None or start <= last)
+def endpoint_travel_bounds(problem, mode_choices):
+    by_day = defaultdict(dict)
+    for leg in problem.transfers:
+        by_day[leg.date or problem.day.date][leg.from_loc, leg.to_loc] = leg.minutes
+    for day in problem.trip_days:
+        minutes = by_day[day.date]
+        minutes.update({pair: min(option["minutes"] for option in options)
+                        for pair, options in (mode_choices or {}).get(day.date, {}).items()})
+        forward, reverse = defaultdict(list), defaultdict(list)
+        for (origin, target), travel in minutes.items():
+            if not is_open_endpoint(origin) and not is_open_endpoint(target):
+                forward[origin].append((target, travel))
+                reverse[target].append((origin, travel))
+        yield day.date, (shortest_minutes(day.start.loc_id, forward), shortest_minutes(day.end.loc_id, reverse))
 
 
-def dish_sellers(activities, windows):
-    """篮子里的菜 → 篮子里卖它、并生成了放得下的“在这家店吃这道菜”一站的店（总纲第 6 节）。activities 可以是对象或字典。"""
+def fits_window(row, day, inbound, outbound):
+    """Use transfer lower bounds only. Missing routes and open endpoints add zero."""
+    start = max(row.earliest_start, day.window_start + inbound)
+    if row.fixed_start is not None:
+        if start > row.fixed_start:
+            return False
+        start = row.fixed_start
+    return (start + row.duration_min <= min(row.latest_end, day.window_end - outbound)
+            and (row.last_entry is None or start <= row.last_entry))
+
+
+def dish_sellers(problem, *, mode_choices=None):
+    """篮子里的菜 → 有放得下的合并站的门店（总纲第 6 节）。"""
+    combined = [row for row in problem.activities if row.item_id and len(row.satisfies_items) > 1]
+    if not combined:
+        return {}
+    days = {day.date: day for day in problem.trip_days}
+    bounds = dict(endpoint_travel_bounds(problem, mode_choices))
     sellers = {}
-    for row in activities:
-        item_id, items = field(row, "item_id"), field(row, "satisfies_items")
-        if item_id and len(items) > 1 and fits_window(row, windows):
-            for item in items:
-                if item != item_id:
-                    sellers.setdefault(item, set()).add(item_id)
+    for row in combined:
+        day = days[row.date or problem.day.date]
+        inbound, outbound = bounds[day.date] if row.parent_activity_id is None else ({}, {})
+        if fits_window(row, day, inbound.get(row.loc_id, 0), outbound.get(row.loc_id, 0)):
+            for item in row.satisfies_items:
+                if item != row.item_id:
+                    sellers.setdefault(item, set()).add(row.item_id)
     return sellers
 
 

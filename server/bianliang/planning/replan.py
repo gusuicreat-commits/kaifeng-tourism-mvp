@@ -283,6 +283,9 @@ def occupied_dining(context):
         if dining is None and detail.get("vendor_id"):
             dining = {"vendor_id": detail["vendor_id"], "dish_id": dish_identity(detail.get("food_id"), None)}
         if dining:
+            # 早期合并站只有详情里保存完整菜品，用它补齐已确认的旧行程。
+            if not dining.get("dish_ids") and detail.get("food_ids"):
+                dining = {**dining, "dish_ids": [dish_identity(food_id, None) for food_id in detail["food_ids"]]}
             result.append({**dining, "date": row.get("date")})
     return result
 
@@ -354,8 +357,14 @@ def protect_and_rename(snapshot, context):
                      for row in history if row["kind"] == "session"}
     diet = DishDiet(snapshot.get("document", {}))
     facts = Facts(snapshot.get("facts", {}))
-    original = [row for row in original if not ((row.get("dining") or row["kind"] in ("meal", "food"))
-                and diet.excludes(facts.diet_labels(details.get(row["activity_id"], {}).get("food_id"))))]
+
+    def excluded_dining(row):
+        if not row.get("dining") and row["kind"] not in ("meal", "food"):
+            return False
+        detail = details.get(row["activity_id"], {})
+        return any(diet.excludes(facts.diet_labels(food_id)) for food_id in detail.get("food_ids") or [detail.get("food_id")])
+
+    original = [row for row in original if not excluded_dining(row)]
     bookings = [(commitment, booked) for commitment in snapshot["commitments"] if (booked := booked_slot(context, commitment))]
 
     def booking(row):

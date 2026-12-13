@@ -1,5 +1,6 @@
 from copy import deepcopy
 from datetime import date
+from itertools import combinations
 
 from bianliang.content.diet import DishDiet
 from bianliang.content.opening import opening_identity
@@ -52,19 +53,23 @@ def diet_issues(document, vendor):
 PARTIAL_DISH_LIMIT = 4
 
 
-def partial_dish_sets(pairs, dish_pairs):
-    """一家店卖的篮子里的菜有别家也卖时，除了全部一起吃，还能只吃其中几道（总纲第 6 节 VA1）。
-    不超过 PARTIAL_DISH_LIMIT 道时列出所有真子集；更多时只列独有的菜、独有的菜加一道共享菜、单吃一道共享菜。"""
+def partial_dish_sets(pairs, dish_pairs, stays):
+    """Generate proper subsets. Large menus use a linear number of variants."""
     dishes = list(pairs)
-    shared = [dish for dish in dishes if sum(dish in other for other in dish_pairs.values()) > 1]
-    if not shared or len(dishes) < 2:
-        return []
     if len(dishes) <= PARTIAL_DISH_LIMIT:
-        subsets = [[dish for bit, dish in enumerate(dishes) if mask >> bit & 1] for mask in range(1, (1 << len(dishes)) - 1)]
+        subsets = (subset for count in range(1, len(dishes)) for subset in combinations(dishes, count))
     else:
+        shared = [dish for dish in dishes if sum(dish in other for other in dish_pairs.values()) > 1]
         own = [dish for dish in dishes if dish not in shared]
-        subsets = ([own] if own else []) + [[*own, dish] for dish in shared if own] + [[dish] for dish in shared]
-    return [("part-" + "-".join(str(dishes.index(dish)) for dish in subset), subset) for subset in subsets]
+        # Keep individual dishes, shared-dish splits, and groups that fit shorter stays.
+        durations = {dish: (user_estimate(stays.get(dish)) or {}).get("minutes", 0) for dish in dishes}
+        subsets = [[dish] for dish in dishes] + [own] + [[*own, dish] for dish in shared]
+        subsets += [[dish for dish in dishes if dish != omitted] for omitted in shared]
+        subsets += [[dish for dish in dishes if durations[dish] <= limit] for limit in sorted(set(durations.values()))]
+    indices = {dish: index for index, dish in enumerate(dishes)}
+    unique = dict.fromkeys(tuple(sorted(indices[dish] for dish in subset))
+                           for subset in subsets if 0 < len(subset) < len(dishes))
+    return [("part-" + "-".join(map(str, subset)), [dishes[index] for index in subset]) for subset in unique]
 
 
 class Preparation:
@@ -466,20 +471,27 @@ class Preparation:
                 evidence += self.facts.reference("supply", supply["supply_id"]) + self.facts.reference("food", food_id)
             identity = eat_id(entry["item_id"], vendor["vendor_id"], rule, self.day, meal_name)
             title = catalog["title"]
+            dishes = [self.facts.get("catalog", item_id) for item_id in extra_items]
             if catalog["item_type"] == "vendor" and food_id:
                 identity = f"{identity}:{food_id}" + (f":{variant}" if variant else "")
-                dishes = [self.facts.get("catalog", item_id)["title"] for item_id in extra_items]
                 if variant != "alone":
-                    title = f"{title} · {'、'.join(dishes or [self.facts.get('food', food_id)['name']])}"
+                    names = [dish["title"] for dish in dishes] or [self.facts.get("food", food_id)["name"]]
+                    title = f"{title} · {'、'.join(names)}"
+            food_ids = [dish["food_id"] for dish in dishes]
+            dining = {"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)}
+            if food_ids:
+                dish_ids = [dish_identity(dish["food_id"], dish["title"]) for dish in dishes]
+                dining["dish_id"] = dish_ids[0]
+                if len(dish_ids) > 1:
+                    dining["dish_ids"] = dish_ids
             activity = Activity(
                 activity_id=identity,
                 kind="food" if food_id else "visit", item_id=entry["item_id"],
                 satisfies_items=[entry["item_id"], *extra_items],
                 loc_id=self.location(vendor["place_id"]), earliest_start=start, latest_end=end, last_entry=last,
                 duration_min=estimate["minutes"], origin="basket", evidence=evidence,
-                dining={"vendor_id": vendor["vendor_id"], "dish_id": dish_identity(food_id, catalog["title"] if food_id else None)},
+                dining=dining,
             )
-            food_ids = [self.facts.get("catalog", item_id)["food_id"] for item_id in extra_items] if extra_items else []
             self.add(activity, title=title, place_id=vendor["place_id"], vendor_id=vendor["vendor_id"],
                      **opening_identity(rule), supply_id=supply["supply_id"] if supply else None,
                      food_id=food_id, **({"food_ids": food_ids} if len(food_ids) > 1 else {}),
@@ -495,6 +507,7 @@ class Preparation:
         for entry in self.entries:
             item = self.facts.get("catalog", entry["item_id"])
             if (entry["priority"] != "backup" and assigned.get(entry["item_id"], str(self.day)) == str(self.day)
+                    and entry["item_id"] not in self.booked_elsewhere
                     and item is not None and item["publish_status"] == "published"):
                 active[entry["item_id"]] = item
         vendors = {item["vendor_id"]: item_id for item_id, item in active.items() if item["item_type"] == "vendor"}
@@ -515,8 +528,8 @@ class Preparation:
             if pairs:
                 supply = next(iter(pairs.values()))
                 self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"], extra_items=list(pairs))
-                # 有的菜篮子里别家也卖时，再给只吃其中几道的一站：几家必吃 / 已预约的店交叉卖几道菜时，每道共享的菜只在其中一家吃，仍能排出。
-                for variant, dishes in partial_dish_sets(pairs, self.dish_pairs):
+                # 完整组合太久或有共享菜要在别家吃时，仍可用较小的组合覆盖这家店和能吃到的菜。
+                for variant, dishes in partial_dish_sets(pairs, self.dish_pairs, value(self.document, "visit_durations", {})):
                     self.vendor_options(entry, [(item["vendor_id"], pairs[dishes[0]])], food_id=pairs[dishes[0]]["food_id"],
                                         extra_items=dishes, variant=variant)
             if self.diet.keys:
@@ -527,14 +540,14 @@ class Preparation:
                     if usable(food) and available_supply(self.facts, supply, self.day):
                         available.setdefault(supply["food_id"], supply)
                 eligible = [supply for food_id, supply in available.items() if not self.diet.excludes(self.facts.diet_labels(food_id))]
-                paired = next(iter(pairs.values()))["food_id"] if pairs else None
-                # 这道菜篮子里别家也卖时，留一个只算这家店、吃这道菜的一站（另编号，不写菜名）：几家必去店同卖这道菜时仍能各去各的。
-                shared = paired and sum(next(iter(pairs)) in other for other in self.dish_pairs.values()) > 1
-                eligible = [supply for supply in eligible if supply["food_id"] != paired or shared]
+                paired = {supply["food_id"]: dish for dish, supply in pairs.items()}
+                # 留下只覆盖门店的选项。使用配对菜作饮食依据时，兴趣仍只算门店。
+                standalone = [supply for supply in eligible if supply["food_id"] not in paired
+                              or sum(paired[supply["food_id"]] in other for other in self.dish_pairs.values()) > 1]
                 if eligible:
-                    for supply in eligible:
+                    for supply in standalone or eligible[:1]:
                         self.vendor_options(entry, [(item["vendor_id"], supply)], food_id=supply["food_id"],
-                                            variant="alone" if supply["food_id"] == paired else None)
+                                            variant="alone" if supply["food_id"] in paired else None)
                     return
                 if available or self.diet.excludes(None):
                     self.vendor_options(entry, [(item["vendor_id"], None)], excluded=True)

@@ -135,14 +135,14 @@ def _available_ranked_candidates(preparation, meal, *, value, diet_issues):
 def _ranked_candidates(preparation, meal, *, value, diet_issues, basket_dishes, occupied_dishes):
     candidates, diet_excluded = _available_ranked_candidates(preparation, meal, value=value, diet_issues=diet_issues)
     candidates = {key: row for key, row in candidates.items() if key[0] not in preparation.skipped_vendors}
+    used_dishes = basket_dishes | occupied_dishes
     by_dish, best_by_vendor = defaultdict(list), {}
     for key, candidate in candidates.items():
         vendor_id, dish_id = key
         by_dish[dish_id].append(key)
-        priority = (dish_id in basket_dishes, candidate[0])
+        priority = (dish_id in used_dishes, candidate[0])
         if vendor_id not in best_by_vendor or priority < best_by_vendor[vendor_id][0]:
             best_by_vendor[vendor_id] = (priority, key)
-    used_dishes = basket_dishes | occupied_dishes
     unused = [dish_id for dish_id in by_dish if dish_id not in used_dishes]
     fallback = [dish_id for dish_id in by_dish if dish_id in basket_dishes]
     ranked = [key for dish_id in (unused + fallback)[:POLICY.meal_ranked_limit]
@@ -165,7 +165,7 @@ def _ranked_candidates(preparation, meal, *, value, diet_issues, basket_dishes, 
         "ranked_vendors_per_dish": POLICY.meal_ranked_vendors_per_dish, "nearby_limit": POLICY.meal_nearby_limit,
         "min_vendors": POLICY.meal_min_vendors,
         "detail": "按菜取未入篮且未占用的榜单前五道，不足用篮内菜补齐，每道取距当日锚点最近的两家可用店。"
-                  "另按店取最近的三家榜单店，优先配排名最高的篮外菜，无篮外菜则配最高排名菜。"
+                  "另按店取最近的三家榜单店，优先配未入篮且未占用的最高排名菜，否则配最高排名菜。"
                   "按店菜组合去重，不足六家不同店按距离补店，直到六家或用尽。",
     })
     return [candidates[key] for key in kept], diet_excluded

@@ -91,6 +91,10 @@ class Cost(ContractModel):
 class DiningIdentity(ContractModel):
     vendor_id: str
     dish_id: str | None = None
+    dish_ids: tuple[str, ...] = Field(default=(), exclude_if=lambda ids: not ids)
+
+    def dishes(self):
+        return self.dish_ids or ((self.dish_id,) if self.dish_id is not None else ())
 
 
 class OccupiedDining(DiningIdentity):

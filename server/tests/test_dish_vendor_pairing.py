@@ -3,6 +3,7 @@
 from datetime import timedelta
 from uuid import uuid4
 
+import pytest
 from ortools.sat.python import cp_model
 from sqlalchemy import delete
 
@@ -61,9 +62,12 @@ def test_several_basket_dishes_sold_by_the_vendor_are_eaten_in_the_same_stop(db_
     snapshot = prepared(db_session, [("food:cake", "want"), ("food:food_wb_000001", "must"), ("vendor:vendor1", "want")],
                         meals_doc())
     combined = [row for row in snapshot["activities"] if len(row["satisfies_items"]) > 1]
-    assert combined and all(row["satisfies_items"] == ["vendor:vendor1", "food:cake", "food:food_wb_000001"]
-                            for row in combined)
-    assert {snapshot["activity_details"][row["activity_id"]]["title"] for row in combined} == {"vendor1 · cake、food_wb_000001"}
+    assert {tuple(row["satisfies_items"]) for row in combined} == {
+        ("vendor:vendor1", "food:cake"), ("vendor:vendor1", "food:food_wb_000001"),
+        ("vendor:vendor1", "food:cake", "food:food_wb_000001"),
+    }
+    full = [row for row in combined if len(row["satisfies_items"]) == 3]
+    assert {snapshot["activity_details"][row["activity_id"]]["title"] for row in full} == {"vendor1 · cake、food_wb_000001"}
     result = solved(snapshot)
     assert [row["satisfies_items"] for row in chosen_stops(snapshot, result)] == [
         ["vendor:vendor1", "food:cake", "food:food_wb_000001"]]
@@ -585,3 +589,174 @@ def test_shop_only_visit_with_the_paired_dish_exists_only_when_another_basket_sh
     alone = [row for row in shared["activities"] if row["activity_id"].endswith(":alone")]
     assert alone and all(len(row["satisfies_items"]) == 1 and " · " not in shared["activity_details"][row["activity_id"]]["title"]
                          for row in alone)
+
+
+@pytest.mark.parametrize("long_dish_count", [1, 5])
+def test_short_combined_stop_covers_prepaid_dish(db_session, planning_catalog, long_dish_count):
+    from bianliang.expenses.calculation import calculate
+    from bianliang.planning.costs import candidate_costs
+    from bianliang.planning.facts import load_facts
+    from bianliang.planning.prepare import prepare
+    from bianliang.planning.presentation import candidate_days
+    from bianliang.planning.transfers import FixtureTransferProvider
+    from tests.planning_helpers import entries
+    from tests.test_multiday_costs import price
+
+    long_dishes = []
+    for index in range(long_dish_count):
+        food_id = f"pie-{index}"
+        planning_catalog.food(food_id, ["vendor1"])
+        long_dishes.append(f"food:{food_id}")
+    price(planning_catalog, "vendor1:average", "vendor", "vendor1", 5000)
+    dish, shop = "food:food_wb_000001", "vendor:vendor1"
+    doc = document(day_windows={"default": {"start": "11:00", "end": "12:00"}, "overrides": {}},
+                   visit_durations={dish: {"minutes": 20}, shop: {"minutes": 20},
+                                    **{item: {"minutes": 90} for item in long_dishes}})
+    selected = entries(db_session, [(shop, "want"), (dish, "must"), *((item, "want") for item in long_dishes)])
+    selected[0]["expression"] = {"timing": {"start": "11:05", "end": "11:06"}}
+    records = [food_payment(dish, 10000)]
+    snapshot = prepare(str(uuid4()), selected, doc, ["eat"], DAY, load_facts(db_session),
+                       FixtureTransferProvider(default_minutes=5), expense_context={"records": records})
+    result = solved(snapshot)
+    stops = [row["satisfies_items"] for row in chosen_stops(snapshot, result)]
+    budget = calculate(doc, records, candidate_costs(snapshot, candidate_days(snapshot, result.schedule)))
+    assert review(snapshot, result.schedule)["confirmable"]
+    assert (budget["paid_included_minor"], budget["estimated_pending"]["known_total_minor"],
+            budget["estimated_total_minor"], stops) == (10000, 0, 10000, [[shop, dish]])
+
+
+def test_early_basket_shops_leave_the_dish_available_at_a_later_shop(db_session, planning_catalog):
+    db_session.execute(delete(m.OpeningRule).where(m.OpeningRule.place_id.in_(["restaurant1", "restaurant2"])))
+    for place in ("restaurant1", "restaurant2"):
+        planning_catalog.opening(place, "09:00", "10:30", identity=f"early:{place}")
+    planning_catalog.place("restaurant3", "restaurant", catalog=False)
+    planning_catalog.opening("restaurant3", "11:00", "20:00")
+    planning_catalog.vendor("vendor3", "restaurant3")
+    planning_catalog.add(m.FoodSupply, supply_id="cake:vendor3", food_id="cake", vendor_id="vendor3")
+    commitments = [{"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": "vendor:vendor2", "date": str(DAY)}]
+    doc = document(visit_durations={"vendor:vendor1": {"minutes": 45}, "vendor:vendor2": {"minutes": 45},
+                                    "food:cake": {"minutes": 90}})
+    snapshot = trip_prepared(db_session, [("vendor:vendor1", "want"), ("vendor:vendor2", "want"), ("food:cake", "must")],
+                             doc, commitments=commitments)
+    result = solved(snapshot)
+    stops = {row["activity_id"]: row for row in chosen_stops(snapshot, result)}
+    dining = [(stops[row.activity_id]["dining"]["vendor_id"], stops[row.activity_id]["satisfies_items"])
+              for row in result.schedule if row.activity_id in stops]
+    assert dining[-2:] == [("vendor2", ["vendor:vendor2"]), ("vendor3", ["food:cake"])]
+    assert review(snapshot, result.schedule)["confirmable"]
+
+
+def test_five_shared_dishes_can_be_split_around_bookings(db_session, planning_catalog):
+    second = DAY + timedelta(days=1)
+    dishes = [f"shared-{i}" for i in range(5)]
+    for dish in dishes:
+        planning_catalog.food(dish, ["vendor1", "vendor2"])
+    for place in ("restaurant1", "restaurant2"):
+        planning_catalog.opening(place, day=second)
+    commitments = [{"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": f"food:{dish}", "date": str(day)}
+                   for dish, day in zip(dishes, (DAY, second))]
+    snapshot = trip_prepared(db_session,
+                             [("vendor:vendor1", "must"), ("vendor:vendor2", "must"),
+                              *((f"food:{dish}", "must") for dish in dishes)],
+                             nights=[overnight()], commitments=commitments)
+    result = solved(snapshot)
+    stops = chosen_stops(snapshot, result)
+    assert len(stops) == 2
+    for commitment in commitments:
+        assert any(row["date"] == commitment["date"] and commitment["item_id"] in row["satisfies_items"] for row in stops)
+    assert review(snapshot, result.schedule)["confirmable"]
+
+
+def test_second_combined_dish_counts_toward_supplement_repeats(db_session, planning_catalog):
+    from tests.test_free_time import mark_location
+
+    planning_catalog.place("restaurant3", "restaurant", catalog=False)
+    planning_catalog.opening("restaurant3", "17:00", "20:00")
+    planning_catalog.vendor("vendor3", "restaurant3", meals=["dinner"])
+    planning_catalog.add(m.FoodSupply, supply_id="dumplings:vendor3", food_id="food_wb_000001", vendor_id="vendor3")
+    db_session.get(m.Vendor, "vendor1").meal_periods = ["lunch"]
+    for place in ("start", "restaurant1", "restaurant2", "restaurant3"):
+        mark_location(db_session.get(m.Place, place))
+    snapshot = prepared(db_session, [("vendor:vendor1", "must"), ("food:cake", "must"), ("food:food_wb_000001", "must")],
+                        meals_doc())
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    result = solved(snapshot)
+    stop, = chosen_stops(snapshot, result)
+    assert stop["satisfies_items"] == ["vendor:vendor1", "food:cake", "food:food_wb_000001"]
+    assert review(snapshot, result.schedule)["confirmable"]
+    for row in problem.activities:
+        if row.meal_pick and row.dining.vendor_id == "vendor3":
+            problem.required_options.append([row.activity_id])
+            break
+    forced = solve(problem)
+    assert forced.status == "feasible"
+    repeats = next(stage.value for stage in forced.stage_report if stage.name == "light_meal_repeats")
+    chosen = {row.activity_id for row in result.schedule}
+    supplement, = [row.dining.dish_id for row in problem.activities if row.activity_id in chosen and row.meal_pick]
+    assert (supplement, repeats) == ("food_wb_000002", 1)
+
+
+def test_replan_recovers_all_dishes_from_legacy_stop_details():
+    from bianliang.planner.contract import OccupiedDining
+    from bianliang.planner.meals import dining_repeat_keys, occupied_dish_ids
+    from bianliang.planning.replan import occupied_dining
+
+    context = alternative_context()
+    stop = context["base"]["days"][0]["activities"][0]
+    stop["dining"] = {"vendor_id": "vendor1", "dish_id": "cake"}
+    context["base_preparation"] = {"activity_details": {"a1": {"food_ids": ["cake", "food_wb_000001"]}}}
+    history = occupied_dining(context)
+    assert occupied_dish_ids(history) == {"cake", "food_wb_000001"}
+    assert ("pair", "vendor1", "food_wb_000001") in dining_repeat_keys(OccupiedDining.model_validate(history[0]))
+    assert occupied_dish_ids([stop["dining"]]) == {"cake"}
+    context["states"]["a1"] = {"state": "skipped"}
+    assert not occupied_dining(context)
+
+
+def test_fixed_endpoints_use_only_transfer_lower_bounds(db_session, planning_catalog):
+    from bianliang.planner.policy import dish_sellers
+
+    snapshot = prepared(db_session, [("vendor:vendor1", "must"), ("food:cake", "must")], document())
+    problem = PlannerInput.model_validate(snapshot["planner_input"])
+    stop = next(row for row in problem.activities if len(row.satisfies_items) == 2)
+    problem.activities = [stop]
+    start, end = problem.day.start, problem.day.end
+    stop.duration_min = problem.day.window_end - problem.day.window_start - 10
+    stop.earliest_start, stop.latest_end = problem.day.window_start, problem.day.window_end
+    leg = problem.transfers[0]
+
+    def route(origin, target, minutes):
+        return leg.model_copy(update={"from_loc": origin, "to_loc": target, "minutes": minutes})
+
+    problem.transfers = [route(start.loc_id, stop.loc_id, 60), route(stop.loc_id, end.loc_id, 5)]
+    assert not dish_sellers(problem)
+    choices = {problem.day.date: {(start.loc_id, stop.loc_id): [{"minutes": 60}, {"minutes": 5}]}}
+    assert dish_sellers(problem, mode_choices=choices)
+    problem.transfers.extend([route(start.loc_id, "via", 2), route("via", stop.loc_id, 3)])
+    assert dish_sellers(problem)
+    problem.transfers[1].minutes = 6
+    assert not dish_sellers(problem)
+    problem.transfers.clear()
+    assert dish_sellers(problem)
+    start.loc_id, end.loc_id = "open:start_point", "open:end_point"
+    problem.transfers = [route(start.loc_id, stop.loc_id, 60), route(stop.loc_id, end.loc_id, 60)]
+    assert dish_sellers(problem)
+
+
+def test_soft_diet_booked_vendor_survives_when_only_dish_is_too_long(db_session, planning_catalog):
+    planning_catalog.place("restaurant3", "restaurant", catalog=False)
+    planning_catalog.opening("restaurant3")
+    planning_catalog.vendor("vendor3", "restaurant3")
+    planning_catalog.food("pie", ["vendor3"])
+    shop = "vendor:vendor3"
+    doc = document(day_windows={"default": {"start": "11:00", "end": "12:00"}, "overrides": {}},
+                   visit_durations={shop: {"minutes": 20}, "food:pie": {"minutes": 90}},
+                   dietary_exclusions={"state": "value", "strength": "soft",
+                                       "value": [{"text": "尽量不吃猪肉", "excludes": ["pork"]}]})
+    booking = {"commitment_id": str(uuid4()), "kind": "booked_activity", "item_id": shop, "date": str(DAY)}
+    snapshot = trip_prepared(db_session, [(shop, "want"), ("food:pie", "want")], doc, commitments=[booking])
+    result = solved(snapshot)
+    stop, = chosen_stops(snapshot, result)
+    assert stop["satisfies_items"] == [shop] and stop["duration_min"] == 20
+    assert stop["activity_id"] in snapshot["planner_input"]["required_options"][0]
+    assert review(snapshot, result.schedule)["confirmable"]

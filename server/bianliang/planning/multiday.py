@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from functools import partial
 
 from bianliang.planner.contract import Interest, PlannerInput
+from bianliang.planner.meals import occupied_dish_ids
 from bianliang.planner.policy import POLICY
 from bianliang.planning.meal_candidates import basket_dish_ids
 from bianliang.planning.prepare import Preparation, value
@@ -156,7 +157,7 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
     parts = daily_parts(snapshot_id, augmented, document, groups, dates, nights, facts, provider,
                         replan, model_estimates, show_estimates, report_routes,
                         basket_dishes=basket_dish_ids(original_entries, facts.get("catalog", {})),
-                        occupied_dishes={row.get("dish_id") for row in occupied}, planned_vendors=planned,
+                        occupied_dishes=occupied_dish_ids(occupied), planned_vendors=planned,
                         booked_dates=booked_dates, prune_vendors=prune_vendors,
                         # 沿用的备选店不再去，系统补饭也不挑它（总纲第 6 节 VA1，同 planner/policy.py other_meals_at）。
                         skipped_vendors=frozenset(facts.get("catalog", {}).get(item, {}).get("vendor_id") for item in alternatives) - {None})

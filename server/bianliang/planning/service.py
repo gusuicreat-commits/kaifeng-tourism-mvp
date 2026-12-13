@@ -13,7 +13,7 @@ from bianliang.jobs.errors import InvalidPlannerInput, JobInterrupted, Unsupport
 from bianliang.jobs.handlers import HandlerOutcome
 from bianliang.jobs.models import JobEvent, PlanningInputSnapshot
 from bianliang.planner.contract import PlannerInput, PlannerResult
-from bianliang.planner.policy import POLICY, committed, day_windows, dish_sellers, eaten_elsewhere, other_meals_at
+from bianliang.planner.policy import POLICY, committed, dish_sellers, eaten_elsewhere, other_meals_at
 from bianliang.planning.capabilities import require_capabilities
 from bianliang.planning.facts import load_facts
 from bianliang.planning.free_time import annotate_days
@@ -205,6 +205,8 @@ def interest_outcomes(snapshot, result, pace_notes=None):
     selected = {item for row in result.schedule or [] if row.activity_id in activities
                 for item in activities[row.activity_id]["satisfies_items"]}
     selected.update(snapshot.get("covered_items", []))
+    problem = snapshot.get("planner_input")
+    sellers = dish_sellers(PlannerInput.model_validate(problem)) if problem and result.schedule else {}
     outcomes = []
     for entry in snapshot["entries"]:
         item = entry["item_id"]
@@ -215,7 +217,7 @@ def interest_outcomes(snapshot, result, pace_notes=None):
             outcome = {"status": "scheduled", "reason": "selected"}
         elif entry["priority"] == "backup":
             outcome = {"status": "backup_not_used", "reason": "backup_not_used"}
-        elif entry["priority"] == "want" and (used := alternative_used(snapshot, result.schedule, item)):
+        elif entry["priority"] == "want" and (used := alternative_used(snapshot, result.schedule, item, sellers=sellers)):
             from bianliang.planning.replan import alternative_outcome
 
             outcome = alternative_outcome(snapshot["entries"], item, used)
@@ -240,13 +242,14 @@ def interest_outcomes(snapshot, result, pace_notes=None):
     return outcomes
 
 
-def alternative_used(snapshot, schedule, item):
+def alternative_used(snapshot, schedule, item, *, sellers=None):
     """想去的店卖的篮子里的菜，都已排在篮子里另一家卖它的店吃时，返回 [(吃这道菜的店, 菜)]（总纲第 6 节，用户 2026-12-12 同意）。"""
     problem = snapshot.get("planner_input")
     if (not problem or schedule is None
             or committed(snapshot["activities"], problem.get("required_options", []), item, problem.get("paid_items", []))):
         return None
-    sellers = dish_sellers(snapshot["activities"], day_windows(problem))
+    if sellers is None:
+        sellers = dish_sellers(PlannerInput.model_validate(problem))
     chosen = {row.activity_id for row in schedule}
     if any(row["activity_id"] in chosen for row in other_meals_at(snapshot["activities"], item)):
         return None

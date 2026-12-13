@@ -37,10 +37,15 @@ def meal_satisfied(basket_count: int, system_count: int, current_policy: bool) -
     return (basket_count > 0 and system_count == 0) or (basket_count == 0 and system_count == 1)
 
 
+def occupied_dish_ids(rows):
+    """旧行程只记录 dish_id，新合并站的 dish_ids 包含首道菜。"""
+    return {dish for row in rows for dish in (row.get("dish_ids") or [row.get("dish_id")]) if dish}
+
+
 def dining_repeat_keys(dining):
     keys = []
-    if dining.dish_id is not None:
-        keys.extend([("pair", dining.vendor_id, dining.dish_id), ("dish", dining.dish_id)])
+    for dish_id in dict.fromkeys(dining.dishes()):
+        keys.extend([("pair", dining.vendor_id, dish_id), ("dish", dish_id)])
     keys.append(("vendor", dining.vendor_id))
     return keys
 

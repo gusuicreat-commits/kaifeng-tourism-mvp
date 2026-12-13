@@ -779,8 +779,8 @@ class Stages:
             present = self.model.intervals[row.activity_id].present
             if row.dining:
                 groups['vendor', row.dining.vendor_id].append(present)
-                if row.dining.dish_id:
-                    groups['dish', row.dining.dish_id].append(present)
+                for dish_id in dict.fromkeys(row.dining.dishes()):
+                    groups['dish', dish_id].append(present)
             elif row.kind not in ('meal', 'food'):
                 trial.add(present == int(self.best.boolean_value(present)))
         for group in groups.values():

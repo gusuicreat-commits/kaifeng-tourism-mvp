@@ -2,7 +2,7 @@ from datetime import date
 
 from bianliang.content.diet import DishDiet
 from bianliang.planning.facts import Facts
-from bianliang.planner.contract import DiningIdentity, MealNeed, ScheduledActivity, is_in_park_meal_row
+from bianliang.planner.contract import DiningIdentity, MealNeed, OccupiedDining, ScheduledActivity, is_in_park_meal_row
 from bianliang.planner.meals import dining_repeat_keys
 from bianliang.planner.park_time import breakdown
 from bianliang.planning.lodging import planned_stay
@@ -121,7 +121,7 @@ def candidate_days(snapshot, schedule):
     scheduled_rows = [ScheduledActivity.model_validate(row) for row in schedule]
     seen = {}
     for dining in snapshot["planner_input"].get("occupied_dining", []):
-        keys = dining_repeat_keys(DiningIdentity(vendor_id=dining["vendor_id"], dish_id=dining.get("dish_id")))
+        keys = dining_repeat_keys(OccupiedDining.model_validate(dining))
         _remember_dining(seen, keys, dining.get("date"))
     previous_days = seen.copy()
     for scheduled in scheduled_rows:

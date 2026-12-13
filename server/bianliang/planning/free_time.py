@@ -6,7 +6,7 @@ from sqlalchemy import select
 from bianliang.content.diet import DishDiet
 from bianliang.content.opening import REGULAR_NOTE
 from bianliang.jobs.errors import error_trace
-from bianliang.planner.meals import serves_meal
+from bianliang.planner.meals import occupied_dish_ids, serves_meal
 from bianliang.planner.policy import MEAL_SUGGESTIONS
 from bianliang.planning.availability import available_on, available_supply, opening_window
 from bianliang.planning.facts import Facts
@@ -93,7 +93,7 @@ def meal_intervals(document, day, vendor):
 def catalog_options(facts, document, day, excluded, occupied, occupied_dining):
     diet = DishDiet(document)
     vendors = {row["vendor_id"] for row in occupied_dining}
-    dishes = {row["dish_id"] for row in occupied_dining if row.get("dish_id")}
+    dishes = occupied_dish_ids(occupied_dining)
     for item in facts.rows["catalog"].values():
         if item["item_id"] in excluded or not available_on(item, day):
             continue
