@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { ArrowUpRight, ChevronDown, MapPin } from 'lucide-vue-next'
+import { travel } from '../store'
+import { groupDining, isDiningItem } from '../requirements'
 import VisitDuration from './VisitDuration.vue'
 import StopAdjust from './StopAdjust.vue'
 import NavigationLink from './NavigationLink.vue'
@@ -19,6 +21,13 @@ const props = defineProps<{
   compact?: boolean
   nextStopId?: string
 }>()
+const groupMeal = computed(() => props.adjustDurations && groupDining(travel.state.requirements?.fields.party?.value))
+function showMealAdvice(row: Activity) {
+  return groupMeal.value && (row.kind === 'meal' || isDiningItem(row.item_id))
+}
+function collapsedDuration(row: Activity) {
+  return props.compact && row.kind !== 'session' && !showMealAdvice(row)
+}
 const rows = computed(() =>
   props.activities.filter((row) => !row.parent_activity_id).sort((a, b) => a.start - b.start),
 )
@@ -139,13 +148,13 @@ function affectedLabel(mark: AffectedActivity) {
           </p>
           <p v-else-if="row.meal_note" class="v2-stop-note">{{ row.meal_note }}</p>
           <p v-if="row.schedule_note" class="v2-stop-note" data-testid="regular-show-note">{{ row.schedule_note }}</p>
-          <component :is="compact && row.kind !== 'session' ? 'details' : 'div'"
-            v-if="row.visit_duration" class="v2-stop-duration">
-            <summary v-if="compact && row.kind !== 'session'">
+          <component :is="collapsedDuration(row) ? 'details' : 'div'"
+            v-if="row.visit_duration || showMealAdvice(row)" class="v2-stop-duration">
+            <summary v-if="collapsedDuration(row)">
               {{ row.kind === 'park_visit' ? '景区游览' : '计划停留' }} {{ row.end - row.start }} 分钟
               <ChevronDown :size="13" aria-hidden="true" />
             </summary>
-            <VisitDuration :estimate="row.visit_duration" :item-id="row.item_id"
+            <VisitDuration :estimate="row.visit_duration" :meal-advice="showMealAdvice(row)" :item-id="row.item_id"
               :scheduled="row.end - row.start" :adjust="adjustDurations" :kind="row.kind" :date="row.date"
               :suggest-projects="row.suggest_park_projects" />
           </component>
@@ -181,7 +190,7 @@ function affectedLabel(mark: AffectedActivity) {
                 <small v-if="child.cost?.reason === 'in_park_dining_price_missing'">园内餐饮价格未收录</small>
               </template>
               <small v-else>{{ child.kind === 'session' ? '园内场次' : '园内景点' }} · 包含在景区游览段中<template v-if="child.schedule_note"> · {{ child.schedule_note }}</template></small>
-              <VisitDuration v-if="child.visit_duration" :estimate="child.visit_duration" :item-id="child.item_id"
+              <VisitDuration v-if="child.visit_duration || showMealAdvice(child)" :meal-advice="showMealAdvice(child)" :estimate="child.visit_duration" :item-id="child.item_id"
                 :kind="child.kind" :adjust="adjustDurations" />
               <StopAdjust v-if="adjustStops && child.origin === 'basket' && child.item_id && child.kind !== 'meal'"
                 :activity="child" :dates="dates || []" :stage="adjustStops" />

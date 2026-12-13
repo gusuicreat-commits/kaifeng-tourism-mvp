@@ -22,6 +22,9 @@ import {
   mealDraftValue,
   MEAL_LABELS as mealNames,
   MEAL_SUGGESTIONS,
+  MEAL_MINUTES,
+  groupDining,
+  isDiningItem,
   requirementDefaults,
   UNLIMITED_LABELS,
   CUSTOM_LABELS,
@@ -92,6 +95,9 @@ const outdatedWindows = computed(() =>
 const outdatedMeals = computed(() =>
   Object.values(mealDrafts).filter((meal) => meal.enabled && !days.value.includes(meal.date)),
 )
+const groupMeal = computed(() => groupDining({
+  size: fields.party.value.size, breakdown: breakdown.value ? breakdownValues : null,
+}))
 const durationTargets = computed(() =>
   (travel.state.snapshot?.entries || []).filter((entry) => entry.item_type !== 'program'),
 )
@@ -269,6 +275,24 @@ const suggestedMinutes = computed(() => {
   const minutes = Number(route.query.duration_minutes)
   return Number.isInteger(minutes) && minutes >= 10 && minutes <= 600 ? minutes : ''
 })
+function chooseDuration(itemId: string, minutes: number) {
+  fields.visit_durations.value[itemId] = { minutes }
+  edit('visit_durations')
+}
+// 快捷链接只预填草稿，不能因打开页面或离开页面就修改已保存的行程条件。
+const pendingDuration = ref(false)
+// 只在目标首次就绪或链接变化时应用，刷新条件不能覆盖之后的手动修改。
+const durationTargetReady = computed(() => loaded.value && durationTargets.value.some(target => target.item_id === adjustedItem.value))
+watch([adjustedItem, suggestedMinutes, durationTargetReady], ([itemId, minutes, ready]) => {
+  if (!ready || !itemId || !minutes || !isDiningItem(itemId) || dirty.has('visit_durations')) return
+  const field = fields.visit_durations
+  if (field.value[itemId]?.minutes === minutes) return
+  field.value[itemId] = { minutes }
+  field.state = 'value'
+  pendingDuration.value = true
+  dirty.add('visit_durations')
+}, { immediate: true })
+
 async function focusField(name: string, itemId: string | null = null): Promise<boolean> {
   if (itemId || Object.hasOwn(defaultValues.value, name)) expanded.add(name)
   if (MORE_FIELDS.includes(name)) moreOpen.value = true
@@ -329,6 +353,7 @@ function validDraft(name: string) {
   }
 }
 function edit(name: string) {
+  if (name === 'visit_durations') pendingDuration.value = false
   if (UNLIMITED_LABELS[name] && fields[name].state === 'unlimited') return
   fields[name].state = draftState(name, draftValue(name))
   delete errors.value[name]
@@ -372,6 +397,7 @@ function toggleUnlimited(name: string, checked: boolean) {
   scheduleAutoSave()
 }
 function clearField(name: string) {
+  if (name === 'visit_durations') pendingDuration.value = false
   fields[name] = emptyFormFields(defaultValues.value)[name]
   if (name === 'dates') fields.dates.value = { start_date: '', end_date: '' }
   if (name === 'free_days') fields.free_days.state = 'unlimited'
@@ -410,6 +436,7 @@ function prepareFieldChange(name: string) {
 }
 function isAutoSaveable(name: string) {
   if (!dirty.has(name)) return false
+  if (name === 'visit_durations' && pendingDuration.value) return false
   if (name === 'dates' && Boolean(fields.dates.value.start_date) !== Boolean(fields.dates.value.end_date)) {
     return false
   }
@@ -472,6 +499,7 @@ const manualNote = computed(() => {
   if ([...dirty].some(waitsForDates))
     return isPrefilledDates(fields.dates) ? '选定日期后，按天的设置会一起保存' : '日期保存后，按天的设置会一起保存'
   if (dirty.has('budget') && remainingBudget()) return '剩余预算点保存后才生效'
+  if (dirty.has('visit_durations') && pendingDuration.value) return '点保存后采用新的用餐时长'
   if (dirty.has('visit_durations') && clearingDuration()) return '清空的停留时长点保存后才改回系统估计'
   return ''
 })
@@ -953,6 +981,7 @@ void loadPlaces().catch((error) => {
               placeholder="逐项填写不能或不想吃的内容"
           /></label>
           <template v-else-if="name === 'meal_authorizations'">
+            <p v-if="groupMeal" class="v2-muted">4 人及以上用餐建议留 75–90 分钟。可在「停留时长」里一键调整门店或美食的用餐时间。</p>
             <p v-if="!days.length" class="v2-muted">先填写旅行日期，再选择餐次。</p>
             <div v-if="outdatedMeals.length" class="v2-notice">
               这些餐次已不在旅行日期内：{{
@@ -1005,23 +1034,22 @@ void loadPlaces().catch((error) => {
           </template>
           <template v-else-if="name === 'visit_durations'"
             ><p v-if="!durationTargets.length">请先确认素材篮中的景区或美食目标。</p>
-            <label v-for="target in durationTargets" :key="target.item_id"
-              >{{ target.title }} · 分钟<input
-                type="number"
-                min="10"
-                max="600"
-                :value="fields[name].value[target.item_id]?.minutes ?? (target.item_id === adjustedItem ? suggestedMinutes : '')"
-                :data-duration-item="target.item_id"
-                :aria-label="`${target.title}停留分钟`"
-                @input="
-                  fields[name].value[target.item_id] = {
-                    minutes:
-                      ($event.target as HTMLInputElement).value === ''
-                        ? ''
-                        : Number(($event.target as HTMLInputElement).value),
-                  }
-                " /></label
-            ><small>留空时由系统估计。填写后，保存出行条件并重新生成方案。</small></template
+            <p v-if="groupMeal" class="v2-muted">多人用餐建议留 75–90 分钟。</p>
+            <div v-for="target in durationTargets" :key="target.item_id">
+              <label>{{ target.title }} · 分钟
+                <input type="number" min="10" max="600"
+                  :value="fields[name].value[target.item_id]?.minutes ?? (target.item_id === adjustedItem && !isDiningItem(target.item_id) ? suggestedMinutes : '')"
+                  :data-duration-item="target.item_id" :aria-label="target.title + '停留分钟'"
+                  @input="fields[name].value[target.item_id] = {
+                    minutes: ($event.target as HTMLInputElement).value === '' ? '' : Number(($event.target as HTMLInputElement).value),
+                  }" />
+              </label>
+              <div v-if="groupMeal && isDiningItem(target.item_id)" class="v2-meal-presets" role="group" :aria-label="target.title + '用餐时长'">
+                <button v-for="minutes in MEAL_MINUTES" :key="minutes" type="button" class="button"
+                  :aria-pressed="fields[name].value[target.item_id]?.minutes === minutes"
+                  @click="chooseDuration(target.item_id, minutes)">{{ minutes }} 分钟</button>
+              </div>
+            </div><small>留空时由系统估计。填写后，保存出行条件并重新生成方案。</small></template
           >
           <template v-else-if="name === 'crowd_preferences'"
             ><label class="v2-check"

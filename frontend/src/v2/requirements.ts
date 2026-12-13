@@ -2,6 +2,19 @@ import type { FieldState, FieldValue, Json, Requirements } from './types'
 import { localDate } from './utils'
 import { endpointLocated } from './endpoint'
 
+export const MEAL_MINUTES = [60, 75, 90] as const
+
+export function isDiningItem(id?: string | null) {
+  return !!id && (id.startsWith('food:') || id.startsWith('vendor:'))
+}
+
+export function groupDining(party?: Json | null) {
+  // 学生已包含在年龄分组中。
+  const ages = party?.breakdown
+  const total = Number(ages?.adult || 0) + Number(ages?.child || 0) + Number(ages?.senior || 0)
+  return (Number(party?.size) || total) >= 4
+}
+
 export const REQUIRED_FIELDS = new Set([
   'dates',
   'start_point',
