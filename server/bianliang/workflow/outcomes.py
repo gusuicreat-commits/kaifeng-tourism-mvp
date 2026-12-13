@@ -32,6 +32,13 @@ def basket_note_line(title, note):
     return {"kind": "confirmation_required", "text": f"你在素材篮给「{title}」写过：{note}{ending}"}
 
 
+def plain_answer_text(text):
+    text = re.sub(r"^#{1,6}[ \t]+", "", text, flags=re.MULTILINE)
+    text = re.sub(r"\*\*([^\n]+?)\*\*", r"\1", text)
+    text = re.sub(r"__([^\n]+?)__", r"\1", text)
+    return re.sub(r"`([^`\n]+)`", r"\1", text)
+
+
 def receipt_text(visible_answer, lines):
     return "\n\n".join(part for part in (visible_answer, "\n".join(row["text"] for row in lines)) if part)
 
@@ -442,6 +449,8 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
         lines.append({"kind": "question", "text": prefix + labels + ("（" + " / ".join(options) + "）" if options else "")})
     lines.extend({"kind": "question", "text": "请澄清：" + entry.text} for entry in clarifications if final)
     explicit_agreement = bool(re.fullmatch(r"\s*(?:(?:好的?|行|嗯|可以)[，,\s]*)?(?:确认(?:这个方案)?|同意|就这样(?:吧)?|可以|好的?)[。！!\s]*", text))
+    timed_items = {row["item_id"] for row in applied
+                   if row["kind"] == "interest" and (row.get("timing") or {}).get("start")}
     shown_note_issues = set()
     for row in rejected:
         if row.get("kind") in NOTE_FIELDS:
@@ -459,8 +468,15 @@ def outcome_lines(session, latest, applied, proposals, rejected, clarifications,
             lines.append({"kind": "not_applied", "text": "休息时段未采用：原话里没有这个时间。"})
             continue
         if row.get("kind") == "interest_timing":
-            reason = ("日期未采用：不在这次行程日期里或说法不明确。" if row["reason"] == "date_unresolved"
-                      else "时间未采用：原话里没有这个时间。")
+            has_time = row["item_id"] in timed_items
+            if has_time and row["reason"] in ("period_not_in_quote", "clock_not_in_quote"):
+                continue
+            if row["reason"] == "date_unresolved":
+                reason = "日期未采用：不在这次行程日期里或说法不明确。"
+            elif has_time and row["reason"] == "date_not_in_quote":
+                reason = "日期未采用：原话里没有这个日期。"
+            else:
+                reason = "时间未采用：原话里没有这个时间。"
             line = {"kind": "not_applied", "text": f"{name(row['item_id'])}的{reason}"}
             if line not in lines:
                 lines.append(line)

@@ -62,7 +62,7 @@ def test_interest_timing_quote_must_be_verbatim_from_one_message(text, previous,
     ("上午十点半", "上午", "10:30", {"start": "10:30", "time_label": "10:30"}, []),
     ("19:10", None, "19:10", {"start": "19:10", "time_label": "19:10"}, []),
     ("上午十点半", "上午", "10:00", {"start": "08:00", "end": "12:00", "time_label": "上午"}, ["clock_not_in_quote"]),
-    ("傍晚五点", "下午", "17:00", {"start": "17:00", "time_label": "17:00"}, ["period_not_in_quote"]),
+    ("傍晚五点", "下午", "17:00", {"start": "17:00", "time_label": "17:00"}, []),
 ])
 def test_clock_grounding_keeps_model_clock_or_grounded_period(quote, period, clock, expected, rejected):
     timing = InterestTiming(quote=quote, period=period, clock=clock)

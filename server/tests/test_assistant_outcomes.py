@@ -95,6 +95,34 @@ def test_interest_writes_use_real_outcomes_and_hide_model_claim(client, db_sessi
     }[action]
 
 
+@pytest.mark.parametrize(("quote", "timing", "saved", "reasons", "warning"), [
+    ("13:00", {"clock": "13:00", "period": "下午"}, "13:00", [], None),
+    ("上午", {"period": "上午", "clock": "10:00"}, "上午", ["clock_not_in_quote"], None),
+    ("去园子", {"clock": "10:00"}, None, ["clock_not_in_quote"], "时间未采用"),
+    ("上午", {"period": "上午", "date_quote": "明天"}, "上午", ["date_not_in_quote"], "日期未采用"),
+])
+def test_interest_time_receipt(client, db_session, planning_catalog, quote, timing, saved, reasons, warning):
+    trip = trip_with_interests(db_session)
+    change = interest(quote=quote, timing={"quote": quote, **timing})
+    response, _ = send(client, {"intents": [{"kind": "interest_change"}], "interest_changes": [change]},
+                       text=quote, trip=trip.trip_id)
+    assert [row["reason"] for row in response["rejected"]] == reasons
+    if saved:
+        title = db_session.get(CatalogItem, "place:park").title
+        assert f"已记下：「{title}」安排在{saved}" in response["display_text"]
+    for label in ("时间未采用", "日期未采用"):
+        assert (label in response["display_text"]) == (label == warning)
+
+
+def test_plain_answer_in_receipt_and_history(client):
+    text = "### **清明上河园**\n###### __上午__ `10:00`，3*5，#1，**未闭合"
+    expected = "清明上河园\n上午 10:00，3*5，#1，**未闭合"
+    response, _ = send(client, {"intents": [{"kind": "smalltalk"}], "answer": {"text": text, "basis": "none"}})
+    assert response["visible_answer"] == response["display_text"] == expected
+    history = client.get(f"/api/v2/assistant/conversations/{response['conversation_id']}", headers=OWNER)
+    assert history.json()["messages"][-1]["visible_answer"] == expected
+
+
 def test_hard_budget_proposal_does_not_claim_amount_saved(client, db_session, planning_catalog):
     trip = trip_with_interests(db_session)
     requirements.apply_changes(db_session, trip, 0, [{"field": "budget", "state": "value", "value": BUDGET,

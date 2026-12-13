@@ -1,9 +1,13 @@
 import type { AssistantResponse, ChatMessage, OutcomeKind, Proposal } from './types'
 
 export function messageBody(message: ChatMessage): string {
-  return message.role === 'assistant' && message.outcome_lines !== undefined
-    ? message.visible_answer || ''
-    : message.text
+  if (message.role !== 'assistant') return message.text
+  const text = message.outcome_lines !== undefined ? message.visible_answer || '' : message.text
+  return text
+    .replace(/^#{1,6}[ \t]+/gm, '')
+    .replace(/\*\*([^\n]+?)\*\*/g, '$1')
+    .replace(/__([^\n]+?)__/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
 }
 
 export const OUTCOME_STYLES: Record<OutcomeKind, { label: string; className: string }> = {
