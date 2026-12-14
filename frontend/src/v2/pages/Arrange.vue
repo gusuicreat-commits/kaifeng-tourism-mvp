@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, RefreshCw, Shuffle, Sparkles } from 'lucide-vue-next'
 import Cover from '../components/Cover.vue'
@@ -27,6 +27,17 @@ const unchecked = ref(false)
 let failed: { change: ArrangeInputs; drop: (keyof ArrangeInputs)[] } | null = null
 const busy = ref(false)
 const submitting = ref(false)
+const switching = ref(false)
+// 游客在这张卡上定过的条件（含对话里预填的）：切去「自己细选」时存进出行条件，没动过的（如按“现在”算的日期）不替游客定下。
+const touched = new Set<string>()
+const CARRIED: Record<string, (keyof ArrangeInputs)[]> = {
+  dates: ['departure', 'date', 'return_date'],
+  day_windows: ['departure', 'date', 'return_date', 'start', 'end', 'duration', 'depart_at', 'arrive_by', 'time_date'],
+  party: ['party_size'],
+  start_point: ['start_point'],
+  end_point: ['end_point', 'arrive_by'],
+  budget: ['budget'],
+}
 const places = ref<CatalogItem[]>([])
 // 只在页面上的选择：自选时长、更多人数、赶时间、选起终点、自定预算，先展开输入框，填好再发预览。
 const customDuration = ref(false)
@@ -124,6 +135,7 @@ async function load() {
     dateAsk.value = prefill ? arrangePrefill.dateAsk : null
     arrangePrefill.inputs = null
     arrangePrefill.dateAsk = null
+    for (const key of Object.keys(prefill ?? {})) touched.add(key)
     adopt(await (prefill && Object.keys(prefill).length ? api.value!.preview(prefill, {}) : api.value!.card()))
     pickStart.value = Boolean(unlocatedSaved('start_point'))
     pickEnd.value = Boolean(unlocatedSaved('end_point'))
@@ -150,6 +162,7 @@ async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
     change = { ...kept, ...change }
     drop = [...failed.drop.filter((key) => !(key in change)), ...drop]
   }
+  for (const key of [...Object.keys(change), ...drop]) touched.add(key)
   const base = { ...(busy.value && intended ? intended : card.value.inputs) }
   if (change.date && hasPendingPeriod(change.date) &&
       (change.date !== base.date || (change.departure === 'specified' && base.departure !== 'specified')))
@@ -329,6 +342,41 @@ function swap(option: ArrangeAlternative) {
   if (swapping.value) void edit({ picks: { [swapping.value.date]: { set_id: option.set_id, replacements: option.replacements } } })
 }
 
+// 切去「自己细选」：先把这张卡上定过的日期、时间、人数、起终点、预算存进出行条件，免得到那边重填。
+// 刚改的没核对成功、日期还没选时，卡上的条件不作数，直接过去。
+async function switchToBasket() {
+  if (submitting.value || switching.value) return
+  switching.value = true
+  // 刚改的还在核对：等核对完，按游客最后选的带过去
+  if (busy.value) await new Promise<void>((resolve) => { const stop = watch(busy, (now) => { if (!now) { stop(); resolve() } }) })
+  switching.value = false
+  const c = card.value
+  if (c && !unchecked.value && dateAsk.value == null) {
+    const suggested = c.adoption_preview.conditions
+    const names = Object.keys(CARRIED).filter((name) => suggested[name] && CARRIED[name].some((key) => touched.has(key)))
+    const meals = c.pending_fields.find((row) => row.field === 'meal_authorizations')?.suggestion
+    if (names.includes('dates') && meals) names.push('meal_authorizations')
+    const changes = names.map((name) => {
+      const field = name === 'meal_authorizations' ? meals! : suggested[name]
+      return { field: name, state: field.state, value: field.state === 'value' ? field.value : null,
+        strength: field.strength ?? null, provenance: { channel: 'text' } }
+    })
+    if (changes.length) {
+      switching.value = true
+      error.value = ''
+      try {
+        await travel.saveRequirements(changes, [], { quiet: true })
+      } catch (problem) {
+        handleError(problem)
+        return
+      } finally {
+        switching.value = false
+      }
+    }
+  }
+  await router.push('/basket')
+}
+
 async function submit() {
   if (!card.value || !api.value || hint.value || busy.value || submitting.value) return
   submitting.value = true
@@ -353,7 +401,8 @@ async function submit() {
       <small>汴梁智游 · 帮我安排</small>
       <h1>帮我安排</h1>
       <p class="v2-arrange-lead">说清时间和人数，小汴梁先给一组排得下的地点。满意就生成行程，生成后还能接着改。</p>
-      <RouterLink class="text-link v2-arrange-switch" to="/basket">想自己挑地点、调预算？自己细选<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+      <a class="text-link v2-arrange-switch" href="/basket" :aria-disabled="switching || undefined"
+        @click.prevent="switchToBasket">想自己挑地点、调预算？自己细选<ArrowRight :size="14" aria-hidden="true" /></a>
     </header>
 
     <p v-if="loadError" class="v2-error" role="alert">{{ loadError }} <button class="text-link" type="button" @click="load">重试</button></p>

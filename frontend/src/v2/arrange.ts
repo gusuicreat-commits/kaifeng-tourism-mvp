@@ -74,6 +74,7 @@ export interface ArrangeCard {
   end_label: string | null
   basket: ArrangeItem[]
   pending_changes: PendingChange[]
+  pending_fields: { field: string; suggestion: KnownField | null }[]
   adoption_preview: { add_items: ArrangeItem[]; confirm_changes: PendingChange[]; conditions: Record<string, KnownField> }
   notes: string[]
   can_submit: boolean
