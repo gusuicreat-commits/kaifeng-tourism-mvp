@@ -66,6 +66,8 @@ export interface ArrangeCard {
   state: 'ready' | 'needs_input'
   inputs: ArrangeInputs
   known: Record<string, KnownField>
+  // 卡片依据的每项条件版本
+  revisions: Record<string, number>
   dates: { start_date: string; end_date: string }
   days: ArrangeDay[]
   start_point: Endpoint | null

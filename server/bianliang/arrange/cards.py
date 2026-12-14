@@ -50,6 +50,8 @@ def interests(session, trip, snapshot):
 class Card:
     def __init__(self, session, trip, inputs: Inputs, now, starters, routes):
         document = current_document(session, trip)
+        # 卡片依据的每项条件版本：游客从卡片切去「自己细选」时带着它保存，别处后来改过的条件不会被卡上的旧值盖掉。
+        revisions = {name: field.get("updated_revision", 0) for name, field in document.items()}
         unlocated = unlocated_endpoints(document)
         # A place named in chat but not picked on the map cannot anchor the route: the card plans without it and waits
         # for a picked point, or an explicit "first_stop" / "same" that takes the default like an unset point does.
@@ -175,7 +177,7 @@ class Card:
                                if row["recommendation"] else None for row in days], unresolved])
         end_label = OPEN_ENDPOINT_LABELS["end_point"] if cond.document["end_point"]["state"] == "unlimited" else None
         self.view = {"card_id": f"{now:%Y%m%d%H%M%S}.{version(session, trip)}.{fingerprint}", "state": state,
-                     "inputs": echoes, "known": known, "dates": {"start_date": str(first), "end_date": str(last)}, "days": days,
+                     "inputs": echoes, "known": known, "revisions": revisions, "dates": {"start_date": str(first), "end_date": str(last)}, "days": days,
                      "start_point": value(cond.document, "start_point"), "start_label": start_label,
                      "end_point": value(cond.document, "end_point"), "end_label": end_label,
                      "pending_fields": [{"field": name, "suggestion": pending_suggestions.get(name)} for name in fields],
