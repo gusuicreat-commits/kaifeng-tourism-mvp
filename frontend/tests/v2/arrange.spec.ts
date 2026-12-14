@@ -146,3 +146,22 @@ test('switching to 自己细选 keeps the dates, time and party picked on the ca
   await page.goto('/trip/requirements')
   await expect(page.locator('.v2-req-summary')).toContainText('2 人')
 })
+
+test('switching to 自己细选 does not overwrite a condition changed elsewhere after the card was made', async ({ page }) => {
+  await page.goto('/trip/arrange')
+  const trip = await tripId(page)
+  await chooseDay(page, daysAhead(10))
+  await page.getByRole('radiogroup', { name: '几个人去' }).getByText('2 人').click()
+  await expect(page.getByRole('region', { name: '生成行程' })).not.toContainText('选一下几个人去')
+  // 卡片之后，别处（如小汴梁）把人数改成 3
+  const before = await api(page, `/trips/${trip}/requirements`)
+  await api(page, `/trips/${trip}/requirements`, 'PATCH', { expected_revision: before.revision, changes: [
+    { field: 'party', state: 'value', value: { size: 3 }, strength: null, provenance: { channel: 'text' } }] })
+
+  await page.locator('.v2-arrange-switch').click()
+  await expect(page).toHaveURL(/\/basket$/)
+  await expect(page.getByText('卡片上选的条件没有全部带过去')).toBeVisible()
+  const after = await api(page, `/trips/${trip}/requirements`)
+  expect(after.fields.party.value.size).toBe(3)
+  expect(after.fields.dates.state).toBe('unset')
+})
