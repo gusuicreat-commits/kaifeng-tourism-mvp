@@ -141,7 +141,7 @@ test('switching to 自己细选 keeps the dates, time and party picked on the ca
   expect(requirements.fields.dates.value).toEqual({ start_date: day, end_date: day })
   expect(requirements.fields.day_windows.value.overrides[day]).toEqual({ start: '09:00', end: '13:00' })
   expect(requirements.fields.party.value.size).toBe(2)
-  // 预算没在卡上选过，不替游客定成“不限”
+  // 预算不带过去，不替游客定成“不限”
   expect(requirements.fields.budget.state).toBe('unset')
   await page.goto('/trip/requirements')
   await expect(page.locator('.v2-req-summary')).toContainText('2 人')

@@ -82,6 +82,7 @@ const arrangeCard = computed(() => response.value?.applied?.find((row) => row.ki
 function openArrange() {
   arrangePrefill.inputs = arrangeCard.value?.inputs ?? null
   arrangePrefill.dateAsk = arrangeCard.value?.date_unconfirmed ?? null
+  arrangePrefill.tripId = travel.state.trip?.trip_id ?? null
   if (!props.fullPage) emit('close')
 }
 async function scroll(questionId?: string) {

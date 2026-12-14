@@ -33,14 +33,14 @@ const touched = new Set<string>()
 // 每项条件在游客头一回改它时、所看那张卡依据的版本：带过去时据此认出对话或别处是否已改过，改过就不用卡上的旧值盖掉。
 const bases: Record<string, number | undefined> = {}
 const WINDOW_KEYS: (keyof ArrangeInputs)[] = ['start', 'end', 'duration', 'depart_at', 'arrive_by', 'time_date']
-// 时段跟着日期走：没定过日期时卡上的时段是按“现在”算的，不单独带过去。用餐安排不带，日期变了由游客在出行条件页核对。
+// 时段跟着日期走：没定过日期时卡上的时段是按“现在”算的，不单独带过去。
+// 用餐安排不带，日期变了由游客在出行条件页核对；预算不带，「自己细选」那边本来就要调，卡上改金额也会丢掉原来的计入范围。
 const CARRIED: Record<string, (keyof ArrangeInputs)[]> = {
   dates: ['departure', 'date', 'return_date'],
   day_windows: ['departure', 'date', 'return_date', ...WINDOW_KEYS],
   party: ['party_size'],
   start_point: ['start_point'],
   end_point: ['end_point', 'arrive_by'],
-  budget: ['budget'],
 }
 function touch(keys: string[], basis = card.value) {
   for (const key of keys) {
@@ -145,9 +145,11 @@ async function load() {
   try {
     await travel.ensureTrip()
     // 对话预填只给这次打开用（离开页面就作废，不会带到别的行程）；打开成功了才算游客选过，没打开时“重试”还用它
-    if (arrangePrefill.inputs) retryPrefill = { inputs: arrangePrefill.inputs, dateAsk: arrangePrefill.dateAsk }
+    if (arrangePrefill.inputs && arrangePrefill.tripId === travel.state.trip?.trip_id)
+      retryPrefill = { inputs: arrangePrefill.inputs, dateAsk: arrangePrefill.dateAsk }
     arrangePrefill.inputs = null
     arrangePrefill.dateAsk = null
+    arrangePrefill.tripId = null
     const prefill = retryPrefill
     const next = await (prefill && Object.keys(prefill.inputs).length ? api.value!.preview(prefill.inputs, {}) : api.value!.card())
     retryPrefill = null
@@ -378,7 +380,9 @@ async function switchToBasket() {
     const datesKnown = c?.known.dates?.state === 'value'
     const chosen = (name: string) => CARRIED[name].some((key) =>
       touched.has(key) && (name !== 'day_windows' || datesKnown || !WINDOW_KEYS.includes(key as keyof ArrangeInputs)))
-    let names = Object.keys(CARRIED).filter((name) => suggested[name] && chosen(name))
+    // 点了“另选地点”还没选定的起终点：卡上的还是旧的，不带
+    const open = { start_point: pickStart.value && !startPoint.value, end_point: pickEnd.value && !endPoint.value }
+    let names = Object.keys(CARRIED).filter((name) => suggested[name] && chosen(name) && !open[name as keyof typeof open])
     // 改短行程时卡片会去掉已存的某天单独时间：这类删除自动保存认不出，不带日期和时段，留给出行条件页核对
     const saved = c?.known.day_windows
     const kept = suggested.day_windows?.value?.overrides ?? {}
