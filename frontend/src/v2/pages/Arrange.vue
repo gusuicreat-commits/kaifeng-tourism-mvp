@@ -163,6 +163,13 @@ async function load() {
   }
 }
 void load()
+// 已在本页时从对话打开卡片：当场换成预填的卡，之前在卡上选的作废
+watch(() => arrangePrefill.inputs, (inputs) => {
+  if (!inputs || !card.value) return
+  touched.clear()
+  for (const name of Object.keys(bases)) delete bases[name]
+  void load()
+})
 void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
   .then((data) => { places.value = data.items })
   .catch(() => undefined)
@@ -382,7 +389,10 @@ async function switchToBasket() {
       touched.has(key) && (name !== 'day_windows' || datesKnown || !WINDOW_KEYS.includes(key as keyof ArrangeInputs)))
     // 点了“另选地点”还没选定的起终点：卡上的还是旧的，不带
     const open = { start_point: pickStart.value && !startPoint.value, end_point: pickEnd.value && !endPoint.value }
-    let names = Object.keys(CARRIED).filter((name) => suggested[name] && chosen(name) && !open[name as keyof typeof open])
+    // 还没在地图上定位的地点（如点了“更换地点”还没选）也不带，免得盖掉已存的起终点
+    const unlocated = (name: string) => suggested[name]?.state === 'value' && !endpointLocated(suggested[name].value)
+    let names = Object.keys(CARRIED).filter((name) => suggested[name] && chosen(name) &&
+      !open[name as keyof typeof open] && !((name === 'start_point' || name === 'end_point') && unlocated(name)))
     // 改短行程时卡片会去掉已存的某天单独时间：这类删除自动保存认不出，不带日期和时段，留给出行条件页核对
     const saved = c?.known.day_windows
     const kept = suggested.day_windows?.value?.overrides ?? {}
