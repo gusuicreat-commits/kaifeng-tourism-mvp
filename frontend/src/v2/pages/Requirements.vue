@@ -169,6 +169,8 @@ const endSameAsStart = computed(() => fields.start_point.state === 'value' && fi
   samePoint(fields.start_point.value, fields.end_point.value))
 const hasItinerary = computed(() => !!travel.state.trip?.current_itinerary_version_id)
 const missing = computed(() => requirements.value?.missing_key_requirements || [])
+const needsInterests = computed(() => !hasItinerary.value && !!travel.state.trip?.needs_interest_confirmation)
+const INTERESTS_PENDING = '条件已存好，还要先确认这次的兴趣'
 // 快捷预设只影响显示和保存按钮，自动保存和离页补存始终读取真实草稿。
 const pendingPreset = ref<{ itemId: string; minutes: number; savedMinutes?: number } | null>(null)
 const unsavedCount = computed(() => dirty.size + (pendingPreset.value && !dirty.has('visit_durations') ? 1 : 0))
@@ -181,6 +183,8 @@ const barStatus = computed(() => {
   if (startPassed.value) return '开始日期已经过去，请先改日期'
   if (missing.value.length) return `${autoSaved.value ? '已自动保存 · ' : ''}还缺：${missing.value.map(fieldLabel).join('、')}`
   if (hasItinerary.value) return '条件已保存'
+  // 素材篮改过、兴趣还没确认时，生成会被退回；不能说“条件已齐”
+  if (needsInterests.value) return INTERESTS_PENDING
   return autoSaved.value ? '已自动保存，可以生成方案' : '条件已齐，可以生成方案'
 })
 // keepEdits: the saved conditions changed (elsewhere, or as a side effect of this page's own save) while this page
@@ -1130,8 +1134,10 @@ void loadPlaces().catch((error) => {
     </div>
     <div class="v2-req-bar" role="region" aria-label="保存与生成方案">
       <div class="v2-req-bar-inner">
-        <p class="v2-req-bar-status" :class="{ 'is-pending': unsavedCount || missing.length || startPassed }" aria-live="polite">
+        <p class="v2-req-bar-status" :class="{ 'is-pending': unsavedCount || missing.length || startPassed || needsInterests }" aria-live="polite">
           <span>{{ barStatus }}</span>
+          <RouterLink v-if="barStatus === INTERESTS_PENDING" to="/basket"
+            class="text-link is-next">去确认兴趣 →</RouterLink>
           <RouterLink v-if="travel.state.trip?.latest_job" :to="`/trip/jobs/${travel.state.trip.latest_job.job_id}`"
             class="text-link">查看上次任务 →</RouterLink>
         </p>

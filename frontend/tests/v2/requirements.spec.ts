@@ -425,7 +425,10 @@ test('draft condition edits auto-save without clicking save and skip incomplete 
   await selectEndpoint(page.locator('#end_point'), '终点', home.name, '高德地点')
   await page.getByLabel('预算不限', { exact: true }).check()
 
-  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存，可以生成方案')
+  // 新行程还没确认兴趣：条件存好了也不能说“可以生成方案”，要指去确认兴趣
+  await expect(page.locator('.v2-req-bar-status')).toContainText('条件已存好，还要先确认这次的兴趣')
+  await expect(page.locator('.v2-req-bar-status')).not.toContainText('可以生成方案')
+  await expect(page.locator('.v2-req-bar-status').getByRole('link', { name: '去确认兴趣' })).toHaveAttribute('href', '/basket')
   await expect(page.getByRole('button', { name: '保存出行条件', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: '生成方案', exact: true })).toBeEnabled()
   await expect(page.locator('.v2-missing')).toHaveCount(0)
@@ -442,7 +445,7 @@ test('draft condition edits auto-save without clicking save and skip incomplete 
   await expect(page.locator('.v2-req-bar-status')).toContainText('有 1 项修改还没保存')
 
   await fill(page, '成人人数', '2')
-  await expect(page.locator('.v2-req-bar-status')).toContainText('已自动保存，可以生成方案')
+  await expect(page.locator('.v2-req-bar-status')).toContainText('条件已存好，还要先确认这次的兴趣')
   expect(patches).toBe(1)
 
   await page.reload()

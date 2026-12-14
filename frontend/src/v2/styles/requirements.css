@@ -555,7 +555,7 @@
   }
   .v2-req-bar-inner { gap: 10px; padding: 10px 10px 10px 16px; }
   .v2-req-bar-status { font-size: 13px; line-height: 1.5; }
-  .v2-req-bar-status .text-link { display: none; }
+  .v2-req-bar-status .text-link:not(.is-next) { display: none; }
   .v2-req-bar-actions { gap: 8px; }
   .v2-req-bar-actions .button { min-width: 0; padding-inline: 14px; }
   .v2-req-bar-actions .button.primary { padding-inline: 16px; letter-spacing: 0; }
