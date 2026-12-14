@@ -157,6 +157,9 @@ test('switching to 自己细选 does not overwrite a condition changed elsewhere
   const before = await api(page, `/trips/${trip}/requirements`)
   await api(page, `/trips/${trip}/requirements`, 'PATCH', { expected_revision: before.revision, changes: [
     { field: 'party', state: 'value', value: { size: 3 }, strength: null, provenance: { channel: 'text' } }] })
+  // 之后再在卡片上改别的（重新预览）也不能把人数的依据换成新的
+  await page.getByRole('radiogroup', { name: '每天玩多久' }).getByText('半天').click()
+  await expect(page.getByTestId('arrange-window')).toContainText('09:00–13:00')
 
   await page.locator('.v2-arrange-switch').click()
   await expect(page).toHaveURL(/\/basket$/)
