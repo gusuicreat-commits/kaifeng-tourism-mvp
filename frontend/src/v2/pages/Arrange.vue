@@ -151,7 +151,9 @@ async function load() {
     arrangePrefill.dateAsk = null
     arrangePrefill.tripId = null
     const prefill = retryPrefill
+    const seq = ++previewSeq
     const next = await (prefill && Object.keys(prefill.inputs).length ? api.value!.preview(prefill.inputs, {}) : api.value!.card())
+    if (seq !== previewSeq) return
     retryPrefill = null
     dateAsk.value = prefill ? prefill.dateAsk : null
     touch(Object.keys(prefill?.inputs ?? {}), next)
@@ -164,10 +166,21 @@ async function load() {
 }
 void load()
 // 已在本页时从对话打开卡片：当场换成预填的卡，之前在卡上选的作废
+// 旧卡上在途的预览作废、没生效的修改和展开的输入都清掉，加载完之前不能生成或切换
 watch(() => arrangePrefill.inputs, (inputs) => {
   if (!inputs || !card.value) return
+  previewSeq++
   touched.clear()
   for (const name of Object.keys(bases)) delete bases[name]
+  failed = null
+  intended = null
+  unchecked.value = false
+  busy.value = false
+  swapping.value = null
+  error.value = ''
+  notice.value = ''
+  customDuration.value = customBudget.value = pickStart.value = pickEnd.value = startTouched.value = false
+  card.value = null
   void load()
 })
 void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
