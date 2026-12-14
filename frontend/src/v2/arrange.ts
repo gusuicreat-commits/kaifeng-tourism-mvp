@@ -1,5 +1,6 @@
 // 省力模式「帮我安排」（SM2）：卡片数据与接口，字段对齐 SM1 后端（server/bianliang/arrange）。
 import type { Endpoint } from './types'
+import { reactive } from 'vue'
 import { uuid } from './uuid'
 export { addDays, MAX_TRIP_DAYS as MAX_DAYS } from './utils'
 
@@ -66,6 +67,8 @@ export interface ArrangeCard {
   state: 'ready' | 'needs_input'
   inputs: ArrangeInputs
   known: Record<string, KnownField>
+  // 卡片依据的每项条件版本
+  revisions: Record<string, number>
   dates: { start_date: string; end_date: string }
   days: ArrangeDay[]
   start_point: Endpoint | null
@@ -89,7 +92,10 @@ type Request = <T>(path: string, method?: string, body?: unknown) => Promise<T>
 
 // 对话里小汴梁预填的「帮我安排」输入：点卡片时放进来，简单模式页打开时用一次就清掉。
 // dateAsk：游客说了日期但没对上具体哪天（总纲 v1.7 第 7.2 节），值是游客的原话（空串 = 没摘到原话）；页面上日期留空，选好才能生成。
-export const arrangePrefill: { inputs: ArrangeInputs | null; dateAsk: string | null } = { inputs: null, dateAsk: null }
+// tripId：预填属于哪趟行程，换了行程就作废，不会带到别的行程。
+// 已在本页时从对话打开卡片，页面据此当场换成预填的卡。
+export const arrangePrefill = reactive<{ inputs: ArrangeInputs | null; dateAsk: string | null; tripId: string | null }>(
+  { inputs: null, dateAsk: null, tripId: null })
 
 export function arrangeApi(request: Request, tripId: string) {
   const base = `/trips/${tripId}/arrange`

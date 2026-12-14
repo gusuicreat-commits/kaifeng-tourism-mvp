@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, RefreshCw, Shuffle, Sparkles } from 'lucide-vue-next'
 import Cover from '../components/Cover.vue'
@@ -27,6 +27,29 @@ const unchecked = ref(false)
 let failed: { change: ArrangeInputs; drop: (keyof ArrangeInputs)[] } | null = null
 const busy = ref(false)
 const submitting = ref(false)
+const switching = ref(false)
+// 游客在这张卡上定过的条件（含对话里预填的）：切去「自己细选」时存进出行条件，没动过的（如按“现在”算的日期）不替游客定下。
+const touched = new Set<string>()
+// 每项条件在游客头一回改它时、所看那张卡依据的版本：带过去时据此认出对话或别处是否已改过，改过就不用卡上的旧值盖掉。
+const bases: Record<string, number | undefined> = {}
+const WINDOW_KEYS: (keyof ArrangeInputs)[] = ['start', 'end', 'duration', 'depart_at', 'arrive_by', 'time_date']
+// 时段跟着日期走：没定过日期时卡上的时段是按“现在”算的，不单独带过去。
+// 用餐安排不带，日期变了由游客在出行条件页核对；预算不带，「自己细选」那边本来就要调，卡上改金额也会丢掉原来的计入范围。
+const CARRIED: Record<string, (keyof ArrangeInputs)[]> = {
+  dates: ['departure', 'date', 'return_date'],
+  day_windows: ['departure', 'date', 'return_date', ...WINDOW_KEYS],
+  party: ['party_size'],
+  start_point: ['start_point'],
+  end_point: ['end_point', 'arrive_by'],
+}
+function touch(keys: string[], basis = card.value) {
+  for (const key of keys) {
+    touched.add(key)
+    for (const [name, inputs] of Object.entries(CARRIED))
+      if (inputs.includes(key as keyof ArrangeInputs) && !(name in bases))
+        bases[name] = basis?.revisions[name]
+  }
+}
 const places = ref<CatalogItem[]>([])
 // 只在页面上的选择：自选时长、更多人数、赶时间、选起终点、自定预算，先展开输入框，填好再发预览。
 const customDuration = ref(false)
@@ -116,15 +139,25 @@ const unpicked = computed(() => (['start_point', 'end_point'] as const)
   .filter((name) => (unlocatedSaved(name) && !card.value?.inputs[name]) ||
     (name === 'start_point' ? pickStart.value && !startPoint.value : pickEnd.value && !endPoint.value && !arriveByOn.value)))
 
+let retryPrefill: { inputs: ArrangeInputs; dateAsk: string | null } | null = null
 async function load() {
   loadError.value = ''
   try {
     await travel.ensureTrip()
-    const prefill = arrangePrefill.inputs
-    dateAsk.value = prefill ? arrangePrefill.dateAsk : null
+    // 对话预填只给这次打开用（离开页面就作废，不会带到别的行程）；打开成功了才算游客选过，没打开时“重试”还用它
+    if (arrangePrefill.inputs && arrangePrefill.tripId === travel.state.trip?.trip_id)
+      retryPrefill = { inputs: arrangePrefill.inputs, dateAsk: arrangePrefill.dateAsk }
     arrangePrefill.inputs = null
     arrangePrefill.dateAsk = null
-    adopt(await (prefill && Object.keys(prefill).length ? api.value!.preview(prefill, {}) : api.value!.card()))
+    arrangePrefill.tripId = null
+    const prefill = retryPrefill
+    const seq = ++previewSeq
+    const next = await (prefill && Object.keys(prefill.inputs).length ? api.value!.preview(prefill.inputs, {}) : api.value!.card())
+    if (seq !== previewSeq) return
+    retryPrefill = null
+    dateAsk.value = prefill ? prefill.dateAsk : null
+    touch(Object.keys(prefill?.inputs ?? {}), next)
+    adopt(next)
     pickStart.value = Boolean(unlocatedSaved('start_point'))
     pickEnd.value = Boolean(unlocatedSaved('end_point'))
   } catch (problem) {
@@ -132,6 +165,24 @@ async function load() {
   }
 }
 void load()
+// 已在本页时从对话打开卡片：当场换成预填的卡，之前在卡上选的作废
+// 旧卡上在途的预览作废、没生效的修改和展开的输入都清掉，加载完之前不能生成或切换
+watch(() => arrangePrefill.inputs, (inputs) => {
+  if (!inputs || !card.value) return
+  previewSeq++
+  touched.clear()
+  for (const name of Object.keys(bases)) delete bases[name]
+  failed = null
+  intended = null
+  unchecked.value = false
+  busy.value = false
+  swapping.value = null
+  error.value = ''
+  notice.value = ''
+  customDuration.value = customBudget.value = pickStart.value = pickEnd.value = startTouched.value = false
+  card.value = null
+  void load()
+})
 void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
   .then((data) => { places.value = data.items })
   .catch(() => undefined)
@@ -144,12 +195,13 @@ function hasPendingPeriod(date: string) {
   return travel.state.requirements?.pending_free_periods?.some((entry) => entry.date === date)
 }
 async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
-  if (!card.value || !api.value) return
+  if (!card.value || !api.value || switching.value) return
   if (failed) {
     const kept = Object.fromEntries(Object.entries(failed.change).filter(([key]) => !drop.includes(key as keyof ArrangeInputs)))
     change = { ...kept, ...change }
     drop = [...failed.drop.filter((key) => !(key in change)), ...drop]
   }
+  touch([...Object.keys(change), ...drop])
   const base = { ...(busy.value && intended ? intended : card.value.inputs) }
   if (change.date && hasPendingPeriod(change.date) &&
       (change.date !== base.date || (change.departure === 'specified' && base.departure !== 'specified')))
@@ -193,7 +245,12 @@ const ERRORS: Record<string, string> = {
   not_in_arrange_recommendation: '推荐已经变了，请在新的推荐里再换',
 }
 function handleError(problem: unknown) {
-  if (problem instanceof ApiError && problem.data?.card) adopt(problem.data.card as unknown as ArrangeCard)
+  if (problem instanceof ApiError && problem.data?.card) {
+    // 整张卡换成后端重算的：上面已不是游客选的，不再当作选过
+    touched.clear()
+    for (const name of Object.keys(bases)) delete bases[name]
+    adopt(problem.data.card as unknown as ArrangeCard)
+  }
   if (problem instanceof ApiError && problem.code === 'arrange_card_stale') {
     notice.value = '这趟行程刚有变化，卡片已刷新，请再核对一下'
     return
@@ -329,8 +386,52 @@ function swap(option: ArrangeAlternative) {
   if (swapping.value) void edit({ picks: { [swapping.value.date]: { set_id: option.set_id, replacements: option.replacements } } })
 }
 
+// 切去「自己细选」：先把这张卡上定过的日期、时间、人数、起终点、预算存进出行条件，免得到那边重填。
+// 刚改的没核对成功、日期还没选时，卡上的条件不作数，直接过去。
+async function switchToBasket() {
+  if (submitting.value || switching.value) return
+  switching.value = true
+  try {
+    // 刚改的还在核对：等核对完，按游客最后选的带过去
+    if (busy.value) await new Promise<void>((resolve) => { const stop = watch(busy, (now) => { if (!now) { stop(); resolve() } }) })
+    const c = card.value
+    const usable = Boolean(c) && !unchecked.value && dateAsk.value == null
+    const suggested = usable ? c!.adoption_preview.conditions : {}
+    const datesKnown = c?.known.dates?.state === 'value'
+    const chosen = (name: string) => CARRIED[name].some((key) =>
+      touched.has(key) && (name !== 'day_windows' || datesKnown || !WINDOW_KEYS.includes(key as keyof ArrangeInputs)))
+    // 点了“另选地点”还没选定的起终点：卡上的还是旧的，不带
+    const open = { start_point: pickStart.value && !startPoint.value, end_point: pickEnd.value && !endPoint.value }
+    // 还没在地图上定位的地点（如点了“更换地点”还没选）也不带，免得盖掉已存的起终点
+    const unlocated = (name: string) => suggested[name]?.state === 'value' && !endpointLocated(suggested[name].value)
+    let names = Object.keys(CARRIED).filter((name) => suggested[name] && chosen(name) &&
+      !open[name as keyof typeof open] && !((name === 'start_point' || name === 'end_point') && unlocated(name)))
+    // 改短行程时卡片会去掉已存的某天单独时间：这类删除自动保存认不出，不带日期和时段，留给出行条件页核对
+    const saved = c?.known.day_windows
+    const kept = suggested.day_windows?.value?.overrides ?? {}
+    const dropsSaved = Boolean(suggested.day_windows) && saved?.state === 'value' && Object.keys(saved.value?.overrides ?? {}).some((day) => !(day in kept))
+    const skipped = names.some((name) => name === 'dates' || name === 'day_windows') && dropsSaved
+    if (skipped) names = names.filter((name) => name !== 'dates' && name !== 'day_windows')
+    const changes = names
+      .map((name) => ({ field: name, state: suggested[name].state, value: suggested[name].state === 'value' ? suggested[name].value : null,
+        strength: suggested[name].strength ?? null, provenance: { channel: 'text' }, base_revision: bases[name] }))
+    // 刚改的没核对成功、日期还没选时卡上的条件不作数：选过的都没带过去，也要说一声
+    let carried = !skipped && (usable || !touched.size)
+    if (changes.length) {
+      error.value = ''
+      // 按自动保存存：会顺带删改分日安排等的修改、别处刚改过的条件，后端会退回，留给游客在出行条件页核对
+      carried = await travel.saveRequirements(changes, [], { quiet: true, autosave: true })
+        .then((result) => carried && !result.rejected.length, () => false)
+    }
+    if (!carried) travel.state.notice = '卡片上选的条件没有全部带过去，请到「出行条件」核对后保存。'
+    await router.push('/basket')
+  } finally {
+    switching.value = false
+  }
+}
+
 async function submit() {
-  if (!card.value || !api.value || hint.value || busy.value || submitting.value) return
+  if (!card.value || !api.value || hint.value || busy.value || submitting.value || switching.value) return
   submitting.value = true
   error.value = ''
   notice.value = ''
@@ -353,7 +454,8 @@ async function submit() {
       <small>汴梁智游 · 帮我安排</small>
       <h1>帮我安排</h1>
       <p class="v2-arrange-lead">说清时间和人数，小汴梁先给一组排得下的地点。满意就生成行程，生成后还能接着改。</p>
-      <RouterLink class="text-link v2-arrange-switch" to="/basket">想自己挑地点、调预算？自己细选<ArrowRight :size="14" aria-hidden="true" /></RouterLink>
+      <a class="text-link v2-arrange-switch" href="/basket" :aria-disabled="switching || undefined"
+        @click.prevent="switchToBasket">想自己挑地点、调预算？自己细选<ArrowRight :size="14" aria-hidden="true" /></a>
     </header>
 
     <p v-if="loadError" class="v2-error" role="alert">{{ loadError }} <button class="text-link" type="button" @click="load">重试</button></p>

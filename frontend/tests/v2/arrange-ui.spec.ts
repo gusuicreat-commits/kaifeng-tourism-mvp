@@ -23,7 +23,7 @@ function card(over: Record<string, any> = {}) {
     card_id: over.card_id ?? '20261129090000.' + 'a'.repeat(32) + '.' + 'b'.repeat(32),
     state: over.state ?? 'needs_input',
     inputs: { date: '2026-11-29', start: '15:15', end: '19:15', ...(over.inputs ?? {}) },
-    known: over.known ?? {}, dates: { start_date: days[0].date, end_date: days.at(-1).date }, days,
+    known: over.known ?? {}, revisions: over.revisions ?? {}, dates: { start_date: days[0].date, end_date: days.at(-1).date }, days,
     start_point: null, start_label: '从首个景点开始游玩',
     end_point: over.end_point ?? null, end_label: over.end_point ? null : '在最后一个景点结束',
     basket: over.basket ?? [], pending_changes: [],

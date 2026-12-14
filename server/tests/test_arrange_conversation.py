@@ -60,6 +60,8 @@ def test_arrange_from_browse_with_party_replay_and_preview(client, db_session, s
     view = preview(client, result, card["inputs"])
     assert view["dates"]["start_date"] == "2026-12-01" and view["days"][0]["window"] == {"start": "13:00", "end": "17:00"}
     assert view["known"]["party"]["value"]["size"] == 2
+    # 卡片带出它依据的条件版本：人数是第 1 版存的，没填过的是 0
+    assert view["revisions"]["party"] == 1 and view["revisions"]["budget"] == 0
     assert db_session.scalar(select(func.count()).select_from(PlanningJob)) == 0
     assert db_session.scalar(select(func.count()).select_from(Question)) == 0
     assert db_session.get(Trip, UUID(result["trip_id"])).requirement_revision == 1
