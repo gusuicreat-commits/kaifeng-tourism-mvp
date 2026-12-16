@@ -80,18 +80,24 @@ _NOTE_PERIOD_WORDS = re.compile("|".join(sorted(NOTE_PERIODS, key=len, reverse=T
 _NOTE_NEGATIONS = re.compile(r"不|别|没|勿|避免|避开|除了|以外|之外")
 _NOT_NEGATIONS = re.compile(r"特别|不错")
 # 整条备注里只要有“别去”“不吃”这类否定，或相对今天、相对本周的说法，就不问。
-_NOTE_REFUSALS = re.compile(r"(?:不|别|没|勿)(?:要|想|用|能|再|会|打算|必){0,3}(?:去|来|吃|安排|排在)|避开|避免|勿")
+_NOTE_REFUSALS = re.compile(r"(?:不|别|没|勿)(?:要|想|用|能|再|会|打算|必){0,3}(?:去|来|吃|安排|排在)|(?:去|来|吃|排)不(?:了|成|到)"
+                            r"|(?:不|别)(?:给我|帮我|给|帮)|避开|避免|勿")
 _NOTE_RELATIVE = re.compile(r"(?<![早晚])[上下这本]个?(?:周|星期|礼拜|月)|周末|昨天|前天|今天|明天|后天|[今明昨次][早晚晨天日]|[去今明前后]年")
 # 门牌号、楼层、窗口号这类“号”（如“中山路115号”）不是日期，日期前紧挨着这些字时整条不问。
 _NOT_DATE_BEFORE = re.compile(r"[0-9路街巷道楼层室门栋区窗号]$")
 _NOT_DATE_AFTER = re.compile(r"门|楼|线|窗|口|馆|厅|院|台|房|车|位|桌|柜")
-_NOTE_CLOCK = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER})(?:点|:[0-9]{{2}})")
+_NOTE_CLOCK = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER})(?:点|时|:[0-9]{{2}})")
 # 备注太长时不做识别，这么长的备注多半不是在说什么时候去。
 _NOTE_LIMIT = 200
 # “15、16号”“第一或第二天”“周五、六”这类共用一个单位的并列日期，只能认出后一个，整条不问。
 _LIST_JOINERS = r"(?:[、,，和或与跟至到~/\-]|或者|还是)"
 _NOTE_DATE_LISTS = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER}){_LIST_JOINERS}第?(?:[0-9]{{1,2}}|{NUMBER})[号日天]"
-                              rf"|(?:周|星期|礼拜)[一二三四五六日天]{_LIST_JOINERS}[一二三四五六日天]")
+                              rf"|(?:周|星期|礼拜)[一二三四五六日天]{_LIST_JOINERS}?[二三四五六日天](?!早)")
+
+
+def _bare_day(reference) -> bool:
+    """只写了“15号”这类日子、没写月份的日期，才可能其实是门牌号、楼号。"""
+    return bool(reference["day"]) and not (reference["month"] or reference["iso"] or reference["year"])
 
 
 def _note_date(reference, span) -> TimingExpression:
@@ -103,7 +109,7 @@ def _note_date(reference, span) -> TimingExpression:
     if reference["ordinal"]:
         # 第几天始终跟着出发日期走：存第几天，规划时再换算成日期，行程改期后不会错位。
         index = number(reference["ordinal"])
-        if not 1 <= index <= 3 or (start and start + timedelta(days=index - 1) > end):
+        if not 1 <= index <= 3 or (start and index - 1 > (end - start).days):
             return {}
         return {"trip_day": index, "date_label": label}
     if reference["iso"] or reference["year"]:
@@ -142,8 +148,8 @@ def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
     periods, dates, fragments, together = [], [], [], False
     for clause in filter(None, _NOTE_CLAUSES.split(text)):
         references = list(DATE_REF.finditer(clause))
-        if any(_NOT_DATE_BEFORE.search(clause[max(0, reference.start() - 1):reference.start()])
-               or _NOT_DATE_AFTER.match(clause, reference.end()) for reference in references):
+        if any(_bare_day(reference) and (_NOT_DATE_BEFORE.search(clause[max(0, reference.start() - 1):reference.start()])
+                                         or _NOT_DATE_AFTER.match(clause, reference.end())) for reference in references):
             return None
         # 日期说法里的字（如“周一早上”的“一早”）不再算时段词。
         masked = clause

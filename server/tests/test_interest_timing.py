@@ -170,9 +170,14 @@ LATER = {"start_date": "2027-01-15", "end_date": "2027-01-16"}
     ("排队的人多，晚上去，记得带身份证", None, EVENING, "晚上"),
     ("1月15号晚上", LATER, {"date": "2027-01-15", "date_label": "1月15号", **EVENING}, "1月15号晚上"),
     ("在三楼，周五晚上去", LATER, {"date": "2027-01-15", "date_label": "周五", **EVENING}, "周五晚上"),
+    ("景区周五晚上去", LATER, {"date": "2027-01-15", "date_label": "周五", **EVENING}, "周五晚上"),
+    ("景区第二天晚上去", SPAN, {"trip_day": 2, "date_label": "第二天", **EVENING}, "第二天晚上"),
+    ("周一一早去", LATER | {"start_date": "2027-01-18", "end_date": "2027-01-18"},
+     {"date": "2027-01-18", "date_label": "周一", **MORNING}, "周一一早"),
+    ("第二天晚上", {"start_date": "9999-12-31", "end_date": "9999-12-31"}, None, None),
 ])
 def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
-    assert note_timing(note, span) == {"timing": timing, "quote": quote}
+    assert note_timing(note, span) == ({"timing": timing, "quote": quote} if timing else None)
 
 
 @pytest.mark.parametrize(("note", "span"), [
@@ -190,6 +195,8 @@ def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
     ("地址在中山路115号，晚上去", LATER), ("中山路15号晚上去", LATER),
     ("早上7点30前吃完", None), ("周五8:30前到", LATER), ("从15号门进，晚上去", LATER), ("在15号楼门口集合", LATER),
     ("晚上去\n第二天返程", SPAN), ("晚上去" + "。" * 300, None),
+    ("晚上，去不了", None), ("晚上，别给我安排", None), ("周六日晚上都行", LATER), ("周五六晚上都行", LATER),
+    ("周五晚上八时三十前到", LATER), ("周五18时30前到", LATER),
 ])
 def test_note_timing_skips_unclear_notes(note, span):
     assert note_timing(note, span) is None
