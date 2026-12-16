@@ -61,10 +61,16 @@ class _RefreshSnapshotStore(SnapshotStore):
 
 
 class _PrefillAmapProvider(AmapProvider):
+    sent = 0
+    limit = DEFAULT_MAX_QUERIES
+
     def request_once(self, path, params, *, before_send=None):
+        # Every real request, retries included, counts against --max-queries.
+        self.sent += 1
         outcome = super().request_once(path, params, before_send=before_send)
         if (isinstance(outcome, Outcome) and outcome.status == "rate_limited"
-                and outcome.error is not None and outcome.error.code in DAILY_QUOTA_CODES):
+                and outcome.error is not None
+                and (outcome.error.code in DAILY_QUOTA_CODES or self.sent >= self.limit)):
             return Outcome(outcome.status, outcome.data,
                            outcome.error.model_copy(update={"retryable": False}))
         return outcome
@@ -106,6 +112,9 @@ def load_locations(sessions) -> list[Location]:
         rows = load_facts(session).get("place", {})
     locations = []
     for place_id, row in sorted(rows.items()):
+        # Withdrawn or draft places never send their coordinates out.
+        if row.get("publish_status") != "published":
+            continue
         if row.get("longitude") is None or row.get("latitude") is None:
             continue
         location = Location(
@@ -149,12 +158,10 @@ def build_route_tasks(locations: list[Location], day) -> tuple[int, list[RouteTa
     return pairs, tasks
 
 
-def fresh_public_keys(sessions, cache_keys, *, checked_at, refresh_within_days):
+def cached_until(sessions, cache_keys, *, checked_at):
+    """Latest expiry of a usable shared snapshot per cache key."""
     keys = sorted(set(cache_keys))
-    if not keys:
-        return set()
-    cutoff = checked_at + timedelta(days=refresh_within_days)
-    fresh = set()
+    until = {}
     with sessions() as session:
         store = SnapshotStore(session=session, now=lambda: checked_at)
         for offset in range(0, len(keys), SNAPSHOT_BATCH_SIZE):
@@ -162,12 +169,14 @@ def fresh_public_keys(sessions, cache_keys, *, checked_at, refresh_within_days):
             rows = session.scalars(
                 store.cache_rows("amap", "route").where(
                     ProviderSnapshot.trip_id.is_(None),
-                    ProviderSnapshot.valid_until > cutoff,
                     ProviderSnapshot.cache_key.in_(batch),
                 )
             )
-            fresh.update(row.cache_key for row in rows)
-    return fresh
+            for row in rows:
+                if row.valid_until is not None and (
+                        row.cache_key not in until or row.valid_until > until[row.cache_key]):
+                    until[row.cache_key] = row.valid_until
+    return until
 
 
 def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
@@ -178,10 +187,12 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
     day = checked_at.astimezone(ZoneInfo(settings.timezone)).date()
     locations = load_locations(sessions)
     pairs, tasks = build_route_tasks(locations, day)
-    fresh = fresh_public_keys(
-        sessions, [task.cache_key for task in tasks],
-        checked_at=checked_at, refresh_within_days=refresh_within_days,
-    )
+    until = cached_until(sessions, [task.cache_key for task in tasks], checked_at=checked_at)
+    cutoff = checked_at + timedelta(days=refresh_within_days)
+    fresh = {key for key, value in until.items() if value > cutoff}
+    # Legs with no usable snapshot go first, then those expiring soonest, so a
+    # run cut short by --max-queries never starves the same tail every week.
+    tasks = sorted(tasks, key=lambda task: (task.cache_key in until, until.get(task.cache_key, checked_at)))
     result = PrefillResult(places=len(locations), pairs=pairs)
 
     if dry_run:
@@ -197,14 +208,14 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
 
     store = _RefreshSnapshotStore(sessions=sessions, now=clock)
     provider = _PrefillAmapProvider(store, client, settings)
+    provider.limit = max_queries
     planner_gate = _PlannerGate(sessions, clock=clock, sleep=sleep)
-    executed = 0
     consecutive_non_ok = 0
     for task in tasks:
         if task.cache_key in fresh:
             result.skipped += 1
             continue
-        if executed >= max_queries:
+        if provider.sent >= max_queries:
             result.stop_reason = f"达到 --max-queries 上限（{max_queries} 次）"
             break
         origin, destination, _ = route_points(task.origin, task.destination)
@@ -212,7 +223,6 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
             origin, destination, task.mode, day, QUERY_TIME, public=True,
             before_send=planner_gate.wait, before_retry=planner_gate.wait,
         )
-        executed += 1
         if task.mode == "taxi":
             result.taxi += 1
         else:

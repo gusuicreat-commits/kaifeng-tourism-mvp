@@ -26,8 +26,10 @@ def sessions(db_session):
     )
 
 
-def add_place(session, identity, longitude=None, latitude=None, coordinate_system="gcj02"):
+def add_place(session, identity, longitude=None, latitude=None, coordinate_system="gcj02",
+              publish_status="published"):
     session.add(content.Place(
+        publish_status=publish_status,
         place_id=identity,
         name=identity,
         place_type="scenic",
@@ -379,3 +381,69 @@ def test_twenty_consecutive_non_ok_results_stop_the_run(
     assert len(calls) == 20
     assert "连续 20 次" in captured.err
     assert "失败=20" in captured.out
+
+
+@pytest.mark.parametrize("status", ["withdrawn", "draft"])
+def test_unpublished_places_never_send_coordinates(db_session, sessions, capsys, status):
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.35, 34.80)
+    add_place(db_session, "hidden", 114.33, 34.81, publish_status=status)
+    db_session.flush()
+    calls = []
+
+    with client_for(calls) as client:
+        code = prefill_routes.main(
+            [], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: PROVIDER_NOW,
+        )
+    assert code == 0
+    assert "地点数=2 有向对数=2" in capsys.readouterr().out
+    sent = {request.url.params[key] for request in calls for key in ("origin", "destination")}
+    assert "114.330000,34.810000" not in sent
+    assert sent == {"114.300000,34.800000", "114.350000,34.800000"}
+
+
+def test_max_queries_counts_rate_limit_retries(db_session, sessions, capsys, monkeypatch):
+    monkeypatch.setattr("bianliang.providers.amap.sleep", lambda _seconds: None)
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.35, 34.80)
+    db_session.flush()
+    calls = []
+
+    with client_for(calls, lambda _request: httpx.Response(429)) as client:
+        code = prefill_routes.main(
+            ["--max-queries", "1"], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: PROVIDER_NOW,
+        )
+    assert code != 0
+    assert len(calls) == 1
+    assert "--max-queries" in capsys.readouterr().err
+
+
+def test_never_cached_legs_run_before_refreshing_due_ones(db_session, sessions, capsys):
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.40, 34.80)
+    db_session.flush()
+    day = PROVIDER_NOW.astimezone(ZoneInfo("Asia/Shanghai")).date()
+    _, tasks = prefill_routes.build_route_tasks(prefill_routes.load_locations(sessions), day)
+    due = tasks[0]
+    first, second, _ = route_points(due.origin, due.destination)
+    params, _, _ = route_parameters(first, second, due.mode, day, time(12, 0), public=True)
+    db_session.add(ProviderSnapshot(
+        trip_id=None, provider="amap", capability="route", cache_key=due.cache_key,
+        params=params, status="empty", data=None, error=None,
+        fetched_at=PROVIDER_NOW, valid_until=PROVIDER_NOW + timedelta(days=1),
+    ))
+    db_session.flush()
+    calls = []
+
+    with client_for(calls) as client:
+        code = prefill_routes.main(
+            ["--max-queries", "1"], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: PROVIDER_NOW,
+        )
+    capsys.readouterr()
+    assert code != 0
+    assert len(calls) == 1
+    assert (calls[0].url.params["origin"], calls[0].url.params["destination"]) == (
+        "114.400000,34.800000", "114.300000,34.800000")
