@@ -271,6 +271,7 @@ export interface Transfer {
   estimate?: {
     mode?: string | null
     minutes?: number | null
+    peak_added_min?: number | null
     from_loc?: string | null
     to_loc?: string | null
     source_ref?: {

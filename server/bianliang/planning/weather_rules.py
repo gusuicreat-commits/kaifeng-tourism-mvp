@@ -2,7 +2,7 @@ import re
 from dataclasses import dataclass
 
 from bianliang.planner.contract import Rest
-from bianliang.planning.transfers import TAXI_WAIT_MIN
+from bianliang.planning.transfers import TAXI_WAIT_MIN, peak_extra_minutes
 from bianliang.requirements.defaults import effective_value
 
 SEVERE_TEXT = ("暴雨", "雷暴", "冰雹", "暴雪", "沙尘暴", "台风")
@@ -73,6 +73,8 @@ def prefer_taxi(leg):
         "snapshot_id": taxi["source_ref"],
         "taxi_wait_min": TAXI_WAIT_MIN,
     })
+    if extra := peak_extra_minutes(leg["mode"], leg["minutes"], leg["source_ref"]):
+        leg["peak_extra_min"] = extra
     return True
 
 

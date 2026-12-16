@@ -15,7 +15,7 @@ from bianliang.planning.meal_rankings import dish_identity
 from bianliang.planning.meals import clock_minute, effective_meals
 from bianliang.planning.park_durations import PARK_TYPES, ancestor_park, empty_park_estimate, project_parks
 from bianliang.planning.show_durations import ShowDurations
-from bianliang.planning.transfers import Gap, TransferProvider, is_open_endpoint, transfer_modes, transfer_pairs
+from bianliang.planning.transfers import Gap, TransferProvider, is_open_endpoint, peak_extra_minutes, transfer_modes, transfer_pairs
 from bianliang.planning.visit_durations import data_estimate, matches_meal, meal_estimate, place_estimate, user_estimate, vendor_estimate
 from bianliang.providers.coordinates import distance_m, gcj02_point
 from bianliang.requirements.defaults import daily_window, effective_value
@@ -619,6 +619,7 @@ class Preparation:
             else:
                 self.transfers.append(Transfer(date=self.day, from_loc=origin, to_loc=destination, minutes=estimate.minutes,
                                                mode=estimate.mode, source_ref=estimate.source_ref,
+                                               peak_extra_min=peak_extra_minutes(estimate.mode, estimate.minutes, estimate.source_ref),
                                                walking_m=walking_distance(estimate.mode, estimate.source_ref)))
             if report_routes is not None:
                 report_routes(done, total)

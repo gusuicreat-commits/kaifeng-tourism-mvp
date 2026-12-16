@@ -13,6 +13,7 @@ from bianliang.itinerary.progress import (
     activity_progress, effective_events, events_for_trip, in_progress_window, local_minute, progress_by_activity,
 )
 from bianliang.jobs.models import PlanningInputSnapshot
+from bianliang.planner.traffic import peak_extra
 from bianliang.planning.meals import frozen_meal_content
 from bianliang.workspace.service import get_trip
 
@@ -47,7 +48,9 @@ def projected_delays(day, states, now):
             estimate = legs[identity]
             if estimate is None or estimate.get("minutes") is None:
                 break
-            cursor += estimate["minutes"]
+            # 行程腿已含计划出发时的余量，按实际进度推算时只替换这部分。
+            base = estimate["minutes"] - estimate.get("peak_added_min", 0)
+            cursor += base + peak_extra(estimate.get("peak_extra_min", 0), cursor)
         if states.get(identity, {}).get("state", "pending") != "pending":
             continue
         start = max(activity["start"], cursor)

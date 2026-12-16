@@ -12,7 +12,7 @@ from bianliang.planning.prepare import walking_distance
 from bianliang.planning.presentation import candidate_days
 from bianliang.planning.review import meal_coverage, review
 from bianliang.planning.tradeoff_summary import compare_meal_plans, compare_plans, pace_components, pace_note, scheduled_preferences
-from bianliang.planning.transfers import TAXI_WAIT_MIN, leg_key, with_transfer_overrides
+from bianliang.planning.transfers import TAXI_WAIT_MIN, leg_key, peak_extra_minutes, with_transfer_overrides
 from bianliang.planning.weather_rules import RAIN_TAXI_MIN_M, classify_weather
 from bianliang.requirements.defaults import effective_value
 from bianliang.requirements.fields import budget_categories
@@ -29,7 +29,7 @@ def quoted_modes(snapshot, problem, hard_budget):
         day = leg.date or problem.day.date
         original = leg.model_dump(mode="json")
         base_cost = transfer_cost(original, party)["amount_minor"]
-        options = [{**original, "full_price_minor": base_cost or 0}]
+        options = [{**original, "peak_extra_min": leg.peak_extra_min, "full_price_minor": base_cost or 0}]
         source = leg.source_ref
         for mode, quote in (source.get("modes") or {}).items():
             if mode == leg.mode or mode not in allowed or not quote.get("source_ref") or type(quote.get("minutes")) != int or quote["minutes"] < 0:
@@ -46,6 +46,7 @@ def quoted_modes(snapshot, problem, hard_budget):
                 continue
             candidate = {**original, "mode": mode, "minutes": quote["minutes"] + ref.get("taxi_wait_min", 0),
                          "source_ref": ref, "walking_m": meters}
+            candidate["peak_extra_min"] = peak_extra_minutes(mode, candidate["minutes"], ref)
             amount = transfer_cost(candidate, party)["amount_minor"]
             if amount is None or base_cost is None or amount >= base_cost:
                 continue
@@ -158,7 +159,8 @@ def find_savings(snapshot, problem, primary, deadline):
     if not found:
         return None
     alternative, selected = found
-    overrides = [{k: v for k, v in choices[day][pair][index].items() if k != "full_price_minor"}
+    overrides = [{k: v for k, v in choices[day][pair][index].items()
+                  if k != "full_price_minor" and not (k == "peak_extra_min" and v == 0)}
                  for (day, pair), index in selected.items()]
     alternate_snapshot = with_transfer_overrides(snapshot, overrides)
     money_days = candidate_days(alternate_snapshot, alternative.schedule)

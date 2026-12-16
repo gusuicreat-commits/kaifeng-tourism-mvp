@@ -4,11 +4,12 @@ from datetime import date
 
 from bianliang.planner.contract import Location
 from bianliang.planner.park_time import per_move_minutes
+from bianliang.planner.traffic import peak_extra
 from bianliang.planning.facts import usable
 from bianliang.planning.meals import clock_minute
 from bianliang.planning.opening_checks import day_issue
 from bianliang.planning.prepare import Preparation, value
-from bianliang.planning.transfers import Gap, transfer_modes
+from bianliang.planning.transfers import Gap, peak_extra_minutes, transfer_modes
 from bianliang.requirements.defaults import daily_window, effective_value
 from bianliang.workspace.service import ITEM_GROUPS
 
@@ -35,7 +36,7 @@ class Feasibility:
         self.legs = {}
         self.bookings = {row["item_id"]: row for row in bookings if row["kind"] in ("booked_session", "booked_activity")}
 
-    def travel(self, origin, destination):
+    def travel(self, origin, destination, departure):
         if origin is None or destination is None:
             return 0
         if origin.loc_id == destination.loc_id:
@@ -46,8 +47,12 @@ class Feasibility:
             result = self.provider.estimate(origin, destination, modes, self.day)
             if isinstance(result, Gap) and len(modes) < len(self.modes):
                 result = self.provider.estimate(origin, destination, [mode for mode in self.modes if mode not in modes], self.day)
-            self.legs[key] = None if isinstance(result, Gap) else result.minutes + TRANSFER_MARGIN
-        return self.legs[key]
+            self.legs[key] = result
+        estimate = self.legs[key]
+        if isinstance(estimate, Gap):
+            return None
+        maximum = peak_extra_minutes(estimate.mode, estimate.minutes, estimate.source_ref)
+        return estimate.minutes + peak_extra(maximum, departure) + TRANSFER_MARGIN
 
     def park_departures(self, prep, park, options, index, entered, failures):
         gate = prep.locations[park.loc_id]
@@ -134,7 +139,7 @@ class Feasibility:
 
         def visit(index, minute, previous, first):
             if index == len(options):
-                leg = self.travel(previous, end)
+                leg = self.travel(previous, end, minute)
                 if leg is not None and minute + leg <= self.end:
                     return Fit(first, minute + leg)
                 failures.add("missing_route" if leg is None else "too_long")
@@ -143,7 +148,7 @@ class Feasibility:
                 if activity.parent_activity_id:
                     continue
                 location = prep.locations[activity.loc_id]
-                leg = self.travel(previous or start, location)
+                leg = self.travel(previous or start, location, minute)
                 if leg is None:
                     failures.add("missing_route")
                     continue

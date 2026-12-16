@@ -5,9 +5,18 @@ from itertools import pairwise
 from typing import Any, Protocol
 
 from bianliang.planner.contract import Activity, Location, is_open_endpoint
+from bianliang.planner.traffic import peak_extra
 from bianliang.providers.coordinates import distance_m, gcj02_point
 
 TAXI_WAIT_MIN = 5
+PEAK_ROAD_PERCENT = 50
+
+
+def peak_extra_minutes(mode: str, minutes: int, source_ref: dict) -> int:
+    if mode not in ("taxi", "drive"):
+        return 0
+    road = minutes - (source_ref.get("taxi_wait_min", TAXI_WAIT_MIN) if mode == "taxi" else 0)
+    return (max(0, road) * PEAK_ROAD_PERCENT + 99) // 100
 
 
 def leg_key(row):
@@ -120,49 +129,64 @@ def transfer_blocks_insertion(snapshot, schedule, item_id):
     options = [row for row in activities.values() if item_id in row["satisfies_items"]]
     if any(option["parent_activity_id"] in selected for option in options):
         return False
-    transfers = {(row.get("date") or snapshot["date"], row["from_loc"], row["to_loc"]): row["minutes"]
+    transfers = {(row.get("date") or snapshot["date"], row["from_loc"], row["to_loc"]): row
                  for row in snapshot["transfers"]}
+    peak_days = {key[0] for key, leg in transfers.items() if leg.get("peak_extra_min")}
+    rests = {rest["rest_id"]: rest.get("date") or snapshot["date"] for rest in snapshot.get("rests", [])}
     ordered = sorted(schedule, key=lambda row: row.start)
     blocked = False
     for day in snapshot["days"]:
         date_key = day["date"]
-        stops = [(day["window_start"], day["window_start"], day["start"]["loc_id"])]
+        # 每站：(开始, 结束, 地点, 紧跟的就地休息开始, 休息结束)；只有带晚高峰路段的日子才看休息。
+        stops = [[day["window_start"], day["window_start"], day["start"]["loc_id"], None, None]]
         for row in ordered:
             activity = activities.get(row.activity_id)
             if activity and activity["date"] == date_key and not activity["parent_activity_id"]:
-                stops.append((row.start, row.end, activity["loc_id"]))
-        stops.append((day["window_end"], day["window_end"], day["end"]["loc_id"]))
+                stops.append([row.start, row.end, activity["loc_id"], None, None])
+            elif date_key in peak_days and rests.get(row.activity_id) == date_key:
+                if stops[-1][3] is None:
+                    stops[-1][3] = row.start
+                stops[-1][4] = row.end
+        stops.append([day["window_end"], day["window_end"], day["end"]["loc_id"], None, None])
         for option in options:
             if option["date"] != date_key:
                 continue
             stop = activities.get(option["parent_activity_id"]) if option["parent_activity_id"] else option
             if stop is None:
                 continue
-            for (_, left_end, origin), (right_start, _, destination) in pairwise(stops):
+            for (_, left_end, origin, rest_start, rest_end), (right_start, _, destination, _, _) in pairwise(stops):
                 incoming = (date_key, origin, stop["loc_id"])
                 outgoing = (date_key, stop["loc_id"], destination)
                 if any(leg[1] != leg[2] and leg not in transfers and leg not in missing for leg in (incoming, outgoing)):
                     continue
-                earliest = left_end + transfers.get(incoming, 0)
-                latest = right_start - transfers.get(outgoing, 0)
-                if not fits_transfer_slot(stop, earliest, latest):
-                    continue
-                if stop is not option and not fits_transfer_slot(option, earliest, latest):
-                    continue
-                if incoming not in missing and outgoing not in missing:
-                    return False
-                blocked = True
+                before, after = transfers.get(incoming, {}), transfers.get(outgoing, {})
+                back, back_extra = after.get("minutes", 0), after.get("peak_extra_min", 0)
+                # 插在休息后；或插在上一站与它的休息之间，之后就地休息，休息完再去下一站。
+                slots = [(rest_end or left_end, right_start - back, back_extra)]
+                if rest_start is not None and rest_end + back + peak_extra(back_extra, rest_end) <= right_start:
+                    slots.append((left_end, rest_start, 0))
+                for departure, latest, maximum in slots:
+                    earliest = departure + before.get("minutes", 0) + peak_extra(before.get("peak_extra_min", 0), departure)
+                    if not fits_transfer_slot(stop, earliest, latest, maximum):
+                        continue
+                    if stop is not option and not fits_transfer_slot(option, earliest, latest, maximum):
+                        continue
+                    if incoming not in missing and outgoing not in missing:
+                        return False
+                    blocked = True
     return blocked
 
 
-def fits_transfer_slot(activity, earliest, latest):
+def fits_transfer_slot(activity, earliest, latest, outgoing_extra=0):
     start = max(earliest, activity["earliest_start"])
-    end = min(latest, activity["latest_end"])
     if activity["fixed_start"] is not None:
         if start > activity["fixed_start"]:
             return False
         start = activity["fixed_start"]
-    return start + activity["duration_min"] <= end and (activity["last_entry"] is None or start <= activity["last_entry"])
+    # 到达时刻随出发时刻不减，最早结束后仍赶不到下一站就放不下。
+    finish = start + activity["duration_min"]
+    return (finish <= activity["latest_end"] and finish + peak_extra(outgoing_extra, finish) <= latest
+            and (activity["last_entry"] is None or start <= activity["last_entry"]))
 
 
 class UnavailableTransferProvider:
