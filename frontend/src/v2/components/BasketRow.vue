@@ -8,6 +8,34 @@ const timingLabel = computed(() => {
   const timing = props.item.expression?.timing
   return [timing?.time_label, timing?.date_label || timing?.date].filter(Boolean).join(' · ')
 })
+// 备注里写了时段、日期：问一句，游客点了才按这个排。点“不用”只在这台设备上不再问这条备注。
+const dismissKey = computed(() => `bianliang:note-timing-dismissed:${travel.state.trip?.trip_id}:${props.item.item_id}`)
+const dismissed = ref(readDismissed())
+watch(dismissKey, () => (dismissed.value = readDismissed()))
+function readDismissed() {
+  try {
+    return localStorage.getItem(dismissKey.value)
+  } catch {
+    return null
+  }
+}
+const noteSuggestion = computed(() => {
+  const timing = props.item.note_timing
+  if (!timing || !props.item.note || note.value !== props.item.note || dismissed.value === props.item.note) return ''
+  return [timing.date_label, timing.time_label].filter(Boolean).join('')
+})
+function acceptNoteTiming() {
+  const expression = { ...props.item.expression, timing: props.item.note_timing, timing_quote: props.item.note }
+  return travel.basketWrite(props.item.item_id, { expression })
+}
+function dismissNoteTiming() {
+  dismissed.value = props.item.note
+  try {
+    localStorage.setItem(dismissKey.value, props.item.note || '')
+  } catch {
+    // 存不下时只在这次打开的页面里不再问。
+  }
+}
 function clearTiming() {
   const expression = { ...props.item.expression }
   delete expression.timing
@@ -197,6 +225,11 @@ function basketHas(itemId: string) {
         <input v-model="note" :aria-label="`${item.title}备注`" placeholder="写点想法（选填）" :disabled="travel.state.busy"
           @input="typeNote()" @blur="save()" />
       </label>
+    </div>
+    <div v-if="noteSuggestion" class="v2-inline">
+      <small>备注里说想{{ noteSuggestion }}，按这个时间排？</small>
+      <button type="button" class="text-link" :disabled="travel.state.busy" @click="travel.run(acceptNoteTiming)">按这个排</button>
+      <button type="button" class="text-link" @click="dismissNoteTiming()">不用</button>
     </div>
     <p v-if="rankError" class="v2-error" role="alert">{{ rankError }}</p>
     <div class="v2-basket-actions">

@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from unicodedata import normalize
 
@@ -62,3 +63,49 @@ def ground_interest_timing(timing: InterestTiming, text: str, previous: tuple[st
     if timing.clock:
         rejected.append("clock_not_in_quote")
     return resolved, from_previous, rejected
+
+
+# 素材篮备注里说到的时段：说法 → 时段词（PERIOD_WINDOWS 的键）。单字“早”“晚”“夜”含义太宽，不认。
+NOTE_PERIODS = {
+    "早上": "早上", "上午": "上午", "早晨": "早上", "清早": "早上", "一早": "早上", "早饭": "早上", "早餐": "早上",
+    "中午": "中午", "午饭": "中午", "午餐": "中午",
+    "下午": "下午", "午后": "下午",
+    "傍晚": "傍晚",
+    "晚上": "晚上", "晚饭": "晚上", "晚餐": "晚上",
+    "夜里": "夜里", "夜宵": "夜宵", "宵夜": "夜宵",
+}
+_NOTE_CLAUSES = re.compile(r"[，。；！？、,.;!?\n]")
+_NOTE_NEGATIONS = ("不", "别", "避开", "除了", "以外", "之外")
+
+
+def note_timing(note: str | None, span: dict | None, today: date) -> TimingExpression:
+    """素材篮备注里写的时段、日期，整理成待游客点一下确认的时段偏好；说不准的一律不给。
+
+    写明“明天”“今晚”这类相对说法的不认：备注写下的那天和现在不一定是同一天。
+    """
+    text = "".join(normalize("NFKC", note or "").split())
+    periods, dates = set(), []
+    for clause in filter(None, _NOTE_CLAUSES.split(text)):
+        found = {period for word, period in NOTE_PERIODS.items() if word in clause}
+        references = list(DATE_REF.finditer(clause))
+        if (found or references) and any(word in clause for word in _NOTE_NEGATIONS):
+            return {}
+        periods |= found
+        dates += references
+    windows = {PERIOD_WINDOWS[period] for period in periods}
+    if len(windows) > 1 or len({reference[0] for reference in dates}) > 1:
+        return {}
+    timing: TimingExpression = {}
+    if dates:
+        reference = dates[0]
+        if reference["relative"] or reference["day_part"]:
+            return {}
+        if not span and not (reference["ordinal"] or reference["iso"] or reference["year"]):
+            return {}
+        if not (timing := resolve_interest_date(reference[0], span, today)):
+            return {}
+    if periods:
+        label = min(periods, key=lambda period: list(NOTE_PERIODS.values()).index(period))
+        start, end = PERIOD_WINDOWS[label]
+        timing.update(start=start, end=end, time_label=label)
+    return timing

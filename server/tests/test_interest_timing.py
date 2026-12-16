@@ -4,7 +4,7 @@ import pytest
 
 from bianliang.assistant.contract import InterestTiming, parse_result
 from bianliang.assistant.dialog_regression import problems
-from bianliang.workflow.interest_timing import ground_interest_timing, resolve_interest_date
+from bianliang.workflow.interest_timing import ground_interest_timing, note_timing, resolve_interest_date
 
 
 TODAY = date(2026, 11, 18)
@@ -140,3 +140,31 @@ def test_day_part_words_resolve_date_and_period(quote, date_quote, period, expec
     timing, _, rejected = ground_interest_timing(InterestTiming(quote=quote, date_quote=date_quote, period=period),
                                                  quote, None, span, date(2026, 12, 2))
     assert timing == expected and rejected == []
+
+
+MORNING = {"start": "08:00", "end": "12:00", "time_label": "早上"}
+
+
+@pytest.mark.parametrize(("note", "span", "expected"), [
+    ("我想早上吃这个", None, MORNING),
+    ("早饭吃这个，不要辣", None, MORNING),
+    ("上午去", None, {"start": "08:00", "end": "12:00", "time_label": "上午"}),
+    ("想吃夜宵", None, {"start": "20:00", "end": "24:00", "time_label": "夜宵"}),
+    ("第二天晚上去", SPAN, {"date": "2026-11-20", "date_label": "第二天", "start": "18:00", "end": "22:00", "time_label": "晚上"}),
+    ("第二天晚上去", None, {"trip_day": 2, "date_label": "第二天", "start": "18:00", "end": "22:00", "time_label": "晚上"}),
+    ("20号", SPAN, {"date": "2026-11-20", "date_label": "20号"}),
+    # 说不准的不给：没写时段、两个时段、否定、相对日期、行程外的日期、没定行程日期时的“几号”。
+    ("要排队也想吃", SPAN, {}),
+    ("上午或下午都行", None, {}),
+    ("不要早上去", None, {}),
+    ("别第二天去", SPAN, {}),
+    ("明早吃", SPAN, {}),
+    ("明天下午", SPAN, {}),
+    ("第二天或第三天", SPAN, {}),
+    ("第四天下午", SPAN, {}),
+    ("20号下午", None, {}),
+    ("", None, {}),
+    (None, None, {}),
+])
+def test_note_timing_only_when_the_note_is_unambiguous(note, span, expected):
+    assert note_timing(note, span, TODAY) == expected

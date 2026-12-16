@@ -184,6 +184,20 @@ def test_partial_updates_revision_tracking_and_explicit_clearing(client, trip):
     assert item["added_revision"] == 1 and item["updated_revision"] == trip["basket_revision"] == 5
 
 
+
+def test_note_timing_is_offered_until_the_item_has_its_own_timing(client, trip):
+    trip = put_item(client, trip, "food:f1", note="我想早上吃这个")
+    item = trip["basket"]["eat"]["want"][0]
+    assert item["note_timing"] == {"start": "08:00", "end": "12:00", "time_label": "早上"} and item["expression"] == {}
+    trip = put_item(client, trip, "food:f1", expression={"timing": item["note_timing"], "timing_quote": item["note"]})
+    item = trip["basket"]["eat"]["want"][0]
+    assert "note_timing" not in item and item["expression"]["timing"]["time_label"] == "早上"
+    trip = put_item(client, trip, "place:p1", note="要排队也想去")
+    assert "note_timing" not in trip["basket"]["play"]["want"][0]
+    snapshot = confirm(client, trip)["snapshot"]
+    assert [entry["expression"] for entry in snapshot["entries"] if entry["item_id"] == "food:f1"] == [
+        {"timing": {"start": "08:00", "end": "12:00", "time_label": "早上"}, "timing_quote": "我想早上吃这个"}]
+
 def test_sorting_allows_ties_and_leaves_unset_ranks_unset(client, trip):
     for item_id, rank in (("place:p1", None), ("program:pr1", 1), ("place:night", 1), ("program:pr2", 2), ("place:orphan", None)):
         trip = put_item(client, trip, item_id, rank=rank)
