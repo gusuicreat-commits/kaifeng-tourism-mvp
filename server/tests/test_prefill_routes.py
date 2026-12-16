@@ -166,7 +166,7 @@ def test_prefill_queries_directed_pairs_then_skips_fresh_snapshots(
     assert "新查taxi=0 新查walk=0 跳过=8 失败=0" in output
 
 
-def test_default_refresh_window_requeries_only_snapshot_due_within_two_days(
+def test_default_refresh_window_requeries_only_snapshot_due_within_a_day(
         db_session, sessions, capsys):
     add_place(db_session, "a-close", 114.330, 34.800)
     add_place(db_session, "b-near", 114.345, 34.800)
@@ -486,3 +486,62 @@ def test_leg_that_changed_while_yielding_is_skipped(db_session, sessions, capsys
     assert code == 0
     assert calls == []
     assert "新查taxi=0 新查walk=0 跳过=2 失败=0" in capsys.readouterr().out
+
+
+def test_daily_budget_leaves_quota_for_visitors(db_session, sessions, capsys):
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.40, 34.80)
+    add_place(db_session, "c", 114.50, 34.80)
+    for index in range(3):
+        db_session.add(ProviderSnapshot(
+            trip_id=None, provider="amap", capability="route", cache_key=f"visitor-{index}",
+            params={}, status="empty", data=None, error=None,
+            fetched_at=PROVIDER_NOW - timedelta(hours=1), valid_until=PROVIDER_NOW + timedelta(days=1),
+        ))
+    db_session.flush()
+    calls = []
+
+    with client_for(calls) as client:
+        code = prefill_routes.main(
+            ["--daily-budget", "5"], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: PROVIDER_NOW,
+        )
+    captured = capsys.readouterr()
+    assert code == 0
+    assert len(calls) == 2
+    assert "今天高德已查 5 次" in captured.out
+
+
+def test_run_pauses_at_stop_time_without_sending(db_session, sessions, capsys):
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.40, 34.80)
+    db_session.flush()
+    calls = []
+    late = PROVIDER_NOW.replace(hour=9, minute=30)  # 17:30 in Shanghai
+
+    with client_for(calls) as client:
+        code = prefill_routes.main(
+            [], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: late,
+        )
+    captured = capsys.readouterr()
+    assert code == 0
+    assert calls == []
+    assert "已到 17:00" in captured.out
+
+
+def test_all_queries_failing_exits_nonzero(db_session, sessions, capsys):
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.40, 34.80)
+    db_session.flush()
+    calls = []
+
+    with client_for(calls, lambda _request: httpx.Response(503)) as client:
+        code = prefill_routes.main(
+            [], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: PROVIDER_NOW,
+        )
+    captured = capsys.readouterr()
+    assert code != 0
+    assert len(calls) == 2
+    assert "2 次查询全部失败" in captured.err
