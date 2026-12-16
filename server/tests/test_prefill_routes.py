@@ -244,7 +244,7 @@ def test_prefill_yields_to_active_planning_job_then_resumes(
     assert sleeps == [5]
     assert events[0] == "sleep" and events.count("sleep") == 1
     assert len(calls) == 8 and events[1:].count("request") == 8
-    assert "新查taxi=6 新查walk=2 跳过=0 失败=0 让路等待=5秒" in output
+    assert "新查taxi=6 新查walk=2 跳过=0 失败=0 实际请求=8 让路等待=5秒" in output
 
 
 def test_prefill_ignores_planning_job_older_than_ten_minutes(
@@ -544,4 +544,72 @@ def test_all_queries_failing_exits_nonzero(db_session, sessions, capsys):
     captured = capsys.readouterr()
     assert code != 0
     assert len(calls) == 2
-    assert "2 次查询全部失败" in captured.err
+    assert "实际发出 2 次请求，没有一次成功" in captured.err
+
+
+def add_visitor_queries(session, count, at=PROVIDER_NOW):
+    for index in range(count):
+        session.add(ProviderSnapshot(
+            trip_id=None, provider="amap", capability="route", cache_key=f"visitor-{at}-{index}",
+            params={}, status="empty", data=None, error=None,
+            fetched_at=at, valid_until=at + timedelta(days=1),
+        ))
+
+
+def test_queries_made_by_planners_while_yielding_count_against_budget(
+        db_session, sessions, capsys, monkeypatch):
+    monkeypatch.setattr(prefill_routes, "PLANNER_CHECK_INTERVAL_SECONDS", 0)
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.40, 34.80)
+    add_place(db_session, "c", 114.50, 34.80)
+    db_session.flush()
+    calls = []
+    jobs = []
+
+    def respond(request):
+        calls.append(request)
+        if len(calls) == 1:
+            # A visitor starts planning right after the first prefill query.
+            with sessions.begin() as session:
+                jobs.append(add_planning_job(
+                    session, status="preparing", updated_at=PROVIDER_NOW - timedelta(minutes=1)).job_id)
+        return httpx.Response(200, json=route_payload("taxi"))
+
+    def fake_sleep(_seconds):
+        with sessions.begin() as session:
+            add_visitor_queries(session, 10)
+            session.get(PlanningJob, jobs[0]).status = "succeeded"
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        code = prefill_routes.main(
+            ["--daily-budget", "8"], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: PROVIDER_NOW, sleep=fake_sleep,
+        )
+    captured = capsys.readouterr()
+    assert code == 0
+    assert len(calls) == 1
+    assert "今天高德已查 11 次" in captured.out
+
+
+def test_deadline_reached_while_yielding_stops_without_sending(db_session, sessions, capsys):
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.40, 34.80)
+    db_session.flush()
+    now = [PROVIDER_NOW.replace(hour=8, minute=59)]  # 16:59 in Shanghai
+    job_id = add_planning_job(
+        db_session, status="solving", updated_at=now[0] - timedelta(minutes=1)).job_id
+    calls = []
+
+    def fake_sleep(_seconds):
+        now[0] = PROVIDER_NOW.replace(hour=9, minute=1)
+        with sessions.begin() as session:
+            session.get(PlanningJob, job_id).updated_at = now[0]
+
+    with client_for(calls) as client:
+        code = prefill_routes.main(
+            [], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: now[0], sleep=fake_sleep,
+        )
+    assert code == 0
+    assert calls == []
+    assert "已到 17:00" in capsys.readouterr().out

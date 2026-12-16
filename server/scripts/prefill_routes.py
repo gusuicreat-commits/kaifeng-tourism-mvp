@@ -3,6 +3,7 @@
 import argparse
 import sys
 from dataclasses import dataclass
+from hashlib import sha256
 from datetime import datetime, time, timedelta
 from time import monotonic, sleep as default_sleep
 from zoneinfo import ZoneInfo
@@ -38,6 +39,9 @@ SNAPSHOT_BATCH_SIZE = 500
 PLANNER_ACTIVITY_WINDOW = timedelta(minutes=10)
 PLANNER_CHECK_INTERVAL_SECONDS = 1.0
 PLANNER_YIELD_SECONDS = 5
+# Counting the day's queries scans the snapshot table, so it is redone after
+# every yield to planners (whose queries land meanwhile) and every so many sends.
+BUDGET_RECOUNT_EVERY = 200
 
 
 @dataclass(frozen=True)
@@ -56,6 +60,8 @@ class PrefillResult:
     walk: int = 0
     skipped: int = 0
     failed: int = 0
+    sent: int = 0
+    ok: int = 0
     waited: int = 0
     elapsed: float = 0.0
     stop_reason: str | None = None
@@ -67,7 +73,7 @@ class _SkipTask(Exception):
 
 
 class _StopRun(Exception):
-    """The run's time window closed; the rest waits for the next run."""
+    """The run's time window or the day's query budget ran out; the rest waits for the next run."""
 
 
 class _RefreshSnapshotStore(SnapshotStore):
@@ -101,12 +107,18 @@ class _PrefillAmapProvider(AmapProvider):
 
 
 class _PlannerGate:
-    def __init__(self, sessions, *, clock, sleep):
+    def __init__(self, sessions, *, clock, sleep, deadline=None):
         self.sessions = sessions
         self.clock = clock
         self.sleep = sleep
+        self.deadline = deadline
         self.waited = 0
         self.last_clear_at = None
+        self.yielded = False
+
+    def check_deadline(self):
+        if self.deadline is not None and self.clock() >= self.deadline:
+            raise _StopRun(f"已到 {self.deadline:%H:%M}，剩下的下次再查")
 
     def _has_active_job(self) -> bool:
         cutoff = self.clock() - PLANNER_ACTIVITY_WINDOW
@@ -124,11 +136,33 @@ class _PlannerGate:
         if (self.last_clear_at is not None
                 and now - self.last_clear_at < PLANNER_CHECK_INTERVAL_SECONDS):
             return
+        self.check_deadline()
         while self._has_active_job():
             self.sleep(PLANNER_YIELD_SECONDS)
             self.waited += PLANNER_YIELD_SECONDS
+            self.yielded = True
             self.last_clear_at = None
+            self.check_deadline()
         self.last_clear_at = monotonic()
+
+
+class _DailyBudget:
+    """Stops the run before the day's Amap queries, visitors' included, reach the budget."""
+
+    def __init__(self, sessions, day, zone, limit):
+        self.sessions, self.day, self.zone, self.limit = sessions, day, zone, limit
+        self.used = None
+        self.counted_at = 0
+
+    def check(self, provider, gate, persisted):
+        if self.used is None or gate.yielded or provider.sent - self.counted_at >= BUDGET_RECOUNT_EVERY:
+            # Failed prefill queries are not stored, so they are added on top of the table count.
+            self.used = amap_queries_today(self.sessions, self.day, self.zone) + provider.sent - persisted
+            self.counted_at = provider.sent
+            gate.yielded = False
+        used = self.used + provider.sent - self.counted_at
+        if used >= self.limit:
+            raise _StopRun(f"今天高德已查 {used} 次，到 --daily-budget {self.limit}，剩下的下次再查")
 
 
 def load_locations(sessions) -> list[Location]:
@@ -212,10 +246,8 @@ def amap_queries_today(sessions, day, zone):
         )) or 0
 
 
-def task_check(sessions, task, cutoff, *, clock, zone, stop_at):
+def task_check(sessions, task, cutoff):
     def check():
-        if stop_at is not None and clock().astimezone(zone).time() >= stop_at:
-            raise _StopRun()
         with sessions() as session:
             for location in (task.origin, task.destination):
                 place = session.get(Place, location.place_id)
@@ -245,9 +277,12 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
     fetched, until = shared_route_history(sessions, [task.cache_key for task in tasks])
     cutoff = checked_at + timedelta(days=refresh_within_days)
     fresh = {key for key, value in until.items() if value > cutoff}
-    # Never-queried legs go first, then the longest unrefreshed, so a run cut
-    # short by --max-queries never starves the same tail every week.
-    tasks = sorted(tasks, key=lambda task: (task.cache_key in fetched, fetched.get(task.cache_key, checked_at)))
+    # Never-queried legs go first, in an order that changes daily so one failing
+    # place cannot stop every run at the same spot; then the longest unrefreshed.
+    tasks = sorted(tasks, key=lambda task: (
+        task.cache_key in fetched, fetched.get(task.cache_key, checked_at),
+        sha256(f"{day}:{task.cache_key}".encode()).hexdigest(),
+    ))
     result = PrefillResult(places=len(locations), pairs=pairs)
 
     if dry_run:
@@ -261,26 +296,32 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
         result.elapsed = monotonic() - started
         return result
 
-    used_today = amap_queries_today(sessions, day, zone)
-    allowed = min(max_queries, max(0, daily_budget - used_today))
+    deadline = None
+    if stop_at is not None:
+        deadline = datetime.combine(day, stop_at, zone)
+    budget = _DailyBudget(sessions, day, zone, daily_budget)
     store = _RefreshSnapshotStore(sessions=sessions, now=clock)
     provider = _PrefillAmapProvider(store, client, settings)
-    provider.limit = allowed
-    planner_gate = _PlannerGate(sessions, clock=clock, sleep=sleep)
+    provider.limit = max_queries
+    planner_gate = _PlannerGate(sessions, clock=clock, sleep=sleep, deadline=deadline)
+    persisted = 0
     consecutive_non_ok = 0
     for task in tasks:
         if task.cache_key in fresh:
             result.skipped += 1
             continue
-        if provider.sent >= allowed:
-            if allowed < max_queries:
-                result.paused_reason = (f"今天高德已查 {used_today + provider.sent} 次，"
-                                        f"到 --daily-budget {daily_budget}，剩下的下次再查")
-            else:
-                result.stop_reason = f"达到 --max-queries 上限（{max_queries} 次）"
+        if provider.sent >= max_queries:
+            result.stop_reason = f"达到 --max-queries 上限（{max_queries} 次）"
             break
         origin, destination, _ = route_points(task.origin, task.destination)
-        provider.check = task_check(sessions, task, cutoff, clock=clock, zone=zone, stop_at=stop_at)
+        leg_check = task_check(sessions, task, cutoff)
+
+        def guard(leg_check=leg_check):
+            planner_gate.check_deadline()
+            budget.check(provider, planner_gate, persisted)
+            leg_check()
+
+        provider.check = guard
         try:
             response = provider.route(
                 origin, destination, task.mode, day, QUERY_TIME, public=True,
@@ -289,14 +330,17 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
         except _SkipTask:
             result.skipped += 1
             continue
-        except _StopRun:
-            result.paused_reason = f"已到 {stop_at:%H:%M}，剩下的下次再查"
+        except _StopRun as stop:
+            result.paused_reason = str(stop)
             break
         if task.mode == "taxi":
             result.taxi += 1
         else:
             result.walk += 1
+        if response.status in ("ok", "empty"):
+            persisted += 1
         if response.status == "ok":
+            result.ok += 1
             consecutive_non_ok = 0
         else:
             result.failed += 1
@@ -308,9 +352,9 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
         if consecutive_non_ok >= MAX_CONSECUTIVE_NON_OK:
             result.stop_reason = f"连续 {MAX_CONSECUTIVE_NON_OK} 次查询结果非 ok"
             break
-    queried = result.taxi + result.walk
-    if result.stop_reason is None and queried and result.failed == queried:
-        result.stop_reason = f"{queried} 次查询全部失败"
+    result.sent = provider.sent
+    if result.stop_reason is None and result.sent and not result.ok:
+        result.stop_reason = f"实际发出 {result.sent} 次请求，没有一次成功"
     result.waited = planner_gate.waited
     result.elapsed = monotonic() - started
     return result
@@ -364,7 +408,7 @@ def main(argv=None, *, sessions=None, settings=None, client=None, clock=utc_now,
         print(f"暂停：{result.paused_reason}")
     print(f"地点数={result.places} 有向对数={result.pairs} "
           f"新查taxi={result.taxi} 新查walk={result.walk} "
-          f"跳过={result.skipped} 失败={result.failed} "
+          f"跳过={result.skipped} 失败={result.failed} 实际请求={result.sent} "
           f"让路等待={result.waited}秒 用时={result.elapsed:.2f}s")
     return 1 if result.stop_reason else 0
 
