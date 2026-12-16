@@ -221,7 +221,7 @@ function basketHas(itemId: string) {
     <div v-if="noteSuggestion" class="v2-inline">
       <small>备注里说想{{ noteSuggestion }}，按这个时间排？</small>
       <button type="button" class="text-link" :disabled="travel.state.busy" @click="travel.run(acceptNoteTiming)">按这个排</button>
-      <button type="button" class="text-link" @click="dismissNoteTiming()">不用</button>
+      <button type="button" class="text-link" :disabled="travel.state.busy" @click="dismissNoteTiming()">不用</button>
     </div>
     <p v-if="rankError" class="v2-error" role="alert">{{ rankError }}</p>
     <div class="v2-basket-actions">

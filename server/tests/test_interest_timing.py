@@ -180,7 +180,9 @@ def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
     ("周末去", LATER), ("第二天或第三天", SPAN), ("第三天晚上", SPAN), ("第四天下午", None), ("20号下午", None),
     ("周五上午", None), ("2026年11月25日晚上", SPAN), ("晚上不过去", None), ("晚上，千万别去，人多", None), ("别排在晚上", None),
     ("下个周五晚上去", LATER), ("上周五晚上去过了", LATER),
-    ("15、16号下午都行", LATER), ("周五、六晚上都行", LATER), ("明日上午去", None), ("次日上午", SPAN), ("", None), (None, None),
+    ("15、16号下午都行", LATER), ("15或者16号下午都可以", LATER), ("周五或者六晚上去", LATER),
+    ("晚上去，第二天返程", SPAN), ("请勿晚上去", None), ("晚上，尽量避开", None), ("晚上，别再去了", None),
+    ("去年1月15日晚上去过", LATER), ("周五、六晚上都行", LATER), ("明日上午去", None), ("次日上午", SPAN), ("", None), (None, None),
 ])
 def test_note_timing_skips_unclear_notes(note, span):
     assert note_timing(note, span) is None

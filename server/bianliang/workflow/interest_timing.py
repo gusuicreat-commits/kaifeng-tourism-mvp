@@ -77,14 +77,15 @@ NOTE_PERIODS = {
 }
 _NOTE_CLAUSES = re.compile(r"[，。；！？,.;!?\n]")
 _NOTE_PERIOD_WORDS = re.compile("|".join(sorted(NOTE_PERIODS, key=len, reverse=True)))
-_NOTE_NEGATIONS = re.compile(r"不|别|没|避免|避开|除了|以外|之外")
+_NOTE_NEGATIONS = re.compile(r"不|别|没|勿|避免|避开|除了|以外|之外")
 _NOT_NEGATIONS = re.compile(r"特别|不错")
 # 整条备注里只要有“别去”“不吃”这类否定，或相对今天、相对本周的说法，就不问。
-_NOTE_REFUSALS = re.compile(r"(?:不|别|没)(?:要|想|用|能)?(?:去|来|吃|安排|排在)")
-_NOTE_RELATIVE = re.compile(r"(?<![早晚])[上下这本]个?(?:周|星期|礼拜|月)|周末|昨天|前天|今天|明天|后天|[今明昨次][早晚晨天日]")
+_NOTE_REFUSALS = re.compile(r"(?:不|别|没|勿)(?:要|想|用|能|再)?(?:去|来|吃|安排|排在)|避开|避免|勿")
+_NOTE_RELATIVE = re.compile(r"(?<![早晚])[上下这本]个?(?:周|星期|礼拜|月)|周末|昨天|前天|今天|明天|后天|[今明昨次][早晚晨天日]|[去今明前后]年")
 # “15、16号”“周五、六”这类共用一个单位的并列日期，只能认出后一个，整条不问。
-_NOTE_DATE_LISTS = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER})[、,，和或与跟至到~\-](?:[0-9]{{1,2}}|{NUMBER})[号日]"
-                              r"|(?:周|星期|礼拜)[一二三四五六日天][、,，和或与跟至到~\-][一二三四五六日天]")
+_LIST_JOINERS = r"(?:[、,，和或与跟至到~/\-]|或者|还是)"
+_NOTE_DATE_LISTS = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER}){_LIST_JOINERS}(?:[0-9]{{1,2}}|{NUMBER})[号日]"
+                              rf"|(?:周|星期|礼拜)[一二三四五六日天]{_LIST_JOINERS}[一二三四五六日天]")
 
 
 def _note_date(reference, span) -> TimingExpression:
@@ -123,7 +124,7 @@ def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
     text = _NOT_NEGATIONS.sub("", "".join(normalize("NFKC", note or "").split()))
     if _NOTE_REFUSALS.search(text) or _NOTE_RELATIVE.search(text) or _NOTE_DATE_LISTS.search(text):
         return None
-    periods, dates, fragments = [], [], []
+    periods, dates, fragments, together = [], [], [], False
     for clause in filter(None, _NOTE_CLAUSES.split(text)):
         references = list(DATE_REF.finditer(clause))
         # 日期说法里的字（如“周一早上”的“一早”）不再算时段词。
@@ -135,9 +136,13 @@ def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
             return None
         periods += [NOTE_PERIODS[word] for _, word in found]
         dates += references
+        together |= bool(found and references)
         fragments += sorted([(reference.start(), reference[0]) for reference in references] + found)
     windows = {PERIOD_WINDOWS[period] for period in periods}
     if len(windows) > 1 or len({reference[0] for reference in dates}) > 1 or not (periods or dates):
+        return None
+    # 日期和时段分在两句里（如“晚上去，第二天返程”）说不准是不是一回事，不问。
+    if periods and dates and not together:
         return None
     timing: TimingExpression = {}
     if dates and not (timing := _note_date(dates[0], span)):
