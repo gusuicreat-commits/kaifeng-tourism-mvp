@@ -447,3 +447,42 @@ def test_never_cached_legs_run_before_refreshing_due_ones(db_session, sessions, 
     assert len(calls) == 1
     assert (calls[0].url.params["origin"], calls[0].url.params["destination"]) == (
         "114.400000,34.800000", "114.300000,34.800000")
+
+
+@pytest.mark.parametrize("change", ["withdrawn", "moved", "cached_by_planner"])
+def test_leg_that_changed_while_yielding_is_skipped(db_session, sessions, capsys, change):
+    add_place(db_session, "a", 114.30, 34.80)
+    add_place(db_session, "b", 114.40, 34.80)
+    db_session.flush()
+    job_id = add_planning_job(
+        db_session, status="solving", updated_at=PROVIDER_NOW - timedelta(minutes=1),
+    ).job_id
+    day = PROVIDER_NOW.astimezone(ZoneInfo("Asia/Shanghai")).date()
+    _, tasks = prefill_routes.build_route_tasks(prefill_routes.load_locations(sessions), day)
+    calls = []
+
+    def fake_sleep(_seconds):
+        with sessions.begin() as session:
+            session.get(PlanningJob, job_id).status = "succeeded"
+            if change == "withdrawn":
+                session.get(content.Place, "b").publish_status = "withdrawn"
+            elif change == "moved":
+                session.get(content.Place, "b").longitude = 114.41
+            else:
+                for task in tasks:
+                    first, second, _ = route_points(task.origin, task.destination)
+                    params, _, _ = route_parameters(first, second, task.mode, day, time(12, 0), public=True)
+                    session.add(ProviderSnapshot(
+                        trip_id=None, provider="amap", capability="route", cache_key=task.cache_key,
+                        params=params, status="empty", data=None, error=None,
+                        fetched_at=PROVIDER_NOW, valid_until=PROVIDER_NOW + timedelta(days=7),
+                    ))
+
+    with client_for(calls) as client:
+        code = prefill_routes.main(
+            [], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: PROVIDER_NOW, sleep=fake_sleep,
+        )
+    assert code == 0
+    assert calls == []
+    assert "新查taxi=0 新查walk=0 跳过=2 失败=0" in capsys.readouterr().out

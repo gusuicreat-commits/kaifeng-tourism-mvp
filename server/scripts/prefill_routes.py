@@ -11,11 +11,12 @@ import httpx
 from sqlalchemy import select
 
 from bianliang.config import Settings
+from bianliang.content.models import Place
 from bianliang.db import SessionLocal
 from bianliang.jobs.models import PlanningJob
 from bianliang.jobs.state import ACTIVE as ACTIVE_PLANNING_STATUSES
 from bianliang.planner.contract import Location
-from bianliang.planning.facts import load_facts
+from bianliang.planning.facts import json_value, load_facts
 from bianliang.planning.transfers import distance_m
 from bianliang.providers.amap import AmapProvider, route_parameters, route_points
 from bianliang.providers.models import ProviderSnapshot
@@ -55,6 +56,10 @@ class PrefillResult:
     stop_reason: str | None = None
 
 
+class _SkipTask(Exception):
+    """The leg stopped qualifying while the run waited; nothing is sent."""
+
+
 class _RefreshSnapshotStore(SnapshotStore):
     def latest(self, provider, capability, cache_key, *, public=False):
         return None
@@ -63,11 +68,20 @@ class _RefreshSnapshotStore(SnapshotStore):
 class _PrefillAmapProvider(AmapProvider):
     sent = 0
     limit = DEFAULT_MAX_QUERIES
+    check = None
 
     def request_once(self, path, params, *, before_send=None):
-        # Every real request, retries included, counts against --max-queries.
-        self.sent += 1
-        outcome = super().request_once(path, params, before_send=before_send)
+        def ready():
+            if before_send is not None:
+                before_send()
+            # Re-checked right before every send, retries included: the run may have
+            # waited for planners long enough for the place or the cache to change.
+            if self.check is not None:
+                self.check()
+            # Every real request, retries included, counts against --max-queries.
+            self.sent += 1
+
+        outcome = super().request_once(path, params, before_send=ready)
         if (isinstance(outcome, Outcome) and outcome.status == "rate_limited"
                 and outcome.error is not None
                 and (outcome.error.code in DAILY_QUOTA_CODES or self.sent >= self.limit)):
@@ -158,25 +172,44 @@ def build_route_tasks(locations: list[Location], day) -> tuple[int, list[RouteTa
     return pairs, tasks
 
 
-def cached_until(sessions, cache_keys, *, checked_at):
-    """Latest expiry of a usable shared snapshot per cache key."""
+def shared_route_rows():
+    return select(ProviderSnapshot.cache_key, ProviderSnapshot.fetched_at, ProviderSnapshot.valid_until).where(
+        ProviderSnapshot.provider == "amap", ProviderSnapshot.capability == "route",
+        ProviderSnapshot.trip_id.is_(None), ProviderSnapshot.status.in_(["ok", "empty"]),
+        ProviderSnapshot.valid_until.is_not(None),
+    )
+
+
+def shared_route_history(sessions, cache_keys):
+    """Last fetch time and latest expiry of shared snapshots per cache key, expired ones included."""
     keys = sorted(set(cache_keys))
-    until = {}
+    fetched, until = {}, {}
     with sessions() as session:
-        store = SnapshotStore(session=session, now=lambda: checked_at)
         for offset in range(0, len(keys), SNAPSHOT_BATCH_SIZE):
             batch = keys[offset:offset + SNAPSHOT_BATCH_SIZE]
-            rows = session.scalars(
-                store.cache_rows("amap", "route").where(
-                    ProviderSnapshot.trip_id.is_(None),
-                    ProviderSnapshot.cache_key.in_(batch),
-                )
-            )
-            for row in rows:
-                if row.valid_until is not None and (
-                        row.cache_key not in until or row.valid_until > until[row.cache_key]):
-                    until[row.cache_key] = row.valid_until
-    return until
+            for key, fetched_at, valid_until in session.execute(
+                    shared_route_rows().where(ProviderSnapshot.cache_key.in_(batch))):
+                fetched[key] = max(fetched.get(key, fetched_at), fetched_at)
+                until[key] = max(until.get(key, valid_until), valid_until)
+    return fetched, until
+
+
+def task_check(sessions, task, cutoff):
+    def check():
+        with sessions() as session:
+            for location in (task.origin, task.destination):
+                place = session.get(Place, location.place_id)
+                if (place is None or place.publish_status != "published"
+                        or json_value(place.longitude) != location.lon
+                        or json_value(place.latitude) != location.lat
+                        or (place.coordinate_system or "unknown") != location.coordinate_system):
+                    raise _SkipTask("place_changed")
+            fresh = session.scalar(shared_route_rows().with_only_columns(ProviderSnapshot.cache_key).where(
+                ProviderSnapshot.cache_key == task.cache_key, ProviderSnapshot.valid_until > cutoff,
+            ).limit(1))
+            if fresh is not None:
+                raise _SkipTask("fresh")
+    return check
 
 
 def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
@@ -187,12 +220,12 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
     day = checked_at.astimezone(ZoneInfo(settings.timezone)).date()
     locations = load_locations(sessions)
     pairs, tasks = build_route_tasks(locations, day)
-    until = cached_until(sessions, [task.cache_key for task in tasks], checked_at=checked_at)
+    fetched, until = shared_route_history(sessions, [task.cache_key for task in tasks])
     cutoff = checked_at + timedelta(days=refresh_within_days)
     fresh = {key for key, value in until.items() if value > cutoff}
-    # Legs with no usable snapshot go first, then those expiring soonest, so a
-    # run cut short by --max-queries never starves the same tail every week.
-    tasks = sorted(tasks, key=lambda task: (task.cache_key in until, until.get(task.cache_key, checked_at)))
+    # Never-queried legs go first, then the longest unrefreshed, so a run cut
+    # short by --max-queries never starves the same tail every week.
+    tasks = sorted(tasks, key=lambda task: (task.cache_key in fetched, fetched.get(task.cache_key, checked_at)))
     result = PrefillResult(places=len(locations), pairs=pairs)
 
     if dry_run:
@@ -219,10 +252,15 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
             result.stop_reason = f"达到 --max-queries 上限（{max_queries} 次）"
             break
         origin, destination, _ = route_points(task.origin, task.destination)
-        response = provider.route(
-            origin, destination, task.mode, day, QUERY_TIME, public=True,
-            before_send=planner_gate.wait, before_retry=planner_gate.wait,
-        )
+        provider.check = task_check(sessions, task, cutoff)
+        try:
+            response = provider.route(
+                origin, destination, task.mode, day, QUERY_TIME, public=True,
+                before_send=planner_gate.wait, before_retry=planner_gate.wait,
+            )
+        except _SkipTask:
+            result.skipped += 1
+            continue
         if task.mode == "taxi":
             result.taxi += 1
         else:
