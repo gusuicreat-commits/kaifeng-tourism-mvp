@@ -221,4 +221,9 @@ test('a time written in a note becomes the timing preference only after one tap'
   expect((await basketItems(page))['vendor:f8_first'].expression).toEqual({})
   await page.getByLabel(`${shop}备注`).fill('下午去')
   await expect(page.getByText('备注里说想下午，按这个时间排？')).toBeVisible()
+  await page.getByRole('button', { name: '不用' }).click()
+  // 改回说过“不用”的时间也不再问。
+  await page.getByLabel(`${shop}备注`).fill('还是晚上去')
+  await expect.poll(async () => (await basketItems(page))['vendor:f8_first'].note).toBe('还是晚上去')
+  await expect(page.getByText(/备注里说想/)).toHaveCount(0)
 })

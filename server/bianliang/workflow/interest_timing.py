@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from unicodedata import normalize
 
 from bianliang.assistant.contract import InterestTiming
-from bianliang.time_words import ARRANGE_PERIOD_EVIDENCE, DATE_REF, PERIOD_WINDOWS, WORDS, number, resolve_date_words, upcoming_date_span
+from bianliang.time_words import ARRANGE_PERIOD_EVIDENCE, DATE_REF, NUMBER, PERIOD_WINDOWS, WORDS, number, resolve_date_words, upcoming_date_span
 from bianliang.workspace.schemas import NoteTiming, TimingExpression
 
 
@@ -75,13 +75,16 @@ NOTE_PERIODS = {
     "晚上": "晚上", "晚饭": "晚上", "晚餐": "晚上",
     "夜里": "夜里", "夜宵": "夜宵", "宵夜": "夜宵",
 }
-_NOTE_CLAUSES = re.compile(r"[，。；！？、,.;!?\n]")
+_NOTE_CLAUSES = re.compile(r"[，。；！？,.;!?\n]")
 _NOTE_PERIOD_WORDS = re.compile("|".join(sorted(NOTE_PERIODS, key=len, reverse=True)))
 _NOTE_NEGATIONS = re.compile(r"不|别|没|避免|避开|除了|以外|之外")
 _NOT_NEGATIONS = re.compile(r"特别|不错")
 # 整条备注里只要有“别去”“不吃”这类否定，或相对今天、相对本周的说法，就不问。
 _NOTE_REFUSALS = re.compile(r"(?:不|别|没)(?:要|想|用|能)?(?:去|来|吃|安排|排在)")
-_NOTE_RELATIVE = re.compile(r"(?<![早晚])[上下这本]个?(?:周|星期|礼拜|月)|周末|昨天|前天|今天|明天|后天|[今明昨][早晚晨天]")
+_NOTE_RELATIVE = re.compile(r"(?<![早晚])[上下这本]个?(?:周|星期|礼拜|月)|周末|昨天|前天|今天|明天|后天|[今明昨次][早晚晨天日]")
+# “15、16号”“周五、六”这类共用一个单位的并列日期，只能认出后一个，整条不问。
+_NOTE_DATE_LISTS = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER})[、,，和或与跟至到~\-](?:[0-9]{{1,2}}|{NUMBER})[号日]"
+                              r"|(?:周|星期|礼拜)[一二三四五六日天][、,，和或与跟至到~\-][一二三四五六日天]")
 
 
 def _note_date(reference, span) -> TimingExpression:
@@ -117,8 +120,8 @@ def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
 
     quote 只取认出的时间原话（如“第二天晚上”），备注里的其他内容不随偏好进入快照和小汴梁。
     """
-    text = "".join(normalize("NFKC", note or "").split())
-    if _NOTE_REFUSALS.search(text) or _NOTE_RELATIVE.search(text):
+    text = _NOT_NEGATIONS.sub("", "".join(normalize("NFKC", note or "").split()))
+    if _NOTE_REFUSALS.search(text) or _NOTE_RELATIVE.search(text) or _NOTE_DATE_LISTS.search(text):
         return None
     periods, dates, fragments = [], [], []
     for clause in filter(None, _NOTE_CLAUSES.split(text)):
@@ -128,7 +131,7 @@ def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
         for reference in references:
             masked = masked[:reference.start()] + "#" * len(reference[0]) + masked[reference.end():]
         found = [(match.start(), match[0]) for match in _NOTE_PERIOD_WORDS.finditer(masked)]
-        if (found or references) and _NOTE_NEGATIONS.search(_NOT_NEGATIONS.sub("", clause)):
+        if (found or references) and _NOTE_NEGATIONS.search(clause):
             return None
         periods += [NOTE_PERIODS[word] for _, word in found]
         dates += references

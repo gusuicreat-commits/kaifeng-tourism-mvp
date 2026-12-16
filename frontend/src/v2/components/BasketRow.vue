@@ -13,18 +13,20 @@ const dismissKey = computed(() => `${travel.state.trip?.trip_id}:${props.item.it
 const noteSuggestion = computed(() => {
   const suggestion = props.item.note_timing
   if (!suggestion || note.value !== (props.item.note || '')) return ''
-  if (travel.state.dismissedNoteTimings[dismissKey.value] === suggestion.quote) return ''
+  if (travel.state.dismissedNoteTimings[dismissKey.value]?.includes(suggestion.quote)) return ''
   return [suggestion.timing.date_label, suggestion.timing.time_label].filter(Boolean).join('')
 })
 async function acceptNoteTiming() {
   const suggestion = props.item.note_timing!
   const expression = { ...props.item.expression, timing: suggestion.timing, timing_quote: suggestion.quote }
   // 依据点下时看到的这一项：别处先改过就不拿旧的覆盖。
-  if ((await travel.basketAutosave(props.item.item_id, { expression }, props.item.updated_revision)) === 'overtaken')
+  const outcome = await travel.basketAutosave(props.item.item_id, { expression, from_note: true }, props.item.updated_revision)
+  if (outcome === 'overtaken')
     travel.state.notice = `${props.item.title}刚在别处改过，已换成最新内容；需要的话请再确认一次`
 }
 function dismissNoteTiming() {
-  travel.state.dismissedNoteTimings[dismissKey.value] = props.item.note_timing!.quote
+  const dismissed = (travel.state.dismissedNoteTimings[dismissKey.value] ??= [])
+  dismissed.push(props.item.note_timing!.quote)
 }
 function clearTiming() {
   const expression = { ...props.item.expression }

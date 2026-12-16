@@ -53,6 +53,8 @@ class BasketItemWrite(RequestBody):
     rank: Rank | None = None
     note: str | None = None
     expression: Expression = Field(default_factory=dict)
+    # 游客点了备注时段的“按这个排”：保存前按此刻的备注和行程日期重认一遍，和页面上看到的不同就退回。
+    from_note: Annotated[bool, Field(strict=True)] = False
 
 
 class ConfirmInterests(RequestBody):

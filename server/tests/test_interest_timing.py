@@ -152,6 +152,8 @@ LATER = {"start_date": "2027-01-15", "end_date": "2027-01-16"}
     ("我想早上吃这个", None, MORNING, "早上"),
     ("早饭吃这个，不要辣", None, MORNING, "早饭"),
     ("特别想早上去", None, MORNING, "早上"),
+    ("特别想吃早餐", None, MORNING, "早餐"),
+    ("特别想去看晚上的灯", None, EVENING, "晚上"),
     ("早上吃，味道不错", None, MORNING, "早上"),
     ("上午去", None, {"start": "08:00", "end": "12:00", "time_label": "上午"}, "上午"),
     ("想吃夜宵", None, {"start": "20:00", "end": "24:00", "time_label": "夜宵"}, "夜宵"),
@@ -177,7 +179,8 @@ def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
     ("尽量避免晚上去", None), ("别第二天去", SPAN), ("明早吃", SPAN), ("明天下午", SPAN), ("下周五上午", LATER),
     ("周末去", LATER), ("第二天或第三天", SPAN), ("第三天晚上", SPAN), ("第四天下午", None), ("20号下午", None),
     ("周五上午", None), ("2026年11月25日晚上", SPAN), ("晚上不过去", None), ("晚上，千万别去，人多", None), ("别排在晚上", None),
-    ("下个周五晚上去", LATER), ("上周五晚上去过了", LATER), ("", None), (None, None),
+    ("下个周五晚上去", LATER), ("上周五晚上去过了", LATER),
+    ("15、16号下午都行", LATER), ("周五、六晚上都行", LATER), ("明日上午去", None), ("次日上午", SPAN), ("", None), (None, None),
 ])
 def test_note_timing_skips_unclear_notes(note, span):
     assert note_timing(note, span) is None

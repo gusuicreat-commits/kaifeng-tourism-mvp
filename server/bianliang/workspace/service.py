@@ -58,7 +58,9 @@ def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     _check_revision(trip, body.expected_revision)
     item = active_item(session, trip_id, item_id)
-    changes = body.model_dump(exclude_unset=True, exclude={"expected_revision"})
+    changes = body.model_dump(exclude_unset=True, exclude={"expected_revision", "from_note"})
+    if body.from_note:
+        _check_note_timing(session, trip, item, changes)
     expression = changes.get("expression", {})
     if not expression.get("timing"):
         expression.pop("quote_turn", None)
@@ -86,6 +88,17 @@ def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body
     trip.basket_revision = next_revision
     session.flush()
     return trip
+
+
+def _check_note_timing(session, trip, item, changes):
+    from bianliang.requirements.service import current_document, dates_value
+    from bianliang.workflow.interest_timing import note_timing
+
+    expression = changes.get("expression") or {}
+    suggestion = note_timing(item.note, dates_value(current_document(session, trip))) if item and not item.expression.get("timing") else None
+    if set(changes) != {"expression"} or suggestion is None or expression != {
+            **item.expression, "timing": suggestion["timing"], "timing_quote": suggestion["quote"]}:
+        raise WorkspaceError(409, "note_timing_changed")
 
 
 def remove_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, expected_revision: int) -> Trip:
