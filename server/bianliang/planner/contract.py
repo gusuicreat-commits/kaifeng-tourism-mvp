@@ -180,6 +180,7 @@ class Transfer(ContractModel):
     from_loc: str
     to_loc: str
     minutes: Annotated[int, Field(strict=True, ge=0)]
+    peak_extra_min: int = Field(default=0, strict=True, ge=0, exclude_if=lambda minutes: minutes == 0)
     mode: str
     source_ref: dict[str, Any]
     walking_m: Annotated[int, Field(strict=True, ge=0)] | None = None

@@ -6,6 +6,7 @@ from bianliang.content.show_schedule import regular_selection, sessions_on
 from bianliang.planner.contract import PlannerInput, ScheduledActivity, is_open_endpoint
 from bianliang.planner.meals import covers_meal_window, matches_meal_need, meal_satisfied, serves_meal
 from bianliang.planner.policy import POLICY, POLICY_VERSION, STAGED_POLICY_VERSIONS
+from bianliang.planner.traffic import peak_extra
 from bianliang.planning.availability import dated_minute, opening_window, session_window
 from bianliang.planning.facts import Facts
 from bianliang.planning.meals import MEAL_LABELS, MEAL_OMISSION_TEXT, assigned_meal, effective_meals
@@ -241,8 +242,15 @@ class Review:
                                                          and activity.origin == "basket" and activity.satisfies_items
                                                          for row in self.schedule):
                 self.issue("free_day_has_interest", date=str(day.date))
-        estimates = {(transfer.from_loc, transfer.to_loc): transfer.minutes for transfer in self.problem.transfers
+        estimates = {(transfer.from_loc, transfer.to_loc): transfer for transfer in self.problem.transfers
                      if (transfer.date or self.problem.day.date) == day.date}
+
+        def can_reach(origin, destination, departure, deadline):
+            if origin == destination:
+                return departure <= deadline
+            leg = estimates.get((origin, destination))
+            return leg is not None and departure + leg.minutes + peak_extra(leg.peak_extra_min, departure) <= deadline
+
         previous_end, location = day.window_start, day.start.loc_id
         for row in top:
             if row.start < previous_end:
@@ -255,13 +263,11 @@ class Review:
                     self.issue("rest_window", row)
             else:
                 activity = self.activities[row.activity_id]
-                transfer = 0 if location == activity.loc_id else estimates.get((location, activity.loc_id))
-                if transfer is None or row.start < previous_end + transfer:
+                if not can_reach(location, activity.loc_id, previous_end, row.start):
                     self.issue("transfer_interval", row, from_loc=location, to_loc=activity.loc_id)
                 location = activity.loc_id
             previous_end = row.end
-        transfer = 0 if location == day.end.loc_id else estimates.get((location, day.end.loc_id))
-        if transfer is None or previous_end + transfer > day.window_end:
+        if not can_reach(location, day.end.loc_id, previous_end, day.window_end):
             self.issue("end_transfer", from_loc=location, to_loc=day.end.loc_id, date=str(day.date))
 
     def check_diet(self, row, activity):

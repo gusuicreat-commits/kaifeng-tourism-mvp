@@ -5,6 +5,7 @@ from bianliang.planning.facts import Facts
 from bianliang.planner.contract import DiningIdentity, MealNeed, OccupiedDining, ScheduledActivity, is_in_park_meal_row
 from bianliang.planner.meals import dining_repeat_keys
 from bianliang.planner.park_time import breakdown
+from bianliang.planner.traffic import peak_extra
 from bianliang.planning.lodging import planned_stay
 from bianliang.planning.meals import MEAL_LABELS, assigned_meal
 from bianliang.planning.park_durations import park_estimate
@@ -111,6 +112,17 @@ def _daily_meal_notes(rows, needs, seen, previous_days, day):
         _remember_dining(previous_days, keys, day, needs[slots[0]].meal if slots else None)
 
 
+def _leg_estimate(transfer, departure):
+    if transfer is None:
+        return None
+    result = transfer.copy()
+    extra = peak_extra(transfer.get("peak_extra_min", 0), departure)
+    if extra:
+        result["minutes"] += extra
+        result["peak_added_min"] = extra
+    return result
+
+
 def candidate_days(snapshot, schedule):
     diet = DishDiet(snapshot.get("document", {}))
     facts = Facts(snapshot.get("facts", {}))
@@ -190,14 +202,21 @@ def candidate_days(snapshot, schedule):
         start = None if is_open_endpoint(day["start"]["loc_id"]) else day["start"]
         end = None if is_open_endpoint(day["end"]["loc_id"]) else day["end"]
         legs, location, previous = [], start["loc_id"] if start else None, None
-        for row in [row for row in rows if row.get("parent_activity_id") is None and row["kind"] not in ("rest", "unknown")]:
+        departure = day["window_start"]
+        for row in rows:
+            if row.get("parent_activity_id") is not None or row["kind"] == "unknown":
+                continue
+            if row["kind"] == "rest":
+                departure = row["end"]
+                continue
             destination = row["loc_id"]
             if location is not None and location != destination:
                 legs.append({"from_activity_id": previous, "to_activity_id": row["activity_id"],
-                             "estimate": transfers.get((location, destination))})
-            location, previous = destination, row["activity_id"]
+                             "estimate": _leg_estimate(transfers.get((location, destination)), departure)})
+            location, previous, departure = destination, row["activity_id"], row["end"]
         if end and location is not None and location != end["loc_id"]:
-            legs.append({"from_activity_id": previous, "to_activity_id": None, "estimate": transfers.get((location, end["loc_id"]))})
+            legs.append({"from_activity_id": previous, "to_activity_id": None,
+                         "estimate": _leg_estimate(transfers.get((location, end["loc_id"])), departure)})
         result.append({"date": day["date"], "activities": rows, "transfers": legs, "start": start, "end": end,
                        **({"diet_notes": diet.general_notes} if diet.general_notes and not dining else {}),
                        **({"overnight": stays[day["date"]]} if day["date"] in stays else {})})

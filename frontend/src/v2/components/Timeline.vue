@@ -66,7 +66,12 @@ const transferRows = computed(() =>
     }
     const source = estimate.source_ref
     const wait = source && 'taxi_wait_min' in source ? source.taxi_wait_min : undefined
-    const waitLabel = estimate.mode === 'taxi' && typeof wait === 'number' ? `（含等车 ${wait} 分钟）` : ''
+    const peak = estimate.peak_added_min
+    const notes = [
+      estimate.mode === 'taxi' && typeof wait === 'number' ? `含等车 ${wait} 分钟` : '',
+      typeof peak === 'number' && Number.isFinite(peak) && peak > 0 ? `晚高峰多留 ${peak} 分钟` : '',
+    ].filter(Boolean)
+    const waitLabel = notes.length ? `（${notes.join('，')}）` : ''
     const distance = source?.modes?.[estimate.mode]?.distance_m
     const distanceLabel =
       typeof distance === 'number' && Number.isFinite(distance) && distance >= 0

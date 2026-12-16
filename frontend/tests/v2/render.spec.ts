@@ -163,6 +163,21 @@ test('timeline inserts travel modes and selected distances between their activit
   }
 })
 
+test('timeline shows the evening peak margin next to the taxi wait', async () => {
+  const taxi = transferLeg()
+  const peakTaxi = { ...taxi, estimate: { ...taxi.estimate, minutes: 28, peak_added_min: 8,
+    source_ref: { ...taxi.estimate.source_ref, taxi_wait_min: 5 } } }
+  expect((await renderTimeline([peakTaxi])).replace(/<[^>]+>/g, ''))
+    .toContain('打车 · 约 28 分钟（含等车 5 分钟，晚高峰多留 8 分钟） · 4.3 公里')
+  const drive = transferLeg('drive')
+  const peakDrive = { ...drive, estimate: { ...drive.estimate, minutes: 21, peak_added_min: 7 } }
+  expect((await renderTimeline([peakDrive])).replace(/<[^>]+>/g, '')).toContain('自驾 · 约 21 分钟（晚高峰多留 7 分钟） · 4.3 公里')
+  for (const peak of [0, null, undefined]) {
+    const plain = { ...drive, estimate: { ...drive.estimate, peak_added_min: peak } }
+    expect(await renderTimeline([plain])).not.toContain('晚高峰')
+  }
+})
+
 test('timeline omits absent distances and preserves an explicit zero distance', async () => {
   for (const reference of [undefined, null, {}, { modes: {} }, { modes: { taxi: {} } },
     { modes: { taxi: { distance_m: null }, walk: { distance_m: 4300 } } }]) {

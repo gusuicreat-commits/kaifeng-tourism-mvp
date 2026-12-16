@@ -1,6 +1,7 @@
 from datetime import date
 
 from bianliang.planner.policy import POLICY, STAGED_POLICY_VERSIONS
+from bianliang.planner.traffic import peak_extra
 from bianliang.planning.availability import opening_window
 from bianliang.planning.facts import Facts
 from bianliang.planning.multiday import planner_timing, trip_dates
@@ -66,7 +67,7 @@ def earliest_visit_end(option, activities, day, start, last):
 
 
 def return_bound(snapshot, day, options, activities, start, last):
-    transfers = {(row.get("date") or snapshot["date"], row["from_loc"], row["to_loc"]): row["minutes"]
+    transfers = {(row.get("date") or snapshot["date"], row["from_loc"], row["to_loc"]): row
                  for row in snapshot["transfers"]}
     destination = day["end"]["loc_id"]
     arrivals = []
@@ -75,10 +76,13 @@ def return_bound(snapshot, day, options, activities, start, last):
         if visit is None:
             continue
         finish, origin = visit
-        travel = 0 if origin == destination else transfers.get((day["date"], origin, destination))
-        if travel is None:
+        if origin == destination:
+            arrivals.append(finish)
+            continue
+        leg = transfers.get((day["date"], origin, destination))
+        if leg is None:
             return None
-        arrivals.append(finish + travel)
+        arrivals.append(finish + leg["minutes"] + peak_extra(leg.get("peak_extra_min", 0), finish))
     return min(arrivals, default=None)
 
 

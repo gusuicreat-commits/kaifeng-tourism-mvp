@@ -10,6 +10,7 @@ from .policy import ENGINE_VERSION, LEGACY_POLICY_VERSION, POLICY, POLICY_VERSIO
 from .capabilities import capabilities
 from .policy import committed, coverage_groups, dish_sellers, eaten_elsewhere, other_meals_at, selection_bounds
 from .scoring import known_cost, optimize
+from .traffic import PEAK_END, PEAK_START, peak_extra
 
 
 @dataclass
@@ -470,9 +471,9 @@ class Model:
         day_rests = [rest for rest in self.problem.rests if self.object_dates[rest.rest_id] == day.date]
         cp.add_no_overlap([interval.interval for interval in intervals[2:]]
                           + [self.intervals[rest.rest_id].interval for rest in day_rests])
-        transfers = {(t.from_loc, t.to_loc): t.minutes for t in self.problem.transfers
-                     if (t.date or self.problem.day.date) == day.date}
         scoped_transfers = [t for t in self.problem.transfers if (t.date or self.problem.day.date) == day.date]
+        transfers = {(t.from_loc, t.to_loc): t.minutes for t in scoped_transfers}
+        extras = {(t.from_loc, t.to_loc): t.peak_extra_min for t in scoped_transfers if t.peak_extra_min}
         walking = {(t.from_loc, t.to_loc): t.walking_m or 0 for t in scoped_transfers}
         prices = {(t.from_loc, t.to_loc): t.known_cost_minor for t in scoped_transfers}
         full_prices = dict(prices)
@@ -484,6 +485,8 @@ class Model:
             # A route quote supplies its time, walking distance and fare together.
             index = cp.new_int_var(0, len(options) - 1, f"mode:{day.date}:{pair}")
             self.mode_indices[day.date, pair] = index
+            peaks = tuple(option.get("peak_extra_min", 0) for option in options)
+            extras[pair] = peaks if min(peaks) != max(peaks) else peaks[0]
             for table, field in ((transfers, "minutes"), (walking, "walking_m"), (prices, "known_cost_minor"),
                                  (full_prices, "full_price_minor")):
                 values = [option[field] or 0 for option in options]
@@ -568,7 +571,15 @@ class Model:
                 earliest = cp.new_int_var(0, 1440, f"first_rest:{day.date}")
                 cp.add_min_equality(earliest, starts)
                 cp.add(first_wait == earliest - day.window_start).only_enforce_if(rest_at_start)
+        peak_bounds = bounds or (self.arc_bounds(day, top) if extras else None)
+        rest_end_limit = max((rest.window_end for rest in day_rests), default=0)
         for source in [0, *range(2, len(intervals))]:
+            source_end = departures.get(source, day.window_start if source == 0 else intervals[source].end)
+            latest_end = day.window_start if not source else top[source - 2].fixed_end or top[source - 2].latest_end
+            if source in departures:
+                latest_end = max(latest_end, rest_end_limit)
+            can_peak = peak_bounds and peak_bounds[source][0] < PEAK_END and latest_end >= PEAK_START
+            peak_cache = {}
             for target in [1, *range(2, len(intervals))]:
                 if source == target:
                     continue
@@ -581,12 +592,21 @@ class Model:
                     continue
                 arc = cp.new_bool_var(f"arc:{source}:{target}")
                 arcs.append((source, target, arc))
-                source_end = departures.get(source, day.window_start if source == 0 else intervals[source].end)
                 target_start = day.window_end if target == 1 else intervals[target].start
-                cp.add(target_start >= source_end + travel).only_enforce_if(arc)
+                arrival = source_end + travel
+                if can_peak and locations[source] != locations[target]:
+                    pair = locations[source], locations[target]
+                    maximum = extras.get(pair, 0)
+                    shortest = travel if isinstance(travel, int) else min(o["minutes"] for o in day_choices[pair])
+                    if maximum and peak_bounds[target][1] >= PEAK_START + shortest:
+                        departure = source_end
+                        if peak_bounds[source][0] == latest_end:
+                            departure = latest_end
+                        arrival += self._peak_extra(departure, maximum, day.date, pair, peak_cache)
+                cp.add(target_start >= arrival).only_enforce_if(arc)
                 if self.current and source == 0:
                     condition = [arc] if rest_at_start is None else [arc, ~rest_at_start]
-                    cp.add(first_wait == (0 if target == 1 else target_start - source_end - travel)).only_enforce_if(condition)
+                    cp.add(first_wait == (0 if target == 1 else target_start - arrival)).only_enforce_if(condition)
                 cost = self.arc_value(arc, travel, day.window_end - day.window_start)
                 self.travel_minutes.append(cost)
                 if target == 1:
@@ -634,6 +654,40 @@ class Model:
             if activity.origin == "system":
                 score = -POLICY.system_station_penalty
             self.objective.append(score * self.intervals[activity.activity_id].present)
+
+    def _peak_extra(self, departure, maximum, date, pair, cache):
+        # 同一个出发点共享高峰剩余分钟；多条弧的 E 一样时也共享 min(E, 剩余分钟)。
+        cp = self.cp
+        if isinstance(maximum, tuple):
+            key = pair
+            if key in cache:
+                return cache[key]
+            values = [min(value, PEAK_END - PEAK_START) for value in maximum]
+            if isinstance(departure, int):
+                values = [peak_extra(value, departure) for value in values]
+            maximum = cp.new_int_var(min(values), max(values), "mode_peak")
+            cp.add_element(self.mode_indices[date, pair], values, maximum)
+            if isinstance(departure, int):
+                cache[key] = maximum
+                return maximum
+        else:
+            if isinstance(departure, int):
+                return peak_extra(maximum, departure)
+            key = maximum = min(maximum, PEAK_END - PEAK_START)
+            if key in cache:
+                return cache[key]
+        if "room" not in cache:
+            started = cp.new_bool_var("peak_started")
+            cp.add(departure >= PEAK_START).only_enforce_if(started)
+            cp.add(departure < PEAK_START).only_enforce_if(~started)
+            room = cp.new_int_var(0, PEAK_END - PEAK_START, "peak_room")
+            cp.add(room == 0).only_enforce_if(~started)
+            cp.add_max_equality(room, [0, PEAK_END - departure]).only_enforce_if(started)
+            cache["room"] = room
+        extra = cp.new_int_var(0, PEAK_END - PEAK_START, "peak_extra")
+        cp.add_min_equality(extra, [maximum, cache["room"]])
+        cache[key] = extra
+        return extra
 
     def arc_value(self, arc, value, upper):
         if isinstance(value, int):

@@ -6,6 +6,10 @@ from time import monotonic
 import numpy as np
 
 from .meals import covers_meal_window, overlapping_meals
+from .traffic import PEAK_END, PEAK_START, peak_extra
+
+# 按分钟查出发时刻允许的上限，批量取各路段的 min(E, 上限)。
+PEAK_ROOM = np.array([peak_extra(PEAK_END - PEAK_START, minute) for minute in range(1441)])
 
 
 class PatternLimit(Exception):
@@ -36,7 +40,7 @@ class DayRoutes:
     origin: int
     destination: int
     windows: list[tuple[int, int]]
-    modes: list[tuple[np.ndarray, np.ndarray]]
+    modes: list[tuple[np.ndarray, np.ndarray, np.ndarray]]
 
 
 def prepare_day(problem, day, bits, mode_choices=None):
@@ -46,14 +50,17 @@ def prepare_day(problem, day, bits, mode_choices=None):
     indices = {name: index for index, name in enumerate(locations)}
     minutes = np.full((len(locations), len(locations)), 100_000, dtype=np.int64)
     prices = np.zeros_like(minutes)
+    extras = np.zeros_like(minutes)
     for row in transfers:
         if row.from_loc in indices and row.to_loc in indices:
             if row.known_cost_minor > 10**7:
                 return None
             edge = indices[row.from_loc], indices[row.to_loc]
             minutes[edge], prices[edge] = min(row.minutes, 1441), row.known_cost_minor
+            extras[edge] = min(row.peak_extra_min, PEAK_END - PEAK_START)
     np.fill_diagonal(minutes, 0)
     np.fill_diagonal(prices, 0)
+    np.fill_diagonal(extras, 0)
     needs = {need.need_id: need for need in problem.meal_needs if need.date == day.date}
     if any(need.required for need in needs.values()) or any(overlapping_meals(list(needs.values()))):
         return None
@@ -102,18 +109,19 @@ def prepare_day(problem, day, bits, mode_choices=None):
         early = needs[ordered[0]]
         if early.window_end - early.window_start >= 2 * early.stay_min:
             return None
-    modes = [(minutes, prices)]
+    modes = [(minutes, prices, extras)]
     for pair, options in (mode_choices or {}).items():
         if pair[0] not in indices or pair[1] not in indices:
             continue
         edge = indices[pair[0]], indices[pair[1]]
-        for index, option in enumerate(options[1:], 1):
+        for index, option in enumerate(options):
             if option["known_cost_minor"] > 10**7:
                 return None
             if len(modes) == index:
-                modes.append((np.full_like(minutes, 100_000), np.zeros_like(prices)))
+                modes.append((np.full_like(minutes, 100_000), np.zeros_like(prices), np.zeros_like(extras)))
             modes[index][0][edge] = min(option["minutes"], 1441)
             modes[index][1][edge] = option["known_cost_minor"]
+            modes[index][2][edge] = min(option.get("peak_extra_min", 0), PEAK_END - PEAK_START)
     return DayRoutes(stops, minutes, prices, day.window_start, day.window_end, indices[day.start.loc_id],
                      indices[day.end.loc_id], windows, modes)
 
@@ -132,9 +140,9 @@ def nondominated(keys, ends, costs):
 def extend_labels(day, labels, stop, index, *, first_stop, final, route_weight, price_weight, vendor_base, mode_index):
     # Additive form of scoring.py Stages.cost, with the return leg added in record_completions.
     mask, covered, used_system, previous, end, reduced, vendor = labels.T[:7]
-    minutes, prices = day.modes[mode_index]
+    minutes, prices, extras = day.modes[mode_index]
     travel = minutes[previous, stop.location]
-    arrival = end + travel
+    arrival = end + travel + np.minimum(extras[previous, stop.location], PEAK_ROOM[end])
     start = np.maximum(arrival, stop.first)
     valid = ((mask & stop.item) == 0) & (start <= stop.last)
     if stop.slot:
@@ -169,9 +177,10 @@ def extend_labels(day, labels, stop, index, *, first_stop, final, route_weight, 
 
 def record_completions(results, day, labels, depth, all_slots, route_weight, price_weight, final, mode_index):
     masks, slots, _, locations, ends, costs = labels.T[:6]
-    minutes, prices = day.modes[mode_index]
+    minutes, prices, extras = day.modes[mode_index]
     back = minutes[locations, day.destination]
-    complete = np.flatnonzero((slots == all_slots) & (ends + back <= day.closing))
+    arrival = ends + back + np.minimum(extras[locations, day.destination], PEAK_ROOM[ends])
+    complete = np.flatnonzero((slots == all_slots) & (arrival <= day.closing))
     if not len(complete):
         return
     totals = costs[complete] + (ends[complete] - day.opening + 2 * back[complete]) * route_weight
