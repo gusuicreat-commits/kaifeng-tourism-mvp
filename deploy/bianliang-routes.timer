@@ -1,0 +1,9 @@
+[Unit]
+Description=汴梁智游 每周三补查路程（避开早晚高峰）
+
+[Timer]
+OnCalendar=Wed *-*-* 14:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

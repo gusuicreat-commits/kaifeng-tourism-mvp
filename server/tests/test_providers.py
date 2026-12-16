@@ -408,10 +408,11 @@ def test_public_transit_uses_local_today_only_on_wire(db_session, providers, dep
     assert result.data["note"].endswith("公交耗时按常规时段估算，发车以现场为准。")
 
 
-def test_unowned_public_transit_failure_and_missing_coordinates_are_not_saved(db_session, providers):
+@pytest.mark.parametrize("mode", ["walk", "drive", "taxi", "transit"])
+def test_unowned_public_route_failures_and_missing_coordinates_are_not_saved(db_session, providers, mode):
     service = providers(lambda request: httpx.Response(503))
-    failed = invoke(service, "transit", public=True)
-    missing = invoke(service, "transit", public=True, origin=None)
+    failed = invoke(service, mode, public=True)
+    missing = invoke(service, mode, public=True, origin=None)
     assert failed.status == "unavailable" and missing.reason == "coordinate_unavailable"
     assert failed.valid_until is missing.valid_until is None
     assert len(providers.calls) == 1 and count(db_session) == 0

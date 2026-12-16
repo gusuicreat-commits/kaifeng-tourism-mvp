@@ -1,0 +1,283 @@
+"""Pre-fill shared Amap route snapshots for catalog places."""
+
+import argparse
+import sys
+from dataclasses import dataclass
+from datetime import time, timedelta
+from time import monotonic, sleep as default_sleep
+from zoneinfo import ZoneInfo
+
+import httpx
+from sqlalchemy import select
+
+from bianliang.config import Settings
+from bianliang.db import SessionLocal
+from bianliang.jobs.models import PlanningJob
+from bianliang.jobs.state import ACTIVE as ACTIVE_PLANNING_STATUSES
+from bianliang.planner.contract import Location
+from bianliang.planning.facts import load_facts
+from bianliang.planning.transfers import distance_m
+from bianliang.providers.amap import AmapProvider, route_parameters, route_points
+from bianliang.providers.models import ProviderSnapshot
+from bianliang.providers.schemas import Outcome
+from bianliang.providers.snapshots import SnapshotStore, utc_now
+
+QUERY_TIME = time(12)
+WALK_LIMIT_METERS = 3000
+DAILY_QUOTA_CODES = frozenset({"10003", "10044"})
+MAX_CONSECUTIVE_NON_OK = 20
+DEFAULT_REFRESH_WITHIN_DAYS = 2
+DEFAULT_MAX_QUERIES = 12000
+SNAPSHOT_BATCH_SIZE = 500
+PLANNER_ACTIVITY_WINDOW = timedelta(minutes=10)
+PLANNER_CHECK_INTERVAL_SECONDS = 1.0
+PLANNER_YIELD_SECONDS = 5
+
+
+@dataclass(frozen=True)
+class RouteTask:
+    origin: Location
+    destination: Location
+    mode: str
+    cache_key: str
+
+
+@dataclass
+class PrefillResult:
+    places: int
+    pairs: int
+    taxi: int = 0
+    walk: int = 0
+    skipped: int = 0
+    failed: int = 0
+    waited: int = 0
+    elapsed: float = 0.0
+    stop_reason: str | None = None
+
+
+class _RefreshSnapshotStore(SnapshotStore):
+    def latest(self, provider, capability, cache_key, *, public=False):
+        return None
+
+
+class _PrefillAmapProvider(AmapProvider):
+    def request_once(self, path, params, *, before_send=None):
+        outcome = super().request_once(path, params, before_send=before_send)
+        if (isinstance(outcome, Outcome) and outcome.status == "rate_limited"
+                and outcome.error is not None and outcome.error.code in DAILY_QUOTA_CODES):
+            return Outcome(outcome.status, outcome.data,
+                           outcome.error.model_copy(update={"retryable": False}))
+        return outcome
+
+
+class _PlannerGate:
+    def __init__(self, sessions, *, clock, sleep):
+        self.sessions = sessions
+        self.clock = clock
+        self.sleep = sleep
+        self.waited = 0
+        self.last_clear_at = None
+
+    def _has_active_job(self) -> bool:
+        cutoff = self.clock() - PLANNER_ACTIVITY_WINDOW
+        with self.sessions() as session:
+            job_id = session.scalar(
+                select(PlanningJob.job_id).where(
+                    PlanningJob.status.in_(ACTIVE_PLANNING_STATUSES),
+                    PlanningJob.updated_at > cutoff,
+                ).limit(1)
+            )
+        return job_id is not None
+
+    def wait(self):
+        now = monotonic()
+        if (self.last_clear_at is not None
+                and now - self.last_clear_at < PLANNER_CHECK_INTERVAL_SECONDS):
+            return
+        while self._has_active_job():
+            self.sleep(PLANNER_YIELD_SECONDS)
+            self.waited += PLANNER_YIELD_SECONDS
+            self.last_clear_at = None
+        self.last_clear_at = monotonic()
+
+
+def load_locations(sessions) -> list[Location]:
+    with sessions() as session:
+        rows = load_facts(session).get("place", {})
+    locations = []
+    for place_id, row in sorted(rows.items()):
+        if row.get("longitude") is None or row.get("latitude") is None:
+            continue
+        location = Location(
+            loc_id=f"place:{place_id}",
+            place_id=place_id,
+            label=row.get("name") or place_id,
+            lon=row.get("longitude"),
+            lat=row.get("latitude"),
+            coordinate_system=row.get("coordinate_system") or "unknown",
+        )
+        point, _, public = route_points(location, location)
+        if point is not None and public:
+            locations.append(location)
+    return locations
+
+
+def build_route_tasks(locations: list[Location], day) -> tuple[int, list[RouteTask]]:
+    pairs = 0
+    tasks = []
+    seen_keys = set()
+    for origin in locations:
+        for destination in locations:
+            if origin.loc_id == destination.loc_id:
+                continue
+            first, second, public = route_points(origin, destination)
+            if first is None or second is None or not public:
+                continue
+            pairs += 1
+            modes = ["taxi"]
+            if distance_m(first, second) <= WALK_LIMIT_METERS:
+                modes.append("walk")
+            for mode in modes:
+                _, cache_params, _ = route_parameters(
+                    first, second, mode, day, QUERY_TIME, public=True
+                )
+                cache_key = SnapshotStore.cache_key(cache_params)
+                if cache_key in seen_keys:
+                    continue
+                seen_keys.add(cache_key)
+                tasks.append(RouteTask(origin, destination, mode, cache_key))
+    return pairs, tasks
+
+
+def fresh_public_keys(sessions, cache_keys, *, checked_at, refresh_within_days):
+    keys = sorted(set(cache_keys))
+    if not keys:
+        return set()
+    cutoff = checked_at + timedelta(days=refresh_within_days)
+    fresh = set()
+    with sessions() as session:
+        store = SnapshotStore(session=session, now=lambda: checked_at)
+        for offset in range(0, len(keys), SNAPSHOT_BATCH_SIZE):
+            batch = keys[offset:offset + SNAPSHOT_BATCH_SIZE]
+            rows = session.scalars(
+                store.cache_rows("amap", "route").where(
+                    ProviderSnapshot.trip_id.is_(None),
+                    ProviderSnapshot.valid_until > cutoff,
+                    ProviderSnapshot.cache_key.in_(batch),
+                )
+            )
+            fresh.update(row.cache_key for row in rows)
+    return fresh
+
+
+def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
+                refresh_within_days=DEFAULT_REFRESH_WITHIN_DAYS,
+                max_queries=DEFAULT_MAX_QUERIES, sleep=default_sleep) -> PrefillResult:
+    started = monotonic()
+    checked_at = clock()
+    day = checked_at.astimezone(ZoneInfo(settings.timezone)).date()
+    locations = load_locations(sessions)
+    pairs, tasks = build_route_tasks(locations, day)
+    fresh = fresh_public_keys(
+        sessions, [task.cache_key for task in tasks],
+        checked_at=checked_at, refresh_within_days=refresh_within_days,
+    )
+    result = PrefillResult(places=len(locations), pairs=pairs)
+
+    if dry_run:
+        for task in tasks:
+            if task.cache_key in fresh:
+                result.skipped += 1
+            elif task.mode == "taxi":
+                result.taxi += 1
+            else:
+                result.walk += 1
+        result.elapsed = monotonic() - started
+        return result
+
+    store = _RefreshSnapshotStore(sessions=sessions, now=clock)
+    provider = _PrefillAmapProvider(store, client, settings)
+    planner_gate = _PlannerGate(sessions, clock=clock, sleep=sleep)
+    executed = 0
+    consecutive_non_ok = 0
+    for task in tasks:
+        if task.cache_key in fresh:
+            result.skipped += 1
+            continue
+        if executed >= max_queries:
+            result.stop_reason = f"达到 --max-queries 上限（{max_queries} 次）"
+            break
+        origin, destination, _ = route_points(task.origin, task.destination)
+        response = provider.route(
+            origin, destination, task.mode, day, QUERY_TIME, public=True,
+            before_send=planner_gate.wait, before_retry=planner_gate.wait,
+        )
+        executed += 1
+        if task.mode == "taxi":
+            result.taxi += 1
+        else:
+            result.walk += 1
+        if response.status == "ok":
+            consecutive_non_ok = 0
+        else:
+            result.failed += 1
+            consecutive_non_ok += 1
+        if (response.status == "rate_limited" and response.error is not None
+                and response.error.code in DAILY_QUOTA_CODES):
+            result.stop_reason = f"高德日配额类限流 {response.error.code}"
+            break
+        if consecutive_non_ok >= MAX_CONSECUTIVE_NON_OK:
+            result.stop_reason = f"连续 {MAX_CONSECUTIVE_NON_OK} 次查询结果非 ok"
+            break
+    result.waited = planner_gate.waited
+    result.elapsed = monotonic() - started
+    return result
+
+
+def main(argv=None, *, sessions=None, settings=None, client=None, clock=utc_now,
+         sleep=default_sleep) -> int:
+    parser = argparse.ArgumentParser(description="补查资料地点之间的共用高德路程快照")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--refresh-within-days", type=int, default=DEFAULT_REFRESH_WITHIN_DAYS)
+    parser.add_argument("--max-queries", type=int, default=DEFAULT_MAX_QUERIES)
+    args = parser.parse_args(argv)
+    if args.refresh_within_days < 0:
+        parser.error("--refresh-within-days 不能小于 0")
+    if args.max_queries < 0:
+        parser.error("--max-queries 不能小于 0")
+
+    configured = settings if settings is not None else Settings()
+    if not configured.amap_web_service_key.get_secret_value().strip():
+        print("错误：未配置 AMAP_WEB_SERVICE_KEY", file=sys.stderr)
+        return 1
+    sessions = sessions if sessions is not None else SessionLocal
+
+    if client is None:
+        with httpx.Client(timeout=configured.provider_timeout_seconds) as owned:
+            result = run_prefill(
+                sessions, configured, owned, clock=clock, dry_run=args.dry_run,
+                refresh_within_days=args.refresh_within_days, max_queries=args.max_queries,
+                sleep=sleep,
+            )
+    else:
+        result = run_prefill(
+            sessions, configured, client, clock=clock, dry_run=args.dry_run,
+            refresh_within_days=args.refresh_within_days, max_queries=args.max_queries,
+            sleep=sleep,
+        )
+
+    if args.dry_run:
+        print(f"dry-run：地点数={result.places} 有向对数={result.pairs} "
+              f"待查taxi={result.taxi} 待查walk={result.walk} 已有可跳过={result.skipped}")
+        return 0
+    if result.stop_reason:
+        print(f"停止：{result.stop_reason}", file=sys.stderr)
+    print(f"地点数={result.places} 有向对数={result.pairs} "
+          f"新查taxi={result.taxi} 新查walk={result.walk} "
+          f"跳过={result.skipped} 失败={result.failed} "
+          f"让路等待={result.waited}秒 用时={result.elapsed:.2f}s")
+    return 1 if result.stop_reason else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
