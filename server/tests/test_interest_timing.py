@@ -155,7 +155,12 @@ LATER = {"start_date": "2027-01-15", "end_date": "2027-01-16"}
     ("早上吃，味道不错", None, MORNING, "早上"),
     ("上午去", None, {"start": "08:00", "end": "12:00", "time_label": "上午"}, "上午"),
     ("想吃夜宵", None, {"start": "20:00", "end": "24:00", "time_label": "夜宵"}, "夜宵"),
-    ("第二天晚上去", SPAN, {"date": "2026-11-20", "date_label": "第二天", **EVENING}, "第二天晚上"),
+    ("第二天晚上去", SPAN, {"trip_day": 2, "date_label": "第二天", **EVENING}, "第二天晚上"),
+    ("周五早上去", LATER, {"date": "2027-01-15", "date_label": "周五", **MORNING}, "周五早上"),
+    ("周六一早去", LATER, {"date": "2027-01-16", "date_label": "周六", **MORNING}, "周六一早"),
+    ("早上去人少，不想排队", None, MORNING, "早上"),
+    ("晚上周边逛逛", None, EVENING, "晚上"),
+    ("中午饭后去", None, {"start": "11:00", "end": "14:00", "time_label": "中午"}, "中午"),
     ("第二天晚上去", None, {"trip_day": 2, "date_label": "第二天", **EVENING}, "第二天晚上"),
     ("20号", SPAN, {"date": "2026-11-20", "date_label": "20号"}, "20号"),
     ("2026年11月20日晚上去", None, {"date": "2026-11-20", "date_label": "2026年11月20日", **EVENING}, "2026年11月20日晚上"),
@@ -171,7 +176,8 @@ def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
     ("要排队也想吃", SPAN), ("上午或下午都行", None), ("不要早上去", None), ("上午没空", None),
     ("尽量避免晚上去", None), ("别第二天去", SPAN), ("明早吃", SPAN), ("明天下午", SPAN), ("下周五上午", LATER),
     ("周末去", LATER), ("第二天或第三天", SPAN), ("第三天晚上", SPAN), ("第四天下午", None), ("20号下午", None),
-    ("周五上午", None), ("2026年11月25日晚上", SPAN), ("", None), (None, None),
+    ("周五上午", None), ("2026年11月25日晚上", SPAN), ("晚上不过去", None), ("晚上，千万别去，人多", None), ("别排在晚上", None),
+    ("下个周五晚上去", LATER), ("上周五晚上去过了", LATER), ("", None), (None, None),
 ])
 def test_note_timing_skips_unclear_notes(note, span):
     assert note_timing(note, span) is None

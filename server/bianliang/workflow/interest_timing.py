@@ -76,8 +76,12 @@ NOTE_PERIODS = {
     "夜里": "夜里", "夜宵": "夜宵", "宵夜": "夜宵",
 }
 _NOTE_CLAUSES = re.compile(r"[，。；！？、,.;!?\n]")
+_NOTE_PERIOD_WORDS = re.compile("|".join(sorted(NOTE_PERIODS, key=len, reverse=True)))
 _NOTE_NEGATIONS = re.compile(r"不|别|没|避免|避开|除了|以外|之外")
-_NOT_NEGATIONS = re.compile(r"特别|不错|不过")
+_NOT_NEGATIONS = re.compile(r"特别|不错")
+# 整条备注里只要有“别去”“不吃”这类否定，或相对今天、相对本周的说法，就不问。
+_NOTE_REFUSALS = re.compile(r"(?:不|别|没)(?:要|想|用|能)?(?:去|来|吃|安排|排在)")
+_NOTE_RELATIVE = re.compile(r"(?<![早晚])[上下这本]个?(?:周|星期|礼拜|月)|周末|昨天|前天|今天|明天|后天|[今明昨][早晚晨天]")
 
 
 def _note_date(reference, span) -> TimingExpression:
@@ -87,11 +91,11 @@ def _note_date(reference, span) -> TimingExpression:
         return {}
     start, end = (date.fromisoformat(span[key]) for key in ("start_date", "end_date")) if span else (None, None)
     if reference["ordinal"]:
+        # 第几天始终跟着出发日期走：存第几天，规划时再换算成日期，行程改期后不会错位。
         index = number(reference["ordinal"])
-        if not start:
-            return {"trip_day": index, "date_label": label} if 1 <= index <= 3 else {}
-        day = start + timedelta(days=index - 1)
-        return {"date": str(day), "date_label": label} if index >= 1 and day <= end else {}
+        if not 1 <= index <= 3 or (start and start + timedelta(days=index - 1) > end):
+            return {}
+        return {"trip_day": index, "date_label": label}
     if reference["iso"] or reference["year"]:
         days = list(resolve_date_words(label, {"start_date": str(date.min), "end_date": str(date.max)}, date.min))
         if len(days) != 1 or (start and not str(start) <= days[0] <= str(end)):
@@ -114,10 +118,16 @@ def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
     quote 只取认出的时间原话（如“第二天晚上”），备注里的其他内容不随偏好进入快照和小汴梁。
     """
     text = "".join(normalize("NFKC", note or "").split())
+    if _NOTE_REFUSALS.search(text) or _NOTE_RELATIVE.search(text):
+        return None
     periods, dates, fragments = [], [], []
     for clause in filter(None, _NOTE_CLAUSES.split(text)):
-        found = [(clause.index(word), word) for word in NOTE_PERIODS if word in clause]
         references = list(DATE_REF.finditer(clause))
+        # 日期说法里的字（如“周一早上”的“一早”）不再算时段词。
+        masked = clause
+        for reference in references:
+            masked = masked[:reference.start()] + "#" * len(reference[0]) + masked[reference.end():]
+        found = [(match.start(), match[0]) for match in _NOTE_PERIOD_WORDS.finditer(masked)]
         if (found or references) and _NOTE_NEGATIONS.search(_NOT_NEGATIONS.sub("", clause)):
             return None
         periods += [NOTE_PERIODS[word] for _, word in found]
