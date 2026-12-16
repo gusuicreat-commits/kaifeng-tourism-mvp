@@ -8,6 +8,26 @@ const timingLabel = computed(() => {
   const timing = props.item.expression?.timing
   return [timing?.time_label, timing?.date_label || timing?.date].filter(Boolean).join(' · ')
 })
+// 备注里写了时段、日期：问一句，游客点了才按这个排。点“不用”后这次打开的页面里不再问同一个时间。
+const dismissKey = computed(() => `${travel.state.trip?.trip_id}:${props.item.item_id}`)
+const noteSuggestion = computed(() => {
+  const suggestion = props.item.note_timing
+  if (!suggestion || note.value !== (props.item.note || '')) return ''
+  if (travel.state.dismissedNoteTimings[dismissKey.value]?.includes(suggestion.quote)) return ''
+  return [suggestion.timing.date_label, suggestion.timing.time_label].filter(Boolean).join('')
+})
+async function acceptNoteTiming() {
+  const suggestion = props.item.note_timing!
+  const expression = { ...props.item.expression, timing: suggestion.timing, timing_quote: suggestion.quote }
+  // 依据点下时看到的这一项：别处先改过就不拿旧的覆盖。
+  const outcome = await travel.basketAutosave(props.item.item_id, { expression, from_note: true }, props.item.updated_revision)
+  if (outcome === 'overtaken')
+    travel.state.notice = `${props.item.title}刚在别处改过，已换成最新内容；需要的话请再确认一次`
+}
+function dismissNoteTiming() {
+  const dismissed = (travel.state.dismissedNoteTimings[dismissKey.value] ??= [])
+  dismissed.push(props.item.note_timing!.quote)
+}
 function clearTiming() {
   const expression = { ...props.item.expression }
   delete expression.timing
@@ -197,6 +217,11 @@ function basketHas(itemId: string) {
         <input v-model="note" :aria-label="`${item.title}备注`" placeholder="写点想法（选填）" :disabled="travel.state.busy"
           @input="typeNote()" @blur="save()" />
       </label>
+    </div>
+    <div v-if="noteSuggestion" class="v2-inline">
+      <small>备注里说想{{ noteSuggestion }}，按这个时间排？</small>
+      <button type="button" class="text-link" :disabled="travel.state.busy" @click="travel.run(acceptNoteTiming)">按这个排</button>
+      <button type="button" class="text-link" :disabled="travel.state.busy" @click="dismissNoteTiming()">不用</button>
     </div>
     <p v-if="rankError" class="v2-error" role="alert">{{ rankError }}</p>
     <div class="v2-basket-actions">

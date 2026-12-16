@@ -14,8 +14,8 @@ async function basketItems(page: Page) {
   return page.evaluate(async () => {
     const trip = localStorage.getItem('bl-v2-trip')
     const view = await (await fetch(`/api/v2/trips/${trip}`, { headers: { 'X-BL-CSRF': '1' } })).json()
-    const items: Record<string, { priority: string; rank: number | null; note: string | null }> = {}
-    for (const group of Object.values(view.basket) as Record<string, { item_id: string; priority: string; rank: number | null; note: string | null }[]>[])
+    const items: Record<string, { priority: string; rank: number | null; note: string | null; expression: unknown }> = {}
+    for (const group of Object.values(view.basket) as Record<string, { item_id: string; priority: string; rank: number | null; note: string | null; expression: unknown }[]>[])
       for (const list of Object.values(group)) for (const item of list) items[item.item_id] = item
     return items
   })
@@ -194,4 +194,36 @@ test('a save that fails can be retried, and the basket is not confirmed with the
   await expect.poll(async () => (await basketItems(page))['food:f8_served'].priority).toBe('must')
   await page.getByRole('button', { name: '确定此行兴趣点' }).click()
   await expect(page.getByText('此行兴趣点已确认')).toBeVisible()
+})
+
+test('a time written in a note becomes the timing preference only after one tap', async ({ page }) => {
+  const { dish, shop } = await openBasketWithTwo(page)
+  await page.getByLabel(`${dish}备注`).fill('我想早上吃这个')
+  const ask = page.getByText('备注里说想早上，按这个时间排？')
+  await expect(ask).toBeVisible()
+  // 没点之前不算偏好，规划照旧不看。
+  expect((await basketItems(page))['food:f8_served'].expression).toEqual({})
+  await page.getByRole('button', { name: '按这个排' }).click()
+  await expect(ask).toHaveCount(0)
+  await expect(page.locator('.pill', { hasText: '早上' })).toBeVisible()
+  await expect.poll(async () => (await basketItems(page))['food:f8_served'].expression).toEqual({
+    timing: { start: '08:00', end: '12:00', time_label: '早上' }, timing_quote: '早上',
+  })
+  // 说“不用”的时间这次不再问（离开素材篮再回来也一样），备注改成别的时段再问。
+  await page.getByLabel(`${shop}备注`).fill('晚上去')
+  await expect(page.getByText('备注里说想晚上，按这个时间排？')).toBeVisible()
+  await page.getByRole('button', { name: '不用' }).click()
+  await expect(page.getByText('备注里说想晚上，按这个时间排？')).toHaveCount(0)
+  await page.getByRole('link', { name: '继续浏览 →' }).click()
+  await page.getByRole('link', { name: /^旅行素材篮/ }).first().click()
+  await expect(page.getByLabel(`${shop}备注`)).toHaveValue('晚上去')
+  await expect(page.getByText(/备注里说想/)).toHaveCount(0)
+  expect((await basketItems(page))['vendor:f8_first'].expression).toEqual({})
+  await page.getByLabel(`${shop}备注`).fill('下午去')
+  await expect(page.getByText('备注里说想下午，按这个时间排？')).toBeVisible()
+  await page.getByRole('button', { name: '不用' }).click()
+  // 改回说过“不用”的时间也不再问。
+  await page.getByLabel(`${shop}备注`).fill('还是晚上去')
+  await expect.poll(async () => (await basketItems(page))['vendor:f8_first'].note).toBe('还是晚上去')
+  await expect(page.getByText(/备注里说想/)).toHaveCount(0)
 })

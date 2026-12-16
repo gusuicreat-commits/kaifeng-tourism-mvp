@@ -24,6 +24,11 @@ class TimingExpression(TypedDict, total=False):
     time_label: str
 
 
+class NoteTiming(TypedDict):
+    timing: TimingExpression
+    quote: str
+
+
 class Expression(TypedDict, total=False):
     __pydantic_config__ = ConfigDict(extra="forbid")
 
@@ -48,6 +53,8 @@ class BasketItemWrite(RequestBody):
     rank: Rank | None = None
     note: str | None = None
     expression: Expression = Field(default_factory=dict)
+    # 游客点了备注时段的“按这个排”：保存前按此刻的备注和行程日期重认一遍，和页面上看到的不同就退回。
+    from_note: Annotated[bool, Field(strict=True)] = False
 
 
 class ConfirmInterests(RequestBody):
@@ -66,6 +73,8 @@ class BasketItemView(BaseModel):
     expression: dict[str, Any]
     added_revision: int
     updated_revision: int
+    # 备注里识别出的时段与日期，游客确认前不参与规划。
+    note_timing: NoteTiming | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class BasketGroup(BaseModel):

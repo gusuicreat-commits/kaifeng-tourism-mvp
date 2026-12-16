@@ -58,7 +58,9 @@ def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     _check_revision(trip, body.expected_revision)
     item = active_item(session, trip_id, item_id)
-    changes = body.model_dump(exclude_unset=True, exclude={"expected_revision"})
+    changes = body.model_dump(exclude_unset=True, exclude={"expected_revision", "from_note"})
+    if body.from_note:
+        _check_note_timing(session, trip, item, changes)
     expression = changes.get("expression", {})
     if not expression.get("timing"):
         expression.pop("quote_turn", None)
@@ -86,6 +88,17 @@ def put_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, body
     trip.basket_revision = next_revision
     session.flush()
     return trip
+
+
+def _check_note_timing(session, trip, item, changes):
+    from bianliang.requirements.service import current_document, dates_value
+    from bianliang.workflow.interest_timing import note_timing
+
+    expression = changes.get("expression") or {}
+    suggestion = note_timing(item.note, dates_value(current_document(session, trip))) if item and not item.expression.get("timing") else None
+    if set(changes) != {"expression"} or suggestion is None or expression != {
+            **item.expression, "timing": suggestion["timing"], "timing_quote": suggestion["quote"]}:
+        raise WorkspaceError(409, "note_timing_changed")
 
 
 def remove_item(session: Session, trip_id: UUID, owner_ref: str, item_id: str, expected_revision: int) -> Trip:
@@ -150,17 +163,22 @@ def trip_view(session: Session, trip: Trip) -> schemas.TripView:
     from bianliang.jobs.service import can_preview_adjustment, latest_job_view
     from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
     from bianliang.jobs.state import ACTIVE
-    from bianliang.requirements.service import requirement_summary
+    from bianliang.requirements.service import current_document, dates_value, requirement_summary
+    from bianliang.workflow.interest_timing import note_timing
     from bianliang.workspace.fact_gaps import facts_resume
 
     basket = {group: {priority: [] for priority in ("must", "want", "backup")} for group in GROUPS}
+    span = dates_value(current_document(session, trip))
     for item, catalog in _active_items(session, trip.trip_id):
+        # 备注里写了时段、日期而这一项还没有时段偏好时，带上识别结果，由游客点一下确认后才写进偏好。
+        suggestion = note_timing(item.note, span) if item.note and not item.expression.get("timing") else None
         basket[item.interest_group][item.priority].append({
             "source": item.source,
             "item_id": item.item_id, "item_type": catalog.item_type, "title": catalog.title,
             "priority": item.priority, "priority_label": PRIORITY_LABELS[item.interest_group][item.priority],
             "rank": item.rank, "note": item.note, "expression": item.expression,
             "added_revision": item.added_revision, "updated_revision": item.updated_revision,
+            "note_timing": suggestion,
         })
     snapshot = session.get(InterestSnapshot, trip.current_interest_snapshot_id) if trip.current_interest_snapshot_id else None
     open_gaps = session.scalar(select(func.count()).select_from(FactGap).where(

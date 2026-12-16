@@ -4,7 +4,7 @@ import pytest
 
 from bianliang.assistant.contract import InterestTiming, parse_result
 from bianliang.assistant.dialog_regression import problems
-from bianliang.workflow.interest_timing import ground_interest_timing, resolve_interest_date
+from bianliang.workflow.interest_timing import ground_interest_timing, note_timing, resolve_interest_date
 
 
 TODAY = date(2026, 11, 18)
@@ -140,3 +140,63 @@ def test_day_part_words_resolve_date_and_period(quote, date_quote, period, expec
     timing, _, rejected = ground_interest_timing(InterestTiming(quote=quote, date_quote=date_quote, period=period),
                                                  quote, None, span, date(2026, 12, 2))
     assert timing == expected and rejected == []
+
+
+
+MORNING = {"start": "08:00", "end": "12:00", "time_label": "早上"}
+EVENING = {"start": "18:00", "end": "22:00", "time_label": "晚上"}
+LATER = {"start_date": "2027-01-15", "end_date": "2027-01-16"}
+
+
+@pytest.mark.parametrize(("note", "span", "timing", "quote"), [
+    ("我想早上吃这个", None, MORNING, "早上"),
+    ("早饭吃这个，不要辣", None, MORNING, "早饭"),
+    ("特别想早上去", None, MORNING, "早上"),
+    ("特别想吃早餐", None, MORNING, "早餐"),
+    ("特别想去看晚上的灯", None, EVENING, "晚上"),
+    ("早上吃，味道不错", None, MORNING, "早上"),
+    ("上午去", None, {"start": "08:00", "end": "12:00", "time_label": "上午"}, "上午"),
+    ("想吃夜宵", None, {"start": "20:00", "end": "24:00", "time_label": "夜宵"}, "夜宵"),
+    ("第二天晚上去", SPAN, {"trip_day": 2, "date_label": "第二天", **EVENING}, "第二天晚上"),
+    ("周五早上去", LATER, {"date": "2027-01-15", "date_label": "周五", **MORNING}, "周五早上"),
+    ("周六一早去", LATER, {"date": "2027-01-16", "date_label": "周六", **MORNING}, "周六一早"),
+    ("早上去人少，不想排队", None, MORNING, "早上"),
+    ("晚上周边逛逛", None, EVENING, "晚上"),
+    ("中午饭后去", None, {"start": "11:00", "end": "14:00", "time_label": "中午"}, "中午"),
+    ("第二天晚上去", None, {"trip_day": 2, "date_label": "第二天", **EVENING}, "第二天晚上"),
+    ("20号", SPAN, {"date": "2026-11-20", "date_label": "20号"}, "20号"),
+    ("2026年11月20日晚上去", None, {"date": "2026-11-20", "date_label": "2026年11月20日", **EVENING}, "2026年11月20日晚上"),
+    ("周五上午去", LATER, {"date": "2027-01-15", "date_label": "周五", "start": "08:00", "end": "12:00", "time_label": "上午"}, "周五上午"),
+    ("排队的人多，晚上去，记得带身份证", None, EVENING, "晚上"),
+    ("1月15号晚上", LATER, {"date": "2027-01-15", "date_label": "1月15号", **EVENING}, "1月15号晚上"),
+    ("在三楼，周五晚上去", LATER, {"date": "2027-01-15", "date_label": "周五", **EVENING}, "周五晚上"),
+    ("景区周五晚上去", LATER, {"date": "2027-01-15", "date_label": "周五", **EVENING}, "周五晚上"),
+    ("景区第二天晚上去", SPAN, {"trip_day": 2, "date_label": "第二天", **EVENING}, "第二天晚上"),
+    ("周一一早去", LATER | {"start_date": "2027-01-18", "end_date": "2027-01-18"},
+     {"date": "2027-01-18", "date_label": "周一", **MORNING}, "周一一早"),
+    ("第二天晚上", {"start_date": "9999-12-31", "end_date": "9999-12-31"}, None, None),
+])
+def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
+    assert note_timing(note, span) == ({"timing": timing, "quote": quote} if timing else None)
+
+
+@pytest.mark.parametrize(("note", "span"), [
+    # 说不准的不给：没写时间、两个时段、否定、相对日期、行程外的日期、没定行程日期时的“几号”“星期几”。
+    ("要排队也想吃", SPAN), ("上午或下午都行", None), ("不要早上去", None), ("上午没空", None),
+    ("尽量避免晚上去", None), ("别第二天去", SPAN), ("明早吃", SPAN), ("明天下午", SPAN), ("下周五上午", LATER),
+    ("周末去", LATER), ("第二天或第三天", SPAN), ("第三天晚上", SPAN), ("第四天下午", None), ("20号下午", None),
+    ("周五上午", None), ("2026年11月25日晚上", SPAN), ("晚上不过去", None), ("晚上，千万别去，人多", None), ("别排在晚上", None),
+    ("下个周五晚上去", LATER), ("上周五晚上去过了", LATER),
+    ("15、16号下午都行", LATER), ("15或者16号下午都可以", LATER), ("周五或者六晚上去", LATER),
+    ("晚上去，第二天返程", SPAN), ("请勿晚上去", None), ("晚上，尽量避开", None), ("晚上，别再去了", None),
+    ("去年1月15日晚上去过", LATER), ("周五、六晚上都行", LATER), ("明日上午去", None), ("次日上午", SPAN), ("", None), (None, None),
+    # 写了几点、隔句的“不想再去”、共用“天”的并列、门牌号的“号”。
+    ("早上7点前吃完", None), ("晚上8:30以后", None), ("周五晚上去，还是不想再去了", LATER), ("第一或第二天晚上去", SPAN),
+    ("地址在中山路115号，晚上去", LATER), ("中山路15号晚上去", LATER),
+    ("早上7点30前吃完", None), ("周五8:30前到", LATER), ("从15号门进，晚上去", LATER), ("在15号楼门口集合", LATER),
+    ("晚上去\n第二天返程", SPAN), ("晚上去" + "。" * 300, None),
+    ("晚上，去不了", None), ("晚上，别给我安排", None), ("周六日晚上都行", LATER), ("周五六晚上都行", LATER),
+    ("周五晚上八时三十前到", LATER), ("周五18时30前到", LATER),
+])
+def test_note_timing_skips_unclear_notes(note, span):
+    assert note_timing(note, span) is None

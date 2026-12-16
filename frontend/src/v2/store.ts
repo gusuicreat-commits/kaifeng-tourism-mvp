@@ -122,6 +122,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     dismissedProposals: [] as string[],
     // 已删除的同行情况：聊天回执里对应的“删除”按钮据此变成“已删除”。
     removedTravelerNotes: [] as string[],
+    // 素材篮里点过“不用”的备注时段（行程:素材 → 认出的时间原话），只记在这次打开的页面里。
+    dismissedNoteTimings: {} as Record<string, string[]>,
     assistantSending: false,
     assistantError: '',
     assistantRetry: null as AssistantSubmission | null,
@@ -145,6 +147,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
       const notices: Record<string, string> = {
         proposal_stale: '内容已变化，请重新让小汴梁核对',
         lodging_revision_conflict: '住宿已在别处更新，已刷新，请重新确认',
+        note_timing_changed: '',
         expense_revision_conflict: '费用已在别处更新，已刷新，请重新确认',
         premise_not_satisfied: '',
         arrange_card_stale: '',
@@ -257,8 +260,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
         if (found) return found
       }
   }
+  // from_note：点了备注时段的“按这个排”，后端按此刻的备注和出行日期重认，不一致就退回。
+  type BasketWrite = Partial<BasketItem> & { from_note?: boolean }
   // 写完时已换到别的行程（换账号等），旧行程的返回结果不再写进当前页面。
-  async function writeBasket(item: string, values: Partial<BasketItem> | null, withItem?: string) {
+  async function writeBasket(item: string, values: BasketWrite | null, withItem?: string) {
     await ensureTrip()
     const id = tripId
     const path = `/trips/${id}/basket/items/${encodeURIComponent(item)}`
@@ -290,7 +295,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   // 素材篮里改优先级、顺序、备注后自动保存。base 是游客开始改时看到的这一项版本：
   // 这一项之后只被自己存过就照存；被别处改过（或删了）就不覆盖，交回页面换成最新内容。
   // 别处只改了别的项时，按刷新后的素材篮版本重发。
-  function basketAutosave(item: string, values: Partial<BasketItem>, base: number) {
+  function basketAutosave(item: string, values: BasketWrite, base: number) {
     const id = tripId
     return queueBasket(async (): Promise<'saved' | 'overtaken' | 'removed'> => {
       const key = `${id}:${item}`
@@ -724,7 +729,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   function setAccount(account: Account | null) {
     state.account = account
-    state.owner = account ? `acct:${account.account_id}` : testOwner || 'guest'
+    const owner = account ? `acct:${account.account_id}` : testOwner || 'guest'
+    // 点过“不用”的时间按行程记在这次打开的页面里，换人用时才清掉。
+    if (owner !== state.owner) state.dismissedNoteTimings = {}
+    state.owner = owner
     state.accountChecked = true
   }
   async function loadAccount() {
@@ -829,6 +837,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function deleteTrip(id: string, expectedVersion: string) {
     await request(`/trips/${id}?${new URLSearchParams({ expected_version: expectedVersion })}`, 'DELETE')
+    for (const key of Object.keys(state.dismissedNoteTimings)) {
+      if (key.startsWith(`${id}:`)) delete state.dismissedNoteTimings[key]
+    }
     if (id === tripId) forgetTrip()
   }
   async function listTravelerNotes(): Promise<TravelerNote[]> {

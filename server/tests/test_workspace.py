@@ -184,6 +184,48 @@ def test_partial_updates_revision_tracking_and_explicit_clearing(client, trip):
     assert item["added_revision"] == 1 and item["updated_revision"] == trip["basket_revision"] == 5
 
 
+
+def test_note_timing_is_offered_until_the_item_has_its_own_timing(client, trip):
+    trip = put_item(client, trip, "food:f1", note="我想早上吃这个")
+    item = trip["basket"]["eat"]["want"][0]
+    assert item["note_timing"] == {"timing": {"start": "08:00", "end": "12:00", "time_label": "早上"}, "quote": "早上"}
+    assert item["expression"] == {}
+    trip = put_item(client, trip, "food:f1", expression={"timing": item["note_timing"]["timing"],
+                                                         "timing_quote": item["note_timing"]["quote"]})
+    item = trip["basket"]["eat"]["want"][0]
+    assert "note_timing" not in item and item["expression"]["timing"]["time_label"] == "早上"
+    trip = put_item(client, trip, "place:p1", note="要排队也想去")
+    assert "note_timing" not in trip["basket"]["play"]["want"][0]
+    snapshot = confirm(client, trip)["snapshot"]
+    assert [entry["expression"] for entry in snapshot["entries"] if entry["item_id"] == "food:f1"] == [
+        {"timing": {"start": "08:00", "end": "12:00", "time_label": "早上"}, "timing_quote": "早上"}]
+
+
+def test_accepting_note_timing_rechecks_it_against_current_note_and_dates(client, trip):
+    from tests.s3_helpers import change, patch
+
+    patch(client, trip, [change("dates", {"start_date": "2026-11-17", "end_date": "2026-11-19"})])
+    trip = put_item(client, read_trip(client, trip), "food:f1", note="周三晚上去")
+    shown = trip["basket"]["eat"]["want"][0]["note_timing"]
+    assert shown == {"timing": {"date": "2026-11-18", "date_label": "周三", "start": "18:00", "end": "22:00",
+                                "time_label": "晚上"}, "quote": "周三晚上"}
+    stale = {"timing": shown["timing"], "timing_quote": shown["quote"]}
+    patch(client, trip, [change("dates", {"start_date": "2026-11-24", "end_date": "2026-11-26"})])
+    trip = read_trip(client, trip)
+    response = client.put(f"{BASE}/{trip['trip_id']}/basket/items/food:f1", headers=OWNER, json={
+        "expected_revision": trip["basket_revision"], "expression": stale, "from_note": True})
+    assert response.status_code == 409 and response.json()["detail"] == "note_timing_changed"
+    shown = trip["basket"]["eat"]["want"][0]["note_timing"]
+    assert shown["timing"]["date"] == "2026-11-25"
+    for fields in ({"expression": stale}, {"expression": {"timing": shown["timing"], "timing_quote": "周三晚上去"}},
+                   {"expression": {"timing": shown["timing"], "timing_quote": shown["quote"]}, "note": "随便"}):
+        response = client.put(f"{BASE}/{trip['trip_id']}/basket/items/food:f1", headers=OWNER, json={
+            "expected_revision": trip["basket_revision"], "from_note": True, **fields})
+        assert response.status_code == 409, fields
+    trip = put_item(client, trip, "food:f1", expression={"timing": shown["timing"], "timing_quote": shown["quote"]},
+                    from_note=True)
+    assert trip["basket"]["eat"]["want"][0]["expression"]["timing"]["date"] == "2026-11-25"
+
 def test_sorting_allows_ties_and_leaves_unset_ranks_unset(client, trip):
     for item_id, rank in (("place:p1", None), ("program:pr1", 1), ("place:night", 1), ("program:pr2", 2), ("place:orphan", None)):
         trip = put_item(client, trip, item_id, rank=rank)
