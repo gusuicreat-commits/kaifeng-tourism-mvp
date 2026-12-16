@@ -188,6 +188,8 @@ def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
     # 写了几点、隔句的“不想再去”、共用“天”的并列、门牌号的“号”。
     ("早上7点前吃完", None), ("晚上8:30以后", None), ("周五晚上去，还是不想再去了", LATER), ("第一或第二天晚上去", SPAN),
     ("地址在中山路115号，晚上去", LATER), ("中山路15号晚上去", LATER),
+    ("早上7点30前吃完", None), ("周五8:30前到", LATER), ("从15号门进，晚上去", LATER), ("在15号楼门口集合", LATER),
+    ("晚上去\n第二天返程", SPAN), ("晚上去" + "。" * 300, None),
 ])
 def test_note_timing_skips_unclear_notes(note, span):
     assert note_timing(note, span) is None

@@ -84,6 +84,10 @@ _NOTE_REFUSALS = re.compile(r"(?:不|别|没|勿)(?:要|想|用|能|再|会|打�
 _NOTE_RELATIVE = re.compile(r"(?<![早晚])[上下这本]个?(?:周|星期|礼拜|月)|周末|昨天|前天|今天|明天|后天|[今明昨次][早晚晨天日]|[去今明前后]年")
 # 门牌号、楼层、窗口号这类“号”（如“中山路115号”）不是日期，日期前紧挨着这些字时整条不问。
 _NOT_DATE_BEFORE = re.compile(r"[0-9路街巷道楼层室门栋区窗号]$")
+_NOT_DATE_AFTER = re.compile(r"门|楼|线|窗|口|馆|厅|院|台|房|车|位|桌|柜")
+_NOTE_CLOCK = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER})(?:点|:[0-9]{{2}})")
+# 备注太长时不做识别，这么长的备注多半不是在说什么时候去。
+_NOTE_LIMIT = 200
 # “15、16号”“第一或第二天”“周五、六”这类共用一个单位的并列日期，只能认出后一个，整条不问。
 _LIST_JOINERS = r"(?:[、,，和或与跟至到~/\-]|或者|还是)"
 _NOTE_DATE_LISTS = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER}){_LIST_JOINERS}第?(?:[0-9]{{1,2}}|{NUMBER})[号日天]"
@@ -125,16 +129,21 @@ def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
     """
     from bianliang.workflow.time_quotes import spoken_clocks
 
-    text = _NOT_NEGATIONS.sub("", "".join(normalize("NFKC", note or "").split()))
+    note = normalize("NFKC", note or "")
+    if len(note) > _NOTE_LIMIT:
+        return None
+    # 换行也是分句，先换成句号再去掉空白。
+    text = _NOT_NEGATIONS.sub("", "".join(note.replace("\n", "。").split()))
     if _NOTE_REFUSALS.search(text) or _NOTE_RELATIVE.search(text) or _NOTE_DATE_LISTS.search(text):
         return None
-    # 写了几点（如“早上7点前吃完”）时只按时段排会和原意冲突，钟点暂不认，整条不问。
-    if spoken_clocks(text, text):
+    # 写了几点（如“早上7点前吃完”“8:30前到”）时只按时段排会和原意冲突，钟点暂不认，整条不问。
+    if spoken_clocks(text, text) or _NOTE_CLOCK.search(text):
         return None
     periods, dates, fragments, together = [], [], [], False
     for clause in filter(None, _NOTE_CLAUSES.split(text)):
         references = list(DATE_REF.finditer(clause))
-        if any(_NOT_DATE_BEFORE.search(clause[:reference.start()]) for reference in references):
+        if any(_NOT_DATE_BEFORE.search(clause[max(0, reference.start() - 1):reference.start()])
+               or _NOT_DATE_AFTER.match(clause, reference.end()) for reference in references):
             return None
         # 日期说法里的字（如“周一早上”的“一早”）不再算时段词。
         masked = clause
