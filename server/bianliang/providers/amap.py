@@ -45,7 +45,10 @@ def route_parameters(origin, destination, mode, day, departure, *, public=False)
     if origin is None or destination is None:
         return params, params, timedelta(0)
     cache_params = params if mode == "transit" else leg
-    ttl = timedelta(days=7 if mode == "walk" or (public and mode == "transit") else 1)
+    if public:
+        ttl = timedelta(days=30 if mode == "walk" else 7)
+    else:
+        ttl = timedelta(days=7 if mode == "walk" else 1)
     return params, cache_params, ttl
 
 

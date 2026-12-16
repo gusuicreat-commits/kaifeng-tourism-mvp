@@ -223,7 +223,7 @@ def test_same_coordinates_respect_scope_order_and_expiry(db_session, providers, 
     assert reader.estimate(picked, second, ["walk"], DAY) == private
     assert routes(a).estimate(first, second, ["walk"], DAY) == shared
     assert len(providers.calls) == 2
-    now[0] += timedelta(days=7)
+    now[0] += timedelta(days=30)
     assert reader.estimate(first, second, ["walk"], DAY) not in (shared, private)
     assert len(providers.calls) == 3
 

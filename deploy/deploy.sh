@@ -99,15 +99,16 @@ release=\$1
 sudo -u bianliang bash -c 'umask 077; pg_dump -Fc -d bianliang -f /var/backups/bianliang/before-deploy-\$(date +%Y%m%d-%H%M%S).dump'
 run_app "\$release/server" "\$APP/venv/bin/python" -m alembic upgrade head
 
-install -m 644 "\$release"/deploy/bianliang-{api,worker,daily}.service "\$release/deploy/bianliang-daily.timer" /etc/systemd/system/
+install -m 644 "\$release"/deploy/bianliang-{api,worker,daily,routes}.service "\$release"/deploy/bianliang-{daily,routes}.timer /etc/systemd/system/
 install -m 644 "\$release/deploy/Caddyfile" /etc/caddy/Caddyfile
 ( set -a; . /etc/caddy/site.env; set +a
   out=\$(caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile 2>&1) || { echo "\$out" >&2; exit 1; } )
 
 previous=\$(readlink -f "\$APP/current" 2>/dev/null || true)
 switch_to "\$release"
-systemctl enable -q bianliang-api bianliang-worker bianliang-daily.timer caddy
+systemctl enable -q bianliang-api bianliang-worker bianliang-daily.timer bianliang-routes.timer caddy
 systemctl start bianliang-daily.timer
+systemctl start bianliang-routes.timer
 systemctl reload-or-restart caddy
 if ! restart_and_check "\$release"; then
   if [[ -n "\$previous" && -d "\$previous" ]]; then

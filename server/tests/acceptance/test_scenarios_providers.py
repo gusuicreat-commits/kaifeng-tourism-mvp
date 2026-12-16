@@ -61,6 +61,8 @@ def test_provider_failure_planning_has_only_evidence_no_fallback_data(
         hotel_queries = sum(request.url.host == "flyai.example.test" for request in calls)
         with planning_sessions.begin() as session:
             job = enqueue(session, [("place:park", "must")])
+        # Planning owns its failures through the trip, as the real handler's store does.
+        store.trip_id = job.trip_id
         monkeypatch.setattr("bianliang.planning.handler.ProviderService", lambda *args, **kwargs: service)
         monkeypatch.setenv("AMAP_WEB_SERVICE_KEY", "acceptance-placeholder")
         handlers = HandlerRegistry()

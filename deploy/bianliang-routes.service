@@ -1,0 +1,12 @@
+[Unit]
+Description=汴梁智游 每天补查资料地点之间快到期的路程
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+User=bianliang
+Group=bianliang
+WorkingDirectory=/srv/bianliang/current/server
+EnvironmentFile=/etc/bianliang/server.env
+ExecStart=/srv/bianliang/venv/bin/python -m scripts.prefill_routes

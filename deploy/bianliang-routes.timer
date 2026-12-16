@@ -1,0 +1,8 @@
+[Unit]
+Description=汴梁智游 每天下午补查快到期的路程（避开早晚高峰）
+
+[Timer]
+OnCalendar=*-*-* 14:30:00 Asia/Shanghai
+
+[Install]
+WantedBy=timers.target
