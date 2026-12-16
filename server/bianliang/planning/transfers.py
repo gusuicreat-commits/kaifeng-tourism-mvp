@@ -137,21 +137,23 @@ def transfer_blocks_insertion(snapshot, schedule, item_id):
     blocked = False
     for day in snapshot["days"]:
         date_key = day["date"]
-        stops = [(day["window_start"], day["window_start"], day["start"]["loc_id"])]
+        stops = [(day["window_start"], day["window_start"], day["start"]["loc_id"], False)]
         for row in ordered:
             activity = activities.get(row.activity_id)
             if activity and activity["date"] == date_key and not activity["parent_activity_id"]:
-                stops.append((row.start, row.end, activity["loc_id"]))
+                stops.append((row.start, row.end, activity["loc_id"], False))
             elif date_key in peak_days and rests.get(row.activity_id) == date_key:
-                stops.append((row.start, row.end, stops[-1][2]))
-        stops.append((day["window_end"], day["window_end"], day["end"]["loc_id"]))
+                stops.append((row.start, row.end, stops[-1][2], True))
+        stops.append((day["window_end"], day["window_end"], day["end"]["loc_id"], False))
         for option in options:
             if option["date"] != date_key:
                 continue
             stop = activities.get(option["parent_activity_id"]) if option["parent_activity_id"] else option
             if stop is None:
                 continue
-            for (_, left_end, origin), (right_start, _, destination) in pairwise(stops):
+            for (_, left_end, origin, _), (right_start, _, destination, rest_after) in pairwise(stops):
+                if rest_after:  # 休息就地：插在休息前的一站，之后就在那里休息。
+                    destination = stop["loc_id"]
                 incoming = (date_key, origin, stop["loc_id"])
                 outgoing = (date_key, stop["loc_id"], destination)
                 if any(leg[1] != leg[2] and leg not in transfers and leg not in missing for leg in (incoming, outgoing)):
