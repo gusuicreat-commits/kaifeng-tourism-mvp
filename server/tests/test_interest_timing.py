@@ -168,6 +168,8 @@ LATER = {"start_date": "2027-01-15", "end_date": "2027-01-16"}
     ("2026年11月20日晚上去", None, {"date": "2026-11-20", "date_label": "2026年11月20日", **EVENING}, "2026年11月20日晚上"),
     ("周五上午去", LATER, {"date": "2027-01-15", "date_label": "周五", "start": "08:00", "end": "12:00", "time_label": "上午"}, "周五上午"),
     ("排队的人多，晚上去，记得带身份证", None, EVENING, "晚上"),
+    ("1月15号晚上", LATER, {"date": "2027-01-15", "date_label": "1月15号", **EVENING}, "1月15号晚上"),
+    ("在三楼，周五晚上去", LATER, {"date": "2027-01-15", "date_label": "周五", **EVENING}, "周五晚上"),
 ])
 def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
     assert note_timing(note, span) == {"timing": timing, "quote": quote}
@@ -183,6 +185,9 @@ def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
     ("15、16号下午都行", LATER), ("15或者16号下午都可以", LATER), ("周五或者六晚上去", LATER),
     ("晚上去，第二天返程", SPAN), ("请勿晚上去", None), ("晚上，尽量避开", None), ("晚上，别再去了", None),
     ("去年1月15日晚上去过", LATER), ("周五、六晚上都行", LATER), ("明日上午去", None), ("次日上午", SPAN), ("", None), (None, None),
+    # 写了几点、隔句的“不想再去”、共用“天”的并列、门牌号的“号”。
+    ("早上7点前吃完", None), ("晚上8:30以后", None), ("周五晚上去，还是不想再去了", LATER), ("第一或第二天晚上去", SPAN),
+    ("地址在中山路115号，晚上去", LATER), ("中山路15号晚上去", LATER),
 ])
 def test_note_timing_skips_unclear_notes(note, span):
     assert note_timing(note, span) is None

@@ -80,11 +80,13 @@ _NOTE_PERIOD_WORDS = re.compile("|".join(sorted(NOTE_PERIODS, key=len, reverse=T
 _NOTE_NEGATIONS = re.compile(r"不|别|没|勿|避免|避开|除了|以外|之外")
 _NOT_NEGATIONS = re.compile(r"特别|不错")
 # 整条备注里只要有“别去”“不吃”这类否定，或相对今天、相对本周的说法，就不问。
-_NOTE_REFUSALS = re.compile(r"(?:不|别|没|勿)(?:要|想|用|能|再)?(?:去|来|吃|安排|排在)|避开|避免|勿")
+_NOTE_REFUSALS = re.compile(r"(?:不|别|没|勿)(?:要|想|用|能|再|会|打算|必){0,3}(?:去|来|吃|安排|排在)|避开|避免|勿")
 _NOTE_RELATIVE = re.compile(r"(?<![早晚])[上下这本]个?(?:周|星期|礼拜|月)|周末|昨天|前天|今天|明天|后天|[今明昨次][早晚晨天日]|[去今明前后]年")
-# “15、16号”“周五、六”这类共用一个单位的并列日期，只能认出后一个，整条不问。
+# 门牌号、楼层、窗口号这类“号”（如“中山路115号”）不是日期，日期前紧挨着这些字时整条不问。
+_NOT_DATE_BEFORE = re.compile(r"[0-9路街巷道楼层室门栋区窗号]$")
+# “15、16号”“第一或第二天”“周五、六”这类共用一个单位的并列日期，只能认出后一个，整条不问。
 _LIST_JOINERS = r"(?:[、,，和或与跟至到~/\-]|或者|还是)"
-_NOTE_DATE_LISTS = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER}){_LIST_JOINERS}(?:[0-9]{{1,2}}|{NUMBER})[号日]"
+_NOTE_DATE_LISTS = re.compile(rf"(?:[0-9]{{1,2}}|{NUMBER}){_LIST_JOINERS}第?(?:[0-9]{{1,2}}|{NUMBER})[号日天]"
                               rf"|(?:周|星期|礼拜)[一二三四五六日天]{_LIST_JOINERS}[一二三四五六日天]")
 
 
@@ -121,12 +123,19 @@ def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
 
     quote 只取认出的时间原话（如“第二天晚上”），备注里的其他内容不随偏好进入快照和小汴梁。
     """
+    from bianliang.workflow.time_quotes import spoken_clocks
+
     text = _NOT_NEGATIONS.sub("", "".join(normalize("NFKC", note or "").split()))
     if _NOTE_REFUSALS.search(text) or _NOTE_RELATIVE.search(text) or _NOTE_DATE_LISTS.search(text):
+        return None
+    # 写了几点（如“早上7点前吃完”）时只按时段排会和原意冲突，钟点暂不认，整条不问。
+    if spoken_clocks(text, text):
         return None
     periods, dates, fragments, together = [], [], [], False
     for clause in filter(None, _NOTE_CLAUSES.split(text)):
         references = list(DATE_REF.finditer(clause))
+        if any(_NOT_DATE_BEFORE.search(clause[:reference.start()]) for reference in references):
+            return None
         # 日期说法里的字（如“周一早上”的“一早”）不再算时段词。
         masked = clause
         for reference in references:

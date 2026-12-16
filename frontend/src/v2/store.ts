@@ -718,7 +718,6 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     tripId = null
     persistence.remove('bl-v2-trip')
     state.trip = null
-    state.dismissedNoteTimings = {}
     state.requirements = null
     state.snapshot = null
     state.job = null
@@ -730,7 +729,10 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   function setAccount(account: Account | null) {
     state.account = account
-    state.owner = account ? `acct:${account.account_id}` : testOwner || 'guest'
+    const owner = account ? `acct:${account.account_id}` : testOwner || 'guest'
+    // 点过“不用”的时间按行程记在这次打开的页面里，换人用时才清掉。
+    if (owner !== state.owner) state.dismissedNoteTimings = {}
+    state.owner = owner
     state.accountChecked = true
   }
   async function loadAccount() {
@@ -835,6 +837,9 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
   }
   async function deleteTrip(id: string, expectedVersion: string) {
     await request(`/trips/${id}?${new URLSearchParams({ expected_version: expectedVersion })}`, 'DELETE')
+    for (const key of Object.keys(state.dismissedNoteTimings)) {
+      if (key.startsWith(`${id}:`)) delete state.dismissedNoteTimings[key]
+    }
     if (id === tripId) forgetTrip()
   }
   async function listTravelerNotes(): Promise<TravelerNote[]> {
