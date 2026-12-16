@@ -1,10 +1,10 @@
 import re
-from datetime import date
+from datetime import date, timedelta
 from unicodedata import normalize
 
 from bianliang.assistant.contract import InterestTiming
 from bianliang.time_words import ARRANGE_PERIOD_EVIDENCE, DATE_REF, PERIOD_WINDOWS, WORDS, number, resolve_date_words, upcoming_date_span
-from bianliang.workspace.schemas import TimingExpression
+from bianliang.workspace.schemas import NoteTiming, TimingExpression
 
 
 def resolve_interest_date(date_quote, span, today) -> TimingExpression:
@@ -65,6 +65,7 @@ def ground_interest_timing(timing: InterestTiming, text: str, previous: tuple[st
     return resolved, from_previous, rejected
 
 
+
 # 素材篮备注里说到的时段：说法 → 时段词（PERIOD_WINDOWS 的键）。单字“早”“晚”“夜”含义太宽，不认。
 NOTE_PERIODS = {
     "早上": "早上", "上午": "上午", "早晨": "早上", "清早": "早上", "一早": "早上", "早饭": "早上", "早餐": "早上",
@@ -75,37 +76,62 @@ NOTE_PERIODS = {
     "夜里": "夜里", "夜宵": "夜宵", "宵夜": "夜宵",
 }
 _NOTE_CLAUSES = re.compile(r"[，。；！？、,.;!?\n]")
-_NOTE_NEGATIONS = ("不", "别", "避开", "除了", "以外", "之外")
+_NOTE_NEGATIONS = re.compile(r"不|别|没|避免|避开|除了|以外|之外")
+_NOT_NEGATIONS = re.compile(r"特别|不错|不过")
 
 
-def note_timing(note: str | None, span: dict | None, today: date) -> TimingExpression:
+def _note_date(reference, span) -> TimingExpression:
+    """备注里的日期只认行程里的第几天、行程范围内的星期和日期，或写明年份的日期；相对今天的说法一律不认。"""
+    label = reference[0]
+    if reference["relative"] or reference["day_part"] or reference["weekend"] or reference["week_prefix"]:
+        return {}
+    start, end = (date.fromisoformat(span[key]) for key in ("start_date", "end_date")) if span else (None, None)
+    if reference["ordinal"]:
+        index = number(reference["ordinal"])
+        if not start:
+            return {"trip_day": index, "date_label": label} if 1 <= index <= 3 else {}
+        day = start + timedelta(days=index - 1)
+        return {"date": str(day), "date_label": label} if index >= 1 and day <= end else {}
+    if reference["iso"] or reference["year"]:
+        days = list(resolve_date_words(label, {"start_date": str(date.min), "end_date": str(date.max)}, date.min))
+        if len(days) != 1 or (start and not str(start) <= days[0] <= str(end)):
+            return {}
+        return {"date": days[0], "date_label": label}
+    if not start:
+        return {}
+    if reference["weekday"]:
+        weekday = "一二三四五六日天".index(reference["weekday"]) % 7 if reference["weekday"] != "天" else 6
+        days = [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
+        days = [str(day) for day in days if day.weekday() == weekday]
+    else:
+        days = list(resolve_date_words(label, span, start))
+    return {"date": days[0], "date_label": label} if len(days) == 1 else {}
+
+
+def note_timing(note: str | None, span: dict | None) -> NoteTiming | None:
     """素材篮备注里写的时段、日期，整理成待游客点一下确认的时段偏好；说不准的一律不给。
 
-    写明“明天”“今晚”这类相对说法的不认：备注写下的那天和现在不一定是同一天。
+    quote 只取认出的时间原话（如“第二天晚上”），备注里的其他内容不随偏好进入快照和小汴梁。
     """
     text = "".join(normalize("NFKC", note or "").split())
-    periods, dates = set(), []
+    periods, dates, fragments = [], [], []
     for clause in filter(None, _NOTE_CLAUSES.split(text)):
-        found = {period for word, period in NOTE_PERIODS.items() if word in clause}
+        found = [(clause.index(word), word) for word in NOTE_PERIODS if word in clause]
         references = list(DATE_REF.finditer(clause))
-        if (found or references) and any(word in clause for word in _NOTE_NEGATIONS):
-            return {}
-        periods |= found
+        if (found or references) and _NOTE_NEGATIONS.search(_NOT_NEGATIONS.sub("", clause)):
+            return None
+        periods += [NOTE_PERIODS[word] for _, word in found]
         dates += references
+        fragments += sorted([(reference.start(), reference[0]) for reference in references] + found)
     windows = {PERIOD_WINDOWS[period] for period in periods}
-    if len(windows) > 1 or len({reference[0] for reference in dates}) > 1:
-        return {}
+    if len(windows) > 1 or len({reference[0] for reference in dates}) > 1 or not (periods or dates):
+        return None
     timing: TimingExpression = {}
-    if dates:
-        reference = dates[0]
-        if reference["relative"] or reference["day_part"]:
-            return {}
-        if not span and not (reference["ordinal"] or reference["iso"] or reference["year"]):
-            return {}
-        if not (timing := resolve_interest_date(reference[0], span, today)):
-            return {}
+    if dates and not (timing := _note_date(dates[0], span)):
+        return None
     if periods:
-        label = min(periods, key=lambda period: list(NOTE_PERIODS.values()).index(period))
+        label = min(periods, key=list(NOTE_PERIODS.values()).index)
         start, end = PERIOD_WINDOWS[label]
         timing.update(start=start, end=end, time_label=label)
-    return timing
+    quote = "".join(dict.fromkeys(fragment for _, fragment in fragments))
+    return {"timing": timing, "quote": quote}

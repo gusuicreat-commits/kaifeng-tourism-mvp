@@ -142,29 +142,36 @@ def test_day_part_words_resolve_date_and_period(quote, date_quote, period, expec
     assert timing == expected and rejected == []
 
 
+
 MORNING = {"start": "08:00", "end": "12:00", "time_label": "早上"}
+EVENING = {"start": "18:00", "end": "22:00", "time_label": "晚上"}
+LATER = {"start_date": "2027-01-15", "end_date": "2027-01-16"}
 
 
-@pytest.mark.parametrize(("note", "span", "expected"), [
-    ("我想早上吃这个", None, MORNING),
-    ("早饭吃这个，不要辣", None, MORNING),
-    ("上午去", None, {"start": "08:00", "end": "12:00", "time_label": "上午"}),
-    ("想吃夜宵", None, {"start": "20:00", "end": "24:00", "time_label": "夜宵"}),
-    ("第二天晚上去", SPAN, {"date": "2026-11-20", "date_label": "第二天", "start": "18:00", "end": "22:00", "time_label": "晚上"}),
-    ("第二天晚上去", None, {"trip_day": 2, "date_label": "第二天", "start": "18:00", "end": "22:00", "time_label": "晚上"}),
-    ("20号", SPAN, {"date": "2026-11-20", "date_label": "20号"}),
-    # 说不准的不给：没写时段、两个时段、否定、相对日期、行程外的日期、没定行程日期时的“几号”。
-    ("要排队也想吃", SPAN, {}),
-    ("上午或下午都行", None, {}),
-    ("不要早上去", None, {}),
-    ("别第二天去", SPAN, {}),
-    ("明早吃", SPAN, {}),
-    ("明天下午", SPAN, {}),
-    ("第二天或第三天", SPAN, {}),
-    ("第四天下午", SPAN, {}),
-    ("20号下午", None, {}),
-    ("", None, {}),
-    (None, None, {}),
+@pytest.mark.parametrize(("note", "span", "timing", "quote"), [
+    ("我想早上吃这个", None, MORNING, "早上"),
+    ("早饭吃这个，不要辣", None, MORNING, "早饭"),
+    ("特别想早上去", None, MORNING, "早上"),
+    ("早上吃，味道不错", None, MORNING, "早上"),
+    ("上午去", None, {"start": "08:00", "end": "12:00", "time_label": "上午"}, "上午"),
+    ("想吃夜宵", None, {"start": "20:00", "end": "24:00", "time_label": "夜宵"}, "夜宵"),
+    ("第二天晚上去", SPAN, {"date": "2026-11-20", "date_label": "第二天", **EVENING}, "第二天晚上"),
+    ("第二天晚上去", None, {"trip_day": 2, "date_label": "第二天", **EVENING}, "第二天晚上"),
+    ("20号", SPAN, {"date": "2026-11-20", "date_label": "20号"}, "20号"),
+    ("2026年11月20日晚上去", None, {"date": "2026-11-20", "date_label": "2026年11月20日", **EVENING}, "2026年11月20日晚上"),
+    ("周五上午去", LATER, {"date": "2027-01-15", "date_label": "周五", "start": "08:00", "end": "12:00", "time_label": "上午"}, "周五上午"),
+    ("排队的人多，晚上去，记得带身份证", None, EVENING, "晚上"),
 ])
-def test_note_timing_only_when_the_note_is_unambiguous(note, span, expected):
-    assert note_timing(note, span, TODAY) == expected
+def test_note_timing_quotes_only_the_time_words(note, span, timing, quote):
+    assert note_timing(note, span) == {"timing": timing, "quote": quote}
+
+
+@pytest.mark.parametrize(("note", "span"), [
+    # 说不准的不给：没写时间、两个时段、否定、相对日期、行程外的日期、没定行程日期时的“几号”“星期几”。
+    ("要排队也想吃", SPAN), ("上午或下午都行", None), ("不要早上去", None), ("上午没空", None),
+    ("尽量避免晚上去", None), ("别第二天去", SPAN), ("明早吃", SPAN), ("明天下午", SPAN), ("下周五上午", LATER),
+    ("周末去", LATER), ("第二天或第三天", SPAN), ("第三天晚上", SPAN), ("第四天下午", None), ("20号下午", None),
+    ("周五上午", None), ("2026年11月25日晚上", SPAN), ("", None), (None, None),
+])
+def test_note_timing_skips_unclear_notes(note, span):
+    assert note_timing(note, span) is None

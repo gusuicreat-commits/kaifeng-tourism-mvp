@@ -73,10 +73,13 @@ export interface BasketItem {
   expression?: Json
 }
 // 素材篮里的一项：updated_revision 是这一项最后一次改动时的素材篮版本（自动保存据此认出别处有没有改过）。
-// note_timing 是备注里认出的时段与日期，游客点“按这个排”后才写进偏好。
+// note_timing 是备注里认出的时段与日期及其原话，游客点“按这个排”后才写进偏好。
 export interface BasketEntry extends BasketItem {
   updated_revision: number
-  note_timing?: { date?: string; trip_day?: number; date_label?: string; start?: string; end?: string; time_label?: string }
+  note_timing?: {
+    timing: { date?: string; trip_day?: number; date_label?: string; start?: string; end?: string; time_label?: string }
+    quote: string
+  }
 }
 export interface Snapshot {
   snapshot_id: string

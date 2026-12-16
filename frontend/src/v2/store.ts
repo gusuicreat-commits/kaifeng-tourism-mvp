@@ -122,6 +122,8 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     dismissedProposals: [] as string[],
     // 已删除的同行情况：聊天回执里对应的“删除”按钮据此变成“已删除”。
     removedTravelerNotes: [] as string[],
+    // 素材篮里点过“不用”的备注时段（行程:素材 → 认出的时间原话），只记在这次打开的页面里。
+    dismissedNoteTimings: {} as Record<string, string>,
     assistantSending: false,
     assistantError: '',
     assistantRetry: null as AssistantSubmission | null,
@@ -713,6 +715,7 @@ export function createTravelStore(fetcher?: typeof fetch, persistence = safeStor
     tripId = null
     persistence.remove('bl-v2-trip')
     state.trip = null
+    state.dismissedNoteTimings = {}
     state.requirements = null
     state.snapshot = null
     state.job = null

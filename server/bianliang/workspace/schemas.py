@@ -24,6 +24,11 @@ class TimingExpression(TypedDict, total=False):
     time_label: str
 
 
+class NoteTiming(TypedDict):
+    timing: TimingExpression
+    quote: str
+
+
 class Expression(TypedDict, total=False):
     __pydantic_config__ = ConfigDict(extra="forbid")
 
@@ -67,7 +72,7 @@ class BasketItemView(BaseModel):
     added_revision: int
     updated_revision: int
     # 备注里识别出的时段与日期，游客确认前不参与规划。
-    note_timing: TimingExpression | None = Field(default=None, exclude_if=lambda value: value is None)
+    note_timing: NoteTiming | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class BasketGroup(BaseModel):

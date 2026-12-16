@@ -8,33 +8,23 @@ const timingLabel = computed(() => {
   const timing = props.item.expression?.timing
   return [timing?.time_label, timing?.date_label || timing?.date].filter(Boolean).join(' · ')
 })
-// 备注里写了时段、日期：问一句，游客点了才按这个排。点“不用”只在这台设备上不再问这条备注。
-const dismissKey = computed(() => `bianliang:note-timing-dismissed:${travel.state.trip?.trip_id}:${props.item.item_id}`)
-const dismissed = ref(readDismissed())
-watch(dismissKey, () => (dismissed.value = readDismissed()))
-function readDismissed() {
-  try {
-    return localStorage.getItem(dismissKey.value)
-  } catch {
-    return null
-  }
-}
+// 备注里写了时段、日期：问一句，游客点了才按这个排。点“不用”后这次打开的页面里不再问同一个时间。
+const dismissKey = computed(() => `${travel.state.trip?.trip_id}:${props.item.item_id}`)
 const noteSuggestion = computed(() => {
-  const timing = props.item.note_timing
-  if (!timing || !props.item.note || note.value !== props.item.note || dismissed.value === props.item.note) return ''
-  return [timing.date_label, timing.time_label].filter(Boolean).join('')
+  const suggestion = props.item.note_timing
+  if (!suggestion || note.value !== (props.item.note || '')) return ''
+  if (travel.state.dismissedNoteTimings[dismissKey.value] === suggestion.quote) return ''
+  return [suggestion.timing.date_label, suggestion.timing.time_label].filter(Boolean).join('')
 })
-function acceptNoteTiming() {
-  const expression = { ...props.item.expression, timing: props.item.note_timing, timing_quote: props.item.note }
-  return travel.basketWrite(props.item.item_id, { expression })
+async function acceptNoteTiming() {
+  const suggestion = props.item.note_timing!
+  const expression = { ...props.item.expression, timing: suggestion.timing, timing_quote: suggestion.quote }
+  // 依据点下时看到的这一项：别处先改过就不拿旧的覆盖。
+  if ((await travel.basketAutosave(props.item.item_id, { expression }, props.item.updated_revision)) === 'overtaken')
+    travel.state.notice = `${props.item.title}刚在别处改过，已换成最新内容；需要的话请再确认一次`
 }
 function dismissNoteTiming() {
-  dismissed.value = props.item.note
-  try {
-    localStorage.setItem(dismissKey.value, props.item.note || '')
-  } catch {
-    // 存不下时只在这次打开的页面里不再问。
-  }
+  travel.state.dismissedNoteTimings[dismissKey.value] = props.item.note_timing!.quote
 }
 function clearTiming() {
   const expression = { ...props.item.expression }

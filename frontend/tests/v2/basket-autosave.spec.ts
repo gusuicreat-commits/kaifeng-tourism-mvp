@@ -207,14 +207,15 @@ test('a time written in a note becomes the timing preference only after one tap'
   await expect(ask).toHaveCount(0)
   await expect(page.locator('.pill', { hasText: '早上' })).toBeVisible()
   await expect.poll(async () => (await basketItems(page))['food:f8_served'].expression).toEqual({
-    timing: { start: '08:00', end: '12:00', time_label: '早上' }, timing_quote: '我想早上吃这个',
+    timing: { start: '08:00', end: '12:00', time_label: '早上' }, timing_quote: '早上',
   })
-  // 说“不用”的这条备注不再问，备注改成别的时段再问。
+  // 说“不用”的时间这次不再问（离开素材篮再回来也一样），备注改成别的时段再问。
   await page.getByLabel(`${shop}备注`).fill('晚上去')
   await expect(page.getByText('备注里说想晚上，按这个时间排？')).toBeVisible()
   await page.getByRole('button', { name: '不用' }).click()
   await expect(page.getByText('备注里说想晚上，按这个时间排？')).toHaveCount(0)
-  await page.reload()
+  await page.getByRole('link', { name: '继续浏览 →' }).click()
+  await page.getByRole('link', { name: /^旅行素材篮/ }).first().click()
   await expect(page.getByLabel(`${shop}备注`)).toHaveValue('晚上去')
   await expect(page.getByText(/备注里说想/)).toHaveCount(0)
   expect((await basketItems(page))['vendor:f8_first'].expression).toEqual({})
