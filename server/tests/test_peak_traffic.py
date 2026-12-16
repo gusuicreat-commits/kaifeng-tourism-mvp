@@ -240,3 +240,25 @@ def test_timing_and_missing_route_notices_respect_the_peak_return():
     assert not transfer_blocks_insertion(frozen, [], "b")
     frozen["days"][0]["window_end"] = 1108
     assert transfer_blocks_insertion(frozen, [], "b")
+
+
+def test_missing_route_check_keeps_the_gap_before_a_rest_on_peak_days():
+    rows = [activity("a", 60, earliest_start=900, latest_end=960),
+            activity("b", 10, loc_id="there", earliest_start=960, latest_end=1015)]
+    base = point("here", 0)
+    request = problem(rows, day=dict(date=DAY, start=base, end=base, window_start=900, window_end=1260),
+                      transfers=[taxi("here", "there"), taxi("there", "here")],
+                      rests=[dict(rest_id="rest", window_start=1020, window_end=1050, duration_min=30)])
+    frozen = snapshot(request)
+    frozen["gaps"] = [dict(date=str(DAY), field="transfer", requirement="advisory", from_loc="here", to_loc="there")]
+    frozen["transfers"] = frozen["transfers"][1:]
+    for row in frozen["activities"]:
+        row["date"] = str(DAY)
+    Row = type("Row", (), {})
+    schedule = []
+    for identity, start, end in (("a", 900, 960), ("rest", 1020, 1050)):
+        row = Row()
+        row.activity_id, row.start, row.end = identity, start, end
+        schedule.append(row)
+    # 16:00 离开 a、17:00 才休息：b 能插进休息前的空档，没排上是缺路程资料，不是时间不够。
+    assert transfer_blocks_insertion(frozen, schedule, "b")

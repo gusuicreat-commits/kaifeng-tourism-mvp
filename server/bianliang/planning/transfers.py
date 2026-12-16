@@ -143,8 +143,7 @@ def transfer_blocks_insertion(snapshot, schedule, item_id):
             if activity and activity["date"] == date_key and not activity["parent_activity_id"]:
                 stops.append((row.start, row.end, activity["loc_id"]))
             elif date_key in peak_days and rests.get(row.activity_id) == date_key:
-                start, _, location = stops[-1]
-                stops[-1] = (start, row.end, location)
+                stops.append((row.start, row.end, stops[-1][2]))
         stops.append((day["window_end"], day["window_end"], day["end"]["loc_id"]))
         for option in options:
             if option["date"] != date_key:
