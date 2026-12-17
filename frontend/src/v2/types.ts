@@ -215,6 +215,10 @@ export interface OpeningIssue {
     places?: { name?: string; reason: string; hours?: { start: number; end: number; last_entry?: number | null }[] }[]
   }[]
 }
+export type JobProgress =
+  | { stage: 'routes'; day_index: number; day_count: number; done: number; total: number; started_at: string; for_lodging?: boolean }
+  // 挑住宿时的 solve 不带开始时刻，正式排行程的 solve 带。
+  | { stage: 'solve'; started_at?: string; max_seconds?: number }
 export interface Job {
   job_id: string
   trip_id: string
@@ -224,6 +228,7 @@ export interface Job {
   is_current_input: boolean
   can_preview_adjustment?: boolean
   cancel_requested: boolean
+  progress?: JobProgress | null
   result_ref: {
     candidate_id?: string
     conflict_report_id?: string

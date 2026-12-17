@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import WaitingCards from '../components/WaitingCards.vue'
+import PlanningProgress from '../components/PlanningProgress.vue'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { travel } from '../store'
@@ -9,10 +10,6 @@ import { errorMessage } from '../client'
 import { clockToMinute, fieldLabel, minuteToClock, requirementLink } from '../utils'
 import { providerReason } from '../tripDetails'
 import type { Gap, Job, Json, OpeningIssue } from '../types'
-type JobWithProgress = Job & {
-  progress?: { stage: 'routes'; day_index: number; day_count: number; done: number; total: number; started_at: string }
-    | { stage: 'solve' } | null
-}
 const route = useRoute(),
   router = useRouter(),
   id = String(route.params.job_id)
@@ -20,7 +17,7 @@ const report = ref<Json | null>(null),
   pollingError = ref('')
 let disposed = false,
   timer: ReturnType<typeof setTimeout> | undefined
-const job = ref<JobWithProgress | null>(travel.state.job?.job_id === id ? travel.state.job : null)
+const job = ref<Job | null>(travel.state.job?.job_id === id ? travel.state.job : null)
 const factsResume = computed(() => travel.factsResumeAction(job.value))
 const openingDetails = computed(() => {
   const rows = new Map<string, { title: string; dates: Set<string>; text: string }>()
@@ -60,24 +57,6 @@ function openingExplanation(issue: OpeningIssue, day: OpeningIssue['days'][numbe
   })
   return details.join(' ')
 }
-const preparationTitle = computed(() => {
-  if (job.value?.status !== 'preparing') return ''
-  if (job.value.progress?.stage === 'routes') return '正在查询交通'
-  if (job.value.progress?.stage === 'solve') return '正在为住宿试排行程'
-  return ''
-})
-const routeProgress = computed(() => {
-  const progress = job.value?.progress
-  if (job.value?.status !== 'preparing' || progress?.stage !== 'routes') return ''
-  const { day_index, day_count, done, total, started_at } = progress
-  const text = `正在查第 ${day_index}/${day_count} 天的路程：已查 ${done}/${total} 段`
-  if (done < 20 || done >= total) return text
-  const elapsed = Math.max(0, Date.now() - Date.parse(started_at))
-  const remainingMinutes = (total - done) * elapsed / done / 60_000
-  if (!Number.isFinite(remainingMinutes)) return text
-  const estimate = remainingMinutes < 1 ? '不到 1 分钟' : ` ${Math.ceil(remainingMinutes)} 分钟`
-  return `${text}，这一天约还需${estimate}`
-})
 const decisions = computed(() => (job.value?.result_ref?.needs || []).filter(
   (need) => need.field !== 'visit_durations' && need.requirement !== 'advisory',
 ))
@@ -102,16 +81,6 @@ const active = computed(
 const invalid = computed(
   () => job.value && (job.value.status === 'invalidated' || !job.value.is_current_input),
 )
-const stages: Record<string, string> = {
-  queued: '排队',
-  preparing: '准备资料',
-  solving: '安排行程',
-  reviewing: '检查方案',
-  succeeded: '已完成安排',
-  failed: '未能完成安排',
-  cancelled: '已取消',
-  invalidated: '方案已失效',
-}
 function interestEntry(gap: Json) {
   return travel.state.snapshot?.entries.find(
     (entry) => [gap.item_id, gap.object_id, gap.for_item_id].includes(entry.item_id),
@@ -186,22 +155,9 @@ void poll()
     <p v-if="pollingError" class="v2-error" role="alert">{{ pollingError }}，正在重新连接</p>
     <template v-if="job">
       <section v-if="active" class="v2-panel">
-        <div class="v2-heading">
-          <h2>{{ preparationTitle || stages[job.status] }}</h2>
-          <span v-if="active" class="v2-live-dot" />
-        </div>
-        <ol class="v2-stages">
-          <li
-            v-for="stage in ['queued', 'preparing', 'solving', 'reviewing']"
-            :key="stage"
-            :class="{ active: job.status === stage }"
-          >
-            {{ stages[stage] }}
-          </li>
-        </ol>
-        <p v-if="routeProgress" role="status">{{ routeProgress }}</p>
+        <h2>正在为你安排行程</h2>
+        <PlanningProgress :job="job" />
         <button
-          v-if="active"
           class="button"
           :disabled="travel.state.busy || job.cancel_requested"
           @click="cancel()"

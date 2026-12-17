@@ -41,24 +41,71 @@ function job(result: string | null, status = 'succeeded') {
   }
 }
 
-test('planning shows route progress and estimated time only while querying routes', async ({ page }) => {
+test('planning checklist follows the real job stage, counts route lookups and only moves the bar forward', async ({ page }) => {
   await ready(page)
   await page.clock.setFixedTime(new Date('2026-11-23T09:02:00+08:00'))
-  let status = 'preparing'
-  let done = 19
-  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: {
-    ...job(null, status),
-    progress: { stage: 'routes', day_index: 2, day_count: 3, total: 270, done, started_at: '2026-11-23T09:00:00+08:00' },
-  } }))
+  let status = 'queued'
+  let progress: Record<string, unknown> | null = null
+  await page.route('**/api/v2/planning-jobs/branch', (route) => route.fulfill({ json: { ...job(null, status), progress } }))
+  const box = page.getByTestId('planning-progress')
+  const step = (key: string) => box.locator(`li[data-step="${key}"]`)
+  const bar = box.getByRole('progressbar')
+  const steps = async () => box.locator('li').evaluateAll((rows) => rows.map((row) => `${row.getAttribute('data-step')}:${row.getAttribute('data-state')}`))
+  let lastPercent = 0
+  const barValue = async () => Number(await bar.getAttribute('aria-valuenow'))
+  const barMovedOn = async () => {
+    await expect.poll(barValue).toBeGreaterThan(lastPercent)
+    lastPercent = await barValue()
+  }
   await page.goto('/trip/jobs/branch')
-  await expect(page.getByText('正在查第 2/3 天的路程：已查 19/270 段', { exact: true })).toBeVisible()
-  done = 120
-  await expect(page.getByText('正在查第 2/3 天的路程：已查 120/270 段，这一天约还需 3 分钟', { exact: true })).toBeVisible()
-  done = 260
-  await expect(page.getByText('正在查第 2/3 天的路程：已查 260/270 段，这一天约还需不到 1 分钟', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '正在为你安排行程' })).toBeVisible()
+  await expect(step('start')).toHaveAttribute('data-state', 'current')
+  await expect(step('start')).toContainText('排队中，马上开始')
+  expect(await steps()).toEqual(['start:current', 'routes:pending', 'plan:pending', 'review:pending'])
+  expect(await barValue()).toBe(0)
+
+  status = 'preparing'
+  progress = { stage: 'solve' }
+  await expect(step('lodging')).toHaveAttribute('data-state', 'current')
+  expect(await steps()).toEqual(['start:done', 'lodging:current', 'routes:pending', 'plan:pending', 'review:pending'])
+  await barMovedOn()
+  progress = { stage: 'routes', for_lodging: true, day_index: 1, day_count: 1, total: 40, done: 5, started_at: '2026-11-23T09:01:00+08:00' }
+  await expect(step('lodging').getByRole('status')).toHaveText('已查 5/40 段')
+  await barMovedOn()
+  progress = { stage: 'solve' }
+  await expect(step('lodging').getByRole('status')).toHaveCount(0)
+  await barMovedOn()
+
+  progress = { stage: 'routes', day_index: 2, day_count: 3, total: 270, done: 19, started_at: '2026-11-23T09:00:00+08:00' }
+  await expect(step('routes').getByRole('status')).toHaveText('第 2/3 天：已查 19/270 段')
+  expect(await steps()).toEqual(['start:done', 'lodging:done', 'routes:current', 'plan:pending', 'review:pending'])
+  progress = { ...progress, done: 120 }
+  await expect(step('routes').getByRole('status')).toHaveText('第 2/3 天：已查 120/270 段，这一天约还需 3 分钟')
+  progress = { ...progress, done: 260 }
+  await expect(step('routes').getByRole('status')).toHaveText('第 2/3 天：已查 260/270 段，这一天约还需不到 1 分钟')
+  await barMovedOn()
+
   status = 'solving'
-  await expect(page.getByRole('heading', { name: '安排行程', exact: true })).toBeVisible()
-  await expect(page.getByText('正在查第 2/3 天的路程', { exact: false })).toHaveCount(0)
+  progress = { stage: 'solve', started_at: '2026-11-23T09:01:52+08:00', max_seconds: 25 }
+  await expect(step('plan').getByRole('status')).toHaveText('已用 8 秒，最多约 25 秒')
+  expect(await steps()).toEqual(['start:done', 'lodging:done', 'routes:done', 'plan:current', 'review:pending'])
+  await barMovedOn()
+  await page.clock.setFixedTime(new Date('2026-11-23T09:02:30+08:00'))
+  await expect(step('plan').getByRole('status')).toHaveText('已用 38 秒，快好了')
+  await barMovedOn()
+
+  // 求解时发现要换店会回头补查路程：清单如实回到这一步，进度条不倒退。
+  progress = { stage: 'routes', day_index: 1, day_count: 3, total: 30, done: 2, started_at: '2026-11-23T09:02:20+08:00' }
+  await expect(step('routes')).toHaveAttribute('data-state', 'current')
+  await expect(step('plan')).toHaveAttribute('data-state', 'pending')
+  expect(await barValue()).toBe(lastPercent)
+
+  status = 'reviewing'
+  progress = null
+  await expect(step('review')).toHaveAttribute('data-state', 'current')
+  expect(await steps()).toEqual(['start:done', 'lodging:done', 'routes:done', 'plan:done', 'review:current'])
+  await barMovedOn()
+  await expect(page.getByRole('button', { name: '取消' })).toBeVisible()
 })
 
 test('business branches retain conflict numbers, retry unfinished calculation and distinguish invalidation/failure', async ({

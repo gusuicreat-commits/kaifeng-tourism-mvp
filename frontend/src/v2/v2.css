@@ -1285,30 +1285,6 @@ html:has(.v2-shell) {
 .v2-shell input[type='number'] {
   font-variant-numeric: tabular-nums;
 }
-.v2-stages {
-  display: flex;
-  gap: 10px;
-  list-style: none;
-  padding: 0;
-  margin: 24px 0;
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.v2-stages li {
-  color: #9e9484;
-  font-size: 13px;
-}
-.v2-stages .active {
-  color: #315f4d;
-  font-weight: 700;
-}
-.v2-live-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #70906e;
-  box-shadow: 0 0 0 6px #70906e18;
-}
 .v2-transfer-note {
   color: var(--muted);
   font-size: 12px;
