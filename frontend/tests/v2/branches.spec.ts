@@ -52,24 +52,28 @@ test('planning checklist follows the real job stage, counts route lookups and on
   const bar = box.getByRole('progressbar')
   const steps = async () => box.locator('li').evaluateAll((rows) => rows.map((row) => `${row.getAttribute('data-step')}:${row.getAttribute('data-state')}`))
   let lastPercent = 0
+  const barValue = async () => Number(await bar.getAttribute('aria-valuenow'))
   const barMovedOn = async () => {
-    const value = Number(await bar.getAttribute('aria-valuenow'))
-    expect(value).toBeGreaterThanOrEqual(lastPercent)
-    lastPercent = value
+    await expect.poll(barValue).toBeGreaterThan(lastPercent)
+    lastPercent = await barValue()
   }
   await page.goto('/trip/jobs/branch')
   await expect(page.getByRole('heading', { name: '正在为你安排行程' })).toBeVisible()
   await expect(step('start')).toHaveAttribute('data-state', 'current')
   await expect(step('start')).toContainText('排队中，马上开始')
   expect(await steps()).toEqual(['start:current', 'routes:pending', 'plan:pending', 'review:pending'])
-  await barMovedOn()
+  expect(await barValue()).toBe(0)
 
   status = 'preparing'
-  progress = { stage: 'lodging' }
+  progress = { stage: 'solve' }
   await expect(step('lodging')).toHaveAttribute('data-state', 'current')
   expect(await steps()).toEqual(['start:done', 'lodging:current', 'routes:pending', 'plan:pending', 'review:pending'])
+  await barMovedOn()
   progress = { stage: 'routes', for_lodging: true, day_index: 1, day_count: 1, total: 40, done: 5, started_at: '2026-11-23T09:01:00+08:00' }
   await expect(step('lodging').getByRole('status')).toHaveText('已查 5/40 段')
+  await barMovedOn()
+  progress = { stage: 'solve' }
+  await expect(step('lodging').getByRole('status')).toHaveCount(0)
   await barMovedOn()
 
   progress = { stage: 'routes', day_index: 2, day_count: 3, total: 270, done: 19, started_at: '2026-11-23T09:00:00+08:00' }
@@ -82,7 +86,7 @@ test('planning checklist follows the real job stage, counts route lookups and on
   await barMovedOn()
 
   status = 'solving'
-  progress = { stage: 'plan', started_at: '2026-11-23T09:01:52+08:00', max_seconds: 25 }
+  progress = { stage: 'solve', started_at: '2026-11-23T09:01:52+08:00', max_seconds: 25 }
   await expect(step('plan').getByRole('status')).toHaveText('已用 8 秒，最多约 25 秒')
   expect(await steps()).toEqual(['start:done', 'lodging:done', 'routes:done', 'plan:current', 'review:pending'])
   await barMovedOn()
@@ -94,7 +98,7 @@ test('planning checklist follows the real job stage, counts route lookups and on
   progress = { stage: 'routes', day_index: 1, day_count: 3, total: 30, done: 2, started_at: '2026-11-23T09:02:20+08:00' }
   await expect(step('routes')).toHaveAttribute('data-state', 'current')
   await expect(step('plan')).toHaveAttribute('data-state', 'pending')
-  await barMovedOn()
+  expect(await barValue()).toBe(lastPercent)
 
   status = 'reviewing'
   progress = null

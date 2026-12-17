@@ -75,18 +75,12 @@ class RouteProgress(BaseModel):
     for_lodging: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
+# 进度存在库里，回退到旧版时旧版也要读得出：只用 routes 和 solve 两种阶段，新信息加成可选字段
+# （tests/test_route_progress.py 守着）。挑住宿时的 solve 不带开始时刻，正式排行程的 solve 带。
 class SolveProgress(BaseModel):
     stage: Literal["solve"] = "solve"
-
-
-class LodgingProgress(BaseModel):
-    stage: Literal["lodging"] = "lodging"
-
-
-class PlanProgress(BaseModel):
-    stage: Literal["plan"] = "plan"
-    started_at: datetime
-    max_seconds: float
+    started_at: datetime | None = Field(default=None, exclude_if=lambda value: value is None)
+    max_seconds: float | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class JobView(BaseModel):
@@ -98,7 +92,7 @@ class JobView(BaseModel):
     business_result: BusinessResult | None
     result_ref: dict[str, Any] | None
     error: JobFailure | None
-    progress: RouteProgress | SolveProgress | LodgingProgress | PlanProgress | None = None
+    progress: RouteProgress | SolveProgress | None = None
     cancel_requested: bool
     invalidated_reason: str | None
     retry_of_job_id: UUID | None

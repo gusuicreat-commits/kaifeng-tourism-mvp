@@ -312,7 +312,7 @@ def test_budget_uses_party_remaining_costs_and_reserves_the_second_night():
     assert not failures and len(selected) == 2
 
 
-def test_progress_counts_route_lookups_for_the_hotel_pick_under_lodging(planning_sessions):
+def test_progress_counts_hotel_search_and_its_route_lookups_under_lodging(planning_sessions):
     from bianliang.jobs.service import job_view
 
     job = setup_job(planning_sessions)
@@ -321,7 +321,8 @@ def test_progress_counts_route_lookups_for_the_hotel_pick_under_lodging(planning
     def observe(label):
         with planning_sessions() as session:
             progress = job_view(session, session.get(PlanningJob, job.job_id)).progress
-        seen.append((label, progress.stage if progress else None, getattr(progress, "for_lodging", None)))
+        extra = getattr(progress, "for_lodging" if getattr(progress, "stage", None) == "routes" else "started_at", None)
+        seen.append((label, progress.stage if progress else None, extra))
 
     class ObservedHotels(Hotels):
         def flyai_hotel_search(self, *args):
@@ -336,7 +337,7 @@ def test_progress_counts_route_lookups_for_the_hotel_pick_under_lodging(planning
     hotels = ObservedHotels(planning_sessions, Outcome("ok", {"hotels": [hotel("mid", 20000)]}))
     result, _ = run_job(planning_sessions, hotels, job.job_id, provider=ObservedRoutes(default_minutes=5))
     assert result.business_result == "feasible", (result.business_result, result.error)
-    assert seen[0] == ("hotel", "lodging", None)
+    assert seen[0] == ("hotel", "solve", None)
     routes = [row for row in seen if row[0] == "route"]
     assert ("route", "routes", True) in routes and routes[-1] == ("route", "routes", False)
     assert routes.index(("route", "routes", False)) > routes.index(("route", "routes", True))

@@ -113,7 +113,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
         def before_query():
             if ctx.should_stop():
                 raise JobInterrupted()
-            ctx.heartbeat(progress={"stage": "lodging"})
+            ctx.heartbeat(progress={"stage": "solve"})
 
         options, failures = search_missing(trip_dates(document), document, lodging, hotels, before_query)
         if options:
@@ -156,7 +156,7 @@ def solve_frozen(ctx, engine, snapshot):
     frozen = snapshot["planner_input"]
     problem = PlannerInput.model_validate(frozen)
     # 等待页按开始时刻和上限显示"排行程"这一步走了多久。
-    ctx.heartbeat(progress={"stage": "plan", "started_at": datetime.now(UTC).isoformat(),
+    ctx.heartbeat(progress={"stage": "solve", "started_at": datetime.now(UTC).isoformat(),
                             "max_seconds": min(POLICY.max_seconds, problem.budget.max_seconds)})
     result = call_engine(ctx, engine, problem)
     # 和冻结的输入比，不和交给引擎的对象比（引擎可能改动它）。

@@ -25,26 +25,32 @@ const progress = computed<JobProgress | null>(() => props.job.progress ?? null)
 const current = computed<StepKey>(() => {
   const p = progress.value
   if (props.job.status === 'queued') return 'start'
-  if (p?.stage === 'lodging' || p?.stage === 'solve' || (p?.stage === 'routes' && p.for_lodging)) return 'lodging'
-  if (p?.stage === 'routes') return 'routes'
-  if (p?.stage === 'plan' || props.job.status === 'solving') return 'plan'
+  if (p?.stage === 'routes') return p.for_lodging ? 'lodging' : 'routes'
+  if (p?.stage === 'solve') return p.started_at ? 'plan' : 'lodging'
+  if (props.job.status === 'solving') return 'plan'
   if (props.job.status === 'reviewing') return 'review'
   return 'start'
 })
 
 const sawLodging = ref(false)
+const sawLodgingRoutes = ref(false)
 watch(current, (key) => { if (key === 'lodging') sawLodging.value = true }, { immediate: true })
+watch(progress, (p) => { if (p?.stage === 'routes' && p.for_lodging) sawLodgingRoutes.value = true }, { immediate: true })
 const steps = computed<StepKey[]>(() => (sawLodging.value
   ? ['start', 'lodging', 'routes', 'plan', 'review']
   : ['start', 'routes', 'plan', 'review']))
 
-// 服务器与手机时钟可能不一致：差得离谱时改从本页第一次看到这一步算起。
-const firstSeen = new Map<string, number>()
+// 服务器与手机时钟可能不一致：第一次看到这一步时，开始时刻比本机还晚或早得离谱，就改从本页看到时算起；
+// 定下后这一步不再换，免得秒数跳回。
+const clockBase = new Map<string, number>()
 function elapsedMs(startedAt: string) {
-  if (!firstSeen.has(startedAt)) firstSeen.set(startedAt, Date.now())
-  const server = now.value - Date.parse(startedAt)
-  if (Number.isFinite(server) && server >= 0 && server < 30 * 60_000) return server
-  return Math.max(0, now.value - firstSeen.get(startedAt)!)
+  let base = clockBase.get(startedAt)
+  if (base === undefined) {
+    const server = Date.parse(startedAt), local = Date.now()
+    base = Number.isFinite(server) && server <= local && local - server < 30 * 60_000 ? server : local
+    clockBase.set(startedAt, base)
+  }
+  return Math.max(0, now.value - base)
 }
 
 function routeFraction(p: Extract<JobProgress, { stage: 'routes' }>) {
@@ -64,7 +70,7 @@ const detail = computed(() => {
   const p = progress.value
   if (current.value === 'start') return props.job.status === 'queued' ? '排队中，马上开始' : ''
   if (p?.stage === 'routes') return routeDetail(p)
-  if (p?.stage === 'plan') {
+  if (p?.stage === 'solve' && p.started_at && p.max_seconds) {
     const seconds = Math.floor(elapsedMs(p.started_at) / 1000)
     const limit = Math.round(p.max_seconds)
     return seconds < limit ? `已用 ${seconds} 秒，最多约 ${limit} 秒` : `已用 ${seconds} 秒，快好了`
@@ -75,14 +81,15 @@ const detail = computed(() => {
 function within(key: StepKey) {
   const p = progress.value
   if (key === 'start') return props.job.status === 'queued' ? 0 : 0.5
+  // 挑住宿依次是查住宿、为住宿查路程、试排；查过路程之后的 solve 就是试排。
   if (key === 'lodging') {
     if (p?.stage === 'routes') return 0.2 + 0.6 * routeFraction(p)
-    return p?.stage === 'solve' ? 0.85 : 0.1
+    return sawLodgingRoutes.value ? 0.85 : 0.1
   }
   if (key === 'routes') return p?.stage === 'routes' ? routeFraction(p) : 0
   if (key === 'plan') {
-    if (p?.stage !== 'plan') return 0
-    return Math.min(elapsedMs(p.started_at) / 1000 / Math.max(p.max_seconds, 1), 0.95)
+    if (p?.stage !== 'solve' || !p.started_at) return 0
+    return Math.min(elapsedMs(p.started_at) / 1000 / Math.max(p.max_seconds ?? 25, 1), 0.95)
   }
   return 0.5
 }

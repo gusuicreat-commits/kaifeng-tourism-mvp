@@ -217,9 +217,8 @@ export interface OpeningIssue {
 }
 export type JobProgress =
   | { stage: 'routes'; day_index: number; day_count: number; done: number; total: number; started_at: string; for_lodging?: boolean }
-  | { stage: 'lodging' }
-  | { stage: 'solve' }
-  | { stage: 'plan'; started_at: string; max_seconds: number }
+  // 挑住宿时的 solve 不带开始时刻，正式排行程的 solve 带。
+  | { stage: 'solve'; started_at?: string; max_seconds?: number }
 export interface Job {
   job_id: string
   trip_id: string
