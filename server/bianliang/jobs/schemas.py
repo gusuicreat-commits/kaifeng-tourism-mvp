@@ -72,10 +72,21 @@ class RouteProgress(BaseModel):
     done: int
     total: int
     started_at: datetime
+    for_lodging: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 class SolveProgress(BaseModel):
     stage: Literal["solve"] = "solve"
+
+
+class LodgingProgress(BaseModel):
+    stage: Literal["lodging"] = "lodging"
+
+
+class PlanProgress(BaseModel):
+    stage: Literal["plan"] = "plan"
+    started_at: datetime
+    max_seconds: float
 
 
 class JobView(BaseModel):
@@ -87,7 +98,7 @@ class JobView(BaseModel):
     business_result: BusinessResult | None
     result_ref: dict[str, Any] | None
     error: JobFailure | None
-    progress: RouteProgress | SolveProgress | None = None
+    progress: RouteProgress | SolveProgress | LodgingProgress | PlanProgress | None = None
     cancel_requested: bool
     invalidated_reason: str | None
     retry_of_job_id: UUID | None

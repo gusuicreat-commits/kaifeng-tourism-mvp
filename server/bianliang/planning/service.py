@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from copy import deepcopy
-from datetime import date
+from datetime import UTC, date, datetime
 from functools import partial
 from time import monotonic
 from uuid import uuid4
@@ -87,6 +87,9 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     opening_issues = check_openings(entries, document, facts, lodging, replan)
     model_estimates, show_estimates = {}, {}
     report_routes = partial(ctx.timing.route_progress, report=RouteProgressReporter(ctx.heartbeat))
+    # 为挑住宿先按没住宿的行程查路，等待页把它算在"挑选住宿"这一步里。
+    lodging_routes = partial(ctx.timing.route_progress, report=RouteProgressReporter(
+        lambda *, progress: ctx.heartbeat(progress={**progress, "for_lodging": True})))
 
     def build(lodging, *, provisional=False, failures=None):
         return prepare(str(ctx.input_snapshot.input_snapshot_id), entries, document, groups, day, facts, provider,
@@ -94,7 +97,8 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
                        replan=replan, lodging_failures=failures, provisional=provisional, opening_issues=opening_issues,
                        model_estimates=model_estimates, show_estimates=show_estimates, prune_vendors=prune_vendors,
                        coverage_exceptions=ctx.input_snapshot.context.get("coverage_exceptions", []),
-                       interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id), report_routes=report_routes)
+                       interest_snapshot_id=str(ctx.input_snapshot.interest_snapshot_id),
+                       report_routes=lodging_routes if provisional else report_routes)
 
     if opening_issues:
         return build(lodging)
@@ -109,7 +113,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
         def before_query():
             if ctx.should_stop():
                 raise JobInterrupted()
-            ctx.heartbeat()
+            ctx.heartbeat(progress={"stage": "lodging"})
 
         options, failures = search_missing(trip_dates(document), document, lodging, hotels, before_query)
         if options:
@@ -150,7 +154,11 @@ def call_engine(ctx, engine, problem):
 
 def solve_frozen(ctx, engine, snapshot):
     frozen = snapshot["planner_input"]
-    result = call_engine(ctx, engine, PlannerInput.model_validate(frozen))
+    problem = PlannerInput.model_validate(frozen)
+    # 等待页按开始时刻和上限显示"排行程"这一步走了多久。
+    ctx.heartbeat(progress={"stage": "plan", "started_at": datetime.now(UTC).isoformat(),
+                            "max_seconds": min(POLICY.max_seconds, problem.budget.max_seconds)})
+    result = call_engine(ctx, engine, problem)
     # 和冻结的输入比，不和交给引擎的对象比（引擎可能改动它）。
     if result.input_snapshot_id != frozen["input_snapshot_id"] or result.policy_version != frozen["policy_version"]:
         raise ValueError("trial_result_input_mismatch" if ctx.job.kind == "trial" else "Planner result does not match frozen input")

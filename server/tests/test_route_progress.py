@@ -55,3 +55,25 @@ def test_worker_exposes_each_days_route_progress_and_clears_it(planning_sessions
         assert progress.total == sum(call[3] == day for call in provider.calls)
     assert view().status == "succeeded"
     assert view().progress is None
+
+
+def test_worker_exposes_when_the_main_solve_started_and_its_time_limit(planning_sessions):
+    from bianliang.planner.policy import POLICY
+    from bianliang.planner.solver import solve
+
+    with planning_sessions.begin() as session:
+        job_id = enqueue(session, [("place:park", "must")], document()).job_id
+    seen = []
+
+    def engine(problem):
+        with planning_sessions() as session:
+            current = job_view(session, session.get(PlanningJob, job_id))
+        seen.append((current.status, current.progress, problem.budget.max_seconds))
+        return solve(problem)
+
+    assert worker(planning_sessions, engine=engine).run_once(job_id=job_id)
+    (status, progress, budget), = seen
+    assert status == "solving" and progress.stage == "plan"
+    assert progress.max_seconds == min(POLICY.max_seconds, budget) and progress.started_at.tzinfo is not None
+    with planning_sessions() as session:
+        assert job_view(session, session.get(PlanningJob, job_id)).progress is None
