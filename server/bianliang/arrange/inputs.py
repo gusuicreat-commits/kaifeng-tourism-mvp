@@ -23,7 +23,8 @@ class Pick(RequestBody):
     skip_sets: list[str] = Field(default_factory=list, max_length=40)
 
 
-TIME_INPUTS = ("date", "return_date", "departure", "duration", "start", "end", "depart_at", "arrive_by", "time_date")
+TIME_INPUTS = ("date", "return_date", "departure", "duration", "start", "end", "depart_at", "first_end", "arrive_by",
+               "time_date")
 
 
 class Inputs(RequestBody):
@@ -37,6 +38,8 @@ class Inputs(RequestBody):
     end: fields.EndTime | None = None
     # 出发那天从几点开始：“现在出发”的卡片回显时记下当时的时刻，之后改别的条件不跟着时间往后挪。
     depart_at: fields.ClockTime | None = None
+    # 多天时第一天单独定了开始时间后，改“第 2 天起”的时间时页面带上第一天现在的结束，第一天保持不变。
+    first_end: fields.EndTime | None = None
     # 返程那天最晚几点到终点。
     arrive_by: fields.ClockTime | None = None
     # start / end / duration 只管这一天（对话里说“第二天下午”这类已填多天行程里的某一天）；缺省时管每天。
@@ -75,6 +78,9 @@ class Preview(RequestBody):
         multiday = edits.get("return_date", base.get("return_date")) not in (None, edits.get("date", base.get("date")))
         if any(name in edits for name in ("date", "departure")) or ("start" in edits and not multiday):
             base.pop("depart_at", None)
+        # 第一天的结束只跟着带上它的那次修改走；这次改了时间却没带（如对话里改），就按每天的时间算。
+        if any(name in edits for name in ("date", "departure", "start", "end", "duration")):
+            base.pop("first_end", None)
         picks = base.pop("picks", {})
         if "focus" in edits:
             picks = {}
@@ -190,14 +196,12 @@ class Conditions:
             moved = not has_windows and start != clock_minute(previous[day]["start"])
             derived = not keep_window or moved
             end = window_end(start, "day") if derived else clock_minute(previous[day]["end"])
-            # 多天行程第一天单独存过时间、卡上又单独定了第一天几点开始时，每天的时长和结束时间只管第 2 天起，
-            # 第一天保留存的结束时间；对话里明说第一天几点结束（time_date 是第一天）时照说的改。
-            own_first = (len(self.days) > 1 and day == first and inputs.depart_at and self.time_date != first
-                         and str(day) in card_windows["overrides"])
-            if inputs.duration in ("2h", "half_day", "day") and timed and not own_first:
+            if inputs.duration in ("2h", "half_day", "day") and timed:
                 end = window_end(start, inputs.duration)
-            if inputs.end and timed and not own_first:
+            if inputs.end and timed:
                 end, derived = clock_minute(inputs.end), False
+            if day == first and inputs.depart_at and inputs.first_end and len(self.days) > 1:
+                end, derived = clock_minute(inputs.first_end), False
             if day == last and inputs.arrive_by:
                 end, derived = clock_minute(inputs.arrive_by), False
             if end > 1380 and (edited_window and end != clock_minute(previous[day]["end"]) or derived

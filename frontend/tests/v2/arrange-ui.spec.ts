@@ -428,6 +428,31 @@ test('editing again while a preview is in flight keeps the earlier choice instea
   expect(previews[1].base_inputs.duration).toBe('half_day')
 })
 
+test('after the first day gets its own start, changing the later start keeps each day its own end', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  // 三天，第一天到得晚（14:00 开始），各天结束本来就不同：17:00、20:00、16:00。
+  const threeDays = (inputs: Record<string, any>) => card({ inputs, days: [
+    { date: '2026-11-29', window: { start: '14:00', end: '17:00' }, recommendation: SET([A]), note: null },
+    { date: '2026-11-30', window: { start: inputs.start ?? '09:00', end: '20:00' }, recommendation: SET([B]), note: null },
+    { date: '2026-12-01', window: { start: inputs.start ?? '09:00', end: '16:00' }, recommendation: SET([C]), note: null },
+  ] })
+  const base = { date: '2026-11-29', return_date: '2026-12-01', depart_at: '14:00', duration: 'custom' }
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: threeDays(base) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await route.fulfill({ json: threeDays({ ...body.base_inputs, ...body.inputs }) })
+  })
+  await page.goto('/trip/arrange')
+  await expect(page.getByText('第 2 天起几点开始')).toBeVisible()
+  await page.getByLabel('开始时间', { exact: true }).fill('10:00')
+  await page.getByLabel('开始时间', { exact: true }).dispatchEvent('change')
+  await expect.poll(() => previews.length).toBe(1)
+  // 不带统一的结束时间（免得把第 3 天的 16:00 改成 20:00），只带上第一天现在的结束。
+  expect(previews[0].inputs).toEqual({ start: '10:00', duration: 'custom', first_end: '17:00' })
+})
+
 test('a return date makes a multi-day card: one set per day, each day swapped on its own, arrival on the return day', async ({ page }) => {
   await ready(page)
   const previews: any[] = []
@@ -483,12 +508,13 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   await firstStart.dispatchEvent('change')
   await expect.poll(() => previews.length).toBe(4)
   expect(previews[3].inputs).toEqual({ depart_at: '14:00' })
-  // 第一天单独存了 18:00 结束：再改“第 2 天起几点开始”，自选时带的是第 2 天的结束，不把第一天的 18:00 带过去。
+  // 第一天单独存了 18:00 结束：再改“第 2 天起几点开始”，自选时带的是第 2 天的结束，并带上第一天现在的结束、第一天不跟着变。
   await expect(page.getByText('第 2 天起几点开始')).toBeVisible()
+  await expect(page.getByText('第 2 天起几点结束')).toBeVisible()
   await page.getByLabel('开始时间', { exact: true }).fill('10:30')
   await page.getByLabel('开始时间', { exact: true }).dispatchEvent('change')
   await expect.poll(() => previews.length).toBe(5)
-  expect(previews[4].inputs).toEqual({ start: '10:30', duration: 'custom', end: '21:30' })
+  expect(previews[4].inputs).toEqual({ start: '10:30', duration: 'custom', end: '21:30', first_end: '18:00' })
   // 赶时间回去写明是返程那天。
   await page.getByRole('checkbox', { name: '返程那天要按时到车站或别处（比如赶火车）' }).check()
   await expect(page.getByText('明天最晚几点到')).toBeVisible()

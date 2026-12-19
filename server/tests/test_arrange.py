@@ -357,30 +357,66 @@ def test_first_day_start_keeps_its_saved_end(client, arrange):
     # 第一天单独存过 09:00–18:00：卡上只改第一天几点开始，结束仍是 18:00。
     arrived = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"depart_at": "14:00"}})
     assert [row["window"] for row in arrived["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "09:00", "end": "21:30"}]
-    # 再改“第 2 天起几点开始”（连同全天、或自选时带上每天的结束）：第一天不动。
-    for edit in ({"start": "10:00", "duration": "day"}, {"start": "10:00", "duration": "custom", "end": "21:30"}):
-        later = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"], "inputs": edit})
-        assert [row["window"] for row in later["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "10:00", "end": "21:30"}]
-    # 半天、2 小时也只管第 2 天起。
-    for length, end in (("half_day", "14:00"), ("2h", "12:00")):
-        half = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"], "inputs": {"start": "10:00", "duration": length}})
-        assert [row["window"] for row in half["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "10:00", "end": end}]
+    # 再改“第 2 天起”的开始、时长、结束（页面带上第一天现在的结束）：第一天不动，生成时和预览一致。
+    for edit, second_day in (({"start": "10:00", "duration": "day"}, {"start": "10:00", "end": "21:30"}),
+                             ({"start": "10:00", "duration": "custom"}, {"start": "10:00", "end": "21:30"}),
+                             ({"start": "10:00", "duration": "half_day"}, {"start": "10:00", "end": "14:00"}),
+                             ({"start": "10:00", "duration": "2h"}, {"start": "10:00", "end": "12:00"}),
+                             ({"end": "20:00", "duration": "custom"}, {"start": "09:00", "end": "20:00"})):
+        later = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"], "inputs": {**edit, "first_end": "18:00"}})
+        assert [row["window"] for row in later["days"]] == [{"start": "14:00", "end": "18:00"}, second_day]
+        assert request(client, trip, "card/preview", {"inputs": later["inputs"]})["card_id"] == later["card_id"]
+    # 再改第一天几点开始，第一天的结束仍跟着记下的走。
+    moved = request(client, trip, "card/preview", {"base_inputs": later["inputs"], "inputs": {"depart_at": "15:00"}})
+    assert moved["days"][0]["window"] == {"start": "15:00", "end": "18:00"}
+    # 对话里改每天的时间（不带第一天的结束）就管每一天。
+    said = request(client, trip, "card/preview", {"base_inputs": later["inputs"], "inputs": {"end": "19:00"}})
+    assert [row["window"]["end"] for row in said["days"]] == ["19:00", "19:00"] and "first_end" not in said["inputs"]
 
 
-def test_first_day_start_keeps_each_days_own_end(client, arrange):
+def test_first_day_start_keeps_an_end_just_set_on_the_card(client, arrange):
     trip, _ = arrange
     second = str(DAY + timedelta(days=1))
     patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": second}),
                          change("day_windows", {"default": {"start": "09:00", "end": "21:30"},
-                                                "overrides": {str(DAY): {"start": "09:00", "end": "17:00"},
-                                                              second: {"start": "09:00", "end": "20:00"}}})])
+                                                "overrides": {str(DAY): {"start": "09:00", "end": "18:00"}}})])
     card = preview(client, trip, date=str(DAY), return_date=second)
+    # 先把每天的结束改成 16:00，再单独改第一天几点开始：第一天仍到 16:00，不退回存的 18:00。
+    ended = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"end": "16:00", "duration": "custom"}})
+    arrived = request(client, trip, "card/preview", {"base_inputs": ended["inputs"], "inputs": {"depart_at": "14:00"}})
+    assert [row["window"] for row in arrived["days"]] == [{"start": "14:00", "end": "16:00"}, {"start": "09:00", "end": "16:00"}]
+    assert request(client, trip, "card/preview", {"inputs": arrived["inputs"]})["card_id"] == arrived["card_id"]
+
+
+def test_now_departure_with_a_saved_first_day_submits_as_previewed(client, arrange):
+    trip, _ = arrange
+    second = str(DAY + timedelta(days=1))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": second}),
+                         change("day_windows", {"default": {"start": "09:00", "end": "21:30"},
+                                                "overrides": {str(DAY): {"start": "09:00", "end": "18:00"}}})])
+    # 第一天存过 18:00 结束，现在出发玩半天：预览和生成按同一个时段，不因回显的出发时间改判。
+    now = preview(client, trip, departure="now", return_date=second, duration="half_day")
+    assert now["days"][0]["window"] == {"start": "15:15", "end": "19:15"}
+    assert request(client, trip, "card/preview", {"inputs": now["inputs"]})["card_id"] == now["card_id"]
+
+
+def test_first_day_start_keeps_each_days_own_end(client, arrange):
+    trip, _ = arrange
+    second, third = (str(DAY + timedelta(days=offset)) for offset in (1, 2))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": third}),
+                         change("day_windows", {"default": {"start": "09:00", "end": "21:30"},
+                                                "overrides": {str(DAY): {"start": "09:00", "end": "17:00"},
+                                                              second: {"start": "09:00", "end": "20:00"},
+                                                              third: {"start": "09:00", "end": "16:00"}}})])
+    card = preview(client, trip, date=str(DAY), return_date=third)
     arrived = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"depart_at": "14:00"}})
-    assert [row["window"] for row in arrived["days"]] == [{"start": "14:00", "end": "17:00"}, {"start": "09:00", "end": "20:00"}]
-    # 自选时页面带上第 2 天的结束（20:00）；两天的结束各自不变。
+    assert [row["window"] for row in arrived["days"]] == [
+        {"start": "14:00", "end": "17:00"}, {"start": "09:00", "end": "20:00"}, {"start": "09:00", "end": "16:00"}]
+    # 第 2 天起各天结束不同时，自选改开始时页面不带结束：每天的结束各自不变。
     later = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"],
-                                                   "inputs": {"start": "10:00", "duration": "custom", "end": "20:00"}})
-    assert [row["window"] for row in later["days"]] == [{"start": "14:00", "end": "17:00"}, {"start": "10:00", "end": "20:00"}]
+                                                   "inputs": {"start": "10:00", "duration": "custom", "first_end": "17:00"}})
+    assert [row["window"] for row in later["days"]] == [
+        {"start": "14:00", "end": "17:00"}, {"start": "10:00", "end": "20:00"}, {"start": "10:00", "end": "16:00"}]
 
 
 def test_first_day_start_keeps_an_end_said_for_that_day(client, arrange):
