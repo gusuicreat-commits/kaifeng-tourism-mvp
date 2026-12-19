@@ -482,6 +482,14 @@ test('a day whose time was said in chat keeps it when every day is changed on th
   await page.getByLabel('开始时间', { exact: true }).dispatchEvent('change')
   await expect.poll(() => previews.find((body) => body.inputs.start === '10:00' && body.base_inputs?.arrive_by)?.inputs)
     .toEqual({ start: '10:00', duration: 'custom', end: '21:30', day_ends: { '2026-11-30': '16:00' } })
+
+  // 缩短成一天后（第一天 14:00 到、记着 18:00 结束），改选全天就按全天算，不再带着 18:00。
+  said = card({ inputs: { date: '2026-11-29', return_date: '2026-11-29', depart_at: '14:00', duration: 'custom', day_ends: { '2026-11-29': '18:00' } }, days: [
+    { date: '2026-11-29', window: { start: '14:00', end: '18:00' }, recommendation: SET([A]), note: null },
+  ] })
+  await page.reload()
+  await page.getByRole('radiogroup', { name: '每天玩多久' }).getByText('全天').click()
+  await expect.poll(() => previews.find((body) => body.inputs.duration === 'day')?.inputs).toEqual({ duration: 'day' })
 })
 
 test('after the first day gets its own start, changing the later start keeps each day its own end', async ({ page }) => {

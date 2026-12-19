@@ -116,7 +116,7 @@ function keepOwnDays(edited: 'start' | 'end' | 'duration', custom: boolean) {
     ? c.inputs.day_ends?.[day.date] ?? (day.date === c.inputs.time_date ? c.inputs.end : undefined) : day.window[edge]
   const kept = (edge: 'start' | 'end') => Object.fromEntries(c.days.flatMap((day, index) => {
     const time = own(day, index, edge)
-    return time && ownTime(day, index, edge) && (edge === 'start' || custom || index === 0 && c.inputs.depart_at) ? [[day.date, time]] : []
+    return time && ownTime(day, index, edge) && (edge === 'start' || custom || index === 0 && c.inputs.depart_at && multiDay.value) ? [[day.date, time]] : []
   }))
   const starts = edited === 'start' ? {} : kept('start')
   const ends = edited === 'end' ? (multiDay.value && c.inputs.depart_at ? { [c.days[0].date]: c.days[0].window.end } : {}) : kept('end')
