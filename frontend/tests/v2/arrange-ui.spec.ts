@@ -433,7 +433,8 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   const previews: any[] = []
   const alternatives: any[] = []
   const twoDays = (inputs: Record<string, any>) => card({ inputs, end_point: NORTH, days: [
-    { date: '2026-11-29', window: { start: '15:15', end: '21:30' }, recommendation: SET([A, B]), note: null },
+    { date: '2026-11-29', window: inputs.depart_at ? { start: inputs.depart_at, end: '18:00' } : { start: '15:15', end: '21:30' },
+      recommendation: SET([A, B]), note: null },
     { date: '2026-11-30', window: { start: '09:00', end: inputs.arrive_by ?? '21:30' }, recommendation: SET([C, D], 'old-town'), note: null },
   ] })
   await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ inputs: { party_size: 2, duration: 'day' }, window: { start: '15:15', end: '21:30' } }) }))
@@ -482,6 +483,12 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   await firstStart.dispatchEvent('change')
   await expect.poll(() => previews.length).toBe(4)
   expect(previews[3].inputs).toEqual({ depart_at: '14:00' })
+  // 第一天单独存了 18:00 结束：再改“第 2 天起几点开始”，自选时带的是第 2 天的结束，不把第一天的 18:00 带过去。
+  await expect(page.getByText('第 2 天起几点开始')).toBeVisible()
+  await page.getByLabel('开始时间', { exact: true }).fill('10:30')
+  await page.getByLabel('开始时间', { exact: true }).dispatchEvent('change')
+  await expect.poll(() => previews.length).toBe(5)
+  expect(previews[4].inputs).toEqual({ start: '10:30', duration: 'custom', end: '21:30' })
   // 赶时间回去写明是返程那天。
   await page.getByRole('checkbox', { name: '返程那天要按时到车站或别处（比如赶火车）' }).check()
   await expect(page.getByText('明天最晚几点到')).toBeVisible()

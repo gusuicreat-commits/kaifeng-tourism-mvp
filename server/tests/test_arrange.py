@@ -361,9 +361,52 @@ def test_first_day_start_keeps_its_saved_end(client, arrange):
     for edit in ({"start": "10:00", "duration": "day"}, {"start": "10:00", "duration": "custom", "end": "21:30"}):
         later = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"], "inputs": edit})
         assert [row["window"] for row in later["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "10:00", "end": "21:30"}]
-    # 半天仍按时长算第一天的结束。
-    half = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"], "inputs": {"start": "10:00", "duration": "half_day"}})
-    assert [row["window"] for row in half["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "10:00", "end": "14:00"}]
+    # 半天、2 小时也只管第 2 天起。
+    for length, end in (("half_day", "14:00"), ("2h", "12:00")):
+        half = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"], "inputs": {"start": "10:00", "duration": length}})
+        assert [row["window"] for row in half["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "10:00", "end": end}]
+
+
+def test_first_day_start_keeps_each_days_own_end(client, arrange):
+    trip, _ = arrange
+    second = str(DAY + timedelta(days=1))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": second}),
+                         change("day_windows", {"default": {"start": "09:00", "end": "21:30"},
+                                                "overrides": {str(DAY): {"start": "09:00", "end": "17:00"},
+                                                              second: {"start": "09:00", "end": "20:00"}}})])
+    card = preview(client, trip, date=str(DAY), return_date=second)
+    arrived = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"depart_at": "14:00"}})
+    assert [row["window"] for row in arrived["days"]] == [{"start": "14:00", "end": "17:00"}, {"start": "09:00", "end": "20:00"}]
+    # 自选时页面带上第 2 天的结束（20:00）；两天的结束各自不变。
+    later = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"],
+                                                   "inputs": {"start": "10:00", "duration": "custom", "end": "20:00"}})
+    assert [row["window"] for row in later["days"]] == [{"start": "14:00", "end": "17:00"}, {"start": "10:00", "end": "20:00"}]
+
+
+def test_first_day_start_keeps_an_end_said_for_that_day(client, arrange):
+    trip, _ = arrange
+    second = str(DAY + timedelta(days=1))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": second}),
+                         change("day_windows", {"default": {"start": "09:00", "end": "21:30"},
+                                                "overrides": {str(DAY): {"start": "09:00", "end": "18:00"}}})])
+    # 对话里明说第一天 16:00 结束，再在卡上改第一天几点开始：仍按说的 16:00 结束，生成时和预览一致。
+    said = preview(client, trip, date=str(DAY), time_date=str(DAY), end="16:00")
+    assert said["days"][0]["window"] == {"start": "09:00", "end": "16:00"}
+    arrived = request(client, trip, "card/preview", {"base_inputs": said["inputs"], "inputs": {"depart_at": "14:00"}})
+    assert [row["window"] for row in arrived["days"]] == [{"start": "14:00", "end": "16:00"}, {"start": "09:00", "end": "21:30"}]
+    again = request(client, trip, "card/preview", {"inputs": arrived["inputs"]})
+    assert again["card_id"] == arrived["card_id"]
+
+
+def test_single_day_departure_keeps_an_explicit_end(client, arrange):
+    trip, _ = arrange
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": str(DAY)}),
+                         change("day_windows", {"default": {"start": "09:00", "end": "21:30"},
+                                                "overrides": {str(DAY): {"start": "09:00", "end": "18:00"}}})])
+    card = preview(client, trip, date=str(DAY), depart_at="14:00", end="16:00", duration="custom")
+    assert card["days"][0]["window"] == {"start": "14:00", "end": "16:00"}
+    again = request(client, trip, "card/preview", {"inputs": card["inputs"]})
+    assert again["card_id"] == card["card_id"] and again["days"][0]["window"] == card["days"][0]["window"]
 
 
 def test_chat_day_free_day_and_cleared_dates(client, arrange):

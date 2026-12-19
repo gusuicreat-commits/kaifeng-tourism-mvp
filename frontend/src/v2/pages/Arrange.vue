@@ -83,12 +83,13 @@ const summary = computed(() => (card.value ? adoptionSummary(card.value) : ''))
 const duration = computed<ArrangeDuration>(() => (customDuration.value ? 'custom' : card.value ? durationOf(card.value) : 'day'))
 const tripDays = computed(() => card.value?.days.length ?? 1)
 const multiDay = computed(() => tripDays.value > 1)
-// 每天的开始、结束：不看按“现在出发”算的头一天、按“赶时间回去”算的返程那天。
+// 每天的开始、结束：不看单独定了开始时间（现在出发、到得晚）的头一天、按“赶时间回去”算的返程那天。
+// 多天时头一天的结束也不算，免得改“第 2 天起”的时间时把头一天的结束带到后面几天。
 function ordinaryDay(edge: 'start' | 'end') {
   const c = card.value
   if (!c) return undefined
   const last = c.days.length - 1
-  return (c.days.find((_, index) => !(edge === 'start' && index === 0 && c.inputs.depart_at) &&
+  return (c.days.find((_, index) => !(index === 0 && c.inputs.depart_at && (edge === 'start' || last > 0)) &&
     !(edge === 'end' && index === last && c.inputs.arrive_by)) ?? c.days[0]).window[edge]
 }
 const dailyStart = computed(() => ordinaryDay('start'))

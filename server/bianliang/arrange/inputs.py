@@ -190,9 +190,11 @@ class Conditions:
             moved = not has_windows and start != clock_minute(previous[day]["start"])
             derived = not keep_window or moved
             end = window_end(start, "day") if derived else clock_minute(previous[day]["end"])
-            # 第一天单独存过时间、卡上又单独定了第一天几点开始时，“全天”和每天的结束时间不改它存的结束时间。
-            own_first = day == first and inputs.depart_at and str(day) in card_windows["overrides"]
-            if inputs.duration in ("2h", "half_day", "day") and timed and not (own_first and inputs.duration == "day"):
+            # 多天行程第一天单独存过时间、卡上又单独定了第一天几点开始时，每天的时长和结束时间只管第 2 天起，
+            # 第一天保留存的结束时间；对话里明说第一天几点结束（time_date 是第一天）时照说的改。
+            own_first = (len(self.days) > 1 and day == first and inputs.depart_at and self.time_date != first
+                         and str(day) in card_windows["overrides"])
+            if inputs.duration in ("2h", "half_day", "day") and timed and not own_first:
                 end = window_end(start, inputs.duration)
             if inputs.end and timed and not own_first:
                 end, derived = clock_minute(inputs.end), False
