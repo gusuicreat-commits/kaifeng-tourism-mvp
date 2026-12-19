@@ -826,6 +826,10 @@ test('a multi-day trip sets a later first-day start beside the start point; late
   await fill(page, '结束日期', '2026-10-28')
   await expect(firstStart).toBeVisible()
   await expect(firstStart).toHaveValue('09:00')
+  // 选“从首个景点开始游玩”时也能填。
+  await startCard.getByRole('radio', { name: '从首个景点开始游玩' }).check()
+  await expect(firstStart).toBeVisible()
+  await startCard.getByRole('radio', { name: '自定义出发地点' }).check()
   await selectEndpoint(startCard, '起点', station.name, '高德地点')
   await firstStart.fill('14:00')
   await firstStart.dispatchEvent('change')

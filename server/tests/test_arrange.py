@@ -347,6 +347,25 @@ def test_shortened_trip_drops_stale_nights_and_assignments(client, db_session, a
     assert [row["night_date"] for row in nights] == [str(DAY)]
 
 
+def test_first_day_start_keeps_its_saved_end(client, arrange):
+    trip, _ = arrange
+    second = str(DAY + timedelta(days=1))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": second}),
+                         change("day_windows", {"default": {"start": "09:00", "end": "21:30"},
+                                                "overrides": {str(DAY): {"start": "09:00", "end": "18:00"}}})])
+    card = preview(client, trip, date=str(DAY), return_date=second)
+    # 第一天单独存过 09:00–18:00：卡上只改第一天几点开始，结束仍是 18:00。
+    arrived = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"depart_at": "14:00"}})
+    assert [row["window"] for row in arrived["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "09:00", "end": "21:30"}]
+    # 再改“第 2 天起几点开始”（连同全天、或自选时带上每天的结束）：第一天不动。
+    for edit in ({"start": "10:00", "duration": "day"}, {"start": "10:00", "duration": "custom", "end": "21:30"}):
+        later = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"], "inputs": edit})
+        assert [row["window"] for row in later["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "10:00", "end": "21:30"}]
+    # 半天仍按时长算第一天的结束。
+    half = request(client, trip, "card/preview", {"base_inputs": arrived["inputs"], "inputs": {"start": "10:00", "duration": "half_day"}})
+    assert [row["window"] for row in half["days"]] == [{"start": "14:00", "end": "18:00"}, {"start": "10:00", "end": "14:00"}]
+
+
 def test_chat_day_free_day_and_cleared_dates(client, arrange):
     trip, _ = arrange
     second = str(DAY + timedelta(days=1))

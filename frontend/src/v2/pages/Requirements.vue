@@ -894,6 +894,13 @@ void loadPlaces().catch((error) => {
           @strength="setStrength(name, $event)"
         >
           <template #supplement>
+            <!-- 放在输入区外：选“从首个景点开始游玩”时输入区收起，第一天几点开始照样能填。 -->
+            <div v-if="name === 'start_point' && days.length > 1" class="v2-first-start">
+              <label>第一天几点开始玩<input type="time" :value="firstDayWindow.start" aria-label="第一天开始时间"
+                @change="setFirstDayStart(($event.target as HTMLInputElement).value)" /></label>
+              <p v-if="firstDayWindow.start >= firstDayWindow.end" class="v2-error" role="alert">第一天要早于 {{ firstDayWindow.end }} 开始</p>
+              <small v-else>第一天到得晚就填到达的时间，第 2 天起照每天的时间。</small>
+            </div>
             <div v-if="name === 'day_windows' && requirements?.pending_free_periods?.length">
               <p v-for="entry in requirements?.pending_free_periods" :key="entry.date" class="v2-field-options">
                 <span>待生效：{{ entry.label }}自己安排</span>
@@ -959,8 +966,8 @@ void loadPlaces().catch((error) => {
             <p>与起点相同<span aria-hidden="true"> · </span><strong>{{ fields.end_point.value.label }}</strong></p>
             <button type="button" class="text-link" @click="showEndEditor = true">改为其他地点</button>
           </div>
-          <template v-else-if="name === 'start_point' || name === 'end_point'">
           <EndpointInput
+            v-else-if="name === 'start_point' || name === 'end_point'"
             :model-value="fields[name].value"
             :name="name"
             :places="places"
@@ -969,13 +976,6 @@ void loadPlaces().catch((error) => {
             @input="$event.stopPropagation()"
             @update:model-value="fields[name].value = $event; edit(name)"
           />
-          <template v-if="name === 'start_point' && days.length > 1">
-            <label class="v2-first-start">第一天几点开始玩<input type="time" :value="firstDayWindow.start" aria-label="第一天开始时间"
-              @input.stop @change.stop="setFirstDayStart(($event.target as HTMLInputElement).value)" /></label>
-            <p v-if="firstDayWindow.start >= firstDayWindow.end" class="v2-error" role="alert">第一天要早于 {{ firstDayWindow.end }} 开始</p>
-            <small v-else>第一天到得晚就填到达的时间，第 2 天起照每天的时间。</small>
-          </template>
-          </template>
           <template v-else-if="name === 'party'">
             <p v-if="partyNeeded" class="v2-muted">未填人群构成时门票按全价估算；填写后学生、老人、儿童可按优惠价计算。</p>
             <RequirementInputs :name="name" :field="fields[name]" />

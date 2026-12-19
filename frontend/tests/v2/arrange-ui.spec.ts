@@ -335,8 +335,8 @@ test('late at night, picking another day starts at 09:00 instead of the current 
   expect(previews.at(-1).inputs).toEqual({ departure: 'specified', date: '2026-12-05', return_date: '2026-12-05', start: '09:00', duration: 'day' })
   // 再把开始时间填成卡上已有的值，不应再发一次预览。
   const sent = previews.length
-  await page.getByLabel('开始时间').fill('09:00')
-  await page.getByLabel('开始时间').dispatchEvent('change')
+  await page.getByLabel('开始时间', { exact: true }).fill('09:00')
+  await page.getByLabel('开始时间', { exact: true }).dispatchEvent('change')
   await page.waitForTimeout(300)
   expect(previews.length).toBe(sent)
 })
@@ -421,8 +421,8 @@ test('editing again while a preview is in flight keeps the earlier choice instea
   await page.goto('/trip/arrange')
   await page.getByRole('radiogroup', { name: '每天玩多久' }).getByText('半天').click()
   await expect.poll(() => previews.length).toBe(1)
-  await page.getByLabel('开始时间').fill('13:00')
-  await page.getByLabel('开始时间').dispatchEvent('change')
+  await page.getByLabel('开始时间', { exact: true }).fill('13:00')
+  await page.getByLabel('开始时间', { exact: true }).dispatchEvent('change')
   await expect.poll(() => previews.length).toBe(2)
   expect(previews[1].inputs).toEqual({ start: '13:00', duration: 'half_day' })
   expect(previews[1].base_inputs.duration).toBe('half_day')
@@ -472,7 +472,7 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   expect(alternatives[0]).toMatchObject({ item_id: 'place:c', date: '2026-11-30' })
   // 自选时只改开始，结束照旧，不按之前的时长往后推。
   await length.getByRole('radio', { name: '自选' }).click()
-  await page.getByLabel('开始时间').fill('10:00')
+  await page.getByLabel('开始时间', { exact: true }).fill('10:00')
   await expect.poll(() => previews.length).toBe(3)
   expect(previews[2].inputs).toEqual({ start: '10:00', duration: 'custom', end: '21:30' })
   // 第一天到得晚：在起点旁单独改第一天的开始时间。

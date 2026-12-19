@@ -360,7 +360,7 @@ function pickDate(date: string) {
 function setStart(start: string) {
   // 等预览时输入框会按旧卡片重绘，再触发一次 change 就是旧值；和卡上一样的值不再发。
   const current = busy.value && intended?.start ? intended.start : dailyStart.value
-  if (!start || start === current) return
+  if (!start || (start === current && !failed?.change.start)) return
   startTouched.value = true
   const length = chosenDuration()
   // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推。
@@ -369,7 +369,8 @@ function setStart(start: string) {
 // 多天时第一天单独定开始时间（到得晚），第 2 天起不变。
 function setFirstStart(start: string) {
   const current = busy.value && intended?.depart_at ? intended.depart_at : card.value?.days[0]?.window.start
-  if (!start || start === current) return
+  // 刚填的没通过核对（卡片还是旧的）时，改回原来的时间也要发，撤掉那次没生效的修改。
+  if (!start || (start === current && !failed?.change.depart_at)) return
   startTouched.value = true
   void edit({ depart_at: start })
 }

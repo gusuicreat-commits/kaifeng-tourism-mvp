@@ -401,7 +401,7 @@ test('SM5 a date the card cannot pin down stays empty instead of defaulting to t
   await expect(page.getByRole('radiogroup', { name: '什么时候出发' }).getByLabel('指定日期')).toBeChecked()
   await expect(page.getByLabel('出发日期')).toHaveValue('')
   // 日期待选时卡片是按“现在”算的：开始时间和推荐都先不显示。
-  await expect(page.getByLabel('开始时间')).toHaveCount(0)
+  await expect(page.getByLabel('开始时间', { exact: true })).toHaveCount(0)
   await expect(page.getByTestId('arrange-recommended')).toHaveCount(0)
   await expect(page.getByText('选好日期后，小汴梁再按那天的时间推荐。')).toBeVisible()
   await expect(page.getByRole('region', { name: '生成行程' })).toContainText('先选一下哪天')
@@ -422,7 +422,7 @@ test('SM5 a date the card cannot pin down stays empty instead of defaulting to t
   await page.unrouteAll({ behavior: 'ignoreErrors' })
   await expect(page.getByTestId('arrange-window')).toContainText(`${day.getMonth() + 1} 月 ${day.getDate()} 日`)
   await expect(page.getByRole('region', { name: '生成行程' })).not.toContainText('先选一下哪天')
-  await expect(page.getByLabel('开始时间')).toBeVisible()
+  await expect(page.getByLabel('开始时间', { exact: true })).toBeVisible()
   await expect(page.getByText('选好日期后，小汴梁再按那天的时间推荐。')).toHaveCount(0)
 })
 

@@ -190,9 +190,11 @@ class Conditions:
             moved = not has_windows and start != clock_minute(previous[day]["start"])
             derived = not keep_window or moved
             end = window_end(start, "day") if derived else clock_minute(previous[day]["end"])
-            if inputs.duration in ("2h", "half_day", "day") and timed:
+            # 第一天单独存过时间、卡上又单独定了第一天几点开始时，“全天”和每天的结束时间不改它存的结束时间。
+            own_first = day == first and inputs.depart_at and str(day) in card_windows["overrides"]
+            if inputs.duration in ("2h", "half_day", "day") and timed and not (own_first and inputs.duration == "day"):
                 end = window_end(start, inputs.duration)
-            if inputs.end and timed:
+            if inputs.end and timed and not own_first:
                 end, derived = clock_minute(inputs.end), False
             if day == last and inputs.arrive_by:
                 end, derived = clock_minute(inputs.arrive_by), False
