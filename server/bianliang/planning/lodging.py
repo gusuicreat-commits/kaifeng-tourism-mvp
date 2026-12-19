@@ -3,6 +3,7 @@ from datetime import timedelta
 from statistics import median
 
 from bianliang.expenses.calculation import calculate
+from bianliang.planning.costs import apply_payments
 from bianliang.planning.prepare import value
 from bianliang.providers.coordinates import distance_m, gcj02_point
 from bianliang.providers.flyai import COORDINATE_BASIS, DISPLAY_REFERENCE, booking_url, planning_location
@@ -121,12 +122,16 @@ def recommend(options, days, document, expenses, costs):
     if remaining is not None:
         remaining -= budget["estimated_pending"]["known_total_minor"]
     nights = list(options)
-    recommendations, failures = [], {}
+    recommendations, budgeted, failures = [], [], {}
     boundaries = {today["date"]: (anchor(today, first=False), anchor(tomorrow, first=True))
                   for today, tomorrow in zip(days, days[1:])}
+    # 按入住日期记过住宿付款的晚上，正式费用记为已付（0 元），挑这晚时不再占预算。
+    paid = {night for night in nights if apply_payments(
+        [{"night": night, "date": night, "category": "lodging", "amount_minor": 1, "known": True}],
+        expenses["records"])[0]["amount_minor"] == 0}
     for index, night in enumerate(nights):
-        reserved = sum(min(map(amount, options[later])) for later in nights[index + 1:])
-        available = None if remaining is None else remaining - reserved
+        reserved = sum(min(map(amount, options[later])) for later in nights[index + 1:] if later not in paid)
+        available = None if remaining is None or night in paid else remaining - reserved
         ranked = rank_hotels(options[night], boundaries[night], available)
         if not ranked:
             cheapest = min(map(amount, options[night]))
@@ -139,10 +144,12 @@ def recommend(options, days, document, expenses, costs):
             continue
         selected = {**ranked[0], "selection": "system_recommended", "alternatives": ranked[1:1 + ALTERNATIVE_COUNT]}
         recommendations.append(selected)
-        if remaining is not None:
-            remaining -= amount(selected)
+        if night not in paid:
+            budgeted.append(selected)
+            if remaining is not None:
+                remaining -= amount(selected)
     if remaining is not None:
-        for selected in recommendations:
+        for selected in budgeted:
             selected["alternatives"] = [option for option in selected["alternatives"]
                                         if amount(option) <= amount(selected) + remaining]
     return recommendations, failures

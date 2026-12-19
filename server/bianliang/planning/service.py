@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from copy import deepcopy
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from time import monotonic
 from uuid import uuid4
@@ -115,11 +115,12 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
                 raise JobInterrupted()
             ctx.heartbeat(progress={"stage": "solve"})
 
-        if ctx.job.kind == "replan":
+        # 带着重排范围的任务（含补齐资料后继续、换个方案）都只给范围内的晚上查。
+        if replan:
             dates = [current for current in dates if str(current) in replan["scope"]["dates"]]
         options, failures = search_missing(dates, document, lodging, hotels, before_query)
         if options:
-            if ctx.job.kind == "replan":
+            if replan:
                 # 只扩充准备阶段的住宿变更清单。试排先剔除同晚旧估价，正式排程再一起替换两侧端点和费用。
                 scope = replan["scope"]
                 changed = sorted(set(scope.get("overnight_nights", [])) | options.keys())
@@ -133,10 +134,20 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
                 days = [{"date": str(current), "activities": [], "start": (part or {}).get("start"),
                          "end": (part or {}).get("end"), "transfers": []}
                         for current, part in zip(dates, draft["days"])]
-            selected, selection_failures = recommend(options, days, document, expenses, candidate_costs(draft, days))
+            selected, selection_failures = recommend(options, days, document, expenses,
+                                                     candidate_costs(draft, without_stay_legs(days, options)))
             lodging = {**lodging, "overnights": [*lodging.get("overnights", []), *selected]}
             failures.update(selection_failures)
     return build(lodging, failures=failures)
+
+
+def without_stay_legs(days, nights):
+    # 试排时缺住宿的晚上两侧暂用旅行起终点，这两段会被住宿替换，不算进挑住宿时的预算。
+    following = {str(date.fromisoformat(night) + timedelta(days=1)) for night in nights}
+    return [{**day, "transfers": [leg for leg in day["transfers"]
+                                  if not (day["date"] in nights and leg.get("to_activity_id") is None
+                                          or day["date"] in following and leg.get("from_activity_id") is None)]}
+            for day in days]
 
 
 def with_heartbeat(ctx, function, *args):

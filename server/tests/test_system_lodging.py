@@ -1,6 +1,6 @@
 from datetime import UTC, date, datetime, time, timedelta
 from unittest.mock import Mock
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
@@ -397,6 +397,34 @@ def test_replan_over_budget_details_reach_job_api(client, planning_sessions, con
                                "可以提高预算，或自己选择、填写已订酒店")
 
 
+def test_reextended_trip_counts_the_stay_it_brings_back(client, planning_sessions, confirmed_stays):
+    # 缩短成一天并确认，再延长到三天：第一晚原有的住宿重新算进行程，费用和新推荐的第二晚一起计。
+    version = confirmed_stays(cap=30000)
+    edit = patch(client, {"trip_id": version.trip_id}, [change("dates", trip_document(1)["dates"]["value"])])
+    result, candidate = run_job(planning_sessions, Hotels(planning_sessions, Outcome("empty")), UUID(edit["adjustment"]["job_id"]))
+    assert candidate and candidate.status == "confirmable", result.result_ref
+    with planning_sessions() as session:
+        shorter, _ = confirm(session, version.trip_id, OWNER["X-BL-Owner"], frozen_body(session, candidate))
+    job_id = extend_to_three_days(client, shorter.itinerary_version)
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [hotel("new", 15000, lon=114.36)]}))
+    result, candidate = run_job(planning_sessions, hotels, job_id)
+    assert candidate and candidate.status == "confirmable", result.result_ref
+    assert sorted((row["night"], row["amount_minor"]) for row in candidate.costs["items"] if "night" in row) == [
+        (str(DAY), 10000), (str(DAY + timedelta(days=1)), 15000)]
+
+
+def test_resumed_replan_still_counts_the_recommended_stay(client, planning_sessions, confirmed_stays):
+    # 重排补齐资料后继续生成（任务类型变成继续），仍只查范围内的晚上，推荐的住宿照样计费。
+    job_id = extend_to_three_days(client, confirmed_stays())
+    with planning_sessions.begin() as session:
+        session.get(PlanningJob, job_id).kind = "resume_after_facts"
+    hotels = Hotels(planning_sessions, Outcome("ok", {"hotels": [hotel("new", 15000, lon=114.36)]}))
+    result, candidate = run_job(planning_sessions, hotels, job_id)
+    assert candidate and candidate.status == "confirmable", result.result_ref
+    assert hotels.calls == [(DAY + timedelta(days=1), DAY + timedelta(days=2), 2)]
+    assert candidate.costs["by_category"]["lodging"]["known_total_minor"] == 25000
+
+
 def test_replan_without_hotel_provider_keeps_original_gap(client, planning_sessions, confirmed_stays):
     job_id = extend_to_three_days(client, confirmed_stays())
     result, candidate = run_job(planning_sessions, None, job_id)
@@ -442,6 +470,38 @@ def test_budget_uses_party_remaining_costs_and_reserves_the_second_night():
     first, second = (failures[night] for night in dates[:2])
     assert (first["cheapest_minor"], first["shortfall_minor"]) == (3000, 3100)
     assert (second["cheapest_minor"], second["shortfall_minor"]) == (10000, 100)
+
+
+def test_a_paid_night_does_not_spend_the_budget_again():
+    dates = [str(DAY + timedelta(days=index)) for index in range(3)]
+    place = {"lon": 114.35, "lat": 34.8, "coordinate_system": "gcj02"}
+    days = [{"date": day, "start": place, "end": place, "activities": []} for day in dates]
+
+    def option(name, price):
+        return {"hotel_id": name, "quote": {"amount_minor": price}, "place": place, "rating": 4, "stars": 3,
+                "provider_snapshot_id": "snapshot"}
+
+    # 预算 150 元，第一晚已按入住日期付过 100 元：同价的酒店记为已付，第二晚还能用剩下的 50 元。
+    payment = {"expense_id": str(uuid4()), "expense_revision": 1, "kind": "payment", "amount_minor": 10000,
+               "covered_dates": [dates[0]], "covered_item_id": None, "category": "lodging",
+               "payment_scope": "full", "outstanding_minor": None}
+    options = {dates[0]: [option("paid", 10000)], dates[1]: [option("second", 5000)]}
+    selected, failures = recommend(options, days, trip_document(3, budget=budget(15000)), {"records": [payment]},
+                                   {"items": []})
+    assert not failures and [row["hotel_id"] for row in selected] == ["paid", "second"]
+
+
+def test_stay_legs_are_left_out_of_the_lodging_budget():
+    from bianliang.planning.service import without_stay_legs
+
+    first, second = str(DAY), str(DAY + timedelta(days=1))
+    days = [{"date": first, "transfers": [{"from_activity_id": None, "to_activity_id": "a"},
+                                          {"from_activity_id": "a", "to_activity_id": "b"},
+                                          {"from_activity_id": "b", "to_activity_id": None}]},
+            {"date": second, "transfers": [{"from_activity_id": None, "to_activity_id": "c"},
+                                           {"from_activity_id": "c", "to_activity_id": None}]}]
+    kept = without_stay_legs(days, {first: []})
+    assert kept[0]["transfers"] == days[0]["transfers"][:2] and kept[1]["transfers"] == days[1]["transfers"][1:]
 
 
 def test_progress_counts_hotel_search_and_its_route_lookups_under_lodging(planning_sessions):
