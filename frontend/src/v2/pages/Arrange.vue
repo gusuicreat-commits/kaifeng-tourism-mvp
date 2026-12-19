@@ -32,7 +32,7 @@ const switching = ref(false)
 const touched = new Set<string>()
 // 每项条件在游客头一回改它时、所看那张卡依据的版本：带过去时据此认出对话或别处是否已改过，改过就不用卡上的旧值盖掉。
 const bases: Record<string, number | undefined> = {}
-const WINDOW_KEYS: (keyof ArrangeInputs)[] = ['start', 'end', 'duration', 'depart_at', 'first_end', 'arrive_by', 'time_date']
+const WINDOW_KEYS: (keyof ArrangeInputs)[] = ['start', 'end', 'duration', 'depart_at', 'day_starts', 'day_ends', 'arrive_by', 'time_date']
 // 时段跟着日期走：没定过日期时卡上的时段是按“现在”算的，不单独带过去。
 // 用餐安排不带，日期变了由游客在出行条件页核对；预算不带，「自己细选」那边本来就要调，卡上改金额也会丢掉原来的计入范围。
 const CARRIED: Record<string, (keyof ArrangeInputs)[]> = {
@@ -83,22 +83,44 @@ const summary = computed(() => (card.value ? adoptionSummary(card.value) : ''))
 const duration = computed<ArrangeDuration>(() => (customDuration.value ? 'custom' : card.value ? durationOf(card.value) : 'day'))
 const tripDays = computed(() => card.value?.days.length ?? 1)
 const multiDay = computed(() => tripDays.value > 1)
-// 每天的开始、结束：不看单独定了开始时间（现在出发、到得晚）的头一天、按“赶时间回去”算的返程那天。
-// 多天时头一天的结束也不算，免得改“第 2 天起”的时间时把头一天的结束带到后面几天。
-function ordinaryDays(edge: 'start' | 'end') {
+// 单独定过这一头时间的那天：多天时单独定了开始（现在出发、到得晚）的头一天的结束，对话里单说的那天，
+// 上次修改时保留下来的那几天。改“每天 / 第 2 天起”的时间时它们不跟着变。
+function ownTime(day: ArrangeDay, index: number, edge: 'start' | 'end') {
+  const c = card.value!
+  if (edge === 'end' && index === 0 && c.inputs.depart_at && multiDay.value) return true
+  return day.date === c.inputs.time_date || day.date in (c.inputs[edge === 'start' ? 'day_starts' : 'day_ends'] ?? {})
+}
+// 每天的开始、结束能改的那几天：不含单独定了开始时间的头一天（多天时连结束也不含）、按“赶时间回去”算的返程那天的结束。
+function editableDays(edge: 'start' | 'end') {
   const c = card.value
   if (!c) return []
   const last = c.days.length - 1
-  return c.days.filter((_, index) => !(index === 0 && c.inputs.depart_at && (edge === 'start' || last > 0)) &&
+  return c.days.filter((day, index) => !(index === 0 && c.inputs.depart_at && (edge === 'start' || multiDay.value)) &&
     !(edge === 'end' && index === last && c.inputs.arrive_by))
 }
-function ordinaryDay(edge: 'start' | 'end') {
-  return (ordinaryDays(edge)[0] ?? card.value?.days[0])?.window[edge]
+// 每天的开始、结束：再不看单独定过时间的那几天。
+function ordinaryDays(edge: 'start' | 'end') {
+  return editableDays(edge).filter((day) => !ownTime(day, card.value!.days.indexOf(day), edge))
 }
-// 多天时第一天单独定了开始时间：改“第 2 天起”的时间时带上第一天现在的结束，第一天不跟着变。
-function keepFirstDay() {
+// 能改的天都单独定过时间时，框里显示其中第一天的，改了就都跟着改。
+function ordinaryDay(edge: 'start' | 'end') {
+  return (ordinaryDays(edge)[0] ?? editableDays(edge)[0] ?? card.value?.days[0])?.window[edge]
+}
+// 改每天的开始、结束或时长时，带上单独定过时间的那几天现在没改的那一头：改开始时带结束（只在自选时长下，
+// 半天、全天按开始重算结束），改结束、时长时带开始。单独定了开始的头一天，结束一直不变。
+function keepOwnDays(edited: 'start' | 'end' | 'duration', custom: boolean) {
   const c = card.value
-  return c && multiDay.value && c.inputs.depart_at ? { first_end: c.days[0].window.end } : {}
+  if (!c) return {}
+  // 返程那天赶时间回去时，卡上显示的是按到达时间算的结束，要带的是那天原来自己定的结束。
+  const own = (day: ArrangeDay, index: number, edge: 'start' | 'end') => edge === 'end' && index === c.days.length - 1 && c.inputs.arrive_by
+    ? c.inputs.day_ends?.[day.date] ?? (day.date === c.inputs.time_date ? c.inputs.end : undefined) : day.window[edge]
+  const kept = (edge: 'start' | 'end') => Object.fromEntries(c.days.flatMap((day, index) => {
+    const time = own(day, index, edge)
+    return time && ownTime(day, index, edge) && (edge === 'start' || custom || index === 0 && c.inputs.depart_at && multiDay.value) ? [[day.date, time]] : []
+  }))
+  const starts = edited === 'start' ? {} : kept('start')
+  const ends = edited === 'end' ? (multiDay.value && c.inputs.depart_at ? { [c.days[0].date]: c.days[0].window.end } : {}) : kept('end')
+  return { ...(Object.keys(starts).length ? { day_starts: starts } : {}), ...(Object.keys(ends).length ? { day_ends: ends } : {}) }
 }
 const dailyStart = computed(() => ordinaryDay('start'))
 const dailyEnd = computed(() => ordinaryDay('end'))
@@ -200,22 +222,50 @@ void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
 // 预览返回前游客可能接着改（真实路程核对要一两秒）。后一次修改要叠在“游客最后想要的条件”上，
 // 不能从还没刷新的旧卡片出发，否则刚选的时长、日期会被旧值冲掉；只采用最后一次请求的结果。
 let intended: ArrangeInputs | null = null
+let sent: ArrangeInputs | null = null
+// 这次改动按还没刷新的卡片带上了单独定过时间的那几天；上一次改动（还在核对或没通过）已经把某一头改成每天一样了，
+// 那一头就按上一次的算，不能把它盖掉的单独时间又带回来。
+function carryOwnDays(previous: ArrangeInputs, change: ArrangeInputs) {
+  if (!['start', 'end', 'duration'].some((key) => key in change)) return change
+  const result = { ...change }
+  for (const [edge, key] of [['start', 'day_starts'], ['end', 'day_ends']] as const) {
+    const source = edge in change || !(edge in previous) ? change : previous
+    if (source[key]) result[key] = source[key]
+    else delete result[key]
+  }
+  return result
+}
 function hasPendingPeriod(date: string) {
   return travel.state.requirements?.pending_free_periods?.some((entry) => entry.date === date)
 }
 async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
   if (!card.value || !api.value || switching.value) return
+  // 还在核对的几次改动叠起来记着，下一次按它们一起算。
+  const pending = busy.value && !failed ? sent : null
   if (failed) {
     const kept = Object.fromEntries(Object.entries(failed.change).filter(([key]) => !drop.includes(key as keyof ArrangeInputs)))
-    change = { ...kept, ...change }
+    const carried = carryOwnDays(kept, change)
+    const timed = carried !== change
+    change = { ...kept, ...carried }
+    // 这次改了时间：单独定过时间的那几天以这次算出来的为准，上一次没通过的不再带。
+    if (timed) for (const key of ['day_starts', 'day_ends'] as const) if (!(key in carried)) delete change[key]
     drop = [...failed.drop.filter((key) => !(key in change)), ...drop]
+  } else if (pending) {
+    change = carryOwnDays(pending, change)
   }
+  sent = pending ? { ...pending, ...change } : change
   touch([...Object.keys(change), ...drop])
   const base = { ...(busy.value && intended ? intended : card.value.inputs) }
   if (change.date && hasPendingPeriod(change.date) &&
       (change.date !== base.date || (change.departure === 'specified' && base.departure !== 'specified')))
     drop = [...drop, 'start', 'end', 'duration', 'arrive_by']
   for (const key of drop) delete base[key]
+  // 与后端合并一致：改了每天的时间，只管某一天的那组时间和各天保留的时间都以这次为准；记在叠起来的条件里，连着改时下一次不再按旧的算。
+  if (['start', 'end', 'duration'].some((key) => key in change) || change.departure === 'now') {
+    if (base.time_date) for (const key of ['time_date', 'start', 'end', 'duration'] as const) delete base[key]
+    delete base.day_starts
+    delete base.day_ends
+  }
   // 每天的推荐按日期合并：改了某一天，别的天保持原样
   intended = { ...base, ...change, ...(change.picks ? { picks: { ...base.picks, ...change.picks } } : {}) }
   error.value = ''
@@ -290,7 +340,7 @@ function chosenDuration(): ArrangeDuration {
 }
 function setDuration(value: ArrangeDuration) {
   customDuration.value = value === 'custom'
-  if (value !== 'custom') void edit({ duration: value, ...keepFirstDay() })
+  if (value !== 'custom') void edit({ duration: value, ...keepOwnDays('duration', false) })
 }
 function setParty(size: number | null) {
   moreParty.value = size === null
@@ -363,7 +413,8 @@ function pickDate(date: string) {
   const chosen = chosenDuration()
   const length = chosen === 'custom' && !customDuration.value && c.inputs.duration !== 'custom' ? 'day' : chosen
   const dates = { departure: 'specified' as const, date, return_date: returnFor(date) }
-  void edit(fresh ? { ...dates, start: '09:00', ...(length === 'custom' ? {} : { duration: length }) } : dates)
+  // 从上午 9 点开始时，对话里单说过时间的那几天两头都照旧（移出行程的后端会去掉）。
+  void edit(fresh ? { ...dates, start: '09:00', ...(length === 'custom' ? {} : { duration: length }), ...keepOwnDays('duration', true) } : dates)
 }
 // 选了 2 小时 / 半天时，改开始时间要连同时长一起发，结束时间跟着重算；只有“自选”才保留原来的结束时间。
 function setStart(start: string) {
@@ -373,9 +424,15 @@ function setStart(start: string) {
   startTouched.value = true
   const length = chosenDuration()
   // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推；各天结束本来就不同时不带，各自保留。
+  // 上一次带了结束（刚改的结束，或上一次改开始时带上的结束）还在核对或没通过时，卡上的结束是旧的，
+  // 照上一次的结束再带一遍：这次又带了时长，不带结束后端就会按时长把结束丢掉。
   const sameEnd = new Set(ordinaryDays('end').map((day) => day.window.end)).size === 1
-  void edit(length === 'custom' ? { start, duration: 'custom', ...(sameEnd ? { end: dailyEnd.value } : {}), ...keepFirstDay() }
-    : { start, duration: length, ...keepFirstDay() })
+  const earlier = failed?.change ?? (busy.value ? sent : null)
+  const { day_ends: ownEnds, ...ownStarts } = keepOwnDays('start', true)
+  void edit(length !== 'custom' ? { start, duration: length, ...keepOwnDays('start', false) }
+    : earlier && 'end' in earlier
+      ? { start, duration: 'custom', end: earlier.end, ...ownStarts, ...(earlier.day_ends ? { day_ends: earlier.day_ends } : {}) }
+      : { start, duration: 'custom', ...(sameEnd ? { end: dailyEnd.value } : {}), ...ownStarts, ...(ownEnds ? { day_ends: ownEnds } : {}) })
 }
 // 多天时第一天单独定开始时间（到得晚），第 2 天起不变。
 function setFirstStart(start: string) {
@@ -537,7 +594,7 @@ async function submit() {
             <template v-else>
               <div class="v2-arrange-times">
                 <label>{{ !multiDay ? '开始' : card.inputs.depart_at ? '第 2 天起几点开始' : '每天几点开始' }}<input type="time" :value="dailyStart" aria-label="开始时间" @change="setStart(clockOf($event))" /></label>
-                <label v-if="duration === 'custom' && !(arriveByOn && !multiDay) && (!multiDay || ordinaryDays('end').length)">{{ !multiDay ? '结束' : card.inputs.depart_at ? '第 2 天起几点结束' : '每天几点结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event), duration: 'custom', ...keepFirstDay() })" /></label>
+                <label v-if="duration === 'custom' && !(arriveByOn && !multiDay) && (!multiDay || editableDays('end').length)">{{ !multiDay ? '结束' : card.inputs.depart_at ? '第 2 天起几点结束' : '每天几点结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event), duration: 'custom', ...keepOwnDays('end', true) })" /></label>
               </div>
               <ul v-if="multiDay" class="v2-arrange-day-windows" data-testid="arrange-day-windows">
                 <li v-for="day in card.days" :key="day.date">{{ dayWindowLabel(day) }}</li>
