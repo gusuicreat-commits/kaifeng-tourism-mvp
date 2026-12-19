@@ -82,6 +82,8 @@ class RequirementSummary(BaseModel):
 class PendingFreePeriod(BaseModel):
     date: CalendarDate
     label: str
+    # 日期定下后这天要用的时段（如“晚上自己安排”就到 18:00 结束）。
+    window: dict[str, str]
 
 
 class RequirementsView(RequirementSummary):

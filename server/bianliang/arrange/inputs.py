@@ -81,6 +81,9 @@ class Preview(RequestBody):
         # 第一天的结束只跟着带上它的那次修改走；这次改了时间却没带（如对话里改），就按每天的时间算。
         if any(name in edits for name in ("date", "departure", "start", "end", "duration")):
             base.pop("first_end", None)
+        # 多天改成当天往返：第一天记下的结束就是这一天的结束，原来只管第 2 天起的时长、结束不再用。
+        if not multiday and "first_end" in base:
+            base.update(end=base.pop("first_end"), duration="custom")
         picks = base.pop("picks", {})
         if "focus" in edits:
             picks = {}

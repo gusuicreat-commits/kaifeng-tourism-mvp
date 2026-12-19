@@ -422,14 +422,16 @@ function removeOutdatedWindows() {
   edit('day_windows')
 }
 // 第一天到得晚：只改第一天的开始时间，和“分别调整每天的时间”里的第一天是同一项；改回和每天一样就不再单独设置。
+// 对话里说过、等日期定下才生效的那天时段（如“晚上自己安排”）也算第一天现有的时间，改开始时不丢它的结束。
 const firstDayWindow = computed(() => {
-  const windows = fields.day_windows.value
-  return windows.overrides[days.value[0]] ?? windows.default
+  const windows = fields.day_windows.value, first = days.value[0]
+  return windows.overrides[first] ?? requirements.value?.pending_free_periods?.find((entry) => entry.date === first)?.window ??
+    windows.default
 })
 function setFirstDayStart(start: string) {
   if (!start || start === firstDayWindow.value.start) return
   const windows = fields.day_windows.value, first = days.value[0]
-  const end = windows.overrides[first]?.end ?? windows.default.end
+  const end = firstDayWindow.value.end
   if (start === windows.default.start && end === windows.default.end) delete windows.overrides[first]
   else windows.overrides[first] = { start, end }
   edit('day_windows')

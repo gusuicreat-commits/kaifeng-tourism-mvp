@@ -15,7 +15,7 @@ def period_entry(day, window, edges, provenance):
 
 
 def pending_views(pending):
-    return [{"date": day, "label": entry["label"]} for day, entry in sorted(pending.items())]
+    return [{"date": day, "label": entry["label"], "window": entry["window"]} for day, entry in sorted(pending.items())]
 
 
 def resolve(document, pending, overridden_days=()):

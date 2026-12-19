@@ -855,3 +855,20 @@ test('a multi-day trip sets a later first-day start beside the start point; late
   const width = await page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollWidth])
   expect(width[1]).toBe(width[0])
 })
+
+test('the first-day start keeps the end of an evening said in chat that waits for the dates', async ({ page }) => {
+  // 对话里说过“10 月 27 日晚上自己安排”，等日期定下才生效（到 18:00 结束）。
+  const pending = [{ date: day, label: '10月27日晚上', window: { start: '09:00', end: '18:00' } }]
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), pending_free_periods: pending } })
+  })
+  await openRequirements(page)
+  await fill(page, '结束日期', '2026-10-28')
+  const firstStart = page.locator('#start_point').getByLabel('第一天开始时间', { exact: true })
+  await expect(firstStart).toHaveValue('09:00')
+  await firstStart.fill('14:00')
+  await firstStart.dispatchEvent('change')
+  const saved = await saveRequirements(page)
+  expect(saved.day_windows.value).toEqual({ default: { start: '09:00', end: '21:30' }, overrides: { [day]: { start: '14:00', end: '18:00' } } })
+})
