@@ -23,8 +23,8 @@ class Pick(RequestBody):
     skip_sets: list[str] = Field(default_factory=list, max_length=40)
 
 
-TIME_INPUTS = ("date", "return_date", "departure", "duration", "start", "end", "depart_at", "first_end", "arrive_by",
-               "time_date")
+TIME_INPUTS = ("date", "return_date", "departure", "duration", "start", "end", "depart_at", "day_starts", "day_ends",
+               "arrive_by", "time_date")
 
 
 class Inputs(RequestBody):
@@ -38,8 +38,10 @@ class Inputs(RequestBody):
     end: fields.EndTime | None = None
     # 出发那天从几点开始：“现在出发”的卡片回显时记下当时的时刻，之后改别的条件不跟着时间往后挪。
     depart_at: fields.ClockTime | None = None
-    # 多天时第一天单独定了开始时间后，改“第 2 天起”的时间时页面带上第一天现在的结束，第一天保持不变。
-    first_end: fields.EndTime | None = None
+    # 卡上改“每天 / 第 2 天起”的时间时，页面带上不跟着改的那几天现在的开始、结束（单独定了开始的第一天、
+    # 对话里单说的那天），这几天保持不变。
+    day_starts: dict[fields.CalendarDate, fields.ClockTime] = Field(default_factory=dict, max_length=3)
+    day_ends: dict[fields.CalendarDate, fields.EndTime] = Field(default_factory=dict, max_length=3)
     # 返程那天最晚几点到终点。
     arrive_by: fields.ClockTime | None = None
     # start / end / duration 只管这一天（对话里说“第二天下午”这类已填多天行程里的某一天）；缺省时管每天。
@@ -68,7 +70,10 @@ class Preview(RequestBody):
             base.pop("end", None)
         # 卡片上改“每天”的时间或改成现在出发，就不再只管对话里说的那一天；只改日期时照旧只管那一天。
         if any(name in edits for name in ("start", "end", "duration")) or edits.get("departure") == "now":
-            base.pop("time_date", None)
+            # 只管那一天的时间不铺到每一天；那天要保留的，页面会用 day_starts / day_ends 带上。
+            if base.pop("time_date", None):
+                for name in ("start", "end", "duration"):
+                    base.pop(name, None)
         if edits.get("departure") == "now":
             for name in ("date", "start", "end", "depart_at"):
                 base.pop(name, None)
@@ -78,12 +83,13 @@ class Preview(RequestBody):
         multiday = edits.get("return_date", base.get("return_date")) not in (None, edits.get("date", base.get("date")))
         if any(name in edits for name in ("date", "departure")) or ("start" in edits and not multiday):
             base.pop("depart_at", None)
-        # 第一天的结束只跟着带上它的那次修改走；这次改了时间却没带（如对话里改），就按每天的时间算。
+        # 各天保留的时间只跟着带上它们的那次修改走；这次改了时间却没带（如对话里改），就按每天的时间算。
         if any(name in edits for name in ("date", "departure", "start", "end", "duration")):
-            base.pop("first_end", None)
-        # 多天改成当天往返：第一天记下的结束就是这一天的结束，原来只管第 2 天起的时长、结束不再用。
-        if not multiday and "first_end" in base:
-            base.update(end=base.pop("first_end"), duration="custom")
+            base.pop("day_starts", None)
+            base.pop("day_ends", None)
+        # 多天改成当天往返：那天记下的结束就是这一天的结束，原来只管第 2 天起的时长不再用。
+        if not multiday and base.get("day_ends"):
+            base["duration"] = "custom"
         picks = base.pop("picks", {})
         if "focus" in edits:
             picks = {}
@@ -192,6 +198,8 @@ class Conditions:
             timed = not self.time_dropped and self.time_date in (None, day)
             if inputs.start and timed:
                 start = clock_minute(inputs.start)
+            if day in inputs.day_starts:
+                start = clock_minute(inputs.day_starts[day])
             if day == first and inputs.depart_at:
                 start = clock_minute(inputs.depart_at)
                 self.departed_at = inputs.depart_at
@@ -203,8 +211,8 @@ class Conditions:
                 end = window_end(start, inputs.duration)
             if inputs.end and timed:
                 end, derived = clock_minute(inputs.end), False
-            if day == first and inputs.depart_at and inputs.first_end and len(self.days) > 1:
-                end, derived = clock_minute(inputs.first_end), False
+            if day in inputs.day_ends:
+                end, derived = clock_minute(inputs.day_ends[day]), False
             if day == last and inputs.arrive_by:
                 end, derived = clock_minute(inputs.arrive_by), False
             if end > 1380 and (edited_window and end != clock_minute(previous[day]["end"]) or derived
