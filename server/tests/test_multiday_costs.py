@@ -369,6 +369,39 @@ def test_lodging_payment_covers_only_the_stay_booked_when_paid(planning_sessions
     assert summary.paid_included_minor == 95000 and summary.estimated_pending.known_total_minor == 100000
 
 
+def test_lodging_paid_before_choosing_stays_by_date_after_a_correction(planning_sessions):
+    from bianliang.expenses.models import ExpenseRecord
+
+    other = {"label": "Other Hotel", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], trip_document())
+        trip = session.get(Trip, job.trip_id)
+        # 还没定住宿就付了房费：不记哪家，按日期抵；之后定了 A 再只改金额，更正也不能改记到 A 名下。
+        paid = record_payment(session, trip, 40000, covered_dates=[DAY])
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body()))
+        expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+            expected_expense_revision=trip.expense_revision, kind="correction", corrects_expense_id=paid, amount_minor=45000,
+            category="lodging", currency="CNY", provenance={"channel": "text"}))
+        assert session.scalars(select(ExpenseRecord.covered_stays)).all() == [None, None]
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body(
+            trip.lodging_revision, place=other, quote={"amount_minor": 50000, "unit": "room_night", "known": True})))
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    assert worker(planning_sessions, provider=known_walk_provider()).run_once()
+    with planning_sessions() as session:
+        candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+        hotel = next(row for row in candidate.costs["items"] if "night" in row)
+        assert hotel["amount_minor"] == 0 and hotel["covered_by_expense_id"] == str(paid)
+
+
+def test_same_stay_in_another_coordinate_system_is_the_same_stay():
+    from bianliang.planning.costs import stay_key
+    from bianliang.providers.coordinates import gcj02_point
+
+    lon, lat = gcj02_point(114.35, 34.8, "wgs84")
+    assert stay_key({"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "wgs84"}) == \
+        stay_key({"label": "A", "lat": lat, "lon": lon, "coordinate_system": "gcj02"})
+
+
 def test_shared_paid_ticket_uses_the_same_first_activity_as_review(planning_sessions, planning_catalog):
     ticket(planning_catalog, "shared-pass", [("place", "park"), ("place", "otherpark")], 10000)
     doc = document(budget={"state": "value", "strength": "hard", "value": {**BUDGET, "amount_minor": 20000, "categories": ["tickets"]}})

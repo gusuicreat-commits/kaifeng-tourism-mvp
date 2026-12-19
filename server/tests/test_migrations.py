@@ -240,31 +240,48 @@ def test_old_lodging_payments_are_bound_to_the_stay_booked_when_paid(database_fa
         run_command(["-m", "alembic", "upgrade", "0031_program_ticket_inclusions"], url)
         engine = create_engine(url)
         try:
-            first, second = date(2026, 11, 29), date(2026, 11, 30)
+            first, second, third = date(2026, 11, 29), date(2026, 11, 30), date(2026, 12, 1)
             with Session(engine) as session, session.begin():
                 trip = workspace_models.Trip(owner_ref=OWNER['X-BL-Owner'])
                 session.add(trip)
                 session.flush()
                 trip_id = trip.trip_id
-                for night, label in ((first, 'Hotel A'), (second, 'Hotel B')):
+                for night, label in ((first, 'Hotel A'), (second, 'Hotel B'), (third, 'Hotel C')):
                     session.add(lodging_models.OvernightChoice(
                         trip_id=trip_id, night_date=night, kind='user_booked', booked=True, quote={}, provenance={'channel': 'card'},
-                        place={'label': label, 'lat': 34.8, 'lon': 114.35, 'coordinate_system': 'gcj02'}, revision=1))
+                        place={'label': label, 'lat': 34.8, 'lon': 114.35, 'coordinate_system': 'wgs84'}, revision=1))
+            payment = uuid4()
             with engine.begin() as connection:
-                # 两晚一起付了一笔；之后第二晚的住宿又改过。另有一笔门票付款不受影响。
-                for revision, category, nights in ((1, 'lodging', [first, second]), (2, 'tickets', [first])):
+                def record(revision, kind, category, nights, minutes, expense_id=None, corrects=None):
                     connection.execute(text("""INSERT INTO expense_records (expense_id, trip_id, expense_revision, kind, amount_minor,
-                        currency, category, covered_dates, payment_scope, provenance, created_at)
-                        VALUES (:id, :trip, :revision, 'payment', 100, 'CNY', :category, :nights, 'full', '{}', now() + interval '1 minute')"""),
-                        {'id': uuid4(), 'trip': trip_id, 'revision': revision, 'category': category, 'nights': nights})
-                connection.execute(text("UPDATE overnight_choices SET updated_at = now() + interval '1 hour' WHERE night_date = :night"),
-                                   {'night': second})
+                        currency, category, covered_dates, payment_scope, provenance, corrects_expense_id, created_at)
+                        VALUES (:id, :trip, :revision, :kind, 100, 'CNY', :category, :nights, 'full', '{}', :corrects,
+                                now() + make_interval(mins => :minutes))"""),
+                        {'id': expense_id or uuid4(), 'trip': trip_id, 'revision': revision, 'kind': kind, 'category': category,
+                         'nights': nights, 'corrects': corrects, 'minutes': minutes})
+                # 前两晚一起付了一笔；第三晚的住宿付款后才定。第二晚的住宿付款后改过，之后再更正那笔付款、顺带加上第三晚。
+                record(1, 'payment', 'lodging', [first, second], 1, payment)
+                record(2, 'payment', 'tickets', [first], 2)
+                connection.execute(text("UPDATE overnight_choices SET updated_at = now() + interval '1 hour' WHERE night_date <> :night"),
+                                   {'night': first})
+                record(3, 'correction', 'lodging', [first, second, third], 120, corrects=payment)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as connection:
-                stays = dict(connection.execute(text("SELECT category, covered_stays FROM expense_records")).all())
-            assert stays == {'lodging': {'2026-11-29': 'Hotel A|34.8000,114.3500', '2026-11-30': '付款后改过住宿'}, 'tickets': None}
+                stays = dict(connection.execute(text("SELECT expense_revision, covered_stays FROM expense_records")).all())
+            # 坐标统一换成高德坐标再认；看不出付款时是哪家的晚上对不上任何住宿。
+            unknown = '看不出付款时是哪家'
+            assert stays == {1: {'2026-11-29': 'Hotel A|34.7992,114.3559', '2026-11-30': unknown}, 2: None,
+                             3: {'2026-11-29': 'Hotel A|34.7992,114.3559', '2026-11-30': unknown, '2026-12-01': 'Hotel C|34.7992,114.3559'}}
             with Session(engine) as session, pytest.raises(Exception, match='immutable'), session.begin():
                 session.execute(text("UPDATE expense_records SET amount_minor = 1"))
+            # 有住宿付款记了归属时不许退回去，免得丢掉认不回来的记录。
+            with pytest.raises(CalledProcessError) as downgrade:
+                run_command(["-m", "alembic", "downgrade", "0031_program_ticket_inclusions"], url)
+            assert "lodging payments are bound to stays" in downgrade.value.stderr
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE expense_records DISABLE TRIGGER expense_records_immutable"))
+                connection.execute(text("UPDATE expense_records SET covered_stays = NULL"))
+                connection.execute(text("ALTER TABLE expense_records ENABLE TRIGGER expense_records_immutable"))
             run_command(["-m", "alembic", "downgrade", "0031_program_ticket_inclusions"], url)
             assert "covered_stays" not in {column["name"] for column in inspect(engine).get_columns("expense_records")}
         finally:
@@ -272,7 +289,7 @@ def test_old_lodging_payments_are_bound_to_the_stay_booked_when_paid(database_fa
 
 
 def test_migration_stay_key_matches_the_planner():
-    # 迁移里抄了一份住宿的认法（迁移不引用应用代码），两边必须一致，否则补的旧付款对不上任何住宿。
+    # 迁移里留了一份住宿的认法，两边必须一致，否则补的旧付款对不上任何住宿。
     import importlib.util
     from pathlib import Path
     from bianliang.planning.costs import stay_key
@@ -281,7 +298,9 @@ def test_migration_stay_key_matches_the_planner():
     spec = importlib.util.spec_from_file_location("migration_0032", path)
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)
-    for place in ({"place_id": "hotel", "label": "A"}, {"label": " A ", "lat": 34.81234, "lon": 114.35678}, {"label": "A"}):
+    for place in ({"place_id": "hotel", "label": "A"}, {"label": " A ", "lat": 34.81234, "lon": 114.35678},
+                  {"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "wgs84"},
+                  {"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}, {"label": "A"}):
         assert migration.stay_key(place) == stay_key(place)
 
 

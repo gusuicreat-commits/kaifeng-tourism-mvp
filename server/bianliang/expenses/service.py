@@ -228,21 +228,25 @@ def _materialize(session: Session, body: schemas.ExpenseWrite, records: list[Exp
 
 
 def bound_stays(session: Session, trip_id: UUID, body: schemas.ExpenseWrite, data: dict, records: list[ExpenseRecord]):
-    """住宿付款记在付款时每晚定的那家名下（总纲第 7 节 LP1）；更正时原来就付过的晚上沿用原来那家。"""
+    """住宿付款记在付款时每晚定的那家名下（总纲第 7 节 LP1）。"""
     from bianliang.planning.costs import stay_key
     from bianliang.workspace.lodging_models import OvernightChoice
 
     if body.kind == "refund" or data["category"] != "lodging" or not data["covered_dates"]:
         return None
-    kept = {}
-    if body.kind == "correction":
-        previous = effective_payments(records)[body.corrects_expense_id].effective
-        if previous.category == "lodging":
-            kept = previous.covered_stays or {}
-    nights = {str(day) for day in data["covered_dates"]}
+    previous = effective_payments(records)[body.corrects_expense_id].effective if body.kind == "correction" else None
     current = {str(row.night_date): stay_key(row.place) for row in session.scalars(select(OvernightChoice).where(
         OvernightChoice.trip_id == trip_id, OvernightChoice.night_date.in_(data["covered_dates"])))}
-    stays = {night: kept.get(night, current.get(night)) for night in sorted(nights)}
+    return carried_stays(data["covered_dates"], previous, current)
+
+
+def carried_stays(covered_dates, previous, current):
+    # 更正时原来就付过的晚上沿用原来的归属（原来没记哪家的照样不记），只有这次新加的晚上按现在定的那家记。
+    old_nights = ({str(day) for day in previous.covered_dates or []}
+                  if previous is not None and previous.category == "lodging" else set())
+    old = (previous.covered_stays or {}) if old_nights else {}
+    stays = {night: old.get(night) if night in old_nights else current.get(night)
+             for night in sorted({str(day) for day in covered_dates})}
     return {night: stay for night, stay in stays.items() if stay is not None} or None
 
 

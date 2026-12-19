@@ -8,6 +8,7 @@ from bianliang.content.opening import REGULAR_KIND
 from bianliang.planner.contract import is_in_park_meal_row
 from bianliang.planning.availability import SHANGHAI, available_on, available_prices, available_program_inclusions
 from bianliang.planning.facts import Facts, reference_eligible, usable
+from bianliang.providers.coordinates import gcj02_point
 from bianliang.requirements.fields import budget_categories
 
 
@@ -661,13 +662,17 @@ def cost_items(snapshot, days):
 
 
 def stay_key(place):
-    """认是不是同一家住宿：资料库地点看地点编号，其余看名字和位置（取到小数点后 4 位，约十米）。住宿付款记在哪家名下靠它认（总纲第 7 节 LP1）。"""
+    """认是不是同一家住宿：资料库地点看地点编号，其余看名字和位置（先统一换成高德坐标，再取到小数点后 4 位，约十米）。
+    住宿付款记在哪家名下靠它认（总纲第 7 节 LP1）；迁移 0032 抄了一份，改这里要一起改。"""
     if place.get("place_id"):
         return f"place:{place['place_id']}"
     label = (place.get("label") or "").strip()
     if place.get("lat") is None or place.get("lon") is None:
         return label
-    return f"{label}|{place['lat']:.4f},{place['lon']:.4f}"
+    point = gcj02_point(place["lon"], place["lat"], place.get("coordinate_system"))
+    if point is None:
+        return f"{label}|{place.get('coordinate_system')}:{float(place['lat']):.4f},{float(place['lon']):.4f}"
+    return f"{label}|{point[1]:.4f},{point[0]:.4f}"
 
 
 def same_stay(payment, item):

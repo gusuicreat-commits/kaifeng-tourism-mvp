@@ -4,37 +4,67 @@ import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import JSONB
 
+from bianliang.providers.coordinates import gcj02_point
+
 revision = "0032_expense_covered_stays"
 down_revision = "0031_program_ticket_inclusions"
 branch_labels = None
 depends_on = None
 
-# 那晚的住宿在付款之后改过，看不出付款时是哪家：记成这个，任何住宿都对不上，新住宿的钱照算待付（宁多算不少算）。
-CHANGED_AFTER_PAYMENT = "付款后改过住宿"
+# 旧付款看不出付款时那晚是哪家（付款后住宿改过、删过，或付款时还没定）：记成这个，任何住宿都对不上，
+# 之后那晚定的住宿照算待付（总纲第 7 节 LP1：宁多算不少算）。
+UNKNOWN_STAY = "看不出付款时是哪家"
 
 
 def stay_key(place):
-    # 与 bianliang.planning.costs.stay_key 一致；迁移不引用应用代码。
+    # 与 bianliang.planning.costs.stay_key 一致（有测试核对）；这里留一份，应用代码以后改了也不影响这次补的旧数据。
     if place.get("place_id"):
         return f"place:{place['place_id']}"
     label = (place.get("label") or "").strip()
     if place.get("lat") is None or place.get("lon") is None:
         return label
-    return f"{label}|{place['lat']:.4f},{place['lon']:.4f}"
+    point = gcj02_point(place["lon"], place["lat"], place.get("coordinate_system"))
+    if point is None:
+        return f"{label}|{place.get('coordinate_system')}:{float(place['lat']):.4f},{float(place['lon']):.4f}"
+    return f"{label}|{point[1]:.4f},{point[0]:.4f}"
+
+
+def backfill(records, overnights):
+    """按记账先后补每笔住宿付款记在哪家名下。records 按行程、记账号排好，overnights 以 (行程, 晚上) 为键。"""
+    effective, stays = {}, {}
+    for record in records:
+        root = record["corrects_expense_id"] or record["expense_id"]
+        previous = effective.get(root) if record["kind"] == "correction" else None
+        value = None
+        if record["category"] == "lodging" and record["covered_dates"]:
+            # 更正时原来就付过的晚上沿用原来的归属，只有这次新加的晚上按记账当时那晚定的住宿判断。
+            old_nights = set(previous["covered_dates"]) if previous and previous["category"] == "lodging" else set()
+            value = {}
+            for night in sorted({day.isoformat() for day in record["covered_dates"]}):
+                if night in old_nights:
+                    if night in previous["covered_stays"]:
+                        value[night] = previous["covered_stays"][night]
+                    continue
+                choice = overnights.get((record["trip_id"], night))
+                # 那晚的住宿到现在都没改过、且在记账前就定了，才认得出是哪家。
+                unchanged = choice is not None and choice["updated_at"] <= record["created_at"]
+                value[night] = stay_key(choice["place"]) if unchanged else UNKNOWN_STAY
+        effective[root] = {"category": record["category"], "covered_stays": value or {},
+                           "covered_dates": {day.isoformat() for day in record["covered_dates"] or []}}
+        if value:
+            stays[record["expense_id"]] = value
+    return stays
 
 
 def upgrade():
     op.add_column("expense_records", sa.Column("covered_stays", JSONB()))
-    # 以前的住宿付款没记是哪家：默认按付款时那晚定的那家；那晚的住宿付款后改过的看不出，按“付款后改过”记。
     connection = op.get_bind()
-    rows = connection.execute(sa.text(
-        "SELECT e.expense_id, d.night, o.place, o.updated_at <= e.created_at AS before "
-        "FROM expense_records e CROSS JOIN LATERAL unnest(e.covered_dates) AS d(night) "
-        "JOIN overnight_choices o ON o.trip_id = e.trip_id AND o.night_date = d.night "
-        "WHERE e.kind <> 'refund' AND e.category = 'lodging'")).all()
-    stays = {}
-    for expense_id, night, place, before in rows:
-        stays.setdefault(expense_id, {})[night.isoformat()] = stay_key(place) if before else CHANGED_AFTER_PAYMENT
+    records = connection.execute(sa.text(
+        "SELECT expense_id, trip_id, kind, category, covered_dates, corrects_expense_id, created_at FROM expense_records "
+        "WHERE kind <> 'refund' ORDER BY trip_id, expense_revision")).mappings().all()
+    overnights = {(row["trip_id"], row["night_date"].isoformat()): row for row in connection.execute(sa.text(
+        "SELECT trip_id, night_date, place, updated_at FROM overnight_choices")).mappings()}
+    stays = backfill(records, overnights)
     if not stays:
         return
     # 费用记录平时不许改；只在补这一列时临时放开。
@@ -46,4 +76,13 @@ def upgrade():
 
 
 def downgrade():
+    # 退回去会丢掉住宿付款记在哪家的记录，再升级也认不回来；有这类记录时不许退。
+    op.execute("LOCK TABLE expense_records IN ACCESS EXCLUSIVE MODE")
+    op.execute("""
+        DO $$ BEGIN
+            IF EXISTS (SELECT 1 FROM expense_records WHERE covered_stays IS NOT NULL) THEN
+                RAISE EXCEPTION 'cannot downgrade 0032_expense_covered_stays while lodging payments are bound to stays';
+            END IF;
+        END $$;
+    """)
     op.drop_column("expense_records", "covered_stays")
