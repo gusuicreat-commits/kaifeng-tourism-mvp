@@ -437,11 +437,14 @@ test('a day whose time was said in chat keeps it when every day is changed on th
     { date: '2026-11-30', window: second, recommendation: SET([B]), note: null },
     { date: '2026-12-01', window: { start: '09:00', end: '21:30' }, recommendation: SET([C]), note: null },
   ] })
-  const base = { date: '2026-11-30', return_date: '2026-12-01', time_date: '2026-11-30', duration: 'custom' }
+  const base = { date: '2026-11-29', return_date: '2026-12-01', time_date: '2026-11-30', duration: 'custom' }
   let said = threeDays({ ...base, end: '16:00' }, { start: '09:00', end: '16:00' })
   await page.route('**/arrange/card', (route) => route.fulfill({ json: said }))
   await page.route('**/arrange/card/preview', async (route) => {
-    previews.push(route.request().postDataJSON())
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    // 每天 17:00 开始而第 2 天说好 16:00 结束：核对不通过。
+    if (body.inputs.start === '17:00' && body.inputs.day_ends) return route.fulfill({ status: 422, json: { detail: 'invalid_arrange_window' } })
     await route.fulfill({ json: said })
   })
   await page.goto('/trip/arrange')
@@ -490,6 +493,32 @@ test('a day whose time was said in chat keeps it when every day is changed on th
   await page.reload()
   await page.getByRole('radiogroup', { name: '每天玩多久' }).getByText('全天').click()
   await expect.poll(() => previews.find((body) => body.inputs.duration === 'day')?.inputs).toEqual({ duration: 'day' })
+
+  // 改每天开始没通过核对，接着改每天结束：两次一起算，第 2 天说过的 16:00 已被这次的结束盖掉，不再带回来。
+  said = card({ inputs: { date: '2026-11-29', return_date: '2026-11-30', time_date: '2026-11-30', end: '16:00', duration: 'custom' }, days: [
+    { date: '2026-11-29', window: { start: '09:00', end: '21:30' }, recommendation: SET([A]), note: null },
+    { date: '2026-11-30', window: { start: '09:00', end: '16:00' }, recommendation: SET([B]), note: null },
+  ] })
+  await page.reload()
+  const rejected = page.waitForResponse((response) => response.url().endsWith('/arrange/card/preview') && response.status() === 422)
+  await page.getByLabel('开始时间', { exact: true }).fill('17:00')
+  await rejected
+  await expect(page.getByText('刚改的条件没有生效')).toBeVisible()
+  await page.getByLabel('结束时间', { exact: true }).fill('19:00')
+  await page.getByLabel('结束时间', { exact: true }).dispatchEvent('change')
+  await expect.poll(() => previews.find((body) => body.inputs.end === '19:00' && body.inputs.start)?.inputs)
+    .toEqual({ start: '17:00', end: '19:00', duration: 'custom' })
+
+  // 只挪出发日期：对话里说的“第 2 天 13 点开始玩两小时”那天还在行程里，整段 13:00–15:00 照旧，不变成全天。
+  said = card({ inputs: { departure: 'specified', date: '2026-12-24', return_date: '2026-12-25', time_date: '2026-12-25', start: '13:00', duration: '2h' }, days: [
+    { date: '2026-12-24', window: { start: '09:00', end: '21:30' }, recommendation: SET([A]), note: null },
+    { date: '2026-12-25', window: { start: '13:00', end: '15:00' }, recommendation: SET([B]), note: null },
+  ] })
+  await page.reload()
+  await page.getByLabel('出发日期').fill('2026-12-25')
+  await page.getByLabel('出发日期').dispatchEvent('change')
+  await expect.poll(() => previews.find((body) => body.inputs.date === '2026-12-25')?.inputs)
+    .toMatchObject({ date: '2026-12-25', return_date: '2026-12-26', day_starts: { '2026-12-25': '13:00' }, day_ends: { '2026-12-25': '15:00' } })
 })
 
 test('after the first day gets its own start, changing the later start keeps each day its own end', async ({ page }) => {

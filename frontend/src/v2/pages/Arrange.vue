@@ -222,16 +222,38 @@ void travel.request<{ items: CatalogItem[] }>('/catalog?type=place&limit=5000')
 // 预览返回前游客可能接着改（真实路程核对要一两秒）。后一次修改要叠在“游客最后想要的条件”上，
 // 不能从还没刷新的旧卡片出发，否则刚选的时长、日期会被旧值冲掉；只采用最后一次请求的结果。
 let intended: ArrangeInputs | null = null
+let sent: ArrangeInputs | null = null
+// 这次改动按还没刷新的卡片带上了单独定过时间的那几天；上一次改动（还在核对或没通过）已经把某一头改成每天一样了，
+// 那一头就按上一次的算，不能把它盖掉的单独时间又带回来。
+function carryOwnDays(previous: ArrangeInputs, change: ArrangeInputs) {
+  if (!['start', 'end', 'duration'].some((key) => key in change)) return change
+  const result = { ...change }
+  for (const [edge, key] of [['start', 'day_starts'], ['end', 'day_ends']] as const) {
+    const source = edge in change || !(edge in previous) ? change : previous
+    if (source[key]) result[key] = source[key]
+    else delete result[key]
+  }
+  return result
+}
 function hasPendingPeriod(date: string) {
   return travel.state.requirements?.pending_free_periods?.some((entry) => entry.date === date)
 }
 async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
   if (!card.value || !api.value || switching.value) return
+  // 还在核对的几次改动叠起来记着，下一次按它们一起算。
+  const pending = busy.value && !failed ? sent : null
   if (failed) {
     const kept = Object.fromEntries(Object.entries(failed.change).filter(([key]) => !drop.includes(key as keyof ArrangeInputs)))
-    change = { ...kept, ...change }
+    const carried = carryOwnDays(kept, change)
+    const timed = carried !== change
+    change = { ...kept, ...carried }
+    // 这次改了时间：单独定过时间的那几天以这次算出来的为准，上一次没通过的不再带。
+    if (timed) for (const key of ['day_starts', 'day_ends'] as const) if (!(key in carried)) delete change[key]
     drop = [...failed.drop.filter((key) => !(key in change)), ...drop]
+  } else if (pending) {
+    change = carryOwnDays(pending, change)
   }
+  sent = pending ? { ...pending, ...change } : change
   touch([...Object.keys(change), ...drop])
   const base = { ...(busy.value && intended ? intended : card.value.inputs) }
   if (change.date && hasPendingPeriod(change.date) &&
@@ -385,8 +407,8 @@ function pickDate(date: string) {
   const chosen = chosenDuration()
   const length = chosen === 'custom' && !customDuration.value && c.inputs.duration !== 'custom' ? 'day' : chosen
   const dates = { departure: 'specified' as const, date, return_date: returnFor(date) }
-  // 从上午 9 点开始时，对话里单说过时间的那几天照旧（移出行程的后端会去掉）。
-  void edit(fresh ? { ...dates, start: '09:00', ...(length === 'custom' ? {} : { duration: length }), ...keepOwnDays('duration', length === 'custom') } : dates)
+  // 从上午 9 点开始时，对话里单说过时间的那几天两头都照旧（移出行程的后端会去掉）。
+  void edit(fresh ? { ...dates, start: '09:00', ...(length === 'custom' ? {} : { duration: length }), ...keepOwnDays('duration', true) } : dates)
 }
 // 选了 2 小时 / 半天时，改开始时间要连同时长一起发，结束时间跟着重算；只有“自选”才保留原来的结束时间。
 function setStart(start: string) {
