@@ -227,6 +227,25 @@ def _materialize(session: Session, body: schemas.ExpenseWrite, records: list[Exp
     return data
 
 
+def bound_stays(session: Session, trip_id: UUID, body: schemas.ExpenseWrite, data: dict, records: list[ExpenseRecord]):
+    """住宿付款记在付款时每晚定的那家名下（总纲第 7 节 LP1）；更正时原来就付过的晚上沿用原来那家。"""
+    from bianliang.planning.costs import stay_key
+    from bianliang.workspace.lodging_models import OvernightChoice
+
+    if body.kind == "refund" or data["category"] != "lodging" or not data["covered_dates"]:
+        return None
+    kept = {}
+    if body.kind == "correction":
+        previous = effective_payments(records)[body.corrects_expense_id].effective
+        if previous.category == "lodging":
+            kept = previous.covered_stays or {}
+    nights = {str(day) for day in data["covered_dates"]}
+    current = {str(row.night_date): stay_key(row.place) for row in session.scalars(select(OvernightChoice).where(
+        OvernightChoice.trip_id == trip_id, OvernightChoice.night_date.in_(data["covered_dates"])))}
+    stays = {night: kept.get(night, current.get(night)) for night in sorted(nights)}
+    return {night: stay for night, stay in stays.items() if stay is not None} or None
+
+
 def record_expense(session: Session, trip_id: UUID, owner_ref: str, body: schemas.ExpenseWrite) -> schemas.ExpenseCreated:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     if body.expected_expense_revision != trip.expense_revision:
@@ -236,6 +255,7 @@ def record_expense(session: Session, trip_id: UUID, owner_ref: str, body: schema
     dates = dates_value(current_document(session, trip))
     if "covered_dates" in body.model_fields_set and dates is not None and outside_dates(data["covered_dates"], dates):
         raise RequirementError(422, "outside_dates")
+    data["covered_stays"] = bound_stays(session, trip_id, body, data, records)
     trip.expense_revision += 1
     record = ExpenseRecord(trip_id=trip_id, expense_revision=trip.expense_revision, **data)
     session.add(record)

@@ -655,8 +655,26 @@ def cost_items(snapshot, days):
             cost.update(unknown("lodging_quote_missing", "room_night"))
         elif quote.get("price_basis"):
             cost["price_basis"] = quote["price_basis"]
-        items.append({"night": overnight["night_date"], "date": overnight["night_date"], "category": "lodging", **cost})
+        items.append({"night": overnight["night_date"], "date": overnight["night_date"], "category": "lodging",
+                      "stay": stay_key(overnight["place"]), **cost})
     return items
+
+
+def stay_key(place):
+    """认是不是同一家住宿：资料库地点看地点编号，其余看名字和位置（取到小数点后 4 位，约十米）。住宿付款记在哪家名下靠它认（总纲第 7 节 LP1）。"""
+    if place.get("place_id"):
+        return f"place:{place['place_id']}"
+    label = (place.get("label") or "").strip()
+    if place.get("lat") is None or place.get("lon") is None:
+        return label
+    return f"{label}|{place['lat']:.4f},{place['lon']:.4f}"
+
+
+def same_stay(payment, item):
+    # 住宿付款只抵付款时那晚定的那家；换了别家，旧付款照算已花，新住宿的钱另算待付。付款时那晚还没定住宿、
+    # 或费用项来自没记住宿的旧版本时，照旧按日期抵。
+    bound = (getattr(payment.effective, "covered_stays", None) or {}).get(item["date"])
+    return bound is None or "stay" not in item or bound == item["stay"]
 
 
 def apply_payments(items, records):
@@ -669,7 +687,8 @@ def apply_payments(items, records):
                     and ((payment.effective.covered_item_id
                           and payment.effective.covered_item_id in targets)
                          or (item["category"] == "lodging" and payment.effective.covered_dates
-                             and item["date"] in {str(day) for day in payment.effective.covered_dates}))]
+                             and item["date"] in {str(day) for day in payment.effective.covered_dates}
+                             and same_stay(payment, item)))]
         if not matching:
             continue
         item["covered_by_expense_id"] = matching[0].original.expense_id

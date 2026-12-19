@@ -326,6 +326,49 @@ def test_hotel_paid_400_cap_1600_pending_1000_total_1400_and_candidate_budget_ap
         assert result["paid_included_minor"] == 40000 and result["remaining_minor"] == 120000
 
 
+def test_lodging_payment_covers_only_the_stay_booked_when_paid(planning_sessions):
+    from bianliang.expenses.models import ExpenseRecord
+    from tests.planning_helpers import PlanningCatalog
+
+    other = {"label": "Other Hotel", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}
+
+    def hotel_item(job):
+        assert worker(planning_sessions, provider=known_walk_provider()).run_once()
+        with planning_sessions() as session:
+            candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+            summary = expenses.budget_summary(session, session.get(Trip, candidate.trip_id), candidate.candidate_id)
+            return next(row for row in candidate.costs["items"] if "night" in row), summary
+
+    with planning_sessions.begin() as session:
+        price(PlanningCatalog(session), "park-price", "place", "park", 50000)
+        job = enqueue(session, [("place:park", "must")], trip_document())
+        trip = session.get(Trip, job.trip_id)
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body()))
+        paid = record_payment(session, trip, 40000, covered_dates=[DAY])
+        assert session.get(ExpenseRecord, paid).covered_stays == {str(DAY): "place:start"}
+        # 付完款换了一家：旧付款照算已花，新住宿 500 元另算待付。
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body(
+            trip.lodging_revision, place=other, quote={"amount_minor": 50000, "unit": "room_night", "known": True})))
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    hotel, summary = hotel_item(job)
+    assert hotel["amount_minor"] == 50000 and "covered_by_expense_id" not in hotel
+    assert summary.paid_included_minor == 40000 and summary.estimated_pending.known_total_minor == 150000
+    with planning_sessions.begin() as session:
+        trip = session.get(Trip, job.trip_id)
+        # 更正这笔付款的金额：仍记在原来那家名下；这时才付的新一笔记在现在这家名下，抵掉它。
+        expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+            expected_expense_revision=trip.expense_revision, kind="correction", corrects_expense_id=paid, amount_minor=45000,
+            category="lodging", currency="CNY", provenance={"channel": "text"}))
+        assert session.scalars(select(ExpenseRecord.covered_stays).where(ExpenseRecord.kind == "correction")).all() == [
+            {str(DAY): "place:start"}]
+        again = record_payment(session, trip, 50000, covered_dates=[DAY])
+        assert session.get(ExpenseRecord, again).covered_stays == {str(DAY): "Other Hotel|34.8000,114.3500"}
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    hotel, summary = hotel_item(job)
+    assert hotel["amount_minor"] == 0 and hotel["covered_by_expense_id"] == str(again)
+    assert summary.paid_included_minor == 95000 and summary.estimated_pending.known_total_minor == 100000
+
+
 def test_shared_paid_ticket_uses_the_same_first_activity_as_review(planning_sessions, planning_catalog):
     ticket(planning_catalog, "shared-pass", [("place", "park"), ("place", "otherpark")], 10000)
     doc = document(budget={"state": "value", "strength": "hard", "value": {**BUDGET, "amount_minor": 20000, "categories": ["tickets"]}})
