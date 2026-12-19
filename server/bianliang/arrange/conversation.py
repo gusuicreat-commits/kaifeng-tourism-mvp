@@ -119,7 +119,17 @@ def arrange_eligible(session, trip, *, priority_changes=None):
     return session.scalar(target.limit(1)) is None
 
 
-def arrange_card_if_eligible(session, trip, request, message, *, now, day_windows=()):
+# 多天的已存日期只认说了整段的原话（“12.29到12.30”“两天”），单说其中一天（“12.30下午”）仍让游客在卡上选。
+SPAN_WORDS = ("到", "至", "~", "～", "—", "两天", "三天")  # 不收“-”：“12-30”是单日写法
+
+
+def saved_dates_heard(saved):
+    first, last = (f"{int(day[5:7])}月{int(day[8:])}日" for day in (saved["start_date"], saved["end_date"]))
+    return first if first == last else f"{first}至{last}"
+
+
+def arrange_card_if_eligible(session, trip, request, message, *, now, day_windows=(), dates_quote=None):
+    """dates_quote：本轮已保存的出行日期所依据的原话；安排卡说的日期出自同一段原话时沿用已存日期。"""
     if not arrange_eligible(session, trip):
         return None
     card = {"kind": "arrange_card", "inputs": {}, "heard": []}
@@ -144,6 +154,12 @@ def arrange_card_if_eligible(session, trip, request, message, *, now, day_window
                 # 已填的多天行程里的某一天：说的时间只管那一天。
                 date_inputs["time_date"] = day
             date_heard = [f"{int(day[5:7])}月{int(day[8:])}日"]
+        elif date_quote and dates_quote and (saved := document["dates"]["value"]) and quoted(date_quote, message) and (
+                quoted(date_quote, dates_quote) or quoted(dates_quote, date_quote)) and (
+                saved["start_date"] == saved["end_date"] or any(word in date_quote for word in SPAN_WORDS)):
+            # 对话理解总纲 §7.2 第 4 条：这句话本轮已存成出行日期（如“12.29到12.30”两天），卡上沿用，不再说没对上。
+            date_inputs = {"date": saved["start_date"], "return_date": saved["end_date"], "departure": "specified"}
+            date_heard = [saved_dates_heard(saved)]
         elif date_quote is not None:
             card["date_unconfirmed"] = date_quote
     for inputs, heard in [*choices, ({}, [])]:

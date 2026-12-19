@@ -620,7 +620,8 @@ test('agreement with a confirmable candidate only links to the F1 preview', asyn
   await expect(chat.getByRole('button', { name: '确认这个方案' })).toHaveCount(0)
   const link = chat.getByRole('link', { name: '去预览方案 →' })
   await expect(link).toBeVisible()
-  await expect(chat.getByTestId('assistant-job')).toBeVisible()
+  // 方案任务早已跑完、这一句也没发起新任务：不再挂“任务已结束”卡，只给预览入口。
+  await expect(chat.getByTestId('assistant-job')).toHaveCount(0)
   expect((await api(page, `/trips/${id}`)).current_itinerary_version_id).toBeNull()
   expect(confirmations).toBe(0)
   await link.click()

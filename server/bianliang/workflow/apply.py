@@ -417,8 +417,11 @@ def apply_questions_and_planning(session, trip, owner, conversation_id, turn_id,
         except RequirementError as error:
             rejected.append({"kind": "question", "reason": error.body["detail"], "s3_reason": error.body["detail"]})
     if result.arrange_request or planning_requested:
+        dates_saved = any(row["kind"] == "requirement" and row["field"] == "dates" for row in applied)
+        dates_quote = next((change.quote for change in result.requirement_changes if change.field == "dates"),
+                           None) if dates_saved else None
         card = arrange_card_if_eligible(session, trip, result.arrange_request, text, now=now,
-                                        day_windows=card_day_windows)
+                                        day_windows=card_day_windows, dates_quote=dates_quote)
         if card is not None:
             applied.append(card)
             return

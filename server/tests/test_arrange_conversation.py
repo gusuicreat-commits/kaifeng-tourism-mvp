@@ -346,6 +346,32 @@ def test_trip_day_and_outside_multiday_span(client, shanghai_clock):
     assert result["applied"][0] == {"kind": "arrange_card", "heard": [], "inputs": {}, "date_unconfirmed": "明天"}
 
 
+@pytest.mark.parametrize(("dates_quote", "date_quote", "inputs", "unconfirmed"), [
+    # 同一句里存了日期的那段话：卡片沿用两天，回执不再说没对上。
+    ("时间12.29到12.30两天", "12.29到12.30",
+     {"date": "2026-12-29", "return_date": "2026-12-30", "departure": "specified"}, None),
+    # 卡片说的日期不出自存日期的那段话：照旧让游客选。
+    ("时间12.29到12.30两天", "过些天", {}, "过些天"),
+    # 只说了整段里的一天：不把整段当成这一天的安排。
+    ("时间12.29到12.30两天", "12.30", {}, "12.30"),
+])
+def test_arrange_card_uses_dates_saved_from_the_same_words(client, shanghai_clock, dates_quote, date_quote,
+                                                          inputs, unconfirmed):
+    text = "我没什么想法，你给我安排两个人的行程，时间12.29到12.30两天，12.30下午过些天再说"
+    result, _ = send(client, {
+        "requirement_changes": [req("dates", {"start_date": "2026-12-29", "end_date": "2026-12-30"}, dates_quote)],
+        "arrange_request": {"quote": text, "date_quote": date_quote}}, text=text)
+    assert result["stop_reason"] == "final" and not result["rejected"]
+    card = result["applied"][-1]
+    assert card["kind"] == "arrange_card" and card["inputs"] == inputs
+    assert card.get("date_unconfirmed") == unconfirmed
+    receipt = result["outcome_lines"][-1]["text"]
+    assert ("没对上" in receipt) == (unconfirmed is not None)
+    if inputs:
+        assert card["heard"] == ["12月29日至12月30日"] and "12月29日至12月30日" in receipt
+        assert preview(client, result, inputs)["days"][1]["date"] == "2026-12-30"
+
+
 def test_backup_and_old_gap_do_not_interrupt_arrange_turn(client, planning_catalog):
     trip = put_item(client, create_trip(client), "place:park", priority="backup")
     first, _ = send(client, {"requirement_changes": [req("party", {"size": 2}, "两个人")]},
