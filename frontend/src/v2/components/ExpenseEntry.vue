@@ -30,6 +30,10 @@ const dates = computed(() => {
   const days = dateRange(saved.value.start_date, saved.value.end_date)
   return draft.category === 'lodging' && days.length > 1 ? days.slice(0, -1) : days
 })
+// 住宿付款记在这晚现在定的那家名下，日期旁写明是哪家。
+function stayLabel(night: string) {
+  return travel.state.trip?.overnights?.find((row) => row.night_date === night)?.place.label || ''
+}
 async function save() {
   errors.value = []
   const amount = moneyToMinor(draft.amount)
@@ -47,6 +51,7 @@ async function save() {
     covered_dates: draft.coverage === 'dates' ? draft.dates : [],
     covered_item_id: draft.coverage === 'object' ? draft.itemId : null,
     payment_scope: draft.scope, outstanding_minor: draft.scope === 'partial' ? outstanding : null,
+    expected_lodging_revision: travel.state.trip?.lodging_revision,
     provenance: { channel: 'card' },
   })
   open.value = false
@@ -79,7 +84,7 @@ async function save() {
           <legend>日期<small v-if="draft.category === 'lodging'">入住那晚</small></legend>
           <p v-if="!dates.length" class="v2-form-hint">先保存旅行日期，或改为按项目。</p>
           <div v-else class="v2-expense-date-options">
-            <label v-for="day in dates" :key="day" class="v2-check"><input v-model="draft.dates" type="checkbox" :value="day" :aria-label="`费用对应 ${day}`" />{{ day }}</label>
+            <label v-for="day in dates" :key="day" class="v2-check"><input v-model="draft.dates" type="checkbox" :value="day" :aria-label="`费用对应 ${day}`" />{{ day }}<small v-if="draft.category === 'lodging' && stayLabel(day)" class="v2-expense-stay">{{ stayLabel(day) }}</small></label>
           </div>
         </fieldset>
         <label v-else class="v2-polished-field">对应项目<select v-model="draft.itemId" aria-label="费用对应项目">

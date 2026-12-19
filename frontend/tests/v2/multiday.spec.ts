@@ -451,6 +451,20 @@ test('three-day overrides, custom lodging and condition-page expenses preserve u
   const saved = await travel.request(`/trips/${travel.state.trip!.trip_id}/expenses`)
   expect(saved.expenses.at(-1)).toMatchObject({ amount_minor: 1234, category: 'tickets',
     covered_item_id: 'place:f3_garden', payment_scope: 'partial', outstanding_minor: null })
+  // 住宿付款记在这晚现在定的那家名下：日期旁写明是哪家，记账时带上看到的住宿版本。
+  await entry.getByRole('button', { name: '记一笔已付费用' }).click()
+  await entry.getByLabel('已付费用类别').selectOption('lodging')
+  await entry.getByLabel('费用按日期还是按项目').selectOption('dates')
+  await entry.getByLabel('支付范围').selectOption('full')
+  const night = entry.locator('.v2-check').filter({ has: page.getByLabel('费用对应 2026-10-27') })
+  await expect(night.locator('.v2-expense-stay')).toHaveText(home.name)
+  await expect(entry.locator('.v2-check').filter({ has: page.getByLabel('费用对应 2026-10-28') }).locator('.v2-expense-stay')).toHaveCount(0)
+  await night.getByRole('checkbox').check()
+  await entry.getByLabel('已付金额', { exact: true }).fill('300')
+  await entry.getByRole('button', { name: '记录已付费用' }).click()
+  await expect(page.locator('.v2-feedback [role=status]')).toContainText('已记录')
+  const lodgingPaid = await travel.request(`/trips/${travel.state.trip!.trip_id}/expenses`)
+  expect(lodgingPaid.expenses.at(-1)).toMatchObject({ amount_minor: 30000, category: 'lodging', covered_dates: ['2026-10-27'] })
   await noOverflow(page)
 })
 

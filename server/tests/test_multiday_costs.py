@@ -279,8 +279,9 @@ def test_lodging_uses_room_night_and_unknown_quote_stays_unknown(db_session, pla
 
 def record_payment(session, trip, amount, **kwargs):
     return expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
-        expected_expense_revision=trip.expense_revision, kind="payment", amount_minor=amount, category="lodging",
-        currency="CNY", payment_scope="full", provenance={"channel": "text"}, **kwargs)).expense.expense_id
+        expected_expense_revision=trip.expense_revision, expected_lodging_revision=trip.lodging_revision, kind="payment",
+        amount_minor=amount, category="lodging", currency="CNY", payment_scope="full", provenance={"channel": "text"},
+        **kwargs)).expense.expense_id
 
 
 def known_walk_provider():
@@ -400,6 +401,50 @@ def test_same_stay_in_another_coordinate_system_is_the_same_stay():
     lon, lat = gcj02_point(114.35, 34.8, "wgs84")
     assert stay_key({"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "wgs84"}) == \
         stay_key({"label": "A", "lat": lat, "lon": lon, "coordinate_system": "gcj02"})
+
+
+def test_lodging_payment_needs_a_known_stay_and_names_match_once_located():
+    from types import SimpleNamespace
+    from bianliang.planning.costs import UNKNOWN_STAY, same_stay, with_stays
+
+    def paid(stay):
+        return SimpleNamespace(effective=SimpleNamespace(covered_stays={"2026-11-29": stay}))
+
+    located = {"date": "2026-11-29", "night": "2026-11-29", "stay": "Hotel A|34.8000,114.3500"}
+    # 看不出付款时是哪家的旧付款不抵任何住宿；早先版本的费用项没记哪家时，按那版行程的住宿补上再比。
+    assert not same_stay(paid(UNKNOWN_STAY), located)
+    old_item = {"date": "2026-11-29", "night": "2026-11-29", "category": "lodging"}
+    assert not same_stay(paid("Hotel A|34.8000,114.3500"), old_item)
+    filled, = with_stays([old_item], [{"night_date": "2026-11-29", "place": {
+        "label": "Hotel A", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}}])
+    assert same_stay(paid("Hotel A|34.8000,114.3500"), filled)
+    assert not same_stay(paid("Hotel B|34.8000,114.3500"), filled)
+    # 付款时只记了名字，之后补上同一家的位置：仍是同一家；换了名字就是别家。
+    assert same_stay(paid("Hotel A"), located) and same_stay(paid("Hotel A|34.8000,114.3500"), {**located, "stay": "Hotel A"})
+    assert not same_stay(paid("Hotel B"), located) and not same_stay(paid("place:hotel"), {**located, "stay": "Hotel A"})
+
+
+def test_lodging_payment_is_refused_when_the_stay_changed_after_the_visitor_looked(planning_sessions):
+    from bianliang.expenses.models import ExpenseRecord
+    from bianliang.workspace.errors import WorkspaceError
+
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], trip_document())
+        trip = session.get(Trip, job.trip_id)
+        seen = trip.lodging_revision
+        food = expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+            expected_expense_revision=trip.expense_revision, kind="payment", amount_minor=3000, category="food",
+            currency="CNY", payment_scope="full", covered_dates=[DAY], provenance={"channel": "text"})).expense.expense_id
+        # 不是住宿付款时不记归属，存成空值（不是 JSON null），不挡数据库退回。
+        assert session.scalar(select(ExpenseRecord.expense_id).where(ExpenseRecord.covered_stays.is_(None))) == food
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body()))
+        with pytest.raises(WorkspaceError) as conflict:
+            expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+                expected_expense_revision=trip.expense_revision, expected_lodging_revision=seen, kind="payment",
+                amount_minor=40000, category="lodging", currency="CNY", payment_scope="full", covered_dates=[DAY],
+                provenance={"channel": "text"}))
+        assert conflict.value.status_code == 409 and conflict.value.detail == "lodging_revision_conflict"
+        assert record_payment(session, trip, 40000, covered_dates=[DAY])
 
 
 def test_shared_paid_ticket_uses_the_same_first_activity_as_review(planning_sessions, planning_catalog):

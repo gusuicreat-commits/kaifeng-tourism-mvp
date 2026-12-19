@@ -47,7 +47,7 @@ class ExpenseRecord(Base):
     covered_item_id: Mapped[str | None] = mapped_column(ForeignKey("catalog_items.item_id"), index=True)
     covered_label: Mapped[str | None] = mapped_column(Text)
     # 住宿付款记在哪家名下：{入住日期: 那晚定的住宿}，记账时由后端按当时的住宿填；那晚还没定住宿时不记。
-    covered_stays: Mapped[dict[str, str] | None] = mapped_column(JSONB)
+    covered_stays: Mapped[dict[str, str] | None] = mapped_column(JSONB(none_as_null=True))
     payment_scope: Mapped[str | None] = mapped_column(Text)
     outstanding_minor: Mapped[int | None] = mapped_column(BigInteger)
     corrects_expense_id: Mapped[UUID | None] = mapped_column(ForeignKey("expense_records.expense_id"), index=True)

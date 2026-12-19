@@ -14,6 +14,8 @@ Outstanding = Annotated[int, Field(strict=True, ge=0, le=9223372036854775807)]
 
 class ExpenseWrite(RequestBody):
     expected_expense_revision: Revision
+    # 记住宿付款时游客看到的住宿版本；付款要记在哪家名下，靠它确认游客看到的就是现在定的那家。
+    expected_lodging_revision: Revision | None = None
     kind: Literal["payment", "correction", "refund"]
     amount_minor: Money
     currency: str

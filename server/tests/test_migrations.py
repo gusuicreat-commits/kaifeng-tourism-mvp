@@ -280,7 +280,9 @@ def test_old_lodging_payments_are_bound_to_the_stay_booked_when_paid(database_fa
             assert "lodging payments are bound to stays" in downgrade.value.stderr
             with engine.begin() as connection:
                 connection.execute(text("ALTER TABLE expense_records DISABLE TRIGGER expense_records_immutable"))
-                connection.execute(text("UPDATE expense_records SET covered_stays = NULL"))
+                # 早先按 JSON null 写入的空归属不算记了归属。
+                connection.execute(text("UPDATE expense_records SET covered_stays = CASE WHEN expense_revision = 1 "
+                                        "THEN 'null'::jsonb END"))
                 connection.execute(text("ALTER TABLE expense_records ENABLE TRIGGER expense_records_immutable"))
             run_command(["-m", "alembic", "downgrade", "0031_program_ticket_inclusions"], url)
             assert "covered_stays" not in {column["name"] for column in inspect(engine).get_columns("expense_records")}
@@ -292,7 +294,7 @@ def test_migration_stay_key_matches_the_planner():
     # 迁移里留了一份住宿的认法，两边必须一致，否则补的旧付款对不上任何住宿。
     import importlib.util
     from pathlib import Path
-    from bianliang.planning.costs import stay_key
+    from bianliang.planning.costs import UNKNOWN_STAY, stay_key
 
     path = Path(__file__).parents[1] / "migrations/versions/0032_expense_covered_stays.py"
     spec = importlib.util.spec_from_file_location("migration_0032", path)
@@ -302,6 +304,7 @@ def test_migration_stay_key_matches_the_planner():
                   {"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "wgs84"},
                   {"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}, {"label": "A"}):
         assert migration.stay_key(place) == stay_key(place)
+    assert migration.UNKNOWN_STAY == UNKNOWN_STAY
 
 
 def test_database_constraints_defaults_and_foreign_key_indexes(db_session, imported_data):

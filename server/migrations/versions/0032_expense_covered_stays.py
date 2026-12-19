@@ -12,7 +12,7 @@ branch_labels = None
 depends_on = None
 
 # 旧付款看不出付款时那晚是哪家（付款后住宿改过、删过，或付款时还没定）：记成这个，任何住宿都对不上，
-# 之后那晚定的住宿照算待付（总纲第 7 节 LP1：宁多算不少算）。
+# 之后那晚定的住宿照算待付（总纲第 7 节 LP1：宁多算不少算）。与 bianliang.planning.costs.UNKNOWN_STAY 一致（有测试核对）。
 UNKNOWN_STAY = "看不出付款时是哪家"
 
 
@@ -80,7 +80,7 @@ def downgrade():
     op.execute("LOCK TABLE expense_records IN ACCESS EXCLUSIVE MODE")
     op.execute("""
         DO $$ BEGIN
-            IF EXISTS (SELECT 1 FROM expense_records WHERE covered_stays IS NOT NULL) THEN
+            IF EXISTS (SELECT 1 FROM expense_records WHERE covered_stays IS NOT NULL AND covered_stays <> 'null'::jsonb) THEN
                 RAISE EXCEPTION 'cannot downgrade 0032_expense_covered_stays while lodging payments are bound to stays';
             END IF;
         END $$;

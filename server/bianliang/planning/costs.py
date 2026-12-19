@@ -675,11 +675,35 @@ def stay_key(place):
     return f"{label}|{point[1]:.4f},{point[0]:.4f}"
 
 
+# 旧付款看不出付款时那晚是哪家（迁移 0032 补记）：任何住宿都对不上，那晚的住宿照算待付（宁多算不少算）。
+UNKNOWN_STAY = "看不出付款时是哪家"
+
+
+def stay_label(key):
+    # 只记了名字、没记位置的住宿：返回名字；资料库地点或带位置的返回 None。
+    return None if key.startswith("place:") or "|" in key else key
+
+
 def same_stay(payment, item):
-    # 住宿付款只抵付款时那晚定的那家；换了别家，旧付款照算已花，新住宿的钱另算待付。付款时那晚还没定住宿、
-    # 或费用项来自没记住宿的旧版本时，照旧按日期抵。
+    # 住宿付款只抵付款时那晚定的那家；换了别家，旧付款照算已花，新住宿的钱另算待付。付款时那晚还没定住宿的，
+    # 照旧按日期抵。认不出费用项是哪家住宿时不抵。一边只记了名字时，同名就算同一家（后来补上了位置）。
     bound = (getattr(payment.effective, "covered_stays", None) or {}).get(item["date"])
-    return bound is None or "stay" not in item or bound == item["stay"]
+    if bound is None:
+        return True
+    stay = item.get("stay")
+    if stay is None or bound == UNKNOWN_STAY:
+        return False
+    if bound == stay:
+        return True
+    names = [stay_label(bound), stay_label(stay)]
+    return any(names) and (names[0] or bound.rpartition("|")[0]) == (names[1] or stay.rpartition("|")[0])
+
+
+def with_stays(items, overnights):
+    # 早先版本的住宿费用项没记是哪家：按那版行程当时定的住宿补上。
+    stays = {row["night_date"]: stay_key(row["place"]) for row in overnights or []}
+    return [{**item, "stay": stays[item["night"]]} if "night" in item and "stay" not in item and item["night"] in stays
+            else item for item in items]
 
 
 def apply_payments(items, records):
@@ -743,7 +767,8 @@ def candidate_costs(snapshot, days):
         retired_dates = context.get("retired_dates", [])
         last_date = snapshot["document"]["dates"]["value"]["end_date"]
         changed_nights = context["scope"].get("overnight_nights", [])
-        items.extend(before_payment(row) for row in context["base"]["costs"]["items"] if row.get("activity_id") in identities
+        base_items = with_stays(context["base"]["costs"]["items"], context.get("base_preparation", {}).get("overnights"))
+        items.extend(before_payment(row) for row in base_items if row.get("activity_id") in identities
                      or (row.get("date") not in retired_dates and row.get("night") != last_date
                          and (row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))))
         items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())
