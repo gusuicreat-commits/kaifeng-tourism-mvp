@@ -76,7 +76,14 @@ function linesOf(message: ChatMessage): (OutcomeLine & { past?: boolean })[] {
   return lines.filter((line) => line.kind !== 'proposal' || !cardTexts.value.has(line.text))
 }
 const candidateId = computed(() => previewId(response.value))
-const job = computed(() => (response.value?.job ? travel.state.job : null))
+// 只在这一句发起了任务、或任务还没跑完时挂任务卡；早已结束的旧任务不跟在不相干（甚至失败）的回复后面，免得像这句办成了。
+const JOB_DONE = ['succeeded', 'failed', 'cancelled', 'invalidated']
+const job = computed(() => {
+  const current = response.value?.job ? travel.state.job : null
+  if (!current) return null
+  const started = response.value?.applied?.some((row) => row.job_id === current.job_id)
+  return started || !JOB_DONE.includes(current.status) ? current : null
+})
 const arrangeCard = computed(() => response.value?.applied?.find((row) => row.kind === 'arrange_card') as
   { inputs: ArrangeInputs; date_unconfirmed?: string } | undefined)
 function openArrange() {
