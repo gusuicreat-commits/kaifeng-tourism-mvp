@@ -63,12 +63,16 @@ def hotel_options(result, night):
     return options, None if options else "hotel_no_usable_location"
 
 
+def missing_nights(dates, existing):
+    # 改条件时选中的日期可以不连续，住宿必须能同时衔接两侧的日子。
+    return [night for night, following in zip(dates, dates[1:])
+            if following == night + timedelta(days=1) and str(night) not in existing]
+
+
 def search_missing(dates, document, lodging, hotels, before_query):
     existing = {row["night_date"] for row in lodging.get("overnights", [])}
     options, failures = {}, {}
-    for night in dates[:-1]:
-        if str(night) in existing:
-            continue
+    for night in missing_nights(dates, existing):
         party = value(document, "party")
         adults = (party.get("breakdown") or {}).get("adult") or party["size"]
         before_query()
@@ -122,9 +126,15 @@ def recommend(options, days, document, expenses, costs):
                   for today, tomorrow in zip(days, days[1:])}
     for index, night in enumerate(nights):
         reserved = sum(min(map(amount, options[later])) for later in nights[index + 1:])
-        ranked = rank_hotels(options[night], boundaries[night], None if remaining is None else remaining - reserved)
+        available = None if remaining is None else remaining - reserved
+        ranked = rank_hotels(options[night], boundaries[night], available)
         if not ranked:
-            failures[night] = {"lodging_reason": "hotel_over_budget", "message": LODGING_MESSAGES["hotel_over_budget"],
+            cheapest = min(map(amount, options[night]))
+            shortfall_yuan = (cheapest - available + 99) // 100
+            message = (f"按当前价格估算，查到的酒店最便宜每晚 ¥{(cheapest + 99) // 100}，预算还差约 ¥{shortfall_yuan}。"
+                       "可以提高预算，或自己选择、填写已订酒店")
+            failures[night] = {"lodging_reason": "hotel_over_budget", "message": message,
+                               "cheapest_minor": cheapest, "shortfall_minor": shortfall_yuan * 100,
                                "provider_snapshot_id": options[night][0]["provider_snapshot_id"]}
             continue
         selected = {**ranked[0], "selection": "system_recommended", "alternatives": ranked[1:1 + ALTERNATIVE_COUNT]}

@@ -391,6 +391,7 @@ test('job rendering keeps all five business results distinct', async () => {
       expect(html).toContain('飞猪暂时没有可用的参考价，你可以自己选酒店或填写已订酒店')
       expect(html.match(/飞猪暂时没有可用的参考价/g)).toHaveLength(1)
     }
+    expect(html).not.toContain('去改预算')
     expect(html).toContain('可调整的估计')
     expect(html).toContain('景区建议 2–3 小时')
     expect(html).not.toContain('去补停留时长')
@@ -402,6 +403,22 @@ test('job rendering keeps all five business results distinct', async () => {
       expect(html).not.toContain('已完成安排')
     }
   }
+})
+
+test('an over-budget lodging need offers raising the budget beside filling lodging', async () => {
+  const message = '按当前价格估算，查到的酒店最便宜每晚 ¥268，预算还差约 ¥68。可以提高预算，或自己选择、填写已订酒店'
+  payload = {
+    job_id: 'render', trip_id: travel.state.trip.trip_id, status: 'succeeded', business_result: 'need_user_info',
+    is_current_input: true, cancel_requested: false, events: [], input: {},
+    result_ref: { candidate_id: 'render-candidate', gaps: [], needs: [{ field: 'overnights', requirement: 'blocking',
+      lodging_reason: 'hotel_over_budget', cheapest_minor: 26800, shortfall_minor: 6800, message, nights: ['2026-11-21'] }] },
+  }
+  travel.state.job = payload
+  const html = await render('Job', '/trip/jobs/render')
+  expect(html).toContain(message)
+  expect(html).toContain('/trip/requirements#budget')
+  expect(html).toContain('去改预算 →')
+  expect(html).toContain('/trip/requirements#overnights')
 })
 
 test('coverage acceptance requires the current trip snapshot without invalid snapshot props', async () => {

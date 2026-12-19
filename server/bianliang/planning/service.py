@@ -104,19 +104,26 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
         return build(lodging)
     estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
     model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
-    show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, trip_dates(document), facts, model_client)
+    dates = trip_dates(document)
+    show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, dates, facts, model_client)
     failures = None
-    if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts"):
+    if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts", "replan"):
         from bianliang.planning.lodging import recommend, search_missing
-        from bianliang.planning.multiday import trip_dates
 
         def before_query():
             if ctx.should_stop():
                 raise JobInterrupted()
             ctx.heartbeat(progress={"stage": "solve"})
 
-        options, failures = search_missing(trip_dates(document), document, lodging, hotels, before_query)
+        if ctx.job.kind == "replan":
+            dates = [current for current in dates if str(current) in replan["scope"]["dates"]]
+        options, failures = search_missing(dates, document, lodging, hotels, before_query)
         if options:
+            if ctx.job.kind == "replan":
+                # 只扩充准备阶段的住宿变更清单。试排先剔除同晚旧估价，正式排程再一起替换两侧端点和费用。
+                scope = replan["scope"]
+                changed = sorted(set(scope.get("overnight_nights", [])) | options.keys())
+                replan = {**replan, "scope": {**scope, "overnight_nights": changed}}
             draft = build(lodging, provisional=True)
             ctx.heartbeat(progress={"stage": "solve"})
             provisional_result = call_engine(ctx, engine, PlannerInput.model_validate(draft["planner_input"])) if draft["planner_input"] else None
@@ -125,7 +132,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
             else:
                 days = [{"date": str(current), "activities": [], "start": (part or {}).get("start"),
                          "end": (part or {}).get("end"), "transfers": []}
-                        for current, part in zip(trip_dates(document), draft["days"])]
+                        for current, part in zip(dates, draft["days"])]
             selected, selection_failures = recommend(options, days, document, expenses, candidate_costs(draft, days))
             lodging = {**lodging, "overnights": [*lodging.get("overnights", []), *selected]}
             failures.update(selection_failures)

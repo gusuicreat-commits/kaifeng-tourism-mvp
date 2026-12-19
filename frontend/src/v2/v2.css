@@ -988,6 +988,7 @@ html:has(.v2-shell) {
   border-bottom: 1px solid #e9dfd0;
   line-height: 1.8;
 }
+.v2-need-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .v2-link-grid {
   display: grid;
   gap: 12px;
