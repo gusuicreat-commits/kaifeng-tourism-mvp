@@ -240,19 +240,19 @@ def bound_stays(session: Session, trip: Trip, body: schemas.ExpenseWrite, data: 
         OvernightChoice.trip_id == trip.trip_id, OvernightChoice.night_date.in_(data["covered_dates"])))}
     stays, fresh = carried_stays(data["covered_dates"], previous, current)
     if fresh and body.expected_lodging_revision != trip.lodging_revision:
-        # 记在游客记账时看到的那家名下：这期间住宿改过，请游客刷新后重新确认是哪家。
+        # 记在游客记账时看到的那家名下（那晚没定住宿也算看到的）：这期间住宿改过、删过，请游客刷新后重新确认是哪家。
         raise WorkspaceError(409, "lodging_revision_conflict", current_revision=trip.lodging_revision)
     return stays
 
 
 def carried_stays(covered_dates, previous, current):
     # 更正时原来就付过的晚上沿用原来的归属（原来没记哪家的照样不记），只有这次新加的晚上按现在定的那家记。
-    # 返回归属和这次按现在定的那家记了哪几晚。
+    # 返回归属和这次新加了哪几晚。
     old_nights = ({str(day) for day in previous.covered_dates or []}
                   if previous is not None and previous.category == "lodging" else set())
     old = (previous.covered_stays or {}) if old_nights else {}
     nights = sorted({str(day) for day in covered_dates})
-    fresh = [night for night in nights if night not in old_nights and night in current]
+    fresh = [night for night in nights if night not in old_nights]
     stays = {night: old.get(night) if night in old_nights else current.get(night) for night in nights}
     return {night: stay for night, stay in stays.items() if stay is not None} or None, fresh
 

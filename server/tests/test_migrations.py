@@ -269,9 +269,13 @@ def test_old_lodging_payments_are_bound_to_the_stay_booked_when_paid(database_fa
             with engine.connect() as connection:
                 stays = dict(connection.execute(text("SELECT expense_revision, covered_stays FROM expense_records")).all())
             # 坐标统一换成高德坐标再认；看不出付款时是哪家的晚上对不上任何住宿。
-            unknown = '看不出付款时是哪家'
-            assert stays == {1: {'2026-11-29': 'Hotel A|34.7992,114.3559', '2026-11-30': unknown}, 2: None,
-                             3: {'2026-11-29': 'Hotel A|34.7992,114.3559', '2026-11-30': unknown, '2026-12-01': 'Hotel C|34.7992,114.3559'}}
+            unknown = {'unknown': True}
+            a = {'place_id': None, 'label': 'Hotel A', 'point': '34.7992,114.3559'}
+            assert stays == {1: {'2026-11-29': a, '2026-11-30': unknown}, 2: None,
+                             3: {'2026-11-29': a, '2026-11-30': unknown, '2026-12-01': {**a, 'label': 'Hotel C'}}}
+            with engine.connect() as connection:
+                # 升级前冻结的规划任务和候选按旧口径算住宿付款：费用版本加一，让它们过期。
+                assert connection.scalar(text("SELECT expense_revision FROM trips WHERE trip_id = :trip"), {'trip': trip_id}) == 1
             with Session(engine) as session, pytest.raises(Exception, match='immutable'), session.begin():
                 session.execute(text("UPDATE expense_records SET amount_minor = 1"))
             # 有住宿付款记了归属时不许退回去，免得丢掉认不回来的记录。

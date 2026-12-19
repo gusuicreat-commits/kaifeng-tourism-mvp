@@ -13,20 +13,17 @@ depends_on = None
 
 # 旧付款看不出付款时那晚是哪家（付款后住宿改过、删过，或付款时还没定）：记成这个，任何住宿都对不上，
 # 之后那晚定的住宿照算待付（总纲第 7 节 LP1：宁多算不少算）。与 bianliang.planning.costs.UNKNOWN_STAY 一致（有测试核对）。
-UNKNOWN_STAY = "看不出付款时是哪家"
+UNKNOWN_STAY = {"unknown": True}
 
 
 def stay_key(place):
     # 与 bianliang.planning.costs.stay_key 一致（有测试核对）；这里留一份，应用代码以后改了也不影响这次补的旧数据。
-    if place.get("place_id"):
-        return f"place:{place['place_id']}"
-    label = (place.get("label") or "").strip()
-    if place.get("lat") is None or place.get("lon") is None:
-        return label
-    point = gcj02_point(place["lon"], place["lat"], place.get("coordinate_system"))
-    if point is None:
-        return f"{label}|{place.get('coordinate_system')}:{float(place['lat']):.4f},{float(place['lon']):.4f}"
-    return f"{label}|{point[1]:.4f},{point[0]:.4f}"
+    point = None
+    if place.get("lat") is not None and place.get("lon") is not None:
+        converted = gcj02_point(place["lon"], place["lat"], place.get("coordinate_system"))
+        point = (f"{converted[1]:.4f},{converted[0]:.4f}" if converted else
+                 f"{place.get('coordinate_system')}:{float(place['lat']):.4f},{float(place['lon']):.4f}")
+    return {"place_id": place.get("place_id") or None, "label": (place.get("label") or "").strip() or None, "point": point}
 
 
 def backfill(records, overnights):
@@ -73,6 +70,9 @@ def upgrade():
         connection.execute(sa.text("UPDATE expense_records SET covered_stays = CAST(:value AS jsonb) WHERE expense_id = :id"),
                            {"value": json.dumps(value, ensure_ascii=False), "id": expense_id})
     op.execute("ALTER TABLE expense_records ENABLE TRIGGER expense_records_immutable")
+    # 升级前冻结的规划任务和候选按旧口径算住宿付款：费用版本加一，让它们过期、重新规划。
+    connection.execute(sa.text("UPDATE trips SET expense_revision = expense_revision + 1 WHERE trip_id IN "
+                               "(SELECT DISTINCT trip_id FROM expense_records WHERE covered_stays IS NOT NULL)"))
 
 
 def downgrade():

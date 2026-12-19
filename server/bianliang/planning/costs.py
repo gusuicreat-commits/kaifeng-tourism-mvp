@@ -662,41 +662,35 @@ def cost_items(snapshot, days):
 
 
 def stay_key(place):
-    """认是不是同一家住宿：资料库地点看地点编号，其余看名字和位置（先统一换成高德坐标，再取到小数点后 4 位，约十米）。
+    """记下是哪家住宿：资料库地点的编号、名字和位置（先统一换成高德坐标，再取到小数点后 4 位，约十米）。
     住宿付款记在哪家名下靠它认（总纲第 7 节 LP1）；迁移 0032 抄了一份，改这里要一起改。"""
-    if place.get("place_id"):
-        return f"place:{place['place_id']}"
-    label = (place.get("label") or "").strip()
-    if place.get("lat") is None or place.get("lon") is None:
-        return label
-    point = gcj02_point(place["lon"], place["lat"], place.get("coordinate_system"))
-    if point is None:
-        return f"{label}|{place.get('coordinate_system')}:{float(place['lat']):.4f},{float(place['lon']):.4f}"
-    return f"{label}|{point[1]:.4f},{point[0]:.4f}"
+    point = None
+    if place.get("lat") is not None and place.get("lon") is not None:
+        converted = gcj02_point(place["lon"], place["lat"], place.get("coordinate_system"))
+        point = (f"{converted[1]:.4f},{converted[0]:.4f}" if converted else
+                 f"{place.get('coordinate_system')}:{float(place['lat']):.4f},{float(place['lon']):.4f}")
+    return {"place_id": place.get("place_id") or None, "label": (place.get("label") or "").strip() or None, "point": point}
 
 
 # 旧付款看不出付款时那晚是哪家（迁移 0032 补记）：任何住宿都对不上，那晚的住宿照算待付（宁多算不少算）。
-UNKNOWN_STAY = "看不出付款时是哪家"
-
-
-def stay_label(key):
-    # 只记了名字、没记位置的住宿：返回名字；资料库地点或带位置的返回 None。
-    return None if key.startswith("place:") or "|" in key else key
+UNKNOWN_STAY = {"unknown": True}
 
 
 def same_stay(payment, item):
     # 住宿付款只抵付款时那晚定的那家；换了别家，旧付款照算已花，新住宿的钱另算待付。付款时那晚还没定住宿的，
-    # 照旧按日期抵。认不出费用项是哪家住宿时不抵。一边只记了名字时，同名就算同一家（后来补上了位置）。
+    # 照旧按日期抵。认不出费用项是哪家住宿时不抵。两边都是资料库地点时比编号；否则位置都有又不同就不是同一家，
+    # 其余同名就算同一家（先只存了名字、后来补了位置或选了资料库里的这家）。
     bound = (getattr(payment.effective, "covered_stays", None) or {}).get(item["date"])
     if bound is None:
         return True
     stay = item.get("stay")
-    if stay is None or bound == UNKNOWN_STAY:
+    if stay is None or bound.get("unknown"):
         return False
-    if bound == stay:
-        return True
-    names = [stay_label(bound), stay_label(stay)]
-    return any(names) and (names[0] or bound.rpartition("|")[0]) == (names[1] or stay.rpartition("|")[0])
+    if bound.get("place_id") and stay.get("place_id"):
+        return bound["place_id"] == stay["place_id"]
+    if bound.get("point") and stay.get("point") and bound["point"] != stay["point"]:
+        return False
+    return bound.get("label") is not None and bound.get("label") == stay.get("label")
 
 
 def with_stays(items, overnights):
