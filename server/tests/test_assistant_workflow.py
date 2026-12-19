@@ -936,7 +936,7 @@ def test_free_period_without_trip_dates_finishes_without_model_repair(
         period = "上午" if edge == "start" else "下午"
         label = f"12月{int(day[-2:])}日{period}"
         assert view["revision"] == 1
-        assert view["pending_free_periods"] == [{"date": day, "label": label}]
+        assert [(row["date"], row["label"], row["window"][edge]) for row in view["pending_free_periods"]] == [(day, label, "12:00")]
         assert f"已记下 {label}自己安排，填好出行日期后生效" in response["display_text"]
         assert [question["fields"] for question in response["questions"]] == [["dates"]]
         assert not response["rejected"]

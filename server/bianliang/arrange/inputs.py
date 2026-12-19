@@ -23,7 +23,8 @@ class Pick(RequestBody):
     skip_sets: list[str] = Field(default_factory=list, max_length=40)
 
 
-TIME_INPUTS = ("date", "return_date", "departure", "duration", "start", "end", "depart_at", "arrive_by", "time_date")
+TIME_INPUTS = ("date", "return_date", "departure", "duration", "start", "end", "depart_at", "first_end", "arrive_by",
+               "time_date")
 
 
 class Inputs(RequestBody):
@@ -37,6 +38,8 @@ class Inputs(RequestBody):
     end: fields.EndTime | None = None
     # 出发那天从几点开始：“现在出发”的卡片回显时记下当时的时刻，之后改别的条件不跟着时间往后挪。
     depart_at: fields.ClockTime | None = None
+    # 多天时第一天单独定了开始时间后，改“第 2 天起”的时间时页面带上第一天现在的结束，第一天保持不变。
+    first_end: fields.EndTime | None = None
     # 返程那天最晚几点到终点。
     arrive_by: fields.ClockTime | None = None
     # start / end / duration 只管这一天（对话里说“第二天下午”这类已填多天行程里的某一天）；缺省时管每天。
@@ -75,6 +78,12 @@ class Preview(RequestBody):
         multiday = edits.get("return_date", base.get("return_date")) not in (None, edits.get("date", base.get("date")))
         if any(name in edits for name in ("date", "departure")) or ("start" in edits and not multiday):
             base.pop("depart_at", None)
+        # 第一天的结束只跟着带上它的那次修改走；这次改了时间却没带（如对话里改），就按每天的时间算。
+        if any(name in edits for name in ("date", "departure", "start", "end", "duration")):
+            base.pop("first_end", None)
+        # 多天改成当天往返：第一天记下的结束就是这一天的结束，原来只管第 2 天起的时长、结束不再用。
+        if not multiday and "first_end" in base:
+            base.update(end=base.pop("first_end"), duration="custom")
         picks = base.pop("picks", {})
         if "focus" in edits:
             picks = {}
@@ -194,6 +203,8 @@ class Conditions:
                 end = window_end(start, inputs.duration)
             if inputs.end and timed:
                 end, derived = clock_minute(inputs.end), False
+            if day == first and inputs.depart_at and inputs.first_end and len(self.days) > 1:
+                end, derived = clock_minute(inputs.first_end), False
             if day == last and inputs.arrive_by:
                 end, derived = clock_minute(inputs.arrive_by), False
             if end > 1380 and (edited_window and end != clock_minute(previous[day]["end"]) or derived

@@ -22,6 +22,8 @@ export interface ArrangeInputs {
   end?: string
   // “现在出发”的卡回显：出发那天从几点开始
   depart_at?: string
+  // 多天时第一天单独定了开始时间后，改“第 2 天起”的时间时带上第一天现在的结束
+  first_end?: string
   arrive_by?: string
   // 对话里说“第二天下午”这类已填多天行程里的某一天：start / end / duration 只管这一天
   time_date?: string

@@ -44,8 +44,8 @@ async function chooseDay(page: Page, date: string) {
   await page.getByLabel('出发日期').dispatchEvent('change')
   const [, month, day] = date.split('-').map(Number)
   await expect(page.getByTestId('arrange-window')).toContainText(`${month} 月 ${day} 日`)
-  await page.getByLabel('开始时间').fill('09:00')
-  await page.getByLabel('开始时间').dispatchEvent('change')
+  await page.getByLabel('开始时间', { exact: true }).fill('09:00')
+  await page.getByLabel('开始时间', { exact: true }).dispatchEvent('change')
   await expect(page.getByTestId('arrange-window')).toContainText('09:00')
 }
 

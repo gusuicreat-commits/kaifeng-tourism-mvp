@@ -817,3 +817,58 @@ test('meal edits drafted for the old dates are not saved after the dates changed
   expect((await savedFields(page)).meal_authorizations.state).toBe('unset')
   await expect(page.getByLabel('结束日期', { exact: true })).toHaveValue('2026-10-28')
 })
+
+test('a multi-day trip sets a later first-day start beside the start point; later days keep the daily times', async ({ page }) => {
+  await openRequirements(page)
+  const startCard = page.locator('#start_point')
+  const firstStart = startCard.getByLabel('第一天开始时间', { exact: true })
+  await expect(firstStart).toHaveCount(0)
+  await fill(page, '结束日期', '2026-10-28')
+  await expect(firstStart).toBeVisible()
+  await expect(firstStart).toHaveValue('09:00')
+  // 选“从首个景点开始游玩”时也能填。
+  await startCard.getByRole('radio', { name: '从首个景点开始游玩' }).check()
+  await expect(firstStart).toBeVisible()
+  await startCard.getByRole('radio', { name: '自定义出发地点' }).check()
+  await selectEndpoint(startCard, '起点', station.name, '高德地点')
+  await firstStart.fill('14:00')
+  await firstStart.dispatchEvent('change')
+  await expect(page.getByLabel('每天的时间状态：已填写')).toBeAttached()
+  await expect(page.locator('#day_windows')).toContainText('另有 1 天单独设置')
+  let saved = await saveRequirements(page)
+  expect(saved.day_windows.value).toEqual({ default: { start: '09:00', end: '21:30' }, overrides: { [day]: { start: '14:00', end: '21:30' } } })
+  // 和“分别调整每天的时间”里的第一天是同一项。
+  const windows = await expand(page, 'day_windows')
+  await windows.getByText('分别调整每天的时间', { exact: true }).click()
+  await expect(windows.getByLabel(day, { exact: true })).toBeChecked()
+  await expect(windows.getByLabel(`${day}开始`, { exact: true })).toHaveValue('14:00')
+  // 晚于结束时间要提示；改回和每天一样就不再单独设置。
+  await firstStart.fill('22:00')
+  await firstStart.dispatchEvent('change')
+  await expect(startCard.getByRole('alert')).toHaveText('第一天要早于 21:30 开始')
+  await firstStart.fill('09:00')
+  await firstStart.dispatchEvent('change')
+  await expect(startCard.getByRole('alert')).toHaveCount(0)
+  await expect(windows.getByLabel(day, { exact: true })).not.toBeChecked()
+  saved = await saveRequirements(page)
+  expect(saved.day_windows.value.overrides).toEqual({})
+  const width = await page.evaluate(() => [document.documentElement.clientWidth, document.documentElement.scrollWidth])
+  expect(width[1]).toBe(width[0])
+})
+
+test('the first-day start keeps the end of an evening said in chat that waits for the dates', async ({ page }) => {
+  // 对话里说过“10 月 27 日晚上自己安排”，等日期定下才生效（到 18:00 结束）。
+  const pending = [{ date: day, label: '10月27日晚上', window: { start: '09:00', end: '18:00' } }]
+  await page.route('**/api/v2/trips/*/requirements', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), pending_free_periods: pending } })
+  })
+  await openRequirements(page)
+  await fill(page, '结束日期', '2026-10-28')
+  const firstStart = page.locator('#start_point').getByLabel('第一天开始时间', { exact: true })
+  await expect(firstStart).toHaveValue('09:00')
+  await firstStart.fill('14:00')
+  await firstStart.dispatchEvent('change')
+  const saved = await saveRequirements(page)
+  expect(saved.day_windows.value).toEqual({ default: { start: '09:00', end: '21:30' }, overrides: { [day]: { start: '14:00', end: '18:00' } } })
+})

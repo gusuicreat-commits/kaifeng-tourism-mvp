@@ -116,7 +116,7 @@ export interface Requirements {
   needs_recheck: { field: string; reason: string }[]
   open_questions?: Question[]
   adjustment?: { text?: string; job_id?: string } | null
-  pending_free_periods?: { date: string; label: string }[]
+  pending_free_periods?: { date: string; label: string; window: { start: string; end: string } }[]
   free_period_notices?: string[]
   adjusted_fields?: string[]
 }

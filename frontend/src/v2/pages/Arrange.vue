@@ -32,7 +32,7 @@ const switching = ref(false)
 const touched = new Set<string>()
 // 每项条件在游客头一回改它时、所看那张卡依据的版本：带过去时据此认出对话或别处是否已改过，改过就不用卡上的旧值盖掉。
 const bases: Record<string, number | undefined> = {}
-const WINDOW_KEYS: (keyof ArrangeInputs)[] = ['start', 'end', 'duration', 'depart_at', 'arrive_by', 'time_date']
+const WINDOW_KEYS: (keyof ArrangeInputs)[] = ['start', 'end', 'duration', 'depart_at', 'first_end', 'arrive_by', 'time_date']
 // 时段跟着日期走：没定过日期时卡上的时段是按“现在”算的，不单独带过去。
 // 用餐安排不带，日期变了由游客在出行条件页核对；预算不带，「自己细选」那边本来就要调，卡上改金额也会丢掉原来的计入范围。
 const CARRIED: Record<string, (keyof ArrangeInputs)[]> = {
@@ -83,13 +83,22 @@ const summary = computed(() => (card.value ? adoptionSummary(card.value) : ''))
 const duration = computed<ArrangeDuration>(() => (customDuration.value ? 'custom' : card.value ? durationOf(card.value) : 'day'))
 const tripDays = computed(() => card.value?.days.length ?? 1)
 const multiDay = computed(() => tripDays.value > 1)
-// 每天的开始、结束：不看按“现在出发”算的头一天、按“赶时间回去”算的返程那天。
-function ordinaryDay(edge: 'start' | 'end') {
+// 每天的开始、结束：不看单独定了开始时间（现在出发、到得晚）的头一天、按“赶时间回去”算的返程那天。
+// 多天时头一天的结束也不算，免得改“第 2 天起”的时间时把头一天的结束带到后面几天。
+function ordinaryDays(edge: 'start' | 'end') {
   const c = card.value
-  if (!c) return undefined
+  if (!c) return []
   const last = c.days.length - 1
-  return (c.days.find((_, index) => !(edge === 'start' && index === 0 && c.inputs.depart_at) &&
-    !(edge === 'end' && index === last && c.inputs.arrive_by)) ?? c.days[0]).window[edge]
+  return c.days.filter((_, index) => !(index === 0 && c.inputs.depart_at && (edge === 'start' || last > 0)) &&
+    !(edge === 'end' && index === last && c.inputs.arrive_by))
+}
+function ordinaryDay(edge: 'start' | 'end') {
+  return (ordinaryDays(edge)[0] ?? card.value?.days[0])?.window[edge]
+}
+// 多天时第一天单独定了开始时间：改“第 2 天起”的时间时带上第一天现在的结束，第一天不跟着变。
+function keepFirstDay() {
+  const c = card.value
+  return c && multiDay.value && c.inputs.depart_at ? { first_end: c.days[0].window.end } : {}
 }
 const dailyStart = computed(() => ordinaryDay('start'))
 const dailyEnd = computed(() => ordinaryDay('end'))
@@ -281,7 +290,7 @@ function chosenDuration(): ArrangeDuration {
 }
 function setDuration(value: ArrangeDuration) {
   customDuration.value = value === 'custom'
-  if (value !== 'custom') void edit({ duration: value })
+  if (value !== 'custom') void edit({ duration: value, ...keepFirstDay() })
 }
 function setParty(size: number | null) {
   moreParty.value = size === null
@@ -360,11 +369,21 @@ function pickDate(date: string) {
 function setStart(start: string) {
   // 等预览时输入框会按旧卡片重绘，再触发一次 change 就是旧值；和卡上一样的值不再发。
   const current = busy.value && intended?.start ? intended.start : dailyStart.value
-  if (!start || start === current) return
+  if (!start || (start === current && !failed?.change.start)) return
   startTouched.value = true
   const length = chosenDuration()
-  // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推。
-  void edit(length === 'custom' ? { start, duration: 'custom', end: dailyEnd.value } : { start, duration: length })
+  // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推；各天结束本来就不同时不带，各自保留。
+  const sameEnd = new Set(ordinaryDays('end').map((day) => day.window.end)).size === 1
+  void edit(length === 'custom' ? { start, duration: 'custom', ...(sameEnd ? { end: dailyEnd.value } : {}), ...keepFirstDay() }
+    : { start, duration: length, ...keepFirstDay() })
+}
+// 多天时第一天单独定开始时间（到得晚），第 2 天起不变。
+function setFirstStart(start: string) {
+  const current = busy.value && intended?.depart_at ? intended.depart_at : card.value?.days[0]?.window.start
+  // 刚填的没通过核对（卡片还是旧的）时，改回原来的时间也要发，撤掉那次没生效的修改。
+  if (!start || (start === current && !failed?.change.depart_at)) return
+  startTouched.value = true
+  void edit({ depart_at: start })
 }
 function clockOf(event: Event) {
   return (event.target as HTMLInputElement).value
@@ -518,7 +537,7 @@ async function submit() {
             <template v-else>
               <div class="v2-arrange-times">
                 <label>{{ !multiDay ? '开始' : card.inputs.depart_at ? '第 2 天起几点开始' : '每天几点开始' }}<input type="time" :value="dailyStart" aria-label="开始时间" @change="setStart(clockOf($event))" /></label>
-                <label v-if="duration === 'custom' && !(arriveByOn && !multiDay)">{{ multiDay ? '每天几点结束' : '结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event), duration: 'custom' })" /></label>
+                <label v-if="duration === 'custom' && !(arriveByOn && !multiDay) && (!multiDay || ordinaryDays('end').length)">{{ !multiDay ? '结束' : card.inputs.depart_at ? '第 2 天起几点结束' : '每天几点结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event), duration: 'custom', ...keepFirstDay() })" /></label>
               </div>
               <ul v-if="multiDay" class="v2-arrange-day-windows" data-testid="arrange-day-windows">
                 <li v-for="day in card.days" :key="day.date">{{ dayWindowLabel(day) }}</li>
@@ -642,6 +661,11 @@ async function submit() {
               <p v-if="!pickStart && !startPoint" class="v2-muted">当天从第一站开始算，不算去第一站的路程和车费；行程里会附上去第一站的导航。</p>
               <EndpointInput v-else name="start_point" :model-value="startPoint ?? unlocatedSaved('start_point')" :places="places" shortcuts
                 @update:model-value="edit({ start_point: $event })" />
+            </template>
+            <template v-if="multiDay && dateAsk == null">
+              <label class="v2-arrange-inline">第一天几点开始玩<input type="time" :value="card.days[0].window.start" aria-label="第一天开始时间"
+                :disabled="busy" @change="setFirstStart(clockOf($event))" /></label>
+              <p class="v2-muted">第一天到得晚就填到达的时间，第 2 天起照每天的时间。</p>
             </template>
           </div>
           <div v-if="!arriveByOn" class="v2-field-row">

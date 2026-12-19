@@ -421,6 +421,21 @@ function removeOutdatedWindows() {
   for (const day of outdatedWindows.value) delete fields.day_windows.value.overrides[day]
   edit('day_windows')
 }
+// 第一天到得晚：只改第一天的开始时间，和“分别调整每天的时间”里的第一天是同一项；改回和每天一样就不再单独设置。
+// 对话里说过、等日期定下才生效的那天时段（如“晚上自己安排”）也算第一天现有的时间，改开始时不丢它的结束。
+const firstDayWindow = computed(() => {
+  const windows = fields.day_windows.value, first = days.value[0]
+  return windows.overrides[first] ?? requirements.value?.pending_free_periods?.find((entry) => entry.date === first)?.window ??
+    windows.default
+})
+function setFirstDayStart(start: string) {
+  if (!start || start === firstDayWindow.value.start) return
+  const windows = fields.day_windows.value, first = days.value[0]
+  const end = firstDayWindow.value.end
+  if (start === windows.default.start && end === windows.default.end) delete windows.overrides[first]
+  else windows.overrides[first] = { start, end }
+  edit('day_windows')
+}
 function removePendingPeriod(day: string) {
   return travel.run(() => travel.saveRequirements([], [day]))
 }
@@ -881,6 +896,13 @@ void loadPlaces().catch((error) => {
           @strength="setStrength(name, $event)"
         >
           <template #supplement>
+            <!-- 放在输入区外：选“从首个景点开始游玩”时输入区收起，第一天几点开始照样能填。 -->
+            <div v-if="name === 'start_point' && days.length > 1" class="v2-first-start">
+              <label>第一天几点开始玩<input type="time" :value="firstDayWindow.start" aria-label="第一天开始时间"
+                @change="setFirstDayStart(($event.target as HTMLInputElement).value)" /></label>
+              <p v-if="firstDayWindow.start >= firstDayWindow.end" class="v2-error" role="alert">第一天要早于 {{ firstDayWindow.end }} 开始</p>
+              <small v-else>第一天到得晚就填到达的时间，第 2 天起照每天的时间。</small>
+            </div>
             <div v-if="name === 'day_windows' && requirements?.pending_free_periods?.length">
               <p v-for="entry in requirements?.pending_free_periods" :key="entry.date" class="v2-field-options">
                 <span>待生效：{{ entry.label }}自己安排</span>
