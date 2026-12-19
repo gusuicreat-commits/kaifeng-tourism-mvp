@@ -269,6 +269,27 @@ def test_lodging_adjustment_replans_both_sides_and_compares_fees(client, plannin
     assert response.status_code == 200 and response.json()["lodging_revision"] == 2
 
 
+def test_changed_stay_connects_the_rearranged_day_and_blocks_a_kept_day_that_cannot_reach_it(
+        client, planning_sessions, confirmed_trip, monkeypatch):
+    old, _ = confirmed_trip
+    lifecycle(client, old.trip_id, "start")
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: at("13:00", FIRST))
+    body = lodging_body(revision=1, kind="user_booked", place={"place_id": "end", "label": "新酒店", "coordinate_system": "unknown"},
+                        quote={"amount_minor": 15000, "unit": "room_night", "known": True})
+    response = client.put(f"/api/v2/trips/{old.trip_id}/overnights/{FIRST}", headers=OWNER, json=body)
+    assert response.status_code == 200, response.text
+    # 今天在玩、没给现在位置，只重排明天；明天要从新酒店出发，今天没重排、收尾到不了新酒店，不能确认。
+    job = queued(planning_sessions, response.json()["adjustment"]["job_id"], [SECOND])
+    assert not job.scope.get("overnight_nights")
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    second = next(day for day in candidate.days if day["date"] == str(SECOND))
+    assert second["start"]["place_id"] == "end", second["start"]
+    assert candidate.status != "confirmable"
+    assert {"code": "protected_day_lodging_mismatch", "date": str(FIRST)} in candidate.review["issues"]
+    assert [row["amount_minor"] for row in candidate.costs["items"] if row.get("night") == str(FIRST)] == [15000]
+
+
 def test_clear_timing_and_confirm_snapshot(client, planning_sessions, confirmed_trip):
     old, _ = confirmed_trip
     trip = client.get(f"/api/v2/trips/{old.trip_id}", headers=OWNER).json()

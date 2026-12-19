@@ -133,6 +133,7 @@ export const FIELD_LABELS: Record<string, string> = {
   budget_incomplete: '费用不完整，无法判断是否在预算内',
   budget_exceeded: '已知费用超出预算',
   fixed_activity_changed: '改动了已经定好的活动',
+  protected_day_lodging_mismatch: '没重排的那天接不上换过的住处，请告诉小汴梁你现在在哪，或把那天一起重排',
   activity_date: '活动日期不在旅行期间',
   day_window: '活动超出了你选的当天时间',
   activity_window: '活动时间超出了可安排的时段',

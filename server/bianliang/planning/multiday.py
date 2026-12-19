@@ -54,7 +54,7 @@ def daily_parts(snapshot_id, entries, document, groups, dates, nights, facts, pr
         if replan:
             from bianliang.planning.replan import daily_document
 
-            daily = daily_document(daily, replan, current)
+            daily = daily_document(daily, replan, current, nights)
         daily_progress = partial(report_routes, day_index, len(dates)) if report_routes is not None else None
         part = Preparation(snapshot_id, entries, daily, groups, current, facts, provider, model_estimates, show_estimates,
                            planned_vendors=(planned_vendors or {}).get(str(current)), prune_vendors=prune_vendors,
