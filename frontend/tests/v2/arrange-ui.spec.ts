@@ -445,6 +445,10 @@ test('a day whose time was said in chat keeps it when every day is changed on th
     previews.push(body)
     // 每天 17:00 开始而第 2 天说好 16:00 结束：核对不通过。
     if (body.inputs.start === '17:00' && body.inputs.day_ends) return route.fulfill({ status: 422, json: { detail: 'invalid_arrange_window' } })
+    // 每天 12:00 结束而第 2 天说好 13:00 开始：核对不通过。
+    if (body.inputs.end === '12:00' && body.inputs.day_starts) return route.fulfill({ status: 422, json: { detail: 'invalid_arrange_window' } })
+    // 这次核对慢，游客等不及接着改。
+    if (body.inputs.start === '10:30') await new Promise((done) => setTimeout(done, 1500))
     await route.fulfill({ json: said })
   })
   await page.goto('/trip/arrange')
@@ -508,6 +512,35 @@ test('a day whose time was said in chat keeps it when every day is changed on th
   await page.getByLabel('结束时间', { exact: true }).dispatchEvent('change')
   await expect.poll(() => previews.find((body) => body.inputs.end === '19:00' && body.inputs.start)?.inputs)
     .toEqual({ start: '17:00', end: '19:00', duration: 'custom' })
+
+  // 改每天开始还在核对时接着改每天结束：刚填的开始不丢，第 2 天说过的那组时间不再参与。
+  said = card({ inputs: { date: '2026-11-29', return_date: '2026-11-30', time_date: '2026-11-30', end: '16:00', duration: 'custom' }, days: [
+    { date: '2026-11-29', window: { start: '09:00', end: '21:30' }, recommendation: SET([A]), note: null },
+    { date: '2026-11-30', window: { start: '09:00', end: '16:00' }, recommendation: SET([B]), note: null },
+  ] })
+  await page.reload()
+  await page.getByLabel('开始时间', { exact: true }).fill('10:30')
+  await expect.poll(() => previews.some((body) => body.inputs.start === '10:30')).toBe(true)
+  await page.getByLabel('结束时间', { exact: true }).fill('19:30')
+  await expect.poll(() => previews.find((body) => body.inputs.end === '19:30')).toBeTruthy()
+  const quick = previews.find((body) => body.inputs.end === '19:30')
+  expect(quick.inputs).toEqual({ end: '19:30', duration: 'custom' })
+  expect(quick.base_inputs).toMatchObject({ start: '10:30', end: '21:30' })
+  expect(quick.base_inputs).not.toHaveProperty('time_date')
+  expect(quick.base_inputs).not.toHaveProperty('day_ends')
+
+  // 改每天结束没通过核对，接着改每天开始：刚填的结束照旧，不被卡上旧的结束盖掉。
+  said = card({ inputs: { date: '2026-11-29', return_date: '2026-11-30', time_date: '2026-11-30', start: '13:00', end: '16:00', duration: 'custom' }, days: [
+    { date: '2026-11-29', window: { start: '09:00', end: '21:30' }, recommendation: SET([A]), note: null },
+    { date: '2026-11-30', window: { start: '13:00', end: '16:00' }, recommendation: SET([B]), note: null },
+  ] })
+  await page.reload()
+  const refused = page.waitForResponse((response) => response.url().endsWith('/arrange/card/preview') && response.status() === 422)
+  await page.getByLabel('结束时间', { exact: true }).fill('12:00')
+  await refused
+  await page.getByLabel('开始时间', { exact: true }).fill('10:00')
+  await expect.poll(() => previews.find((body) => body.inputs.end === '12:00' && body.inputs.start)?.inputs)
+    .toEqual({ end: '12:00', duration: 'custom', start: '10:00' })
 
   // 只挪出发日期：对话里说的“第 2 天 13 点开始玩两小时”那天还在行程里，整段 13:00–15:00 照旧，不变成全天。
   said = card({ inputs: { departure: 'specified', date: '2026-12-24', return_date: '2026-12-25', time_date: '2026-12-25', start: '13:00', duration: '2h' }, days: [

@@ -87,9 +87,6 @@ class Preview(RequestBody):
         if any(name in edits for name in ("start", "end", "duration")) or edits.get("departure") == "now":
             base.pop("day_starts", None)
             base.pop("day_ends", None)
-        # 多天改成当天往返：那天记下的结束就是这一天的结束，原来只管第 2 天起的时长不再用。
-        if not multiday and base.get("day_ends"):
-            base["duration"] = "custom"
         picks = base.pop("picks", {})
         if "focus" in edits:
             picks = {}
@@ -106,6 +103,10 @@ class Preview(RequestBody):
                 if merged.get(name):
                     merged[name] = {day: time for day, time in merged[name].items()
                                     if (first is None or first <= day) and (last is None or day <= last)}
+        # 多天改成当天往返：留下的那天记着结束，这个结束就是这一天的结束，原来只管第 2 天起的时长不再用；
+        # 记着结束的那天已移出行程的不算。
+        if not multiday and "duration" not in edits and base.get("day_ends") and merged.get("day_ends"):
+            merged["duration"] = "custom"
         return Inputs.model_validate(merged)
 
 

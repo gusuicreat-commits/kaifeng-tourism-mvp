@@ -260,6 +260,12 @@ async function edit(change: ArrangeInputs, drop: (keyof ArrangeInputs)[] = []) {
       (change.date !== base.date || (change.departure === 'specified' && base.departure !== 'specified')))
     drop = [...drop, 'start', 'end', 'duration', 'arrive_by']
   for (const key of drop) delete base[key]
+  // 与后端合并一致：改了每天的时间，只管某一天的那组时间和各天保留的时间都以这次为准；记在叠起来的条件里，连着改时下一次不再按旧的算。
+  if (['start', 'end', 'duration'].some((key) => key in change) || change.departure === 'now') {
+    if (base.time_date) for (const key of ['time_date', 'start', 'end', 'duration'] as const) delete base[key]
+    delete base.day_starts
+    delete base.day_ends
+  }
   // 每天的推荐按日期合并：改了某一天，别的天保持原样
   intended = { ...base, ...change, ...(change.picks ? { picks: { ...base.picks, ...change.picks } } : {}) }
   error.value = ''
@@ -418,9 +424,13 @@ function setStart(start: string) {
   startTouched.value = true
   const length = chosenDuration()
   // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推；各天结束本来就不同时不带，各自保留。
+  // 刚改的结束还在核对或没通过时，卡上的结束是旧的，不带，结束按刚改的算。
   const sameEnd = new Set(ordinaryDays('end').map((day) => day.window.end)).size === 1
-  void edit(length === 'custom' ? { start, duration: 'custom', ...(sameEnd ? { end: dailyEnd.value } : {}), ...keepOwnDays('start', true) }
-    : { start, duration: length, ...keepOwnDays('start', false) })
+  const earlier = failed?.change ?? (busy.value ? sent : null)
+  const { day_ends: ownEnds, ...ownStarts } = keepOwnDays('start', true)
+  void edit(length !== 'custom' ? { start, duration: length, ...keepOwnDays('start', false) }
+    : earlier && 'end' in earlier ? { start, duration: 'custom', ...ownStarts }
+      : { start, duration: 'custom', ...(sameEnd ? { end: dailyEnd.value } : {}), ...ownStarts, ...(ownEnds ? { day_ends: ownEnds } : {}) })
 }
 // 多天时第一天单独定开始时间（到得晚），第 2 天起不变。
 function setFirstStart(start: string) {

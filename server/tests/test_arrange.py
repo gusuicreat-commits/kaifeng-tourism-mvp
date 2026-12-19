@@ -478,6 +478,19 @@ def test_a_day_said_in_chat_keeps_its_own_time_when_every_day_is_changed_on_the_
         assert request(client, trip, "card/preview", {"inputs": ended["inputs"]})["card_id"] == ended["card_id"]
 
 
+def test_shortening_to_one_day_ignores_an_end_kept_for_a_day_moved_out():
+    from bianliang.arrange.inputs import Preview
+
+    first, second = str(DAY), str(DAY + timedelta(days=1))
+    base = {"date": first, "return_date": second, "start": "09:00", "duration": "half_day", "day_ends": {second: "18:00"}}
+    # 记着结束的第 2 天移出了行程：留下的那天照旧按半天算。
+    moved = Preview.model_validate({"base_inputs": base, "inputs": {"return_date": first}}).merged()
+    assert moved.duration == "half_day" and moved.day_ends == {}
+    # 留下的那天自己记着结束：按这个结束算。
+    kept = Preview.model_validate({"base_inputs": {**base, "day_ends": {first: "18:00"}}, "inputs": {"return_date": first}}).merged()
+    assert kept.duration == "custom" and kept.day_ends == {DAY: "18:00"}
+
+
 def test_single_day_departure_keeps_an_explicit_end(client, arrange):
     trip, _ = arrange
     patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": str(DAY)}),
