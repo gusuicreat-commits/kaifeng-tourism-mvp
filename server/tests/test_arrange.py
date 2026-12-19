@@ -465,6 +465,9 @@ def test_a_day_said_in_chat_keeps_its_own_time_when_every_day_is_changed_on_the_
     shifted = request(client, trip, "card/preview", {"base_inputs": later["inputs"], "inputs": {
         "date": second, "return_date": str(DAY + timedelta(days=3))}})
     assert shifted["inputs"]["day_ends"] == {second: "16:00"} and shifted["days"][0]["window"]["end"] == "16:00"
+    # 改成现在出发：单独保留的时间都不再用，开始按此刻算。
+    now = request(client, trip, "card/preview", {"base_inputs": later["inputs"], "inputs": {"departure": "now"}})
+    assert "day_starts" not in now["inputs"] and "day_ends" not in now["inputs"]
     # 对话里说第 2 天 13:00 开始，卡上改每天几点结束（页面带上第 2 天的开始）：13:00 只管第 2 天，不铺到每一天。
     started = preview(client, trip, date=second, time_date=second, start="13:00", duration="custom")
     assert [row["window"]["start"] for row in started["days"]] == ["09:00", "13:00", "09:00"]

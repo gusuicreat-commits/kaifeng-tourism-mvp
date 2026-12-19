@@ -385,7 +385,8 @@ function pickDate(date: string) {
   const chosen = chosenDuration()
   const length = chosen === 'custom' && !customDuration.value && c.inputs.duration !== 'custom' ? 'day' : chosen
   const dates = { departure: 'specified' as const, date, return_date: returnFor(date) }
-  void edit(fresh ? { ...dates, start: '09:00', ...(length === 'custom' ? {} : { duration: length }) } : dates)
+  // 从上午 9 点开始时，对话里单说过时间的那几天照旧（移出行程的后端会去掉）。
+  void edit(fresh ? { ...dates, start: '09:00', ...(length === 'custom' ? {} : { duration: length }), ...keepOwnDays('duration', length === 'custom') } : dates)
 }
 // 选了 2 小时 / 半天时，改开始时间要连同时长一起发，结束时间跟着重算；只有“自选”才保留原来的结束时间。
 function setStart(start: string) {

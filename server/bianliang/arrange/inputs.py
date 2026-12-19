@@ -84,17 +84,9 @@ class Preview(RequestBody):
         if any(name in edits for name in ("date", "departure")) or ("start" in edits and not multiday):
             base.pop("depart_at", None)
         # 各天保留的时间只跟着带上它们的那次修改走；这次改了时间却没带（如对话里改），就按每天的时间算。
-        if any(name in edits for name in ("start", "end", "duration")):
+        if any(name in edits for name in ("start", "end", "duration")) or edits.get("departure") == "now":
             base.pop("day_starts", None)
             base.pop("day_ends", None)
-        elif any(name in edits for name in ("date", "departure", "return_date")):
-            # 改日期时，移出行程的那几天保留的时间跟着作废，之后再挪回来也不恢复；还在行程里的照旧。
-            first = None if edits.get("departure") == "now" else edits.get("date", base.get("date"))
-            last = edits.get("return_date", base.get("return_date")) or first
-            for name in ("day_starts", "day_ends"):
-                if base.get(name):
-                    base[name] = {day: time for day, time in base[name].items()
-                                  if (first is None or first <= day) and (last is None or day <= last)}
         # 多天改成当天往返：那天记下的结束就是这一天的结束，原来只管第 2 天起的时长不再用。
         if not multiday and base.get("day_ends"):
             base["duration"] = "custom"
@@ -105,7 +97,16 @@ class Preview(RequestBody):
             # 改了日期或时间就按新时段从头推荐；游客自己换过地点的那天保留，按新时段重新核对。
             picks = {day: {**pick, "skip_sets": []} for day, pick in picks.items() if pick.get("replacements")}
         picks.update(edits.pop("picks", {}))
-        return Inputs.model_validate({**base, **edits, "picks": picks})
+        merged = {**base, **edits, "picks": picks}
+        if any(name in edits for name in ("date", "departure", "return_date")):
+            # 改日期时，移出行程的那几天保留的时间跟着作废，之后再挪回来也不恢复；还在行程里的照旧。
+            first = merged.get("date")
+            last = merged.get("return_date") or first
+            for name in ("day_starts", "day_ends"):
+                if merged.get(name):
+                    merged[name] = {day: time for day, time in merged[name].items()
+                                    if (first is None or first <= day) and (last is None or day <= last)}
+        return Inputs.model_validate(merged)
 
 
 class Alternatives(Preview):
