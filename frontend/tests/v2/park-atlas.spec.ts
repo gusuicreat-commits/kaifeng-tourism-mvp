@@ -98,6 +98,7 @@ test('home lists Wansui first among sights, tagged with its 3D park map', async 
   const sights = page.getByRole('region', { name: '游览景点' })
   const first = sights.locator('.catalog-card').first()
   await expect(first.getByRole('heading', { name: '万岁山武侠城' })).toBeVisible()
+  await expect(first.getByTestId('card-atlas-tag')).toBeVisible()
   await expect(first.getByTestId('card-atlas-tag')).toHaveText('立体地图')
   await expect(page.getByTestId('card-atlas-tag')).toHaveCount(1)
   await first.locator('.catalog-main').click()
