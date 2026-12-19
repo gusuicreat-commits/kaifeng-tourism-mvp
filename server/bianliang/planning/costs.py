@@ -639,10 +639,12 @@ def cost_items(snapshot, days):
             items.append({"transfer": f"{day['date']}:{index}", "date": day["date"], "category": "local_transport",
                           **transfer_cost(leg["estimate"], party)})
     if snapshot.get("replan"):
-        # 重排时只算这次换过的晚上；上一版没有的晚上（缩短后又延长、重新算进行程的住宿）也要算，不然漏计。
+        # 重排时只算这次换过的晚上；上一版没有的晚上（缩短后又延长、重新算进行程的住宿）和换了住处的晚上也要算，不然漏计。
+        from bianliang.planning.replan import changed_stays
+
         context = snapshot["replan"]
         based = {row["night"] for row in context["base"]["costs"]["items"] if "night" in row}
-        eligible = set(context["scope"].get("overnight_nights", [])) | {
+        eligible = set(context["scope"].get("overnight_nights", [])) | changed_stays(context, snapshot.get("overnights", []), priced=True) | {
             row["night_date"] for row in snapshot.get("overnights", []) if row["night_date"] not in based}
     else:
         eligible = {day["date"] for day in days[:-1]}
@@ -762,7 +764,7 @@ def summarize(items):
 def candidate_costs(snapshot, days):
     items = cost_items(snapshot, days)
     if snapshot.get("replan"):
-        from bianliang.planning.replan import preserved
+        from bianliang.planning.replan import changed_stays, preserved
 
         context = snapshot["replan"]
         identities = {row["activity_id"] for row in preserved(context)
@@ -770,13 +772,13 @@ def candidate_costs(snapshot, days):
         dates = context["scope"]["dates"]
         retired_dates = context.get("retired_dates", [])
         last_date = snapshot["document"]["dates"]["value"]["end_date"]
-        changed_nights = context["scope"].get("overnight_nights", [])
+        changed_nights = set(context["scope"].get("overnight_nights", [])) | changed_stays(context, snapshot.get("overnights", []), priced=True)
         base = context["base"]
         base_items = with_stays(base["costs"]["items"], context.get("base_preparation", {}).get("overnights"),
                                 base.get("days") or [base["day"]] if base.get("days") or base.get("day") else ())
         items.extend(before_payment(row) for row in base_items if row.get("activity_id") in identities
                      or (row.get("date") not in retired_dates and row.get("night") != last_date
-                         and (row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))))
+                         and (row["night"] not in changed_nights if "night" in row else row.get("date") not in dates)))
         items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())
     return summarize(apply_payments(items, (snapshot.get("expense_context") or {}).get("records", [])))
 

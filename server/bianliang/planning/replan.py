@@ -18,6 +18,7 @@ from bianliang.planning.meals import authorized_meals, frozen_meal_content
 from bianliang.requirements.defaults import daily_window, effective_value, window_for_day
 from bianliang.requirements.fields import CalendarDate, ClockTime, Endpoint, ValueModel
 from bianliang.planning.prepare import clock_minute, value
+from bianliang.providers.coordinates import gcj02_point
 from bianliang.planner.contract import StayExtension
 
 
@@ -83,7 +84,7 @@ def validate_scope(raw, document, *, lifecycle=None, today=None, now=None):
             **({"overnight_nights": [str(night) for night in scope.overnight_nights]} if scope.overnight_nights else {})}
 
 
-def freeze_context(session, trip, scope):
+def freeze_context(session, trip, scope, *, today=None, now=None):
     from bianliang.itinerary.models import ItineraryVersion
     from bianliang.itinerary.progress import events_for_trip, progress_by_activity
     from bianliang.jobs.models import PlanningInputSnapshot
@@ -102,8 +103,10 @@ def freeze_context(session, trip, scope):
     extensions = scope.get("stay_extensions", [])
     activities = [row for day in base.content.get("days") or [base.content["day"]] for row in day["activities"]]
     validate_extensions(activities, states, scope, extensions)
+    # 和 validate_scope 用同一个“今天”：没重排的日子从今天起才查能否接上住处。
+    today = today or (now.date() if now else local_today())
     return {"base": deepcopy(base.content), "base_preparation": preparation, "stay_extensions": deepcopy(extensions),
-            "base_document": deepcopy(source.requirement_document),
+            "base_document": deepcopy(source.requirement_document), "today": str(today),
             "states": {identity: {key: json_value(val) for key, val in state.items()} for identity, state in states.items()},
             "scope": scope}
 
@@ -224,15 +227,60 @@ def alternative_outcome(entries, item, used):
             "alternative_for": [{"item_id": store, "dish": dish} for store, dish in used]}
 
 
-def daily_document(document, context, day):
+def stay_position(place):
+    # 只看住在哪：同一地点改个名字不算换住处。
+    if place.get("place_id"):
+        return "place", place["place_id"]
+    point = gcj02_point(place.get("lon"), place.get("lat"), place.get("coordinate_system"))
+    return ("point", round(point[0], 5), round(point[1], 5)) if point else ("label", place.get("label"))
+
+
+def changed_stays(context, overnights, *, priced=False):
+    # 这晚现在住的地方和当前正式行程用的不一样（含原来没有这晚住宿），总纲第 8 节 LR1；priced 时报价或预订状态变了也算，
+    # 用来重新计费、更新住宿卡。以正式行程每天实际记的住宿为准（旧版本可能和准备快照不一致），那天没记时才看准备快照。
+    if "base_preparation" not in context:
+        return set()
+    before = {row["night_date"]: row for row in context["base_preparation"].get("overnights", [])}
+    before.update({day["date"]: day["overnight"] for day in base_days(context) if day.get("overnight")})
+
+    def changed(row):
+        old = before.get(row["night_date"])
+        return (old is None or stay_position(old["place"]) != stay_position(row["place"])
+                or (priced and (old.get("quote") != row.get("quote") or bool(old.get("booked")) != bool(row.get("booked")))))
+
+    return {row["night_date"] for row in overnights if changed(row)}
+
+
+def lodging_mismatch(snapshot):
+    # 没重排的那天接不上换过的住处（今天没给现在位置只重排了后几天等）：不能确认，请游客给出位置或把那天一起重排。
+    context = snapshot.get("replan")
+    today = (context or {}).get("today")
+    if today is None:
+        return []
+    context = with_retired_dates(context, snapshot.get("document", {}))
+    changed = changed_stays(context, snapshot.get("overnights", []))
+    issues = []
+    for day in base_days(context):
+        current = day["date"]
+        if current < today or current in context["scope"]["dates"] or current in context.get("retired_dates", []):
+            continue
+        previous = str(date.fromisoformat(current) - timedelta(days=1))
+        if current in changed or (current > today and previous in changed):
+            issues.append({"code": "protected_day_lodging_mismatch", "date": current})
+    return issues
+
+
+def daily_document(document, context, day, stays=None):
     daily = deepcopy(document)
     original = next((row for row in base_days(context) if row["date"] == str(day)), None)
     if original:
+        changed = changed_stays(context, (stays or {}).values())
         old_dates = value(context.get("base_document", {}), "dates", {})
         new_dates = value(document, "dates", {})
         for field, key in (("start_point", "start"), ("end_point", "end")):
             night = str(day - timedelta(days=1)) if key == "start" else str(day)
-            if night in context["scope"].get("overnight_nights", []):
+            # 换了住处的晚上从现在的住处接上（daily_parts 已按住宿填好起终点），不沿用原行程的起终点。
+            if night in context["scope"].get("overnight_nights", []) or night in changed:
                 continue
             edge = "start_date" if key == "start" else "end_date"
             if old_dates.get(edge) != new_dates.get(edge) and str(day) in (old_dates.get(edge), new_dates.get(edge)):
@@ -483,9 +531,11 @@ def check_preserved(snapshot, days):
     by_day = {row["date"]: row for row in days}
     issues = []
     history = preserved(context, include_completed_times=True)
+    stays = current_stays(context, snapshot.get("overnights", []))
     for day in base_days(context):
-        if day["date"] not in context["scope"]["dates"] and by_day.get(day["date"]) != protected_day(day, context, history):
+        if day["date"] not in context["scope"]["dates"] and by_day.get(day["date"]) != kept_day(day, context, history, stays):
             issues.append({"code": "protected_day_changed", "date": day["date"]})
+    issues.extend(lodging_mismatch(snapshot))
     for expected in history:
         found = [row for day in days for row in day["activities"] if row["activity_id"] == expected["activity_id"]]
         if found != [expected]:
@@ -504,23 +554,42 @@ def protected_day(day, context, history):
     return result
 
 
+def current_stays(context, overnights):
+    # 换了住处或改了报价、预订状态的晚上，住宿卡按现在定的住宿写，和费用一致。
+    from bianliang.planning.lodging import planned_stay
+
+    changed = changed_stays(context, overnights, priced=True)
+    return {row["night_date"]: planned_stay(row) for row in overnights if row["night_date"] in changed}
+
+
+def kept_day(day, context, history, stays):
+    # 没重排的那天：路线和活动照旧，只有那晚的住宿换了或改了报价、预订状态时，住宿卡换成现在的。
+    result = protected_day(day, context, history)
+    if result is not None and "overnight" in result and day["date"] in stays:
+        result = {**result, "overnight": stays[day["date"]]}
+    return result
+
+
 def merge_days(snapshot, days):
     context = snapshot.get("replan")
     if not context:
         return days
     originals = {day["date"]: day for day in base_days(context)}
     history = preserved(context, include_completed_times=True)
+    stays = current_stays(context, snapshot.get("overnights", []))
     merged = {key: deepcopy(day) for key, original in originals.items()
-              if (day := protected_day(original, context, history)) is not None}
+              if (day := kept_day(original, context, history, stays)) is not None}
     last_date = value(snapshot["document"], "dates")["end_date"]
     old_last_date = value(context.get("base_document", {}), "dates", {}).get("end_date")
+    changed = changed_stays(context, snapshot.get("overnights", []), priced=True)
     for day in days:
         rows = [deepcopy(row) for row in history if row["date"] == day["date"]]
         day = deepcopy(day)
         day["activities"] = sorted(rows + day["activities"], key=lambda row: (row["start"], -row["end"], row["activity_id"]))
         original = originals.get(day["date"])
         lodging_edge_changed = last_date != old_last_date and day["date"] in (last_date, old_last_date)
-        if original and not lodging_edge_changed and day["date"] not in context["scope"].get("overnight_nights", []):
+        if (original and not lodging_edge_changed and day["date"] not in context["scope"].get("overnight_nights", [])
+                and day["date"] not in changed):
             day.pop("overnight", None)
             if "overnight" in original:
                 day["overnight"] = original["overnight"]
@@ -528,15 +597,17 @@ def merge_days(snapshot, days):
     return [merged[key] for key in sorted(merged)]
 
 
-def diff(context, days, costs):
+def diff(context, days, costs, overnights=()):
     dates = context["scope"]["dates"]
     compared_dates = set(dates) | set(context.get("retired_dates", []))
+    # 范围外换了住处、重新计价的晚上也算进费用变化。
+    priced = changed_stays(context, overnights, priced=True)
     states = context.get("states", {})
     before = {row["activity_id"]: row for day in base_days(context) if day["date"] in compared_dates for row in day["activities"]}
     after = {row["activity_id"]: row for day in days if day["date"] in compared_dates for row in day["activities"]}
     common = before.keys() & after.keys()
-    old_costs = [row for row in context["base"]["costs"]["items"] if row.get("date") in compared_dates]
-    new_costs = [row for row in costs["items"] if row.get("date") in compared_dates]
+    old_costs = [row for row in context["base"]["costs"]["items"] if row.get("date") in compared_dates or row.get("night") in priced]
+    new_costs = [row for row in costs["items"] if row.get("date") in compared_dates or row.get("night") in priced]
     result = {"added": sorted(after.keys() - before.keys()), "removed": sorted(before.keys() - after.keys()),
             "moved_day": [{"activity_id": key, "from": before[key]["date"], "to": after[key]["date"]}
                           for key in sorted(common) if before[key]["date"] != after[key]["date"]],

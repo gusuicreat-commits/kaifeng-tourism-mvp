@@ -352,7 +352,9 @@ def build_candidate(session, ctx, snapshot, result, candidate_id, checked, pace_
     days = merge_days(snapshot, days)
     issues = check_preserved(snapshot, days)
     if issues:
-        checked = {**checked, "confirmable": False, "issues": [*checked["issues"], *issues]}
+        # 冲突试算已按同一依据加过住宿衔接问题，不重复列。
+        checked = {**checked, "confirmable": False,
+                   "issues": [*checked["issues"], *(row for row in issues if row not in checked["issues"])]}
     comparison = snapshot.get("replan")
     if comparison is None and ctx.input_snapshot.base_itinerary_version_id:
         from bianliang.itinerary.models import ItineraryVersion
@@ -362,7 +364,7 @@ def build_candidate(session, ctx, snapshot, result, candidate_id, checked, pace_
         comparison = {"base": base_version.content}
         dates = {day["date"] for day in base_days(comparison) + days}
         comparison["scope"] = {"dates": sorted(dates), "full_trip": True}
-    difference = diff(comparison, days, costs) if comparison else {}
+    difference = diff(comparison, days, costs, snapshot.get("overnights", [])) if comparison else {}
     from bianliang.planning.timing_notices import session_tradeoffs, timing_tradeoffs
 
     timing_notices = timing_tradeoffs(snapshot, days) + session_tradeoffs(snapshot, days)

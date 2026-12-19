@@ -7,6 +7,7 @@ from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.jobs.state import transition
 from bianliang.planning.opening_checks import opening_conflict
 from bianliang.planning.prepare import prepare, value
+from bianliang.planning.replan import lodging_mismatch
 from bianliang.planning.review import review
 from bianliang.planning.service import prepare_and_solve, save_candidate, save_conflict
 from bianliang.planning.transfers import Estimate, Gap
@@ -84,6 +85,9 @@ def run_trial(ctx, engine):
         business_result = result.status
         if result.status == "feasible":
             checked = review(prepared, result.schedule)
+            # 与候选复核同一依据：没重排的那天接不上换过的住处时不算验证可行。
+            if mismatch := lodging_mismatch(prepared):
+                checked = {**checked, "confirmable": False, "issues": [*checked["issues"], *mismatch]}
             refs["candidate_id"] = str(uuid4())
             codes = {row["code"] for row in checked["issues"]}
             status = ("verified_feasible" if checked["confirmable"] else "needs_facts" if codes & {"budget_incomplete", "walking_unverified", "diet_unverified"}
