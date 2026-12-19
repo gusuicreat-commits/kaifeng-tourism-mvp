@@ -489,6 +489,16 @@ def test_a_paid_night_does_not_spend_the_budget_again():
     selected, failures = recommend(options, days, trip_document(3, budget=budget(15000)), {"records": [payment]},
                                    {"items": []})
     assert not failures and [row["hotel_id"] for row in selected] == ["paid", "second"]
+    # 换成更贵的酒店：付过的 100 元只抵这一部分，差价 200 元照样占预算，不让这晚整晚算 0 元。
+    costly = {dates[0]: [option("costly", 30000)]}
+    selected, failures = recommend(costly, days, trip_document(3, budget=budget(15000)), {"records": [payment]},
+                                   {"items": []})
+    assert not selected and (failures[dates[0]]["cheapest_minor"], failures[dates[0]]["shortfall_minor"]) == (30000, 15000)
+    # 试排没排出来、费用不全时，只说超预算，不报可能算错的差额。
+    selected, failures = recommend(costly, days, trip_document(3, budget=budget(15000)), {"records": [payment]},
+                                   {"items": []}, exact=False)
+    assert not selected and "cheapest_minor" not in failures[dates[0]] and "shortfall_minor" not in failures[dates[0]]
+    assert failures[dates[0]]["message"] == "按当前价格估算，查询到的酒店超出住宿可用预算，请自己选择或填写已订酒店"
 
 
 def test_stay_legs_are_left_out_of_the_lodging_budget():

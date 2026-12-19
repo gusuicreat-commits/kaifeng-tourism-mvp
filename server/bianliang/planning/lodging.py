@@ -3,7 +3,7 @@ from datetime import timedelta
 from statistics import median
 
 from bianliang.expenses.calculation import calculate
-from bianliang.planning.costs import apply_payments
+from bianliang.planning.costs import active_payments
 from bianliang.planning.prepare import value
 from bianliang.providers.coordinates import distance_m, gcj02_point
 from bianliang.providers.flyai import COORDINATE_BASIS, DISPLAY_REFERENCE, booking_url, planning_location
@@ -116,40 +116,49 @@ def rank_hotels(options, anchors, available):
     return [selected, *(option for option in ranked if option is not selected)]
 
 
-def recommend(options, days, document, expenses, costs):
+def recommend(options, days, document, expenses, costs, *, exact=True):
+    # exact=False：试排没排出来，费用里缺了景点门票等必付项，超预算时不报具体差额。
     budget = calculate(document, expenses["records"], costs)
     remaining = budget["remaining_minor"] if "lodging" in budget_categories(budget["included_categories"]) else None
     if remaining is not None:
         remaining -= budget["estimated_pending"]["known_total_minor"]
     nights = list(options)
-    recommendations, budgeted, failures = [], [], {}
+    recommendations, failures = [], {}
     boundaries = {today["date"]: (anchor(today, first=False), anchor(tomorrow, first=True))
                   for today, tomorrow in zip(days, days[1:])}
-    # 按入住日期记过住宿付款的晚上，正式费用记为已付（0 元），挑这晚时不再占预算。
-    paid = {night for night in nights if apply_payments(
-        [{"night": night, "date": night, "category": "lodging", "amount_minor": 1, "known": True}],
-        expenses["records"])[0]["amount_minor"] == 0}
+    # 按入住日期记过的住宿付款（已从剩余预算里扣掉）只抵这晚房费中付过的部分；付款跨几晚时平分。
+    # 换了更贵的酒店，差价照样占预算。
+    credit = dict.fromkeys(nights, 0)
+    for payment in active_payments(expenses["records"]):
+        covered = [str(day) for day in payment.effective.covered_dates or []]
+        if payment.net_minor > 0 and payment.effective.category == "lodging" and covered:
+            for night in set(covered) & credit.keys():
+                credit[night] += payment.net_minor // len(covered)
+
+    def due(option, night):
+        return max(0, amount(option) - credit[night])
+
     for index, night in enumerate(nights):
-        reserved = sum(min(map(amount, options[later])) for later in nights[index + 1:] if later not in paid)
-        available = None if remaining is None or night in paid else remaining - reserved
+        reserved = sum(min(due(option, later) for option in options[later]) for later in nights[index + 1:])
+        available = None if remaining is None else remaining - reserved + credit[night]
         ranked = rank_hotels(options[night], boundaries[night], available)
         if not ranked:
-            cheapest = min(map(amount, options[night]))
-            shortfall_yuan = (cheapest - available + 99) // 100
-            message = (f"按当前价格估算，查到的酒店最便宜每晚 ¥{(cheapest + 99) // 100}，预算还差约 ¥{shortfall_yuan}。"
-                       "可以提高预算，或自己选择、填写已订酒店")
-            failures[night] = {"lodging_reason": "hotel_over_budget", "message": message,
-                               "cheapest_minor": cheapest, "shortfall_minor": shortfall_yuan * 100,
+            failures[night] = {"lodging_reason": "hotel_over_budget", "message": LODGING_MESSAGES["hotel_over_budget"],
                                "provider_snapshot_id": options[night][0]["provider_snapshot_id"]}
+            if exact:
+                cheapest = min(map(amount, options[night]))
+                shortfall_yuan = (cheapest - available + 99) // 100
+                failures[night].update(
+                    message=(f"按当前价格估算，查到的酒店最便宜每晚 ¥{(cheapest + 99) // 100}，预算还差约 ¥{shortfall_yuan}。"
+                             "可以提高预算，或自己选择、填写已订酒店"),
+                    cheapest_minor=cheapest, shortfall_minor=shortfall_yuan * 100)
             continue
         selected = {**ranked[0], "selection": "system_recommended", "alternatives": ranked[1:1 + ALTERNATIVE_COUNT]}
         recommendations.append(selected)
-        if night not in paid:
-            budgeted.append(selected)
-            if remaining is not None:
-                remaining -= amount(selected)
+        if remaining is not None:
+            remaining -= due(selected, night)
     if remaining is not None:
-        for selected in budgeted:
+        for selected in recommendations:
             selected["alternatives"] = [option for option in selected["alternatives"]
                                         if amount(option) <= amount(selected) + remaining]
     return recommendations, failures

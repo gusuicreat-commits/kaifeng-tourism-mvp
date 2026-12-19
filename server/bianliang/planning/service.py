@@ -135,7 +135,8 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
                          "end": (part or {}).get("end"), "transfers": []}
                         for current, part in zip(dates, draft["days"])]
             selected, selection_failures = recommend(options, days, document, expenses,
-                                                     candidate_costs(draft, without_stay_legs(days, options)))
+                                                     candidate_costs(draft, without_stay_legs(days, options)),
+                                                     exact=provisional_result is not None and provisional_result.schedule is not None)
             lodging = {**lodging, "overnights": [*lodging.get("overnights", []), *selected]}
             failures.update(selection_failures)
     return build(lodging, failures=failures)
