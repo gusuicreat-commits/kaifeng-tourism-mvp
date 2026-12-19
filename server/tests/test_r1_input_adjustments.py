@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from bianliang.content.models import CatalogItem, Place
 from bianliang.jobs.models import PlanningJob
-from bianliang.planning.replan import check_preserved, diff
+from bianliang.planning.replan import changed_stays, check_preserved, diff
 from bianliang.planner.contract import Activity
 from bianliang.planning.timing_notices import earliest_visit_end, timing_tradeoffs
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
@@ -18,7 +18,7 @@ from tests.assistant_helpers import interest, req, search_catalog, send
 from tests.itinerary_helpers import confirm as confirm_itinerary, lifecycle
 from tests.planning_helpers import at, document, worker
 from tests.test_lodging import lodging_body
-from tests.test_replan_s10 import formal, job_result, saved_candidate
+from tests.test_replan_s10 import formal, job_result, replan, saved_candidate
 from tests.test_workspace import OWNER, create_trip, put_item, confirm
 
 FIRST, SECOND = date(2026, 11, 19), date(2026, 11, 20)
@@ -288,6 +288,30 @@ def test_changed_stay_connects_the_rearranged_day_and_blocks_a_kept_day_that_can
     assert candidate.status != "confirmable"
     assert {"code": "protected_day_lodging_mismatch", "date": str(FIRST)} in candidate.review["issues"]
     assert [row["amount_minor"] for row in candidate.costs["items"] if row.get("night") == str(FIRST)] == [15000]
+    assert candidate.diff["cost_change"]["after_known"] != candidate.diff["cost_change"]["before_known"]
+    # 游客给出现在的位置后两天一起重排：今天收尾到新酒店，住宿卡片和费用也是新酒店。
+    monkeypatch.setattr("bianliang.planning.replan.local_today", lambda: FIRST)
+    job = replan(planning_sessions, old.trip_id, [str(FIRST), str(SECOND)], anchor="13:00", location={"place_id": "park"})
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    assert candidate.status == "confirmable", job_result(planning_sessions, job)
+    first = next(day for day in candidate.days if day["date"] == str(FIRST))
+    assert first["end"]["place_id"] == first["overnight"]["place"]["place_id"] == "end"
+    assert [row["amount_minor"] for row in candidate.costs["items"] if row.get("night") == str(FIRST)] == [15000]
+
+
+def test_renaming_the_same_stay_is_not_a_change_of_stay():
+    context = {"base_preparation": {"overnights": [
+        {"night_date": str(FIRST), "place": {"place_id": "start", "label": "酒店A"}, "quote": {"amount_minor": 100}},
+        {"night_date": str(SECOND), "place": {"place_id": None, "label": "酒店B", "lon": 114.35, "lat": 34.8,
+                                              "coordinate_system": "gcj02"}, "quote": {"amount_minor": 100}}]}}
+    renamed = [{"night_date": str(FIRST), "place": {"place_id": "start", "label": "酒店A（已订）"}, "quote": {"amount_minor": 120}},
+               {"night_date": str(SECOND), "place": {"place_id": None, "label": "酒店B 已订", "lon": 114.35, "lat": 34.8,
+                                                     "coordinate_system": "gcj02"}, "quote": {"amount_minor": 100}}]
+    assert changed_stays(context, renamed) == set()
+    assert changed_stays(context, renamed, priced=True) == {str(FIRST)}
+    moved = [{**renamed[1], "place": {**renamed[1]["place"], "lon": 114.36}}]
+    assert changed_stays(context, moved) == {str(SECOND)}
 
 
 def test_clear_timing_and_confirm_snapshot(client, planning_sessions, confirmed_trip):

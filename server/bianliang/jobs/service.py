@@ -127,7 +127,7 @@ def create_job(
         scope = validate_scope(body.scope, document, lifecycle=trip.lifecycle, today=today, now=now)
         if body.stay_extensions:
             scope["stay_extensions"] = [row.model_dump() for row in body.stay_extensions]
-        context["replan"] = freeze_context(session, trip, scope)
+        context["replan"] = freeze_context(session, trip, scope, today=today, now=now)
         trip.replan_scope = scope
         session.flush()
     _check_inputs(session, trip, document, accepted_adjustment=accepted_adjustment)

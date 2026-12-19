@@ -643,7 +643,7 @@ def cost_items(snapshot, days):
 
         context = snapshot["replan"]
         based = {row["night"] for row in context["base"]["costs"]["items"] if "night" in row}
-        eligible = set(context["scope"].get("overnight_nights", [])) | changed_stays(context, snapshot.get("overnights", [])) | {
+        eligible = set(context["scope"].get("overnight_nights", [])) | changed_stays(context, snapshot.get("overnights", []), priced=True) | {
             row["night_date"] for row in snapshot.get("overnights", []) if row["night_date"] not in based}
     else:
         eligible = {day["date"] for day in days[:-1]}
@@ -720,7 +720,7 @@ def candidate_costs(snapshot, days):
         dates = context["scope"]["dates"]
         retired_dates = context.get("retired_dates", [])
         last_date = snapshot["document"]["dates"]["value"]["end_date"]
-        changed_nights = set(context["scope"].get("overnight_nights", [])) | changed_stays(context, snapshot.get("overnights", []))
+        changed_nights = set(context["scope"].get("overnight_nights", [])) | changed_stays(context, snapshot.get("overnights", []), priced=True)
         items.extend(before_payment(row) for row in context["base"]["costs"]["items"] if row.get("activity_id") in identities
                      or (row.get("date") not in retired_dates and row.get("night") != last_date
                          and (row["night"] not in changed_nights if "night" in row else row.get("date") not in dates)))
