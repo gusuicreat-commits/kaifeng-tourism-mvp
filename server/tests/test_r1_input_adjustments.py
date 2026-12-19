@@ -300,8 +300,26 @@ def test_changed_stay_connects_the_rearranged_day_and_blocks_a_kept_day_that_can
     assert [row["amount_minor"] for row in candidate.costs["items"] if row.get("night") == str(FIRST)] == [15000]
 
 
+def test_same_stay_rebooked_at_a_new_price_updates_the_kept_day_card_to_match_the_cost(
+        client, planning_sessions, confirmed_trip, monkeypatch):
+    old, _ = confirmed_trip
+    lifecycle(client, old.trip_id, "start")
+    monkeypatch.setattr("bianliang.workflow.replanning.current_time", lambda: at("13:00", FIRST))
+    body = lodging_body(revision=1, kind="user_booked", quote={"amount_minor": 15000, "unit": "room_night", "known": True})
+    response = client.put(f"/api/v2/trips/{old.trip_id}/overnights/{FIRST}", headers=OWNER, json=body)
+    assert response.status_code == 200, response.text
+    # 同一家酒店改成已预订、价格变了，只重排明天：今天照旧，住宿卡和费用都按现在的价格和预订状态。
+    job = queued(planning_sessions, response.json()["adjustment"]["job_id"], [SECOND])
+    assert worker(planning_sessions).run_once(job_id=job.job_id)
+    candidate = saved_candidate(planning_sessions, job)
+    assert candidate.status == "confirmable", job_result(planning_sessions, job)
+    first = next(day for day in candidate.days if day["date"] == str(FIRST))
+    assert first["overnight"]["quote"]["amount_minor"] == 15000 and first["overnight"]["booking"] == "user_booked"
+    assert [row["amount_minor"] for row in candidate.costs["items"] if row.get("night") == str(FIRST)] == [15000]
+
+
 def test_renaming_the_same_stay_is_not_a_change_of_stay():
-    context = {"base_preparation": {"overnights": [
+    context = {"base": {"day": {"date": str(FIRST), "activities": []}}, "base_preparation": {"overnights": [
         {"night_date": str(FIRST), "place": {"place_id": "start", "label": "酒店A"}, "quote": {"amount_minor": 100}},
         {"night_date": str(SECOND), "place": {"place_id": None, "label": "酒店B", "lon": 114.35, "lat": 34.8,
                                               "coordinate_system": "gcj02"}, "quote": {"amount_minor": 100}}]}}
@@ -312,6 +330,20 @@ def test_renaming_the_same_stay_is_not_a_change_of_stay():
     assert changed_stays(context, renamed, priced=True) == {str(FIRST)}
     moved = [{**renamed[1], "place": {**renamed[1]["place"], "lon": 114.36}}]
     assert changed_stays(context, moved) == {str(SECOND)}
+    # 同一家只改成已预订：住处没换，但要重新计费、更新住宿卡。
+    booked = [{**renamed[1], "booked": True}]
+    assert changed_stays(context, booked) == set() and changed_stays(context, booked, priced=True) == {str(SECOND)}
+
+
+def test_stays_are_compared_with_what_the_formal_itinerary_actually_used():
+    # 旧版本只重排一天时，准备快照里记的是新住处，正式行程那天实际还写着原来的住处：以正式行程为准，仍算换了住处。
+    place_a = {"place_id": "a", "label": "酒店A"}
+    place_b = {"place_id": "b", "label": "酒店B"}
+    context = {"base": {"days": [{"date": str(FIRST), "activities": [],
+                                  "overnight": {"night_date": str(FIRST), "place": place_a, "quote": {"amount_minor": 100}}}]},
+               "base_preparation": {"overnights": [{"night_date": str(FIRST), "place": place_b, "quote": {"amount_minor": 150}}]}}
+    now = [{"night_date": str(FIRST), "place": place_b, "quote": {"amount_minor": 150}}]
+    assert changed_stays(context, now) == {str(FIRST)} == changed_stays(context, now, priced=True)
 
 
 def test_clear_timing_and_confirm_snapshot(client, planning_sessions, confirmed_trip):
