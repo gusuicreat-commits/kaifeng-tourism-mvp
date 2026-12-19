@@ -461,6 +461,10 @@ def test_a_day_said_in_chat_keeps_its_own_time_when_every_day_is_changed_on_the_
     shorter = request(client, trip, "card/preview", {"base_inputs": later["inputs"], "inputs": {"return_date": str(DAY)}})
     longer = request(client, trip, "card/preview", {"base_inputs": shorter["inputs"], "inputs": {"return_date": third}})
     assert [row["window"]["end"] for row in longer["days"]][1:] == ["21:30", "21:30"]
+    # 出发往后挪一天：第 2 天还在行程里，保留的 16:00 照旧。
+    shifted = request(client, trip, "card/preview", {"base_inputs": later["inputs"], "inputs": {
+        "date": second, "return_date": str(DAY + timedelta(days=3))}})
+    assert shifted["inputs"]["day_ends"] == {second: "16:00"} and shifted["days"][0]["window"]["end"] == "16:00"
     # 对话里说第 2 天 13:00 开始，卡上改每天几点结束（页面带上第 2 天的开始）：13:00 只管第 2 天，不铺到每一天。
     started = preview(client, trip, date=second, time_date=second, start="13:00", duration="custom")
     assert [row["window"]["start"] for row in started["days"]] == ["09:00", "13:00", "09:00"]
