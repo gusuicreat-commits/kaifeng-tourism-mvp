@@ -12,7 +12,8 @@ test('confirmed lodging payment updates the store without creating another plann
   await travel.confirmCandidate(candidate, crypto.randomUUID(), null, 0)
   const before = travel.state.itinerary!
   await travel.recordExpense({ kind: 'payment', amount_minor: 20000, currency: 'CNY', category: 'lodging',
-    covered_dates: ['2026-10-27'], payment_scope: 'full', provenance: { channel: 'card' } })
+    covered_dates: ['2026-10-27'], payment_scope: 'full', expected_lodging_revision: travel.state.trip!.lodging_revision,
+    provenance: { channel: 'card' } })
   const after = travel.state.itinerary!
   expect(travel.state.notice).toBe('已记录，费用已更新')
   expect(travel.state.trip?.latest_job?.job_id).toBe(job.job_id)
@@ -53,7 +54,8 @@ test('S9 integration: missing night, two dated days, hotel transfers, weather, c
   expect(summary.complete).toBe(false)
   expect(summary.can_claim_within_hard_budget).toBe(false)
   await travel.recordExpense({ kind: 'payment', amount_minor: 20000, currency: 'CNY', category: 'lodging',
-    covered_dates: ['2026-10-27'], payment_scope: 'full', provenance: { channel: 'card' } })
+    covered_dates: ['2026-10-27'], payment_scope: 'full', expected_lodging_revision: travel.state.trip!.lodging_revision,
+    provenance: { channel: 'card' } })
   expect(travel.state.notice).toBe('已记录；已有方案可能需要重新生成')
   expect(travel.state.candidate?.is_current_input).toBe(false)
   await expect(travel.confirmCandidate(first, crypto.randomUUID(), null, 0)).rejects.toMatchObject({ status: 409 })

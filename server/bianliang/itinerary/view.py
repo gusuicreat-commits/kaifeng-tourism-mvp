@@ -113,7 +113,7 @@ def itinerary_view(session, trip_id, owner, now, version_no=None):
     if is_current:
         affected.extend(withdrawn_activities(session, days, states))
     if is_current and "costs" in content:
-        content.update(live_plan_expenses(session, trip, content["costs"], snapshot, version.created_at))
+        content.update(live_plan_expenses(session, trip, content["costs"], snapshot, version.created_at, days))
     return {
         "itinerary_version_id": version.itinerary_version_id, "version_no": version.version_no,
         "source_candidate_id": version.source_candidate_id,

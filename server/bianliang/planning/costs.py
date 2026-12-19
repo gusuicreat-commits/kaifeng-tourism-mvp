@@ -8,6 +8,7 @@ from bianliang.content.opening import REGULAR_KIND
 from bianliang.planner.contract import is_in_park_meal_row
 from bianliang.planning.availability import SHANGHAI, available_on, available_prices, available_program_inclusions
 from bianliang.planning.facts import Facts, reference_eligible, usable
+from bianliang.providers.coordinates import gcj02_point
 from bianliang.requirements.fields import budget_categories
 
 
@@ -655,8 +656,58 @@ def cost_items(snapshot, days):
             cost.update(unknown("lodging_quote_missing", "room_night"))
         elif quote.get("price_basis"):
             cost["price_basis"] = quote["price_basis"]
-        items.append({"night": overnight["night_date"], "date": overnight["night_date"], "category": "lodging", **cost})
+        items.append({"night": overnight["night_date"], "date": overnight["night_date"], "category": "lodging",
+                      "stay": stay_key(overnight["place"]), **cost})
     return items
+
+
+def stay_key(place):
+    """记下是哪家住宿：资料库地点的编号、名字和位置（先统一换成高德坐标，再取到小数点后 4 位，约十米）。
+    住宿付款记在哪家名下靠它认（总纲第 7 节 LP1）；迁移 0032 抄了一份，改这里要一起改。"""
+    point = None
+    if place.get("lat") is not None and place.get("lon") is not None:
+        converted = gcj02_point(place["lon"], place["lat"], place.get("coordinate_system"))
+        point = (f"{converted[1]:.4f},{converted[0]:.4f}" if converted else
+                 f"{place.get('coordinate_system')}:{float(place['lat']):.4f},{float(place['lon']):.4f}")
+    return {"place_id": place.get("place_id") or None, "label": (place.get("label") or "").strip() or None, "point": point}
+
+
+# 旧付款看不出付款时那晚是哪家（迁移 0032 补记）：任何住宿都对不上，那晚的住宿照算待付（宁多算不少算）。
+UNKNOWN_STAY = {"unknown": True}
+# 付款时那晚还没定住宿：抵那晚之后定的任何住宿。新记的住宿付款每晚都明确记下，没记的（旧版程序记的）不抵。
+UNCHOSEN_STAY = {"unchosen": True}
+
+
+def same_stay(payment, item):
+    # 住宿付款只抵付款时那晚定的那家；换了别家，旧付款照算已花，新住宿的钱另算待付。付款时那晚还没定住宿的，
+    # 照旧按日期抵。认不出付款或费用项是哪家住宿时不抵。两边都是资料库地点时比编号；两边都有位置时位置和名字都要一样；
+    # 一边是资料库地点、另一边是没有编号的地图位置时认不准，不抵；其余一边只有名字时同名就算同一家
+    # （先只存了名字、后来补了位置或选了资料库里的这家）。
+    bound = (getattr(payment.effective, "covered_stays", None) or {}).get(item["date"])
+    if bound is None or bound.get("unknown"):
+        return False
+    if bound.get("unchosen"):
+        return True
+    stay = item.get("stay")
+    if stay is None:
+        return False
+    if bound.get("place_id") and stay.get("place_id"):
+        return bound["place_id"] == stay["place_id"]
+    if bound.get("point") and stay.get("point"):
+        return bound["point"] == stay["point"] and bound.get("label") == stay.get("label")
+    if (bound.get("place_id") and stay.get("point")) or (stay.get("place_id") and bound.get("point")):
+        return False
+    return bound.get("label") is not None and bound.get("label") == stay.get("label")
+
+
+def with_stays(items, overnights, days=()):
+    # 早先版本的住宿费用项没记是哪家：按那版正式行程各天实际写着的住宿补上，那天没写时才看当时记下的住宿
+    # （早先只重排几天时，两者可能不一致，费用跟着正式行程算）。
+    stays = {row["night_date"]: stay_key(row["place"]) for row in overnights or []}
+    stays.update({day["date"]: stay_key(day["overnight"]["place"]) for day in days or []
+                  if (day.get("overnight") or {}).get("place")})
+    return [{**item, "stay": stays[item["night"]]} if "night" in item and "stay" not in item and item["night"] in stays
+            else item for item in items]
 
 
 def apply_payments(items, records):
@@ -669,7 +720,8 @@ def apply_payments(items, records):
                     and ((payment.effective.covered_item_id
                           and payment.effective.covered_item_id in targets)
                          or (item["category"] == "lodging" and payment.effective.covered_dates
-                             and item["date"] in {str(day) for day in payment.effective.covered_dates}))]
+                             and item["date"] in {str(day) for day in payment.effective.covered_dates}
+                             and same_stay(payment, item)))]
         if not matching:
             continue
         item["covered_by_expense_id"] = matching[0].original.expense_id
@@ -719,7 +771,10 @@ def candidate_costs(snapshot, days):
         retired_dates = context.get("retired_dates", [])
         last_date = snapshot["document"]["dates"]["value"]["end_date"]
         changed_nights = context["scope"].get("overnight_nights", [])
-        items.extend(before_payment(row) for row in context["base"]["costs"]["items"] if row.get("activity_id") in identities
+        base = context["base"]
+        base_items = with_stays(base["costs"]["items"], context.get("base_preparation", {}).get("overnights"),
+                                base.get("days") or [base["day"]] if base.get("days") or base.get("day") else ())
+        items.extend(before_payment(row) for row in base_items if row.get("activity_id") in identities
                      or (row.get("date") not in retired_dates and row.get("night") != last_date
                          and (row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))))
         items = list({str((row.get("activity_id"), row.get("transfer"), row.get("night"))): row for row in items}.values())

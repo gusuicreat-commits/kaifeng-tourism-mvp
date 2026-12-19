@@ -19,7 +19,7 @@ from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.requirements import schemas as requirement_schemas, service as requirements
 from bianliang.requirements.fields import DEFAULT_CATEGORIES
 from bianliang.workflow.outcomes import budget_text
-from bianliang.workspace.lodging import put_overnight
+from bianliang.workspace.lodging import delete_overnight, put_overnight
 from bianliang.workspace.lodging_schemas import OvernightWrite
 from bianliang.workspace.models import Trip
 from tests.planning_helpers import DAY, document, enqueue, prepared, worker
@@ -279,8 +279,9 @@ def test_lodging_uses_room_night_and_unknown_quote_stays_unknown(db_session, pla
 
 def record_payment(session, trip, amount, **kwargs):
     return expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
-        expected_expense_revision=trip.expense_revision, kind="payment", amount_minor=amount, category="lodging",
-        currency="CNY", payment_scope="full", provenance={"channel": "text"}, **kwargs)).expense.expense_id
+        expected_expense_revision=trip.expense_revision, expected_lodging_revision=trip.lodging_revision, kind="payment",
+        amount_minor=amount, category="lodging", currency="CNY", payment_scope="full", provenance={"channel": "text"},
+        **kwargs)).expense.expense_id
 
 
 def known_walk_provider():
@@ -324,6 +325,157 @@ def test_hotel_paid_400_cap_1600_pending_1000_total_1400_and_candidate_budget_ap
         removed["overnights"] = []
         result = calculate(removed["document"], removed["expense_context"]["records"], candidate_costs(removed, days))
         assert result["paid_included_minor"] == 40000 and result["remaining_minor"] == 120000
+
+
+def test_lodging_payment_covers_only_the_stay_booked_when_paid(planning_sessions):
+    from bianliang.expenses.models import ExpenseRecord
+    from tests.planning_helpers import PlanningCatalog
+
+    other = {"label": "Other Hotel", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}
+
+    def hotel_item(job):
+        assert worker(planning_sessions, provider=known_walk_provider()).run_once()
+        with planning_sessions() as session:
+            candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+            summary = expenses.budget_summary(session, session.get(Trip, candidate.trip_id), candidate.candidate_id)
+            return next(row for row in candidate.costs["items"] if "night" in row), summary
+
+    with planning_sessions.begin() as session:
+        price(PlanningCatalog(session), "park-price", "place", "park", 50000)
+        job = enqueue(session, [("place:park", "must")], trip_document())
+        trip = session.get(Trip, job.trip_id)
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body()))
+        paid = record_payment(session, trip, 40000, covered_dates=[DAY])
+        assert session.get(ExpenseRecord, paid).covered_stays == {str(DAY): {"place_id": "start", "label": "Hotel", "point": None}}
+        # 付完款换了一家：旧付款照算已花，新住宿 500 元另算待付。
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body(
+            trip.lodging_revision, place=other, quote={"amount_minor": 50000, "unit": "room_night", "known": True})))
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    hotel, summary = hotel_item(job)
+    assert hotel["amount_minor"] == 50000 and "covered_by_expense_id" not in hotel
+    assert summary.paid_included_minor == 40000 and summary.estimated_pending.known_total_minor == 150000
+    with planning_sessions.begin() as session:
+        trip = session.get(Trip, job.trip_id)
+        # 更正这笔付款的金额：仍记在原来那家名下；这时才付的新一笔记在现在这家名下，抵掉它。
+        expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+            expected_expense_revision=trip.expense_revision, kind="correction", corrects_expense_id=paid, amount_minor=45000,
+            category="lodging", currency="CNY", provenance={"channel": "text"}))
+        assert session.scalars(select(ExpenseRecord.covered_stays).where(ExpenseRecord.kind == "correction")).all() == [
+            {str(DAY): {"place_id": "start", "label": "Hotel", "point": None}}]
+        again = record_payment(session, trip, 50000, covered_dates=[DAY])
+        assert session.get(ExpenseRecord, again).covered_stays == {str(DAY): {"place_id": None, "label": "Other Hotel", "point": "34.8000,114.3500"}}
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    hotel, summary = hotel_item(job)
+    assert hotel["amount_minor"] == 0 and hotel["covered_by_expense_id"] == str(again)
+    assert summary.paid_included_minor == 95000 and summary.estimated_pending.known_total_minor == 100000
+
+
+def test_lodging_paid_before_choosing_stays_by_date_after_a_correction(planning_sessions):
+    from bianliang.expenses.models import ExpenseRecord
+
+    other = {"label": "Other Hotel", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], trip_document())
+        trip = session.get(Trip, job.trip_id)
+        # 还没定住宿就付了房费：明确记成付款时没定，按日期抵；之后定了 A 再只改金额，更正也不能改记到 A 名下。
+        paid = record_payment(session, trip, 40000, covered_dates=[DAY])
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body()))
+        expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+            expected_expense_revision=trip.expense_revision, kind="correction", corrects_expense_id=paid, amount_minor=45000,
+            category="lodging", currency="CNY", provenance={"channel": "text"}))
+        assert session.scalars(select(ExpenseRecord.covered_stays)).all() == [{str(DAY): {"unchosen": True}}] * 2
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body(
+            trip.lodging_revision, place=other, quote={"amount_minor": 50000, "unit": "room_night", "known": True})))
+        job = enqueue(session, [], trip_id=trip.trip_id)
+    assert worker(planning_sessions, provider=known_walk_provider()).run_once()
+    with planning_sessions() as session:
+        candidate = session.scalar(select(CandidatePlan).where(CandidatePlan.job_id == job.job_id))
+        hotel = next(row for row in candidate.costs["items"] if "night" in row)
+        assert hotel["amount_minor"] == 0 and hotel["covered_by_expense_id"] == str(paid)
+
+
+def test_same_stay_in_another_coordinate_system_is_the_same_stay():
+    from bianliang.planning.costs import stay_key
+    from bianliang.providers.coordinates import gcj02_point
+
+    lon, lat = gcj02_point(114.35, 34.8, "wgs84")
+    assert stay_key({"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "wgs84"}) == \
+        stay_key({"label": "A", "lat": lat, "lon": lon, "coordinate_system": "gcj02"})
+
+
+def test_lodging_payment_needs_a_known_stay_and_names_match_once_located():
+    from types import SimpleNamespace
+    from bianliang.planning.costs import UNCHOSEN_STAY, UNKNOWN_STAY, same_stay, stay_key, with_stays
+
+    def paid(stay):
+        return SimpleNamespace(effective=SimpleNamespace(covered_stays={"2026-11-29": stay}))
+
+    named = stay_key({"label": "Hotel A"})
+    located = stay_key({"label": "Hotel A", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"})
+    catalog = stay_key({"place_id": "hotel-a", "label": "Hotel A"})
+    item = {"date": "2026-11-29", "night": "2026-11-29", "stay": located}
+    # 看不出付款时是哪家的旧付款不抵任何住宿；早先版本的费用项没记哪家时，按那版行程的住宿补上再比。
+    assert not same_stay(paid(UNKNOWN_STAY), item)
+    old_item = {"date": "2026-11-29", "night": "2026-11-29", "category": "lodging"}
+    assert not same_stay(paid(located), old_item)
+    filled, = with_stays([old_item], [{"night_date": "2026-11-29", "place": {
+        "label": "Hotel A", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}}])
+    assert same_stay(paid(located), filled)
+    assert not same_stay(paid(stay_key({"label": "Hotel B", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"})), filled)
+    # 早先只重排几天时，那版正式行程这晚实际写的是 Hotel B（费用也是 B 的），当时记下的住宿却是 Hotel A：按正式行程认。
+    kept, = with_stays([old_item], [{"night_date": "2026-11-29", "place": {"label": "Hotel A"}}],
+                       [{"date": "2026-11-29", "overnight": {"place": {"label": "Hotel B"}}}, {"date": "2026-11-30"}])
+    assert kept["stay"]["label"] == "Hotel B"
+    # 付款时只记了名字，之后补上位置或选了资料库里的同名这家：仍是同一家；名字带竖线也不影响。
+    assert same_stay(paid(named), item) and same_stay(paid(located), {**item, "stay": named})
+    assert same_stay(paid(named), {**item, "stay": catalog}) and same_stay(paid(catalog), {**item, "stay": named})
+    piped = stay_key({"label": "A|B 客栈"})
+    assert same_stay(paid(piped), {**item, "stay": stay_key({"place_id": "x", "label": "A|B 客栈"})})
+    # 一边是资料库地点、另一边是没有编号的地图位置：同名也认不准是不是同一家，不抵。
+    assert not same_stay(paid(catalog), {**item, "stay": located}) and not same_stay(paid(located), {**item, "stay": catalog})
+    # 没有名字、位置一样的也是同一家。
+    unnamed = stay_key({"label": " ", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"})
+    assert same_stay(paid(unnamed), {**item, "stay": unnamed})
+    # 付款时那晚没定住宿的抵之后定的任何一家；旧版程序记的住宿付款（没记归属）看不出是哪家，不抵。
+    assert same_stay(paid(UNCHOSEN_STAY), item)
+    assert not same_stay(SimpleNamespace(effective=SimpleNamespace(covered_stays=None)), item)
+    # 换了名字、两边位置不同、资料库编号不同，都是别家。
+    assert not same_stay(paid(stay_key({"label": "Hotel B"})), item)
+    assert not same_stay(paid(located), {**item, "stay": stay_key({"label": "Hotel A", "lat": 34.9, "lon": 114.35,
+                                                                  "coordinate_system": "gcj02"})})
+    assert not same_stay(paid(catalog), {**item, "stay": stay_key({"place_id": "hotel-b", "label": "Hotel A"})})
+
+
+def test_lodging_payment_is_refused_when_the_stay_changed_after_the_visitor_looked(planning_sessions):
+    from bianliang.expenses.models import ExpenseRecord
+    from bianliang.workspace.errors import WorkspaceError
+
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], trip_document())
+        trip = session.get(Trip, job.trip_id)
+        seen = trip.lodging_revision
+        food = expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+            expected_expense_revision=trip.expense_revision, kind="payment", amount_minor=3000, category="food",
+            currency="CNY", payment_scope="full", covered_dates=[DAY], provenance={"channel": "text"})).expense.expense_id
+        # 不是住宿付款时不记归属，存成空值（不是 JSON null），不挡数据库退回。
+        assert session.scalar(select(ExpenseRecord.expense_id).where(ExpenseRecord.covered_stays.is_(None))) == food
+        put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body()))
+        with pytest.raises(WorkspaceError) as conflict:
+            expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+                expected_expense_revision=trip.expense_revision, expected_lodging_revision=seen, kind="payment",
+                amount_minor=40000, category="lodging", currency="CNY", payment_scope="full", covered_dates=[DAY],
+                provenance={"channel": "text"}))
+        assert conflict.value.status_code == 409 and conflict.value.detail == "lodging_revision_conflict"
+        # 页面打开后那晚的住宿被删了：这时也不能按旧页面记，否则这笔会被当成抵哪家都行。
+        seen = trip.lodging_revision
+        delete_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, trip.lodging_revision)
+        with pytest.raises(WorkspaceError) as conflict:
+            expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
+                expected_expense_revision=trip.expense_revision, expected_lodging_revision=seen, kind="payment",
+                amount_minor=40000, category="lodging", currency="CNY", payment_scope="full", covered_dates=[DAY],
+                provenance={"channel": "text"}))
+        assert conflict.value.status_code == 409 and conflict.value.detail == "lodging_revision_conflict"
+        assert record_payment(session, trip, 40000, covered_dates=[DAY])
 
 
 def test_shared_paid_ticket_uses_the_same_first_activity_as_review(planning_sessions, planning_catalog):

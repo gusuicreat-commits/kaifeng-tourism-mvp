@@ -1,3 +1,4 @@
+from datetime import date
 from subprocess import CalledProcessError
 import json
 from uuid import uuid4
@@ -48,7 +49,7 @@ def legacy_planning_job(session):
 
 def test_migration_round_trip_from_empty_database(database_factory):
     with database_factory() as url:
-        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0031_program_ticket_inclusions (head)"
+        assert run_command(["-m", "alembic", "heads"], url).stdout.strip() == "0032_expense_covered_stays (head)"
         engine = create_engine(url)
         try:
             assert inspect(engine).get_table_names() == []
@@ -60,6 +61,9 @@ def test_migration_round_trip_from_empty_database(database_factory):
             assert "diet_labels" in {column["name"] for column in inspect(engine).get_columns("foods")}
             assert "unlimited_turns" in {column["name"] for column in inspect(engine).get_columns("accounts")}
             assert "program_ticket_inclusions" in inspect(engine).get_table_names()
+            assert "covered_stays" in {column["name"] for column in inspect(engine).get_columns("expense_records")}
+            run_command(["-m", "alembic", "downgrade", "-1"], url)
+            assert "covered_stays" not in {column["name"] for column in inspect(engine).get_columns("expense_records")}
             run_command(["-m", "alembic", "downgrade", "-1"], url)
             assert "program_ticket_inclusions" not in inspect(engine).get_table_names()
             run_command(["-m", "alembic", "downgrade", "-1"], url)
@@ -94,7 +98,7 @@ def test_migration_round_trip_from_empty_database(database_factory):
             run_command(["-m", "alembic", "upgrade", "head"], url)
             run_command(["-m", "alembic", "upgrade", "head"], url)
             with engine.connect() as conn:
-                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0031_program_ticket_inclusions"
+                assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0032_expense_covered_stays"
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname IN "
                                         "('itinerary_versions_immutable', 'confirmation_receipts_immutable', 'progress_events_immutable')")) == 3
                 assert conn.scalar(text("SELECT count(*) FROM pg_trigger WHERE tgname='provider_snapshots_immutable'")) == 1
@@ -177,7 +181,7 @@ def test_candidate_variants_preserve_legacy_rows_and_block_lossy_downgrade(datab
 
 def test_program_ticket_inclusion_migration_blocks_destructive_downgrade(database_factory):
     with database_factory() as url:
-        run_command(["-m", "alembic", "upgrade", "head"], url)
+        run_command(["-m", "alembic", "upgrade", "0031_program_ticket_inclusions"], url)
         engine = create_engine(url)
         try:
             with engine.begin() as conn:
@@ -229,6 +233,82 @@ def test_vendor_meal_periods_migration_preserves_existing_rows(database_factory)
                 assert connection.scalar(text("SELECT meal_periods FROM vendors")) == ["lunch"]
         finally:
             engine.dispose()
+
+
+def test_old_lodging_payments_are_bound_to_the_stay_booked_when_paid(database_factory):
+    with database_factory() as url:
+        run_command(["-m", "alembic", "upgrade", "0031_program_ticket_inclusions"], url)
+        engine = create_engine(url)
+        try:
+            first, second, third = date(2026, 11, 29), date(2026, 11, 30), date(2026, 12, 1)
+            with Session(engine) as session, session.begin():
+                trip = workspace_models.Trip(owner_ref=OWNER['X-BL-Owner'])
+                session.add(trip)
+                session.flush()
+                trip_id = trip.trip_id
+                for night, label in ((first, 'Hotel A'), (second, 'Hotel B'), (third, 'Hotel C')):
+                    session.add(lodging_models.OvernightChoice(
+                        trip_id=trip_id, night_date=night, kind='user_booked', booked=True, quote={}, provenance={'channel': 'card'},
+                        place={'label': label, 'lat': 34.8, 'lon': 114.35, 'coordinate_system': 'wgs84'}, revision=1))
+            payment = uuid4()
+            with engine.begin() as connection:
+                def record(revision, kind, category, nights, minutes, expense_id=None, corrects=None):
+                    connection.execute(text("""INSERT INTO expense_records (expense_id, trip_id, expense_revision, kind, amount_minor,
+                        currency, category, covered_dates, payment_scope, provenance, corrects_expense_id, created_at)
+                        VALUES (:id, :trip, :revision, :kind, 100, 'CNY', :category, :nights, 'full', '{}', :corrects,
+                                now() + make_interval(mins => :minutes))"""),
+                        {'id': expense_id or uuid4(), 'trip': trip_id, 'revision': revision, 'kind': kind, 'category': category,
+                         'nights': nights, 'corrects': corrects, 'minutes': minutes})
+                # 前两晚一起付了一笔；第三晚的住宿付款后才定。第二晚的住宿付款后改过，之后再更正那笔付款、顺带加上第三晚。
+                record(1, 'payment', 'lodging', [first, second], 1, payment)
+                record(2, 'payment', 'tickets', [first], 2)
+                connection.execute(text("UPDATE overnight_choices SET updated_at = now() + interval '1 hour' WHERE night_date <> :night"),
+                                   {'night': first})
+                record(3, 'correction', 'lodging', [first, second, third], 120, corrects=payment)
+            run_command(["-m", "alembic", "upgrade", "head"], url)
+            with engine.connect() as connection:
+                stays = dict(connection.execute(text("SELECT expense_revision, covered_stays FROM expense_records")).all())
+            # 坐标统一换成高德坐标再认；看不出付款时是哪家的晚上对不上任何住宿。
+            unknown = {'unknown': True}
+            a = {'place_id': None, 'label': 'Hotel A', 'point': '34.7992,114.3559'}
+            assert stays == {1: {'2026-11-29': a, '2026-11-30': unknown}, 2: None,
+                             3: {'2026-11-29': a, '2026-11-30': unknown, '2026-12-01': {**a, 'label': 'Hotel C'}}}
+            with engine.connect() as connection:
+                # 升级前冻结的规划任务和候选按旧口径算住宿付款：费用版本加一，让它们过期。
+                assert connection.scalar(text("SELECT expense_revision FROM trips WHERE trip_id = :trip"), {'trip': trip_id}) == 1
+            with Session(engine) as session, pytest.raises(Exception, match='immutable'), session.begin():
+                session.execute(text("UPDATE expense_records SET amount_minor = 1"))
+            # 有住宿付款记了归属时不许退回去，免得丢掉认不回来的记录。
+            with pytest.raises(CalledProcessError) as downgrade:
+                run_command(["-m", "alembic", "downgrade", "0031_program_ticket_inclusions"], url)
+            assert "lodging payments are bound to stays" in downgrade.value.stderr
+            with engine.begin() as connection:
+                connection.execute(text("ALTER TABLE expense_records DISABLE TRIGGER expense_records_immutable"))
+                # 早先按 JSON null 写入的空归属不算记了归属。
+                connection.execute(text("UPDATE expense_records SET covered_stays = CASE WHEN expense_revision = 1 "
+                                        "THEN 'null'::jsonb END"))
+                connection.execute(text("ALTER TABLE expense_records ENABLE TRIGGER expense_records_immutable"))
+            run_command(["-m", "alembic", "downgrade", "0031_program_ticket_inclusions"], url)
+            assert "covered_stays" not in {column["name"] for column in inspect(engine).get_columns("expense_records")}
+        finally:
+            engine.dispose()
+
+
+def test_migration_stay_key_matches_the_planner():
+    # 迁移里留了一份住宿的认法，两边必须一致，否则补的旧付款对不上任何住宿。
+    import importlib.util
+    from pathlib import Path
+    from bianliang.planning.costs import UNKNOWN_STAY, stay_key
+
+    path = Path(__file__).parents[1] / "migrations/versions/0032_expense_covered_stays.py"
+    spec = importlib.util.spec_from_file_location("migration_0032", path)
+    migration = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(migration)
+    for place in ({"place_id": "hotel", "label": "A"}, {"label": " A ", "lat": 34.81234, "lon": 114.35678},
+                  {"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "wgs84"},
+                  {"label": "A", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}, {"label": "A"}):
+        assert migration.stay_key(place) == stay_key(place)
+    assert migration.UNKNOWN_STAY == UNKNOWN_STAY
 
 
 def test_database_constraints_defaults_and_foreign_key_indexes(db_session, imported_data):

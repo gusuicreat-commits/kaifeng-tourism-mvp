@@ -119,11 +119,12 @@ def _current_itinerary(session: Session, trip: Trip, candidate, snapshot):
     return None
 
 
-def live_plan_expenses(session: Session, trip: Trip, costs: dict, snapshot, created_at: datetime) -> dict:
-    from bianliang.planning.costs import apply_payments, before_payment, summarize
+def live_plan_expenses(session: Session, trip: Trip, costs: dict, snapshot, created_at: datetime, days=()) -> dict:
+    from bianliang.planning.costs import apply_payments, before_payment, summarize, with_stays
 
     records = frozen_expenses(session, trip)["records"]
-    costs = summarize(apply_payments([before_payment(item) for item in costs["items"]], records))
+    items = with_stays(costs["items"], (snapshot.fact_snapshot or {}).get("overnights"), days)
+    costs = summarize(apply_payments([before_payment(item) for item in items], records))
     covered = {item["covered_by_expense_id"] for item in costs["items"] if item.get("covered_by_expense_id")}
     payments = effective_payments([SimpleNamespace(**record) for record in records])
     days = sorted({datetime.fromisoformat(payments[identity].effective.created_at).astimezone(ZoneInfo("Asia/Shanghai")).date()
@@ -150,10 +151,11 @@ def budget_summary(session: Session, trip: Trip, candidate_id=None) -> schemas.B
         snapshot = session.get(PlanningInputSnapshot, candidate.input_snapshot_id)
         version = _current_itinerary(session, trip, candidate, snapshot)
         if version is not None:
-            return live_plan_expenses(session, trip, version.content["costs"], snapshot, version.created_at)["budget_summary"]
+            return live_plan_expenses(session, trip, version.content["costs"], snapshot, version.created_at,
+                                      version.content.get("days") or [version.content["day"]])["budget_summary"]
         job = session.get(PlanningJob, candidate.job_id)
         if can_preview_adjustment(job, snapshot, trip) and candidate.status in {"draft", "confirmable"}:
-            return live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at)["budget_summary"]
+            return live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at, candidate.days)["budget_summary"]
         if not is_current_input(snapshot, trip):
             raise WorkspaceError(409, "candidate_not_current")
         costs = candidate.costs
@@ -190,7 +192,7 @@ def _referenced_payment(records: list[ExpenseRecord], expense_id: UUID | None, r
 def _materialize(session: Session, body: schemas.ExpenseWrite, records: list[ExpenseRecord]) -> dict:
     if body.currency != "CNY":
         raise RequirementError(422, "unsupported_currency")
-    data = body.model_dump(exclude={"expected_expense_revision", "provenance"})
+    data = body.model_dump(exclude={"expected_expense_revision", "expected_lodging_revision", "provenance"})
     data["provenance"] = body.provenance.model_dump(mode="json", exclude_none=True)
     if body.kind == "payment":
         if body.corrects_expense_id is not None or body.refund_of_expense_id is not None:
@@ -227,6 +229,37 @@ def _materialize(session: Session, body: schemas.ExpenseWrite, records: list[Exp
     return data
 
 
+def bound_stays(session: Session, trip: Trip, body: schemas.ExpenseWrite, data: dict, records: list[ExpenseRecord]):
+    """住宿付款记在付款时每晚定的那家名下（总纲第 7 节 LP1）。"""
+    from bianliang.planning.costs import stay_key
+    from bianliang.workspace.lodging_models import OvernightChoice
+
+    if body.kind == "refund" or data["category"] != "lodging" or not data["covered_dates"]:
+        return None
+    previous = effective_payments(records)[body.corrects_expense_id].effective if body.kind == "correction" else None
+    from bianliang.planning.costs import UNCHOSEN_STAY
+
+    current = {str(row.night_date): stay_key(row.place) for row in session.scalars(select(OvernightChoice).where(
+        OvernightChoice.trip_id == trip.trip_id, OvernightChoice.night_date.in_(data["covered_dates"])))}
+    stays, fresh = carried_stays(data["covered_dates"], previous, current, UNCHOSEN_STAY)
+    if fresh and body.expected_lodging_revision != trip.lodging_revision:
+        # 记在游客记账时看到的那家名下（那晚没定住宿也算看到的）：这期间住宿改过、删过，请游客刷新后重新确认是哪家。
+        raise WorkspaceError(409, "lodging_revision_conflict", current_revision=trip.lodging_revision)
+    return stays
+
+
+def carried_stays(covered_dates, previous, current, unchosen):
+    # 更正时原来就付过的晚上沿用原来的归属（原来没记哪家的照样不记，仍然不抵），只有这次新加的晚上按现在定的那家记，
+    # 那晚现在还没定住宿的明确记成 unchosen。返回归属和这次新加了哪几晚。
+    old_nights = ({str(day) for day in previous.covered_dates or []}
+                  if previous is not None and previous.category == "lodging" else set())
+    old = (previous.covered_stays or {}) if old_nights else {}
+    nights = sorted({str(day) for day in covered_dates})
+    fresh = [night for night in nights if night not in old_nights]
+    stays = {night: old.get(night) if night in old_nights else current.get(night, unchosen) for night in nights}
+    return {night: stay for night, stay in stays.items() if stay is not None} or None, fresh
+
+
 def record_expense(session: Session, trip_id: UUID, owner_ref: str, body: schemas.ExpenseWrite) -> schemas.ExpenseCreated:
     trip = get_trip(session, trip_id, owner_ref, lock=True)
     if body.expected_expense_revision != trip.expense_revision:
@@ -236,6 +269,7 @@ def record_expense(session: Session, trip_id: UUID, owner_ref: str, body: schema
     dates = dates_value(current_document(session, trip))
     if "covered_dates" in body.model_fields_set and dates is not None and outside_dates(data["covered_dates"], dates):
         raise RequirementError(422, "outside_dates")
+    data["covered_stays"] = bound_stays(session, trip, body, data, records)
     trip.expense_revision += 1
     record = ExpenseRecord(trip_id=trip_id, expense_revision=trip.expense_revision, **data)
     session.add(record)
