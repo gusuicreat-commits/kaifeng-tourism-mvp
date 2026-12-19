@@ -38,7 +38,7 @@ def get_candidate(candidate_id: UUID, owner: OwnerRef, session: DatabaseSession)
     content.pop("transfer_overrides")
     job = session.get(PlanningJob, candidate.job_id)
     if job and candidate.status in {"draft", "confirmable"} and can_preview_adjustment(job, snapshot, trip):
-        content.update(live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at))
+        content.update(live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at, candidate.days))
     confirmable = bool(job and job.kind != "trial" and current and candidate.status == "confirmable" and candidate.review["confirmable"])
     stage_key = "stage_report" if candidate.variant == "default" else f"{candidate.variant}_stage_report"
     return {**content, "is_current_input": current,

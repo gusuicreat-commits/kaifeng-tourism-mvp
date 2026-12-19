@@ -10,6 +10,21 @@ const intercityPaid = ref<number>(), expenseSummaryError = ref(false)
 const draft = reactive({ amount: '', category: 'lodging', coverage: 'dates', dates: [] as string[],
   itemId: '', scope: 'full', outstanding: '' })
 watch(open, (expanded) => (expanded ? form.value : trigger.value)?.focus({ preventScroll: true }), { flush: 'post' })
+// 住宿付款记在游客勾选时看到的那家名下：记下打开表单时的住宿版本；填的过程中住宿在别处改了，
+// 清掉已勾的入住日期，请游客看清日期旁现在是哪家再勾。
+const seenLodging = ref<number>(), stayNotice = ref('')
+watch(open, (expanded) => {
+  if (!expanded) return
+  seenLodging.value = travel.state.trip?.lodging_revision
+  stayNotice.value = ''
+})
+watch(() => travel.state.trip?.lodging_revision, (revision) => {
+  if (!open.value || revision === seenLodging.value) return
+  seenLodging.value = revision
+  if (draft.category !== 'lodging' || !draft.dates.length) return
+  draft.dates = []
+  stayNotice.value = '住宿刚改过，请看一下日期旁现在是哪家，再勾选入住那晚'
+})
 watch([() => travel.state.trip?.trip_id, () => travel.state.trip?.expense_revision],
   async ([tripId, revision], _, onCleanup) => {
     intercityPaid.value = undefined
@@ -51,11 +66,11 @@ async function save() {
     covered_dates: draft.coverage === 'dates' ? draft.dates : [],
     covered_item_id: draft.coverage === 'object' ? draft.itemId : null,
     payment_scope: draft.scope, outstanding_minor: draft.scope === 'partial' ? outstanding : null,
-    expected_lodging_revision: travel.state.trip?.lodging_revision,
+    expected_lodging_revision: seenLodging.value,
     provenance: { channel: 'card' },
   })
   open.value = false
-  draft.amount = draft.outstanding = ''
+  draft.amount = draft.outstanding = stayNotice.value = ''
 }
 </script>
 <template>
@@ -82,6 +97,7 @@ async function save() {
         </select></label>
         <fieldset v-if="draft.coverage === 'dates'" class="v2-expense-dates">
           <legend>日期<small v-if="draft.category === 'lodging'">入住那晚</small></legend>
+          <p v-if="stayNotice && dates.length" class="v2-notice" role="status">{{ stayNotice }}</p>
           <p v-if="!dates.length" class="v2-form-hint">先保存旅行日期，或改为按项目。</p>
           <div v-else class="v2-expense-date-options">
             <label v-for="day in dates" :key="day" class="v2-check"><input v-model="draft.dates" type="checkbox" :value="day" :aria-label="`费用对应 ${day}`" />{{ day }}<small v-if="draft.category === 'lodging' && stayLabel(day)" class="v2-expense-stay">{{ stayLabel(day) }}</small></label>

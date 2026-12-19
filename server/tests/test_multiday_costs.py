@@ -377,13 +377,13 @@ def test_lodging_paid_before_choosing_stays_by_date_after_a_correction(planning_
     with planning_sessions.begin() as session:
         job = enqueue(session, [("place:park", "must")], trip_document())
         trip = session.get(Trip, job.trip_id)
-        # 还没定住宿就付了房费：不记哪家，按日期抵；之后定了 A 再只改金额，更正也不能改记到 A 名下。
+        # 还没定住宿就付了房费：明确记成付款时没定，按日期抵；之后定了 A 再只改金额，更正也不能改记到 A 名下。
         paid = record_payment(session, trip, 40000, covered_dates=[DAY])
         put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body()))
         expenses.record_expense(session, trip.trip_id, OWNER["X-BL-Owner"], expense_schemas.ExpenseWrite(
             expected_expense_revision=trip.expense_revision, kind="correction", corrects_expense_id=paid, amount_minor=45000,
             category="lodging", currency="CNY", provenance={"channel": "text"}))
-        assert session.scalars(select(ExpenseRecord.covered_stays)).all() == [None, None]
+        assert session.scalars(select(ExpenseRecord.covered_stays)).all() == [{str(DAY): {"unchosen": True}}] * 2
         put_overnight(session, job.trip_id, OWNER["X-BL-Owner"], DAY, OvernightWrite(**lodging_body(
             trip.lodging_revision, place=other, quote={"amount_minor": 50000, "unit": "room_night", "known": True})))
         job = enqueue(session, [], trip_id=trip.trip_id)
@@ -405,7 +405,7 @@ def test_same_stay_in_another_coordinate_system_is_the_same_stay():
 
 def test_lodging_payment_needs_a_known_stay_and_names_match_once_located():
     from types import SimpleNamespace
-    from bianliang.planning.costs import UNKNOWN_STAY, same_stay, stay_key, with_stays
+    from bianliang.planning.costs import UNCHOSEN_STAY, UNKNOWN_STAY, same_stay, stay_key, with_stays
 
     def paid(stay):
         return SimpleNamespace(effective=SimpleNamespace(covered_stays={"2026-11-29": stay}))
@@ -422,11 +422,23 @@ def test_lodging_payment_needs_a_known_stay_and_names_match_once_located():
         "label": "Hotel A", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"}}])
     assert same_stay(paid(located), filled)
     assert not same_stay(paid(stay_key({"label": "Hotel B", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"})), filled)
+    # 早先只重排几天时，那版正式行程这晚实际写的是 Hotel B（费用也是 B 的），当时记下的住宿却是 Hotel A：按正式行程认。
+    kept, = with_stays([old_item], [{"night_date": "2026-11-29", "place": {"label": "Hotel A"}}],
+                       [{"date": "2026-11-29", "overnight": {"place": {"label": "Hotel B"}}}, {"date": "2026-11-30"}])
+    assert kept["stay"]["label"] == "Hotel B"
     # 付款时只记了名字，之后补上位置或选了资料库里的同名这家：仍是同一家；名字带竖线也不影响。
     assert same_stay(paid(named), item) and same_stay(paid(located), {**item, "stay": named})
     assert same_stay(paid(named), {**item, "stay": catalog}) and same_stay(paid(catalog), {**item, "stay": named})
     piped = stay_key({"label": "A|B 客栈"})
     assert same_stay(paid(piped), {**item, "stay": stay_key({"place_id": "x", "label": "A|B 客栈"})})
+    # 一边是资料库地点、另一边是没有编号的地图位置：同名也认不准是不是同一家，不抵。
+    assert not same_stay(paid(catalog), {**item, "stay": located}) and not same_stay(paid(located), {**item, "stay": catalog})
+    # 没有名字、位置一样的也是同一家。
+    unnamed = stay_key({"label": " ", "lat": 34.8, "lon": 114.35, "coordinate_system": "gcj02"})
+    assert same_stay(paid(unnamed), {**item, "stay": unnamed})
+    # 付款时那晚没定住宿的抵之后定的任何一家；旧版程序记的住宿付款（没记归属）看不出是哪家，不抵。
+    assert same_stay(paid(UNCHOSEN_STAY), item)
+    assert not same_stay(SimpleNamespace(effective=SimpleNamespace(covered_stays=None)), item)
     # 换了名字、两边位置不同、资料库编号不同，都是别家。
     assert not same_stay(paid(stay_key({"label": "Hotel B"})), item)
     assert not same_stay(paid(located), {**item, "stay": stay_key({"label": "Hotel A", "lat": 34.9, "lon": 114.35,

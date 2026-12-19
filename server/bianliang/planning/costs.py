@@ -674,28 +674,38 @@ def stay_key(place):
 
 # 旧付款看不出付款时那晚是哪家（迁移 0032 补记）：任何住宿都对不上，那晚的住宿照算待付（宁多算不少算）。
 UNKNOWN_STAY = {"unknown": True}
+# 付款时那晚还没定住宿：抵那晚之后定的任何住宿。新记的住宿付款每晚都明确记下，没记的（旧版程序记的）不抵。
+UNCHOSEN_STAY = {"unchosen": True}
 
 
 def same_stay(payment, item):
     # 住宿付款只抵付款时那晚定的那家；换了别家，旧付款照算已花，新住宿的钱另算待付。付款时那晚还没定住宿的，
-    # 照旧按日期抵。认不出费用项是哪家住宿时不抵。两边都是资料库地点时比编号；否则位置都有又不同就不是同一家，
-    # 其余同名就算同一家（先只存了名字、后来补了位置或选了资料库里的这家）。
+    # 照旧按日期抵。认不出付款或费用项是哪家住宿时不抵。两边都是资料库地点时比编号；两边都有位置时位置和名字都要一样；
+    # 一边是资料库地点、另一边是没有编号的地图位置时认不准，不抵；其余一边只有名字时同名就算同一家
+    # （先只存了名字、后来补了位置或选了资料库里的这家）。
     bound = (getattr(payment.effective, "covered_stays", None) or {}).get(item["date"])
-    if bound is None:
+    if bound is None or bound.get("unknown"):
+        return False
+    if bound.get("unchosen"):
         return True
     stay = item.get("stay")
-    if stay is None or bound.get("unknown"):
+    if stay is None:
         return False
     if bound.get("place_id") and stay.get("place_id"):
         return bound["place_id"] == stay["place_id"]
-    if bound.get("point") and stay.get("point") and bound["point"] != stay["point"]:
+    if bound.get("point") and stay.get("point"):
+        return bound["point"] == stay["point"] and bound.get("label") == stay.get("label")
+    if (bound.get("place_id") and stay.get("point")) or (stay.get("place_id") and bound.get("point")):
         return False
     return bound.get("label") is not None and bound.get("label") == stay.get("label")
 
 
-def with_stays(items, overnights):
-    # 早先版本的住宿费用项没记是哪家：按那版行程当时定的住宿补上。
+def with_stays(items, overnights, days=()):
+    # 早先版本的住宿费用项没记是哪家：按那版正式行程各天实际写着的住宿补上，那天没写时才看当时记下的住宿
+    # （早先只重排几天时，两者可能不一致，费用跟着正式行程算）。
     stays = {row["night_date"]: stay_key(row["place"]) for row in overnights or []}
+    stays.update({day["date"]: stay_key(day["overnight"]["place"]) for day in days or []
+                  if (day.get("overnight") or {}).get("place")})
     return [{**item, "stay": stays[item["night"]]} if "night" in item and "stay" not in item and item["night"] in stays
             else item for item in items]
 
@@ -761,7 +771,9 @@ def candidate_costs(snapshot, days):
         retired_dates = context.get("retired_dates", [])
         last_date = snapshot["document"]["dates"]["value"]["end_date"]
         changed_nights = context["scope"].get("overnight_nights", [])
-        base_items = with_stays(context["base"]["costs"]["items"], context.get("base_preparation", {}).get("overnights"))
+        base = context["base"]
+        base_items = with_stays(base["costs"]["items"], context.get("base_preparation", {}).get("overnights"),
+                                base.get("days") or [base["day"]] if base.get("days") or base.get("day") else ())
         items.extend(before_payment(row) for row in base_items if row.get("activity_id") in identities
                      or (row.get("date") not in retired_dates and row.get("night") != last_date
                          and (row.get("date") not in dates or ("night" in row and row["night"] not in changed_nights))))

@@ -119,11 +119,11 @@ def _current_itinerary(session: Session, trip: Trip, candidate, snapshot):
     return None
 
 
-def live_plan_expenses(session: Session, trip: Trip, costs: dict, snapshot, created_at: datetime) -> dict:
+def live_plan_expenses(session: Session, trip: Trip, costs: dict, snapshot, created_at: datetime, days=()) -> dict:
     from bianliang.planning.costs import apply_payments, before_payment, summarize, with_stays
 
     records = frozen_expenses(session, trip)["records"]
-    items = with_stays(costs["items"], (snapshot.fact_snapshot or {}).get("overnights"))
+    items = with_stays(costs["items"], (snapshot.fact_snapshot or {}).get("overnights"), days)
     costs = summarize(apply_payments([before_payment(item) for item in items], records))
     covered = {item["covered_by_expense_id"] for item in costs["items"] if item.get("covered_by_expense_id")}
     payments = effective_payments([SimpleNamespace(**record) for record in records])
@@ -151,10 +151,11 @@ def budget_summary(session: Session, trip: Trip, candidate_id=None) -> schemas.B
         snapshot = session.get(PlanningInputSnapshot, candidate.input_snapshot_id)
         version = _current_itinerary(session, trip, candidate, snapshot)
         if version is not None:
-            return live_plan_expenses(session, trip, version.content["costs"], snapshot, version.created_at)["budget_summary"]
+            return live_plan_expenses(session, trip, version.content["costs"], snapshot, version.created_at,
+                                      version.content.get("days") or [version.content["day"]])["budget_summary"]
         job = session.get(PlanningJob, candidate.job_id)
         if can_preview_adjustment(job, snapshot, trip) and candidate.status in {"draft", "confirmable"}:
-            return live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at)["budget_summary"]
+            return live_plan_expenses(session, trip, candidate.costs, snapshot, candidate.created_at, candidate.days)["budget_summary"]
         if not is_current_input(snapshot, trip):
             raise WorkspaceError(409, "candidate_not_current")
         costs = candidate.costs
@@ -236,24 +237,26 @@ def bound_stays(session: Session, trip: Trip, body: schemas.ExpenseWrite, data: 
     if body.kind == "refund" or data["category"] != "lodging" or not data["covered_dates"]:
         return None
     previous = effective_payments(records)[body.corrects_expense_id].effective if body.kind == "correction" else None
+    from bianliang.planning.costs import UNCHOSEN_STAY
+
     current = {str(row.night_date): stay_key(row.place) for row in session.scalars(select(OvernightChoice).where(
         OvernightChoice.trip_id == trip.trip_id, OvernightChoice.night_date.in_(data["covered_dates"])))}
-    stays, fresh = carried_stays(data["covered_dates"], previous, current)
+    stays, fresh = carried_stays(data["covered_dates"], previous, current, UNCHOSEN_STAY)
     if fresh and body.expected_lodging_revision != trip.lodging_revision:
         # 记在游客记账时看到的那家名下（那晚没定住宿也算看到的）：这期间住宿改过、删过，请游客刷新后重新确认是哪家。
         raise WorkspaceError(409, "lodging_revision_conflict", current_revision=trip.lodging_revision)
     return stays
 
 
-def carried_stays(covered_dates, previous, current):
-    # 更正时原来就付过的晚上沿用原来的归属（原来没记哪家的照样不记），只有这次新加的晚上按现在定的那家记。
-    # 返回归属和这次新加了哪几晚。
+def carried_stays(covered_dates, previous, current, unchosen):
+    # 更正时原来就付过的晚上沿用原来的归属（原来没记哪家的照样不记，仍然不抵），只有这次新加的晚上按现在定的那家记，
+    # 那晚现在还没定住宿的明确记成 unchosen。返回归属和这次新加了哪几晚。
     old_nights = ({str(day) for day in previous.covered_dates or []}
                   if previous is not None and previous.category == "lodging" else set())
     old = (previous.covered_stays or {}) if old_nights else {}
     nights = sorted({str(day) for day in covered_dates})
     fresh = [night for night in nights if night not in old_nights]
-    stays = {night: old.get(night) if night in old_nights else current.get(night) for night in nights}
+    stays = {night: old.get(night) if night in old_nights else current.get(night, unchosen) for night in nights}
     return {night: stay for night, stay in stays.items() if stay is not None} or None, fresh
 
 
