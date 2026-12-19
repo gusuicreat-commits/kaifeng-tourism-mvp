@@ -424,12 +424,14 @@ function setStart(start: string) {
   startTouched.value = true
   const length = chosenDuration()
   // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推；各天结束本来就不同时不带，各自保留。
-  // 刚改的结束还在核对或没通过时，卡上的结束是旧的，不带，结束按刚改的算。
+  // 上一次带了结束（刚改的结束，或上一次改开始时带上的结束）还在核对或没通过时，卡上的结束是旧的，
+  // 照上一次的结束再带一遍：这次又带了时长，不带结束后端就会按时长把结束丢掉。
   const sameEnd = new Set(ordinaryDays('end').map((day) => day.window.end)).size === 1
   const earlier = failed?.change ?? (busy.value ? sent : null)
   const { day_ends: ownEnds, ...ownStarts } = keepOwnDays('start', true)
   void edit(length !== 'custom' ? { start, duration: length, ...keepOwnDays('start', false) }
-    : earlier && 'end' in earlier ? { start, duration: 'custom', ...ownStarts }
+    : earlier && 'end' in earlier
+      ? { start, duration: 'custom', end: earlier.end, ...ownStarts, ...(earlier.day_ends ? { day_ends: earlier.day_ends } : {}) }
       : { start, duration: 'custom', ...(sameEnd ? { end: dailyEnd.value } : {}), ...ownStarts, ...(ownEnds ? { day_ends: ownEnds } : {}) })
 }
 // 多天时第一天单独定开始时间（到得晚），第 2 天起不变。

@@ -428,6 +428,29 @@ test('editing again while a preview is in flight keeps the earlier choice instea
   expect(previews[1].base_inputs.duration).toBe('half_day')
 })
 
+test('changing the start twice before the first check returns keeps the chosen end', async ({ page }) => {
+  await ready(page)
+  const previews: any[] = []
+  await page.route('**/arrange/card', (route) => route.fulfill({ json: card({ window: { start: '09:00', end: '19:00' },
+    inputs: { duration: 'custom', start: '09:00', end: '19:00', party_size: 2 } }) }))
+  await page.route('**/arrange/card/preview', async (route) => {
+    const body = route.request().postDataJSON()
+    previews.push(body)
+    await new Promise((done) => setTimeout(done, 1500))
+    const inputs = { ...body.base_inputs, ...body.inputs }
+    await route.fulfill({ json: card({ window: { start: inputs.start, end: inputs.end }, inputs }) }).catch(() => {})
+  })
+  await page.goto('/trip/arrange')
+  await page.getByLabel('开始时间', { exact: true }).fill('10:00')
+  await expect.poll(() => previews.length).toBe(1)
+  expect(previews[0].inputs).toEqual({ start: '10:00', duration: 'custom', end: '19:00' })
+  await page.getByLabel('开始时间', { exact: true }).fill('10:30')
+  await expect.poll(() => previews.length).toBe(2)
+  // 后端见到时长就丢掉旧的结束，第二次也要带上游客定的 19:00。
+  expect(previews[1].inputs).toEqual({ start: '10:30', duration: 'custom', end: '19:00' })
+  await expect(page.getByLabel('结束时间', { exact: true })).toHaveValue('19:00')
+})
+
 test('a day whose time was said in chat keeps it when every day is changed on the card', async ({ page }) => {
   await ready(page)
   const previews: any[] = []
