@@ -87,6 +87,12 @@ class Preview(RequestBody):
         if any(name in edits for name in ("date", "departure", "start", "end", "duration")):
             base.pop("day_starts", None)
             base.pop("day_ends", None)
+        elif "return_date" in edits:
+            # 移出行程的那几天，保留的时间跟着作废，之后再延长回来也不恢复。
+            last = edits["return_date"] or edits.get("date", base.get("date"))
+            for name in ("day_starts", "day_ends"):
+                if base.get(name):
+                    base[name] = {day: time for day, time in base[name].items() if last is None or day <= last}
         # 多天改成当天往返：那天记下的结束就是这一天的结束，原来只管第 2 天起的时长不再用。
         if not multiday and base.get("day_ends"):
             base["duration"] = "custom"

@@ -90,16 +90,21 @@ function ownTime(day: ArrangeDay, index: number, edge: 'start' | 'end') {
   if (edge === 'end' && index === 0 && c.inputs.depart_at && multiDay.value) return true
   return day.date === c.inputs.time_date || day.date in (c.inputs[edge === 'start' ? 'day_starts' : 'day_ends'] ?? {})
 }
-// 每天的开始、结束：不看单独定过时间的那几天、单独定了开始时间的头一天的开始、按“赶时间回去”算的返程那天的结束。
-function ordinaryDays(edge: 'start' | 'end') {
+// 每天的开始、结束能改的那几天：不含单独定了开始时间的头一天（多天时连结束也不含）、按“赶时间回去”算的返程那天的结束。
+function editableDays(edge: 'start' | 'end') {
   const c = card.value
   if (!c) return []
   const last = c.days.length - 1
-  return c.days.filter((day, index) => !ownTime(day, index, edge) && !(edge === 'start' && index === 0 && c.inputs.depart_at) &&
+  return c.days.filter((day, index) => !(index === 0 && c.inputs.depart_at && (edge === 'start' || multiDay.value)) &&
     !(edge === 'end' && index === last && c.inputs.arrive_by))
 }
+// 每天的开始、结束：再不看单独定过时间的那几天。
+function ordinaryDays(edge: 'start' | 'end') {
+  return editableDays(edge).filter((day) => !ownTime(day, card.value!.days.indexOf(day), edge))
+}
+// 能改的天都单独定过时间时，框里显示其中第一天的，改了就都跟着改。
 function ordinaryDay(edge: 'start' | 'end') {
-  return (ordinaryDays(edge)[0] ?? card.value?.days[0])?.window[edge]
+  return (ordinaryDays(edge)[0] ?? editableDays(edge)[0] ?? card.value?.days[0])?.window[edge]
 }
 // 改每天的开始、结束或时长时，带上单独定过时间的那几天现在没改的那一头：改开始时带结束（只在自选时长下，
 // 半天、全天按开始重算结束），改结束、时长时带开始。单独定了开始的头一天，结束一直不变。
@@ -549,7 +554,7 @@ async function submit() {
             <template v-else>
               <div class="v2-arrange-times">
                 <label>{{ !multiDay ? '开始' : card.inputs.depart_at ? '第 2 天起几点开始' : '每天几点开始' }}<input type="time" :value="dailyStart" aria-label="开始时间" @change="setStart(clockOf($event))" /></label>
-                <label v-if="duration === 'custom' && !(arriveByOn && !multiDay) && (!multiDay || ordinaryDays('end').length)">{{ !multiDay ? '结束' : card.inputs.depart_at ? '第 2 天起几点结束' : '每天几点结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event), duration: 'custom', ...keepOwnDays('end', true) })" /></label>
+                <label v-if="duration === 'custom' && !(arriveByOn && !multiDay) && (!multiDay || editableDays('end').length)">{{ !multiDay ? '结束' : card.inputs.depart_at ? '第 2 天起几点结束' : '每天几点结束' }}<input type="time" :value="dailyEnd" aria-label="结束时间" @change="edit({ end: clockOf($event), duration: 'custom', ...keepOwnDays('end', true) })" /></label>
               </div>
               <ul v-if="multiDay" class="v2-arrange-day-windows" data-testid="arrange-day-windows">
                 <li v-for="day in card.days" :key="day.date">{{ dayWindowLabel(day) }}</li>

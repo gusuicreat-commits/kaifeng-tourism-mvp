@@ -459,6 +459,18 @@ test('a day whose time was said in chat keeps it when every day is changed on th
   await page.getByLabel('结束时间', { exact: true }).fill('19:00')
   await expect.poll(() => previews.find((body) => body.inputs.end === '19:00')?.inputs)
     .toEqual({ end: '19:00', duration: 'custom', day_starts: { '2026-11-30': '13:00' } })
+
+  // 两天，第一天 14:00 到、第 2 天对话里说 16:00 结束：“第 2 天起几点结束”照样能改，框里是第 2 天的 16:00。
+  said = card({ inputs: { date: '2026-11-29', return_date: '2026-11-30', depart_at: '14:00', duration: 'custom', day_ends: { '2026-11-30': '16:00' } }, days: [
+    { date: '2026-11-29', window: { start: '14:00', end: '21:30' }, recommendation: SET([A]), note: null },
+    { date: '2026-11-30', window: { start: '09:00', end: '16:00' }, recommendation: SET([B]), note: null },
+  ] })
+  await page.reload()
+  await expect(page.getByText('第 2 天起几点结束')).toBeVisible()
+  await expect(page.getByLabel('结束时间', { exact: true })).toHaveValue('16:00')
+  await page.getByLabel('结束时间', { exact: true }).fill('18:00')
+  await expect.poll(() => previews.find((body) => body.inputs.end === '18:00')?.inputs)
+    .toEqual({ end: '18:00', duration: 'custom', day_ends: { '2026-11-29': '21:30' } })
 })
 
 test('after the first day gets its own start, changing the later start keeps each day its own end', async ({ page }) => {
