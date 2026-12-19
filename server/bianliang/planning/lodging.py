@@ -3,6 +3,7 @@ from datetime import timedelta
 from statistics import median
 
 from bianliang.expenses.calculation import calculate
+from bianliang.planning.costs import active_payments
 from bianliang.planning.prepare import value
 from bianliang.providers.coordinates import distance_m, gcj02_point
 from bianliang.providers.flyai import COORDINATE_BASIS, DISPLAY_REFERENCE, booking_url, planning_location
@@ -19,6 +20,7 @@ LODGING_MESSAGES = {
     "hotel_no_quote": "飞猪暂时没有可用的参考价，你可以自己选酒店或填写已订酒店",
     "hotel_no_usable_location": "查到价格的酒店还缺位置资料，暂时排不进行程。你可以自己选酒店或填写已订酒店",
     "hotel_over_budget": "按当前价格估算，查询到的酒店超出住宿可用预算，请自己选择或填写已订酒店",
+    "hotel_night_paid": "这晚已记过住宿付款，系统不另挑酒店，请选择或填写已订的那家",
 }
 
 
@@ -63,12 +65,16 @@ def hotel_options(result, night):
     return options, None if options else "hotel_no_usable_location"
 
 
+def missing_nights(dates, existing):
+    # 改条件时选中的日期可以不连续，住宿必须能同时衔接两侧的日子。
+    return [night for night, following in zip(dates, dates[1:])
+            if following == night + timedelta(days=1) and str(night) not in existing]
+
+
 def search_missing(dates, document, lodging, hotels, before_query):
     existing = {row["night_date"] for row in lodging.get("overnights", [])}
     options, failures = {}, {}
-    for night in dates[:-1]:
-        if str(night) in existing:
-            continue
+    for night in missing_nights(dates, existing):
         party = value(document, "party")
         adults = (party.get("breakdown") or {}).get("adult") or party["size"]
         before_query()
@@ -111,7 +117,8 @@ def rank_hotels(options, anchors, available):
     return [selected, *(option for option in ranked if option is not selected)]
 
 
-def recommend(options, days, document, expenses, costs):
+def recommend(options, days, document, expenses, costs, *, exact=True):
+    # exact=False：试排没排出来，费用里缺了景点门票等必付项，超预算时不报具体差额。
     budget = calculate(document, expenses["records"], costs)
     remaining = budget["remaining_minor"] if "lodging" in budget_categories(budget["included_categories"]) else None
     if remaining is not None:
@@ -120,12 +127,29 @@ def recommend(options, days, document, expenses, costs):
     recommendations, failures = [], {}
     boundaries = {today["date"]: (anchor(today, first=False), anchor(tomorrow, first=True))
                   for today, tomorrow in zip(days, days[1:])}
+    # 按入住日期记过住宿付款的晚上，游客多半已订好酒店：不另挑，请游客选或填已订的那家（付款已从剩余预算里扣掉）。
+    paid = {str(day) for payment in active_payments(expenses["records"])
+            if payment.net_minor > 0 and payment.effective.category == "lodging"
+            for day in payment.effective.covered_dates or []}
+    for night in nights:
+        if night in paid:
+            failures[night] = {"lodging_reason": "hotel_night_paid", "message": LODGING_MESSAGES["hotel_night_paid"],
+                               "provider_snapshot_id": options[night][0]["provider_snapshot_id"]}
+    nights = [night for night in nights if night not in paid]
     for index, night in enumerate(nights):
         reserved = sum(min(map(amount, options[later])) for later in nights[index + 1:])
-        ranked = rank_hotels(options[night], boundaries[night], None if remaining is None else remaining - reserved)
+        available = None if remaining is None else remaining - reserved
+        ranked = rank_hotels(options[night], boundaries[night], available)
         if not ranked:
             failures[night] = {"lodging_reason": "hotel_over_budget", "message": LODGING_MESSAGES["hotel_over_budget"],
                                "provider_snapshot_id": options[night][0]["provider_snapshot_id"]}
+            if exact:
+                cheapest = min(map(amount, options[night]))
+                shortfall_yuan = (cheapest - available + 99) // 100
+                failures[night].update(
+                    message=(f"按当前价格估算，查到的酒店最便宜每晚 ¥{(cheapest + 99) // 100}，预算还差约 ¥{shortfall_yuan}。"
+                             "可以提高预算，或自己选择、填写已订酒店"),
+                    cheapest_minor=cheapest, shortfall_minor=shortfall_yuan * 100)
             continue
         selected = {**ranked[0], "selection": "system_recommended", "alternatives": ranked[1:1 + ALTERNATIVE_COUNT]}
         recommendations.append(selected)

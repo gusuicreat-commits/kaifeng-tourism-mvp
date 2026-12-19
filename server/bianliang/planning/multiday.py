@@ -5,6 +5,7 @@ from functools import partial
 from bianliang.planner.contract import Interest, PlannerInput
 from bianliang.planner.meals import occupied_dish_ids
 from bianliang.planner.policy import POLICY
+from bianliang.planning.lodging import LODGING_MESSAGE, missing_nights
 from bianliang.planning.meal_candidates import basket_dish_ids
 from bianliang.planning.prepare import Preparation, value
 from bianliang.planning.transfers import classify_transfer_gaps, is_open_endpoint
@@ -121,9 +122,8 @@ def fixed_commitments(snapshot, snapshot_id):
 def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *, lodging, expense_context, weather,
                  replan=None, lodging_failures=None, provisional=False, model_estimates=None, show_estimates=None,
                  report_routes=None, prune_vendors: bool = True):
-    dates = trip_dates(document)
+    all_dates = dates = trip_dates(document)
     nights = {row["night_date"]: row for row in lodging.get("overnights", [])}
-    missing = [str(day) for day in dates[:-1] if str(day) not in nights]
     booked_dates = {}
     for booking in lodging.get("commitments", []):
         if booking["kind"] in ("booked_activity", "booked_session"):
@@ -179,11 +179,13 @@ def prepare_trip(snapshot_id, entries, document, groups, day, facts, provider, *
             gap["requirement"] = "advisory"
     for item in usable_items:
         snapshot["outcomes"].pop(item, None)
+    missing = [str(night) for night in missing_nights(all_dates, nights)]
     if missing and lodging_failures is not None:
-        from bianliang.planning.lodging import LODGING_MESSAGE
-
+        # 重排只给本次范围内的晚上查酒店；范围外仍缺住宿的晚上照报缺口，但不冒称查过。
+        searched = {str(night) for night in missing_nights(dates, nights)}
         for night in missing:
-            details = lodging_failures.get(night, {"lodging_reason": "hotel_no_usable_location", "message": LODGING_MESSAGE})
+            fallback = {"lodging_reason": "hotel_no_usable_location", "message": LODGING_MESSAGE} if night in searched else {}
+            details = lodging_failures.get(night, fallback)
             snapshot["gaps"].append(trip_gap(snapshot_id, night, "overnights", "overnights_required", nights=[night], **details))
     elif missing and not provisional:
         snapshot["gaps"].append(trip_gap(snapshot_id, dates[0], "overnights", "overnights_required", nights=missing))

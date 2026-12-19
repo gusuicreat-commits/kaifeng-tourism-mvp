@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from copy import deepcopy
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from time import monotonic
 from uuid import uuid4
@@ -104,19 +104,28 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
         return build(lodging)
     estimated_entries = commitment_entries(entries, lodging.get("commitments", []), facts)
     model_estimates = resolve_model_estimates(ctx.sessions, estimated_entries, document, facts, model_client)
-    show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, trip_dates(document), facts, model_client)
+    dates = trip_dates(document)
+    show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, dates, facts, model_client)
     failures = None
-    if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts"):
-        from bianliang.planning.lodging import recommend, search_missing
-        from bianliang.planning.multiday import trip_dates
+    if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts", "replan"):
+        from bianliang.planning.lodging import missing_nights, recommend, search_missing
 
         def before_query():
             if ctx.should_stop():
                 raise JobInterrupted()
             ctx.heartbeat(progress={"stage": "solve"})
 
-        options, failures = search_missing(trip_dates(document), document, lodging, hotels, before_query)
+        # 带着重排范围的任务（含补齐资料后继续、换个方案）都只给范围内的晚上查。
+        if replan:
+            dates = [current for current in dates if str(current) in replan["scope"]["dates"]]
+        missing = [str(night) for night in missing_nights(dates, {row["night_date"] for row in lodging.get("overnights", [])})]
+        options, failures = search_missing(dates, document, lodging, hotels, before_query)
         if options:
+            if replan:
+                # 只扩充准备阶段的住宿变更清单。试排先剔除同晚旧估价，正式排程再一起替换两侧端点和费用。
+                scope = replan["scope"]
+                changed = sorted(set(scope.get("overnight_nights", [])) | options.keys())
+                replan = {**replan, "scope": {**scope, "overnight_nights": changed}}
             draft = build(lodging, provisional=True)
             ctx.heartbeat(progress={"stage": "solve"})
             provisional_result = call_engine(ctx, engine, PlannerInput.model_validate(draft["planner_input"])) if draft["planner_input"] else None
@@ -125,11 +134,22 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
             else:
                 days = [{"date": str(current), "activities": [], "start": (part or {}).get("start"),
                          "end": (part or {}).get("end"), "transfers": []}
-                        for current, part in zip(trip_dates(document), draft["days"])]
-            selected, selection_failures = recommend(options, days, document, expenses, candidate_costs(draft, days))
+                        for current, part in zip(dates, draft["days"])]
+            selected, selection_failures = recommend(options, days, document, expenses,
+                                                     candidate_costs(draft, without_stay_legs(days, missing)),
+                                                     exact=provisional_result is not None and provisional_result.schedule is not None)
             lodging = {**lodging, "overnights": [*lodging.get("overnights", []), *selected]}
             failures.update(selection_failures)
     return build(lodging, failures=failures)
+
+
+def without_stay_legs(days, nights):
+    # 试排时缺住宿的晚上两侧暂用旅行起终点，这两段会被住宿替换，不算进挑住宿时的预算。
+    following = {str(date.fromisoformat(night) + timedelta(days=1)) for night in nights}
+    return [{**day, "transfers": [leg for leg in day["transfers"]
+                                  if not (day["date"] in nights and leg.get("to_activity_id") is None
+                                          or day["date"] in following and leg.get("from_activity_id") is None)]}
+            for day in days]
 
 
 def with_heartbeat(ctx, function, *args):

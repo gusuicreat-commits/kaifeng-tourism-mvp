@@ -211,9 +211,14 @@ void poll()
                 {{ fieldLabel(need.reason) }}
               </small>
             </div>
-            <RouterLink class="button" :to="requirementLink(need.field)"
-              >去补{{ fieldLabel(need.field) }} →</RouterLink
-            >
+            <div class="v2-need-actions">
+              <!-- 酒店都超出住宿可用预算：预算是硬上限，提高预算或自己选、填已订酒店都能接着排。 -->
+              <RouterLink v-if="need.lodging_reason === 'hotel_over_budget'" class="button" :to="requirementLink('budget')"
+                >去改预算 →</RouterLink>
+              <RouterLink class="button" :to="requirementLink(need.field)"
+                >去补{{ fieldLabel(need.field) }} →</RouterLink
+              >
+            </div>
           </div>
         </section>
         <section v-else-if="factsResume?.kind === 'existing'" class="v2-panel">

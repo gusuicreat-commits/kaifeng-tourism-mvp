@@ -637,8 +637,14 @@ def cost_items(snapshot, days):
         for index, leg in enumerate(day["transfers"]):
             items.append({"transfer": f"{day['date']}:{index}", "date": day["date"], "category": "local_transport",
                           **transfer_cost(leg["estimate"], party)})
-    eligible = (snapshot["replan"]["scope"].get("overnight_nights", []) if snapshot.get("replan")
-                else {day["date"] for day in days[:-1]})
+    if snapshot.get("replan"):
+        # 重排时只算这次换过的晚上；上一版没有的晚上（缩短后又延长、重新算进行程的住宿）也要算，不然漏计。
+        context = snapshot["replan"]
+        based = {row["night"] for row in context["base"]["costs"]["items"] if "night" in row}
+        eligible = set(context["scope"].get("overnight_nights", [])) | {
+            row["night_date"] for row in snapshot.get("overnights", []) if row["night_date"] not in based}
+    else:
+        eligible = {day["date"] for day in days[:-1]}
     for overnight in snapshot.get("overnights", []):
         if overnight["night_date"] not in eligible:
             continue
