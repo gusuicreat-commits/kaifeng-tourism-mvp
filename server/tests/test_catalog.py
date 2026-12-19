@@ -278,7 +278,7 @@ def test_catalog_food_tiers_and_mixed_pagination(client, db_session, imported_da
     def order(**params):
         return [item["item_id"] for item in get_json(client, "/api/v2/catalog", **params)["items"]]
 
-    places = ["place:orphan", "place:night", "place:p1"]
+    places = ["place:night", "place:orphan", "place:p1"]
     dishes = ["food:bun", "food:fish", "food:hot", "food:many", "food:few", "food:cold",
               "food:single", "food:f1", "food:none"]
     mixed = [places[0], dishes[0], places[1], dishes[1], places[2], *dishes[2:],
