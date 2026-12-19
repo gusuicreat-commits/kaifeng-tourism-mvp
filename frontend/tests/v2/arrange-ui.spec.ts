@@ -452,6 +452,7 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   await expect(length.getByRole('radio')).toHaveCount(3)
   await expect(length.getByRole('radio', { name: '全天' })).toBeChecked()
   await expect(page.getByLabel('返程日期')).toHaveAttribute('max', '2026-12-01')
+  await expect(page.getByLabel('第一天开始时间')).toHaveCount(0)
   await page.getByLabel('返程日期').fill('2026-11-30')
   await page.getByLabel('返程日期').dispatchEvent('change')
   await expect.poll(() => previews.length).toBe(1)
@@ -474,6 +475,13 @@ test('a return date makes a multi-day card: one set per day, each day swapped on
   await page.getByLabel('开始时间').fill('10:00')
   await expect.poll(() => previews.length).toBe(3)
   expect(previews[2].inputs).toEqual({ start: '10:00', duration: 'custom', end: '21:30' })
+  // 第一天到得晚：在起点旁单独改第一天的开始时间。
+  const firstStart = page.getByLabel('第一天开始时间')
+  await expect(firstStart).toHaveValue('15:15')
+  await firstStart.fill('14:00')
+  await firstStart.dispatchEvent('change')
+  await expect.poll(() => previews.length).toBe(4)
+  expect(previews[3].inputs).toEqual({ depart_at: '14:00' })
   // 赶时间回去写明是返程那天。
   await page.getByRole('checkbox', { name: '返程那天要按时到车站或别处（比如赶火车）' }).check()
   await expect(page.getByText('明天最晚几点到')).toBeVisible()

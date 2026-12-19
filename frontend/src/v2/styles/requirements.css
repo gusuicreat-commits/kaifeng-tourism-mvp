@@ -330,6 +330,11 @@
 .v2-req .v2-endpoint-same p { margin: 0; color: var(--ink-soft); font-size: 14px; }
 .v2-req .v2-endpoint-same strong { color: var(--ink); font-family: 'Songti SC', 'STSong', serif; font-weight: 500; }
 
+/* 起点卡下：第一天几点开始玩 */
+.v2-req .v2-first-start { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; white-space: nowrap; }
+.v2-req .v2-first-start input { max-width: 160px; min-width: 0; }
+@media (max-width: 500px) { .v2-req .v2-first-start input { max-width: none; flex: 1; font-size: 16px; } }
+
 /* 已付费用：卡片下的一行 */
 .v2-req-expenses #expenses {
   margin: 0;

@@ -451,6 +451,10 @@ def test_multiday_recommends_one_set_per_day_and_anchors_departure(client, arran
     # 赶时间回去只管返程那天。
     returning = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"arrive_by": "18:00", "end_point": STATION}})
     assert [row["window"]["end"] for row in returning["days"]] == ["21:30", "18:00"]
+    # 第一天到得晚：只改第一天的开始，第 2 天照旧；采用后存成第一天单独的时间。
+    arrived = request(client, trip, "card/preview", {"base_inputs": card["inputs"], "inputs": {"depart_at": "14:00"}})
+    assert [row["window"] for row in arrived["days"]] == [{"start": "14:00", "end": "21:30"}, {"start": "09:00", "end": "21:30"}]
+    assert arrived["adoption_preview"]["conditions"]["day_windows"]["value"]["overrides"][str(DAY)] == {"start": "14:00", "end": "21:30"}
     # 换掉第一天的一个地点：不能换成第二天推荐的地点，第二天不变。
     target = items[0][1]
     options = request(client, trip, "alternatives", {"inputs": card["inputs"], "item_id": target, "date": str(DAY)})["alternatives"]

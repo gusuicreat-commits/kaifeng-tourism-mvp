@@ -366,6 +366,13 @@ function setStart(start: string) {
   // 自选时连同结束时间一起发，免得后端按之前的半天、全天把结束往后推。
   void edit(length === 'custom' ? { start, duration: 'custom', end: dailyEnd.value } : { start, duration: length })
 }
+// 多天时第一天单独定开始时间（到得晚），第 2 天起不变。
+function setFirstStart(start: string) {
+  const current = busy.value && intended?.depart_at ? intended.depart_at : card.value?.days[0]?.window.start
+  if (!start || start === current) return
+  startTouched.value = true
+  void edit({ depart_at: start })
+}
 function clockOf(event: Event) {
   return (event.target as HTMLInputElement).value
 }
@@ -642,6 +649,11 @@ async function submit() {
               <p v-if="!pickStart && !startPoint" class="v2-muted">当天从第一站开始算，不算去第一站的路程和车费；行程里会附上去第一站的导航。</p>
               <EndpointInput v-else name="start_point" :model-value="startPoint ?? unlocatedSaved('start_point')" :places="places" shortcuts
                 @update:model-value="edit({ start_point: $event })" />
+            </template>
+            <template v-if="multiDay && dateAsk == null">
+              <label class="v2-arrange-inline">第一天几点开始玩<input type="time" :value="card.days[0].window.start" aria-label="第一天开始时间"
+                :disabled="busy" @change="setFirstStart(clockOf($event))" /></label>
+              <p class="v2-muted">第一天到得晚就填到达的时间，第 2 天起照每天的时间。</p>
             </template>
           </div>
           <div v-if="!arriveByOn" class="v2-field-row">
