@@ -537,6 +537,29 @@ def test_stay_legs_are_left_out_of_the_lodging_budget():
     assert kept[0]["transfers"] == days[0]["transfers"][:2] and kept[1]["transfers"] == days[1]["transfers"][1:]
 
 
+class NightlyHotels(Hotels):
+    def flyai_hotel_search(self, check_in, check_out, adults):
+        self.calls.append((check_in, check_out, adults))
+        return self.store.query("flyai", "hotel_search", {"check_in": str(check_in), "check_out": str(check_out), "adults": adults},
+                                Source(name="synthetic", endpoint_path="fixture"), timedelta(0), lambda: self.outcome[check_in])
+
+
+def test_a_night_whose_hotel_query_failed_still_drops_its_stay_legs(planning_sessions, monkeypatch):
+    # 第一晚查酒店失败、第二晚查到：两晚的临时起终点都会被住宿替换，都不算进挑住宿时的预算。
+    from bianliang.planning import service
+
+    seen = []
+    original = service.without_stay_legs
+    monkeypatch.setattr(service, "without_stay_legs", lambda days, nights: seen.append(list(nights)) or original(days, nights))
+    first, second = DAY, DAY + timedelta(days=1)
+    hotels = NightlyHotels(planning_sessions, {first: failure("timeout", "timeout"),
+                                               second: Outcome("ok", {"hotels": [hotel("second", 10000)]})})
+    job = setup_job(planning_sessions, trip_document(3, budget=budget(50000)))
+    run_job(planning_sessions, hotels, job.job_id)
+    assert [call[0] for call in hotels.calls] == [first, second]
+    assert seen == [[str(first), str(second)]]
+
+
 def test_progress_counts_hotel_search_and_its_route_lookups_under_lodging(planning_sessions):
     from bianliang.jobs.service import job_view
 

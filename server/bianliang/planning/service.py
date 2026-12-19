@@ -108,7 +108,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
     show_estimates = resolve_show_estimates(ctx.sessions, estimated_entries, dates, facts, model_client)
     failures = None
     if hotels is not None and ctx.job.kind in ("initial", "alternative", "resume_after_facts", "replan"):
-        from bianliang.planning.lodging import recommend, search_missing
+        from bianliang.planning.lodging import missing_nights, recommend, search_missing
 
         def before_query():
             if ctx.should_stop():
@@ -118,6 +118,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
         # 带着重排范围的任务（含补齐资料后继续、换个方案）都只给范围内的晚上查。
         if replan:
             dates = [current for current in dates if str(current) in replan["scope"]["dates"]]
+        missing = [str(night) for night in missing_nights(dates, {row["night_date"] for row in lodging.get("overnights", [])})]
         options, failures = search_missing(dates, document, lodging, hotels, before_query)
         if options:
             if replan:
@@ -135,7 +136,7 @@ def prepare_snapshot(ctx, provider, weather=None, *, hotels=None, engine=None, m
                          "end": (part or {}).get("end"), "transfers": []}
                         for current, part in zip(dates, draft["days"])]
             selected, selection_failures = recommend(options, days, document, expenses,
-                                                     candidate_costs(draft, without_stay_legs(days, options)),
+                                                     candidate_costs(draft, without_stay_legs(days, missing)),
                                                      exact=provisional_result is not None and provisional_result.schedule is not None)
             lodging = {**lodging, "overnights": [*lodging.get("overnights", []), *selected]}
             failures.update(selection_failures)
