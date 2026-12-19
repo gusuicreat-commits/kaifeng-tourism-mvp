@@ -111,8 +111,13 @@ function ordinaryDay(edge: 'start' | 'end') {
 function keepOwnDays(edited: 'start' | 'end' | 'duration', custom: boolean) {
   const c = card.value
   if (!c) return {}
-  const kept = (edge: 'start' | 'end') => Object.fromEntries(c.days.flatMap((day, index) =>
-    ownTime(day, index, edge) && (edge === 'start' || custom || index === 0 && c.inputs.depart_at) ? [[day.date, day.window[edge]]] : []))
+  // 返程那天赶时间回去时，卡上显示的是按到达时间算的结束，要带的是那天原来自己定的结束。
+  const own = (day: ArrangeDay, index: number, edge: 'start' | 'end') => edge === 'end' && index === c.days.length - 1 && c.inputs.arrive_by
+    ? c.inputs.day_ends?.[day.date] ?? (day.date === c.inputs.time_date ? c.inputs.end : undefined) : day.window[edge]
+  const kept = (edge: 'start' | 'end') => Object.fromEntries(c.days.flatMap((day, index) => {
+    const time = own(day, index, edge)
+    return time && ownTime(day, index, edge) && (edge === 'start' || custom || index === 0 && c.inputs.depart_at) ? [[day.date, time]] : []
+  }))
   const starts = edited === 'start' ? {} : kept('start')
   const ends = edited === 'end' ? (multiDay.value && c.inputs.depart_at ? { [c.days[0].date]: c.days[0].window.end } : {}) : kept('end')
   return { ...(Object.keys(starts).length ? { day_starts: starts } : {}), ...(Object.keys(ends).length ? { day_ends: ends } : {}) }
