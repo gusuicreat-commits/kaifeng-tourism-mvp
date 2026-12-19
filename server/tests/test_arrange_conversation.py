@@ -352,10 +352,12 @@ def test_trip_day_and_outside_multiday_span(client, shanghai_clock):
      {"date": "2026-12-29", "return_date": "2026-12-30", "departure": "specified"}, None),
     # 卡片说的日期不出自存日期的那段话：照旧让游客选。
     ("时间12.29到12.30两天", "过些天", {}, "过些天"),
+    # 只说了整段里的一天：不把整段当成这一天的安排。
+    ("时间12.29到12.30两天", "12.30", {}, "12.30"),
 ])
 def test_arrange_card_uses_dates_saved_from_the_same_words(client, shanghai_clock, dates_quote, date_quote,
                                                           inputs, unconfirmed):
-    text = "我没什么想法，你给我安排两个人的行程，时间12.29到12.30两天，过些天再说"
+    text = "我没什么想法，你给我安排两个人的行程，时间12.29到12.30两天，12.30下午过些天再说"
     result, _ = send(client, {
         "requirement_changes": [req("dates", {"start_date": "2026-12-29", "end_date": "2026-12-30"}, dates_quote)],
         "arrange_request": {"quote": text, "date_quote": date_quote}}, text=text)
