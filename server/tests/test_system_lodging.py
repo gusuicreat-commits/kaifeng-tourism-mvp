@@ -13,7 +13,7 @@ from bianliang.itinerary.schemas import ConfirmItinerary
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planner.contract import PlannerInput
 from bianliang.planner.solver import solve
-from bianliang.planning.lodging import recommend, search_missing
+from bianliang.planning.lodging import LODGING_MESSAGES, recommend, search_missing
 from bianliang.planning.models import CandidatePlan
 from bianliang.planning.transfers import Estimate, FixtureTransferProvider
 from bianliang.providers.flyai import FlyAIProvider
@@ -472,8 +472,8 @@ def test_budget_uses_party_remaining_costs_and_reserves_the_second_night():
     assert (second["cheapest_minor"], second["shortfall_minor"]) == (10000, 100)
 
 
-def test_a_paid_night_does_not_spend_the_budget_again():
-    dates = [str(DAY + timedelta(days=index)) for index in range(3)]
+def test_a_paid_night_is_left_for_the_visitor():
+    dates = [str(DAY + timedelta(days=index)) for index in range(4)]
     place = {"lon": 114.35, "lat": 34.8, "coordinate_system": "gcj02"}
     days = [{"date": day, "start": place, "end": place, "activities": []} for day in dates]
 
@@ -481,24 +481,47 @@ def test_a_paid_night_does_not_spend_the_budget_again():
         return {"hotel_id": name, "quote": {"amount_minor": price}, "place": place, "rating": 4, "stars": 3,
                 "provider_snapshot_id": "snapshot"}
 
-    # 预算 150 元，第一晚已按入住日期付过 100 元：同价的酒店记为已付，第二晚还能用剩下的 50 元。
-    payment = {"expense_id": str(uuid4()), "expense_revision": 1, "kind": "payment", "amount_minor": 10000,
-               "covered_dates": [dates[0]], "covered_item_id": None, "category": "lodging",
-               "payment_scope": "full", "outstanding_minor": None}
-    options = {dates[0]: [option("paid", 10000)], dates[1]: [option("second", 5000)]}
-    selected, failures = recommend(options, days, trip_document(3, budget=budget(15000)), {"records": [payment]},
+    def payment(amount, covered, **extra):
+        return {"expense_id": str(uuid4()), "expense_revision": 1, "kind": "payment", "amount_minor": amount,
+                "covered_dates": covered, "covered_item_id": None, "category": "lodging",
+                "payment_scope": "full", "outstanding_minor": None, **extra}
+
+    # 预算 250 元，第一晚已按入住日期付过 100 元（已从预算里扣掉）：这晚不另挑，请游客选已订的那家；
+    # 第二晚照常在剩下的 150 元里挑。
+    options = {dates[0]: [option("paid", 10000)], dates[1]: [option("second", 15000)]}
+    selected, failures = recommend(options, days, trip_document(4, budget=budget(25000)),
+                                   {"records": [payment(10000, [dates[0]])]}, {"items": []})
+    assert [row["hotel_id"] for row in selected] == ["second"]
+    assert failures == {dates[0]: {"lodging_reason": "hotel_night_paid", "message": LODGING_MESSAGES["hotel_night_paid"],
+                                   "provider_snapshot_id": "snapshot"}}
+    # 部分付款还欠着、一笔付款跨两晚：涉及的晚上都不另挑。
+    options = {night: [option(night, 5000)] for night in dates[:3]}
+    records = [payment(5000, [dates[0]], payment_scope="partial", outstanding_minor=10000),
+               payment(30000, dates[1:3])]
+    selected, failures = recommend(options, days, trip_document(4, budget=budget(30000)), {"records": records},
                                    {"items": []})
-    assert not failures and [row["hotel_id"] for row in selected] == ["paid", "second"]
-    # 换成更贵的酒店：付过的 100 元只抵这一部分，差价 200 元照样占预算，不让这晚整晚算 0 元。
-    costly = {dates[0]: [option("costly", 30000)]}
-    selected, failures = recommend(costly, days, trip_document(3, budget=budget(15000)), {"records": [payment]},
-                                   {"items": []})
-    assert not selected and (failures[dates[0]]["cheapest_minor"], failures[dates[0]]["shortfall_minor"]) == (30000, 15000)
+    assert not selected and {night: row["lodging_reason"] for night, row in failures.items()} == dict.fromkeys(
+        dates[:3], "hotel_night_paid")
+    # 退完款的付款不算。
+    paid_then_refunded = payment(10000, [dates[0]])
+    refunded = [paid_then_refunded, {**paid_then_refunded, "expense_id": str(uuid4()), "expense_revision": 2,
+                                     "kind": "refund", "refund_of_expense_id": paid_then_refunded["expense_id"]}]
+    selected, failures = recommend({dates[0]: [option("again", 10000)]}, days, trip_document(4, budget=budget(25000)),
+                                   {"records": refunded}, {"items": []})
+    assert [row["hotel_id"] for row in selected] == ["again"] and not failures
+
+
+def test_over_budget_without_a_full_trial_gives_no_figures():
+    dates = [str(DAY + timedelta(days=index)) for index in range(2)]
+    place = {"lon": 114.35, "lat": 34.8, "coordinate_system": "gcj02"}
+    days = [{"date": day, "start": place, "end": place, "activities": []} for day in dates]
+    costly = {dates[0]: [{"hotel_id": "costly", "quote": {"amount_minor": 30000}, "place": place, "rating": 4,
+                          "stars": 3, "provider_snapshot_id": "snapshot"}]}
     # 试排没排出来、费用不全时，只说超预算，不报可能算错的差额。
-    selected, failures = recommend(costly, days, trip_document(3, budget=budget(15000)), {"records": [payment]},
+    selected, failures = recommend(costly, days, trip_document(2, budget=budget(15000)), {"records": []},
                                    {"items": []}, exact=False)
     assert not selected and "cheapest_minor" not in failures[dates[0]] and "shortfall_minor" not in failures[dates[0]]
-    assert failures[dates[0]]["message"] == "按当前价格估算，查询到的酒店超出住宿可用预算，请自己选择或填写已订酒店"
+    assert failures[dates[0]]["message"] == LODGING_MESSAGES["hotel_over_budget"]
 
 
 def test_stay_legs_are_left_out_of_the_lodging_budget():

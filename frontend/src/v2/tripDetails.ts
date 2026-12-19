@@ -55,6 +55,7 @@ const PROVIDER_REASONS: Record<string, string> = {
   hotel_night_in_past: '该晚已过，无法查询在售酒店，可选择“我已订好”',
   hotel_no_quote: '飞猪暂时没有可用的参考价', hotel_over_budget: '按当前价格估算，查询到的酒店超出住宿可用预算',
   hotel_no_usable_location: '查到价格的酒店还缺位置资料，暂时排不进行程',
+  hotel_night_paid: '这晚已记过住宿付款，请选择或填写已订的那家',
 }
 export function providerReason(reason?: string | null) {
   return PROVIDER_REASONS[reason || ''] || '资料暂不可用'

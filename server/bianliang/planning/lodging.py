@@ -20,6 +20,7 @@ LODGING_MESSAGES = {
     "hotel_no_quote": "飞猪暂时没有可用的参考价，你可以自己选酒店或填写已订酒店",
     "hotel_no_usable_location": "查到价格的酒店还缺位置资料，暂时排不进行程。你可以自己选酒店或填写已订酒店",
     "hotel_over_budget": "按当前价格估算，查询到的酒店超出住宿可用预算，请自己选择或填写已订酒店",
+    "hotel_night_paid": "这晚已记过住宿付款，系统不另挑酒店，请选择或填写已订的那家",
 }
 
 
@@ -126,21 +127,18 @@ def recommend(options, days, document, expenses, costs, *, exact=True):
     recommendations, failures = [], {}
     boundaries = {today["date"]: (anchor(today, first=False), anchor(tomorrow, first=True))
                   for today, tomorrow in zip(days, days[1:])}
-    # 按入住日期记过的住宿付款（已从剩余预算里扣掉）只抵这晚房费中付过的部分；付款跨几晚时平分。
-    # 换了更贵的酒店，差价照样占预算。
-    credit = dict.fromkeys(nights, 0)
-    for payment in active_payments(expenses["records"]):
-        covered = [str(day) for day in payment.effective.covered_dates or []]
-        if payment.net_minor > 0 and payment.effective.category == "lodging" and covered:
-            for night in set(covered) & credit.keys():
-                credit[night] += payment.net_minor // len(covered)
-
-    def due(option, night):
-        return max(0, amount(option) - credit[night])
-
+    # 按入住日期记过住宿付款的晚上，游客多半已订好酒店：不另挑，请游客选或填已订的那家（付款已从剩余预算里扣掉）。
+    paid = {str(day) for payment in active_payments(expenses["records"])
+            if payment.net_minor > 0 and payment.effective.category == "lodging"
+            for day in payment.effective.covered_dates or []}
+    for night in nights:
+        if night in paid:
+            failures[night] = {"lodging_reason": "hotel_night_paid", "message": LODGING_MESSAGES["hotel_night_paid"],
+                               "provider_snapshot_id": options[night][0]["provider_snapshot_id"]}
+    nights = [night for night in nights if night not in paid]
     for index, night in enumerate(nights):
-        reserved = sum(min(due(option, later) for option in options[later]) for later in nights[index + 1:])
-        available = None if remaining is None else remaining - reserved + credit[night]
+        reserved = sum(min(map(amount, options[later])) for later in nights[index + 1:])
+        available = None if remaining is None else remaining - reserved
         ranked = rank_hotels(options[night], boundaries[night], available)
         if not ranked:
             failures[night] = {"lodging_reason": "hotel_over_budget", "message": LODGING_MESSAGES["hotel_over_budget"],
@@ -156,7 +154,7 @@ def recommend(options, days, document, expenses, costs, *, exact=True):
         selected = {**ranked[0], "selection": "system_recommended", "alternatives": ranked[1:1 + ALTERNATIVE_COUNT]}
         recommendations.append(selected)
         if remaining is not None:
-            remaining -= due(selected, night)
+            remaining -= amount(selected)
     if remaining is not None:
         for selected in recommendations:
             selected["alternatives"] = [option for option in selected["alternatives"]
