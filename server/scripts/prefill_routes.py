@@ -19,8 +19,8 @@ from bianliang.jobs.state import ACTIVE as ACTIVE_PLANNING_STATUSES
 from bianliang.planner.contract import Location
 from bianliang.planning.facts import json_value, load_facts
 from bianliang.planning.transfers import distance_m
-from bianliang.providers.amap import (PUBLIC_STATION_POINTS, PUBLIC_STATIONS, AmapProvider, route_parameters,
-                                      route_points)
+from bianliang.providers.amap import (PUBLIC_STATION_POINTS, PUBLIC_STATIONS, AmapProvider, point_text,
+                                      route_parameters, route_points)
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.providers.schemas import Outcome
 from bianliang.providers.snapshots import SnapshotStore, utc_now
@@ -169,7 +169,7 @@ class _DailyBudget:
 def load_locations(sessions) -> list[Location]:
     with sessions() as session:
         rows = load_facts(session).get("place", {})
-    locations = []
+    locations, points = [], set()
     for place_id, row in sorted(rows.items()):
         # Withdrawn or draft places never send their coordinates out.
         if row.get("publish_status") != "published":
@@ -187,7 +187,12 @@ def load_locations(sessions) -> list[Location]:
         point, _, public = route_points(location, location)
         if point is not None and public:
             locations.append(location)
-    return locations + list(PUBLIC_STATIONS)
+            points.add(point_text(point))
+    # The catalog has both stations as published places at these very points (kf_station, kf_north_station), so their
+    # legs are already the same cache entries. A station is added only when no published place has its point, so it
+    # is not counted twice or routed to itself.
+    return locations + [station for station in PUBLIC_STATIONS
+                        if point_text((station.lon, station.lat)) not in points]
 
 
 def build_route_tasks(locations: list[Location], day) -> tuple[int, list[RouteTask]]:
