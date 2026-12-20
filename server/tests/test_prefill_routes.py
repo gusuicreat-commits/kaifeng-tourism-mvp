@@ -356,6 +356,31 @@ def test_prefill_queries_station_legs_then_skips_them_once_fresh(db_session, ses
     assert all(row.trip_id is None and set(row.params) == {"origin", "destination", "mode"} for row in rows)
 
 
+def test_station_with_a_published_catalog_place_at_its_point_is_not_added_again(
+        db_session, sessions, capsys, monkeypatch):
+    # The live catalog has both stations as places at exactly the points of the Amap POIs.
+    monkeypatch.setattr(prefill_routes, "PUBLIC_STATIONS", PUBLIC_STATIONS)
+    add_place(db_session, "kf_north_station", 114.261641, 34.839203)
+    add_place(db_session, "kf_station", 114.354785, 34.771811, publish_status="draft")
+    add_place(db_session, "near-city-station", 114.350, 34.775)
+    db_session.flush()
+
+    assert [location.loc_id for location in prefill_routes.load_locations(sessions)] == [
+        "place:kf_north_station", "place:near-city-station", "station:B017A00TFZ"]
+    calls = []
+    with client_for(calls) as client:
+        code = prefill_routes.main(
+            [], sessions=sessions, settings=provider_settings(),
+            client=client, clock=lambda: PROVIDER_NOW,
+        )
+    assert code == 0
+    assert "地点数=3 有向对数=6 新查taxi=6 新查walk=2 跳过=0 失败=0" in capsys.readouterr().out
+    assert len(calls) == 8
+    assert all(request.url.params["origin"] != request.url.params["destination"] for request in calls)
+    stations = {"114.261641,34.839203", "114.354785,34.771811"}
+    assert {request.url.params["origin"] for request in calls} == stations | {"114.350000,34.775000"}
+
+
 def test_missing_amap_key_fails_before_database_or_requests(capsys):
     def unused_sessions():
         raise AssertionError("database should not be opened")
