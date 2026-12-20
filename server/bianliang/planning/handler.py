@@ -11,7 +11,7 @@ from bianliang.planner.solver import solve
 from bianliang.planning.service import plan
 from bianliang.planning.prepare import value
 from bianliang.planning.transfers import UnavailableTransferProvider
-from bianliang.providers.amap import AmapProvider, AmapTransferProvider
+from bianliang.providers.amap import AmapProvider, AmapTransferProvider, station_points
 from bianliang.providers.service import ProviderService
 from bianliang.providers.snapshots import SnapshotStore
 from bianliang.requirements.defaults import effective_value, window_for_day
@@ -91,7 +91,8 @@ def make_handler(*, provider=None, engine=solve, weather=None, hotels=None, mode
             ctx.timing.observe_amap(service.amap)
             transfers = AmapTransferProvider(service.amap, departure_time=time.fromisoformat(start), before_query=before_query,
                                              departure_by_date={day: time.fromisoformat(window["start"])
-                                                                for day, window in windows.get("overrides", {}).items()})
+                                                                for day, window in windows.get("overrides", {}).items()},
+                                             public_points=station_points(document))
             return plan(ctx, transfers if settings.amap_web_service_key.get_secret_value() else UnavailableTransferProvider(),
                         engine, weather or service.qweather, hotels=hotels or service.flyai,
                         model_client=model_client or OpenAICompatibleClient())

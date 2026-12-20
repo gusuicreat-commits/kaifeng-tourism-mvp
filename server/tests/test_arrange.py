@@ -54,7 +54,7 @@ def arrange(client, db_session):
     trip = create_trip(client)
     provider = FixtureTransferProvider(default_minutes=5)
     app.dependency_overrides.update({starter_sets: lambda: SAMPLE, api.local_now: lambda: at("15:07"),
-                                    api.travel_source: lambda: lambda start: provider})
+                                    api.travel_source: lambda: lambda start, public_points: provider})
     return trip, provider
 
 
@@ -719,7 +719,7 @@ def test_in_park_moves_follow_the_planner_instead_of_routing(client, db_session)
     provider = FixtureTransferProvider()  # 任何一段路线都查不到
     sets = [group("inner", "half_day", [PARK, "program:east", "program:west"], "show")]
     app.dependency_overrides.update({starter_sets: lambda: sets, api.local_now: lambda: at("08:30"),
-                                    api.travel_source: lambda: lambda start: provider})
+                                    api.travel_source: lambda: lambda start, public_points: provider})
     try:
         card = preview(client, trip, date=str(DAY), start="09:00", duration="half_day", set_id="inner")
     finally:
@@ -727,6 +727,18 @@ def test_in_park_moves_follow_the_planner_instead_of_routing(client, db_session)
             app.dependency_overrides.pop(key, None)
     assert card["days"][0]["recommendation"] and card["days"][0]["recommendation"]["set_id"] == "inner", (card["days"][0]["rejected_sets"], card["notes"])
     assert provider.calls == []
+
+
+def test_route_lookups_treat_only_station_poi_endpoints_as_public(client, arrange):
+    trip, provider = arrange
+    seen = []
+    app.dependency_overrides[api.travel_source] = lambda: lambda start, public_points: seen.append(public_points) or provider
+    north = {"label": "开封北站", "lon": 114.261641, "lat": 34.839203, "coordinate_system": "gcj02",
+             "source": "amap_poi", "poi_id": "B017A0N31O"}
+    city = {"label": "开封站", "lon": 114.354785, "lat": 34.771811, "coordinate_system": "gcj02", "source": "map_pick"}
+    card = preview(client, trip, date=str(DAY), duration="half_day", start_point=north, end_point=city)
+    assert card["start_point"]["poi_id"] == "B017A0N31O" and card["end_point"]["source"] == "map_pick"
+    assert seen == [frozenset({(114.261641, 34.839203)})]
 
 
 def test_next_set_skips_seen_sets_until_none_left_and_resets_on_new_window(client, arrange):

@@ -16,12 +16,15 @@ from bianliang.planner.contract import Location
 from bianliang.planning.prepare import Preparation
 from bianliang.planning.route_progress import RouteProgressReporter
 from bianliang.planning.handler import PlanningTiming
-from bianliang.providers.amap import PUBLIC_STATIONS, AmapTransferProvider
+from bianliang.jobs.handlers import HandlerRegistry
+from bianliang.jobs.worker import Worker
+from bianliang.planning.handler import make_handler
+from bianliang.providers.amap import PUBLIC_STATION_POINTS, PUBLIC_STATIONS, AmapTransferProvider, station_points
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.workspace.models import Trip
 from bianliang.workspace.purge import deletion_preview, purge_trip
 from tests.planning_helpers import DAY, document, enqueue, worker
-from tests.provider_helpers import PROVIDER_NOW, success_response
+from tests.provider_helpers import PROVIDER_NOW, SECRET, success_response
 from tests.test_providers import providers  # noqa: F401
 from tests.test_providers_planning import locate_catalog
 
@@ -312,7 +315,7 @@ def test_station_legs_are_shared_across_trips_but_exits_stay_private(db_session,
     public_ids, counts = set(), []
     for trip in (a, b):
         service = providers(trip_id=trip.trip_id)
-        provider = AmapTransferProvider(service.amap, departure_time=time(9, 47))
+        provider = AmapTransferProvider(service.amap, departure_time=time(9, 47), public_points=PUBLIC_STATION_POINTS)
         provider.prefetch([(origin, destination, [mode]) for origin, destination in [*shared_legs, (station_exit, end)]], DAY)
         for origin, destination in shared_legs:
             row = db_session.get(ProviderSnapshot, UUID(provider.estimate(origin, destination, [mode], DAY).source_ref["snapshot_id"]))
@@ -327,6 +330,42 @@ def test_station_legs_are_shared_across_trips_but_exits_stay_private(db_session,
     rows = db_session.scalars(select(ProviderSnapshot)).all()
     assert {row.snapshot_id for row in rows if row.trip_id is None} == public_ids
     assert [row.trip_id for row in rows if row.trip_id is not None] == [b.trip_id]
+
+
+NORTH_STATION = {"label": "开封北站", "lon": 114.261641, "lat": 34.839203, "coordinate_system": "gcj02",
+                 "source": "amap_poi", "poi_id": "B017A0N31O"}
+
+
+def test_station_points_come_from_start_and_end_station_pois():
+    city = {"label": "开封站", "lon": 114.354785, "lat": 34.771811, "coordinate_system": "gcj02",
+            "source": "amap_poi", "poi_id": "B017A00TFZ"}
+    assert station_points(document(start_point=NORTH_STATION, end_point=city)) == PUBLIC_STATION_POINTS
+    assert station_points(document(start_point={**city, "poi_id": "B017A0N31O"})) == frozenset()
+    assert station_points(document()) == frozenset()
+
+
+@pytest.mark.parametrize("pick, shared", [
+    ({}, True),
+    ({"source": "map_pick", "poi_id": None}, False),  # The same point picked on the map
+    ({"poi_id": "B0H6ZCU17G"}, False),  # Another POI at the same point
+    ({"lon": 114.2616414}, False),  # Off by less than the six decimals a route query keeps
+])
+def test_planning_shares_station_legs_only_for_the_station_poi(
+        planning_sessions, db_session, providers, monkeypatch, pick, shared):
+    from bianliang.planning import handler
+
+    locate_catalog(db_session)
+    monkeypatch.setenv("AMAP_WEB_SERVICE_KEY", SECRET)
+    monkeypatch.setattr(handler, "ProviderService", lambda store, **kwargs: providers(trip_id=store.trip_id))
+    start = {key: value for key, value in {**NORTH_STATION, **pick}.items() if value is not None}
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")], document(start_point=start, transport_modes=["taxi"]))
+    handlers = HandlerRegistry()
+    handlers.register("plan", make_handler())
+    assert Worker(planning_sessions, handlers=handlers).run_once(job_id=job.job_id)
+    rows = db_session.scalars(select(ProviderSnapshot).where(ProviderSnapshot.capability == "route")).all()
+    station = [row for row in rows if row.params["origin"] == "114.261641,34.839203"]
+    assert station and all(row.trip_id == (None if shared else job.trip_id) for row in station)
 
 
 @pytest.mark.parametrize("status", ["empty", "unavailable", "rate_limited"])

@@ -10,6 +10,7 @@ from bianliang.arrange.recommendations import Recommendations
 from bianliang.planning.facts import load_facts
 from bianliang.planning.meals import effective_meals
 from bianliang.planning.prepare import value
+from bianliang.providers.amap import station_points
 from bianliang.requirements.defaults import DEFAULT_VALUES
 from bianliang.requirements.fields import OPEN_ENDPOINT_LABELS, Endpoint
 from bianliang.requirements.service import current_document, missing_fields, unlocated_endpoints
@@ -104,7 +105,8 @@ class Card:
                     daily["end_point"] = {"state": "value", "value": nights[str(day)]}
                 elif day != last:
                     daily["end_point"] = unset
-                recommender = Recommendations(starters, daily, day, facts, routes(cond.windows[day]["start"]), excluded, bookings)
+                recommender = Recommendations(starters, daily, day, facts, routes(cond.windows[day]["start"], station_points(daily)),
+                                              excluded, bookings)
                 offer, rejected = recommender.choose(inputs, inputs.picks.get(day, Pick()))
                 self.recommenders[day] = recommender
             days.append({"date": str(day), "window": cond.windows[day], "recommendation": offer, "rejected_sets": rejected,

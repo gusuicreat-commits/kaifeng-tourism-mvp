@@ -19,7 +19,8 @@ from bianliang.jobs.state import ACTIVE as ACTIVE_PLANNING_STATUSES
 from bianliang.planner.contract import Location
 from bianliang.planning.facts import json_value, load_facts
 from bianliang.planning.transfers import distance_m
-from bianliang.providers.amap import PUBLIC_STATIONS, AmapProvider, route_parameters, route_points
+from bianliang.providers.amap import (PUBLIC_STATION_POINTS, PUBLIC_STATIONS, AmapProvider, route_parameters,
+                                      route_points)
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.providers.schemas import Outcome
 from bianliang.providers.snapshots import SnapshotStore, utc_now
@@ -197,7 +198,7 @@ def build_route_tasks(locations: list[Location], day) -> tuple[int, list[RouteTa
         for destination in locations:
             if origin.loc_id == destination.loc_id:
                 continue
-            first, second, public = route_points(origin, destination)
+            first, second, public = route_points(origin, destination, PUBLIC_STATION_POINTS)
             if first is None or second is None or not public:
                 continue
             pairs += 1
