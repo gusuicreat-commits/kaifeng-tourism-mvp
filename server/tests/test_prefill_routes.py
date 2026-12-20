@@ -9,12 +9,18 @@ from sqlalchemy.orm import sessionmaker
 from bianliang.content import models as content
 from bianliang.jobs.models import PlanningInputSnapshot, PlanningJob
 from bianliang.planner.contract import Location
-from bianliang.providers.amap import route_parameters, route_points
+from bianliang.providers.amap import PUBLIC_STATIONS, route_parameters, route_points
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.workspace.models import InterestSnapshot, Trip
 from scripts import prefill_routes
 from tests.planning_helpers import COMMON, DAY
 from tests.provider_helpers import PROVIDER_NOW, route_payload, settings
+
+
+@pytest.fixture(autouse=True)
+def catalog_places_only(monkeypatch):
+    # Most tests count legs between their own catalog places; the station tests put the two stations back.
+    monkeypatch.setattr(prefill_routes, "PUBLIC_STATIONS", ())
 
 
 @pytest.fixture
@@ -306,6 +312,48 @@ def test_route_tasks_skip_non_catalog_locations():
     assert pairs == 2
     assert {task.mode for task in tasks} == {"taxi", "walk"}
     assert all(task.origin.place_id and task.destination.place_id for task in tasks)
+
+
+def picked_point(label, lon, lat):
+    return Location(loc_id=f"coordinates:gcj02:{lat}:{lon}", place_id=None, label=label, lon=lon, lat=lat,
+                    coordinate_system="gcj02")
+
+
+def test_route_tasks_cover_the_two_stations_but_not_other_picked_points():
+    place = Location(loc_id="place:a", place_id="a", label="A", lon=114.35, lat=34.775,
+                     coordinate_system="gcj02")
+    station_exit = picked_point("开封北站(出站口)", 114.261163, 34.839433)
+    pairs, tasks = prefill_routes.build_route_tasks([place, *PUBLIC_STATIONS, station_exit], DAY)
+    assert pairs == 6
+    assert {(task.origin.label, task.destination.label, task.mode) for task in tasks} == {
+        ("A", "开封北站", "taxi"), ("开封北站", "A", "taxi"),
+        ("A", "开封站", "taxi"), ("开封站", "A", "taxi"), ("A", "开封站", "walk"), ("开封站", "A", "walk"),
+        ("开封北站", "开封站", "taxi"), ("开封站", "开封北站", "taxi"),
+    }
+
+
+def test_prefill_queries_station_legs_then_skips_them_once_fresh(db_session, sessions, capsys, monkeypatch):
+    monkeypatch.setattr(prefill_routes, "PUBLIC_STATIONS", PUBLIC_STATIONS)
+    add_place(db_session, "near-city-station", 114.350, 34.775)
+    db_session.flush()
+    calls = []
+    for skipped in (0, 8):
+        with client_for(calls) as client:
+            code = prefill_routes.main(
+                [], sessions=sessions, settings=provider_settings(),
+                client=client, clock=lambda: PROVIDER_NOW,
+            )
+        output = capsys.readouterr().out
+        assert code == 0
+        assert (f"地点数=3 有向对数=6 新查taxi={6 if not skipped else 0} 新查walk={2 if not skipped else 0} "
+                f"跳过={skipped} 失败=0") in output
+    assert len(calls) == 8
+    stations = {"114.261641,34.839203", "114.354785,34.771811"}
+    assert {request.url.params["origin"] for request in calls} == stations | {"114.350000,34.775000"}
+    assert {request.url.params["destination"] for request in calls} == stations | {"114.350000,34.775000"}
+    rows = db_session.scalars(select(ProviderSnapshot).where(ProviderSnapshot.capability == "route")).all()
+    assert len(rows) == 8
+    assert all(row.trip_id is None and set(row.params) == {"origin", "destination", "mode"} for row in rows)
 
 
 def test_missing_amap_key_fails_before_database_or_requests(capsys):

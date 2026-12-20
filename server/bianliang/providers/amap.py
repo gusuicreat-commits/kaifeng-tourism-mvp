@@ -52,10 +52,29 @@ def route_parameters(origin, destination, mode, day, departure, *, public=False)
     return params, cache_params, ttl
 
 
+# The two railway stations as the endpoint buttons "开封站" / "开封北站" find them on Amap (POI B017A00TFZ and
+# B017A0N31O, checked 2026-12-20 against visitors' saved endpoints: 230 of 239 station endpoints sit on these two
+# points). Like catalog places they are public, so their legs are shared across trips and pre-filled daily;
+# exits, entrances, bus stops and any other picked point stay private to the trip. If Amap moves a POI,
+# visitors' picks stop matching and those legs simply fall back to private queries.
+PUBLIC_STATIONS = (
+    Location(loc_id="station:B017A0N31O", place_id=None, label="开封北站", lon=114.261641, lat=34.839203,
+             coordinate_system="gcj02"),
+    Location(loc_id="station:B017A00TFZ", place_id=None, label="开封站", lon=114.354785, lat=34.771811,
+             coordinate_system="gcj02"),
+)
+PUBLIC_STATION_POINTS = frozenset(
+    point_text(gcj02_point(station.lon, station.lat, station.coordinate_system)) for station in PUBLIC_STATIONS)
+
+
+def shared_endpoint(location, point):
+    return bool(location.place_id) or (point is not None and point_text(point) in PUBLIC_STATION_POINTS)
+
+
 def route_points(origin, destination):
-    return (gcj02_point(origin.lon, origin.lat, origin.coordinate_system),
-            gcj02_point(destination.lon, destination.lat, destination.coordinate_system),
-            bool(origin.place_id and destination.place_id))
+    first = gcj02_point(origin.lon, origin.lat, origin.coordinate_system)
+    second = gcj02_point(destination.lon, destination.lat, destination.coordinate_system)
+    return first, second, shared_endpoint(origin, first) and shared_endpoint(destination, second)
 
 
 def shared_leg(catalog_leg, mode):

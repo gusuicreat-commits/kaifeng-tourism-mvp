@@ -16,7 +16,7 @@ from bianliang.planner.contract import Location
 from bianliang.planning.prepare import Preparation
 from bianliang.planning.route_progress import RouteProgressReporter
 from bianliang.planning.handler import PlanningTiming
-from bianliang.providers.amap import AmapTransferProvider
+from bianliang.providers.amap import PUBLIC_STATIONS, AmapTransferProvider
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.workspace.models import Trip
 from bianliang.workspace.purge import deletion_preview, purge_trip
@@ -293,6 +293,40 @@ def test_transit_picked_point_is_private_even_at_catalog_coordinates(db_session,
     assert len(providers.calls) == 2
     purge_trip(db_session, a)
     assert db_session.scalars(select(ProviderSnapshot.trip_id)).all() == [b.trip_id]
+
+
+def picked_point(label, lon, lat):
+    return Location(loc_id=f"coordinates:gcj02:{lat}:{lon}", place_id=None, label=label, lon=lon, lat=lat,
+                    coordinate_system="gcj02")
+
+
+@pytest.mark.parametrize("mode", ["taxi", "walk", "transit"])
+def test_station_legs_are_shared_across_trips_but_exits_stay_private(db_session, providers, mode):
+    a, b = Trip(owner_ref="a"), Trip(owner_ref="b")
+    db_session.add_all([a, b])
+    db_session.flush()
+    # What a visitor's pick from the "开封北站" / "开封站" buttons becomes: a coordinate point, not a catalog place.
+    north, city = (picked_point(station.label, station.lon, station.lat) for station in PUBLIC_STATIONS)
+    station_exit, end = picked_point("开封北站(出站口)", 114.261163, 34.839433), location("end", 114.35)
+    shared_legs = [(north, end), (end, city), (north, city)]
+    public_ids, counts = set(), []
+    for trip in (a, b):
+        service = providers(trip_id=trip.trip_id)
+        provider = AmapTransferProvider(service.amap, departure_time=time(9, 47))
+        provider.prefetch([(origin, destination, [mode]) for origin, destination in [*shared_legs, (station_exit, end)]], DAY)
+        for origin, destination in shared_legs:
+            row = db_session.get(ProviderSnapshot, UUID(provider.estimate(origin, destination, [mode], DAY).source_ref["snapshot_id"]))
+            assert row.trip_id is None and "date" not in row.params and "time" not in row.params
+            public_ids.add(row.snapshot_id)
+        private = provider.estimate(station_exit, end, [mode], DAY)
+        row = db_session.get(ProviderSnapshot, UUID(private.source_ref["snapshot_id"]))
+        assert row.trip_id == trip.trip_id and row.params["date"] == str(DAY)
+        counts.append(service.amap.route_counts())
+    assert len(public_ids) == 3 and counts == [(4, 0, 0), (1, 0, 3)]
+    purge_trip(db_session, a)
+    rows = db_session.scalars(select(ProviderSnapshot)).all()
+    assert {row.snapshot_id for row in rows if row.trip_id is None} == public_ids
+    assert [row.trip_id for row in rows if row.trip_id is not None] == [b.trip_id]
 
 
 @pytest.mark.parametrize("status", ["empty", "unavailable", "rate_limited"])
