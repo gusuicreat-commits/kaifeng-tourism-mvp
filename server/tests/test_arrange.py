@@ -739,6 +739,36 @@ def test_route_lookups_treat_only_station_poi_endpoints_as_public(client, arrang
     card = preview(client, trip, date=str(DAY), duration="half_day", start_point=north, end_point=city)
     assert card["start_point"]["poi_id"] == "B017A0N31O" and card["end_point"]["source"] == "map_pick"
     assert seen == [frozenset({(114.261641, 34.839203)})]
+    # Ending at a map pick on exactly the station's point: planning sees one location there, so nothing is shared.
+    seen.clear()
+    preview(client, trip, date=str(DAY), duration="half_day", start_point=north,
+            end_point={**city, "lon": north["lon"], "lat": north["lat"]})
+    assert seen == [frozenset()]
+
+
+def test_station_points_cover_the_whole_trip_like_in_planning(client, arrange):
+    trip, provider = arrange
+    seen = []
+    app.dependency_overrides[api.travel_source] = lambda: lambda start, public_points: seen.append(public_points) or provider
+    north = {"label": "开封北站", "lon": 114.261641, "lat": 34.839203, "coordinate_system": "gcj02",
+             "source": "amap_poi", "poi_id": "B017A0N31O"}
+    second = str(DAY + timedelta(days=1))
+    patch(client, trip, [change("dates", {"start_date": str(DAY), "end_date": second})])
+
+    def stay(place, revision):
+        hotel = client.put(f"/api/v2/trips/{trip['trip_id']}/overnights/{DAY}", headers=OWNER, json={
+            "expected_lodging_revision": revision, "kind": "custom_location", "place": place, "provenance": {"channel": "card"}})
+        assert hotel.status_code == 200, hotel.text
+
+    stay(north, 0)  # Staying at the station POI counts like a start or end.
+    preview(client, trip, date=str(DAY), return_date=second, start_point=STATION, end_point=STATION)
+    assert seen == [frozenset({(114.261641, 34.839203)})] * 2
+    # Day 2 ends at a map pick on the station's point: planning checks the whole trip, so day 1 shares nothing either.
+    seen.clear()
+    stay({"place_id": "cafe", "label": "旅馆", "coordinate_system": "unknown"}, 1)
+    preview(client, trip, date=str(DAY), return_date=second, start_point=north,
+            end_point={**north, "source": "map_pick", "poi_id": None, "label": "地图选点"})
+    assert seen == [frozenset()] * 2
 
 
 def test_next_set_skips_seen_sets_until_none_left_and_resets_on_new_window(client, arrange):

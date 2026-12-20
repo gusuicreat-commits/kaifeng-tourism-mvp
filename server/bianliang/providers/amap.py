@@ -53,9 +53,9 @@ def route_parameters(origin, destination, mode, day, departure, *, public=False)
 
 
 # The two railway stations as Amap returns them for the endpoint buttons "开封北站" / "开封站" (checked 2026-12-20
-# against visitors' saved endpoints: 230 of 239 station endpoints were these two POIs). A trip's start or end
-# chosen as exactly this POI at exactly this point is public like a catalog place: its legs are shared across
-# trips and pre-filled daily. A map pick at the same point, another POI (exit, entrance, bus stop) or any other
+# against visitors' saved endpoints: 230 of 239 station endpoints were these two POIs). A trip location chosen as
+# exactly this POI at exactly this point is public like a catalog place: its legs are shared across trips and
+# pre-filled daily (see station_points for the rule). A map pick, another POI (exit, entrance, bus stop) or any other
 # coordinate stays private to the trip. If Amap moves a POI, new picks stop matching and simply stay private.
 STATION_POIS = {
     "B017A0N31O": ("开封北站", 114.261641, 34.839203),
@@ -67,21 +67,39 @@ PUBLIC_STATIONS = tuple(
 PUBLIC_STATION_POINTS = frozenset((lon, lat) for _, lon, lat in STATION_POIS.values())
 
 
-def station_points(document):
-    """Points of the trip's start and end chosen as one of the two station POIs, exactly as pinned.
+def station_points(*sources):
+    """Station points this trip chose as the station POI, so legs there are shared like a catalog place's.
 
-    Anything else in the same trip at exactly that point is the same location to the planner, so it shares too.
+    sources are the trip's own inputs (requirement document, lodging, a replan's frozen itinerary and scope); every
+    location in them is checked: start, end, each night's lodging, a replan's current position. The planner treats
+    locations at the same point as one, so a station point counts only when a location there is exactly the station
+    POI (source amap_poi, its POI ID, the pinned GCJ-02 point) and no other location in the trip sits at that point.
+    Locations with a catalog place_id are routed as that place and do not count either way.
     """
-    points = set()
-    for name in ("start_point", "end_point"):
-        condition = document.get(name) or {}
-        point = condition.get("value") if condition.get("state") == "value" else None
-        if not isinstance(point, dict) or point.get("source") != "amap_poi" or point.get("coordinate_system") != "gcj02":
-            continue
-        station = STATION_POIS.get(point.get("poi_id"))
-        if station is not None and (point.get("lon"), point.get("lat")) == station[1:]:
-            points.add(station[1:])
-    return frozenset(points)
+    chosen, other = set(), set()
+
+    def visit(node):
+        if isinstance(node, list):
+            for child in node:
+                visit(child)
+            return
+        if not isinstance(node, dict):
+            return
+        lon, lat = node.get("lon"), node.get("lat")
+        if not node.get("place_id") and all(type(number) in (int, float) for number in (lon, lat)):
+            point = gcj02_point(lon, lat, node.get("coordinate_system"))
+            if point in PUBLIC_STATION_POINTS:
+                poi_id = node.get("poi_id")
+                station = STATION_POIS.get(poi_id) if isinstance(poi_id, str) else None
+                exact = (node.get("source") == "amap_poi" and node.get("coordinate_system") == "gcj02"
+                         and station is not None and station[1:] == point)
+                (chosen if exact else other).add(point)
+        for child in node.values():
+            visit(child)
+
+    for source in sources:
+        visit(source)
+    return frozenset(chosen - other)
 
 
 def route_points(origin, destination, public_points=frozenset()):

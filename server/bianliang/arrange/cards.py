@@ -83,6 +83,8 @@ class Card:
         nights = {night["date"]: night["place"] for night in lodgings if str(first) <= night["date"] < str(last)}
         unset = {"state": "unset", "value": None, "strength": None}
         free_days = set(value(cond.document, "free_days") or [])
+        # 和正式规划一样按整趟行程（起终点、各晚住处）认车站，不按换成住处后的某一天。
+        public_points = station_points(cond.document, lodgings)
         for day in cond.days:
             offer, rejected = None, {}
             if str(day) in free_days:
@@ -105,7 +107,7 @@ class Card:
                     daily["end_point"] = {"state": "value", "value": nights[str(day)]}
                 elif day != last:
                     daily["end_point"] = unset
-                recommender = Recommendations(starters, daily, day, facts, routes(cond.windows[day]["start"], station_points(daily)),
+                recommender = Recommendations(starters, daily, day, facts, routes(cond.windows[day]["start"], public_points),
                                               excluded, bookings)
                 offer, rejected = recommender.choose(inputs, inputs.picks.get(day, Pick()))
                 self.recommenders[day] = recommender

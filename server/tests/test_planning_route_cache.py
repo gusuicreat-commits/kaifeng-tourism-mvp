@@ -18,7 +18,7 @@ from bianliang.planning.route_progress import RouteProgressReporter
 from bianliang.planning.handler import PlanningTiming
 from bianliang.jobs.handlers import HandlerRegistry
 from bianliang.jobs.worker import Worker
-from bianliang.planning.handler import make_handler
+from bianliang.planning.handler import make_handler, trip_station_points
 from bianliang.providers.amap import PUBLIC_STATION_POINTS, PUBLIC_STATIONS, AmapTransferProvider, station_points
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.workspace.models import Trip
@@ -336,22 +336,56 @@ NORTH_STATION = {"label": "开封北站", "lon": 114.261641, "lat": 34.839203, "
                  "source": "amap_poi", "poi_id": "B017A0N31O"}
 
 
-def test_station_points_come_from_start_and_end_station_pois():
-    city = {"label": "开封站", "lon": 114.354785, "lat": 34.771811, "coordinate_system": "gcj02",
-            "source": "amap_poi", "poi_id": "B017A00TFZ"}
-    assert station_points(document(start_point=NORTH_STATION, end_point=city)) == PUBLIC_STATION_POINTS
-    assert station_points(document(start_point={**city, "poi_id": "B017A0N31O"})) == frozenset()
+CITY_STATION = {"label": "开封站", "lon": 114.354785, "lat": 34.771811, "coordinate_system": "gcj02",
+                "source": "amap_poi", "poi_id": "B017A00TFZ"}
+NORTH_PICK = {"label": "地图选点", "lon": 114.261641, "lat": 34.839203, "coordinate_system": "gcj02", "source": "map_pick"}
+NORTH = frozenset({(114.261641, 34.839203)})
+
+
+def night(place):
+    return {"overnights": [{"night_date": str(DAY), "kind": "user_booked", "place": place}]}
+
+
+def test_station_points_need_the_station_poi_and_nothing_else_at_that_point():
+    assert station_points(document(start_point=NORTH_STATION, end_point=CITY_STATION)) == PUBLIC_STATION_POINTS
+    assert station_points(document(start_point={**CITY_STATION, "poi_id": "B017A0N31O"})) == frozenset()
     assert station_points(document()) == frozenset()
+    # Lodging chosen as the station POI counts like a start or end.
+    assert station_points(document(), night(NORTH_STATION)) == NORTH
+    # The planner merges locations at the same point: anything else there keeps the whole point private.
+    assert station_points(document(start_point=NORTH_STATION, end_point=NORTH_PICK)) == frozenset()
+    assert station_points(document(start_point=NORTH_STATION, end_point={**NORTH_STATION, "poi_id": "B0H6ZCU17G"})) == frozenset()
+    assert station_points(document(start_point=NORTH_STATION), night({**NORTH_PICK, "label": "旅馆"})) == frozenset()
+    assert station_points(document(end_point=NORTH_STATION), {"anchor": {**NORTH_PICK, "time": "10:00"}}) == frozenset()
+    # Elsewhere, or a catalog place routed by its own record, changes nothing.
+    assert station_points(document(start_point=NORTH_STATION, end_point={**NORTH_PICK, "lon": 114.2616414})) == NORTH
+    assert station_points(document(start_point=NORTH_STATION), night({**NORTH_PICK, "place_id": "cafe"})) == NORTH
 
 
-@pytest.mark.parametrize("pick, shared", [
-    ({}, True),
-    ({"source": "map_pick", "poi_id": None}, False),  # The same point picked on the map
-    ({"poi_id": "B0H6ZCU17G"}, False),  # Another POI at the same point
-    ({"lon": 114.2616414}, False),  # Off by less than the six decimals a route query keeps
+def test_trip_station_points_check_lodging_and_the_replan_context():
+    def snapshot(lodging=None, **replan):
+        return SimpleNamespace(requirement_document=document(start_point=NORTH_STATION), lodging_snapshot=lodging or {},
+                               context={"replan": replan} if replan else {})
+
+    assert trip_station_points(snapshot()) == NORTH
+    assert trip_station_points(snapshot(night(NORTH_PICK))) == frozenset()
+    day = {"date": str(DAY), "start": NORTH_PICK, "end": None, "activities": []}
+    for replan in ({"base": {"days": [day]}}, {"base_document": document(end_point=NORTH_PICK)},
+                   {"scope": {"anchor": {**NORTH_PICK, "time": "10:00"}}}):
+        assert trip_station_points(snapshot(**replan)) == frozenset()
+    # The frozen facts are catalog data, not the trip's places.
+    assert trip_station_points(snapshot(base_preparation={"anchor": NORTH_PICK})) == NORTH
+
+
+@pytest.mark.parametrize("pick, end, shared", [
+    ({}, None, True),
+    ({"source": "map_pick", "poi_id": None}, None, False),  # The same point picked on the map
+    ({"poi_id": "B0H6ZCU17G"}, None, False),  # Another POI at the same point
+    ({"lon": 114.2616414}, None, False),  # Off by less than the six decimals a route query keeps
+    ({}, NORTH_PICK, False),  # Ends at a map pick on exactly that point: the planner sees one location there
 ])
 def test_planning_shares_station_legs_only_for_the_station_poi(
-        planning_sessions, db_session, providers, monkeypatch, pick, shared):
+        planning_sessions, db_session, providers, monkeypatch, pick, end, shared):
     from bianliang.planning import handler
 
     locate_catalog(db_session)
@@ -359,13 +393,19 @@ def test_planning_shares_station_legs_only_for_the_station_poi(
     monkeypatch.setattr(handler, "ProviderService", lambda store, **kwargs: providers(trip_id=store.trip_id))
     start = {key: value for key, value in {**NORTH_STATION, **pick}.items() if value is not None}
     with planning_sessions.begin() as session:
-        job = enqueue(session, [("place:park", "must")], document(start_point=start, transport_modes=["taxi"]))
+        job = enqueue(session, [("place:park", "must")],
+                      document(start_point=start, transport_modes=["taxi"], **({"end_point": end} if end else {})))
+    # The whole trip is checked (lodging and a replan's context too: test_trip_station_points_check_...).
+    checked = []
+    monkeypatch.setattr(handler, "trip_station_points",
+                        lambda snapshot: checked.append(snapshot.input_snapshot_id) or trip_station_points(snapshot))
     handlers = HandlerRegistry()
     handlers.register("plan", make_handler())
     assert Worker(planning_sessions, handlers=handlers).run_once(job_id=job.job_id)
     rows = db_session.scalars(select(ProviderSnapshot).where(ProviderSnapshot.capability == "route")).all()
     station = [row for row in rows if row.params["origin"] == "114.261641,34.839203"]
     assert station and all(row.trip_id == (None if shared else job.trip_id) for row in station)
+    assert checked == [job.input_snapshot_id]
 
 
 @pytest.mark.parametrize("status", ["empty", "unavailable", "rate_limited"])
