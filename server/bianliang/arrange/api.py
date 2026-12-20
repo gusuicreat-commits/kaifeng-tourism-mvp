@@ -61,10 +61,10 @@ def local_now():
 
 def travel_source(trip_id: UUID, session: DatabaseSession):
     with ProviderService(SnapshotStore(session=session, trip_id=trip_id, persist=False, read_cache=True)) as service:
-        def routes(start):
+        def routes(start, public_points):
             if not service.amap.key:
                 return UnavailableTransferProvider()
-            return AmapTransferProvider(service.amap, departure_time=time.fromisoformat(start))
+            return AmapTransferProvider(service.amap, departure_time=time.fromisoformat(start), public_points=public_points)
 
         yield routes
 

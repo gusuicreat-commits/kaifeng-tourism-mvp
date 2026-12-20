@@ -52,10 +52,65 @@ def route_parameters(origin, destination, mode, day, departure, *, public=False)
     return params, cache_params, ttl
 
 
-def route_points(origin, destination):
-    return (gcj02_point(origin.lon, origin.lat, origin.coordinate_system),
-            gcj02_point(destination.lon, destination.lat, destination.coordinate_system),
-            bool(origin.place_id and destination.place_id))
+# The two railway stations as Amap returns them for the endpoint buttons "开封北站" / "开封站" (checked 2026-12-20
+# against visitors' saved endpoints: 230 of 239 station endpoints were these two POIs). A trip location chosen as
+# exactly this POI at exactly this point is public like a catalog place: its legs are shared across trips and
+# pre-filled daily (see station_points for the rule). A map pick, another POI (exit, entrance, bus stop) or any other
+# coordinate stays private to the trip. If Amap moves a POI, new picks stop matching and simply stay private.
+STATION_POIS = {
+    "B017A0N31O": ("开封北站", 114.261641, 34.839203),
+    "B017A00TFZ": ("开封站", 114.354785, 34.771811),
+}
+PUBLIC_STATIONS = tuple(
+    Location(loc_id=f"station:{poi_id}", place_id=None, label=label, lon=lon, lat=lat, coordinate_system="gcj02")
+    for poi_id, (label, lon, lat) in STATION_POIS.items())
+PUBLIC_STATION_POINTS = frozenset((lon, lat) for _, lon, lat in STATION_POIS.values())
+
+
+def station_points(*sources):
+    """Station points this trip chose as the station POI, so legs there are shared like a catalog place's.
+
+    sources are the trip's own inputs (requirement document, lodging, a replan's frozen itinerary and scope); every
+    location in them is checked: start, end, each night's lodging, a replan's current position. The planner treats
+    locations at the same point as one, so a station point counts only when a location there is exactly the station
+    POI (source amap_poi, its POI ID, the pinned GCJ-02 point) and no other location in the trip sits at that point.
+    Locations with a catalog place_id are routed as that place and do not count either way.
+    """
+    chosen, other = set(), set()
+
+    def visit(node):
+        if isinstance(node, list):
+            for child in node:
+                visit(child)
+            return
+        if not isinstance(node, dict):
+            return
+        lon, lat = node.get("lon"), node.get("lat")
+        if not node.get("place_id") and all(type(number) in (int, float) for number in (lon, lat)):
+            point = gcj02_point(lon, lat, node.get("coordinate_system"))
+            if point in PUBLIC_STATION_POINTS:
+                poi_id = node.get("poi_id")
+                station = STATION_POIS.get(poi_id) if isinstance(poi_id, str) else None
+                exact = (node.get("source") == "amap_poi" and node.get("coordinate_system") == "gcj02"
+                         and station is not None and station[1:] == point)
+                (chosen if exact else other).add(point)
+        for child in node.values():
+            visit(child)
+
+    for source in sources:
+        visit(source)
+    return frozenset(chosen - other)
+
+
+def route_points(origin, destination, public_points=frozenset()):
+    """Both ends in GCJ-02, and whether the leg is public: each end a catalog place or one of public_points."""
+    first = gcj02_point(origin.lon, origin.lat, origin.coordinate_system)
+    second = gcj02_point(destination.lon, destination.lat, destination.coordinate_system)
+
+    def public(location, point):
+        return bool(location.place_id) or (point is not None and point in public_points)
+
+    return first, second, public(origin, first) and public(destination, second)
 
 
 def shared_leg(catalog_leg, mode):
@@ -243,8 +298,11 @@ class AmapProvider:
 
 
 class AmapTransferProvider:
-    def __init__(self, amap: AmapProvider, *, departure_time: time, before_query=None, departure_by_date=None):
+    def __init__(self, amap: AmapProvider, *, departure_time: time, before_query=None, departure_by_date=None,
+                 public_points=frozenset()):
         self.amap, self.departure_time = amap, departure_time
+        # Station points this trip chose as the station POIs (station_points); their legs are public.
+        self.public_points = public_points
         self.before_query = before_query
         self.departure_by_date = departure_by_date or {}
 
@@ -255,7 +313,7 @@ class AmapTransferProvider:
         departure = self.departure_by_date.get(str(day), self.departure_time)
         keys = set()
         for origin, destination, modes in legs:
-            first, second, public = route_points(origin, destination)
+            first, second, public = route_points(origin, destination, self.public_points)
             if first is None or second is None:
                 continue
             for mode in modes:
@@ -267,7 +325,7 @@ class AmapTransferProvider:
 
     def estimate(self, origin: Location, destination: Location, modes: list[str], day: date) -> Estimate | Gap:
         departure = self.departure_by_date.get(str(day), self.departure_time)
-        first, second, public = route_points(origin, destination)
+        first, second, public = route_points(origin, destination, self.public_points)
         if first is None or second is None:
             result = self.amap.route(first, second, "walk", day, departure, public=public)
             return Gap("coordinate_unavailable", {"snapshot_id": str(result.snapshot_id)})

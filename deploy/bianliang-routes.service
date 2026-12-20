@@ -1,5 +1,5 @@
 [Unit]
-Description=汴梁智游 每天补查资料地点之间快到期的路程
+Description=汴梁智游 每天补查资料地点和火车站之间快到期的路程
 After=network-online.target postgresql.service
 Wants=network-online.target postgresql.service
 

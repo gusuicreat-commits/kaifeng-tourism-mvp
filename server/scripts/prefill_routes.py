@@ -1,4 +1,4 @@
-"""Pre-fill shared Amap route snapshots for catalog places."""
+"""Pre-fill shared Amap route snapshots between catalog places and the two railway stations."""
 
 import argparse
 import sys
@@ -19,7 +19,8 @@ from bianliang.jobs.state import ACTIVE as ACTIVE_PLANNING_STATUSES
 from bianliang.planner.contract import Location
 from bianliang.planning.facts import json_value, load_facts
 from bianliang.planning.transfers import distance_m
-from bianliang.providers.amap import AmapProvider, route_parameters, route_points
+from bianliang.providers.amap import (PUBLIC_STATION_POINTS, PUBLIC_STATIONS, AmapProvider, route_parameters,
+                                      route_points)
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.providers.schemas import Outcome
 from bianliang.providers.snapshots import SnapshotStore, utc_now
@@ -186,7 +187,7 @@ def load_locations(sessions) -> list[Location]:
         point, _, public = route_points(location, location)
         if point is not None and public:
             locations.append(location)
-    return locations
+    return locations + list(PUBLIC_STATIONS)
 
 
 def build_route_tasks(locations: list[Location], day) -> tuple[int, list[RouteTask]]:
@@ -197,7 +198,7 @@ def build_route_tasks(locations: list[Location], day) -> tuple[int, list[RouteTa
         for destination in locations:
             if origin.loc_id == destination.loc_id:
                 continue
-            first, second, public = route_points(origin, destination)
+            first, second, public = route_points(origin, destination, PUBLIC_STATION_POINTS)
             if first is None or second is None or not public:
                 continue
             pairs += 1
@@ -250,6 +251,8 @@ def task_check(sessions, task, cutoff):
     def check():
         with sessions() as session:
             for location in (task.origin, task.destination):
+                if location.place_id is None:  # A fixed station point, not a catalog row
+                    continue
                 place = session.get(Place, location.place_id)
                 if (place is None or place.publish_status != "published"
                         or json_value(place.longitude) != location.lon
@@ -362,7 +365,7 @@ def run_prefill(sessions, settings, client, *, clock=utc_now, dry_run=False,
 
 def main(argv=None, *, sessions=None, settings=None, client=None, clock=utc_now,
          sleep=default_sleep) -> int:
-    parser = argparse.ArgumentParser(description="补查资料地点之间的共用高德路程快照")
+    parser = argparse.ArgumentParser(description="补查资料地点和火车站之间的共用高德路程快照")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--refresh-within-days", type=int, default=DEFAULT_REFRESH_WITHIN_DAYS)
     parser.add_argument("--max-queries", type=int, default=DEFAULT_MAX_QUERIES)

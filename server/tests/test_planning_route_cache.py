@@ -16,12 +16,15 @@ from bianliang.planner.contract import Location
 from bianliang.planning.prepare import Preparation
 from bianliang.planning.route_progress import RouteProgressReporter
 from bianliang.planning.handler import PlanningTiming
-from bianliang.providers.amap import AmapTransferProvider
+from bianliang.jobs.handlers import HandlerRegistry
+from bianliang.jobs.worker import Worker
+from bianliang.planning.handler import make_handler, trip_station_points
+from bianliang.providers.amap import PUBLIC_STATION_POINTS, PUBLIC_STATIONS, AmapTransferProvider, station_points
 from bianliang.providers.models import ProviderSnapshot
 from bianliang.workspace.models import Trip
 from bianliang.workspace.purge import deletion_preview, purge_trip
 from tests.planning_helpers import DAY, document, enqueue, worker
-from tests.provider_helpers import PROVIDER_NOW, success_response
+from tests.provider_helpers import PROVIDER_NOW, SECRET, success_response
 from tests.test_providers import providers  # noqa: F401
 from tests.test_providers_planning import locate_catalog
 
@@ -293,6 +296,116 @@ def test_transit_picked_point_is_private_even_at_catalog_coordinates(db_session,
     assert len(providers.calls) == 2
     purge_trip(db_session, a)
     assert db_session.scalars(select(ProviderSnapshot.trip_id)).all() == [b.trip_id]
+
+
+def picked_point(label, lon, lat):
+    return Location(loc_id=f"coordinates:gcj02:{lat}:{lon}", place_id=None, label=label, lon=lon, lat=lat,
+                    coordinate_system="gcj02")
+
+
+@pytest.mark.parametrize("mode", ["taxi", "walk", "transit"])
+def test_station_legs_are_shared_across_trips_but_exits_stay_private(db_session, providers, mode):
+    a, b = Trip(owner_ref="a"), Trip(owner_ref="b")
+    db_session.add_all([a, b])
+    db_session.flush()
+    # What a visitor's pick from the "开封北站" / "开封站" buttons becomes: a coordinate point, not a catalog place.
+    north, city = (picked_point(station.label, station.lon, station.lat) for station in PUBLIC_STATIONS)
+    station_exit, end = picked_point("开封北站(出站口)", 114.261163, 34.839433), location("end", 114.35)
+    shared_legs = [(north, end), (end, city), (north, city)]
+    public_ids, counts = set(), []
+    for trip in (a, b):
+        service = providers(trip_id=trip.trip_id)
+        provider = AmapTransferProvider(service.amap, departure_time=time(9, 47), public_points=PUBLIC_STATION_POINTS)
+        provider.prefetch([(origin, destination, [mode]) for origin, destination in [*shared_legs, (station_exit, end)]], DAY)
+        for origin, destination in shared_legs:
+            row = db_session.get(ProviderSnapshot, UUID(provider.estimate(origin, destination, [mode], DAY).source_ref["snapshot_id"]))
+            assert row.trip_id is None and "date" not in row.params and "time" not in row.params
+            public_ids.add(row.snapshot_id)
+        private = provider.estimate(station_exit, end, [mode], DAY)
+        row = db_session.get(ProviderSnapshot, UUID(private.source_ref["snapshot_id"]))
+        assert row.trip_id == trip.trip_id and row.params["date"] == str(DAY)
+        counts.append(service.amap.route_counts())
+    assert len(public_ids) == 3 and counts == [(4, 0, 0), (1, 0, 3)]
+    purge_trip(db_session, a)
+    rows = db_session.scalars(select(ProviderSnapshot)).all()
+    assert {row.snapshot_id for row in rows if row.trip_id is None} == public_ids
+    assert [row.trip_id for row in rows if row.trip_id is not None] == [b.trip_id]
+
+
+NORTH_STATION = {"label": "开封北站", "lon": 114.261641, "lat": 34.839203, "coordinate_system": "gcj02",
+                 "source": "amap_poi", "poi_id": "B017A0N31O"}
+
+
+CITY_STATION = {"label": "开封站", "lon": 114.354785, "lat": 34.771811, "coordinate_system": "gcj02",
+                "source": "amap_poi", "poi_id": "B017A00TFZ"}
+NORTH_PICK = {"label": "地图选点", "lon": 114.261641, "lat": 34.839203, "coordinate_system": "gcj02", "source": "map_pick"}
+NORTH = frozenset({(114.261641, 34.839203)})
+
+
+def night(place):
+    return {"overnights": [{"night_date": str(DAY), "kind": "user_booked", "place": place}]}
+
+
+def test_station_points_need_the_station_poi_and_nothing_else_at_that_point():
+    assert station_points(document(start_point=NORTH_STATION, end_point=CITY_STATION)) == PUBLIC_STATION_POINTS
+    assert station_points(document(start_point={**CITY_STATION, "poi_id": "B017A0N31O"})) == frozenset()
+    assert station_points(document()) == frozenset()
+    # Lodging chosen as the station POI counts like a start or end.
+    assert station_points(document(), night(NORTH_STATION)) == NORTH
+    # The planner merges locations at the same point: anything else there keeps the whole point private.
+    assert station_points(document(start_point=NORTH_STATION, end_point=NORTH_PICK)) == frozenset()
+    assert station_points(document(start_point=NORTH_STATION, end_point={**NORTH_STATION, "poi_id": "B0H6ZCU17G"})) == frozenset()
+    assert station_points(document(start_point=NORTH_STATION), night({**NORTH_PICK, "label": "旅馆"})) == frozenset()
+    assert station_points(document(end_point=NORTH_STATION), {"anchor": {**NORTH_PICK, "time": "10:00"}}) == frozenset()
+    # Elsewhere, or a catalog place routed by its own record, changes nothing.
+    assert station_points(document(start_point=NORTH_STATION, end_point={**NORTH_PICK, "lon": 114.2616414})) == NORTH
+    assert station_points(document(start_point=NORTH_STATION), night({**NORTH_PICK, "place_id": "cafe"})) == NORTH
+
+
+def test_trip_station_points_check_lodging_and_the_replan_context():
+    def snapshot(lodging=None, **replan):
+        return SimpleNamespace(requirement_document=document(start_point=NORTH_STATION), lodging_snapshot=lodging or {},
+                               context={"replan": replan} if replan else {})
+
+    assert trip_station_points(snapshot()) == NORTH
+    assert trip_station_points(snapshot(night(NORTH_PICK))) == frozenset()
+    day = {"date": str(DAY), "start": NORTH_PICK, "end": None, "activities": []}
+    for replan in ({"base": {"days": [day]}}, {"base_document": document(end_point=NORTH_PICK)},
+                   {"scope": {"anchor": {**NORTH_PICK, "time": "10:00"}}}):
+        assert trip_station_points(snapshot(**replan)) == frozenset()
+    # The frozen facts are catalog data, not the trip's places.
+    assert trip_station_points(snapshot(base_preparation={"anchor": NORTH_PICK})) == NORTH
+
+
+@pytest.mark.parametrize("pick, end, shared", [
+    ({}, None, True),
+    ({"source": "map_pick", "poi_id": None}, None, False),  # The same point picked on the map
+    ({"poi_id": "B0H6ZCU17G"}, None, False),  # Another POI at the same point
+    ({"lon": 114.2616414}, None, False),  # Off by less than the six decimals a route query keeps
+    ({}, NORTH_PICK, False),  # Ends at a map pick on exactly that point: the planner sees one location there
+])
+def test_planning_shares_station_legs_only_for_the_station_poi(
+        planning_sessions, db_session, providers, monkeypatch, pick, end, shared):
+    from bianliang.planning import handler
+
+    locate_catalog(db_session)
+    monkeypatch.setenv("AMAP_WEB_SERVICE_KEY", SECRET)
+    monkeypatch.setattr(handler, "ProviderService", lambda store, **kwargs: providers(trip_id=store.trip_id))
+    start = {key: value for key, value in {**NORTH_STATION, **pick}.items() if value is not None}
+    with planning_sessions.begin() as session:
+        job = enqueue(session, [("place:park", "must")],
+                      document(start_point=start, transport_modes=["taxi"], **({"end_point": end} if end else {})))
+    # The whole trip is checked (lodging and a replan's context too: test_trip_station_points_check_...).
+    checked = []
+    monkeypatch.setattr(handler, "trip_station_points",
+                        lambda snapshot: checked.append(snapshot.input_snapshot_id) or trip_station_points(snapshot))
+    handlers = HandlerRegistry()
+    handlers.register("plan", make_handler())
+    assert Worker(planning_sessions, handlers=handlers).run_once(job_id=job.job_id)
+    rows = db_session.scalars(select(ProviderSnapshot).where(ProviderSnapshot.capability == "route")).all()
+    station = [row for row in rows if row.params["origin"] == "114.261641,34.839203"]
+    assert station and all(row.trip_id == (None if shared else job.trip_id) for row in station)
+    assert checked == [job.input_snapshot_id]
 
 
 @pytest.mark.parametrize("status", ["empty", "unavailable", "rate_limited"])
